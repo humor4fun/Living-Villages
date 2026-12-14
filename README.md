@@ -6,7 +6,7 @@ The prototype includes 264 selectable designs across 86 building types, with 3�
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.14.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.15.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -36,7 +36,7 @@ The normal discovery and project interaction do not require commands. If using t
 
 Version 0.14 adds **35 landmark-inspired mega-structure families, with three layouts each**: Eiffel-style lattice tower, sphinx, Big Ben clock tower, Empire skyline tower, football stadium, pyramids, palaces, temples, bridges, museums and more. They unlock at **6 buildings / 12 housed residents**, **10 / 24**, or **14 / 40**, depending on the monument. Both requirements count added buildings and managed residents. Every layout includes decorated rooms, supply chests, an entrance plaque and an accessible upper viewing area, with shell/landscaping drawn from one saved source biome.
 
-Villages now develop autonomously using slow local construction credit. Ordinary projects require at least **20 active minutes** of self-funding, mega-projects at least **two active hours**, and large requests can take longer. Player deliveries accelerate them. The planner adds housing, workplaces and eligible monuments; the builder menu can pause autonomous growth. Growth pauses outside the activity/loading range and earns no offline catch-up.
+Villages now develop autonomously using slow local construction credit. Ordinary projects require at least **20 simulated minutes** of self-funding, mega-projects at least **two simulated hours**, and large requests can take longer. Player deliveries accelerate them. The planner adds housing, workplaces and eligible monuments; the builder menu can pause autonomous growth. Version 0.15 saves away-time progress while the world runs, so discovered villages can finish several projects when you return. Completed work appears in checked, yielded batches as chunks load, without waiting for a builder walk. Up to eight hours of unspent world time can carry across projects; closed or suspended worlds earn no wall-clock progress. No chunks are forced to stay loaded.
 
 Clusters of pillagers at recognizable outposts can establish **hostile settlements**. Pillager foremen and settlers construct the same catalog and obey the same unlocks. Existing peaceful villages stay friendly. Hostile controls are read-only, and defeating all registered founders, settlers and the foreman stops addon development without removing buildings or loot.
 

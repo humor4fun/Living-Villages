@@ -6,7 +6,7 @@ import fs from "node:fs";
 import {newReinforcement,reinforcementInfo} from "../packs/living_villages_bp/scripts/reinforcement.js";
 import {resetRuntime,permutation,world,ItemStack} from "./fixtures.mjs";
 import {MACHINE,framePositions} from "../packs/living_villages_bp/scripts/machinery.js";
-import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject,MAX_BUILDINGS} from "../packs/living_villages_bp/scripts/domain.js";
+import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject,MAX_BUILDINGS,ready} from "../packs/living_villages_bp/scripts/domain.js";
 const PROJECTS=CATALOG_PROJECTS.map(p=>p.id==="cottage" ? projectFor("cottage","legacy") : p);
 let instance=0;
 async function setup({funded=true,project,biomeId}={}) {
@@ -568,4 +568,72 @@ for(const faction of ["friendly","pillager"])test(`Runtime: an unlocked ${factio
  v.project={id:"mega_eiffel",variant:"mega_eiffel_heritage",decorVersion:1};v.donations={...nextProject(v).needs};r.saved=JSON.stringify(s);await loadEntry(r);
  r.scan();await r.drain();let saved=parseState(r.saved).villages[0],b=saved.completed.find(b=>b.id==="mega_eiffel");assert(b);assert.equal(b.stocked.length,2);assert(b.palette.source);assert.equal(saved.pending,null);
  await loadEntry(r);r.scan();await r.drain();saved=parseState(r.saved).villages[0];assert.equal(saved.completed.filter(b=>b.id==="mega_eiffel").length,1);assert.deepEqual(saved.completed.find(b=>b.id==="mega_eiffel"),b);
+});
+
+async function awayVillage({faction="friendly",ticks=72000}={}) {
+ const r=await setup({funded:false,project:{id:"cottage",variant:"legacy",decorVersion:1}}),p=r.player("explorer",[["minecraft:diamond",7]]);
+ if(faction==="pillager"){const s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);}
+ r.scan();await r.drain();const time=world.getAbsoluteTime();p.location={x:1000,y:64,z:1000};r.absoluteTime=time+ticks;
+ r.scan();await r.drain();return {r,p,time};
+}
+for(const faction of ["friendly","pillager"])test(`Runtime: ${faction} villages complete multiple away-time projects on return without walking or duplicate stock`,async()=>{
+ const {r,p}=await awayVillage({faction}),before=parseState(r.saved).villages[0];assert.equal(before.completed.length,0);assert.equal(before.autonomy.awayTicks,72000);
+ p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(!r.entities.some(e=>e.events.includes("living_villages:travel")));assert.equal(p.inventory.getItem(0).amount,7);
+ r.scan();await r.drain();v=parseState(r.saved).villages[0];assert(v.completed.length>=2);assert(v.autonomy.awayTicks<before.autonomy.awayTicks);assert.equal(new Set(v.completed.map(b=>b.id+":"+b.variant)).size,v.completed.length);
+ if(faction==="pillager")for(const person of v.residents)assert.equal(r.entities.find(e=>e.id===person.id).typeId,"living_villages:pillager_resident");
+ const b=v.completed[0],at={x:b.origin.x,y:b.origin.y+1,z:b.origin.z},saved=JSON.stringify(b.stocked);assert(b.stocked.length);const count=v.completed.length;
+ await loadEntry(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];assert(v.completed.length>=count);assert.equal(JSON.stringify(v.completed[0].stocked),saved);assert.equal(new Set(v.residents.map(r=>r.id)).size,v.residents.length);
+});
+test("Runtime: away simulation never reads unloaded terrain or requires its saved builder to be loaded",async()=>{
+ const r=await setup({funded:false}),p=r.player();r.scan();await r.drain();const time=world.getAbsoluteTime();p.location={x:1000,y:64,z:0};const get=r.dimension.getBlock;
+ r.dimension.getBlock=()=>{throw new Error("Unloaded world access must not happen");};r.absoluteTime=time+36000;r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.equal(v.autonomy.awayTicks,36000);assert.equal(v.completed.length,0);
+ r.dimension.getBlock=get;r.entities.find(e=>e.id===v.builderId).isValid=false;p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(!r.entities.some(e=>e.isValid && e.typeId==="living_villages:builder"));
+});
+test("Runtime: a running-world gap survives reload while closed-world time and a paused village grant no new production",async()=>{
+ const r=await setup({funded:false}),p=r.player();r.scan();await r.drain();const time=world.getAbsoluteTime();await loadEntry(r);r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.deepEqual(v.donations,{});assert.equal(v.completed.length,0);
+ p.location={x:1000,y:64,z:0};r.absoluteTime=time+36000;await loadEntry(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.autonomy.awayTicks,36000);
+ const s=parseState(r.saved);s.villages[0].autonomy.enabled=false;r.saved=JSON.stringify(s);await loadEntry(r);r.absoluteTime+=72000;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.autonomy.awayTicks,36000);p.location={x:0,y:64,z:0};r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].completed.length,0);
+});
+test("Runtime: return-time surveys preserve player structures placed while the village was away",async()=>{
+ const {r,p}=await awayVillage();const at={x:22,y:65,z:-2};r.blocks.set(`${at.x},${at.y},${at.z}`,permutation("minecraft:diamond_block"));p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();
+ const v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(r.dimension.getBlock(at).typeId,"minecraft:diamond_block");assert(!(v.completed[0].origin.x===20 && v.completed[0].origin.z===-4));
+});
+test("Runtime: catch-up placement builds fixture supports first and gives each room one stock claim",async()=>{
+ const {r,p}=await awayVillage(),get=r.dimension.getBlock;let lanterns=0;
+ r.dimension.getBlock=at=>{const b=get(at);if(!b)return b;const put=b.setPermutation.bind(b);b.setPermutation=value=>{if(value.typeId==="minecraft:lantern"){lanterns++;const support=get({...at,y:at.y+(value.states.hanging ? 1 : -1)});assert(support && !support.isAir,"Lantern support already exists");}put(value);};return b;};
+ p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();const v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(lanterns>0);assert.equal(v.completed[0].stocked.length,2);
+});
+test("Runtime: catch-up retains its durable journal when chunks unload mid-placement and resumes without a reload",async()=>{
+ const {r,p}=await awayVillage(),get=r.dimension.getBlock;let writes=0;
+ r.dimension.getBlock=at=>{const b=get(at);if(!b)return b;const put=b.setPermutation.bind(b);b.setPermutation=value=>{put(value);const pending=parseState(r.saved).villages[0].pending;if(pending?.phase==="initial" && value.typeId!=="minecraft:air" && ++writes===10){r.unloaded=new Set();for(let x=0;x<9;x++)for(let z=0;z<9;z++)for(let y=0;y<8;y++)r.unloaded.add(`${pending.origin.x+x},${pending.origin.y+y},${pending.origin.z+z}`);}};return b;};
+ p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,0);assert.equal(v.pending?.phase,"initial");assert(v.pending.terrain);const paid={...v.donations};
+ r.dimension.getBlock=get;r.unloaded.clear();r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.pending,null);assert.equal(v.residents.length,2);assert(Object.values(paid).some(n=>n>0));assert.equal(r.entities.filter(e=>e.isValid && e.typeId==="minecraft:villager_v2").length,2);
+});
+test("Runtime: an unloaded returning plot waits and retries when chunks load without losing away-time supplies",async()=>{
+ const {r,p}=await awayVillage(),get=r.dimension.getBlock;r.dimension.getBlock=()=>undefined;p.location={x:0,y:64,z:0};r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,0);assert(!v.blocked);assert(ready(v));
+ const supplies={...v.donations};r.dimension.getBlock=get;r.canNavigate=false;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(v.completed[0].stocked.length);assert(Object.values(supplies).some(n=>n>0));
+});
+
+test("Runtime: pausing and resuming autonomy preserves the away ledger without granting paused time",async()=>{
+ const {r,p}=await awayVillage();p.location={x:0,y:64,z:0};await choose(r,p,7);let v=parseState(r.saved).villages[0];assert.equal(v.autonomy.enabled,false);assert.equal(v.autonomy.awayTicks,72000);
+ r.absoluteTime+=72000;r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].completed.length,0);await choose(r,p,7);v=parseState(r.saved).villages[0];assert(v.autonomy.enabled);assert.equal(v.autonomy.awayTicks,72000);r.canNavigate=false;r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].completed.length,1);
+});
+test("Runtime: a catch-up completion save failure restores supplies, away budget and arrivals",async()=>{
+ const {r,p}=await awayVillage(),put=world.setDynamicProperty;let failed=false;p.location={x:0,y:64,z:0};r.canNavigate=false;
+ world.setDynamicProperty=(id,value)=>{if(!failed && id.startsWith("living_villages:v_") && JSON.parse(value).completed?.length===1){failed=true;throw new Error("Injected catch-up completion save failure");}put(id,value);};
+ try{r.scan();await r.drain();}finally{world.setDynamicProperty=put;}
+ const v=parseState(r.saved).villages[0];assert(failed);assert.equal(v.completed.length,0);assert.equal(v.pending,null);assert(ready(v));assert(v.autonomy.awayTicks>0);assert(v.autonomy.returnWork>=1200);assert.equal(v.residents.length,0);assert.equal(r.entities.filter(e=>e.isValid && e.typeId==="minecraft:villager_v2").length,0);
+});
+test("Runtime: unloading during rollback after a completion save failure retains a recoverable catch-up journal",async()=>{
+ const {r,p}=await awayVillage(),put=world.setDynamicProperty;let failed=false;p.location={x:0,y:64,z:0};r.canNavigate=false;
+ world.setDynamicProperty=(id,value)=>{if(!failed && id.startsWith("living_villages:v_") && JSON.parse(value).completed?.length===1){failed=true;r.unloaded=new Set();const pending=parseState(r.saved).villages[0].pending;for(let x=0;x<9;x++)for(let z=0;z<9;z++)for(let y=0;y<8;y++)r.unloaded.add(`${pending.origin.x+x},${pending.origin.y+y},${pending.origin.z+z}`);throw new Error("Injected save failure with unloading");}put(id,value);};
+ try{r.scan();await r.drain();}finally{world.setDynamicProperty=put;}
+ let v=parseState(r.saved).villages[0];assert(failed);assert.equal(v.completed.length,0);assert(v.pending?.terrain);r.unloaded.clear();r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.pending,null);assert.equal(v.residents.length,2);
+});
+
+test("Runtime: returning to two towns together queues construction without discarding the second town's away interval",async()=>{
+ const r=await setup({funded:false}),p=r.player();const s=parseState(r.saved),first=s.villages[0],second=createVillage({x:3000,y:64,z:0});second.initialized=true;second.initialTarget=0;second.project={id:"cottage",variant:"legacy",decorVersion:1};
+ for(const v of [first,second])v.autonomy={enabled:true,key:"cottage:legacy",elapsed:0,pulse:0,blockedTicks:0,lastTick:0};s.villages.push(second);r.saved=JSON.stringify(s);const q=r.player("second explorer");q.location={x:3000,y:64,z:0};r.absoluteTime=72000;r.canNavigate=false;await loadEntry(r);r.scan();await r.drain();
+ let towns=parseState(r.saved);assert.equal(towns.villages[0].completed.length,1);assert.equal(towns.villages[1].completed.length,0);assert.equal(towns.villages[1].autonomy.awayTicks,72000);
+ towns.villages[0].autonomy.enabled=false;r.saved=JSON.stringify(towns);await loadEntry(r);r.scan();await r.drain();towns=parseState(r.saved);assert.equal(towns.villages[1].completed.length,1);assert(towns.villages[1].autonomy.awayTicks<72000);
 });

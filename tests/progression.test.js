@@ -30,19 +30,19 @@ test("Megas: a saved commissioned landmark keeps its layout and supplies when po
  const v=town();chooseProject(v,"mega_empire",MEGA_VARIANTS.mega_empire[2]);v.donations={...nextProject(v).needs};const needs={...v.donations};v.residents.pop();
  const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];assert.equal(restored.project.variant,MEGA_VARIANTS.mega_empire[2]);assert.deepEqual(restored.donations,needs);assert(!ready(restored));
 });
-test("Autonomy: slow production builds a full normal allowance, with no first-scan or offline catch-up",()=>{
+test("Autonomy: slow production keeps earned progress and carries saved away time across reloads",()=>{
  const v=fresh();v.project=project();let saves=0;const manager=createAutonomy({save(){saves++;}});
  assert(!manager.step(v,0));assert(!ready(v));
  for(let t=100;t<24000;t+=100)manager.step(v,t);assert(!ready(v));
  manager.step(v,24000);for(let t=24100;t<=36000;t+=100)manager.step(v,t);assert(ready(v));assert(saves>0);
- const elapsed=v.autonomy.elapsed;manager.pause(v);manager.step(v,2400000);assert.equal(v.autonomy.elapsed,elapsed);
+ const elapsed=v.autonomy.elapsed;manager.step(v,2400000,{away:true});assert.equal(v.autonomy.elapsed,elapsed);assert.equal(v.autonomy.awayTicks,AUTONOMY.maxAway);
  const r=createAutonomy({save(){}});r.step(v,9999999);assert.equal(v.autonomy.elapsed,elapsed);assert.doesNotThrow(()=>validateAutonomy(v.autonomy));
 });
 test("Autonomy: players accelerate the last material, explicit projects/credit survive, and disabled towns stay still",()=>{
  const v=fresh();v.project=project();v.donations={logs:999};const manager=createAutonomy({save(){}});manager.step(v,0);
  for(let t=100;t<=12000;t+=100)manager.step(v,t);assert.equal(v.project.variant,"gable");assert.equal(v.donations.logs,999);assert(!ready(v));
  v.donations={...v.donations,...nextProject(v).needs};assert(ready(v));
- v.autonomy.enabled=false;const before=JSON.stringify(v);manager.step(v,12100);assert.equal(JSON.stringify(v),before);
+ v.autonomy.enabled=false;const before=JSON.stringify({...v.autonomy,lastTick:12100}),supplies=JSON.stringify(v.donations);manager.step(v,12100);assert.equal(JSON.stringify(v.autonomy),before);assert.equal(JSON.stringify(v.donations),supplies);
 });
 test("Autonomy: mega funding needs at least two active hours and incomplete large requests keep earning",()=>{
  const v=town();chooseProject(v,"mega_eiffel",MEGA_VARIANTS.mega_eiffel[0]);const m=createAutonomy({save(){}});m.step(v,0);
@@ -53,7 +53,7 @@ test("Autonomy: mega funding needs at least two active hours and incomplete larg
 test("Autonomy: housing priority, progressive targets, blocked retries and save failure rollback",()=>{
  const v=fresh();assert(autonomousChoice(v).beds>=2);v.project=project();v.blocked=true;
  const m=createAutonomy({save(){}});m.step(v,0);for(let t=100;t<=5900;t+=100)m.step(v,t);assert(v.blocked);m.step(v,6000);assert(!v.blocked);
- const x=fresh(),before=JSON.stringify(x),bad=createAutonomy({save(){throw new Error("save");}});bad.step(x,0);assert.throws(()=>bad.step(x,100));assert.equal(JSON.stringify(x),before);
+ const x=fresh(),before=JSON.stringify(x),bad=createAutonomy({save(){throw new Error("save");}});assert.throws(()=>bad.step(x,0));assert.throws(()=>bad.step(x,100));assert.equal(JSON.stringify(x),before);
  const large=town(10,24);assert.equal(populationLimit(large),48);large.populationLimit=16;assert.equal(populationLimit(large),16);
  large.faction="pillager";delete large.populationLimit;assert.equal(populationLimit(large),64);
 });
