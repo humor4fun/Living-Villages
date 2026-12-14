@@ -1,4 +1,4 @@
-import {HOUSE_STYLES,MAX_PLAN_CELLS} from "./architecture-catalog.js";
+import {HOUSE_STYLES,MAX_PLAN_CELLS,COMMUNITY_VARIANTS,SPIRAL_CASTLES,RETIRED_CASTLES} from "./architecture-catalog.js";
 const ID=type=>type.includes(":") ? type : "minecraft:"+type;
 // Dense cells use one predictable ordering for placement and terrain journals.
 function canvas(id,variant,width,depth,height,extra={}) {
@@ -169,8 +169,8 @@ function civicExpansion(id,variant) {
     features(c,context){courtyardFeatures(c,context);if(workplace){const r=c.p.rooms[0];c.job(...workplace.slice(0,2),r.x1-1,r.y,r.z1-1,workplace[2],r.point);}if(id==="fletcher")for(const x of [1,3,5])c.set(x,1,2,"hay_block");}
   });
 }
-function tower(id,variant,floors,material,roofStyle) {
-  const size=variant==="stepped" ? 13 : 11,height=floors*4+8,c=canvas(id,variant,size,size,height,{floors,basementFloors:0,terrainMode:"flat"}),{p,box,set}=c;
+function tower(id,variant,floors,material,roofStyle,size=variant==="stepped" ? 13 : 11) {
+  const height=floors*4+8,c=canvas(id,variant,size,size,height,{floors,basementFloors:0,terrainMode:"flat"}),{p,box,set}=c;
   box(0,0,0,size-1,0,size-1,"cobblestone");
   for(let floor=0;floor<floors;floor++) {
     const inset=variant==="stepped" ? Math.min(2,Math.floor(floor/2)) : 1,y=floor*4;
@@ -243,7 +243,53 @@ function temple(id,variant,index) {
   }
   nave.point={x:center,y:1,z:8};return p;
 }
-function castle(id,variant,seed,index) {
+// A five-by-five stair ring wraps a solid three-by-three core. Only the
+// individual steps span the shaft; there are no intermediate floor slabs.
+function spiralStair(c,cx,cz,fromY,toY,offset=2) {
+  const ring=[];
+  for(let x=-2;x<=2;x++)ring.push([x,-2]);
+  for(let z=-1;z<=2;z++)ring.push([2,z]);
+  for(let x=1;x>=-2;x--)ring.push([x,2]);
+  for(let z=1;z>=-1;z--)ring.push([-2,z]);
+  c.box(cx-1,fromY,cz-1,cx+1,toY,cz+1,"oak_log");
+  const steps=[];
+  for(let n=0;n<=toY-fromY;n++) {
+    const [dx,dz]=ring[(n+offset)%ring.length],y=fromY+n;
+    c.set(cx+dx,y,cz+dz,"oak_planks");steps.push({x:cx+dx,y:y+1,z:cz+dz});
+    // Three approach steps need jumping headroom through the landing slab.
+    if(y<toY && y+3>=toY)c.set(cx+dx,toY,cz+dz,"air");
+  }
+  const landing=steps.at(-1);
+  c.p.stairs.push({kind:"spiral",fromY:fromY+1,toY:toY+1,steps,landing});
+  (c.p.openShafts ??= []).push({x:cx,z:cz,fromY:fromY+1,toY,clearHeight:toY-fromY-1});
+  return steps[0];
+}
+function spiralTower(id,variant,{deck=24,mill=false}={}) {
+  const width=mill ? 25 : 15,depth=mill ? 19 : 17,height=deck+14,c=canvas(id,variant,width,depth,height,{floors:2,basementFloors:0,terrainMode:"flat"}),{p,box,set}=c;
+  const mid=Math.floor(width/2),x0=mill ? mid-4 : 1,x1=mill ? mid+4 : width-2,z0=mill ? 5 : 1,z1=mill ? 15 : depth-2,cz=Math.floor((z0+z1)/2);
+  box(0,0,0,width-1,0,depth-1,"cobblestone");
+  const lower=c.room("stair_hall",x0,0,z0,x1,z1,"stone_bricks",false);
+  for(const x of [x0,x1])box(x,4,z0,x,deck-1,z1,"stone_bricks");
+  for(const z of [z0,z1])box(x0,4,z,x1,deck-1,z,"stone_bricks");
+  for(let y=6;y<deck;y+=6)for(const x of [x0,x1])set(x,y,cz,"glass");
+  const upper=c.room(mill ? "mill_room" : id==="observatory" ? "observatory" : "watch_room",x0,deck,z0,x1,z1,"stone_bricks");
+  upper.point={x:mid,y:deck+1,z:cz};furnishedRoom(c,upper,mill ? "storehouse" : "library");
+  for(const x of [x0,x1])box(x,deck+2,cz,x,deck+3,cz,"glass");
+  for(const z of [z0,z1])box(mid,deck+2,z,mid,deck+3,z,"glass");
+  if(id==="observatory"){set(x1-1,deck+1,z1-1,"oak_fence");set(x1-1,deck+2,z1-1,"barrel");set(x1-2,deck+2,z1-1,"iron_bars");}
+  c.roof(x0-1,deck+4,z0-1,x1+1,z1+1,id==="spire" ? "hip" : "flat");
+  lower.point=spiralStair(c,mid,cz,0,deck);c.door(mid,1,z0);
+  p.entry={x:mid,y:1,z:0};p.viewpoints.push({...upper.point});
+  if(mill) {
+    set(x0+1,deck+1,z0+1,"grindstone",{attachment:"standing",direction:0});set(x1-1,deck+1,z0+1,"hay_block");
+    c.job("miller","farmer",x1-1,deck+1,z1-1,"composter",{x:x1-2,y:deck+1,z:z1-1});
+    const hub=deck+3;for(let n=-8;n<=8;n++){set(mid+n,hub,2,"white_wool");set(mid,hub+n,2,"white_wool");}
+    box(mid,hub,2,mid,hub,z0,"oak_log",{pillar_axis:"z"});
+  }
+  return p;
+}
+
+function castle(id,variant,seed,index,spiral=false) {
   let state=(seed>>>0)||0x9e3779b9;
   const roll=n=>{state^=state<<13;state^=state>>>17;state^=state<<5;return (state>>>0)%n;};
   const pool=["kitchen","stable","barracks","library","jail"];
@@ -263,17 +309,28 @@ function castle(id,variant,seed,index) {
   p.modules.push({kind:"curtain_walls"},{kind:"parapets"},{kind:"gatehouse"});
   for(const x of [0,width-7])for(const z of [0,depth-7]) {
     const spire=roll(2)===0,levels=spire ? 3 : 2;
-    for(let floor=0;floor<levels;floor++) {
-      const r=c.room(floor ? "bedroom" : "guard_room",x,ground+floor*4,z,x+6,z+6,material);
-      if(floor)c.bed(x+1,r.y,z+1);
-      r.point={x:x+2,y:r.y,z:z+3};
+    const deck=spiral ? (spire ? 16 : 12) : levels*4;
+    if(spiral) {
+      const lower=c.room("stair_hall",x,ground,z,x+6,z+6,material,false);
+      box(x+1,ground+4,z+1,x+5,ground+deck-1,z+5,"air");
+      for(const px of [x,x+6])box(px,ground+4,z,px,ground+deck-1,z+6,material);
+      for(const pz of [z,z+6])box(x,ground+4,pz,x+6,ground+deck-1,pz,material);
+      const upper=c.room("bedroom",x,ground+deck,z,x+6,z+6,material);upper.point={x:x+2,y:upper.y,z:z+3};
+      // Bed is on the upper landing, clear of the final stairwell openings.
+      c.bed(x+3,upper.y,z+2);lower.point=spiralStair(c,x+3,z+3,ground,ground+deck,x===0 ? 0 : 2);
+    } else {
+      for(let floor=0;floor<levels;floor++) {
+        const r=c.room(floor ? "bedroom" : "guard_room",x,ground+floor*4,z,x+6,z+6,material);
+        if(floor)c.bed(x+1,r.y,z+1);
+        r.point={x:x+2,y:r.y,z:z+3};
+      }
+      c.ladder(x+3,z+3,ground+1,ground+levels*4,1);
     }
     c.door(x===0 ? x+4 : x+2,ground+1,z===0 ? z+6 : z);
-    c.ladder(x+3,z+3,ground+1,ground+levels*4,1);
-    c.roof(x,ground+levels*4+4,z,x+6,z+6,spire ? "hip" : "flat");
-    for(const px of [x,x+6])for(const pz of [z,z+6])box(px,ground+levels*4+1,pz,px,ground+levels*4+3,pz,material);
-    p.modules.push({kind:spire ? "spire" : "tower",x,z,levels});
-    p.viewpoints.push({x:x+2,y:ground+levels*4+1,z:z+3});
+    c.roof(x,ground+deck+4,z,x+6,z+6,spire ? "hip" : "flat");
+    for(const px of [x,x+6])for(const pz of [z,z+6])box(px,ground+deck+1,pz,px,ground+deck+3,pz,material);
+    p.modules.push(spiral ? {kind:spire ? "spire" : "tower",x,z,levels:2,openShaft:true,deck} : {kind:spire ? "spire" : "tower",x,z,levels});
+    p.viewpoints.push({x:x+2,y:ground+deck+1,z:z+3});
   }
   const great=c.room(index===2 ? "great_room" : "throne_room",center-7,ground,23,center+7,34,index===2 ? "oak_planks" : "stone_bricks");
   box(center-6,ground+1,24,center+6,ground+7,33,"air");
@@ -308,8 +365,128 @@ function castle(id,variant,seed,index) {
   return p;
 }
 
+// Community buildings share tested room/stair primitives, with purpose-built
+// yards, equipment, glazed roofs and silhouettes rather than palette-only variants.
+function community(id,variant,index) {
+  if(id==="windmill" && index===1)return spiralTower(id,variant,{deck:20,mill:true});
+  if(id==="observatory" && index===1)return spiralTower(id,variant);
+  if(id==="windmill")return windmill(id,variant,index);
+  if(id==="stable")return stable(id,variant,index);
+  if(id==="observatory") {
+    const p=tower(id,variant,[2,5,3][index],"stone_bricks","flat",[11,15,19][index]);
+    const at=(x,y,z)=>p.blocks[(x*p.height+y)*p.depth+z];
+    const set=(x,y,z,type)=>Object.assign(at(x,y,z),{type:ID(type),states:{}});
+    const mid=Math.floor(p.width/2),roof=p.floors*4;
+    if(index!==1)for(let n=0;n<3;n++) {
+      const radius=3-n,y=roof+2+n;
+      for(let x=mid-radius;x<=mid+radius;x++)for(let z=mid-radius;z<=mid+radius;z++)if(n===2 || x===mid-radius || x===mid+radius || z===mid-radius || z===mid+radius)set(x,y,z,"glass");
+    }
+    set(2,roof+1,2,"oak_fence");set(2,roof+2,2,"barrel");set(2,roof+2,3,"iron_bars");
+    for(const q of [...p.viewpoints,...p.ladders.map(l=>({x:l.x,y:roof+1,z:l.z}))])for(const dy of [0,1])set(q.x,q.y+dy,q.z,"air");
+    return p;
+  }
+  if(id==="granary" && index===2) {
+    const p=tower(id,variant,3,"oak_planks","hip",13);
+    for(const r of p.rooms)r.name="grain_store";
+    for(const b of p.blocks)if(b.type==="minecraft:bookshelf")b.type="minecraft:hay_block";
+    return p;
+  }
+  const specs={
+    bakery:{rooms:["bakery","kitchen","storehouse","bedroom"],job:["baker","farmer","composter"]},
+    granary:{rooms:["grain_store","storehouse","weigh_room","bedroom"],job:["farmer","farmer","composter"]},
+    sawmill:{rooms:["saw_room","workshop","timber_store","bedroom"],job:["carpenter","toolsmith","smithing_table"]},
+    greenhouse:{rooms:["plant_nursery","potting_room","seed_room","herb_room"],job:["gardener","farmer","composter"]},
+    bathhouse:{rooms:["bath_room","changing_room","bath_room","linen_room"]},
+    town_hall:{rooms:["council_room","records_room","meeting_room","storehouse"],job:["clerk","librarian","lectern"]},
+    post_office:{rooms:["mail_room","sorting_room","storehouse","bedroom"],job:["courier",undefined,"barrel"]}
+  },spec=specs[id];
+  return residence(id,variant,{columns:id==="town_hall" ? [2,3,2][index] : id==="bathhouse" ? [2,2,3][index] : index===0 ? 1 : 2,floors:id==="granary" ? [2,1,3][index] : index===1 ? 2 : 1,yard:[4,3,8][index],roof:["gable","hip","flat"][index],kind:id,roomKinds:spec.rooms,style:index,
+    features(c,context) {
+      const {p,set,box}=c;
+      if(index===2)courtyardFeatures(c,context);
+      for(const r of p.rooms) {
+        const x=r.x0+1,z=r.z0+1,y=r.y;
+        if(["bakery","kitchen"].includes(r.name)) {set(x,y,z,"smoker");set(r.x1-1,y,z,"hay_block");box(x,p.floors*4,context.z0,x,Math.min(p.height-1,p.floors*4+6),context.z0,"stone_bricks");}
+        if(["grain_store","weigh_room"].includes(r.name)) {set(x,y,z,"hay_block");set(r.x1-1,y,z,"hay_block");set(x,y+1,z,"hay_block");}
+        if(["mail_room","sorting_room","records_room"].includes(r.name)) {set(x,y,z,"bookshelf");set(r.x1-1,y,z,"barrel");set(x,y+1,z,"bookshelf");}
+        if(["council_room","meeting_room"].includes(r.name)) {box(x,y,z,r.x1-1,y,z,"oak_planks");set(r.x0+2,y,z,"air");set(r.x1-1,y,r.z1-1,"lectern");}
+        if(r.name==="bath_room") {set(x,y,z+2,"water");set(x+1,y,z+2,"stone_bricks");set(x,y,z+1,"stone_bricks");set(x,y,z+3,"stone_bricks");r.point={x:r.x0+3,y,z:r.z0+3};}
+        if(["plant_nursery","potting_room","seed_room"].includes(r.name)) {set(x,y,z,"cauldron");set(x,y+1,z,"oak_leaves",{persistent_bit:true,update_bit:false});}
+        if(["saw_room","timber_store"].includes(r.name)) {set(x,y,z,"oak_log",{pillar_axis:"x"});set(r.x1-1,y,z,"stone_bricks");}
+      }
+      if(id==="town_hall") {
+        for(const x of [p.entry.x-2,p.entry.x+2])box(x,1,1,x,3,1,"stone_bricks");
+        box(p.entry.x-2,4,1,p.entry.x+2,4,1,"stone_bricks");set(p.entry.x,5,1,"bell");
+      }
+      if(id==="post_office") {
+        for(const x of [1,5])box(x,1,0,x,3,0,"oak_fence");box(1,4,0,5,4,2,"spruce_planks");
+        set(2,1,1,"barrel");set(4,1,1,"barrel");set(1,5,0,"white_wool");
+      }
+      if(id==="bathhouse") {
+        for(let x=3;x<p.width-3;x+=4)for(let z=context.z0+1;z<context.rearEnd;z++) {
+          const b=c.get(x,p.floors*4,z);if(b?.type==="minecraft:spruce_planks")set(x,p.floors*4,z,"glass");
+        }
+        if(index===2){box(1,0,2,6,0,6,"stone_bricks");box(2,0,3,5,0,5,"water");for(const x of [1,6])box(x,1,2,x,1,6,"oak_planks");}
+      }
+      if(id==="sawmill") {
+        if(index===0){const r=p.rooms[0];box(r.x0+1,r.y,context.z0,r.x1-1,r.y+2,context.z0,"air");}
+        box(1,1,1,5,1,1,"oak_log",{pillar_axis:"x"});box(1,1,2,3,1,2,"oak_log",{pillar_axis:"x"});
+        if(index>0){for(const x of [1,5])box(x,1,0,x,4,0,"oak_log");box(1,5,0,5,5,0,"oak_planks");}
+      }
+      if(id==="greenhouse")for(const b of p.blocks) {
+        if(b.type==="minecraft:spruce_planks" && b.y>=p.floors*4 && b.x%4!==0)b.type="minecraft:glass";
+        if(b.type==="minecraft:oak_planks" && b.y%4>1 && b.x>=7)b.type="minecraft:glass";
+      }
+      if(spec.job){const r=p.rooms[0];c.job(spec.job[0],spec.job[1],r.x1-1,r.y,r.z1-1,spec.job[2],{x:r.x0+3,y:r.y,z:r.z0+3});}
+    }
+  });
+}
+function windmill(id,variant,index) {
+  const size=[21,25,29][index],floors=[2,3,4][index],height=floors*4+9;
+  const c=canvas(id,variant,size,19,height,{floors,basementFloors:0,terrainMode:"flat"}),{p,box,set}=c,mid=Math.floor(size/2);
+  p.entry={x:mid,y:1,z:0};box(0,0,0,size-1,0,18,"cobblestone");c.yard(0,0,0,size-1,3,"mill_yard");
+  for(let f=0;f<floors;f++) {
+    const r=c.room(f ? "grain_store" : "mill_room",mid-4,f*4,5,mid+4,15,index===1 ? "stone_bricks" : "oak_planks");
+    r.point={x:mid,y:f*4+1,z:9};set(mid-3,f*4+1,6,f ? "hay_block" : "grindstone",f ? {} : {attachment:"standing",direction:0});set(mid+3,f*4+1,6,"barrel");
+  }
+  c.door(mid,1,5);c.roof(mid-5,floors*4,4,mid+5,16,["gable","hip","flat"][index]);
+  c.ladder(mid+1,12,1,floors*4,1);set(mid+1,floors*4+1,12,"air");set(mid+1,floors*4+2,12,"air");
+  set(mid,floors*4+1,12,"air");set(mid,floors*4+2,12,"air");
+  p.viewpoints.push({x:mid,y:floors*4+1,z:12});
+  // Four static cloth sails, clear of the walking entrance. No moving machinery.
+  const hub=9+index*3,span=6+index;
+  for(let n=-span;n<=span;n++) {
+    if(index===2){set(mid+n,hub+n,2,"white_wool");set(mid+n,hub-n,2,"white_wool");}
+    else {set(mid+n,hub,2,"white_wool");set(mid,hub+n,2,"white_wool");if(index===1 && Math.abs(n)>2)set(mid+n,hub+1,2,"white_wool");}
+  }
+  set(mid,hub,2,"oak_log",{pillar_axis:"z"});c.job("miller","farmer",mid+3,1,14,"composter",{x:mid+2,y:1,z:14});
+  return p;
+}
+function stable(id,variant,index) {
+  const width=[19,25,23][index],depth=[19,19,27][index],height=13,mid=Math.floor(width/2);
+  const c=canvas(id,variant,width,depth,height,{floors:1,basementFloors:0,terrainMode:"flat"}),{p,box,set}=c;
+  p.entry={x:mid,y:1,z:0};box(0,0,0,width-1,0,depth-1,"cobblestone");c.yard(0,0,0,width-1,2,"stable_yard");
+  box(1,0,3,width-2,0,depth-2,"oak_planks");
+  for(const x of [1,width-2])box(x,1,3,x,3,depth-2,"oak_planks");
+  for(const z of [3,depth-2])box(1,1,z,width-2,3,z,"oak_planks");
+  const bays=index===2 ? 4 : 2;
+  for(let i=0;i<bays;i++)for(const side of [0,1]) {
+    const z0=4+i*5,x0=side ? mid+2 : 1,x1=side ? width-2 : mid-2;
+    const name=i===bays-1 && side===1 ? "feed_room" : "stable",r=c.room(name,x0,0,z0,x1,z0+5,"oak_planks",false),gate=side ? x0 : x1;
+    box(gate,1,z0+2,gate,3,z0+3,"air");
+    for(const z of [z0+2,z0+3])set(gate,1,z,"fence_gate",{direction:1,open_bit:false,in_wall_bit:false});
+    set(x0+1,1,z0+1,"hay_block");set(x1-1,1,z0+1,"cauldron");r.point={x:x0+2,y:1,z:z0+3};
+  }
+  c.roof(0,4,2,width-1,depth-1,index===1 ? "hip" : index===2 ? "flat" : "gable");
+  box(mid-1,1,3,mid+1,3,3,"air");for(let x=mid-1;x<=mid+1;x++)set(x,1,3,"fence_gate",{direction:0,open_bit:false,in_wall_bit:false});
+  for(const x of [2,width-3])set(x,3,3,"lantern",{hanging:true});
+  p.passages.push({x:mid,fromZ:0,toZ:depth-3,y:1});return p;
+}
+
 export function architectureBlueprint(id,variant,seed=0) {
-  if(id==="castle")return castle(id,variant,seed,["courtyard_keep","citadel","viking_hold","border_castle","palace_fort"].indexOf(variant));
+  if(COMMUNITY_VARIANTS[id])return community(id,variant,COMMUNITY_VARIANTS[id].indexOf(variant));
+  if(id==="lookout" && variant==="spiral_watch" || id==="spire" && variant==="sky_spiral")return spiralTower(id,variant);
+  if(id==="castle")return castle(id,variant,seed,(SPIRAL_CASTLES.includes(variant) ? SPIRAL_CASTLES : RETIRED_CASTLES).indexOf(variant),SPIRAL_CASTLES.includes(variant));
   if(id==="mansion" || id==="mini_mansion") {
     const big=id==="mansion",index=(big ? ["grand_estate","courtyard_palace","sky_estate"] : ["garden_villa","courtyard_manor","roof_garden_manor"]).indexOf(variant);
     return residence(id,variant,{columns:(big ? [7,4,3] : [2,3,3])[index],floors:(big ? [4,7,10] : [3,5,7])[index],basement:index===2 ? 1 : 0,yard:7,kind:id,roof:["gable","hip","flat"][index],material:big ? "stone_bricks" : "oak_planks",style:index,features:courtyardFeatures});

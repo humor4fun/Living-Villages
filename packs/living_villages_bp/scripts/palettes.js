@@ -22,26 +22,41 @@ const identifier=/^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
 export function validatePalette(p) {
   if(!p || typeof p.id!=="string" || !/^[a-z0-9_.:/-]{1,80}$/.test(p.id) || !WOODS.includes(p.wood) || !colors.has(p.accent) || !colors.has(p.trim))throw new Error("Invalid building palette");
   for(const role of ["wall","roof","base","stone"])if(typeof p[role]!=="string" || !identifier.test(p[role]))throw new Error("Invalid palette material");
-  if(p.costs && (typeof p.costs!=="object" || Array.isArray(p.costs) || Object.keys(p.costs).length>4))throw new Error("Invalid palette costs");
+  if(p.frame!==undefined && (typeof p.frame!=="string" || !identifier.test(p.frame)))throw new Error("Invalid frame material");
+  if(p.local!==undefined || p.source!==undefined) {
+    if(!p.local || p.local.version!==1 || !p.source || typeof p.source.biomeId!=="string" || p.source.biomeId.length>160 || !identifier.test(p.source.biomeId) || !p.source.at || ![p.source.at.x,p.source.at.y,p.source.at.z].every(Number.isInteger))throw new Error("Invalid source biome snapshot");
+    for(const key of ["timber","ground"])if(typeof p.local[key]!=="string" || !identifier.test(p.local[key]))throw new Error("Invalid local material");
+    for(const key of ["foliage","flower"])if(p.local[key]!==null && (typeof p.local[key]!=="string" || !identifier.test(p.local[key])))throw new Error("Invalid local landscaping");
+  }
+  if(p.costs && (typeof p.costs!=="object" || Array.isArray(p.costs) || Object.keys(p.costs).length>5))throw new Error("Invalid palette costs");
   if(p.costs)for(const [id,cost] of Object.entries(p.costs)) {
-    if(![p.wall,p.roof,p.base,p.stone].includes(id) || !identifier.test(id) || !cost || typeof cost!=="object" || Array.isArray(cost) || !Object.values(cost).some(n=>n>0) || Object.entries(cost).some(([resource,n])=>!["logs","wool","minecraft:cobblestone","minecraft:sand"].includes(resource) || !Number.isFinite(n) || n<0 || n>64))throw new Error("Invalid palette cost");
+    if(![p.wall,p.roof,p.base,p.stone,p.frame].includes(id) || !identifier.test(id) || !cost || typeof cost!=="object" || Array.isArray(cost) || !Object.values(cost).some(n=>n>0) || Object.entries(cost).some(([resource,n])=>!["logs","wool","minecraft:cobblestone","minecraft:sand"].includes(resource) || !Number.isFinite(n) || n<0 || n>64))throw new Error("Invalid palette cost");
   }
   return p;
 }
 export function transformPalette(plan,palette) {
   if(!palette)return plan;validatePalette(palette);
   const wood=palette.wood,replacements={
-    "minecraft:oak_log":"minecraft:"+wood+"_log","minecraft:oak_planks":palette.wall,"minecraft:spruce_planks":palette.roof,
+    "minecraft:oak_log":palette.local?.timber ?? "minecraft:"+wood+"_log","minecraft:oak_planks":palette.wall,"minecraft:spruce_planks":palette.roof,
     "minecraft:cobblestone":palette.base,"minecraft:stone_bricks":palette.stone,
     "minecraft:oak_fence":"minecraft:"+wood+"_fence",
     "minecraft:wooden_door":wood==="oak" ? "minecraft:wooden_door" : "minecraft:"+wood+"_door",
     "minecraft:fence_gate":wood==="oak" ? "minecraft:fence_gate" : "minecraft:"+wood+"_fence_gate"
   };
+  if(palette.local)Object.assign(replacements,{"minecraft:grass_block":palette.local.ground,"minecraft:dirt":palette.local.ground,"minecraft:oak_leaves":palette.local.foliage ?? "minecraft:air","minecraft:poppy":palette.local.flower ?? "minecraft:air"});
   return {...plan,palette,blocks:plan.blocks.map(block=>{
     let type=replacements[block.type] ?? block.type;
     if(block.type.endsWith("_wool"))type="minecraft:"+(block.type==="minecraft:white_wool" ? palette.trim : palette.accent)+"_wool";
     if(block.type.endsWith("_carpet"))type="minecraft:"+(block.type==="minecraft:white_carpet" ? palette.trim : palette.accent)+"_carpet";
-    return {...block,type,recipe:palette.costs?.[type]};
+    let states=block.states,recipe=palette.costs?.[type];
+    if(palette.local) {
+      if(block.type==="minecraft:oak_log" && (!type.startsWith("minecraft:") || !type.endsWith("_log")))states={};
+      if(["minecraft:grass_block","minecraft:dirt","minecraft:oak_leaves","minecraft:poppy"].includes(block.type)) {
+        recipe={};
+        if(type!==block.type)states=type.startsWith("minecraft:") && type.endsWith("_leaves") ? {persistent_bit:true,update_bit:false} : {};
+      }
+    }
+    return {...block,type,states,recipe};
   })};
 }
 const words=id=>String(id ?? "").toLowerCase().split(":").at(-1).split(/[^a-z0-9]+/).filter(Boolean);

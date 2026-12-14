@@ -278,6 +278,7 @@ test("Runtime: desert buildings use local materials, reprice fairly, and recover
   assert.equal(v.palette.id,"desert");
   assert.equal(v.completed.length,0,"The original timber budget cannot silently underpay a masonry building");
   assert.equal(v.project.palette.id,"desert");assert(v.project.site,"The actual plot and revised request are pinned before waiting for more supplies");
+  const source=structuredClone(v.project.palette.source);assert.equal(source.biomeId,"minecraft:desert");
   const credit={...v.donations};assert(credit.logs>0);
   await choose(r,p,0);r.finishJobs();await r.flush();
   assert.equal(parseState(r.saved).villages[0].pending.palette.wall,"minecraft:smooth_sandstone");
@@ -286,19 +287,24 @@ test("Runtime: desert buildings use local materials, reprice fairly, and recover
   r.timers=[];r.jobs=[];r.deferred=[];r.biomeId="minecraft:taiga";
   await loadEntry(r);r.scan();await r.drain();
   v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);
-  assert.equal(v.completed[0].palette.id,"desert");
+  assert.equal(v.completed[0].palette.id,"desert");assert.deepEqual(v.completed[0].palette.source,source);
   assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:smooth_sandstone"));
   assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:acacia_door"));
   assert(![...r.blocks.values()].some(b=>b.typeId==="minecraft:spruce_log"));
   assert(v.donations.logs>0,"Unused timber credit carries forward");
 });
 test("Runtime: project plots crossing a biome boundary take the plot's own materials",async()=>{
-  const r=await setup({funded:false}),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:sand",64],["minecraft:white_wool",64]]);
+  const r=await setup({funded:false}),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:cobblestone",64],["minecraft:sand",64],["minecraft:white_wool",64]]);
+  const getBlock=r.dimension.getBlock;
+  r.dimension.getBlock=at=>{
+    if(at.y===62 && Math.hypot(at.x,at.z)>15)return {...getBlock(at),typeId:"minecraft:blackstone"};
+    return getBlock(at);
+  };
   r.dimension.getBiome=at=>({id:Math.hypot(at.x,at.z)>15 ? "other:basalt_fields" : "minecraft:plains",getTags(){return [];}});
   await choose(r,p,0);await r.drain();
   let v=parseState(r.saved).villages[0];assert.equal(v.palette.id,"plains");
   if(!v.completed.length){await choose(r,p,0);await r.drain();v=parseState(r.saved).villages[0];}
-  assert.equal(v.completed[0].palette.id,"volcanic");
+  assert.equal(v.completed[0].palette.id,"volcanic");assert.equal(v.completed[0].palette.source.biomeId,"other:basalt_fields");
   assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:blackstone"));
 });
 test("Runtime: a migrated walking project keeps its unthemed materials in a different biome",async()=>{
@@ -458,4 +464,28 @@ for(const afterCapture of [false,true])test(`Runtime: a player edit ${afterCaptu
   r.dimension.getBlock(at).setType("minecraft:diamond_block");await r.drain();
   const after=parseState(r.saved).villages[0];assert.equal(after.completed.length,0);assert.equal(after.pending,null);
   assert.equal(r.dimension.getBlock(at).typeId,"minecraft:diamond_block");assert.deepEqual(after.donations,before.donations);
+});
+
+for(const [id,variant] of [["bakery","hearth_bakery"],["granary","raised_granary"],["windmill","post_mill"],["sawmill","timber_yard"],["greenhouse","glasshouse"],["bathhouse","village_baths"],["town_hall","council_hall"],["post_office","postal_cottage"],["stable","pony_barn"],["observatory","sky_dome"]])test(`Runtime: ${id} builds, stocks rooms and saves its source and identity`,async()=>{
+  const r=await setup({project:{id,variant,decorVersion:1,layoutSeed:0}}),p=r.player();
+  await choose(r,p,1);await r.drain();const v=parseState(r.saved).villages[0],b=v.completed[0];
+  assert(b,id+" completed");assert.equal(b.id,id);assert.equal(b.variant,variant);assert(b.name);assert(b.plaque);assert(b.stocked.length);
+  assert.equal(b.palette.source.biomeId,"minecraft:plains");assert.equal(b.palette.local.version,1);assert.equal(v.pending,null);
+  assert.equal(b.reinforcement.level,0);await loadEntry(r);assert.deepEqual(parseState(r.saved).villages[0].completed[0],b);
+});
+test("Runtime: unsupported unknown-biome materials keep all donations and never edit the plot",async()=>{
+  const r=await setup(),p=r.player();r.biomeId="future:opaque";const before=structuredClone(parseState(r.saved).villages[0].donations);
+  await choose(r,p,1);await r.drain();const v=parseState(r.saved).villages[0];
+  assert.equal(v.completed.length,0);assert.equal(v.pending,null);assert.deepEqual(v.donations,before);assert.equal(r.edits,0);
+  assert(r.messages.some(m=>m.includes("verify local materials")));
+});
+
+for(const [id,variant] of [["windmill","tower_mill"],["castle","spiral_citadel"]])test(`Runtime: interrupted spiral ${id} retains its source and stairs after biome changes`,async()=>{
+  const layoutSeed=id==="castle" ? 917 : 0;
+  const r=await setup({project:{id,variant,layoutSeed,decorVersion:1}}),p=r.player();
+  await choose(r,p,1);r.finishJobs();await r.flush();
+  const before=parseState(r.saved).villages[0].pending;assert(before);assert(before.palette.source);
+  r.timers=[];r.jobs=[];r.deferred=[];r.biomeId="minecraft:desert";
+  await loadEntry(r);r.scan();await r.drain();
+  const v=parseState(r.saved).villages[0],b=v.completed[0];assert(b);assert.equal(b.variant,variant);assert.equal(b.layoutSeed,layoutSeed);assert.deepEqual(b.palette,before.palette);assert.equal(v.pending,null);assert(b.stocked.length);
 });

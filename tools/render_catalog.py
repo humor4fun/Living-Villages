@@ -1,13 +1,14 @@
 """Optional schematic preview of actual construction cells; not game screenshots.
 Requires Pillow. Run node tools/preview_catalog.mjs, then this script.
 """
-import json, math
+import json, math, sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 ROOT=Path(__file__).resolve().parents[1]
-data=json.loads(Path('/tmp/living-villages-preview.json').read_text())
+data=json.loads(Path(sys.argv[1] if len(sys.argv)>1 else '/tmp/living-villages-preview.json').read_text())
 S=2; W,H=480*S,360*S
-sheet=Image.new('RGB',(W*3,H*4+100*S),'#eef0e8')
+rows=math.ceil(len(data)/3)
+sheet=Image.new('RGB',(W*3,H*rows+100*S),'#eef0e8')
 draw=ImageDraw.Draw(sheet)
 font_path='/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 font=ImageFont.truetype(font_path,13*S)
@@ -15,7 +16,7 @@ small=ImageFont.truetype(font_path,10*S)
 heading=ImageFont.truetype(font_path,23*S)
 draw.text((24*S,18*S),'Living Villages — structure layout previews',font=heading,fill='#26352d')
 draw.text((24*S,55*S),'Generated from build geometry. Schematic colors and shapes; these are not Minecraft screenshots.',font=small,fill='#4d5c52')
-colors={'oak_planks':'#b58d54','spruce_planks':'#715632','oak_log':'#735834','cobblestone':'#777c7b','stone_bricks':'#8b9293','grass_block':'#70a54c','glass':'#9ed2de','chest':'#b4732c','bed':'#bd4a3e','lantern':'#efb84c','oak_fence':'#987347','fence_gate':'#987347','oak_leaves':'#488449','poppy':'#c64f4b','red_carpet':'#ad3d35','green_carpet':'#43774e','white_carpet':'#e6e3d8','bookshelf':'#98744e','gold_block':'#e0bd42','water':'#4d94c6','iron_bars':'#a3afb2','hay_block':'#d5b252','barrel':'#92734a','wooden_door':'#a9824d'}
+colors={'white_wool':'#e6e3d8','oak_planks':'#b58d54','spruce_planks':'#715632','oak_log':'#735834','cobblestone':'#777c7b','stone_bricks':'#8b9293','grass_block':'#70a54c','glass':'#9ed2de','chest':'#b4732c','bed':'#bd4a3e','lantern':'#efb84c','oak_fence':'#987347','fence_gate':'#987347','oak_leaves':'#488449','poppy':'#c64f4b','red_carpet':'#ad3d35','green_carpet':'#43774e','white_carpet':'#e6e3d8','bookshelf':'#98744e','gold_block':'#e0bd42','water':'#4d94c6','iron_bars':'#a3afb2','hay_block':'#d5b252','barrel':'#92734a','wooden_door':'#a9824d'}
 def rgb(hexcolor): return tuple(int(hexcolor[i:i+2],16) for i in (1,3,5))
 def shade(c,k):return tuple(min(255,int(n*k)) for n in rgb(c))
 for index,item in enumerate(data):
@@ -36,5 +37,5 @@ for index,item in enumerate(data):
    if neighbour not in blocks or inset or height<1:d.polygon([project(*p) for p in points],fill=shade(color,light),outline=shade(color,light*.84),width=1)
  d.line([(0,H-1),(W,H-1)],fill='#d6ddd2',width=S)
  sheet.paste(cell,((index%3)*W,(index//3)*H+100*S))
-out=ROOT/'docs'/'previews'/'catalog.png';out.parent.mkdir(exist_ok=True);sheet.resize((W*3//S,(H*4+100*S)//S),Image.Resampling.LANCZOS).save(out)
+out=Path(sys.argv[2]) if len(sys.argv)>2 else ROOT/'docs'/'previews'/'catalog.png';out.parent.mkdir(exist_ok=True);sheet.resize((W*3//S,(H*rows+100*S)//S),Image.Resampling.LANCZOS).save(out)
 print(out)

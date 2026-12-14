@@ -35,7 +35,7 @@ for(const wood of ["spruce","birch","jungle","acacia","dark_oak","mangrove","che
   RECIPES[wood+"_log"]={logs:1};RECIPES[wood+"_planks"]={logs:0.25};
   RECIPES[wood+"_fence"]={logs:5/12};RECIPES[wood+"_door"]={logs:0.25};RECIPES[wood+"_fence_gate"]={logs:1};
 }
-export const MASONRY=["cobblestone","stone","stone_bricks","mossy_cobblestone","mossy_stone_bricks","sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone","mud_bricks","cobbled_deepslate","deepslate_bricks","deepslate_tiles","blackstone","polished_blackstone_bricks","calcite"].map(id=>"minecraft:"+id);
+export const MASONRY=["granite","diorite","andesite","deepslate","tuff","basalt","terracotta","cobblestone","stone","stone_bricks","mossy_cobblestone","mossy_stone_bricks","sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone","mud_bricks","cobbled_deepslate","deepslate_bricks","deepslate_tiles","blackstone","polished_blackstone_bricks","calcite"].map(id=>"minecraft:"+id);
 for(const id of MASONRY)if(!RECIPES[id.replace("minecraft:","")])RECIPES[id.replace("minecraft:","")]={"minecraft:cobblestone":1};
 for(const color of ["magenta","light_blue","lime","cyan","pink","purple","gray","light_gray","brown","black"])RECIPES[color+"_wool"]={wool:1,["minecraft:"+color+"_dye"]:1};
 Object.assign(RECIPES,{chest:{logs:2},red_carpet:{wool:2/3},green_carpet:{wool:2/3},white_carpet:{wool:2/3},grass_block:{},dirt:{},poppy:{},oak_leaves:{},hay_block:{"minecraft:wheat":9},cauldron:{"minecraft:iron_ingot":7},brewing_stand:{"minecraft:cobblestone":3,"minecraft:blaze_rod":1},gold_block:{"minecraft:gold_block":1}});

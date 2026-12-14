@@ -161,6 +161,10 @@ export function parseState(raw) {
     v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.layoutSeed!==undefined && (!Number.isInteger(b.layoutSeed) || b.layoutSeed<0 || b.layoutSeed>0xffffffff))throw new Error("Invalid layout seed");
     for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);
+    for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.palette?.source && (b.origin || b.site)) {
+      const a=b.origin ?? b.site,p=b.palette.source.at,m=designMetadata(b.id,b.variant,null,b.layoutSeed ?? 0,b.decorVersion ?? 0);
+      if(p.x<a.x || p.x>=a.x+m.width || p.y<a.y || p.y>=a.y+m.height || p.z<a.z || p.z>=a.z+m.depth)throw new Error("Source biome point is outside building footprint");
+    }
     if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1].includes(b.decorVersion))throw new Error("Invalid decoration version");
     for(const b of v.completed)if(b.stocked!==undefined && (!Array.isArray(b.stocked) || b.stocked.length>100 || new Set(b.stocked).size!==b.stocked.length || b.stocked.some(id=>typeof id!=="string" || !/^\d+_\d+_\d+$/.test(id))))throw new Error("Invalid stocked chest record");

@@ -17,7 +17,7 @@ Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine
 - Place a chest, farm, tree and solid blocks in candidate plots. Confirm no structure overwrites them. Try water, slopes, deep snow and unloaded plots. Clear a flat plot and retry after a failure.
 - Deliver the final materials for each normal project. Confirm the builder automatically walks out without requiring Build, reaches the ground marker, and builds the foundation, walls, roof and furnishings in stages. Verify he stays outside the footprint, returns to idle, and the marker disappears.
 - Block his path. Confirm the 90-second timeout keeps contributions and enables retry, without teleporting. Remove the marker or modify the site during construction; verify cancellation preserves player changes and removes owned partial construction.
-- Exercise all 127 selectable designs using Choose building / variant. Confirm original buildings, larger houses, stores/stalls, trade workshops, attached homes and civic/defense structures render correctly. Check each footprint, door, roof, chimney, bed, workstation and worker standing area.
+- Exercise all 159 selectable designs using Choose building / variant. Confirm original buildings, larger houses, stores/stalls, trade workshops, attached homes and civic/defense structures render correctly. Check each footprint, door, roof, chimney, bed, workstation and worker standing area.
 - Build an attached trader shop and a standalone store followed by a separate longhouse. Verify the planned home/work addresses differ only in the standalone case, staffing waits for beds, and repeated surveys/reloads do not duplicate workers.
 - Check real native profession, trading, bed and job-site claims for armorer, toolsmith, fletcher, tailor/shepherd and librarian workers. Planning assignments are not proof of actual native ownership. Confirm existing trade-locked villagers keep their trades. Record current limitations in native routing and custom merchant commutes.
 - Verify normal player-operated anvil/grindstone behavior in repair shops and contained water in both well designs. NPC repair service is not implemented.
@@ -37,7 +37,7 @@ Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine
 
 ## Expanded buildings, excavation and chest contents
 
-- Check all 41 structure types offer three to five distinct designs through paged type/design menus on touch and controllers. Compare footprints, roof profiles, materials, windows, entrances and room uses. Review the generated catalog and schematics against actual builds.
+- Check all 51 structure types offer three to five distinct designs through paged type/design menus on touch and controllers. Compare footprints, roof profiles, materials, windows, entrances and room uses. Review the generated catalog and schematics against actual builds.
 - Walk every room and floor of the ten house styles, including the six-floor designs, basements, balconies and accessible roof terraces. Verify every pair of bed halves, door, stair flight, ladder backing and light source survives real block updates and villager navigation. Voxel navigation is not proof of native mob pathfinding.
 - Count physical mansion rooms: 56/56/60 across 4/7/10 floors, and mini-mansions 12/30/42 across 3/5/7 floors. Check landscaping, connected yards/courtyards, pathways and roof gardens. Confirm large captures/construction/rollback remain responsive on the tablet and split-screen console.
 - Build hillside designs with a clear front approach against natural slopes. Include basement soil, mixed stone, ore seams, water, a chest and crafted structures. Reject valuable/unsafe cells. Change a captured natural cell before excavation and verify it is preserved when work cancels. Test at build-height limits and with chunks unloading during work.
@@ -46,6 +46,21 @@ Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine
 - Open chests in kitchens, bedrooms, libraries/classrooms, workshops, clinics, pet rooms, stables, towers and treasuries. Check plausible room/structure contents and all fourteen biome families. Confirm chest lids open and players can stand beside them; test double-chest pairing and native block-state acceptance.
 - Empty chests, reload, reinforce repeatedly, break/replace a chest and leave/return. Confirm no automatic refill. Put player items into an unstocked chest and verify they are preserved. Inject a save or inventory failure to check claim rollback/retry without duplicate items. Test multiple players opening chests during final stocking.
 - Upgrade copied version-0.7 worlds with completed structures, stacked reinforcement, partial construction credit and interrupted jobs. Confirm old material layouts and inventories are untouched, funded old projects retain their original design and new commissions get decoration version 1.
+
+## Open shafts and spiral tower stairs
+
+- Climb every step in the tower windmill, star observatory, Spiral watchtower, Sky-stair spire and all four corner towers in each new castle family. Verify native jumping, two-block head clearance, top landing openings, beds, chests, lights and exits with touch/controller controls. Test two players meeting on the stair and record fall risks for railing refinement.
+- Verify shafts remain open between lower and upper rooms without intermediate full room slabs. Confirm the upper room height and actual furnished floor/room counts match the catalog. Compare several castle seeds and basement-ground offsets.
+- Upgrade old copies containing each of the five original castle families, old spires/lookouts and interrupted jobs. Confirm exact original cells, beds, inventories, seeds, credit and recovery are preserved; only new commissions use new variant IDs.
+
+## Community structures and single-source biomes
+
+- Build all thirty new layouts. Check every room, floor, ladder exit, dome, static mill sail, saw yard, glazed roof, bath/pool containment, civic portico, mailbox shelf and animal bay. Walk animals through the stable’s wide main gate and bay gates. Verify static machinery and physical rooms without claiming automated services.
+- Check bakery kitchens, grain stores, mail sorting/records, plant nurseries, baths and stable supply chests. Loot them, reload and reinforce; no refill. Confirm naming/plaques and builder requests for all ten types. Check native farmer/toolsmith/librarian workstations and worker spawning on clear floor positions.
+- Build every type on biome borders, including a three-biome junction and basement/hillside layouts. Verify the saved point is inside the footprint and its exact biome determines the whole shell, roof, framing, landscaping, supplied biome loot and plaque material/source label. Nearby foreign trees/flowers/ground must not influence choices.
+- Include deserts, treeless snow/ice, taiga, tropical forests, custom tagged terrain and unknown IDs. Verify no imported secondary roof wood or generic grass/oak shrubs appear in incompatible sources; fixtures may use crafted materials. Check native support/placement behavior for each substituted material, including log-to-masonry state conversion and custom vegetation.
+- Register ID, tag and namespace material rules for a custom biome. Confirm only source-matching declarations apply, missing custom materials do not silently become plains blocks, and unsupported opaque sources retain donations without editing terrain. Clear/expose supported source resources or register a valid local palette, then retry.
+- Change registry/biome settings during walking and partly completed work, save/reload and recover. Confirm the source point and full material decisions stay pinned, all contributions survive, and historic pre-0.11 jobs/buildings remain unchanged. Check 16-building town record sizes on the tablet and console.
 
 ## Biome materials
 

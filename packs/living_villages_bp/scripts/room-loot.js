@@ -2,6 +2,11 @@
 // the saved building palette contributes local materials and food.
 const e=(id,min=1,max=min,weight=1)=>({id:"minecraft:"+id,min,max,weight});
 const TABLES={
+  grain:[e("wheat",6,16,5),e("wheat_seeds",4,12,4),e("bread",2,5,3),e("hay_block",1,3,3),e("potato",2,6)],
+  mail:[e("paper",4,12,5),e("feather",1,4,3),e("ink_sac",1,3,3),e("book",1,3,2),e("string",2,5)],
+  garden:[e("wheat_seeds",3,8,4),e("melon_seeds",1,4,3),e("pumpkin_seeds",1,4,3),e("bone_meal",2,6,4),e("flower_pot",1,3)],
+  bath:[e("bowl",1,4,3),e("glass_bottle",2,5,3),e("white_wool",1,3,4),e("bucket",1,1,2),e("honey_bottle",1,2)],
+  stable:[e("wheat",3,9,4),e("hay_block",1,3,4),e("leather",1,4,3),e("lead",1,1,2),e("apple",1,3,3)],
   kitchen:[e("bread",2,5,4),e("apple",1,4,3),e("carrot",2,6,3),e("potato",2,6,3),e("coal",1,4),e("bowl",1,3),e("cooked_beef",1,3)],
   bedroom:[e("bread",1,3,3),e("apple",1,2,3),e("paper",1,4),e("string",1,3),e("feather",1,2),e("white_wool",1,2)],
   library:[e("book",1,4,4),e("paper",3,10,4),e("feather",1,3,2),e("ink_sac",1,3,2),e("torch",2,6)],
@@ -23,6 +28,13 @@ const BIOMES={
   volcanic:[e("blackstone",2,6),e("flint",1,3)],pale:[e("pale_oak_sapling",1,2),e("resin_clump",1,3)]
 };
 export function lootProfile(id,room) {
+  if(["mail_room","sorting_room","records_room","council_room","meeting_room"].includes(room))return "mail";
+  if(["plant_nursery","potting_room","seed_room"].includes(room) || id==="greenhouse")return "garden";
+  if(["bath_room","changing_room","linen_room"].includes(room))return "bath";
+  if(["grain_store","weigh_room","mill_room"].includes(room))return "grain";
+  if(id==="stable")return "stable";
+  if(room==="bakery")return "kitchen";
+  if(["saw_room","timber_store"].includes(room))return "workshop";
   if(["treasury","throne_room"].includes(room))return "treasury";
   if(["library","study","classroom","reading_room","observatory"].includes(room))return "library";
   if(["kitchen","dining_room","taproom","feed_room"].includes(room))return "kitchen";

@@ -2,11 +2,11 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 127 selectable designs across 41 building types, with 3–5 designs per type, plus whole-tree harvesting to help gather the resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, plus whole-tree harvesting to help gather the resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.10.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.11.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -51,13 +51,13 @@ Creative and Adventure mining are unchanged. No new axe, recipe, command or expe
 
 ## Biome-adaptive buildings
 
-All building designs now choose their materials from the **actual plot's biome**. Fourteen palettes cover plains, taiga, snowy areas, desert, savanna, jungle, birch forest, dark forest, swamp, mangrove swamp, cherry groves, badlands, volcanic terrain and pale gardens. Timber, walls, roofs, masonry and cloth colors change together; beds, workstations and functional layouts stay usable.
+Every newly surveyed structure uses **one saved source biome** for its shell, roof and landscaping. The center sample lies inside its footprint, including when a building crosses a biome border. Material observations outside that exact biome are discarded. The source ID, sample coordinates and complete material decisions travel with the prepared project, construction journal and completed building, so retries, reloads or later biome-rule changes cannot mix sources or recolor it. The plaque details show the source biome.
 
-Unknown add-on biomes use climate/type tags and biome-name clues, then nearby vegetation and terrain, with a neutral fallback. Other add-ons can register their own biome rules and material palettes without changing this pack. Custom ground can be explicitly tagged or inferred from a repeated solid surface/subsoil layer. These fallbacks support unfamiliar terrain; they do not establish compatibility with every add-on or custom block shape. See [the extension contract](docs/BIOME_COMPATIBILITY.md).
+Timber uses the source’s tree species; secondary roof woods are replaced with local timber or masonry. Treeless sources use masonry for structural log columns. Gardens use source ground and available source foliage/flowers; absent vegetation is omitted. Native biome ecology covers resources missed by the bounded sample grid. **Crafted fixtures are allowed**, including glass, beds, chests, doors, fences, workstations, lighting, cloth and special-purpose fittings.
 
-The menu first estimates materials from the village center. After surveying a plot across a biome boundary, the builder may update the request and wait for extra supplies; existing credit is kept. The prepared plot, palette and costs are saved, so interrupted work resumes with the same design. Existing buildings are preserved when upgrading.
+Unknown addon biomes can supply recognizable local wood/rock, climate tags, tagged local plants, or explicit rules/palettes matching IDs, namespaces or tags. Registered palettes declare their shell materials local to matching source biomes. If an opaque biome has no supported local shell material or a required custom block is missing, the builder keeps contributions and waits for a material mapping/retry instead of silently importing plains materials. Existing finished buildings and already-pinned older projects retain their historical materials.
 
-**Common masonry** accepts interchangeable cobblestone, stone bricks, sandstone, mud bricks, deepslate and the other supported palette masonry blocks, one full block per unit. All timber species still count as logs, and wool colors are pooled. Costs are recalculated from the themed building at 25%, rounded down; the village supplies the rest.
+Fourteen style families are built in. See [the extension contract](docs/BIOME_COMPATIBILITY.md) for matching, custom terrain/materials, supported costs and limits. Actual compatibility still needs testing with each target biome addon.
 
 ## What is implemented
 
@@ -72,7 +72,7 @@ The suggested order begins with a cottage, market and inn, but players can choos
 
 ## Building catalog
 
-The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 127 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
+The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 159 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
 
 - **Homes:** three new multiroom cottage designs, huts, apartment buildings, and ten house styles: timber-frame, stone, townhouse, courtyard, chalet, farmhouse, garden, tower, hillside and modern. New houses have at least two connected rooms and range from one to six floors across their designs. A basement counts as one floor. Rooms, stairs, balconies, roof terraces and supported ladders are built geometry.
 - **Estates:** mini-mansions have 12, 30 or 42 rooms across 3, 5 or 7 floors. Mansions have 56, 56 or 60 rooms across 4, 7 or 10 floors. Each has a landscaped courtyard/front yard and pathways; the flat-roof variants also have accessible roof gardens. Corridors and stair bays do not count toward the room totals.
@@ -82,6 +82,31 @@ The builder menu groups structures by type, with paged type selection and a sepa
 The historical one-room cottage and longhouse remain readable for old saves, but are retired from new commissions. Previously completed structures and unfinished jobs retain their exact geometry and decoration version. New copies of other historical designs receive the new decoration/supplies pass.
 
 These are physical structures and planning/workplace assignments. Clinics do not yet script healing, pet stores do not sell or manage animals, schools do not schedule children, and restaurants do not offer an ordering system. Shops retain the prototype's existing trading behavior. Guard combat/patrols and automatic town-wall connections are still pending. The castle stables and kennel pens are furnished but do not generate managed animal populations.
+
+## Ten community structure additions
+
+The catalog now includes these thirty layouts. Each has decorated, accessible rooms, one-time supply chests, a unique name/plaque and stackable reinforcement.
+
+| Type | Three layouts |
+| --- | --- |
+| Bakery | Hearth bakery; Baker’s townhouse; Bread courtyard |
+| Granary | Raised granary; Grain exchange; Silo house |
+| Windmill | Post windmill; Tower windmill; Sail windmill |
+| Sawmill | Timber yard; Sawyer’s loft; Lumber courtyard |
+| Greenhouse | Village glasshouse; Winter garden; Courtyard conservatory |
+| Bathhouse | Village baths; Bath lodge; Spa courtyard |
+| Town hall | Council hall; Guild hall; Assembly courtyard |
+| Post office | Postal cottage; Sorting house; Courier courtyard |
+| Animal stable | Pony barn; Coach stables; Riding courtyard |
+| Observatory | Sky dome; Star tower; Sky terrace |
+
+See [all thirty geometry previews](docs/previews/community.png). These are generated schematics, not Minecraft screenshots. Mills have static sails and furnished equipment; postal deliveries, automated milling/log processing, staffed civic services and automatic animal populations are future gameplay systems.
+
+## Tall shafts and spiral stairs
+
+The tower windmill, star observatory, Spiral watchtower, Sky-stair spire and newly commissioned castles include **open vertical shafts**. A spiral staircase climbs to the upper room without filling every height level with rooms or floor slabs. Standalone upper rooms sit 20–24 blocks above their lower hall; castle corner rooms sit 12–16 blocks above their entrances. The catalog lists shaft height separately from actual furnished floor count. See [full layouts and staircase sections](docs/previews/spirals.png).
+
+Five spiral castle designs replace the five original families for new commissions. Original castle/tower layouts remain intact in completed buildings and interrupted jobs, with no automatic rebuilding.
 
 ## Decoration and room supplies
 
@@ -146,7 +171,7 @@ npm run package
 
 After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. After changing the stump model or block settings, run `npm run stumps`; checks verify generated definitions and loot tables. Optional stump preview: `python3 tools/preview_stump.py`. Optional structure previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
 
-Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, persistent unique building names, safe plaque placement, sign details and live statistics. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
+Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, source-biome filtering and immutable material snapshots, all thirty community layouts, persistent unique building names, safe plaque placement, sign details and live statistics. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
 
 **Validation status:** automated checks pass; no Minecraft engine, Android, Xbox, Realm, or split-screen playtest has been performed. These checks do not establish Minecraft schema acceptance, appearance, trade UI behavior, navigation or performance. See [the device test plan](docs/TESTING.md).
 

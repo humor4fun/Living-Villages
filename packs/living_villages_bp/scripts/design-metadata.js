@@ -13,7 +13,7 @@ export function designMetadata(id,variant,palette,layoutSeed=0,decorVersion=0) {
       const p=blueprint(id,variant,null,layoutSeed,decorVersion),counts=new Map();
       for(const b of p.blocks)if(b.type!=="minecraft:air")counts.set(b.type,(counts.get(b.type) ?? 0)+1);
       if(castles.size>=128)castles.delete(castles.keys().next().value);
-      castles.set(seedKey,{...base,height:p.height,cellCount:p.blocks.length,entry:p.entry,floors:p.floors,basementFloors:p.basementFloors,terrainMode:p.terrainMode,beds:p.beds,workplaces:p.workplaces,arrivals:p.arrivals,containers:p.containers ?? [],roomCount:p.rooms.length,blocks:[...counts].map(([type,amount])=>({type,amount}))});
+      castles.set(seedKey,{...base,height:p.height,cellCount:p.blocks.length,entry:p.entry,floors:p.floors,basementFloors:p.basementFloors,terrainMode:p.terrainMode,beds:p.beds,workplaces:p.workplaces,arrivals:p.arrivals,containers:p.containers ?? [],roomCount:p.rooms.length,openShafts:p.openShafts ?? [],blocks:[...counts].map(([type,amount])=>({type,amount}))});
     }
     base=castles.get(seedKey);
   }

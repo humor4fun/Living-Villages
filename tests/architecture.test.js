@@ -11,7 +11,7 @@ import {permutation} from "./fixtures.mjs";
 function sameBill(a,b){assert.deepEqual(Object.keys(a).sort(),Object.keys(b).sort());for(const key of Object.keys(a))assert(Math.abs(a[key]-b[key])<1e-7,key);}
 const finish=job=>{let step;do{step=job.next();}while(!step.done);return step.value;};
 test("Catalog: every structure has three to five active, structurally distinct designs",()=>{
-  assert.equal(Object.keys(HOUSE_STYLES).length,10);assert.equal(Object.keys(CATALOG_VARIANTS).length,41);
+  assert.equal(Object.keys(HOUSE_STYLES).length,10);assert.equal(Object.keys(CATALOG_VARIANTS).length,51);
   for(const [id,variants] of Object.entries(CATALOG_VARIANTS)) {
     assert(variants.length>=3 && variants.length<=5,id);
     const shapes=variants.map(v=>{const p=blueprint(id,v);return `${p.width},${p.depth},${p.height}:`+p.blocks.filter(b=>b.type!=="minecraft:air").map(b=>`${b.x},${b.y},${b.z}`).join(";");});
@@ -70,7 +70,7 @@ test("Modular castles vary by persisted seed and always connect hall, treasury a
     assert(signatures.size>=6,variant+" has real module variation");
   }
   for(const room of ["jail","stable","kitchen","barracks","library"])assert(optional.has(room));
-  const v=createVillage({x:150,y:64,z:200});assert(chooseProject(v,"castle","citadel"));
+  const v=createVillage({x:150,y:64,z:200});assert(chooseProject(v,"castle","spiral_citadel"));
   const before=nextProject(v),restored=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];
   assert.equal(nextProject(restored).layoutSeed,before.layoutSeed);assert.deepEqual(nextProject(restored).needs,before.needs);
 });
@@ -87,5 +87,21 @@ test("Decorations preserve historical blueprints and all fourteen biome material
   for(const id of ["mansion","castle","house_hillside","school","kennel"])for(const palette of Object.values(PALETTES)) {
     const variant=CATALOG_VARIANTS[id][0],p=blueprint(id,variant,palette,0,1),meta=designMetadata(id,variant,palette,0,1);
     sameBill(billOfMaterials(meta),billOfMaterials(p));assert(p.containers.length);
+  }
+});
+test("Open shafts: every spiral step and elevated landing is reachable without intermediate floor slabs",()=>{
+  for(const [id,variant] of [["windmill","tower_mill"],["observatory","star_tower"],["lookout","spiral_watch"],["spire","sky_spiral"],...CATALOG_VARIANTS.castle.map(v=>["castle",v])])for(const seed of id==="castle" ? [1,17,917] : [0]) {
+    const p=blueprint(id,variant,null,seed,1),n=navigate(p),spirals=p.stairs.filter(s=>s.kind==="spiral");
+    assert(spirals.length);assert.equal(p.openShafts.length,spirals.length);
+    for(const stair of spirals)for(const step of stair.steps)assert(n.visited.has(Object.values(step).join(",")),id+":"+variant+":"+JSON.stringify(step));
+    for(const shaft of p.openShafts) {
+      assert(shaft.clearHeight>=11);
+      for(let y=shaft.fromY+3;y<shaft.toY-3;y++) {
+        let air=0;for(let x=shaft.x-2;x<=shaft.x+2;x++)for(let z=shaft.z-2;z<=shaft.z+2;z++)if(n.get(x,y,z).type==="minecraft:air")air++;
+        assert(air>=10,"Shaft stays open between individual stair steps");
+      }
+    }
+    if(id!=="castle")assert.equal(p.floors,2,"Two furnished floors separated by an open shaft");
+    assert.deepEqual(designMetadata(id,variant,null,seed,1).openShafts,p.openShafts);
   }
 });

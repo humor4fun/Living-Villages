@@ -2,7 +2,7 @@ import {reinforcementInfo} from "./reinforcement.js";
 
 const COLORS=["Amber","Azure","Coral","Gold","Green","Grey","Ivory","Jade","Misty","Ochre","Pearl","Red","Rose","Ruby","Silver","White"];
 const TREES=["Ash","Beech","Birch","Cedar","Elm","Fern","Fir","Hazel","Holly","Iris","Ivy","Maple","Moss","Oak","Pine","Reed"];
-const ROLES={market:"Market",inn:"Inn",enchanter:"Lodge",trader:"Store",blacksmith:"Forge",repair:"Works",fletcher:"Bows",tailor:"Cloth",well:"Well",guard_station:"Post",lookout:"Tower",wall:"Wall",armory:"Arms",town_square:"Square",church:"Chapel",cathedral:"Abbey",castle:"Keep",spire:"Spire",apartment:"Flats",school:"School",tavern:"Tavern",restaurant:"Diner",library:"Books",pet_store:"Pets",kennel:"Kennel",doctor:"Clinic",hut:"Hut",shed:"Shed",mini_mansion:"Manor",mansion:"Palace"};
+const ROLES={bakery:"Bakery",granary:"Grain",windmill:"Mill",sawmill:"Saw",greenhouse:"Garden",bathhouse:"Baths",town_hall:"Hall",post_office:"Post",stable:"Stable",observatory:"Stars",market:"Market",inn:"Inn",enchanter:"Lodge",trader:"Store",blacksmith:"Forge",repair:"Works",fletcher:"Bows",tailor:"Cloth",well:"Well",guard_station:"Post",lookout:"Tower",wall:"Wall",armory:"Arms",town_square:"Square",church:"Chapel",cathedral:"Abbey",castle:"Keep",spire:"Spire",apartment:"Flats",school:"School",tavern:"Tavern",restaurant:"Diner",library:"Books",pet_store:"Pets",kennel:"Kennel",doctor:"Clinic",hut:"Hut",shed:"Shed",mini_mansion:"Manor",mansion:"Palace"};
 function seed(text) {let n=2166136261;for(const c of text)n=Math.imul(n^c.charCodeAt(0),16777619);return n>>>0;}
 // Names are world-wide unique among tracked buildings, saved once, and short
 // enough to split over two sign lines. Linear probing also handles hash collisions.

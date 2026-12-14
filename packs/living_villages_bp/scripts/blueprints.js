@@ -1,6 +1,6 @@
 // Small original, block-built structures. No copied structure files or art.
 import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
-import {EXPANSION_VARIANTS,MAX_PLAN_CELLS} from "./architecture-catalog.js";
+import {EXPANSION_VARIANTS,MAX_PLAN_CELLS,RETIRED_CASTLES} from "./architecture-catalog.js";
 import {architectureBlueprint} from "./architecture.js";
 import {decorateBlueprint} from "./decorations.js";
 import {transformPalette} from "./palettes.js";
@@ -104,7 +104,7 @@ export const VARIANTS = {
   fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"],...CIVIC_VARIANTS
 };
 for(const [id,variants] of Object.entries(EXPANSION_VARIANTS))VARIANTS[id]=[...(VARIANTS[id] ?? []),...variants];
-export const CATALOG_VARIANTS=Object.fromEntries(Object.entries(VARIANTS).map(([id,variants])=>[id,id==="cottage" ? EXPANSION_VARIANTS.cottage : variants]));
+export const CATALOG_VARIANTS=Object.fromEntries(Object.entries(VARIANTS).map(([id,variants])=>[id,id==="cottage" ? EXPANSION_VARIANTS.cottage : id==="castle" ? variants.filter(v=>!RETIRED_CASTLES.includes(v)) : variants]));
 export {MAX_PLAN_CELLS};
 export const DEFAULT_VARIANT = Object.fromEntries(Object.entries(VARIANTS).map(([id,list])=>[id,list[0]]));
 export function catalogBlueprint(id,requested) {
