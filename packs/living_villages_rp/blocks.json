@@ -1,1 +1,33 @@
-{"format_version": "1.1.0", "living_villages:construction_site": {"sound": "wood"}}
+{
+  "format_version": "1.1.0",
+  "living_villages:construction_site": {
+    "sound": "wood"
+  },
+  "living_villages:oak_stump": {
+    "sound": "wood"
+  },
+  "living_villages:birch_stump": {
+    "sound": "wood"
+  },
+  "living_villages:spruce_stump": {
+    "sound": "wood"
+  },
+  "living_villages:jungle_stump": {
+    "sound": "wood"
+  },
+  "living_villages:acacia_stump": {
+    "sound": "wood"
+  },
+  "living_villages:dark_oak_stump": {
+    "sound": "wood"
+  },
+  "living_villages:mangrove_stump": {
+    "sound": "wood"
+  },
+  "living_villages:cherry_stump": {
+    "sound": "wood"
+  },
+  "living_villages:pale_oak_stump": {
+    "sound": "wood"
+  }
+}

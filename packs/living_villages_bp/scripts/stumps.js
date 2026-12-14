@@ -1,4 +1,7 @@
-import {TREE_LOGS,key} from "./trees.js";
+import {TREE_SPECIES,TREE_LOGS,key} from "./trees.js";
+export const STUMP_BLOCKS=new Map(TREE_SPECIES.map(wood=>["living_villages:"+wood+"_stump",wood]));
+export const stumpBlock=type=>STUMP_BLOCKS.has(type) ? type : TREE_LOGS.has(type) ? type.replace("minecraft:","living_villages:").replace(/_log$/,"_stump") : undefined;
+export const stumpLog=type=>STUMP_BLOCKS.has(type) ? "minecraft:"+STUMP_BLOCKS.get(type)+"_log" : TREE_LOGS.has(type) ? type : undefined;
 const section=p=>"living_villages:stumps_"+Math.floor(p.x/16)+"_"+Math.floor(p.y/16)+"_"+Math.floor(p.z/16);
 const bit=p=>((p.y%16+16)%16)*256+((p.z%16+16)%16)*16+(p.x%16+16)%16;
 export function stumpParts(plan) {
@@ -11,12 +14,12 @@ export function stumpParts(plan) {
   }
   return roots.map(location=>{
     const source=plan.logs.find(b=>key(b.location)===key(location));
-    return {location:{...location},typeId:"minecraft:"+plan.species+"_log",states:{pillar_axis:"y"},source:{typeId:source.typeId,states:source.states}};
+    return {location:{...location},typeId:"living_villages:"+plan.species+"_stump",states:{},source:{typeId:source.typeId,states:source.states}};
   });
 }
 export function validateStumps(stumps) {
   if(!Array.isArray(stumps) || stumps.length>4 || new Set(stumps.map(s=>key(s.location))).size!==stumps.length)throw new Error("Invalid tree stump journal");
-  for(const s of stumps)if(!TREE_LOGS.has(s.typeId) || !s.location || ![s.location.x,s.location.y,s.location.z].every(Number.isInteger) || !s.source || typeof s.source.typeId!=="string" || !s.source.states || s.states?.pillar_axis!=="y")throw new Error("Invalid tree stump");
+  for(const s of stumps)if(!stumpBlock(s.typeId) || !s.location || ![s.location.x,s.location.y,s.location.z].every(Number.isInteger) || !s.source || typeof s.source.typeId!=="string" || !s.source.states || (!s.states || typeof s.states!=="object" || Array.isArray(s.states) || (TREE_LOGS.has(s.typeId) && s.states.pillar_axis!=="y")))throw new Error("Invalid tree stump");
 }
 export function createStumpStore(world) {
   function read(at) {
@@ -39,5 +42,17 @@ export function createStumpStore(world) {
     }
     world.setDynamicProperty(section(at),Object.keys(data).length ? JSON.stringify(data) : undefined);
   }
-  return {get,set};
+  function* entries() {
+    for(const name of world.getDynamicPropertyIds()) {
+      const match=/^living_villages:stumps_(-?\d+)_(-?\d+)_(-?\d+)$/.exec(name);if(!match)continue;
+      const [x,y,z]=match.slice(1).map(n=>Number(n)*16),data=read({x,y,z});
+      for(const [type,value] of Object.entries(data))for(let offset=0;offset<value.length;offset++) {
+        const mask=parseInt(value[offset],16);if(!mask)continue;
+        for(let bit=0;bit<4;bit++)if(mask & (1<<bit)) {
+          const index=offset*4+bit;yield {location:{x:x+index%16,y:y+Math.floor(index/256),z:z+Math.floor(index/16)%16},typeId:type};
+        }
+      }
+    }
+  }
+  return {get,set,entries};
 }

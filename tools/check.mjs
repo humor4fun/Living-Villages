@@ -18,6 +18,13 @@ for(const file of all) {
   }
 }
 execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
+const geometryIds=new Set([...json].filter(([file])=>file.startsWith("packs/living_villages_rp/models/")).flatMap(([,value])=>(value["minecraft:geometry"] ?? []).map(g=>g.description.identifier)));
+for(const [file,value] of json)if(file.startsWith("packs/living_villages_bp/blocks/")){
+  const block=value["minecraft:block"],c=block.components,geometry=c["minecraft:geometry"];
+  assert(geometry==="minecraft:geometry.full_block" || geometryIds.has(typeof geometry==="string" ? geometry : geometry.identifier),"Missing custom block geometry");
+  if(c["minecraft:loot"])assert(json.has(path.join("packs/living_villages_bp",c["minecraft:loot"])),"Missing custom block loot");
+}
 const bp=json.get("packs/living_villages_bp/manifest.json");
 const rp=json.get("packs/living_villages_rp/manifest.json");
 assert.equal(bp.dependencies.find(d=>d.module_name==="@minecraft/server").version,"2.9.0","Mining start/cancel hooks require server API 2.9");

@@ -101,6 +101,7 @@ export function stack(typeId,amount,nameTag) {
 }
 export const world={
   getDimension(){return runtime.dimension;}, getAllPlayers(){return runtime.players;},
+  getDynamicPropertyIds(){return [...runtime.props].filter(([,v])=>v!==undefined).map(([k])=>k);},
   getDynamicProperty(k){return runtime.props.get(k);},setDynamicProperty(k,v){runtime.props.set(k,v);},
   getEntity(id){return runtime.entities.find(e=>e.id===id && e.isValid);},
   getAbsoluteTime(){return 4*24000+2000;},getTimeOfDay(){return 2000;},

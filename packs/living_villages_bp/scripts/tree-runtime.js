@@ -1,6 +1,6 @@
 import {TREE_LOGS,ROOTS,inspectTree,chopAttempt,key,encodeTreeJob,decodeTreeJob} from "./trees.js";
 import {designMetadata} from "./design-metadata.js";
-import {stumpParts,validateStumps,createStumpStore} from "./stumps.js";
+import {stumpParts,validateStumps,createStumpStore,stumpBlock} from "./stumps.js";
 
 const INDEX="living_villages:tree_jobs",jobKey=id=>`living_villages:tree_job_${id}`;
 const signature=(player,item)=>JSON.stringify([player.selectedSlotIndex,item?.typeId,item?.nameTag,item?.getComponent("minecraft:durability")?.damage,item?.getComponent("minecraft:enchantable")?.getEnchantments().map(e=>[e.type.id,e.level]),player.getEffect("haste")?.amplifier,player.getEffect("mining_fatigue")?.amplifier,player.isInWater,player.isOnGround]);
@@ -15,7 +15,7 @@ const registry=raw=>{
 export function installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages}) {
   const sessions=new Map(),locks=new Map(),running=new Set(),knownJobs=new Map();
   const stumps=createStumpStore(world);
-  let scans=0,jobSequence=0,halted=false;
+  let scans=0,jobSequence=0,halted=false,migrating=false;
   const notify=(player,text)=>system.run(()=>{if(player.isValid)player.onScreenDisplay.setActionBar(text);});
   const read=(dimension,at)=>{
     try {
@@ -98,7 +98,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
         if(block.typeId!==type || stumps.get(at)!==type)return;
         wear=toolUse(player,expected);before=block.permutation;
         block.setType("minecraft:air");
-        if(world.gameRules.doTileDrops!==false)spawned=block.dimension.spawnItem(new ItemStack(type.replace(/_log$/,"_planks"),5),{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5});
+        if(world.gameRules.doTileDrops!==false)spawned=block.dimension.spawnItem(new ItemStack(type.replace(/_log$/,"_planks"),2),{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5});
         stumps.set(at,null);wear.commit();
       } catch(error) {
         if(spawned?.isValid)spawned.remove();
@@ -118,7 +118,12 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
   function runJob(id,job) {
     if(running.has(id))return;
     const entries=decodeTreeJob(job),dimension=world.getDimension("overworld");
-    if(job.stumps)validateStumps(job.stumps);
+    if(job.stumps) {
+      validateStumps(job.stumps);
+      if(job.stumps.some(s=>TREE_LOGS.has(s.typeId))) {
+        job.stumps=job.stumps.map(s=>({...s,typeId:stumpBlock(s.typeId),states:{}}));persist(id,job);
+      }
+    }
     for(const entry of entries)locks.set(lockKey(entry.location),id);
     for(const stump of job.stumps ?? [])locks.set(lockKey(stump.location),id);
     knownJobs.set(id,job);running.add(id);
@@ -128,10 +133,10 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
         for(const stump of job.stumps ?? []) {
           const current=read(dimension,stump.location);if(!current)return;
           if(placedAt(stump.location) || protectedAt(stump.location))continue;
-          if(same(current,stump.source)) {
-            stumps.set(stump.location,stump.typeId);
-            dimension.getBlock(stump.location).setPermutation(BlockPermutation.resolve(stump.typeId,stump.states));
+          if(same(current,stump.source) || (TREE_LOGS.has(current.typeId) && stumps.get(stump.location)===current.typeId && stumpBlock(current.typeId)===stump.typeId)) {
+            dimension.getBlock(stump.location).setPermutation(BlockPermutation.resolve(stump.typeId,{}));
           }
+          if(read(dimension,stump.location)?.typeId===stump.typeId)stumps.set(stump.location,null);
         }
         while(job.cursor<entries.length) {
           const batch=entries.slice(job.cursor,job.cursor+32),edits=[],drops=[],spawned=[];
@@ -236,7 +241,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
           const current=registry(world.getDynamicProperty(INDEX));
           persist(id,job);world.setDynamicProperty(INDEX,JSON.stringify([...current,id]));wear.commit();
           runJob(id,job);
-          notify(player,"Timber! Chop the stump separately for five planks.");
+          notify(player,"Timber! Chop the stump separately for two planks.");
         } catch(error) {
           wear?.undo();removeJob(id);
           console.warn("[Living Villages] Tree harvest could not start: "+error);
@@ -256,6 +261,24 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
     }
   });
   world.afterEvents.playerLeave.subscribe(event=>sessions.delete(event.playerId));
-  system.run(resume);
-  system.runInterval(resume,100);
+  function migrateLegacy() {
+    if(migrating || halted || !getVillages())return;migrating=true;
+    system.runJob((function*(){
+      try {
+        const dimension=world.getDimension("overworld");let count=0;
+        for(const entry of stumps.entries()) {
+          if(++count%16===0)yield;
+          const at=entry.location;if(locks.has(lockKey(at)))continue;
+          const current=read(dimension,at);if(!current)continue;
+          if(current.typeId===entry.typeId && !placedAt(at) && !protectedAt(at)) {
+            dimension.getBlock(at).setPermutation(BlockPermutation.resolve(stumpBlock(entry.typeId),{}));
+          }
+          stumps.set(at,null);
+        }
+      }catch(error){console.warn("[Living Villages] Legacy stump conversion will retry: "+error);}
+      finally{migrating=false;}
+    })());
+  }
+  system.run(()=>{resume();migrateLegacy();});
+  system.runInterval(()=>{resume();migrateLegacy();},100);
 }
