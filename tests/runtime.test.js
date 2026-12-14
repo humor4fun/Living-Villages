@@ -677,3 +677,12 @@ for(const phase of ["walking","building"])test(`Runtime: version-2 ${phase} reco
  let pending=parseState(r.saved).villages[0].pending;assert.equal(pending?.phase,phase);assert.equal(pending.layoutSeed,917);assert.equal(pending.decorVersion,2);r.timers=[];r.jobs=[];r.deferred=[];await loadEntry(r);r.scan();await r.drain();const v=parseState(r.saved).villages[0],b=v.completed[0];assert(b);assert.equal(v.pending,null);assert.equal(b.layoutSeed,917);assert.equal(b.decorVersion,2);assert.equal(b.stocked.length,12);assert.equal(v.completed.length,1);
  const count=r.containerWrites;await loadEntry(r);r.scan();await r.drain();assert.equal(r.containerWrites,count);
 });
+
+test("Runtime: trade roads build guarded ocean bridges and wait for full connectivity before dispatching supplies",async()=>{
+ const r=resetRuntime(),a=createVillage({x:0,y:64,z:0}),b=createVillage({x:180,y:64,z:0});for(const v of [a,b]){v.initialized=true;v.initialTarget=0;}
+ a.completed=CATALOG_PROJECTS.flatMap(p=>p.variants.map(variant=>({id:p.id,variant}))).slice(0,MAX_BUILDINGS).map((p,i)=>({...p,origin:{x:5000+i*200,y:63,z:5000}}));r.terrain=p=>p.x>=20 && p.x<=60 ? p.y>=64 ? "minecraft:air" : p.y>=35 ? "minecraft:water" : "minecraft:stone" : p.y===63 ? "minecraft:grass_block" : p.y<63 ? "minecraft:dirt" : "minecraft:air";
+ r.saved=JSON.stringify({schema:SCHEMA,villages:[a,b]});r.absoluteTime=0;await loadEntry(r);let sawBridge=false;
+ for(let i=0;i<350;i++){r.absoluteTime=i*100;r.scan();await r.drain();const bridges=world.getDynamicPropertyIds().filter(k=>k.startsWith("living_villages:bridge_")).map(k=>JSON.parse(world.getDynamicProperty(k)));if(bridges.some(b=>b.built>=0 && b.built<b.length)){sawBridge=true;assert.equal(parseState(r.saved).villages[1].autonomy.supportReceived?.[a.id],undefined,"No cargo credit crosses an unfinished bridge");}}
+ const bridge=JSON.parse(world.getDynamicProperty(world.getDynamicPropertyIds().find(k=>k.startsWith("living_villages:bridge_"))));assert(sawBridge);assert.equal(bridge.built,bridge.length);assert.equal(bridge.palette.source.at.x,bridge.from.x);assert(parseState(r.saved).villages[1].autonomy.supportReceived[a.id]>0);assert([...r.blocks.values()].some(p=>p.typeId==="minecraft:oak_fence"));
+ const snapshot=JSON.stringify(bridge);await loadEntry(r);assert.equal(world.getDynamicProperty("living_villages:bridge_"+bridge.id),snapshot);
+});

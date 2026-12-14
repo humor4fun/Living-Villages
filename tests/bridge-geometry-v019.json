@@ -1,0 +1,249 @@
+{
+  "bridgeGeometryVersion": 1,
+  "cases": [
+    {
+      "record": {
+        "version": 1,
+        "id": "versioned_bridge_0",
+        "road": "versioned_bridge",
+        "pathStart": 0,
+        "from": {
+          "x": 0,
+          "y": 80,
+          "z": 0
+        },
+        "to": {
+          "x": 64,
+          "y": 80,
+          "z": 0
+        },
+        "direction": 1,
+        "palette": {
+          "id": "plains",
+          "wood": "oak",
+          "wall": "minecraft:oak_planks",
+          "roof": "minecraft:spruce_planks",
+          "base": "minecraft:cobblestone",
+          "stone": "minecraft:stone_bricks",
+          "accent": "green",
+          "trim": "white",
+          "source": {
+            "biomeId": "minecraft:plains",
+            "at": {
+              "x": 0,
+              "y": 80,
+              "z": 0
+            }
+          },
+          "local": {
+            "version": 1,
+            "timber": "minecraft:oak_log",
+            "ground": "minecraft:grass_block",
+            "foliage": null,
+            "flower": null
+          }
+        },
+        "faction": "friendly",
+        "length": 64,
+        "cursor": 65,
+        "gap": true,
+        "built": 64,
+        "offset": 0,
+        "piers": {
+          "0": [
+            40,
+            40
+          ],
+          "16": [
+            40,
+            40
+          ],
+          "32": [
+            40,
+            40
+          ],
+          "48": [
+            40,
+            40
+          ],
+          "64": [
+            40,
+            40
+          ]
+        },
+        "pending": null,
+        "repair": null,
+        "dirty": false,
+        "auditedThrough": -1
+      },
+      "sha256": "418f675d29a01b709219351568a01d92da023af77f3d4554bd5f435a7c87c954"
+    },
+    {
+      "record": {
+        "version": 1,
+        "id": "versioned_bridge_0",
+        "road": "versioned_bridge",
+        "pathStart": 0,
+        "from": {
+          "x": 0,
+          "y": 80,
+          "z": 0
+        },
+        "to": {
+          "x": 0,
+          "y": 85,
+          "z": -128
+        },
+        "direction": 0,
+        "palette": {
+          "id": "taiga",
+          "wood": "spruce",
+          "wall": "minecraft:spruce_planks",
+          "roof": "minecraft:dark_oak_planks",
+          "base": "minecraft:cobblestone",
+          "stone": "minecraft:stone_bricks",
+          "accent": "blue",
+          "trim": "white",
+          "source": {
+            "biomeId": "minecraft:taiga",
+            "at": {
+              "x": 0,
+              "y": 80,
+              "z": 0
+            }
+          },
+          "local": {
+            "version": 1,
+            "timber": "minecraft:spruce_log",
+            "ground": "minecraft:grass_block",
+            "foliage": null,
+            "flower": null
+          }
+        },
+        "faction": "friendly",
+        "length": 128,
+        "cursor": 129,
+        "gap": true,
+        "built": 128,
+        "offset": 0,
+        "piers": {
+          "0": [
+            40,
+            40
+          ],
+          "16": [
+            null,
+            null
+          ],
+          "32": [
+            null,
+            null
+          ],
+          "48": [
+            null,
+            null
+          ],
+          "64": [
+            null,
+            null
+          ],
+          "80": [
+            null,
+            null
+          ],
+          "96": [
+            null,
+            null
+          ],
+          "112": [
+            null,
+            null
+          ],
+          "128": [
+            40,
+            40
+          ]
+        },
+        "pending": null,
+        "repair": null,
+        "dirty": false,
+        "auditedThrough": -1
+      },
+      "sha256": "66984ca7b8cc2af2111856d678eebaa9b2600b61130d90bfdc88bf94914a66d8"
+    },
+    {
+      "record": {
+        "version": 1,
+        "id": "versioned_bridge_0",
+        "road": "versioned_bridge",
+        "pathStart": 0,
+        "from": {
+          "x": 0,
+          "y": 80,
+          "z": 0
+        },
+        "to": {
+          "x": -48,
+          "y": 78,
+          "z": 0
+        },
+        "direction": 3,
+        "palette": {
+          "id": "desert",
+          "wood": "acacia",
+          "wall": "minecraft:smooth_sandstone",
+          "roof": "minecraft:cut_sandstone",
+          "base": "minecraft:sandstone",
+          "stone": "minecraft:cut_sandstone",
+          "accent": "gray",
+          "trim": "black",
+          "theme": "pillager_v1",
+          "source": {
+            "biomeId": "minecraft:desert",
+            "at": {
+              "x": 0,
+              "y": 80,
+              "z": 0
+            }
+          },
+          "local": {
+            "version": 1,
+            "timber": "minecraft:acacia_log",
+            "ground": "minecraft:grass_block",
+            "foliage": null,
+            "flower": null
+          }
+        },
+        "faction": "pillager",
+        "length": 48,
+        "cursor": 49,
+        "gap": true,
+        "built": 48,
+        "offset": 0,
+        "piers": {
+          "0": [
+            40,
+            40
+          ],
+          "16": [
+            40,
+            40
+          ],
+          "32": [
+            40,
+            40
+          ],
+          "48": [
+            40,
+            40
+          ]
+        },
+        "pending": null,
+        "repair": null,
+        "dirty": false,
+        "auditedThrough": -1
+      },
+      "sha256": "5ee7bc5929c96dd6f73bbd280f32024c36af1f3a2534bf17b0bd283fc978feba"
+    }
+  ]
+}

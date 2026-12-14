@@ -14,11 +14,13 @@ Raised terraces, balconies, roof gardens and stair landings receive fence guardr
 
 At 64 completed additions, a settlement builds a road toward the nearest discovered, unfinished ally. Connected roads carry extra builder allowance. When the recipient reaches capacity, it extends the network onward and upstream support follows the chain. Friendly and pillager networks remain separate. Roads use one saved source biome's local materials, wait for loaded, safe terrain, and preserve buildings and storage. Previously connected routes can support absent neighbors.
 
-Choose **Roads and supplies** at the builder to inspect progress. This version uses saved production credit; visible caravans, bridges and tunnels are not implemented. See [network rules and recovery](docs/SETTLEMENT_NETWORKS.md). Minecraft, Android and Xbox playtests remain pending.
+Trade routes now survey and build guarded bridges over water, frozen oceans, ravines and valleys. Crossings have ramps, a three-block-wide walking lane, masonry curbs and fence rails; piers and suspension-style stays support their appearance. Materials come from one saved biome at an abutment. Surveys and placement resume across loaded areas, and supply transfers wait for a complete route. See [bridge construction and limits](docs/TRADE_BRIDGES.md) and [bridge schematics](docs/previews/trade-bridges.png).
+
+Choose **Roads and supplies** at the builder to inspect progress. This version uses saved production credit; visible caravans and tunnels are not implemented. See [network rules and recovery](docs/SETTLEMENT_NETWORKS.md). Minecraft, Android and Xbox playtests remain pending.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.18.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.19.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

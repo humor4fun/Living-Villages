@@ -1,3 +1,5 @@
+import {createBridges} from "./bridges-runtime.js";
+import {BRIDGE} from "./bridge-geometry.js";
 import {ROAD,roadId,roadPoints,roadEnd,stepCode,positionKey,columnKey,reached,validateRoad,planRoadSegment,validPoint} from "./roads.js";
 import {isBuildableGround} from "./blueprints.js";
 import {validatePalette} from "./palettes.js";
@@ -7,16 +9,19 @@ const same=(a,b)=>a.matches(b[0],b[1]);
 export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWork=()=>true}) {
  const records=new Map(),status=new Map(),columns=new Map();let rotation=0,disabled=false,reads=0;
  const get=p=>{if(++reads>ROAD.readBudget)return undefined;try{return world.getDimension("overworld").getBlock(p);}catch{return undefined;}};
+ const bridges=createBridges({world,BlockPermutation,sourcePalette,reserved,canWork,read:get});
  const put=r=>{validateRoad(r);if(r.palette)validatePalette(r.palette);const raw=JSON.stringify(r);if(raw.length>30000)throw new Error("Road record too large");world.setDynamicProperty(PREFIX+r.id,raw);records.set(r.id,r);};
  function index(r){for(const p of [...(r.started ? roadPoints(r) : []),...(r.pending ? [r.pending.point] : [])])for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const k=`${p.x+dx},${p.z+dz}`,old=columns.get(k);columns.set(k,{lo:Math.min(old?.lo ?? Infinity,p.y-2),hi:Math.max(old?.hi ?? -Infinity,p.y+1),ids:new Set([...(old?.ids ?? []),r.id])});}}
- function init(){try{for(const id of world.getDynamicPropertyIds().filter(id=>id.startsWith(PREFIX))){const r=validateRoad(JSON.parse(world.getDynamicProperty(id)));if(id!==PREFIX+r.id || records.size>=ROAD.maxRoutes)throw new Error("Invalid road key/count");if(r.palette)validatePalette(r.palette);if(r.material!==null && (typeof r.material!=="string" || r.material!==r.palette?.base))throw new Error("Invalid road material snapshot");records.set(r.id,r);index(r);}}catch(e){disabled=true;console.error("[Living Villages] Road data paused: "+e);}}
+ function init(){bridges.init();try{for(const id of world.getDynamicPropertyIds().filter(id=>id.startsWith(PREFIX))){const r=validateRoad(JSON.parse(world.getDynamicProperty(id)));if(id!==PREFIX+r.id || records.size>=ROAD.maxRoutes)throw new Error("Invalid road key/count");if(r.palette)validatePalette(r.palette);if(r.material!==null && (typeof r.material!=="string" || r.material!==r.palette?.base))throw new Error("Invalid road material snapshot");records.set(r.id,r);index(r);}bridges.validateRoads(records);for(const r of records.values())if(bridges.dirty(r.id))put({...r,ready:false,dirty:true,audit:0});}catch(e){disabled=true;console.error("[Living Villages] Road data paused: "+e);}}
  function ensure(from,to,now){const id=roadId(from.id,to.id),existing=records.get(id);if(existing){if(![existing.from,existing.to].includes(from.id) || ![existing.from,existing.to].includes(to.id))throw new Error("Road ID collision");return existing;}
-  if(disabled || records.size>=ROAD.maxRoutes)return;
+  if(disabled || bridges.isDisabled() || records.size>=ROAD.maxRoutes)return;
   const r={version:1,id,from:from.id,to:to.id,faction:from.faction==="pillager" ? "pillager" : "friendly",origin:{...from.center},goal:{...to.center},start:null,path:"",started:false,ready:false,lastTick:now,bank:0,audit:0,dirty:false,pending:null,palette:null,material:null};put(r);return r;
  }
  function inspect(p,r,repair=false){
   if(!validPoint(p) || reserved(p))return false;const foot=get(p),head=get({...p,y:p.y+1}),floor=get({...p,y:p.y-1}),under=get({...p,y:p.y-2});if(!foot || !head || !floor || !under)return undefined;
-  if(!foot.isAir || !head.isAir || !under.isSolid || floor.isWaterlogged || floor.getComponent?.("minecraft:inventory") || under.getComponent?.("minecraft:inventory"))return false;
+  if(!foot.isAir || !head.isAir || floor.isWaterlogged || floor.getComponent?.("minecraft:inventory") || under.getComponent?.("minecraft:inventory"))return false;
+  if(bridges.isDeck(p,floor.typeId))return "reuse";
+  if(!under.isSolid)return false;
   const known=new Set([...records.values()].map(r=>r.material).filter(Boolean));
   if(known.has(floor.typeId) || floor.typeId==="minecraft:grass_path")return "reuse";
   if(isBuildableGround(floor) || floor.getTags?.().includes("living_villages:buildable_ground"))return "build";
@@ -38,6 +43,10 @@ export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWo
   if(!writes.length){const next={...r,bank:Math.max(0,r.bank-ROAD.tileTicks),started:true,path:r.path+code,ready:repair ? r.ready : reached(p,r.goal)};put(next);index(next);return true;}
   const next={...r,pending:{point:p,code,writes,repair}};put(next);index(next);return recover(next);
  }
+ function* buildBridge(r){const b=bridges.get(r.activeBridge);if(!b)throw new Error("Missing active bridge");if(b.length!==null && r.bank<BRIDGE.tileTicks)return;
+  const result=yield* bridges.advance(r);status.set(r.id,bridges.status(r.activeBridge) ?? "Building bridge");if(!result)return;
+  const next={...r,path:r.path+result.code,bank:Math.max(0,r.bank-BRIDGE.tileTicks),activeBridge:result.done ? null : r.activeBridge};next.ready=!next.dirty && !next.activeBridge && reached(result.point,r.goal) && bridges.complete(r.id);put(next);index(next);if(next.ready)status.set(r.id,"Road and bridge connected");
+ }
  function* build(r){
   if(r.pending){recover(r);return;}
   if(!r.start){const p=yield* startAt(r);if(!p){status.set(r.id,reads>ROAD.readBudget ? "Waiting for road chunks" : "No safe road entrance yet");return;}const context=sourcePalette(p);const palette=paletteForFaction(context.palette,r.faction);r={...r,start:p,palette,material:palette.base};put(r);}
@@ -45,29 +54,36 @@ export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWo
   if(r.bank<ROAD.tileTicks)return;
   if(!r.started){lay(r,r.start);return;}
   if(r.path.length>=ROAD.maxSteps){status.set(r.id,"Road length budget reached; clear a shorter route");return;}
+  const bridge=bridges.tryStart(r);if(bridge){const next={...r,activeBridge:bridge.id,ready:false};put(next);yield* buildBridge(next);return;}
   const used=new Set([...roadPoints(r)].map(columnKey));used.delete(columnKey(roadEnd(r)));
   const plan=yield* planRoadSegment(roadEnd(r),r.goal,p=>inspect(p,r),used);if(!plan.points.length){status.set(r.id,plan.missing ? "Waiting for road chunks" : "Road blocked; clear a walkable detour");return;}lay(r,plan.points[0]);
  }
  function* auditRoad(r){if(!r.started || r.pending)return;const points=[...roadPoints(r)];let cursor=r.audit%points.length;
   for(let n=0;n<16 && n<points.length;n++) {
-   const p=points[cursor],kind=inspect(p,r,true);
+   const p=points[cursor],bridge=yield* bridges.audit(r,cursor);
+   if(bridge!=="none"){
+    if(bridge==="missing" && !r.dirty){cursor++;if(cursor===points.length){put({...r,audit:0});return;}continue;}
+    if(bridge!=="ok"){put({...r,ready:false,dirty:true,audit:bridge==="missing" ? cursor : 0});status.set(r.id,bridges.status(bridges.at(r.id,cursor)?.id) ?? "Waiting to verify bridge");return;}
+    cursor++;if(cursor===points.length){put({...r,audit:0,dirty:bridges.dirty(r.id),ready:!r.activeBridge && !bridges.dirty(r.id) && reached(roadEnd(r),r.goal) && bridges.complete(r.id)});return;}if(n%4===3)yield;continue;
+   }
+   const kind=inspect(p,r,true);
    // Connected roads remain usable when unloaded. A damaged road must be
    // verified all the way through before it can carry supplies again.
    if(kind===undefined && r.dirty){put({...r,audit:cursor});status.set(r.id,"Waiting to verify unloaded road");return;}
    if(kind===false || kind==="build"){
     const next={...r,ready:false,dirty:true,audit:cursor};put(next);if(kind==="build" && r.bank>=ROAD.tileTicks)lay(next,p,true);status.set(r.id,"Repairing a changed road");return;
    }
-   cursor++;if(cursor===points.length){put({...r,audit:0,dirty:false,ready:reached(roadEnd(r),r.goal)});return;}
+   cursor++;if(cursor===points.length){put({...r,audit:0,dirty:bridges.dirty(r.id),ready:!r.activeBridge && !bridges.dirty(r.id) && reached(roadEnd(r),r.goal) && bridges.complete(r.id)});return;}
    if(n%4===3)yield;
   }put({...r,audit:cursor});
  }
- function* work(now,needed){if(disabled)return;reads=0;const list=[...new Set(needed)].map(id=>records.get(id)).filter(Boolean);if(!list.length)return;
+ function* work(now,needed){if(disabled || bridges.isDisabled())return;reads=0;const list=[...new Set(needed)].map(id=>records.get(id)).filter(Boolean);if(!list.length)return;
   for(let i=0;i<Math.min(ROAD.tilesPerPass,list.length);i++){const id=list[(rotation+i)%list.length].id;let r=records.get(id);const delta=now>=r.lastTick ? Math.min(ROAD.maxBank,now-r.lastTick) : 0;const next={...r,lastTick:now,bank:Math.min(ROAD.maxBank,r.bank+delta)};
-   try{put(next);r=next;if(!canWork())return;if(r.pending)recover(r);else if(r.ready || r.dirty)yield* auditRoad(r);else yield* build(r);}catch(e){status.set(id,String(e));console.warn("[Living Villages] Road work paused: "+e);}if(reads>=ROAD.readBudget)break;yield;
+   try{put(next);r=next;if(!canWork())return;if(r.pending)recover(r);else if(r.activeBridge && bridges.get(r.activeBridge)?.pending)yield* buildBridge(r);else if(r.dirty)yield* auditRoad(r);else if(r.activeBridge)yield* buildBridge(r);else if(r.ready)yield* auditRoad(r);else yield* build(r);}catch(e){const failed=records.get(id);if(failed?.ready || failed?.dirty){const closed={...failed,ready:false,dirty:true,audit:0};records.set(id,closed);try{put(closed);}catch{/* Keep the live route closed until persistence recovers. */}}status.set(id,String(e));console.warn("[Living Villages] Road work paused: "+e);}if(reads>=ROAD.readBudget)break;yield;
   }rotation=(rotation+1)%list.length;
  }
- function invalidate(at){if(disabled)return;const c=columns.get(columnKey(at));if(!c || at.y<c.lo || at.y>c.hi)return;for(const id of c.ids){const r=records.get(id);if(r?.started && (!r.dirty || r.audit!==0)){const next={...r,ready:false,dirty:true,audit:0};records.set(id,next);try{put(next);}catch(e){console.warn("[Living Villages] Road damage save awaits retry: "+e);}}}}
- const protectedAt=p=>disabled || (()=>{const c=columns.get(columnKey(p));return !!c && p.y>=c.lo && p.y<=c.hi;})();
- function collides(origin,plan){if(disabled)return true;for(let x=origin.x;x<origin.x+plan.width;x++)for(let z=origin.z;z<origin.z+plan.depth;z++){const c=columns.get(`${x},${z}`);if(c && origin.y<=c.hi && origin.y+plan.height>c.lo)return true;}return false;}
- return {init,ensure,work,get:id=>records.get(id),all:()=>[...records.values()],status:id=>status.get(id),invalidate,protectedAt,collides,isDisabled:()=>disabled};
+ function invalidate(at){if(disabled || bridges.isDisabled())return;const c=columns.get(columnKey(at)),ids=bridges.invalidate(at);if(c && at.y>=c.lo && at.y<=c.hi)for(const id of c.ids)ids.add(id);for(const id of ids){const r=records.get(id);if(r?.started && (!r.dirty || r.audit!==0)){const next={...r,ready:false,dirty:true,audit:0};records.set(id,next);try{put(next);}catch(e){console.warn("[Living Villages] Road damage save awaits retry: "+e);}}}}
+ const protectedAt=p=>disabled || bridges.protectedAt(p) || (()=>{const c=columns.get(columnKey(p));return !!c && p.y>=c.lo && p.y<=c.hi;})();
+ function collides(origin,plan){if(disabled || bridges.collides(origin,plan))return true;for(let x=origin.x;x<origin.x+plan.width;x++)for(let z=origin.z;z<origin.z+plan.depth;z++){const c=columns.get(`${x},${z}`);if(c && origin.y<=c.hi && origin.y+plan.height>c.lo)return true;}return false;}
+ return {init,ensure,work,get:id=>records.get(id),all:()=>[...records.values()],status:id=>status.get(id),invalidate,protectedAt,collides,isDisabled:()=>disabled || bridges.isDisabled(),bridges:bridges.all};
 }

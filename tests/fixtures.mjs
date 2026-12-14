@@ -18,7 +18,7 @@ export function resetRuntime(saved) {
     })}) : raw;
   },set(value){r.props.set("living_villages:state",value);}});
   const key=p=>`${p.x},${p.y},${p.z}`;
-  const base=p=>permutation(p.y===63 ? "minecraft:grass_block" : p.y<63 ? "minecraft:dirt" : "minecraft:air");
+  const base=p=>permutation(r.terrain?.(p) ?? (p.y===63 ? "minecraft:grass_block" : p.y<63 ? "minecraft:dirt" : "minecraft:air"));
   r.dimension={id:"minecraft:overworld",
     getBiome(p){return {id:r.biomeId ?? "minecraft:plains",getTags(){return r.biomeTags ?? [];}};},
     playSound(){},
