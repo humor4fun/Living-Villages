@@ -4,15 +4,19 @@ The user requires every new add-on feature and content addition to be documented
 
 The canonical web edition is [guidebook/index.html](../guidebook/index.html). Its matching [PDF](../guidebook/Living-Villages-Field-Guide.pdf) is intentional source-controlled documentation. The layouts use exact 8.5 x 11 inch sheets, `@page` Letter dimensions, controlled page breaks and print-safe margins. Generated building/room illustrations use actual construction cells; character art is original role illustration. Neither is a Minecraft screenshot.
 
+The book is a field guide rather than an exhaustive visual catalog. Group several structure profiles per page, show one representative example per family, and explain placement, usefulness, supported jobs and meaningful rules. Players choose variations in the builder menu. Keep the full layout inventory in the generated manifest and the technical [catalog](CATALOG.md); every variation does not need a picture in the book.
+
+Profession profiles explain what each worker does, the goods supplied through trades, purchases, supporting buildings and workstations or machines. Describe implemented behavior accurately: a workstation is not automatically an ingredient-processing machine, and trade stock is not chest output. Explain the separate abstract village production ledger and preserve existing vanilla trade history distinctions.
+
 ## Update workflow
 
-1. Update player-facing mechanic instructions in `guidebook/content.mjs` and the atlas templates in `tools/guidebook/generate.mjs` when behavior changes. Keep prototype limits and unimplemented services explicit.
+1. Update player-facing mechanic instructions in `guidebook/content.mjs`, structure/profession explanations in `guidebook/reference.mjs`, and templates in `tools/guidebook/generate.mjs` when behavior changes. New non-landmark families need purpose/rule notes; new professions need task/machine notes. Keep prototype limits and unimplemented services explicit.
 2. Register new gameplay modules and public entities/blocks/recipes in `guidebook/coverage.mjs`. Every public entity needs referenced artwork; internal invisible helpers may be explicitly marked without an illustration.
-3. Run `npm run guidebook`. It exports current facts/models, renders changed artwork, generates every page and prints the same HTML through Chromium. Existing active building layouts, professions and room functions are enumerated from pack data; added entries cannot quietly disappear from the directories.
+3. Run `npm run guidebook`. It exports current facts/models, renders changed artwork, generates every page and prints the same HTML through Chromium. Structure families, professions, supporting workplaces across all layouts and room functions are enumerated from pack data. The manifest retains every active layout, while structure profiles show one example per family.
 4. Inspect the page images and the final PDF. `npm run guidebook:verify` checks every HTML sheet for Letter size, missing images and overflow, tests web search, exports the PDF, and verifies every PDF MediaBox, extracted text and folio. It writes `guidebook/print-proof.json` and a delivery copy under ignored `output/pdf/`.
 5. Run `npm test` and `npm run check`, then commit and push the coherent feature, including updated guidebook materials. Pack changes invalidate the guide source fingerprint, even if building geometry did not change.
 
-`npm run check` also validates all module/content registrations, every building layout/profession/room entry, construction-image input/output hashes, generated HTML/manifest freshness and the matching verified PDF hash. These checks detect omissions and stale artifacts; they do not replace reviewing prose for a semantic behavior change. Do not update fingerprints by hand to bypass the workflow.
+`npm run check` also validates all module/content registrations, every family profile and representative example, the complete machine-readable layout inventory, profession task/equipment explanations, room entries, construction-image input/output hashes, generated HTML/manifest freshness and the matching verified PDF hash. These checks detect omissions and stale artifacts; they do not replace reviewing prose for a semantic behavior change. Do not update fingerprints by hand to bypass the workflow.
 
 ## Tools and preview
 

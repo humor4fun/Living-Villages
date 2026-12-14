@@ -28,6 +28,7 @@ for page in writer.pages:
 writer.add_metadata({'/Title':'Living Villages - The Field Guide','/Author':'Humor4Fun','/Creator':'Living Villages HTML Field Guide','/Producer':'Living Villages print workflow','/Subject':manifest['sourceDigest'],'/CreationDate':'D:20261214000000Z','/ModDate':'D:20261214000000Z'})
 identity=bytes.fromhex(manifest['sourceDigest'][:32]);writer._ID=ArrayObject([ByteStringObject(identity),ByteStringObject(identity)])
 page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
+page_by_id.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
 for index,page in enumerate(writer.pages):
  assert abs(float(page.mediabox.width)-612)<.01 and abs(float(page.mediabox.height)-792)<.01
  for annot in page.get('/Annots',[]):

@@ -1,7 +1,8 @@
 {
+  "format": "field-guide-profiles",
   "version": "0.22.0",
-  "sourceDigest": "81e33efdd5d7a599bc47afabebbc5fab080017167d6f78daf3086a966df17f87",
-  "pageCount": 134,
+  "sourceDigest": "f658fffaf29ccea342926bac6144e0ee5a34a4d4cd27b45c4806b6f9045b0931",
+  "pageCount": 83,
   "buildings": [
     {
       "id": "cottage",
@@ -10,7 +11,8 @@
         "gable",
         "terrace"
       ],
-      "page": 33
+      "example": "parlor",
+      "page": 39
     },
     {
       "id": "market",
@@ -19,7 +21,8 @@
         "row",
         "bazaar"
       ],
-      "page": 48
+      "example": "legacy",
+      "page": 44
     },
     {
       "id": "inn",
@@ -28,7 +31,8 @@
         "courtyard",
         "coaching"
       ],
-      "page": 68
+      "example": "legacy",
+      "page": 52
     },
     {
       "id": "enchanter",
@@ -37,7 +41,8 @@
         "study",
         "observatory"
       ],
-      "page": 49
+      "example": "legacy",
+      "page": 44
     },
     {
       "id": "trader",
@@ -47,7 +52,8 @@
         "shop_home",
         "arcade"
       ],
-      "page": 50
+      "example": "stall",
+      "page": 44
     },
     {
       "id": "blacksmith",
@@ -56,7 +62,8 @@
         "forge_home",
         "foundry"
       ],
-      "page": 51
+      "example": "forge",
+      "page": 45
     },
     {
       "id": "repair",
@@ -65,7 +72,8 @@
         "workshop_home",
         "courtyard_shop"
       ],
-      "page": 52
+      "example": "workshop",
+      "page": 45
     },
     {
       "id": "fletcher",
@@ -74,7 +82,8 @@
         "workshop_home",
         "range"
       ],
-      "page": 53
+      "example": "workshop",
+      "page": 45
     },
     {
       "id": "tailor",
@@ -83,7 +92,8 @@
         "workshop_home",
         "cloth_hall"
       ],
-      "page": 54
+      "example": "workshop",
+      "page": 46
     },
     {
       "id": "well",
@@ -92,7 +102,8 @@
         "covered",
         "garden_well"
       ],
-      "page": 69
+      "example": "open",
+      "page": 52
     },
     {
       "id": "guard_station",
@@ -101,7 +112,8 @@
         "barracks",
         "border_fort"
       ],
-      "page": 78
+      "example": "post",
+      "page": 56
     },
     {
       "id": "lookout",
@@ -111,7 +123,8 @@
         "beacon",
         "spiral_watch"
       ],
-      "page": 79
+      "example": "timber",
+      "page": 56
     },
     {
       "id": "wall",
@@ -121,7 +134,8 @@
         "gatehouse",
         "compound"
       ],
-      "page": 80
+      "example": "palisade",
+      "page": 56
     },
     {
       "id": "armory",
@@ -130,7 +144,8 @@
         "reinforced",
         "vault"
       ],
-      "page": 81
+      "example": "storehouse",
+      "page": 57
     },
     {
       "id": "town_square",
@@ -139,7 +154,8 @@
         "fountain",
         "garden_square"
       ],
-      "page": 70
+      "example": "bell",
+      "page": 52
     },
     {
       "id": "bunker",
@@ -148,7 +164,8 @@
         "long_supply_bunker",
         "deep_command_bunker"
       ],
-      "page": 82
+      "example": "buried_shelter",
+      "page": 57
     },
     {
       "id": "survival_vault",
@@ -157,7 +174,8 @@
         "community_refuge",
         "deep_archive_vault"
       ],
-      "page": 83
+      "example": "seed_vault",
+      "page": 57
     },
     {
       "id": "moated_fortress",
@@ -166,7 +184,8 @@
         "garden_citadel",
         "twin_bridge_refuge"
       ],
-      "page": 84
+      "example": "water_ring_hall",
+      "page": 58
     },
     {
       "id": "bakery",
@@ -175,7 +194,8 @@
         "bakers_home",
         "bread_court"
       ],
-      "page": 58
+      "example": "hearth_bakery",
+      "page": 48
     },
     {
       "id": "granary",
@@ -184,7 +204,8 @@
         "grain_exchange",
         "silo_house"
       ],
-      "page": 59
+      "example": "raised_granary",
+      "page": 48
     },
     {
       "id": "windmill",
@@ -193,7 +214,8 @@
         "tower_mill",
         "sail_mill"
       ],
-      "page": 60
+      "example": "post_mill",
+      "page": 48
     },
     {
       "id": "sawmill",
@@ -202,7 +224,8 @@
         "sawyer_loft",
         "lumber_court"
       ],
-      "page": 61
+      "example": "timber_yard",
+      "page": 49
     },
     {
       "id": "greenhouse",
@@ -211,7 +234,8 @@
         "winter_garden",
         "conservatory"
       ],
-      "page": 62
+      "example": "glasshouse",
+      "page": 49
     },
     {
       "id": "bathhouse",
@@ -220,7 +244,8 @@
         "bath_lodge",
         "spa_court"
       ],
-      "page": 63
+      "example": "village_baths",
+      "page": 49
     },
     {
       "id": "town_hall",
@@ -229,7 +254,8 @@
         "guild_hall",
         "assembly_court"
       ],
-      "page": 64
+      "example": "council_hall",
+      "page": 50
     },
     {
       "id": "post_office",
@@ -238,7 +264,8 @@
         "sorting_house",
         "courier_court"
       ],
-      "page": 65
+      "example": "postal_cottage",
+      "page": 50
     },
     {
       "id": "stable",
@@ -247,7 +274,8 @@
         "coach_stables",
         "riding_court"
       ],
-      "page": 66
+      "example": "pony_barn",
+      "page": 50
     },
     {
       "id": "observatory",
@@ -256,7 +284,8 @@
         "star_tower",
         "sky_terrace"
       ],
-      "page": 67
+      "example": "sky_dome",
+      "page": 51
     },
     {
       "id": "mega_eiffel",
@@ -265,7 +294,8 @@
         "mega_eiffel_terraces",
         "mega_eiffel_grand"
       ],
-      "page": 87
+      "example": "mega_eiffel_heritage",
+      "page": 59
     },
     {
       "id": "mega_sphinx",
@@ -274,7 +304,8 @@
         "mega_sphinx_terraces",
         "mega_sphinx_grand"
       ],
-      "page": 88
+      "example": "mega_sphinx_heritage",
+      "page": 59
     },
     {
       "id": "mega_clock",
@@ -283,7 +314,8 @@
         "mega_clock_terraces",
         "mega_clock_grand"
       ],
-      "page": 89
+      "example": "mega_clock_heritage",
+      "page": 59
     },
     {
       "id": "mega_empire",
@@ -292,7 +324,8 @@
         "mega_empire_terraces",
         "mega_empire_grand"
       ],
-      "page": 90
+      "example": "mega_empire_heritage",
+      "page": 60
     },
     {
       "id": "mega_stadium",
@@ -301,7 +334,8 @@
         "mega_stadium_terraces",
         "mega_stadium_grand"
       ],
-      "page": 91
+      "example": "mega_stadium_heritage",
+      "page": 60
     },
     {
       "id": "mega_pyramid",
@@ -310,7 +344,8 @@
         "mega_pyramid_terraces",
         "mega_pyramid_grand"
       ],
-      "page": 92
+      "example": "mega_pyramid_heritage",
+      "page": 60
     },
     {
       "id": "mega_colosseum",
@@ -319,7 +354,8 @@
         "mega_colosseum_terraces",
         "mega_colosseum_grand"
       ],
-      "page": 93
+      "example": "mega_colosseum_heritage",
+      "page": 61
     },
     {
       "id": "mega_parthenon",
@@ -328,7 +364,8 @@
         "mega_parthenon_terraces",
         "mega_parthenon_grand"
       ],
-      "page": 94
+      "example": "mega_parthenon_heritage",
+      "page": 61
     },
     {
       "id": "mega_pantheon",
@@ -337,7 +374,8 @@
         "mega_pantheon_terraces",
         "mega_pantheon_grand"
       ],
-      "page": 95
+      "example": "mega_pantheon_heritage",
+      "page": 61
     },
     {
       "id": "mega_taj",
@@ -346,7 +384,8 @@
         "mega_taj_terraces",
         "mega_taj_grand"
       ],
-      "page": 96
+      "example": "mega_taj_heritage",
+      "page": 62
     },
     {
       "id": "mega_hagia",
@@ -355,7 +394,8 @@
         "mega_hagia_terraces",
         "mega_hagia_grand"
       ],
-      "page": 97
+      "example": "mega_hagia_heritage",
+      "page": 62
     },
     {
       "id": "mega_notre",
@@ -364,7 +404,8 @@
         "mega_notre_terraces",
         "mega_notre_grand"
       ],
-      "page": 98
+      "example": "mega_notre_heritage",
+      "page": 62
     },
     {
       "id": "mega_basil",
@@ -373,7 +414,8 @@
         "mega_basil_terraces",
         "mega_basil_grand"
       ],
-      "page": 99
+      "example": "mega_basil_heritage",
+      "page": 63
     },
     {
       "id": "mega_angkor",
@@ -382,7 +424,8 @@
         "mega_angkor_terraces",
         "mega_angkor_grand"
       ],
-      "page": 100
+      "example": "mega_angkor_heritage",
+      "page": 63
     },
     {
       "id": "mega_borobudur",
@@ -391,7 +434,8 @@
         "mega_borobudur_terraces",
         "mega_borobudur_grand"
       ],
-      "page": 101
+      "example": "mega_borobudur_heritage",
+      "page": 63
     },
     {
       "id": "mega_chichen",
@@ -400,7 +444,8 @@
         "mega_chichen_terraces",
         "mega_chichen_grand"
       ],
-      "page": 102
+      "example": "mega_chichen_heritage",
+      "page": 64
     },
     {
       "id": "mega_petra",
@@ -409,7 +454,8 @@
         "mega_petra_terraces",
         "mega_petra_grand"
       ],
-      "page": 103
+      "example": "mega_petra_heritage",
+      "page": 64
     },
     {
       "id": "mega_himeji",
@@ -418,7 +464,8 @@
         "mega_himeji_terraces",
         "mega_himeji_grand"
       ],
-      "page": 104
+      "example": "mega_himeji_heritage",
+      "page": 64
     },
     {
       "id": "mega_forbidden",
@@ -427,7 +474,8 @@
         "mega_forbidden_terraces",
         "mega_forbidden_grand"
       ],
-      "page": 105
+      "example": "mega_forbidden_heritage",
+      "page": 65
     },
     {
       "id": "mega_versailles",
@@ -436,7 +484,8 @@
         "mega_versailles_terraces",
         "mega_versailles_grand"
       ],
-      "page": 106
+      "example": "mega_versailles_heritage",
+      "page": 65
     },
     {
       "id": "mega_neuschwanstein",
@@ -445,7 +494,8 @@
         "mega_neuschwanstein_terraces",
         "mega_neuschwanstein_grand"
       ],
-      "page": 107
+      "example": "mega_neuschwanstein_heritage",
+      "page": 65
     },
     {
       "id": "mega_alhambra",
@@ -454,7 +504,8 @@
         "mega_alhambra_terraces",
         "mega_alhambra_grand"
       ],
-      "page": 108
+      "example": "mega_alhambra_heritage",
+      "page": 66
     },
     {
       "id": "mega_mont",
@@ -463,7 +514,8 @@
         "mega_mont_terraces",
         "mega_mont_grand"
       ],
-      "page": 109
+      "example": "mega_mont_heritage",
+      "page": 66
     },
     {
       "id": "mega_pisa",
@@ -472,7 +524,8 @@
         "mega_pisa_terraces",
         "mega_pisa_grand"
       ],
-      "page": 110
+      "example": "mega_pisa_heritage",
+      "page": 66
     },
     {
       "id": "mega_cn",
@@ -481,7 +534,8 @@
         "mega_cn_terraces",
         "mega_cn_grand"
       ],
-      "page": 111
+      "example": "mega_cn_heritage",
+      "page": 67
     },
     {
       "id": "mega_space",
@@ -490,7 +544,8 @@
         "mega_space_terraces",
         "mega_space_grand"
       ],
-      "page": 112
+      "example": "mega_space_heritage",
+      "page": 67
     },
     {
       "id": "mega_burj",
@@ -499,7 +554,8 @@
         "mega_burj_terraces",
         "mega_burj_grand"
       ],
-      "page": 113
+      "example": "mega_burj_heritage",
+      "page": 67
     },
     {
       "id": "mega_chrysler",
@@ -508,7 +564,8 @@
         "mega_chrysler_terraces",
         "mega_chrysler_grand"
       ],
-      "page": 114
+      "example": "mega_chrysler_heritage",
+      "page": 68
     },
     {
       "id": "mega_flatiron",
@@ -517,7 +574,8 @@
         "mega_flatiron_terraces",
         "mega_flatiron_grand"
       ],
-      "page": 115
+      "example": "mega_flatiron_heritage",
+      "page": 68
     },
     {
       "id": "mega_brandenburg",
@@ -526,7 +584,8 @@
         "mega_brandenburg_terraces",
         "mega_brandenburg_grand"
       ],
-      "page": 116
+      "example": "mega_brandenburg_heritage",
+      "page": 68
     },
     {
       "id": "mega_arc",
@@ -535,7 +594,8 @@
         "mega_arc_terraces",
         "mega_arc_grand"
       ],
-      "page": 117
+      "example": "mega_arc_heritage",
+      "page": 69
     },
     {
       "id": "mega_bridge",
@@ -544,7 +604,8 @@
         "mega_bridge_terraces",
         "mega_bridge_grand"
       ],
-      "page": 118
+      "example": "mega_bridge_heritage",
+      "page": 69
     },
     {
       "id": "mega_opera",
@@ -553,7 +614,8 @@
         "mega_opera_terraces",
         "mega_opera_grand"
       ],
-      "page": 119
+      "example": "mega_opera_heritage",
+      "page": 69
     },
     {
       "id": "mega_spiral",
@@ -562,7 +624,8 @@
         "mega_spiral_terraces",
         "mega_spiral_grand"
       ],
-      "page": 120
+      "example": "mega_spiral_heritage",
+      "page": 70
     },
     {
       "id": "mega_crystal",
@@ -571,7 +634,8 @@
         "mega_crystal_terraces",
         "mega_crystal_grand"
       ],
-      "page": 121
+      "example": "mega_crystal_heritage",
+      "page": 70
     },
     {
       "id": "church",
@@ -580,7 +644,8 @@
         "bell_church",
         "cloister"
       ],
-      "page": 71
+      "example": "chapel",
+      "page": 53
     },
     {
       "id": "cathedral",
@@ -589,7 +654,8 @@
         "cruciform",
         "twin_spires"
       ],
-      "page": 72
+      "example": "basilica",
+      "page": 53
     },
     {
       "id": "castle",
@@ -600,7 +666,8 @@
         "spiral_border_castle",
         "spiral_palace_fort"
       ],
-      "page": 85
+      "example": "spiral_keep",
+      "page": 58
     },
     {
       "id": "spire",
@@ -610,7 +677,8 @@
         "stepped",
         "sky_spiral"
       ],
-      "page": 86
+      "example": "wizard",
+      "page": 58
     },
     {
       "id": "apartment",
@@ -619,7 +687,8 @@
         "gallery",
         "courtyard_block"
       ],
-      "page": 34
+      "example": "walkup",
+      "page": 39
     },
     {
       "id": "school",
@@ -628,7 +697,8 @@
         "academy",
         "garden_school"
       ],
-      "page": 73
+      "example": "schoolhouse",
+      "page": 53
     },
     {
       "id": "tavern",
@@ -637,7 +707,8 @@
         "beer_garden",
         "roadside"
       ],
-      "page": 74
+      "example": "taproom",
+      "page": 54
     },
     {
       "id": "restaurant",
@@ -646,7 +717,8 @@
         "dining_hall",
         "roof_terrace"
       ],
-      "page": 75
+      "example": "bistro",
+      "page": 54
     },
     {
       "id": "library",
@@ -655,7 +727,8 @@
         "stacked_archive",
         "cloister_library"
       ],
-      "page": 76
+      "example": "reading_hall",
+      "page": 54
     },
     {
       "id": "pet_store",
@@ -664,7 +737,8 @@
         "pet_courtyard",
         "boarding_shop"
       ],
-      "page": 55
+      "example": "pet_gallery",
+      "page": 46
     },
     {
       "id": "kennel",
@@ -673,7 +747,8 @@
         "exercise_yard",
         "boarding_house"
       ],
-      "page": 56
+      "example": "kennel_row",
+      "page": 46
     },
     {
       "id": "doctor",
@@ -682,7 +757,8 @@
         "infirmary",
         "herb_clinic"
       ],
-      "page": 57
+      "example": "clinic",
+      "page": 47
     },
     {
       "id": "hut",
@@ -691,7 +767,8 @@
         "long_hut",
         "raised_hut"
       ],
-      "page": 35
+      "example": "round_hut",
+      "page": 39
     },
     {
       "id": "shed",
@@ -700,7 +777,8 @@
         "work_shed",
         "garden_shed"
       ],
-      "page": 77
+      "example": "tool_shed",
+      "page": 55
     },
     {
       "id": "house_timber",
@@ -709,7 +787,8 @@
         "tall",
         "cellar"
       ],
-      "page": 36
+      "example": "low",
+      "page": 40
     },
     {
       "id": "house_stone",
@@ -718,7 +797,8 @@
         "tall",
         "cellar"
       ],
-      "page": 37
+      "example": "low",
+      "page": 40
     },
     {
       "id": "house_townhouse",
@@ -727,7 +807,8 @@
         "tall",
         "cellar"
       ],
-      "page": 38
+      "example": "low",
+      "page": 40
     },
     {
       "id": "house_courtyard",
@@ -736,7 +817,8 @@
         "tall",
         "cellar"
       ],
-      "page": 39
+      "example": "low",
+      "page": 41
     },
     {
       "id": "house_chalet",
@@ -745,7 +827,8 @@
         "tall",
         "cellar"
       ],
-      "page": 40
+      "example": "low",
+      "page": 41
     },
     {
       "id": "house_farmhouse",
@@ -754,6 +837,7 @@
         "tall",
         "cellar"
       ],
+      "example": "low",
       "page": 41
     },
     {
@@ -763,6 +847,7 @@
         "tall",
         "cellar"
       ],
+      "example": "low",
       "page": 42
     },
     {
@@ -772,7 +857,8 @@
         "tall",
         "cellar"
       ],
-      "page": 43
+      "example": "low",
+      "page": 42
     },
     {
       "id": "house_hillside",
@@ -781,7 +867,8 @@
         "tall",
         "cellar"
       ],
-      "page": 44
+      "example": "low",
+      "page": 42
     },
     {
       "id": "house_modern",
@@ -790,7 +877,8 @@
         "tall",
         "cellar"
       ],
-      "page": 45
+      "example": "low",
+      "page": 43
     },
     {
       "id": "mini_mansion",
@@ -799,7 +887,8 @@
         "courtyard_manor",
         "roof_garden_manor"
       ],
-      "page": 46
+      "example": "garden_villa",
+      "page": 43
     },
     {
       "id": "mansion",
@@ -808,7 +897,8 @@
         "courtyard_palace",
         "sky_estate"
       ],
-      "page": 47
+      "example": "grand_estate",
+      "page": 43
     }
   ],
   "jobs": [
@@ -1009,817 +1099,454 @@
       "topic": "people"
     },
     {
-      "id": "professions-1",
+      "id": "professions-intro",
       "number": 14,
-      "title": "People and their professions",
+      "title": "What a worker brings to town",
+      "topic": "people"
+    },
+    {
+      "id": "professions-1",
+      "number": 15,
+      "title": "People, work and supplies",
       "topic": "people"
     },
     {
       "id": "professions-2",
-      "number": 15,
-      "title": "People and their professions",
+      "number": 16,
+      "title": "People, work and supplies",
       "topic": "people"
     },
     {
       "id": "professions-3",
-      "number": 16,
-      "title": "People and their professions",
+      "number": 17,
+      "title": "People, work and supplies",
       "topic": "people"
     },
     {
       "id": "professions-4",
-      "number": 17,
-      "title": "People and their professions",
+      "number": 18,
+      "title": "People, work and supplies",
       "topic": "people"
     },
     {
       "id": "professions-5",
-      "number": 18,
-      "title": "People and their professions",
+      "number": 19,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-6",
+      "number": 20,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-7",
+      "number": 21,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-8",
+      "number": 22,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-9",
+      "number": 23,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-10",
+      "number": 24,
+      "title": "People, work and supplies",
       "topic": "people"
     },
     {
       "id": "factions",
-      "number": 19,
+      "number": 25,
       "title": "Friendly villages. Hostile settlements.",
       "topic": "factions"
     },
     {
       "id": "pillager-life",
-      "number": 20,
+      "number": 26,
       "title": "People behind the gray banners",
       "topic": "factions"
     },
     {
       "id": "forestry",
-      "number": 21,
+      "number": 27,
       "title": "Fell the tree. Leave a stump.",
       "topic": "forestry"
     },
     {
       "id": "quarry",
-      "number": 22,
+      "number": 28,
       "title": "Build a framed quarry",
       "topic": "machinery"
     },
     {
       "id": "machine-recipes",
-      "number": 23,
+      "number": 29,
       "title": "Workshop recipes",
       "topic": "machinery"
     },
     {
       "id": "fuel-and-pipes",
-      "number": 24,
+      "number": 30,
       "title": "Feed the drill. Move the goods.",
       "topic": "machinery"
     },
     {
       "id": "roads",
-      "number": 25,
+      "number": 31,
       "title": "Follow the roads beyond town",
       "topic": "roads"
     },
     {
       "id": "caravans",
-      "number": 26,
+      "number": 32,
       "title": "Meet the road company",
       "topic": "caravans"
     },
     {
       "id": "cargo-and-wrecks",
-      "number": 27,
+      "number": 33,
       "title": "Deliveries, ambushes and salvage",
       "topic": "caravans"
     },
     {
       "id": "gravestones",
-      "number": 28,
+      "number": 34,
       "title": "Find your way back to your gear",
       "topic": "gravestones"
     },
     {
       "id": "autonomy",
-      "number": 29,
+      "number": 35,
       "title": "Leave room for the village to surprise you",
       "topic": "autonomy"
     },
     {
       "id": "landmarks",
-      "number": 30,
+      "number": 36,
       "title": "Build something worth travelling for",
       "topic": "buildings"
     },
     {
       "id": "field-care",
-      "number": 31,
+      "number": 37,
       "title": "When something is waiting",
       "topic": "supplies"
     },
     {
       "id": "atlas",
-      "number": 32,
-      "title": "Choose a place for every purpose",
+      "number": 38,
+      "title": "Choose what the town needs",
       "topic": "buildings"
     },
     {
-      "id": "building-cottage",
-      "number": 33,
-      "title": "Family cottage",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-apartment",
-      "number": 34,
-      "title": "Apartment building",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-hut",
-      "number": 35,
-      "title": "Hut",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-house_timber",
-      "number": 36,
-      "title": "Timber-frame house",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-house_stone",
-      "number": 37,
-      "title": "Stone house",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-house_townhouse",
-      "number": 38,
-      "title": "Townhouse",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "building-house_courtyard",
+      "id": "buildings-homes-1",
       "number": 39,
-      "title": "Courtyard house",
+      "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "building-house_chalet",
+      "id": "buildings-homes-2",
       "number": 40,
-      "title": "Chalet",
+      "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "building-house_farmhouse",
+      "id": "buildings-homes-3",
       "number": 41,
-      "title": "Farmhouse",
+      "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "building-house_garden",
+      "id": "buildings-homes-4",
       "number": 42,
-      "title": "Garden house",
+      "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "building-house_tower",
+      "id": "buildings-homes-5",
       "number": 43,
-      "title": "Tower house",
+      "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "building-house_hillside",
+      "id": "buildings-workplaces-1",
       "number": 44,
-      "title": "Hillside house",
+      "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
-      "category": "homes"
+      "category": "workplaces"
     },
     {
-      "id": "building-house_modern",
+      "id": "buildings-workplaces-2",
       "number": 45,
-      "title": "Modern house",
+      "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
-      "category": "homes"
+      "category": "workplaces"
     },
     {
-      "id": "building-mini_mansion",
+      "id": "buildings-workplaces-3",
       "number": 46,
-      "title": "Mini-mansion",
+      "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
-      "category": "homes"
+      "category": "workplaces"
     },
     {
-      "id": "building-mansion",
+      "id": "buildings-workplaces-4",
       "number": 47,
-      "title": "Mansion",
+      "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
-      "category": "homes"
+      "category": "workplaces"
     },
     {
-      "id": "building-market",
+      "id": "buildings-community-1",
       "number": 48,
-      "title": "Market stalls",
+      "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "community"
     },
     {
-      "id": "building-enchanter",
+      "id": "buildings-community-2",
       "number": 49,
-      "title": "Enchanter's lodge",
+      "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "community"
     },
     {
-      "id": "building-trader",
+      "id": "buildings-community-3",
       "number": 50,
-      "title": "Trader",
+      "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "community"
     },
     {
-      "id": "building-blacksmith",
+      "id": "buildings-community-4",
       "number": 51,
-      "title": "Blacksmith",
+      "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "community"
     },
     {
-      "id": "building-repair",
+      "id": "buildings-civic-1",
       "number": 52,
-      "title": "Repair shop",
+      "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "civic"
     },
     {
-      "id": "building-fletcher",
+      "id": "buildings-civic-2",
       "number": 53,
-      "title": "Fletcher",
+      "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "civic"
     },
     {
-      "id": "building-tailor",
+      "id": "buildings-civic-3",
       "number": 54,
-      "title": "Tailor",
+      "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "civic"
     },
     {
-      "id": "building-pet_store",
+      "id": "buildings-civic-4",
       "number": 55,
-      "title": "Pet store",
+      "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "civic"
     },
     {
-      "id": "building-kennel",
+      "id": "buildings-defences-1",
       "number": 56,
-      "title": "Kennel",
+      "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "defences"
     },
     {
-      "id": "building-doctor",
+      "id": "buildings-defences-2",
       "number": 57,
-      "title": "Doctor's clinic",
+      "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
-      "category": "workplaces"
+      "category": "defences"
     },
     {
-      "id": "building-bakery",
+      "id": "buildings-defences-3",
       "number": 58,
-      "title": "Bakery",
+      "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
-      "category": "community"
+      "category": "defences"
     },
     {
-      "id": "building-granary",
+      "id": "buildings-landmarks-1",
       "number": 59,
-      "title": "Granary",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-windmill",
+      "id": "buildings-landmarks-2",
       "number": 60,
-      "title": "Windmill",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-sawmill",
+      "id": "buildings-landmarks-3",
       "number": 61,
-      "title": "Sawmill",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-greenhouse",
+      "id": "buildings-landmarks-4",
       "number": 62,
-      "title": "Greenhouse",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-bathhouse",
+      "id": "buildings-landmarks-5",
       "number": 63,
-      "title": "Bathhouse",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-town_hall",
+      "id": "buildings-landmarks-6",
       "number": 64,
-      "title": "Town hall",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-post_office",
+      "id": "buildings-landmarks-7",
       "number": 65,
-      "title": "Post office",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-stable",
+      "id": "buildings-landmarks-8",
       "number": 66,
-      "title": "Animal stable",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-observatory",
+      "id": "buildings-landmarks-9",
       "number": 67,
-      "title": "Observatory",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "community"
+      "category": "landmarks"
     },
     {
-      "id": "building-inn",
+      "id": "buildings-landmarks-10",
       "number": 68,
-      "title": "Village inn",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "civic"
+      "category": "landmarks"
     },
     {
-      "id": "building-well",
+      "id": "buildings-landmarks-11",
       "number": 69,
-      "title": "Village well",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
-      "category": "civic"
+      "category": "landmarks"
     },
     {
-      "id": "building-town_square",
+      "id": "buildings-landmarks-12",
       "number": 70,
-      "title": "Town square",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-church",
-      "number": 71,
-      "title": "Church",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-cathedral",
-      "number": 72,
-      "title": "Cathedral",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-school",
-      "number": 73,
-      "title": "School",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-tavern",
-      "number": 74,
-      "title": "Tavern",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-restaurant",
-      "number": 75,
-      "title": "Restaurant",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-library",
-      "number": 76,
-      "title": "Library",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-shed",
-      "number": 77,
-      "title": "Shed",
-      "topic": "buildings",
-      "category": "civic"
-    },
-    {
-      "id": "building-guard_station",
-      "number": 78,
-      "title": "Guard station",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-lookout",
-      "number": 79,
-      "title": "Lookout tower",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-wall",
-      "number": 80,
-      "title": "Defensive wall",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-armory",
-      "number": 81,
-      "title": "Armory",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-bunker",
-      "number": 82,
-      "title": "Underground bunker",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-survival_vault",
-      "number": 83,
-      "title": "Survival vault",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-moated_fortress",
-      "number": 84,
-      "title": "Moated fortress",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-castle",
-      "number": 85,
-      "title": "Castle",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-spire",
-      "number": 86,
-      "title": "Spire",
-      "topic": "buildings",
-      "category": "defences"
-    },
-    {
-      "id": "building-mega_eiffel",
-      "number": 87,
-      "title": "Sky lattice monument",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_sphinx",
-      "number": 88,
-      "title": "Great guardian sphinx",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_clock",
-      "number": 89,
-      "title": "Grand bell clock tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_empire",
-      "number": 90,
-      "title": "Empire skyline tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_stadium",
-      "number": 91,
-      "title": "Grand football stadium",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_pyramid",
-      "number": 92,
-      "title": "Great pyramid monument",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_colosseum",
-      "number": 93,
-      "title": "Grand ring amphitheatre",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_parthenon",
-      "number": 94,
-      "title": "High column temple",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_pantheon",
-      "number": 95,
-      "title": "Grand oculus rotunda",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_taj",
-      "number": 96,
-      "title": "Moon garden mausoleum",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_hagia",
-      "number": 97,
-      "title": "Great pendentive hall",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_notre",
-      "number": 98,
-      "title": "Twin bell cathedral",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_basil",
-      "number": 99,
-      "title": "Many domes cathedral",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_angkor",
-      "number": 100,
-      "title": "Temple mountain complex",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_borobudur",
-      "number": 101,
-      "title": "Terraced stupa sanctuary",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_chichen",
-      "number": 102,
-      "title": "Four stair step temple",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_petra",
-      "number": 103,
-      "title": "Carved treasury monument",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_himeji",
-      "number": 104,
-      "title": "White tiered mountain keep",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_forbidden",
-      "number": 105,
-      "title": "Imperial axial palace",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_versailles",
-      "number": 106,
-      "title": "Grand garden palace",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_neuschwanstein",
-      "number": 107,
-      "title": "Fairytale ridge castle",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_alhambra",
-      "number": 108,
-      "title": "Court of arches palace",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_mont",
-      "number": 109,
-      "title": "Terraced abbey citadel",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_pisa",
-      "number": 110,
-      "title": "Leaning arcade tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_cn",
-      "number": 111,
-      "title": "Needle observation tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_space",
-      "number": 112,
-      "title": "Saucer observation tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_burj",
-      "number": 113,
-      "title": "Stepped desert supertower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_chrysler",
-      "number": 114,
-      "title": "Radiant crown skyscraper",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_flatiron",
-      "number": 115,
-      "title": "Triangular city tower",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_brandenburg",
-      "number": 116,
-      "title": "Six passage ceremonial gate",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_arc",
-      "number": 117,
-      "title": "Grand triumphal arch",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_bridge",
-      "number": 118,
-      "title": "Twin tower raised viaduct",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_opera",
-      "number": 119,
-      "title": "Great sail opera house",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_spiral",
-      "number": 120,
-      "title": "Spiral gallery museum",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "building-mega_crystal",
-      "number": 121,
-      "title": "Great glass exhibition hall",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
       "category": "landmarks"
     },
     {
       "id": "rooms-1",
-      "number": 122,
+      "number": 71,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-2",
-      "number": 123,
+      "number": 72,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-3",
-      "number": 124,
+      "number": 73,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-4",
-      "number": 125,
+      "number": 74,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-5",
-      "number": 126,
+      "number": 75,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-6",
-      "number": 127,
+      "number": 76,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-7",
-      "number": 128,
+      "number": 77,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-8",
-      "number": 129,
+      "number": 78,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-9",
-      "number": 130,
+      "number": 79,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "index-1",
-      "number": 131,
+      "number": 80,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-2",
-      "number": 132,
+      "number": 81,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-3",
-      "number": 133,
+      "number": 82,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "edition-notes",
-      "number": 134,
+      "number": 83,
       "title": "Keep building. Keep this guide current.",
       "topic": "welcome"
     }
@@ -2440,12 +2167,16 @@
       "hash": "74a7311ca4c6dca49277e10ea229c23220f32b3887a8a069efcde5d1d051711e"
     },
     {
+      "path": "guidebook/reference.mjs",
+      "hash": "a55656194fd6366ffde012005ff78d8488b6ccc471f9c0c3087a65c3e0848010"
+    },
+    {
       "path": "guidebook/coverage.mjs",
       "hash": "38e688e4b95330e379de96c01ce8cc62284ac8089b3ca844ea32ab64b61508e0"
     },
     {
       "path": "guidebook/guide.css",
-      "hash": "d23f788b6f99cdee5c2c057965a24cfb6a87948f2c0fca4b87a06335beea8c3c"
+      "hash": "76ee1f3a0813c2fa01423dcf0aec88eec5d4041cc02b9d0698f148986cb2e6e6"
     },
     {
       "path": "guidebook/guide.js",
@@ -2453,11 +2184,11 @@
     },
     {
       "path": "tools/guidebook/data.mjs",
-      "hash": "dc969551f6ac73c02b4057dfe08e1b1ab7391d252b89392282a9b03cb4010bb9"
+      "hash": "5a3f48701cc30d7c74200a501230b0fc554c4eca9d7c99f3c78fe5b67bc4da8b"
     },
     {
       "path": "tools/guidebook/generate.mjs",
-      "hash": "189c0b40c155f0fb7f3095e26b484af2decfc7b1ea3fcd637dcf54a6c2aa5e41"
+      "hash": "5316fdcb1c952f2e9ecfbab3fe4c75cdf2efa16a8f1bca2ebbb0da0ff49b0764"
     },
     {
       "path": "tools/guidebook/illustrate.py",
@@ -2469,7 +2200,7 @@
     },
     {
       "path": "tools/guidebook/pdf_verify.py",
-      "hash": "a2a158112c4f2b02a89c05bb756370f7be83b14a96d074cda49ec5249dcfcc07"
+      "hash": "b3047a7e52f40bfb5953b242874f6196956fe80d585561f12c0bc49de8d27369"
     }
   ],
   "assets": [

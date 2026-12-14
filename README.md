@@ -6,7 +6,7 @@ The prototype includes 273 selectable designs across 89 building types, with 3�
 
 ## Illustrated field guide
 
-Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [134-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It covers all 89 building families and 273 layouts, 29 professions, 65 room functions and the current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [83-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
 
 Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
 
