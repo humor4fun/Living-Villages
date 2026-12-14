@@ -1,0 +1,1 @@
+tellraw @s {"rawtext":[{"text":"Living Villages: explore until you find at least three villagers together. Sneak and interact with a villager to see shared building projects. Donate materials, then choose Build. Markets attract one visiting builder each day. Prototype: use a copy of your world; flat village outskirts work best."}]}

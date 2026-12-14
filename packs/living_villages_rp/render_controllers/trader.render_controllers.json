@@ -1,0 +1,6 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {"controller.render.living_villages.trader": {
+    "geometry": "Geometry.default", "materials": [{"*": "Material.default"}], "textures": ["Texture.default"]
+  }}
+}

@@ -1,0 +1,1 @@
+scriptevent living_villages:status
