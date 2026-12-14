@@ -1,6 +1,6 @@
 {
   "name": "living-villages",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "check": "node tools/check.mjs",
     "package": "python3 tools/package_addon.py",
     "catalog": "node tools/generate_catalog.mjs",
-    "stumps": "node tools/generate_stumps.mjs"
+    "stumps": "node tools/generate_stumps.mjs",
+    "machinery": "node tools/generate_machinery.mjs"
   }
 }

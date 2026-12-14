@@ -1,4 +1,5 @@
 export let runtime;
+function subscribe(name,fn){const handlers=(runtime.handlers ??= {});(handlers[name] ??= []).push(fn);runtime[name]=event=>handlers[name].forEach(handler=>handler(event));}
 export const SignSide={Front:"Front",Back:"Back"};
 const isSign=id=>id==="minecraft:standing_sign" || id.endsWith("_standing_sign");
 export function resetRuntime(saved) {
@@ -23,6 +24,7 @@ export function resetRuntime(saved) {
     playSound(){},
     spawnItem(item,location){const entity=this.spawnEntity("minecraft:item",location);entity.itemStack=item;return entity;},
     getBlock(p) {
+      if(r.unloaded?.has(key(p)))return undefined;
       const get=()=>r.blocks.get(key(p)) ?? base(p);
       return {
         dimension:r.dimension,location:{...p},isWaterlogged:false,getTags(){return r.blockTags?.get(get().typeId) ?? [];},getComponent(name){
@@ -30,9 +32,18 @@ export function resetRuntime(saved) {
             const id=key(p);if(!r.signs.has(id))r.signs.set(id,{texts:{},isWaxed:false,getText(side=SignSide.Front){if(!Object.values(SignSide).includes(side))throw new Error("Invalid SignSide");return this.texts[side];},setText(text,side=SignSide.Front){if(!Object.values(SignSide).includes(side))throw new Error("Invalid SignSide");this.texts[side]=text;},setWaxed(value){this.isWaxed=value;}});
             return r.signs.get(id);
           }
-          if(name!=="minecraft:inventory" || get().typeId!=="minecraft:chest")return undefined;
+          if(name!=="minecraft:inventory" || !["minecraft:chest","minecraft:barrel","minecraft:trapped_chest"].includes(get().typeId))return undefined;
           const id=key(p);if(!r.inventories.has(id)) {
-            const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();}});
+            const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();},transferItem(i,target){
+              if(r.failTransfer)throw new Error("Injected native transfer failure");
+              const item=slots[i];if(!item)return;let left=item.amount;
+              for(const empty of [false,true])for(let j=0;j<target.size && left;j++) {
+                const old=target.getItem(j);if(empty ? !!old : !old || !old.isStackableWith(item))continue;
+                const n=Math.min(left,item.maxAmount-(old?.amount ?? 0));if(n<=0)continue;
+                const next=old ?? item.clone();next.amount=(old?.amount ?? 0)+n;target.setItem(j,next);left-=n;
+              }
+              if(left){slots[i]=item.clone();slots[i].amount=left;return slots[i].clone();}slots[i]=undefined;
+            }});
           }
           return {container:r.inventories.get(id)};
         },
@@ -104,7 +115,9 @@ export function resetRuntime(saved) {
   return r;
 }
 export function stack(typeId,amount,nameTag) {
-  return {typeId,amount,nameTag,getLore(){return [];},getComponent(){return undefined;},clone(){return stack(this.typeId,this.amount,this.nameTag);}};
+  return {typeId,amount,nameTag,maxAmount:typeId.endsWith("_pickaxe") || typeId.endsWith("_sword") ? 1 : 64,lore:[],enchantments:[],getLore(){return [...this.lore];},getComponent(){return undefined;},
+    isStackableWith(other){return this.maxAmount>1 && other?.maxAmount>1 && this.typeId===other.typeId && !this.nameTag && !other.nameTag && !this.lore.length && !(other.lore?.length) && !this.enchantments.length && !(other.enchantments?.length);},
+    clone(){const item=stack(this.typeId,this.amount,this.nameTag);item.maxAmount=this.maxAmount;item.lore=[...this.lore];item.enchantments=[...this.enchantments];return item;}};
 }
 export const world={
   getDimension(){return runtime.dimension;}, getAllPlayers(){return runtime.players;},
@@ -113,14 +126,14 @@ export const world={
   getEntity(id){return runtime.entities.find(e=>e.id===id && e.isValid);},
   getAbsoluteTime(){return 4*24000+2000;},getTimeOfDay(){return 2000;},
   gameRules:{doTileDrops:true},
-  getLootTableManager(){return {generateLootFromBlockPermutation(p){return runtime.loot ? runtime.loot(p) : [];}};},
-  beforeEvents:{playerInteractWithBlock:{subscribe(fn){runtime.blockInteract=fn;}},explosion:{subscribe(fn){runtime.explosion=fn;}},playerInteractWithEntity:{subscribe(fn){runtime.interact=fn;}},playerBreakBlock:{subscribe(fn){runtime.treeBefore=fn;}}},
-  afterEvents:{entityDie:{subscribe(fn){runtime.entityDie=fn;}},
-    playerStartBreakingBlock:{subscribe(fn){runtime.treeStart=fn;}},
-    playerCancelBreakingBlock:{subscribe(fn){runtime.treeCancel=fn;}},
-    playerBreakBlock:{subscribe(fn){runtime.treeAfter=fn;}},
-    playerPlaceBlock:{subscribe(fn){runtime.treePlace=fn;}},
-    playerLeave:{subscribe(fn){runtime.treeLeave=fn;}}
+  getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
+  beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
+  afterEvents:{entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+    playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
+    playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},
+    playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);}},
+    playerPlaceBlock:{subscribe(fn){subscribe("treePlace",fn);}},
+    playerLeave:{subscribe(fn){subscribe("treeLeave",fn);}}
   }
 };
 export const system={

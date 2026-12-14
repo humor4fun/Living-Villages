@@ -1,0 +1,98 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "living_villages:item_pump",
+      "menu_category": {
+        "category": "construction"
+      },
+      "states": {
+        "living_villages:direction": [
+          "north",
+          "south",
+          "west",
+          "east",
+          "up",
+          "down"
+        ]
+      }
+    },
+    "components": {
+      "minecraft:display_name": "Directional Item Pump",
+      "minecraft:geometry": "geometry.living_villages.item_pump_north",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "iron_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "body": {
+          "texture": "iron_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "accent": {
+          "texture": "gold_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "shaft": {
+          "texture": "stone",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1
+      },
+      "tag:minecraft:is_pickaxe_item_destructible": {},
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:loot": "loot_tables/blocks/item_pump.json"
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('living_villages:direction') == 'north'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_north"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'south'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_south"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'west'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_west"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'east'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_east"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'up'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_up"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'down'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_down"
+        }
+      }
+    ]
+  }
+}

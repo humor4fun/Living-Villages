@@ -2,6 +2,18 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Quarry and pipe acceptance (0.12)
+
+- On Minecraft retail, verify all four custom blocks, material slots, model UVs/collision, creative inventory entries, crafting unlocks and self-drop loot. Compare all six pump arrows with actual transfer direction. Inspect the Content Log without experimental toggles.
+- In Survival, craft the blocks and build 4×4, 5×5 and 17×17 frames from all four controller corners. Check closed-frame detection and displayed bounds, chest linking on touch/controllers, depth selection, Start/Pause, and sneak-with-item placement against machines. Try broken, oversize and unloaded frames and overlapping excavations.
+- Mine normal terrain and each ore with the installed unenchanted diamond capability. Check native drop amounts, no extra loose items/XP, gravel/sand falls and exposed fluid behavior. Check unsupported blocks, inventories, bedrock, waterlogged blocks, protection tags and added village-building volumes. Confirm the chosen depth and perimeter remain intact.
+- Test every fuel category and mixed fuel-chest slot order. Confirm the exact documented credit, plain-fuel protection, no consumption on air/full storage/unloads, and preserved reserve after reload and pause. Check depth limits near minimum world height.
+- Fill output completely and leave partial-stack space. Check all-or-nothing drop capacity, automatic resume after removal/pumping, and separate fuel/output double-chest handling. Retain unrelated named/enchanted items in the output inventory.
+- Build horizontal/vertical pipe runs, branches, loops, a 128-segment component and an oversize one. Test all six pump directions, source/destination chests/barrels, partial/full destinations, broken pipes, source double-chest aliases and multiple pumps targeting the same inventory. Verify native names/lore/enchantments/other item data survive, with no scripted dropped/buffered items.
+- Unload controller/frame/working area/chests/pipe branches, leave simulation range, save/reload and return. Verify no force-loaded chunks or offline catch-up, consistent progress/fuel and automatic restart after ordinary pauses. Test two Xbox split-screen players and Android joining the same world; work must execute once on the authoritative world.
+- Interrupt each operation phase in a developer world: before intent save, after air placement, during fuel/output writes and before completion save. Check valid replay once, chunk waits, pending-chest pump locks, controller dismantling prevention and preservation of foreign terrain/items on conflicts. Test hoppers and another addon editing linked containers; record crash ambiguities and native transfer semantics explicitly.
+- Break/reposition machines, explode a controller, replace it, and recover pending work. Verify stale menus/links do not change another player's configuration and malformed records preserve data while pausing machinery. Monitor tick time with several maximum-size networks/quarries, other village construction, Android and Xbox split-screen.
+
 ## Import and basic discovery
 
 - Import the `.mcaddon` on retail Android or Windows Bedrock 26.40+ (engine 1.26.40). Confirm stable server API 2.9.0 resolves, both packs load without Content Log errors, and experimental toggles remain off.

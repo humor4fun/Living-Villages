@@ -2,11 +2,11 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, plus whole-tree harvesting to help gather the resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.11.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.12.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -31,6 +31,14 @@ Optional commands, with cheats enabled:
 ```
 
 The normal discovery and project interaction do not require commands. If using the status command, close chat before trying the interaction menu; Minecraft can cancel forms while another screen is open.
+
+## Quarry machines and item pipes
+
+Craft a **Framed Quarry**, **Quarry Frames**, **Item Pipes** and **Directional Item Pumps**. Build a level 4–17 block outer frame with the quarry at one corner, link separate nearby fuel/output chests, select 8–64 layers and start it from its interaction menu. Native terrain and ore drops go into output storage. Full storage, unloaded areas, broken frames and protected/nonterrain blocks pause work without throwing away items. Progress and paid fuel reserve survive reloads.
+
+Coal, charcoal, coal blocks, blaze rods, dried kelp blocks, supported logs/planks and sticks provide different burn times. Pumps extract from the chest opposite their selected arrow, then route native item stacks through connected pipes to chests/barrels, including vertical runs and branches. They preserve item metadata and pause on broken/unloaded/full routes. This version has no moving item packets/gantry, furnace adapters or forced chunk loading.
+
+See [crafting, setup, fuels and recovery](docs/QUARRIES.md), [generated block schematics](docs/previews/machinery.png), and [device acceptance](docs/TESTING.md). Machinery works independently of village discovery. Existing village buildings and saves stay intact.
 
 ## Whole-tree harvesting
 
@@ -169,9 +177,9 @@ npm run check
 npm run package
 ```
 
-After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. After changing the stump model or block settings, run `npm run stumps`; checks verify generated definitions and loot tables. Optional stump preview: `python3 tools/preview_stump.py`. Optional structure previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
+After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. After changing the stump model or block settings, run `npm run stumps`; checks verify generated definitions and loot tables. After changing machinery definitions/models, run `npm run machinery`; checks verify the four blocks, six pump orientations, loot and recipes. Optional machinery preview: `python3 tools/preview_machinery.py`. Optional stump preview: `python3 tools/preview_stump.py`. Optional structure previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
 
-Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, source-biome filtering and immutable material snapshots, all thirty community layouts, persistent unique building names, safe plaque placement, sign details and live statistics. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
+Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, source-biome filtering and immutable material snapshots, all thirty community layouts, persistent unique building names, safe plaque placement, sign details and live statistics, framed quarry bounds, fuels, storage backpressure, pipe routing/metadata, chunk pauses, machine controls and interrupted-operation recovery. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
 
 **Validation status:** automated checks pass; no Minecraft engine, Android, Xbox, Realm, or split-screen playtest has been performed. These checks do not establish Minecraft schema acceptance, appearance, trade UI behavior, navigation or performance. See [the device test plan](docs/TESTING.md).
 

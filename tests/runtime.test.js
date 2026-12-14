@@ -4,7 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {newReinforcement,reinforcementInfo} from "../packs/living_villages_bp/scripts/reinforcement.js";
-import {resetRuntime,permutation,world} from "./fixtures.mjs";
+import {resetRuntime,permutation,world,ItemStack} from "./fixtures.mjs";
+import {MACHINE,framePositions} from "../packs/living_villages_bp/scripts/machinery.js";
 import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject} from "../packs/living_villages_bp/scripts/domain.js";
 const PROJECTS=CATALOG_PROJECTS.map(p=>p.id==="cottage" ? projectFor("cottage","legacy") : p);
 let instance=0;
@@ -22,7 +23,7 @@ async function setup({funded=true,project,biomeId}={}) {
   return r;
 }
 async function loadEntry(r) {
-  r.scan=null;r.extraIntervals=[];r.scriptHandlers=[];
+  r.scan=null;r.extraIntervals=[];r.scriptHandlers=[];r.handlers={};
   let source=fs.readFileSync(new URL("../packs/living_villages_bp/scripts/main.js",import.meta.url),"utf8");
   source=source.replaceAll('"@minecraft/server"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
     .replaceAll('"@minecraft/server-ui"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
@@ -30,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -488,4 +489,23 @@ for(const [id,variant] of [["windmill","tower_mill"],["castle","spiral_citadel"]
   r.timers=[];r.jobs=[];r.deferred=[];r.biomeId="minecraft:desert";
   await loadEntry(r);r.scan();await r.drain();
   const v=parseState(r.saved).villages[0],b=v.completed[0];assert(b);assert.equal(b.variant,variant);assert.equal(b.layoutSeed,layoutSeed);assert.deepEqual(b.palette,before.palette);assert.equal(v.pending,null);assert(b.stocked.length);
+});
+test("Runtime: survival machine controls detect a frame, link chests, orient a pump and resume after reload",async()=>{
+  const r=await setup({funded:false}),p=r.player(),at={x:0,y:64,z:0};
+  const put=(pos,type,states={})=>r.dimension.getBlock(pos).setPermutation(permutation(type,states));
+  for(const pos of framePositions({minX:0,maxX:3,minZ:0,maxZ:3,y:64}))put(pos,MACHINE.frame);put(at,MACHINE.quarry);
+  const place={block:r.dimension.getBlock(at),player:p,isFirstEvent:true,itemStack:new ItemStack(MACHINE.frame,1)};r.blockInteract(place);assert(!place.cancel,"Sneak with an item keeps native placement against a controller");
+  const fuel={x:-1,y:64,z:0},output={x:0,y:64,z:-1},pump={x:1,y:64,z:-1},destination={x:3,y:64,z:-1};
+  for(const pos of [fuel,output,destination])put(pos,"minecraft:chest");put(pump,MACHINE.pump,{"living_villages:direction":"north"});put({x:2,y:64,z:-1},MACHINE.pipe);
+  const inv=pos=>r.dimension.getBlock(pos).getComponent("minecraft:inventory").container;
+  inv(fuel).setItem(0,new ItemStack("minecraft:charcoal",2));r.loot=()=>[new ItemStack("minecraft:dirt",1)];
+  const click=async(pos,responses=[])=>{r.formResponses.push(...responses);const e={block:r.dimension.getBlock(pos),player:p,isFirstEvent:true};r.blockInteract(e);assert(e.cancel);await r.flush();return e;};
+  await click(at,[{canceled:false,selection:1},{canceled:true}]);
+  await click(at,[{canceled:false,selection:2}]);await click(fuel);
+  await click(at,[{canceled:false,selection:3}]);await click(output);
+  await click(at,[{canceled:false,selection:0},{canceled:true}]);
+  await click(pump,[{canceled:false,selection:4},{canceled:false,selection:0},{canceled:true}]);
+  const tick=r.extraIntervals.at(-1);tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
+  const saved=[...r.props].filter(([id])=>id.startsWith("living_villages:machine_"));assert.equal(saved.length,2);assert(saved.some(([,raw])=>JSON.parse(raw).direction==="east"));
+  await loadEntry(r);r.extraIntervals.at(-1)();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
 });

@@ -29,5 +29,17 @@
   },
   "living_villages:pale_oak_stump": {
     "sound": "wood"
+  },
+  "living_villages:quarry": {
+    "sound": "metal"
+  },
+  "living_villages:quarry_frame": {
+    "sound": "metal"
+  },
+  "living_villages:item_pipe": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump": {
+    "sound": "metal"
   }
 }

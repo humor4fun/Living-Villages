@@ -8,6 +8,7 @@ import { assignHomes,planStaffing,housingSlots } from "./housing.js";
 import { loadState,saveState } from "./storage.js";
 import { installTreeFelling } from "./tree-runtime.js";
 import {newReinforcement,reinforcementInfo,reinforcementDonationPlan,addReinforcementSupplies} from "./reinforcement.js";
+import {installMachinery} from "./machinery-runtime.js";
 import {installReinforcement} from "./reinforcement-runtime.js";
 import {designMetadata} from "./design-metadata.js";
 import {stockBuilding} from "./loot-runtime.js";
@@ -701,3 +702,5 @@ system.runInterval(scan,100);
 installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages});
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
+
+installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages});

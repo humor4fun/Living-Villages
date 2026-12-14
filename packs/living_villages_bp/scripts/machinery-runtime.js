@@ -1,0 +1,230 @@
+import {MACHINE,DIRECTIONS,LIMITS,FUELS,add,posKey,samePos,validPos,distance,detectFrame,framePositions,volume,digPosition,overlapsDig,mineable,plainItem,sameItem,depositPlan,validateMachine,pipeRoutes} from "./machinery.js";
+import {designMetadata} from "./design-metadata.js";
+const PREFIX="living_villages:machine_";
+const containers=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
+const machineId=(kind,at)=>PREFIX+(kind==="quarry" ? "q_" : "p_")+`${at.x}_${at.y}_${at.z}`;
+export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages}) {
+  const records=new Map(),status=new Map(),forms=new Set(),links=new Map();let halted=false,loaded=false,qTurn=0,pTurn=0;
+  const dim=()=>world.getDimension("overworld");
+  const read=p=>{try{return dim().getBlock(p);}catch{return undefined;}};
+  const note=(player,text)=>{if(player?.isValid)player.sendMessage("§6[Living Villages]§r "+text);};
+  const key=m=>machineId(m.kind,m.at);
+  function put(m,patch={},config=false) {
+    const next={...m,...patch,rev:m.rev+(config ? 1 : 0)};validateMachine(next);
+    const raw=JSON.stringify(next);if(raw.length>28000)throw new Error("Machinery record is too large");
+    world.setDynamicProperty(key(m),raw);Object.assign(m,next);records.set(key(m),m);return m;
+  }
+  function remove(m){world.setDynamicProperty(key(m),undefined);records.delete(key(m));status.delete(key(m));}
+  function get(kind,at,create=false) {
+    const id=machineId(kind,at);if(records.has(id))return records.get(id);if(!create)return;
+    if([...records.values()].filter(m=>m.kind===kind).length>=LIMITS[kind==="quarry" ? "quarries" : "pumps"])throw new Error("World machinery limit reached");
+    if(kind==="quarry" && at.y< -56)throw new Error("Place the quarry at least eight blocks above the world's minimum height");
+    const m={schema:1,kind,at:{...at},running:false,rev:0,...(kind==="quarry" ? {frame:null,depth:at.y>=-48 ? 16 : 8,cursor:0,fuelCredit:0,fuel:null,output:null,pending:null} : {direction:"north"})};
+    return put(m);
+  }
+  const active=m=>world.getAllPlayers().some(p=>p.dimension.id==="minecraft:overworld" && distance(p.location,m.at)<=64);
+  const nativeContainer=p=>{const b=read(p);if(!b)throw new Error("Container area unloaded");if(!containers.has(b.typeId))throw new Error("Linked chest/barrel is missing");const c=b.getComponent("minecraft:inventory")?.container;if(!c)throw new Error("Container unavailable");return c;};
+  // Adjacent double-chest halves expose the same native inventory. Excluding
+  // adjacent chest endpoints also avoids self-transfers without relying on JS
+  // wrapper identity, which is not stable across native getComponent calls.
+  const aliases=(a,b)=>samePos(a,b) || distance(a,b)<=1 && Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)===1 && [a,b].every(p=>["minecraft:chest","minecraft:trapped_chest"].includes(read(p)?.typeId)) && [a,b].some(p=>read(p)?.getComponent("minecraft:inventory")?.container?.size>27);
+  const locked=p=>[...records.values()].some(m=>m.kind==="quarry" && m.pending && [m.fuel,m.output].some(c=>samePos(c,p) || distance(c,p)<=1));
+  function protectedAt(at) {
+    const villages=getVillages();if(!villages)throw new Error("Village protection data unavailable");
+    return villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
+      const p=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),o=b.origin;
+      return at.x>=o.x && at.x<o.x+p.width && at.y>=o.y && at.y<o.y+p.height && at.z>=o.z && at.z<o.z+p.depth;
+    }));
+  }
+  function frameReady(m) {
+    if(!m.frame)throw new Error("Detect a complete frame first");
+    for(const p of framePositions(m.frame)) {
+      const b=read(p);if(!b)throw new Error("Quarry frame area unloaded");
+      if(b.typeId!==(samePos(p,m.at) ? MACHINE.quarry : MACHINE.frame))throw new Error("Quarry frame broken");
+    }
+    const at=digPosition(m.frame,Math.min(m.cursor,volume(m.frame,m.depth)-1));
+    for(const x of [m.frame.minX+1,m.frame.maxX-1])for(const z of [m.frame.minZ+1,m.frame.maxZ-1])if(!read({x,y:at.y,z}))throw new Error("Excavation area unloaded");
+  }
+  function checkChanges(container,changes) {
+    for(const c of changes) {
+      if(c.slot>=container.size)throw new Error("Recovery container changed size");
+      const item=plainItem(container.getItem(c.slot),ItemStack);
+      if(!sameItem(item,c.before) && !sameItem(item,c.after))throw new Error("Recovery conflict: a recorded slot changed; restore its saved contents before retrying");
+    }
+  }
+  function applyChanges(container,changes) {
+    for(const c of changes)if(!sameItem(plainItem(container.getItem(c.slot),ItemStack),c.after))container.setItem(c.slot,c.after ? new ItemStack(c.after.typeId,c.after.amount) : undefined);
+  }
+  function recover(m,verified=false) {
+    const t=m.pending;if(!t)return;
+    if(!active(m))throw new Error("Quarry area unloaded or no nearby player");
+    if(!verified) {
+      for(const p of framePositions(m.frame))if(!read(p))throw new Error("Quarry frame area unloaded");
+      for(const x of [m.frame.minX+1,m.frame.maxX-1])for(const z of [m.frame.minZ+1,m.frame.maxZ-1])if(!read({x,y:t.at.y,z}))throw new Error("Excavation area unloaded");
+    }
+    const b=read(t.at);if(!b)throw new Error("Excavation area unloaded");
+    const output=nativeContainer(m.output),fuel=nativeContainer(m.fuel);
+    if(aliases(m.output,m.fuel))throw new Error("Fuel and output must be separate inventories");
+    if(protectedAt(t.at))throw new Error("Village building protects this location");
+    const original=b.permutation.matches(t.block.typeId,t.block.states);
+    if(original && !mineable(b))throw new Error("Recovery block is now protected or unsupported");
+    if(!original && !b.isAir)throw new Error("Recovery conflict: excavation block changed; preserve player edits");
+    checkChanges(output,t.output);checkChanges(fuel,t.fuel);
+    if(original)b.setType("minecraft:air");
+    applyChanges(fuel,t.fuel);applyChanges(output,t.output);
+    put(m,{cursor:t.nextCursor,fuelCredit:t.credit,pending:null,running:m.running && read(m.at)?.typeId===MACHINE.quarry});
+    try {dim().playSound("dig.stone",t.at);}catch{/* Cosmetic only. */}
+  }
+  function quarry(m) {
+    if(!active(m))throw new Error("Quarry area unloaded or no nearby player");
+    if(m.pending){recover(m);status.set(key(m),"Saved operation recovered");return;}
+    if(!m.running)return;
+    frameReady(m);
+    if(m.cursor>=volume(m.frame,m.depth)){put(m,{running:false},true);status.set(key(m),"Complete");return;}
+    if(!m.fuel || !m.output)throw new Error("Link separate fuel and output chests");
+    if(aliases(m.fuel,m.output))throw new Error("Fuel and output must be separate inventories");
+    const output=nativeContainer(m.output),fuel=nativeContainer(m.fuel),at=digPosition(m.frame,m.cursor),block=read(at);
+    if(!block)throw new Error("Excavation area unloaded");
+    if(locked(m.fuel) || locked(m.output))throw new Error("A chest is reserved for another quarry's recovery");
+    if(protectedAt(at))throw new Error("Village building protects this location");
+    if(block.isAir){put(m,{cursor:m.cursor+1});return;}
+    if(!mineable(block))throw new Error("Blocked by "+block.typeId+"; liquids, containers and protected/nonterrain blocks need attention");
+    const drops=world.gameRules.doTileDrops===false ? [] : world.getLootTableManager().generateLootFromBlock(block,new ItemStack("minecraft:diamond_pickaxe",1));
+    if(!drops)throw new Error("The quarry's diamond drill cannot harvest this block");
+    const plan=depositPlan(output,drops,ItemStack);if(!plan)throw new Error("Output storage full");
+    let credit=m.fuelCredit,consumed=[];
+    if(!credit) {
+      for(let slot=0;slot<fuel.size;slot++) {
+        const item=fuel.getItem(slot),units=FUELS[item?.typeId];if(!units)continue;
+        let before;try {before=plainItem(item,ItemStack);}catch{continue;}
+        credit=units;consumed=[{slot,before,after:item.amount>1 ? {typeId:item.typeId,amount:item.amount-1} : null}];break;
+      }
+      if(!credit)throw new Error("Fuel chest needs coal, charcoal, coal blocks, blaze rods, dried kelp blocks, logs, planks or sticks");
+    }
+    const pending={at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
+    put(m,{pending});recover(m,true);
+  }
+  function pump(m) {
+    if(!m.running)return;if(!active(m))throw new Error("Pump area unloaded or no nearby player");
+    if(read(m.at)?.typeId!==MACHINE.pump)throw new Error("Pump missing");
+    if(read(m.at).permutation.getAllStates()["living_villages:direction"]!==m.direction)throw new Error("Pump arrow changed; choose its direction again");
+    const routes=pipeRoutes(read,m.at,m.direction),source=nativeContainer(routes.source);
+    if(locked(routes.source))throw new Error("Source reserved for quarry recovery");
+    const destinations=routes.containers.filter(p=>!aliases(p,routes.source) && !locked(p));
+    if(!destinations.length)throw new Error("Connect the arrow side to an output chest through pipes");
+    for(let slot=0;slot<source.size;slot++) {
+      const item=source.getItem(slot);if(!item)continue;
+      for(const p of destinations) {
+        const target=nativeContainer(p);
+        const canFit=Array.from({length:target.size},(_,i)=>target.getItem(i)).some(s=>!s || s.isStackableWith(item) && s.amount<s.maxAmount);
+        if(!canFit)continue;
+        source.transferItem(slot,target);status.set(key(m),"Transferred a stack toward "+m.direction);return;
+      }
+    }
+    throw new Error("Source empty or output storage full");
+  }
+  function tick() {
+    if(halted || !loaded)return;
+    for(const m of records.values())if(!m.pending && active(m)) {
+      const b=read(m.at);
+      if(b && b.typeId!==MACHINE[m.kind])try{remove(m);}catch(error){status.set(key(m),"Machine retirement will retry: "+error);}
+    }
+    const eligible=[...records.values()].filter(m=>(m.running || m.pending) && active(m));
+    const quarries=eligible.filter(m=>m.kind==="quarry"),pumps=eligible.filter(m=>m.kind==="pump");
+    for(const [list,start,run] of [[quarries,qTurn,quarry],[pumps,pTurn,pump]])for(let i=0;i<Math.min(4,list.length);i++) {
+      const m=list[(start+i)%list.length];
+      if(!m.running && !m.pending)continue;
+      try {
+        if(!m.pending && read(m.at)?.typeId!==MACHINE[m.kind])throw new Error("Machine missing or unloaded");
+        run(m);if(m.kind==="quarry" && m.running)status.set(key(m),"Mining");
+      } catch(error){status.set(key(m),String(error.message ?? error));}
+    }
+    qTurn=quarries.length ? (qTurn+4)%quarries.length : 0;pTurn=pumps.length ? (pTurn+4)%pumps.length : 0;
+  }
+  const context=(player,m)=>player.isValid && player.dimension.id==="minecraft:overworld" && distance(player.location,m.at)<=8 && read(m.at)?.typeId===MACHINE[m.kind] && records.get(key(m))===m;
+  function ensureFrame(m) {
+    if(m.running || m.pending || m.cursor)throw new Error("Stop the machine; an excavated frame stays pinned until the controller is dismantled");
+    const frame=detectFrame(read,m.at),next={...m,frame};
+    if([...records.values()].some(other=>other!==m && other.kind==="quarry" && overlapsDig(next,other)))throw new Error("Another quarry already reserves this excavation area");
+    put(m,{frame},true);
+  }
+  async function menu(player,m) {
+    if(forms.has(player.id))return;forms.add(player.id);
+    try {
+      while(context(player,m) && !halted) {
+        const revision=m.rev;
+        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six directions work. Pumps transfer native stacks, including their names/enchantments, without holding items inside pipes. Branched runs use the first destination with space. Limit: 128 pipe segments. Pumps need no fuel in this first version.`;
+        const form=new ActionFormData().title(m.kind==="quarry" ? "Framed quarry" : "Directional item pump").body(body).button(m.running ? "Pause" : "Start / retry");
+        if(m.kind==="quarry")form.button("Detect rectangular frame").button("Link fuel chest").button("Link output chest").button("Change depth (before digging)");
+        else for(const direction of Object.keys(DIRECTIONS))form.button("Arrow: "+direction);
+        form.button("Close");const result=await form.show(player);if(result.canceled || !context(player,m))return;
+        if(m.rev!==revision){note(player,"Another player changed this machine. Open it again.");return;}
+        if(result.selection===0) {
+          if(!m.running && m.kind==="quarry"){frameReady(m);if(!m.fuel || !m.output)throw new Error("Link fuel and output chests first");}
+          put(m,{running:!m.running},true);
+        } else if(m.kind==="quarry") {
+          if(result.selection===1)ensureFrame(m);
+          else if([2,3].includes(result.selection)) {
+            if(m.running || m.pending)throw new Error("Pause and finish recovery before changing chest links");
+            links.set(player.id,{id:key(m),role:result.selection===2 ? "fuel" : "output",rev:m.rev,until:system.currentTick+600});note(player,"Interact with a chest/barrel within eight blocks of the quarry to link it.");return;
+          } else if(result.selection===4) {
+            if(m.running || m.pending || m.cursor)throw new Error("Depth is pinned after digging starts");
+            const depths=[8,16,32,64].filter(n=>m.at.y-n>=-64),depth=depths[(depths.indexOf(m.depth)+1)%depths.length],next={...m,depth};
+            if([...records.values()].some(o=>o!==m && o.kind==="quarry" && overlapsDig(next,o)))throw new Error("Depth would overlap another quarry");put(m,{depth},true);
+          } else return;
+        } else {
+          const direction=Object.keys(DIRECTIONS)[result.selection-1];if(!direction)return;
+          if(m.running)throw new Error("Pause the pump before changing direction");
+          put(m,{direction},true);read(m.at).setPermutation(BlockPermutation.resolve(MACHINE.pump,{"living_villages:direction":direction}));
+        }
+      }
+    } catch(error){note(player,String(error.message ?? error));}
+    finally{forms.delete(player.id);}
+  }
+  world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+    if(halted || !loaded || event.player.dimension.id!=="minecraft:overworld")return;
+    const player=event.player,block=event.block,kind=block.typeId===MACHINE.quarry ? "quarry" : block.typeId===MACHINE.pump ? "pump" : undefined,link=links.get(player.id);
+    if(!kind && !(link && containers.has(block.typeId)))return;
+    if(kind && player.isSneaking && event.itemStack)return;
+    event.cancel=true;if(event.isFirstEvent===false)return;
+    const at={...block.location};system.run(()=>{
+      try {
+        if(!player.isValid || player.dimension.id!=="minecraft:overworld")return;
+        if(kind){if(distance(player.location,at)<=8 && read(at)?.typeId===MACHINE[kind])void menu(player,get(kind,at,true));return;}
+        links.delete(player.id);const m=records.get(link.id);
+        if(!m || link.until<system.currentTick || m.rev!==link.rev || !context(player,m) || distance(at,m.at)>LIMITS.links || m.running || m.pending)throw new Error("Chest linking expired or the machine changed; try again");
+        nativeContainer(at);const other=m[link.role==="fuel" ? "output" : "fuel"];
+        if(other && aliases(at,other))throw new Error("Choose a separate fuel/output inventory");
+        put(m,{[link.role]:at},true);note(player,"Linked "+link.role+" chest at "+posKey(at));
+      }catch(error){note(player,String(error.message ?? error));}
+    });
+  });
+  world.beforeEvents.playerBreakBlock.subscribe(event=>{
+    if(event.block.dimension.id!=="minecraft:overworld" || event.block.typeId!==MACHINE.quarry)return;
+    const m=get("quarry",event.block.location);if(m?.pending){event.cancel=true;note(event.player,"The quarry has a saved operation to recover before dismantling.");}
+  });
+  world.afterEvents.playerLeave.subscribe(event=>{links.delete(event.playerId);forms.delete(event.playerId);});
+  world.afterEvents.playerPlaceBlock.subscribe(event=>{
+    if(event.block.dimension.id!=="minecraft:overworld")return;
+    const kind=event.block.typeId===MACHINE.quarry ? "quarry" : event.block.typeId===MACHINE.pump ? "pump" : undefined;
+    const m=kind && get(kind,event.block.location);if(m)try{put(m,{running:false},true);}catch(error){halted=true;console.error("[Living Villages] Machine replacement save failed: "+error);}
+  });
+  world.afterEvents.playerBreakBlock.subscribe(event=>{
+    if(event.dimension.id!=="minecraft:overworld")return;
+    for(const kind of ["quarry","pump"]) {
+      const m=get(kind,event.block.location);if(!m)continue;
+      try {if(m.pending)put(m,{running:false},true);else remove(m);}catch(error){halted=true;console.error("[Living Villages] Machine removal save failed: "+error);}
+    }
+  });
+  system.run(()=>{
+    try {
+      for(const id of world.getDynamicPropertyIds().filter(id=>id.startsWith(PREFIX))) {
+        const m=validateMachine(JSON.parse(world.getDynamicProperty(id)));if(key(m)!==id)throw new Error("Machine save key mismatch");records.set(id,m);
+      }
+      for(const kind of ["quarry","pump"])if([...records.values()].filter(m=>m.kind===kind).length>LIMITS[kind==="quarry" ? "quarries" : "pumps"])throw new Error("Too many saved machines");
+      loaded=true;
+    } catch(error){halted=true;console.error("[Living Villages] Machinery paused; saved records preserved: "+error);}
+  });
+  system.runInterval(tick,10);
+  return {tick,records,status,get,put,menu,detect:ensureFrame,recover,isHalted:()=>halted};
+}
