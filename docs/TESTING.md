@@ -2,6 +2,18 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Functional rooms, guardrails and exits (0.18)
+
+- Upgrade copied old saves with completed buildings, half-paid requests, prepared sites, pending terrain journals and sharded records. Confirm version-0/1 geometry, old beds, inventories, stock claims and recovery remain unchanged. New requests should pin version 2 and one seed; same-request reselection, reload and multiplayer must not reroll it.
+- Build the same exterior in several villages and inspect room functions and furniture differences. Check all 50 new room types and their eight standalone layouts against the source schematics. Count actual functional rooms separately from beds; estates should include living/cooking/service rooms and connected master suites. Check each private suite door and bed approach. Verify basement wine/root cellars, storage and utilities, appropriate room supplies and no chest refills after looting/reload.
+- Test seeded houses, apartments, clinics, shops, castles and all 35 mega families in multiple biomes and pillager themes. Confirm local shells/landscaping, matched rails/gates, room-aware supplies, jobs, beds, container lids, two bed halves, furniture support and native block identifiers, especially note blocks/cartography tables. Generic service-room fittings do not add new plumbing or wine mechanics.
+- Walk every balcony, flat-roof terrace, roof garden, wall walk, lookout and stair landing. Check fence connectivity at corners and parapet gaps, actual jump/collision height, ladder access and spiral/switchback headroom. Open/close each access or landing gate using touch/controllers and verify the closed barrier prevents walking off the edge. Check native villagers around gates separately from player access.
+- Inspect multiple exits from all large buildings, including hillside front exits and basement entry levels. Confirm routes really connect rooms to outdoors, doors/gates open in the correct direction, and exterior approaches reject storage, obstructions, unloaded chunks and cliffs. Confirm walking builders pass the second approach survey with their own marker and never pave outside the footprint.
+- Interrupt new seeded construction during walking, placement and rollback, unload chunks, reload and recover. Verify the same furniture, beds, rails, doors, supplies, quotes and seed are restored without duplicates. Check several players donating or selecting the current request simultaneously.
+- Measure metadata generation, placement and navigation performance for large estates, seeded castles and mega-structures on the Android tablet and Xbox split-screen. Inspect native physics and Content Log rather than treating schematics or mock reachability as proof.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**.
+
 ## Roads and supply networks (0.17)
 
 - Upgrade copied older saves, including busy builders, existing inventories, paused/defeated towns, partially funded projects and sharded large towns. Confirm the first network observation grants no pre-installation history and preserves older layouts, pending recovery and earned credit.

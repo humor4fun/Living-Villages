@@ -1,3 +1,4 @@
+import {ROOM_TYPES} from "./room-catalog.js";
 import {pillagerStyle,PILLAGER_STANDARD} from "./pillager-style.js";
 // Original, modest supply tables. Room purpose chooses the main contents;
 // the saved building palette contributes local materials and food.
@@ -40,6 +41,7 @@ const BIOMES={
   volcanic:[e("blackstone",2,6),e("flint",1,3)],pale:[e("pale_oak_sapling",1,2),e("resin_clump",1,3)]
 };
 export function lootProfile(id,room) {
+  if(ROOM_TYPES[room])return ROOM_TYPES[room].profile;
   if(["mail_room","sorting_room","records_room","council_room","meeting_room"].includes(room))return "mail";
   if(["plant_nursery","potting_room","seed_room"].includes(room) || id==="greenhouse")return "garden";
   if(["bath_room","changing_room","linen_room"].includes(room))return "bath";

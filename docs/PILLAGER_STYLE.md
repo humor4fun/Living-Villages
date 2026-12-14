@@ -46,7 +46,7 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | Granary | 3 | 2 | 3–23 | 3–4 |
 | Windmill | 3 | 2 | 0–13 | 2–4 |
 | Sawmill | 3 | 2 | 11–27 | 2–8 |
-| Greenhouse | 3 | 2 | 191–1077 | 2–8 |
+| Greenhouse | 3 | 2 | 190–1076 | 2–8 |
 | Bathhouse | 3 | 2 | 15–41 | 4–8 |
 | Town hall | 3 | 2 | 13–31 | 4–12 |
 | Post office | 3 | 2 | 11–27 | 2–8 |
@@ -55,7 +55,7 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | Sky lattice monument | 3 | 2 | 0 | 2 |
 | Great guardian sphinx | 3 | 2 | 0 | 2 |
 | Grand bell clock tower | 3 | 2 | 571 | 2 |
-| Empire skyline tower | 3 | 2 | 492–516 | 2 |
+| Empire skyline tower | 3 | 2 | 491–515 | 2 |
 | Grand football stadium | 3 | 2 | 0 | 2 |
 | Great pyramid monument | 3 | 2 | 0 | 2 |
 | Grand ring amphitheatre | 3 | 2 | 0 | 2 |
@@ -86,7 +86,7 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | Twin tower raised viaduct | 3 | 2 | 0 | 2 |
 | Great sail opera house | 3 | 2 | 792 | 2 |
 | Spiral gallery museum | 3 | 2 | 388 | 2 |
-| Great glass exhibition hall | 3 | 2 | 9385–9417 | 2 |
+| Great glass exhibition hall | 3 | 2 | 9383–9415 | 2 |
 | Church | 3 | 2 | 12–14 | 2–3 |
 | Cathedral | 3 | 2 | 16–20 | 3–5 |
 | Castle | 5 | 2 | 0 | 12 |

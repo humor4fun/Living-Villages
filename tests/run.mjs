@@ -25,3 +25,5 @@ await import("./away-development.test.js");
 
 await import("./pillager-style.test.js");
 await import("./networks.test.js");
+await import("./building-safety.test.js");
+await import("./room-designs.test.js");

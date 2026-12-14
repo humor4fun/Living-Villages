@@ -1,3 +1,4 @@
+import {SAFETY_VERSION} from "./building-safety.js";
 import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
 import {validateAutonomy} from "./autonomy.js";
@@ -41,17 +42,18 @@ export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null,layoutSee
   if(!definition || !VARIANTS[id].includes(variant)) throw new Error(`Unknown project ${id}:${variant}`);
   const plan=designMetadata(id,variant,palette,layoutSeed,decorVersion);
   const special=definition.special || (id==="armory" && variant==="reinforced");
-  return {...definition,variant,palette,layoutSeed,decorVersion,special,floors:plan.floors,rooms:plan.roomCount,terrainMode:plan.terrainMode,designName:DESIGN_LABELS[variant] ?? (id==="lookout" && variant==="stone" ? "Stone tower" : DESIGN_NAMES[variant]),needs:contributionCost(plan,special),beds:plan.beds.length,workplaces:plan.workplaces.length};
+  return {...definition,variant,palette,layoutSeed,decorVersion,special,floors:plan.floors,rooms:plan.roomCount,roomDesigns:plan.roomDesigns ?? [],suites:plan.suites ?? [],exits:plan.exits ?? [],terrainMode:plan.terrainMode,designName:DESIGN_LABELS[variant] ?? (id==="lookout" && variant==="stone" ? "Stone tower" : DESIGN_NAMES[variant]),needs:contributionCost(plan,special),beds:plan.beds.length,workplaces:plan.workplaces.length};
 }
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];
   const built=new Set(village.completed.map(buildingKey));
-  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,paletteForFaction(village.palette,village.faction),0,1))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
+  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,paletteForFaction(village.palette,village.faction),0,SAFETY_VERSION))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
 }
 export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
-  village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:id==="castle" ? hash(village.id+":"+variant) : 0,decorVersion:1};village.blocked=false;
+  if(village.project?.id===id && village.project?.variant===variant && village.project?.decorVersion===SAFETY_VERSION)return true;
+  village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:Math.floor(Math.random()*0x100000000),decorVersion:SAFETY_VERSION};village.blocked=false;
   return true;
 }
 export const STAGES = ["Hamlet", "Growing village", "Established village", "Thriving village"];
@@ -175,7 +177,7 @@ export function parseState(raw) {
       if(p.x<a.x || p.x>=a.x+m.width || p.y<a.y || p.y>=a.y+m.height || p.z<a.z || p.z>=a.z+m.depth)throw new Error("Source biome point is outside building footprint");
     }
     if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");
-    for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1].includes(b.decorVersion))throw new Error("Invalid decoration version");
+    for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1,2].includes(b.decorVersion))throw new Error("Invalid decoration version");
     for(const b of v.completed)if(b.stocked!==undefined && (!Array.isArray(b.stocked) || b.stocked.length>100 || new Set(b.stocked).size!==b.stocked.length || b.stocked.some(id=>typeof id!=="string" || !/^\d+_\d+_\d+$/.test(id))))throw new Error("Invalid stocked chest record");
     if(v.project?.site && ![v.project.site.x,v.project.site.y,v.project.site.z].every(Number.isInteger))throw new Error("Invalid prepared plot");
     if(v.pending && (v.pending.variant ?? DEFAULT_VARIANT[v.pending.id])!==nextProject(v)?.variant) throw new Error("Invalid pending variant");

@@ -422,7 +422,7 @@ test("Runtime: the new catalog pages through structure types and selects a decor
   r.formResponses.push({canceled:false,selection:3});for(let i=0;i<page;i++)r.formResponses.push({canceled:false,selection:12});
   r.formResponses.push({canceled:false,selection:index%12},{canceled:false,selection:designs.findIndex(p=>p.variant==="herb_clinic")});
   r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();await r.flush();
-  const v=parseState(r.saved).villages[0];assert.equal(v.project.id,"doctor");assert.equal(v.project.variant,"herb_clinic");assert.equal(v.project.decorVersion,1);
+  const v=parseState(r.saved).villages[0];assert.equal(v.project.id,"doctor");assert.equal(v.project.variant,"herb_clinic");assert.equal(v.project.decorVersion,2);
   assert(r.forms.filter(f=>f.title==="Building catalog").every(f=>f.buttons.length<=15));
 });
 test("Runtime: a fifty-plus-room mansion builds in stages, stocks rooms once and keeps reinforcement compatible",async()=>{
@@ -662,4 +662,18 @@ test("Runtime: full-town roads connect, credit an absent neighbor and survive re
  const ledger=JSON.stringify(target.autonomy);await loadEntry(r);r.scan();await r.drain();const once=JSON.stringify(parseState(r.saved).villages[1].autonomy);r.scan();await r.drain();assert.equal(JSON.stringify(parseState(r.saved).villages[1].autonomy),once);assert.equal(JSON.parse(once).supportReceived[a.id],JSON.parse(ledger).supportReceived[a.id]+50,"Only the last committed shipment was awaiting the next scan");
  const p=r.player();await choose(r,p,6);assert(r.forms.at(-1).title.endsWith("roads and supplies"));assert(r.forms.at(-1).body.includes(b.name));
  const center={x:road.start.x+10,y:road.start.y-1,z:road.start.z},block=r.dimension.getBlock(center);r.treeBefore({block,player:p});block.setType("minecraft:chest");await r.flush();assert.equal(JSON.parse(world.getDynamicProperty(roadKey)).ready,false);r.scan();await r.drain();assert.equal(block.typeId,"minecraft:chest");assert.equal(JSON.parse(world.getDynamicProperty(roadKey)).ready,false);
+});
+
+test("Runtime: a seeded interior and multiple exits build with the walking marker, stock once and keep their seed on reload",async()=>{
+ const r=await setup({project:{id:"apartment",variant:"walkup",decorVersion:2,layoutSeed:917}}),p=r.player();await choose(r,p,1);await r.drain();let v=parseState(r.saved).villages[0];if(!v.completed.length && v.project?.site){await fundRequotedProject(r);await choose(r,p,1);await r.drain();v=parseState(r.saved).villages[0];}
+ const b=v.completed[0];assert(b);assert.equal(b.layoutSeed,917);assert.equal(b.decorVersion,2);const {blueprint}=await import("../packs/living_villages_bp/scripts/blueprints.js"),plan=blueprint(b.id,b.variant,b.palette,b.layoutSeed,b.decorVersion);assert(plan.exits.length>=2);assert(plan.roomDesigns.length>0);assert.equal(b.stocked.length,plan.containers.length);
+ for(const bed of plan.beds)assert.equal(r.dimension.getBlock({x:b.origin.x+bed.x,y:b.origin.y+bed.y,z:b.origin.z+bed.z}).typeId,"minecraft:bed");
+ const snapshot=JSON.stringify(b);await loadEntry(r);r.scan();await r.drain();assert.equal(JSON.stringify(parseState(r.saved).villages[0].completed[0]),snapshot);
+ r.blockInteract({block:r.dimension.getBlock(b.plaque),player:p,isFirstEvent:true});await r.flush();assert(r.forms.at(-1).body.includes("functional rooms"));assert(r.forms.at(-1).body.includes("bed spaces"));
+});
+for(const phase of ["walking","building"])test(`Runtime: version-2 ${phase} recovery preserves the room seed, exits, beds and stock claims`,async()=>{
+ const r=await setup({project:{id:"apartment",variant:"walkup",decorVersion:2,layoutSeed:917}}),p=r.player();await choose(r,p,1);r.finishJobs();await r.flush();
+ if(phase==="building")for(let i=0;i<40 && parseState(r.saved).villages[0].pending?.phase!=="building";i++)await r.advance();
+ let pending=parseState(r.saved).villages[0].pending;assert.equal(pending?.phase,phase);assert.equal(pending.layoutSeed,917);assert.equal(pending.decorVersion,2);r.timers=[];r.jobs=[];r.deferred=[];await loadEntry(r);r.scan();await r.drain();const v=parseState(r.saved).villages[0],b=v.completed[0];assert(b);assert.equal(v.pending,null);assert.equal(b.layoutSeed,917);assert.equal(b.decorVersion,2);assert.equal(b.stocked.length,12);assert.equal(v.completed.length,1);
+ const count=r.containerWrites;await loadEntry(r);r.scan();await r.drain();assert.equal(r.containerWrites,count);
 });

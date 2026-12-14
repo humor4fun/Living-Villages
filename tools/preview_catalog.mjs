@@ -18,7 +18,7 @@ const choices=process.argv.includes('--mega') ? Object.entries(MEGAS).map(([id,m
 ];
 const selectedPalette=process.argv.includes("--pillager") ? paletteForFaction(PALETTES[process.argv.includes("--desert") ? "desert" : "dark_forest"],"pillager") : null;
 const data=choices.map(([id,variant,seed,title,cutaway])=>{
- const p=blueprint(id,variant,selectedPalette,seed,1),ground=(p.entry?.y ?? 1)-1;
+ const p=blueprint(id,variant,selectedPalette,seed,2),ground=(p.entry?.y ?? 1)-1;
  return {title:(selectedPalette ? "Pillager: " : "")+title,width:p.width,depth:p.depth,height:p.height,cutaway:!!cutaway,blocks:p.blocks.filter(b=>b.type!=='minecraft:air' && (!cutaway || (cutaway==='shaft' ? !(b.x>=Math.floor(p.width/2) && b.z<=Math.floor(p.depth/2)) : b.y<=ground+3))).map(b=>[b.x,b.y,b.z,b.type.replace('minecraft:','')])};
 });
 fs.writeFileSync(process.argv.slice(2).find(a=>!a.startsWith('--')) ?? '/tmp/living-villages-preview.json',JSON.stringify(data));

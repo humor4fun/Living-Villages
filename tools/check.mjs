@@ -18,6 +18,7 @@ for(const file of all) {
   }
 }
 execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_machinery.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_jobs.mjs","--check"],{stdio:"pipe"});

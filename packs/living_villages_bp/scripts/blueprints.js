@@ -1,3 +1,5 @@
+import {furnishRooms} from "./room-interiors.js";
+import {addBuildingSafety} from "./building-safety.js";
 import {pillagerStyle,pillagerDetails} from "./pillager-style.js";
 import {MEGAS} from "./mega-catalog.js";
 import {megaBlueprint} from "./mega-structures.js";
@@ -17,11 +19,12 @@ function trim(cache,budget,entries) {
 }
 export function blueprint(id,variant="legacy",palette,layoutSeed=0,decorVersion=0) {
   const style=pillagerStyle(palette);
-  const key=`${id}:${variant}:${id==="castle" ? layoutSeed : 0}:${decorVersion}:${style ? "pillager_v1" : "neutral"}`;
+  const key=`${id}:${variant}:${id==="castle" || decorVersion===2 ? layoutSeed : 0}:${decorVersion}:${style ? "pillager_v1" : "neutral"}`;
   if(!plans.has(key)) {
     if(plans.size>=24)plans.delete(plans.keys().next().value);
     let plan=MEGAS[id] ? megaBlueprint(id,variant) : EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
-    if(decorVersion===1)plan=decorateBlueprint(plan);
+    if(decorVersion>=1)plan=decorateBlueprint(plan);
+    if(decorVersion===2)plan=addBuildingSafety(furnishRooms(plan,layoutSeed));
     if(style)plan=pillagerDetails(plan);
     plans.set(key,plan);trim(plans,120000,24);
   }
@@ -223,6 +226,23 @@ export function* inspectSite(getBlock, origin, plan,groundTypes=[]) {
       if(++reads%128===0)yield;
     }
     if(++columns % 12 === 0) yield;
+  }
+  // New layouts need a real walk-out approach beyond every advertised exit.
+  // Never pave outside the saved footprint or open a door over a cliff.
+  const exitSupport=block=>isBuildableGround(block,groundTypes) || block?.typeId==="minecraft:grass_path" || !!block?.isSolid && !block.isWaterlogged && !block.getComponent?.("minecraft:inventory");
+  for(const exit of plan.exits ?? []) {
+    const dx=exit.side==="west" ? -1 : exit.side==="east" ? 1 : 0;
+    const dz=exit.side==="front" ? -1 : exit.side==="rear" ? 1 : 0;
+    for(let n=1;n<=2;n++) {
+      const at={x:origin.x+exit.x+dx*n,y:origin.y+exit.y,z:origin.z+exit.z+dz*n};
+      const foot=getBlock(at),head=getBlock({...at,y:at.y+1}),ground=getBlock({...at,y:at.y-1});
+      if(!foot || !head || !ground || !REPLACEABLE.has(foot.typeId) || !REPLACEABLE.has(head.typeId))return false;
+      if(!exitSupport(ground) && !(exit.primary && n===2 && ground.typeId==="living_villages:construction_site")) {
+        const lower=getBlock({...at,y:at.y-2});
+        if(!REPLACEABLE.has(ground.typeId) || !exitSupport(lower))return false;
+      }
+    }
+    yield;
   }
   return true;
 }
