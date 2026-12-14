@@ -1,0 +1,88 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:rotten_flesh",
+              "quantity": 32
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:redstone",
+              "quantity": 4
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:glowstone",
+              "quantity": 2
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:lapis_lazuli",
+              "quantity": 2
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 5
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:ender_pearl",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        }
+      ]
+    }
+  ]
+}

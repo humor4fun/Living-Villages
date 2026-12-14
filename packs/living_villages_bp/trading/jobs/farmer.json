@@ -1,0 +1,88 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:wheat",
+              "quantity": 20
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:carrot",
+              "quantity": 22
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:potato",
+              "quantity": 26
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:bread",
+              "quantity": 6
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 3
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:golden_carrot",
+              "quantity": 3
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:paper",
+              "quantity": 24
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:book",
+              "quantity": 12
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 2
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:book",
+              "quantity": 3
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:feather",
+              "quantity": 4
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 4
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:bookshelf",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        }
+      ]
+    }
+  ]
+}

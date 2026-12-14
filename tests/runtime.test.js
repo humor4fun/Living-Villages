@@ -31,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -508,4 +508,29 @@ test("Runtime: survival machine controls detect a frame, link chests, orient a p
   const tick=r.extraIntervals.at(-1);tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
   const saved=[...r.props].filter(([id])=>id.startsWith("living_villages:machine_"));assert.equal(saved.length,2);assert(saved.some(([,raw])=>JSON.parse(raw).direction==="east"));
   await loadEntry(r);r.extraIntervals.at(-1)();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
+});
+test("Runtime: spare housing gains named residents gradually and keeps unloaded resident reservations after reload",async()=>{
+  const r=await setup({project:{id:"cottage",variant:"longhouse"}}),p=r.player();await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];assert.equal(v.residents.length,2);r.scan();await r.drain();
+  v=parseState(r.saved).villages[0];assert.equal(v.residents.length,3);const citizen=v.residents.find(x=>x.kind==="custom");assert(citizen.name);assert.equal(r.entities.find(e=>e.id===citizen.id).typeId,"living_villages:resident");
+  r.entities.find(e=>e.id===citizen.id).isValid=false;await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].residents.length,3);
+  r.absoluteTime=world.getAbsoluteTime()+400;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.residents.length,4);assert(v.residents.some(x=>x.id===citizen.id));assert.equal(new Set(v.residents.map(x=>x.home.building+":"+x.home.bed)).size,4);
+});
+test("Runtime: a bakery recruits a specialist with useful trades after housing is built",async()=>{
+  const r=await setup({project:{id:"bakery",variant:"hearth_bakery",decorVersion:1}}),p=r.player();await choose(r,p,1);await r.drain();
+  let state=parseState(r.saved),v=state.villages[0];assert.equal(v.residents.length,0);
+  const home={id:"cottage",variant:"legacy",origin:{x:-30,y:63,z:0},reinforcement:newReinforcement()};v.completed.push(home);
+  const {blueprint}=await import("../packs/living_villages_bp/scripts/blueprints.js");
+  for(const c of blueprint(home.id,home.variant).blocks)r.blocks.set(`${home.origin.x+c.x},${home.origin.y+c.y},${home.origin.z+c.z}`,permutation(c.type,c.states));
+  r.saved=JSON.stringify(state);await loadEntry(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];
+  const baker=v.residents.find(x=>x.role==="baker");assert(baker);assert.equal(baker.home.building,"cottage:legacy");assert.equal(baker.work.building,"bakery:hearth_bakery");
+  const e=r.entities.find(e=>e.id===baker.id);assert.equal(e.typeId,"living_villages:resident");assert(e.events.includes("living_villages:job_baker"));
+  p.isSneaking=true;const event={player:p,target:e};r.interact(event);assert(event.cancel);await r.flush();
+});
+test("Runtime: population settings persist without removing residents and actual deaths permit later replacement",async()=>{
+  const r=await setup({project:{id:"cottage",variant:"longhouse"}}),p=r.player();await choose(r,p,1);await r.drain();
+  r.formResponses.push({canceled:false,selection:6},{canceled:false,selection:2});r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();
+  assert.equal(parseState(r.saved).villages[0].populationLimit,48);r.scan();await r.drain();let v=parseState(r.saved).villages[0];const citizen=v.residents.find(x=>x.kind==="custom");
+  const e=r.entities.find(e=>e.id===citizen.id);e.isValid=false;r.entityDie({deadEntity:e});assert(!parseState(r.saved).villages[0].residents.some(x=>x.id===citizen.id));
+  r.absoluteTime=world.getAbsoluteTime()+400;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.residents.length,3);assert(!v.residents.some(x=>x.id===citizen.id));assert.equal(v.populationLimit,48);
 });

@@ -1,0 +1,88 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:bone",
+              "quantity": 16
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:leather",
+              "quantity": 6
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 3
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:lead",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:cod",
+              "quantity": 4
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:salmon",
+              "quantity": 4
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        }
+      ]
+    }
+  ]
+}

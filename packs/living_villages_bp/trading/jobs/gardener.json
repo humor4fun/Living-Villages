@@ -1,0 +1,88 @@
+{
+  "tiers": [
+    {
+      "trades": [
+        {
+          "wants": [
+            {
+              "item": "minecraft:wheat_seeds",
+              "quantity": 24
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:bone_meal",
+              "quantity": 6
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:flower_pot",
+              "quantity": 3
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 1
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:melon_seeds",
+              "quantity": 6
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        },
+        {
+          "wants": [
+            {
+              "item": "minecraft:emerald",
+              "quantity": 2
+            }
+          ],
+          "gives": [
+            {
+              "item": "minecraft:composter",
+              "quantity": 1
+            }
+          ],
+          "max_uses": 16,
+          "reward_exp": false
+        }
+      ]
+    }
+  ]
+}

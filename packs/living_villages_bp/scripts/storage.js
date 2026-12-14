@@ -1,7 +1,7 @@
 import {parseState,SCHEMA} from "./domain.js";
 export const SAVE="living_villages:state";
 const CHUNK=8000,MAX_JOURNAL=2000000;
-function utf8Bytes(value) {
+export function utf8Bytes(value) {
   let bytes=0;for(const character of value){const n=character.codePointAt(0);bytes+=n<=0x7f ? 1 : n<=0x7ff ? 2 : n<=0xffff ? 3 : 4;}return bytes;
 }
 const key=id=>`living_villages:v_${id}`;

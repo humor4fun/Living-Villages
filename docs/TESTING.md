@@ -2,6 +2,16 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Specialist jobs and population (0.13)
+
+- Import an upgraded copied world and a fresh world. Verify the custom resident loads without Content Log errors, all seven biome clothing layers and profession overlays render, and all 20 specialist roles offer the documented five trades in native trading screens. Confirm old villagers, player names, locked trades, inventories, building geometry, chest contents and pending construction remain intact.
+- Build spare housing and standalone/attached workplaces. Confirm named citizens arrive gradually, staffing waits for intact beds and fixtures, citizens take jobs without replacement, and the roster names/addresses match. With cheats, test each specialty's worksite, daily phases, native stock exhaustion and once-per-day restock, skipped nights and reloads. Breaking a fixture must prevent next-day stock replenishment. Player chests and one-time loot must stay untouched.
+- Watch navigation through doors, stairs and streets during work, evening and night. Custom residents should approach fixtures/beds, without teleporting or claiming the unsupported vanilla sleep goal. Record blocked routes, nearest-block destination differences and native trade animation behavior. Ordinary villagers should retain normal sleeping/breeding and POI claims.
+- Set each population target and reach it with sufficient beds. Lower the target below the current count; existing people must stay. Unload/reload villagers and whole villages repeatedly; identities, reservations and stock must survive without duplicates. Observe an actual death and later replacement into its freed bed. Test two players recruiting simultaneously, Android touch interaction, Xbox controller interaction and split-screen sharing.
+- Measure tick time and navigation at 16/32/48/64 added residents, and across towns approaching the 128-loaded-managed-resident budget, alongside large construction and active quarries. Confirm save failures/record-size guards defer arrivals without leaving orphan actors or losing existing records. The budget prevents new admissions; it does not unload/cull already saved actors when several villages become loaded together.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox and Xbox split-screen: **pending**. Node mock tests do not verify these engine/device cases.
+
 ## Quarry and pipe acceptance (0.12)
 
 - On Minecraft retail, verify all four custom blocks, material slots, model UVs/collision, creative inventory entries, crafting unlocks and self-drop loot. Compare all six pump arrows with actual transfer direction. Inspect the Content Log without experimental toggles.

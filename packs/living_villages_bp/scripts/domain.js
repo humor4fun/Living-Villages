@@ -7,6 +7,7 @@ import {validatePalette} from "./palettes.js";
 import {newReinforcement,validateReinforcement} from "./reinforcement.js";
 import {NEW_TYPES,DESIGN_LABELS} from "./architecture-catalog.js";
 import {designMetadata} from "./design-metadata.js";
+import {POPULATION} from "./jobs.js";
 import {validateBuildingIdentity} from "./building-info.js";
 export const SCHEMA = 6;
 export const MAX_VILLAGES = 24;
@@ -156,6 +157,8 @@ export function parseState(raw) {
       throw new Error("Invalid or interrupted village save; inspect before continuing");
     }
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
+    if(v.populationLimit!==undefined && ![16,32,48,POPULATION.max].includes(v.populationLimit))throw new Error("Invalid population limit");
+    if(v.lastResidentArrival!==undefined && (!Number.isSafeInteger(v.lastResidentArrival) || v.lastResidentArrival<0))throw new Error("Invalid resident arrival time");
     validateResidents(v.completed,v.residents);
     v.completed.forEach(validateReinforcement);
     v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));

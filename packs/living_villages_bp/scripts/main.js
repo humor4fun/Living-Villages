@@ -4,10 +4,12 @@ import { PROJECTS,MAX_VILLAGES, stage, createVillage, closestVillage, nextProjec
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed } from "./blueprints.js";
 import { resourceName } from "./economy.js";
 import { snapshotSteps, expandSnapshot } from "./journal.js";
-import { assignHomes,planStaffing,housingSlots } from "./housing.js";
+import { housingSlots } from "./housing.js";
 import { loadState,saveState } from "./storage.js";
 import { installTreeFelling } from "./tree-runtime.js";
 import {newReinforcement,reinforcementInfo,reinforcementDonationPlan,addReinforcementSupplies} from "./reinforcement.js";
+import {createResidents} from "./residents-runtime.js";
+import {CUSTOM_RESIDENT,POPULATION,populationLimit,workplacesFor,roleLabel,SPECIALISTS} from "./jobs.js";
 import {installMachinery} from "./machinery-runtime.js";
 import {installReinforcement} from "./reinforcement-runtime.js";
 import {designMetadata} from "./design-metadata.js";
@@ -28,6 +30,7 @@ const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Livi
 const saveCache=new Map();
 const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
 const dim = () => world.getDimension("overworld");
+const residents=createResidents({world,save,getState:()=>state});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
@@ -244,6 +247,7 @@ function spawnArrivals(v,plan,origin) {
   const spawned=[];
   try {
     for(const at of plan.arrivals) {
+      if(v.residents.length+spawned.length>=populationLimit(v) || residents.loadedCount()+spawned.length>=POPULATION.activeMax)break;
       const entity=dim().spawnEntity(at.type,{x:origin.x+at.x+0.5,y:origin.y+at.y,z:origin.z+at.z+0.5});
       spawned.push(entity);
       entity.addTag(`lv_home:${v.id}`);
@@ -257,45 +261,7 @@ function spawnArrivals(v,plan,origin) {
   return spawned;
 }
 
-function reconcileResidents(v) {
-  if(v.pending) return;
-  const original=v.residents;
-  let residents=original.map(r=>({...r}));
-  // Adopt generated residents from earlier pack versions when their chunks load.
-  for(const building of v.completed) {
-    const tags=[`lv_project:${v.id}:${buildingKey(building)}`];
-    if(building.variant==="legacy") tags.push(`lv_project:${v.id}:${building.id}`);
-    for(const tag of tags) for(const entity of dim().getEntities({tags:[tag]})) {
-      if(!VANILLA.has(entity.typeId) || residents.some(r=>r.id===entity.id)) continue;
-      residents.push({id:entity.id,role:"resident",home:null,work:null});
-    }
-  }
-  residents=assignHomes(v.completed,residents);
-  v.residents=residents;
-  for(const assignment of planStaffing(v.completed,residents)) {
-    let entity=assignment.id ? world.getEntity(assignment.id) : undefined;
-    if(assignment.id && !entity?.isValid) continue; // Unloaded people aren't vacancies.
-    const isNew=!assignment.id;
-    if(isNew) {
-      const feet={x:Math.floor(assignment.location.x),y:assignment.location.y,z:Math.floor(assignment.location.z)};
-      if(!blockAt(feet)?.isAir || !blockAt({...feet,y:feet.y+1})?.isAir || !blockAt({...feet,y:feet.y-1})?.isSolid) continue;
-      entity=dim().spawnEntity(assignment.role==="trader" ? "living_villages:merchant" : "minecraft:villager_v2",assignment.location);
-    }
-    const before=v.residents;
-    try {
-      // Existing residents retain their native job/trade state. A fresh worker
-      // gets the vanilla profession event, then normal POI claiming takes over.
-      if(isNew && assignment.profession) entity.triggerEvent(`minecraft:become_${assignment.profession}`);
-      if(!entity.nameTag) entity.nameTag=assignment.role[0].toUpperCase()+assignment.role.slice(1);
-      entity.setDynamicProperty("living_villages:home",`${assignment.home.building}:${assignment.home.bed}`);
-      entity.setDynamicProperty("living_villages:work",`${assignment.work.building}:${assignment.work.slot}`);
-      const record={id:entity.id,role:assignment.role,home:assignment.home,work:assignment.work};
-      v.residents=isNew ? [...v.residents,record] : v.residents.map(r=>r.id===entity.id ? record : r);
-      save();
-    } catch(error) {v.residents=before;if(isNew && entity.isValid)entity.remove();throw error;}
-  }
-  if(JSON.stringify(original)!==JSON.stringify(v.residents)) save();
-}
+function reconcileResidents(v) {residents.reconcile(v);}
 
 async function catalog(player,v,expected) {
   const options=availableProjects(v);
@@ -323,6 +289,18 @@ async function catalog(player,v,expected) {
   }
 }
 
+async function populationMenu(player,v) {
+  const target=populationLimit(v),homes=housingSlots(v.completed).length,jobs=v.completed.reduce((n,b)=>n+workplacesFor(b).length,0);
+  const form=new ActionFormData().title(`${v.name}: population and jobs`).body(`${v.residents.length} added residents · target ${target} · ${homes} planned beds\n${jobs} available jobs · ${v.residents.filter(r=>r.work).length} staffed\n\nBuild housing to attract more people. Spare, intact beds admit one new resident about every 20 seconds while nearby. Jobs recruit housed workers first. Lowering a target never removes existing villagers. The loaded-world budget is ${POPULATION.activeMax} added residents.\n\nSpecialists: ${Object.values(SPECIALISTS).map(j=>j.name).join(", ")}.\n\nSpecialists trade normally. Sneak and interact for village projects. Their daily routine visits work fixtures, a gathering point and nearby beds; exact bed/jobsite claiming remains native for ordinary villagers.`);
+  for(const limit of [16,32,48,64])form.button(`${limit} added residents${limit===target ? " (current)" : ""}`);
+  form.button("Close");const result=await form.show(player);
+  if(result.canceled || result.selection>=4 || !player.isValid || player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2 || v.pending)return;
+  if(populationLimit(v)!==target){say(player,"Another player changed the population target. Open it again.");return;}
+  const old=v.populationLimit;v.populationLimit=[16,32,48,64][result.selection];
+  try{save();}catch(error){if(old===undefined)delete v.populationLimit;else v.populationLimit=old;throw error;}
+  say(player,`Population target: ${v.populationLimit} added residents. More intact housing brings more villagers.`);
+}
+
 async function roster(player,v) {
   const label=key=>{
     const building=v.completed.find(b=>buildingKey(b)===key);
@@ -330,11 +308,12 @@ async function roster(player,v) {
     const project=projectFor(building.id,building.variant);
     return `${building.name}: ${project.name} — ${project.designName}`;
   };
-  const lines=v.residents.map(r=>`${r.role}: home ${r.home ? label(r.home.building) : "awaiting housing"}; work ${r.work ? label(r.work.building) : "none"}`);
+  const display=r=>{try{return world.getEntity(r.id)?.nameTag || r.name || roleLabel(r.role);}catch{return r.name || roleLabel(r.role);}};
+  const lines=v.residents.map(r=>`${display(r)}: home ${r.home ? label(r.home.building) : "awaiting housing"}; work ${r.work ? label(r.work.building) : "none"}`);
   const slots=housingSlots(v.completed).length;
-  const jobs=v.completed.reduce((n,b)=>n+designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0).workplaces.length,0);
+  const jobs=v.completed.reduce((n,b)=>n+workplacesFor(b).length,0);
   const staffed=v.residents.filter(r=>r.work).length;
-  await new ActionFormData().title(`${v.name}: homes and workplaces`).body(`${v.residents.length} residents · ${slots} beds\n${staffed}/${jobs} workplaces staffed\nNew recruits need a free bed.\n\n${lines.join("\n") || "No added residents yet."}\n\nThese are village planning assignments. Minecraft's villager AI controls exact bed and job-site claims.`).button("Close").show(player);
+  await new ActionFormData().title(`${v.name}: homes and workplaces`).body(`${v.residents.length}/${populationLimit(v)} added residents · ${slots} beds\n${staffed}/${jobs} workplaces staffed\nSpare housing attracts one new resident about every 20 seconds. Specialists have their own trades. Existing native professions remain intact.\n\n${lines.join("\n") || "No added residents yet."}\n\nThese are village planning assignments. Minecraft's villager AI controls exact bed and job-site claims.`).button("Close").show(player);
 }
 
 async function recoverConstruction(v) {
@@ -554,7 +533,7 @@ async function menu(player,v) {
     const body=`${stage(v)}\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
@@ -567,6 +546,7 @@ async function menu(player,v) {
     else if(result.selection===(project ? 3 : 1)) await catalog(player,v,expected);
     else if(result.selection===(project ? 4 : 2)) await roster(player,v);
     else if(result.selection===(project ? 5 : 3)) await reinforcementsMenu(player,v);
+    else if(result.selection===(project ? 6 : 4)) await populationMenu(player,v);
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }
@@ -639,7 +619,7 @@ async function scan() {
       }
       if(v.initialized) {
         ensureBuilder(v);
-        if(!v.pending) {reconcileResidents(v);for(const building of v.completed)await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}
+        if(!v.pending) {reconcileResidents(v);residents.immigrate(v);residents.activities(v);for(const building of v.completed)await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}
         visitors(v);
         if(ready(v) && !v.blocked && !v.pending && !constructing) void build(v);
       }
@@ -667,7 +647,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
-  if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant"].includes(event.target.typeId))) return;
+  if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT].includes(event.target.typeId))) return;
   if(event.player.dimension.id!=="minecraft:overworld") return;
   const v=closestVillage(state.villages,event.target.location);
   if(!v) return;

@@ -1,0 +1,74 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:resident",
+      "materials": {
+        "default": "villager_v2",
+        "masked": "villager_v2_masked"
+      },
+      "textures": {
+        "base": "textures/entity/villager2/villager",
+        "plains": "textures/entity/villager2/biomes/biome_plains",
+        "desert": "textures/entity/villager2/biomes/biome_desert",
+        "jungle": "textures/entity/villager2/biomes/biome_jungle",
+        "savanna": "textures/entity/villager2/biomes/biome_savanna",
+        "snow": "textures/entity/villager2/biomes/biome_snow",
+        "swamp": "textures/entity/villager2/biomes/biome_swamp",
+        "taiga": "textures/entity/villager2/biomes/biome_taiga",
+        "citizen": "textures/entity/villager2/professions/unskilled",
+        "baker": "textures/entity/villager2/professions/farmer",
+        "miller": "textures/entity/villager2/professions/farmer",
+        "carpenter": "textures/entity/villager2/professions/toolsmith",
+        "gardener": "textures/entity/villager2/professions/farmer",
+        "herbalist": "textures/entity/villager2/professions/cleric",
+        "healer": "textures/entity/villager2/professions/cleric",
+        "cook": "textures/entity/villager2/professions/butcher",
+        "innkeeper": "textures/entity/villager2/professions/butcher",
+        "teacher": "textures/entity/villager2/professions/librarian",
+        "archivist": "textures/entity/villager2/professions/librarian",
+        "courier": "textures/entity/villager2/professions/cartographer",
+        "stablehand": "textures/entity/villager2/professions/leatherworker",
+        "astronomer": "textures/entity/villager2/professions/cartographer",
+        "miner": "textures/entity/villager2/professions/toolsmith",
+        "engineer": "textures/entity/villager2/professions/toolsmith",
+        "clerk": "textures/entity/villager2/professions/librarian",
+        "petkeeper": "textures/entity/villager2/professions/leatherworker",
+        "bath_attendant": "textures/entity/villager2/professions/shepherd",
+        "quartermaster": "textures/entity/villager2/professions/armorer",
+        "storekeeper": "textures/entity/villager2/professions/farmer",
+        "blacksmith": "textures/entity/villager2/professions/armorer",
+        "repairer": "textures/entity/villager2/professions/toolsmith",
+        "fletcher": "textures/entity/villager2/professions/fletcher",
+        "tailor": "textures/entity/villager2/professions/shepherd",
+        "librarian": "textures/entity/villager2/professions/librarian",
+        "farmer": "textures/entity/villager2/professions/farmer",
+        "cleric": "textures/entity/villager2/professions/cleric",
+        "armorer": "textures/entity/villager2/professions/armorer",
+        "trader": "textures/entity/villager2/professions/cartographer"
+      },
+      "geometry": {
+        "default": "geometry.villager_v2"
+      },
+      "animations": {
+        "move": "animation.villager.move",
+        "look": "animation.common.look_at_target"
+      },
+      "scripts": {
+        "scale": "0.9375",
+        "animate": [
+          "move",
+          "look"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.living_villages.resident_base",
+        "controller.render.living_villages.resident_clothes"
+      ],
+      "spawn_egg": {
+        "base_color": "#8d6e4a",
+        "overlay_color": "#75a46a"
+      }
+    }
+  }
+}

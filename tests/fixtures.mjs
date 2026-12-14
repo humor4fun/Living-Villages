@@ -124,7 +124,7 @@ export const world={
   getDynamicPropertyIds(){return [...runtime.props].filter(([,v])=>v!==undefined).map(([k])=>k);},
   getDynamicProperty(k){return runtime.props.get(k);},setDynamicProperty(k,v){runtime.props.set(k,v);},
   getEntity(id){return runtime.entities.find(e=>e.id===id && e.isValid);},
-  getAbsoluteTime(){return 4*24000+2000;},getTimeOfDay(){return 2000;},
+  getAbsoluteTime(){return runtime.absoluteTime ?? 4*24000+2000;},getTimeOfDay(){return runtime.timeOfDay ?? 2000;},
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},

@@ -20,9 +20,19 @@ The original four blueprints remain stable so prior footprints and terrain journ
 
 Workshops include a purpose-specific workstation and tools: blast furnace/anvil forge, smithing table/grindstone repair shop, fletcher bench and tailor loom. Trader designs include an open stall, an enclosed store, and a store with a rear living area. Forge and workshop types also offer rear-home variants. Wells provide a civic structure rather than another house.
 
-Housing and employment are independent planning addresses. Standalone workshops can plan employment for an existing housed resident; new workers require an available bed. Attached homes prefer a bed in the same building. Assignments survive unload/reload and do not duplicate staff. Actual native POI claims are not forced by these records. Existing native trade/profession state is preserved; new workers use verified vanilla profession events. Custom merchants still need a commute/sleep routine. An NPC repair service is separate future work; normal anvils/grindstones are supplied now.
+Housing and employment are independent planning addresses. Standalone workshops can plan employment for an existing housed resident; new workers require an available bed. Attached homes prefer a bed in the same building. Assignments survive unload/reload and do not duplicate staff. Actual native POI claims are not forced by these records. Existing native trade/profession state is preserved; new workers use verified vanilla profession events. Legacy custom merchants keep their existing wandering behavior. An NPC repair service is separate future work; normal anvils/grindstones are supplied now.
 
 Town records are stored separately under a small village registry so a world with many expanded towns stays within each dynamic property's string limit. Schema-1/2/3/4/5 saves migrate on load to schema 6, with legacy blueprint IDs and surplus supplies retained.
+
+## Specialist jobs and population (0.13)
+
+Twenty custom trading jobs use persistent native economy tables, five offers per role, stable appearance IDs, and layered vanilla biome/profession textures. Nine familiar profiles let custom citizens take old jobs without entity replacement. Existing numeric workplace slots remain unchanged; additional staff derive from suitable existing furniture with append-only `role:<job>` addresses. Canonical structure cells, old loot claims and geometry remain unchanged. Full trade/building details are generated in [JOBS.md](JOBS.md).
+
+Spare intact authored beds admit one named citizen per 400 absolute ticks while nearby. Workplaces can hire up to two residents per survey, preferring eligible housed residents. The default target is 32 added residents, with saved options 16/32/48/64; the existing 64-record ceiling, a 128-loaded-resident world budget and a 28KB town-record admission guard bound growth. Lowering the target does not remove people. Beds used by these records are planning reservations rather than exclusive native POIs. Only observed death releases an unloaded resident's record.
+
+Optional schema-6 `populationLimit`, `lastResidentArrival`, resident `kind` and cached `name` fields preserve older saves. Custom actors store role/home/work identity as recovery hints. A loaded tagged orphan is adopted before new admissions. Existing citizen promotions save their authoritative assignment before applying role events; failed component updates retry on the next reconciliation. Fresh-spawn/save failures remove the new actor and restore records. Generated personal names follow promotion while player names remain intact. No actor conversion or trade reset is applied to old native residents or merchants.
+
+Daily component groups seek relevant fixtures at work, bells/composters in the evening and beds at night, using native navigation without teleporting. Block-type search is approximate, not exact commuting or POI ownership; custom entities cannot use the villager-only sleep goal. Normal villagers retain native sleeping/breeding. Specialists can restock once per saved absolute day during work hours with an intact loaded assigned fixture, independently of path success. The entity's day marker is written before native resupply to avoid deliberate duplicate restocks. Native path, texture and trade behavior needs device acceptance; the mock tests verify orchestration and recovery only.
 
 ## Building identity and plaques
 
@@ -44,7 +54,7 @@ Capture, terrain encoding, clearing, mutation, verification, rollback and restar
 
 Decoration version 1 is applied only to newly commissioned plans. Historical completed buildings and interrupted jobs retain version 0 and unchanged geometry. New plans gain safe chest positions and room rugs without blocking furniture or floor access. A deterministic original loot table combines room purpose and the saved biome palette. Supplies are stocked after the building commits, one container per yielded step; a claimed-container list is persisted before each synchronous native inventory fill. Empty-chest write failures roll back and retry; occupied/broken chests are claimed without replacing player content or blocks. Claims prevent reinforcement/reload refill exploits. A crash between claim and fill can leave supplies absent, rather than duplicated.
 
-The new buildings provide physical spaces and existing native/custom workplace behavior; medical treatment, pet commerce/population management, classroom schedules and restaurant service are separate future systems. Schematics in [previews/catalog.png](previews/catalog.png) show actual cells with approximate rendering, not engine validation.
+The new buildings provide physical spaces and existing native/custom workplace behavior; medical treatment, spawned pet sales, classroom activities and served restaurant meals are separate future systems. Schematics in [previews/catalog.png](previews/catalog.png) show actual cells with approximate rendering, not engine validation.
 
 ## Open tower shafts and spiral stairs
 
@@ -112,9 +122,9 @@ After the journal is committed, each batch removes matching, still-unprotected b
 
 ## How the Copilot notes influenced the direction
 
-Keep the useful division into roles, events, progression and variety, but prioritize visible village variety over an eight-profession implementation. A house with residents and a market with a visitor make a stronger first family playtest than a large profession catalog.
+Keep the useful division into roles, events, progression and variety, but use physical workplaces and sufficient housing to support each role. The specialist catalog now builds on the existing village variety.
 
-Custom entity trade tables are supported, but a custom builder with trades is different from extending every built-in profession, bed, job-site and reputation behavior. The prototype uses a separate builder entity with five trades and explicitly retains vanilla villager AI for ordinary residents.
+Custom entity trade tables are supported, but a custom builder with trades is different from extending every built-in profession, bed, job-site and reputation behavior. The prototype uses a separate builder entity with five trades, custom specialist trading entities, and vanilla AI for ordinary residents.
 
 Structure placement is also distinct from modifying the existing vanilla village generator. Microsoft's Jigsaw overview says villages use a legacy system that cannot be modified through those JSON definitions. Custom placement after discovering a village is the current prototype route. Plot terrain matching and biome palettes are now implemented, with conservative fallback and an explicit extension contract; rotations and broad terrain reshaping remain future work.
 
@@ -140,6 +150,10 @@ Pump direction is an explicit six-value state and a saved configuration; geometr
 The engine fixture now models multiple subscribers per event, native stack metadata/stackability and transfers, so tree harvesting, plaque forms and machinery share the real entry point correctly. Tests cover GUI setup/reload, every fuel/direction, complete frame volumes, state conflicts, storage capacity, native transfer failures, missing chunks, recovery phases, branch/loop bounds, aliases and journal corruption. Generated block/model/loot/recipe assets and historical layout hashes are checked. No Minecraft/device acceptance has been performed.
 
 ## Primary sources checked
+
+- [Native trade resupply](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_trade_resupply?view=minecraft-bedrock-stable): replenishment component used by specialists.
+- [Sleep behavior](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_sleep?view=minecraft-bedrock-stable): restricted to vanilla villagers, so custom residents approach beds without claiming this goal.
+- [Mojang villager client entity](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/entity/villager_v2.entity.json) and [render controllers](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/render_controllers/villager_v2.render_controllers.json): native layered texture/material references.
 
 - [Jigsaw structures overview](https://learn.microsoft.com/en-us/minecraft/creator/documents/structures/introductiontojigsawstructures?view=minecraft-bedrock-stable): describes custom structures and notes the legacy vanilla village limitation.
 - [Trade table component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_trade_table?view=minecraft-bedrock-stable) and [economy trade table component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_economy_trade_table?view=minecraft-bedrock-stable): custom entity trading capabilities.

@@ -2,11 +2,11 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.12.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.13.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -15,7 +15,7 @@ The built import file is `dist/LivingVillages-0.12.0.mcaddon`. Rebuild it with `
 5. **Interact with the Village Builder** to see the next project. Sneak and interact with other villagers for the same menu. Ordinary villagers keep their normal trade interaction; sneaking with an idle builder opens his trades.
 6. Select **Deliver materials to builder**. Only supplies still needed are taken, and everyone's deliveries count. The final delivery automatically sends the builder to work: no separate Build action is required.
 7. Stay nearby and watch the builder walk to the plot, then add the foundation, walls, roof and furnishings over roughly 10–15 seconds after arrival. If his path is blocked, contributions are kept; clear a route and choose **Retry with builder**.
-8. Use **Reinforce existing building** to fund repeatable blast protection for a completed add-on building. Use **Choose building / variant** to change the next project. Delivered supplies stay as village credit. Open **Homes and workplaces** to see residents' planned addresses and jobs.
+8. Use **Reinforce existing building** to fund repeatable blast protection for a completed add-on building. Use **Choose building / variant** to change the next project. Delivered supplies stay as village credit. Open **Homes and workplaces** to see residents' planned addresses and jobs. **Population and jobs** sets a target of 16, 32, 48 or 64 added residents.
 
 Newly encountered villages are assigned a deterministic starting target: hamlet, growing village, or established village. The add-on adds a cottage and/or market where there is room, choosing their starting variants deterministically too. Subsequent projects lead to a thriving village. If terrain cannot accommodate the initial buildings, the village starts at the stage it can actually support.
 
@@ -126,7 +126,9 @@ Chest contents are rolled reproducibly for that building and room, then stocked 
 
 A resident's planned home and workplace are separate addresses. A shop with housing reserves a local bed for a new worker; a standalone workshop can plan employment for a resident already housed elsewhere. New recruits require a free bed, so an unstaffed shop can wait until another cottage or inn is completed. Building a workplace does not create endless homeless NPCs, and an unloaded worker is not treated as a vacancy.
 
-These are **village planning records**, not forced Minecraft bed or job-site ownership. Native villagers still claim and navigate to POIs through Minecraft's AI. Existing residents keep their actual native trade/profession state; only fresh recruits receive a profession event. Custom merchants currently wander near their stores and do not yet have a scripted walk-home/sleep routine. Exact home/work routing, workstation claiming and restocking still require in-engine development and validation.
+Version 0.13 adds **20 specialist jobs**, including bakers, millers, carpenters, healers, teachers, couriers, stablehands, astronomers, miners and engineers. Each has five trading offers and a workplace in the existing building catalog. Spare intact beds attract one named citizen about every 20 seconds while players are nearby. Vacant jobs recruit housed residents first and can hire up to two workers per survey. The default target is **32 added residents per village**, configurable from 16–64, with a world budget of 128 loaded managed residents. Lowering the target keeps existing villagers. Unloaded residents retain their reservations; observed deaths allow later replacement.
+
+Custom citizens can take jobs without being replaced. Specialists seek work fixtures by day, gather in the evening and approach nearby beds at night, and can replenish trade stock once a day with an intact loaded workplace. These are **village planning records**: native path selection does not guarantee exact addresses or bed ownership, and custom specialists do not use the vanilla-only sleep goal. Existing native villagers keep their trade/profession state and normal AI; legacy merchants keep their existing behavior. Native rendering, navigation and restocking still need device acceptance. See the [jobs, offers and population guide](docs/JOBS.md).
 
 ## Building names and entrance plaques
 
@@ -163,9 +165,9 @@ Requests are **25% of each requested material's recipe-equivalent blueprint cost
 
 The table shows the original designs in the plains palette. Other biomes change the request: for example, the desert cottage asks for 3 logs, 87 common masonry, 1 wool and 1 sand. Each variant has its own request calculated from its themed blueprint. The builder menu shows the selected design's actual cost. Overworld log species and wool colors can be mixed in a delivery. These are interchangeable supplies; buildings keep their selected local palette. Named, enchanted and lore-bearing stacks are protected. Earlier surplus and supplies carried across a project change remain village credit.
 
-A market or trader store/stall attracts at most one traveling builder each Minecraft day while players are nearby. Visitors depart at night or on their next loaded update after their visit day. The resident builder and visitor currently share five trades and Minecraft's built-in wandering-trader appearance. The builder is a separate custom entity, not a registered vanilla profession. Trade restocking and dedicated custom resident skins are still pending; trading is separate from construction payments.
+A market or trader store/stall attracts at most one traveling builder each Minecraft day while players are nearby. Visitors depart at night or on their next loaded update after their visit day. The resident builder and visitor currently share five trades and Minecraft's built-in wandering-trader appearance. The builder is a separate custom entity, not a registered vanilla profession. These legacy entities keep their original trades and appearance; their stock behavior is separate from the new specialists. Trading is separate from construction payments.
 
-Vanilla residents retain their normal AI for beds, workstations, wandering and social behavior. This prototype does not implement new villager schedules, quests, reputation, festivals, guards, custom workstation assignment, or custom biome textures yet.
+Vanilla residents retain their normal AI for beds, workstations, wandering and social behavior. New specialists have daily movement goals and biome clothing from vanilla assets. Quests, reputation, festivals, combat guards, exact custom POI ownership and original biome textures remain future work.
 
 ## Development and validation
 
@@ -188,7 +190,7 @@ Tests exercise the generated catalog, three-dimensional room/floor/chest access,
 - Village discovery is a heuristic using nearby vanilla villagers. It can recognize player-built settlements too, misses abandoned villages, and treats nearby clusters within 96 blocks of an existing center as the same settlement.
 - This expands villages after they load near a player; it does not replace Minecraft's world-generation village pools. It can affect already-explored villages. Use a copied world for evaluation.
 - Up to 24 settlements and 16 additions per settlement are tracked. Towns are saved in separate dynamic-property records so a larger world does not overflow one save string. Script work runs near Overworld players and does not force chunks to stay loaded. Unsupported slopes, forests, liquids, valuable blocks and unusual terrain may prevent expansion. Hillside support is specific to the hillside templates.
-- Initial buildings are assembled without the builder walking out, to establish the discovered village's starting stage. Player-funded buildings appear in timed construction stages after the builder arrives. A dedicated hammer animation is not implemented yet. Ordinary housing residents are not automatically replaced after death; vacant workplaces can recruit again if beds are available, and a builder can be replaced after a recorded death. Buildings are not repaired or removed when the pack is disabled.
+- Initial buildings are assembled without the builder walking out, to establish the discovered village's starting stage. Player-funded buildings appear in timed construction stages after the builder arrives. A dedicated hammer animation is not implemented yet. An observed resident death releases its housing for later recruitment; unloading alone never does. A builder can be replaced after a recorded death. Buildings are not repaired or removed when the pack is disabled.
 - Save data uses world dynamic properties under the behavior pack's header UUID. Keep that UUID stable. Valid interrupted jobs restore their recorded terrain when the plot is loaded, keep contributions, and restart the project. Invalid saves and unsupported old interrupted journals pause scripts instead of resetting progress; restore a backup or inspect them before continuing.
 - A process crash can occur between world edits, inventory changes and a dynamic-property save. The journal and synchronous rollback reduce normal failure risk but do not provide a database transaction across Minecraft saves.
 
