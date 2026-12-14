@@ -1,0 +1,12 @@
+dist/
+node_modules/
+__pycache__/
+.agents/
+.codex/
+.aws/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.DS_Store

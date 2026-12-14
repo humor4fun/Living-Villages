@@ -1,0 +1,93 @@
+# Device acceptance plan
+
+Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
+
+## Import and basic discovery
+
+- Import the `.mcaddon` on retail Android or Windows Bedrock 26.40+ (engine 1.26.40). Confirm stable server API 2.9.0 resolves, both packs load without Content Log errors, and experimental toggles remain off.
+- Use a copied creative world containing a plains village. Approach at least three nearby vanilla villagers. Confirm one discovery message and no duplicate settlement registration while moving around it.
+- Explore several distant villages. Confirm their initial stages differ and initial additions match the reported stage. Surveying should finish while players stay nearby. Building failures must not stall other villages.
+- Confirm starting cottage/market designs vary across distant villages and remain stable after reload.
+- Test a player-built settlement and an abandoned village to establish the heuristic's limits. Test a village larger than the 96-block matching radius for duplicate detection.
+
+## Construction and residents
+
+- Verify cottages and inns have complete, correctly oriented doors and bed pairs. Check roofs, lantern attachment, usable entrances and resident navigation.
+- Confirm every village has one resident builder, including hamlets with no market. His normal interaction should open projects; sneaking while idle should open trades. Other villagers keep normal trading and sneak-to-project behavior. Verify touch prompts and controller behavior.
+- Place a chest, farm, tree and solid blocks in candidate plots. Confirm no structure overwrites them. Try water, slopes, deep snow and unloaded plots. Clear a flat plot and retry after a failure.
+- Deliver the final materials for each normal project. Confirm the builder automatically walks out without requiring Build, reaches the ground marker, and builds the foundation, walls, roof and furnishings in stages. Verify he stays outside the footprint, returns to idle, and the marker disappears.
+- Block his path. Confirm the 90-second timeout keeps contributions and enables retry, without teleporting. Remove the marker or modify the site during construction; verify cancellation preserves player changes and removes owned partial construction.
+- Exercise all 127 selectable designs using Choose building / variant. Confirm original buildings, larger houses, stores/stalls, trade workshops, attached homes and civic/defense structures render correctly. Check each footprint, door, roof, chimney, bed, workstation and worker standing area.
+- Build an attached trader shop and a standalone store followed by a separate longhouse. Verify the planned home/work addresses differ only in the standalone case, staffing waits for beds, and repeated surveys/reloads do not duplicate workers.
+- Check real native profession, trading, bed and job-site claims for armorer, toolsmith, fletcher, tailor/shepherd and librarian workers. Planning assignments are not proof of actual native ownership. Confirm existing trade-locked villagers keep their trades. Record current limitations in native routing and custom merchant commutes.
+- Verify normal player-operated anvil/grindstone behavior in repair shops and contained water in both well designs. NPC repair service is not implemented.
+- Climb both lookout towers, the stone battlements and the gatehouse. Check every ladder support, exit onto the platform, railing, roof/head clearance and safe descent. Test opening each gate and walking through its passage. Check the courtyard is enclosed when its gate is closed, with no unintended step-over route.
+- Verify a barracks supplies housing for an armory recruit, the reinforced armory takes exactly one iron block, new supply chests contain appropriate one-time stock, and neither guard stations nor towers spawn combat guards. Guard combat and patrols remain unimplemented.
+- Check both town squares: use the bell, inspect benches/lighting and verify the fountain stays contained. Town gathering behavior remains governed by native villager AI.
+- Leave during surveying and return later. Test saving/reloading while the builder walks and while construction is partly complete. Confirm terrain recovery, retained contributions, restart and exactly one completed building with the correct inhabitants. Corrupt/unsupported journals should pause scripts with a useful content log entry.
+
+## Expanded buildings, excavation and chest contents
+
+- Check all 41 structure types offer three to five distinct designs through paged type/design menus on touch and controllers. Compare footprints, roof profiles, materials, windows, entrances and room uses. Review the generated catalog and schematics against actual builds.
+- Walk every room and floor of the ten house styles, including the six-floor designs, basements, balconies and accessible roof terraces. Verify every pair of bed halves, door, stair flight, ladder backing and light source survives real block updates and villager navigation. Voxel navigation is not proof of native mob pathfinding.
+- Count physical mansion rooms: 56/56/60 across 4/7/10 floors, and mini-mansions 12/30/42 across 3/5/7 floors. Check landscaping, connected yards/courtyards, pathways and roof gardens. Confirm large captures/construction/rollback remain responsive on the tablet and split-screen console.
+- Build hillside designs with a clear front approach against natural slopes. Include basement soil, mixed stone, ore seams, water, a chest and crafted structures. Reject valuable/unsafe cells. Change a captured natural cell before excavation and verify it is preserved when work cancels. Test at build-height limits and with chunks unloading during work.
+- Generate several villages' castles in each of five families. Confirm every layout includes a usable hall and treasury/storehouse, connected corner towers/spires, wall walks and accessible optional kitchen/stable/barracks/library/jail modules. Check real gates and railings, and verify the same seed/layout survives reload and interrupted construction.
+- Save/reload large jobs with sharded terrain journals. Interrupt shard writes in a developer world and confirm the old reference remains readable, missing/corrupt chunks fail closed, successful recovery keeps materials, and old shards are collected after commit.
+- Open chests in kitchens, bedrooms, libraries/classrooms, workshops, clinics, pet rooms, stables, towers and treasuries. Check plausible room/structure contents and all fourteen biome families. Confirm chest lids open and players can stand beside them; test double-chest pairing and native block-state acceptance.
+- Empty chests, reload, reinforce repeatedly, break/replace a chest and leave/return. Confirm no automatic refill. Put player items into an unstocked chest and verify they are preserved. Inject a save or inventory failure to check claim rollback/retry without duplicate items. Test multiple players opening chests during final stocking.
+- Upgrade copied version-0.7 worlds with completed structures, stacked reinforcement, partial construction credit and interrupted jobs. Confirm old material layouts and inventories are untouched, funded old projects retain their original design and new commissions get decoration version 1.
+
+## Biome materials
+
+- Build cottages, shops and civic structures in all fourteen palette families. Check wood species, roof/base/cloth materials, door states, fence/gate shapes, ladders and workstation access in the Content Log and in play.
+- Survey a plot across a biome boundary. Confirm the local request can increase, old credit remains, only missing supplies are taken, and the completed building uses the plot's palette. Test all masonry substitutes and optional item tags.
+- Add an unfamiliar biome with climate tags, then an opaque biome ID with nearby custom ground/vegetation. Verify tag/terrain/neutral fallback and explicit namespaced registrations, including unavailable custom blocks. Check compatibility with each actual target biome add-on; automatic inference is not a guarantee.
+- Save/reload during a themed build; change biome rules while work is interrupted. Confirm the same plot/materials recover. Upgrade a schema-3 world with old completed and interrupted buildings and verify canonical materials remain unchanged.
+
+## Cooperative growth
+
+- Join with two distinct Microsoft accounts. Open the same village menu on both devices. Contribute on each in turn and verify one shared total.
+- Leave a menu open while another player completes a project. The stale menu must not charge for another project or dispatch twice.
+- Confirm only remaining required quantities are taken. Mix wood species and wool colors in multiple stacks; include named materials, unrelated items, empty inventory and surplus supplies. Compare each request with the documented cost table and ensure the optional lodge alone requests rare materials.
+- Upgrade a copied version 0.1 world with partly funded projects. Verify old oak/white-wool contributions convert to generic logs/wool and surplus credits carry forward.
+- Upgrade a version 0.2 save with completed buildings and an interrupted build. Verify legacy variants keep their original footprints, recovery still works, and the new per-town save registry retains contributions and addresses.
+- Change the selected design while another player has a project menu open. Confirm stale menus do not take materials for the wrong design, duplicate designs are unavailable, and prior contributions carry forward.
+- Leave and rejoin the world. Confirm starting stages, contributions and completed projects persist.
+
+## Daily activity
+
+- At a completed market, wait through a full day/night cycle. Confirm at most one visitor for that village/day and departure at night.
+- Reload during a visit, leave chunks unloaded overnight, sleep through the night and move time backwards in a test world. Confirm visitors do not multiply or become permanent.
+- Confirm the prototype builder's finite stock behavior matches the documented limitation.
+
+## Stackable reinforcement
+
+- At the builder, choose Reinforce existing building. Verify every completed design and biome palette has a valid request; no vanilla building is listed. Confirm level-zero buildings use ordinary explosion behavior.
+- Deliver part of a request, save/reload, then finish it from another player. Verify remaining quantities only, separate construction credit, protected keepsakes and no extra level from a stale confirmation. Check missing/unloaded builders and failures do not take supplies.
+- Reinforce the same building at least three times. Check linearly growing capacity/current durability, unchanged per-level cost, and persistence. The original plains cottage should cost 9 logs and 3 common masonry and add 376 points per level. Repeat at the village's 16-building limit.
+- Detonate TNT and creepers near matching original walls, doors, fixtures and player edits. Check exactly which blocks the real impacted list supplies. Confirm one durability point per protected unique block, normal destruction on depletion, no duplicate drops, normal entity damage and exposed surrounding terrain. Check open-door states and same-material replacements explicitly.
+- Cause several blasts in one tick and across adjacent buildings. Confirm no reused reserve and independent per-building pools. Add a reinforcement before the deferred damage save and verify both operations survive reload. Force a transient property-save failure; points must stay spent and later persist.
+- After blast wear, add a level: only that level's points should be added. Destroy blocks manually and confirm reinforcing does not repair them. Verify normal mining/Creative removal and remaining fire/lava/door-breaking limitations. Check interaction with actual biome, protection and explosion add-ons.
+- On Android and Xbox split-screen, check menu readability and behavior during repeated explosions in expanded villages. Explosion filtering, native secondary block updates and real device performance remain unverified until these tests are run.
+
+## Tree harvesting
+
+- In Survival, fell each supported tree type from the bottom, middle and an upper log/branch. Include two-by-two spruce/dark-oak/jungle trees, mangrove roots, planted sapling-grown trees and trees with diagonal branches.
+- Measure a normal log break and a whole-tree chop with bare hands and multiple axe tiers. Test Efficiency, Haste and Mining Fatigue, tool changes, hotbar changes, airborne/underwater mining, and high latency. Verify three complete mining cycles and the native crack resets; record how close elapsed time is to three normal cycles.
+- On Android, hold the normal break control across the first two server-cancelled breaks. Repeat with Xbox controllers and split-screen. This behavior is unverified: it must not be described as smooth continuous three-times mining until observed on device.
+- Release partway through, switch target logs, leave/rejoin and change tools. Confirm no banked progress bypasses the intended work. Creative and Adventure should remain single-block operations.
+- Verify the initiating native break is cancelled without a loose first-log drop. Confirm a grounded, one-log-high stump remains even when cutting an upper branch; two-by-two trunks retain four base logs and mangroves leave one grounded log. Cut each stump at normal single-log speed for exactly five matching planks and no log. Save/reload before cutting, try two players together, and replace a stump with a placed log to confirm its reward is cleared. Check remaining logs, leaf-block items, native sapling/stick/apple probabilities, cocoa maturity, propagules and vines. Confirm non-apple trees do not invent apples. Bulk Fortune/Silk Touch are not implemented. Count loose item entities during large-tree harvests and check tablet frame rate.
+- Verify exactly one durability use per accepted tree and per separate stump cut, including Unbreaking, nearly broken axes and swords, failed drops and tool changes before deferred commit. Repeat with the tile-drop rule disabled; there should be no planks.
+- Test touching canopies and neighboring trunks; confirm felling does not clear a forest. Include generated buildings, new player-placed timber, persistent leaf hedges, old timber structures and treehouses. Placement history is incomplete for pre-existing structures; document any false positives or false negatives.
+- Save/reload between harvest batches and leave chunks while felling. Confirm checkpoint recovery, intact unprocessed blocks and no duplicate drops. Force a drop failure in a developer world and verify batch restoration/retry.
+- Have two players chop different logs of the same tree simultaneously, and four players chop different trees. Confirm single payout, bounded queued work, clear progress messages and acceptable responsiveness. Repeat with the tile-drop rule disabled.
+
+## Target platforms
+
+- **Android tablet:** read and operate forms using touch, use sneak interaction reliably, and explore/build near several villages without noticeable stalls. Record tablet model, Bedrock version and frame behavior.
+- **Xbox:** load the add-on world using the supported Realm testing route, test controllers, then test two to four local split-screen players. Confirm independent menus, shared progress, correct entity rendering and acceptable frame rate during construction.
+- **Cross-play:** Android and Xbox players should see the same buildings, resident counts and contributions. Test host disconnect and reconnection.
+- **Mac:** record the actual Bedrock launcher/runtime before treating this as a target; official native macOS Minecraft is Java only. Test that setup separately if available.
+
+Record device/version, steps, observed behavior, screenshots or video, and any Content Log errors. Keep Marketplace readiness pending until these tests and the applicable partner review requirements are complete.

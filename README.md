@@ -1,0 +1,157 @@
+# Living Villages
+
+A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
+
+The prototype includes 127 selectable designs across 41 building types, with 3–5 designs per type, plus whole-tree harvesting to help gather the resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+
+## Try the prototype
+
+The built import file is `dist/LivingVillages-0.8.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+
+1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
+2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
+3. Use Bedrock **26.40 or newer** (engine version 1.26.40). Tree mining start/cancel hooks require stable Script API **2.9.0**; no experimental toggles are requested. The earlier 1.21.90 minimum no longer applies to version 0.5.
+4. Find a village with at least three villagers within 32 blocks of one another. Stay nearby for the survey; it checks every five seconds.
+5. **Interact with the Village Builder** to see the next project. Sneak and interact with other villagers for the same menu. Ordinary villagers keep their normal trade interaction; sneaking with an idle builder opens his trades.
+6. Select **Deliver materials to builder**. Only supplies still needed are taken, and everyone's deliveries count. The final delivery automatically sends the builder to work: no separate Build action is required.
+7. Stay nearby and watch the builder walk to the plot, then add the foundation, walls, roof and furnishings over roughly 10–15 seconds after arrival. If his path is blocked, contributions are kept; clear a route and choose **Retry with builder**.
+8. Use **Reinforce existing building** to fund repeatable blast protection for a completed add-on building. Use **Choose building / variant** to change the next project. Delivered supplies stay as village credit. Open **Homes and workplaces** to see residents' planned addresses and jobs.
+
+Newly encountered villages are assigned a deterministic starting target: hamlet, growing village, or established village. The add-on adds a cottage and/or market where there is room, choosing their starting variants deterministically too. Subsequent projects lead to a thriving village. If terrain cannot accommodate the initial buildings, the village starts at the stage it can actually support.
+
+Ordinary designs use clear, supported plots near the village. Basement designs can excavate ordinary soil/stone below the entry level; hillside homes can also carve into natural terrain behind a clear front approach. Recognizable crafted blocks, storage, ore, timber and liquids are rejected by the survey. Terrain history is heuristic: a player-built wall made entirely of ordinary stone may resemble terrain. The builder does not fill water or reshape land outside the saved footprint.
+
+Most plots are 24–48 blocks from the village center; large designs search 36–80 blocks out. Designs currently face a fixed direction, so a hillside needs a clear approach on the template's front side. The builder uses native navigation, with a 90-second walking timeout and no teleport fallback. Building large estates takes longer than a cottage and processes reads, excavation, placement and recovery in yielded batches. No chunks are forced to stay loaded.
+
+Optional commands, with cheats enabled:
+
+```mcfunction
+/function living_villages/help
+/function living_villages/status
+```
+
+The normal discovery and project interaction do not require commands. If using the status command, close chat before trying the interaction menu; Minecraft can cancel forms while another screen is open.
+
+## Whole-tree harvesting
+
+In **Survival**, chop any log of a recognizable rooted Overworld tree, including an upper log or branch. Keep chopping the same log for **three complete native mining cycles**. Each cycle uses the current tool's normal mining speed; bare hands work too. The first two completed breaks show action-bar progress; the third completed mining cycle fells the recognized tree while retaining its base. Native breaks are cancelled so the retained stump never also drops as a log. Stopping partway through, changing target logs, changing tools/hotbar slots, or changing tracked mining conditions resets progress.
+
+This implements approximately **three times the normal log-mining work**, rather than one normal break followed by a delayed free harvest. It is not a single stretched vanilla crack animation: cracks can restart between cycles. Touch/controller behavior after a cancelled native break and real timing under effects/latency still need device testing. Tree recognition can add some overhead, especially for large trees.
+
+- A **one-log-high stump** remains on the ground, made from the tree's own wood. Two-by-two trunks retain four base logs; mangroves leave one grounded mangrove log. Chop each stump log separately at normal single-log mining speed to receive **five matching planks**, with no extra log drop. Stumps keep their reward after a save/reload and do not trigger tree felling again. They currently look like ordinary vanilla logs.
+- All other logs, natural leaves, and attached cocoa, hanging propagules, vines or pale hanging moss are removed in bounded batches. Each removed log/root returns one matching block item. Loot falls near the stump in stacks, even when chopping begins on an upper branch.
+- **Every harvested natural leaf block drops as an item**, plus ordinary native leaf loot. Saplings, sticks and fruit retain Minecraft's species-specific probabilities, so every tree is not guaranteed an apple or sapling. Bulk loot is rolled without a tool: Fortune/Silk Touch do not change the bulk drops. The script applies one tool-use durability check when felling is accepted, and one when a stump is cut; Unbreaking is considered. Tool wear and mining controls still need real-engine verification. Fortune/Silk Touch do not alter the fixed stump reward.
+- Oak, birch, spruce, jungle, acacia, dark oak, mangrove, cherry and pale oak are recognized. Two-by-two trunks and diagonal branches are supported. Mushrooms, Nether fungi, custom add-on trees, leafless logs and ambiguous connected-tree clusters use ordinary single-block mining.
+- New player-placed logs/roots are recorded persistently and excluded. Naturally grown logs from planted saplings remain eligible. Builder-created structures are excluded by their saved footprints. Canopy ownership preserves leaves nearer to other trees and persistent player-placed leaves. Neighboring manufactured blocks, bee nests and creaking hearts adjoining logs cause conservative rejection.
+- This is a heuristic, not a perfect history of trees versus buildings: old player constructions from before pack activation have no placement record. Use the copied test world for evaluation.
+- Surveys are bounded to 512 wood/root blocks, 2,048 harvested leaves, 256 attachments and 65,536 reads, with up to four harvest jobs. Oversized or unloaded surveys fall back to normal mining. Valid queued harvests checkpoint between batches and resume after their chunks load, without forcing chunks to stay loaded. The world's tile-drop rule is respected.
+
+Creative and Adventure mining are unchanged. No new axe, recipe, command or experimental toggle is required for felling.
+
+## Biome-adaptive buildings
+
+All building designs now choose their materials from the **actual plot's biome**. Fourteen palettes cover plains, taiga, snowy areas, desert, savanna, jungle, birch forest, dark forest, swamp, mangrove swamp, cherry groves, badlands, volcanic terrain and pale gardens. Timber, walls, roofs, masonry and cloth colors change together; beds, workstations and functional layouts stay usable.
+
+Unknown add-on biomes use climate/type tags and biome-name clues, then nearby vegetation and terrain, with a neutral fallback. Other add-ons can register their own biome rules and material palettes without changing this pack. Custom ground can be explicitly tagged or inferred from a repeated solid surface/subsoil layer. These fallbacks support unfamiliar terrain; they do not establish compatibility with every add-on or custom block shape. See [the extension contract](docs/BIOME_COMPATIBILITY.md).
+
+The menu first estimates materials from the village center. After surveying a plot across a biome boundary, the builder may update the request and wait for extra supplies; existing credit is kept. The prepared plot, palette and costs are saved, so interrupted work resumes with the same design. Existing buildings are preserved when upgrading.
+
+**Common masonry** accepts interchangeable cobblestone, stone bricks, sandstone, mud bricks, deepslate and the other supported palette masonry blocks, one full block per unit. All timber species still count as logs, and wool colors are pooled. Costs are recalculated from the themed building at 25%, rounded down; the village supplies the rest.
+
+## What is implemented
+
+| Development stage | Completed additions beyond the original village |
+| --- | --- |
+| Hamlet | None |
+| Growing village | One |
+| Established village | Two |
+| Thriving village | Three or more |
+
+The suggested order begins with a cottage, market and inn, but players can choose any available design. An enchanter's lodge is optional and is never required to reach the thriving stage. Each exact design can be built once per village; the prototype supports up to 16 additions per village, where plots allow.
+
+## Building catalog
+
+The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 127 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
+
+- **Homes:** three new multiroom cottage designs, huts, apartment buildings, and ten house styles: timber-frame, stone, townhouse, courtyard, chalet, farmhouse, garden, tower, hillside and modern. New houses have at least two connected rooms and range from one to six floors across their designs. A basement counts as one floor. Rooms, stairs, balconies, roof terraces and supported ladders are built geometry.
+- **Estates:** mini-mansions have 12, 30 or 42 rooms across 3, 5 or 7 floors. Mansions have 56, 56 or 60 rooms across 4, 7 or 10 floors. Each has a landscaped courtyard/front yard and pathways; the flat-roof variants also have accessible roof gardens. Corridors and stair bays do not count toward the room totals.
+- **Religious and defensive:** churches, cathedrals, spires, modular castles, guard stations, lookout towers, armories, wall sections and town squares. Every castle has a throne room or Viking great room and a treasury/storehouse. Its saved seed selects towers/spires and optional kitchens, stables, barracks, libraries or basement jail cells. Five castle families and village-specific module selection provide variation.
+- **Village life and businesses:** schools, taverns, inns, restaurants, libraries, pet stores, kennels, clinics, sheds, trader stores/stalls, blacksmiths, repair shops, fletchers, tailors, enchanters, wells and markets. Layouts vary in footprint, number of floors, roof shape, room arrangement and outdoor space; palettes adapt to the biome.
+
+The historical one-room cottage and longhouse remain readable for old saves, but are retired from new commissions. Previously completed structures and unfinished jobs retain their exact geometry and decoration version. New copies of other historical designs receive the new decoration/supplies pass.
+
+These are physical structures and planning/workplace assignments. Clinics do not yet script healing, pet stores do not sell or manage animals, schools do not schedule children, and restaurants do not offer an ordering system. Shops retain the prototype's existing trading behavior. Guard combat/patrols and automatic town-wall connections are still pending. The castle stables and kennel pens are furnished but do not generate managed animal populations.
+
+## Decoration and room supplies
+
+New commissions receive appropriate furniture, lighting, floor rugs where space allows, usable chests and structure-specific details. Kitchens contain food and cooking supplies; bedrooms contain household supplies; libraries/classrooms contain books and writing materials; workshops contain tools and materials; clinics contain bottles, honey and herb ingredients; kennels/pet stores contain food, bones and leads; castle treasuries can contain modest valuables. A biome-specific item selection supplements each room's main table, using the building's saved palette.
+
+Chest contents are rolled reproducibly for that building and room, then stocked **once** after construction commits. Open lids and walking access are checked in the voxel tests. Reloading, reinforcement and periodic village updates never refill looted chests. Broken chests are not recreated, player-stored contents are preserved, and older completed buildings are not retroactively stocked. These are original add-on supply tables, rather than an override of vanilla village loot tables. Ordinary inventory/write failures restore empty contents and retry; the claim is saved before filling to prevent crash-related duplication, so a process crash in that narrow interval can leave a chest unfilled.
+
+## Homes and workplaces
+
+A resident's planned home and workplace are separate addresses. A shop with housing reserves a local bed for a new worker; a standalone workshop can plan employment for a resident already housed elsewhere. New recruits require a free bed, so an unstaffed shop can wait until another cottage or inn is completed. Building a workplace does not create endless homeless NPCs, and an unloaded worker is not treated as a vacancy.
+
+These are **village planning records**, not forced Minecraft bed or job-site ownership. Native villagers still claim and navigate to POIs through Minecraft's AI. Existing residents keep their actual native trade/profession state; only fresh recruits receive a profession event. Custom merchants currently wander near their stores and do not yet have a scripted walk-home/sleep routine. Exact home/work routing, workstation claiming and restocking still require in-engine development and validation.
+
+## Stackable building reinforcement
+
+Open the builder menu, choose **Reinforce existing building**, select one of the add-on's completed buildings, and deliver its reinforcement materials. Players share progress toward each building's next level, with partial deliveries saved separately from new construction. When the last supplies arrive, the level applies immediately; this prototype does not animate a separate reinforcement visit.
+
+Every reinforcement adds an **extra blast-durability reserve**, stacking with earlier levels. One point prevents one matching original building block from being destroyed by an explosion. Each level adds as many points as the design has non-air, non-water building blocks; points are pooled for the whole building. When the reserve runs out, the remaining affected blocks use normal explosion behavior. Repeated reinforcement has no small gameplay tier cap; safe-integer limits prevent numerical overflow.
+
+Each level requests **10% of the building's timber and common-masonry recipe totals, rounded down**. The village supplies all other materials. For example, an original plains cottage takes **9 logs and 3 common masonry** per level, adding **376 durability** each time: level 1 has 376 extra points, level 2 has 752 before damage, and so on. A new level adds its points to whatever remains; it does not freely refill spent earlier durability. Costs use the saved biome palette, so a desert cottage's request differs.
+
+Reinforcement covers blocks still matching the saved building design at their authored locations. It does not shield nearby terrain, loose items, residents, or arbitrary player additions inside the footprint. Players can still mine normally; fire, lava, piston movement and other add-ons' direct block edits are not intercepted. This does not change native block hardness or blast resistance. Reinforcing a damaged building does not rebuild its missing blocks. Vanilla village buildings are not registered for reinforcement yet. Original and player-edited building blocks with the same material at the same authored coordinate cannot be distinguished by this material check.
+
+The menu shows the level, remaining/capacity durability and next delivery goal. Repeat payments can strengthen cottages, stores, walls, towers and every other completed add-on design, even after the village reaches its building limit. Protected blocks remain in place and do not generate destruction drops. Levels, wear and partial deliveries persist in schema-6 world data. Existing reinforcement is retained; worlds from before reinforcement support migrate with unreinforced buildings and retain construction credit.
+
+## Builder material requests
+
+Requests are **25% of each requested material's recipe-equivalent blueprint cost, rounded down**. Woodwork is converted to logs, glass to sand, and bed/door halves count as half an item. Furnace fuel is excluded. Other ingredients and the uncharged share are supplied by the village. This is a quantity-based building budget, not a market-value estimate.
+
+| Original design | Your contribution |
+| --- | --- |
+| Family cottage | 23 logs, 7 common masonry, 1 wool, 1 sand |
+| Market stalls | 3 logs, 19 common masonry, 10 wool |
+| Village inn | 37 logs, 11 common masonry, 3 wool, 1 sand |
+| Enchanter's lodge, optional | 24 logs, 6 common masonry, 1 wool, 1 sand, 4 books, 1 amethyst block, 2 obsidian |
+
+The table shows the original designs in the plains palette. Other biomes change the request: for example, the desert cottage asks for 3 logs, 87 common masonry, 1 wool and 1 sand. Each variant has its own request calculated from its themed blueprint. The builder menu shows the selected design's actual cost. Overworld log species and wool colors can be mixed in a delivery. These are interchangeable supplies; buildings keep their selected local palette. Named, enchanted and lore-bearing stacks are protected. Earlier surplus and supplies carried across a project change remain village credit.
+
+A market or trader store/stall attracts at most one traveling builder each Minecraft day while players are nearby. Visitors depart at night or on their next loaded update after their visit day. The resident builder and visitor currently share five trades and Minecraft's built-in wandering-trader appearance. The builder is a separate custom entity, not a registered vanilla profession. Trade restocking and dedicated custom resident skins are still pending; trading is separate from construction payments.
+
+Vanilla residents retain their normal AI for beds, workstations, wandering and social behavior. This prototype does not implement new villager schedules, quests, reputation, festivals, guards, custom workstation assignment, or custom biome textures yet.
+
+## Development and validation
+
+No dependency installation is needed for tests, checking or packaging. Optional schematic rendering uses Pillow. Use Node.js 22+ and Python 3.10+:
+
+```sh
+npm test
+npm run check
+npm run package
+```
+
+After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. Optional previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
+
+Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, five-plank stump rewards, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
+
+**Validation status:** automated checks pass; no Minecraft engine, Android, Xbox, Realm, or split-screen playtest has been performed. These checks do not establish Minecraft schema acceptance, appearance, trade UI behavior, navigation or performance. See [the device test plan](docs/TESTING.md).
+
+## Prototype boundaries
+
+- Village discovery is a heuristic using nearby vanilla villagers. It can recognize player-built settlements too, misses abandoned villages, and treats nearby clusters within 96 blocks of an existing center as the same settlement.
+- This expands villages after they load near a player; it does not replace Minecraft's world-generation village pools. It can affect already-explored villages. Use a copied world for evaluation.
+- Up to 24 settlements and 16 additions per settlement are tracked. Towns are saved in separate dynamic-property records so a larger world does not overflow one save string. Script work runs near Overworld players and does not force chunks to stay loaded. Unsupported slopes, forests, liquids, valuable blocks and unusual terrain may prevent expansion. Hillside support is specific to the hillside templates.
+- Initial buildings are assembled without the builder walking out, to establish the discovered village's starting stage. Player-funded buildings appear in timed construction stages after the builder arrives. A dedicated hammer animation is not implemented yet. Ordinary housing residents are not automatically replaced after death; vacant workplaces can recruit again if beds are available, and a builder can be replaced after a recorded death. Buildings are not repaired or removed when the pack is disabled.
+- Save data uses world dynamic properties under the behavior pack's header UUID. Keep that UUID stable. Valid interrupted jobs restore their recorded terrain when the plot is loaded, keep contributions, and restart the project. Invalid saves and unsupported old interrupted journals pause scripts instead of resetting progress; restore a backup or inspect them before continuing.
+- A process crash can occur between world edits, inventory changes and a dynamic-property save. The journal and synchronous rollback reduce normal failure risk but do not provide a database transaction across Minecraft saves.
+
+## Platforms and publication
+
+Target Android and Xbox Bedrock with touch/controller-friendly forms and bounded village populations. Xbox distribution and split-screen still need testing on the actual console. Microsoft's documented development route for console custom packs is to upload an add-on world from Windows Bedrock to a Realm and join it on the console. Marketplace publication is a separate partner application and review process.
+
+macOS does not have an official native Bedrock release. Any existing Mac Bedrock setup needs its own compatibility test; the Mac Java Edition cannot run this add-on.
+
+See [design decisions and primary sources](docs/DESIGN.md) for the direction and current constraints.

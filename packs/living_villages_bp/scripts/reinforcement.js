@@ -1,5 +1,6 @@
 // Extra building durability is independent of construction credit and native
 // block hardness. One point prevents one authored block's blast destruction.
+import {designMetadata} from "./design-metadata.js";
 import {blueprint} from "./blueprints.js";
 import {billOfMaterials,planSupplies} from "./economy.js";
 export const REINFORCEMENT_RATE=0.10;
@@ -7,13 +8,14 @@ export const newReinforcement=()=>({level:0,durability:0,donations:{}});
 export const protectedMaterial=type=>!["minecraft:air","minecraft:water","minecraft:flowing_water"].includes(type);
 const plans=new WeakMap();
 export function reinforcementPlan(building) {
-  const blueprintPlan=blueprint(building.id,building.variant,building.palette);
+  const blueprintPlan=designMetadata(building.id,building.variant,building.palette,building.layoutSeed ?? 0,building.decorVersion ?? 0);
   if(!plans.has(blueprintPlan)) {
-    const blocks=new Map(blueprintPlan.blocks.filter(b=>protectedMaterial(b.type)).map(b=>[`${b.x},${b.y},${b.z}`,b.type]));
+    let blocks;
+    const points=blueprintPlan.blocks.filter(b=>protectedMaterial(b.type)).reduce((n,b)=>n+b.amount,0);
     const bill=billOfMaterials(blueprintPlan);
     const needs=Object.fromEntries(["logs","minecraft:cobblestone"].map(id=>[id,Math.floor((bill[id] ?? 0)*REINFORCEMENT_RATE+1e-8)]).filter(([,n])=>n>0));
-    if(!blocks.size || !Object.keys(needs).length)throw new Error("Building cannot be reinforced");
-    plans.set(blueprintPlan,{blocks,points:blocks.size,needs,width:blueprintPlan.width,depth:blueprintPlan.depth});
+    if(!points || !Object.keys(needs).length)throw new Error("Building cannot be reinforced");
+    plans.set(blueprintPlan,{get blocks(){return blocks ??= new Map(blueprint(building.id,building.variant,building.palette,building.layoutSeed ?? 0,building.decorVersion ?? 0).blocks.filter(b=>protectedMaterial(b.type)).map(b=>[`${b.x},${b.y},${b.z}`,b.type]));},points,needs,width:blueprintPlan.width,depth:blueprintPlan.depth});
   }
   return plans.get(blueprintPlan);
 }

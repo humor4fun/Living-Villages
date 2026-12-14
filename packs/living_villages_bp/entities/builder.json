@@ -13,7 +13,7 @@
       },
       "living_villages:traveling": {
         "minecraft:behavior.move_to_block": {
-          "priority": 2, "speed_multiplier": 1.1, "search_range": 64, "search_height": 16,
+          "priority": 2, "speed_multiplier": 1.1, "search_range": 96, "search_height": 16,
           "goal_radius": 1.5, "tick_interval": 10, "target_offset": [0.5, 1, 0.5],
           "target_selection_method": "nearest", "target_blocks": ["living_villages:construction_site"]
         }

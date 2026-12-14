@@ -40,6 +40,7 @@ export function transformPalette(plan,palette) {
   return {...plan,palette,blocks:plan.blocks.map(block=>{
     let type=replacements[block.type] ?? block.type;
     if(block.type.endsWith("_wool"))type="minecraft:"+(block.type==="minecraft:white_wool" ? palette.trim : palette.accent)+"_wool";
+    if(block.type.endsWith("_carpet"))type="minecraft:"+(block.type==="minecraft:white_carpet" ? palette.trim : palette.accent)+"_carpet";
     return {...block,type,recipe:palette.costs?.[type]};
   })};
 }

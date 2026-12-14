@@ -1,5 +1,5 @@
 import {isBuildingBlock} from "./reinforcement.js";
-import {blueprint} from "./blueprints.js";
+import {designMetadata} from "./design-metadata.js";
 const chunk=p=>`${Math.floor(p.x/16)},${Math.floor(p.z/16)}`;
 export function installReinforcement({world,system,getVillages,save}) {
   const pending=new Map();let queued=false,dirty=false;
@@ -27,7 +27,7 @@ export function installReinforcement({world,system,getVillages,save}) {
       for(const v of villages)for(const building of v.completed) {
         const available=(building.reinforcement?.durability ?? 0)-(pending.get(building) ?? 0);
         if(available<=0)continue;
-        const plan=blueprint(building.id,building.variant),o=building.origin;
+        const plan=designMetadata(building.id,building.variant,null,building.layoutSeed ?? 0,building.decorVersion ?? 0),o=building.origin;
         // A chunk index avoids checking every town for each impacted block.
         for(let x=Math.floor(o.x/16);x<=Math.floor((o.x+plan.width-1)/16);x++) {
           for(let z=Math.floor(o.z/16);z<=Math.floor((o.z+plan.depth-1)/16);z++) {

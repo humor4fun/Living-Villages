@@ -1,16 +1,30 @@
 // Small original, block-built structures. No copied structure files or art.
 import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
+import {EXPANSION_VARIANTS,MAX_PLAN_CELLS} from "./architecture-catalog.js";
+import {architectureBlueprint} from "./architecture.js";
+import {decorateBlueprint} from "./decorations.js";
 import {transformPalette} from "./palettes.js";
 const plans=new Map();
 const themed=new Map();
-export function blueprint(id,variant="legacy",palette) {
-  const key=`${id}:${variant}`;
-  if(!plans.has(key))plans.set(key,buildBlueprint(id,variant));
+function trim(cache,budget,entries) {
+  let cells=[...cache.values()].reduce((n,p)=>n+p.blocks.length,0);
+  while(cache.size>1 && (cache.size>entries || cells>budget)){
+    const key=cache.keys().next().value;cells-=cache.get(key).blocks.length;cache.delete(key);
+  }
+}
+export function blueprint(id,variant="legacy",palette,layoutSeed=0,decorVersion=0) {
+  const key=`${id}:${variant}:${id==="castle" ? layoutSeed : 0}:${decorVersion}`;
+  if(!plans.has(key)) {
+    if(plans.size>=24)plans.delete(plans.keys().next().value);
+    let plan=EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
+    if(decorVersion===1)plan=decorateBlueprint(plan);
+    plans.set(key,plan);trim(plans,120000,24);
+  }
   if(!palette)return plans.get(key);
   const themeKey=key+":"+JSON.stringify(palette);
   if(!themed.has(themeKey)) {
-    if(themed.size>=64)themed.delete(themed.keys().next().value);
-    themed.set(themeKey,transformPalette(plans.get(key),palette));
+    if(themed.size>=6)themed.delete(themed.keys().next().value);
+    themed.set(themeKey,transformPalette(plans.get(key),palette));trim(themed,100000,6);
   }
   return themed.get(themeKey);
 }
@@ -89,6 +103,9 @@ export const VARIANTS = {
   trader:["stall","store","shop_home"],blacksmith:["forge","forge_home"],repair:["workshop","workshop_home"],
   fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"],...CIVIC_VARIANTS
 };
+for(const [id,variants] of Object.entries(EXPANSION_VARIANTS))VARIANTS[id]=[...(VARIANTS[id] ?? []),...variants];
+export const CATALOG_VARIANTS=Object.fromEntries(Object.entries(VARIANTS).map(([id,variants])=>[id,id==="cottage" ? EXPANSION_VARIANTS.cottage : variants]));
+export {MAX_PLAN_CELLS};
 export const DEFAULT_VARIANT = Object.fromEntries(Object.entries(VARIANTS).map(([id,list])=>[id,list[0]]));
 export function catalogBlueprint(id,requested) {
   const variant=requested==="legacy" ? DEFAULT_VARIANT[id] : requested;
@@ -179,17 +196,26 @@ export function catalogBlueprint(id,requested) {
   return {id,variant,width,depth,height,beds,workplaces,arrivals,blocks:[...blocks.values()]};
 }
 export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone","minecraft:mud","minecraft:snow_block","minecraft:moss_block","minecraft:mycelium","minecraft:terracotta"]);
+export const EXCAVATABLE=new Set([...NATURAL_GROUND,"minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:deepslate","minecraft:tuff","minecraft:calcite","minecraft:sandstone","minecraft:red_sandstone","minecraft:rooted_dirt"]);
 export const REPLACEABLE = new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:large_fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 
 export function isBuildableGround(block,extra=[]) {
   return !!block && (NATURAL_GROUND.has(block.typeId) || extra.includes(block.typeId) || block.getTags?.().includes("living_villages:buildable_ground"));
 }
+export function siteBlockAllowed(block,plan,position,groundTypes=[]) {
+  if(!block || block.getComponent?.("minecraft:inventory"))return false;
+  const ground=(plan.entry?.y ?? 1)-1,carve=plan.terrainMode==="basement" || plan.terrainMode==="hillside";
+  const natural=EXCAVATABLE.has(block.typeId) || isBuildableGround(block,groundTypes);
+  return position.y===0 ? natural : REPLACEABLE.has(block.typeId) || (carve && natural && (position.y<=ground || (plan.terrainMode==="hillside" && position.z>=2)));
+}
 export function* inspectSite(getBlock, origin, plan,groundTypes=[]) {
-  let columns=0;
+  if(origin.y< -64 || origin.y+plan.height>320)return false;
+  let columns=0,reads=0;
   for(let x=0;x<plan.width;x++) for(let z=0;z<plan.depth;z++) {
     for(let y=0;y<plan.height;y++) {
       const block=getBlock({x:origin.x+x,y:origin.y+y,z:origin.z+z});
-      if(!block || !(y===0 ? isBuildableGround(block,groundTypes) : REPLACEABLE.has(block.typeId))) return false;
+      if(!siteBlockAllowed(block,plan,{x,y,z},groundTypes))return false;
+      if(++reads%128===0)yield;
     }
     if(++columns % 12 === 0) yield;
   }
@@ -201,7 +227,7 @@ export function overlaps(a, ap, b, bp, margin=3) {
 }
 export function candidateSites(center, plan) {
   const sites=[];
-  for(const r of [24,36,48]) for(let i=0;i<8;i++) {
+  for(const r of plan.blocks.length>8000 ? [36,48,64,80] : [24,36,48]) for(let i=0;i<8;i++) {
     const angle=i*Math.PI/4;
     sites.push({x:Math.round(center.x+Math.cos(angle)*r)-Math.floor(plan.width/2),
       z:Math.round(center.z+Math.sin(angle)*r)-Math.floor(plan.depth/2)});

@@ -1,0 +1,134 @@
+export let runtime;
+export function resetRuntime(saved) {
+  const r={saved,blocks:new Map(),entities:[],players:[],messages:[],jobs:[],deferred:[],formResponses:[],timers:[],tick:0,canNavigate:true,edits:0,failEditAt:-1,spawnCount:0,failSpawnAt:-1,scan:null,interact:null,scriptEvent:null};
+  r.props=new Map();if(saved!==undefined)r.props.set("living_villages:state",saved);
+  r.extraIntervals=[];
+  r.scriptHandlers=[];r.forms=[];r.inventories=new Map();r.containerWrites=0;r.failContainerAt=-1;
+  // Tests inspect an assembled save; the engine adapter below still exposes
+  // actual individual properties to the production storage implementation.
+  Object.defineProperty(r,"saved",{get(){
+    const raw=r.props.get("living_villages:state");if(raw===undefined)return raw;
+    const index=JSON.parse(raw);
+    return index.villageIds ? JSON.stringify({schema:index.schema,villages:index.villageIds.map(id=>{
+      const v=JSON.parse(r.props.get('living_villages:v_'+id)),ref=v.pending?.terrain?.external;
+      if(ref){let data='';for(let i=0;i<ref.count;i++)data+=r.props.get('living_villages:terrain_'+id+'__'+ref.id+'_'+i);v.pending.terrain=JSON.parse(data);}return v;
+    })}) : raw;
+  },set(value){r.props.set("living_villages:state",value);}});
+  const key=p=>`${p.x},${p.y},${p.z}`;
+  const base=p=>permutation(p.y===63 ? "minecraft:grass_block" : p.y<63 ? "minecraft:dirt" : "minecraft:air");
+  r.dimension={id:"minecraft:overworld",
+    getBiome(p){return {id:r.biomeId ?? "minecraft:plains",getTags(){return r.biomeTags ?? [];}};},
+    playSound(){},
+    spawnItem(item,location){const entity=this.spawnEntity("minecraft:item",location);entity.itemStack=item;return entity;},
+    getBlock(p) {
+      const get=()=>r.blocks.get(key(p)) ?? base(p);
+      return {
+        dimension:r.dimension,location:{...p},isWaterlogged:false,getTags(){return r.blockTags?.get(get().typeId) ?? [];},getComponent(name){
+          if(name!=="minecraft:inventory" || get().typeId!=="minecraft:chest")return undefined;
+          const id=key(p);if(!r.inventories.has(id)) {
+            const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();}});
+          }
+          return {container:r.inventories.get(id)};
+        },
+        get typeId(){return get().typeId;},get permutation(){return get();},
+        get isSolid(){return get().typeId!=="minecraft:air";},get isAir(){return get().typeId==="minecraft:air";},
+        setPermutation(value) {
+          r.edits++;
+          if(r.edits===r.failEditAt) throw new Error("Injected block write failure");
+          if(r.enforceLadderSupport && value.typeId==="minecraft:ladder") {
+            const dz=value.states.facing_direction===2 ? 1 : -1;
+            const backing=r.blocks.get(key({...p,z:p.z+dz})) ?? base({...p,z:p.z+dz});
+            if(backing.typeId==="minecraft:air")throw new Error("Ladder placed before its support");
+          }
+          if(get().typeId==="minecraft:chest" && value.typeId!=="minecraft:chest")r.inventories.delete(key(p));
+          r.blocks.set(key(p),value);
+        },setType(typeId){this.setPermutation(permutation(typeId));}
+      };
+    },
+    getEntities(query) {return r.entities.filter(e=>e.isValid && (!query.type || e.typeId===query.type) && (!query.tags || query.tags.every(t=>e.tags.has(t))) && (!query.location || (e.location.x-query.location.x)**2+(e.location.z-query.location.z)**2 <= query.maxDistance**2));},
+    spawnEntity(typeId,location) {
+      if(++r.spawnCount===r.failSpawnAt) throw new Error("Injected resident spawn failure");
+      const e={id:`entity-${r.entities.length}`,typeId,location,isValid:true,tags:new Set(),props:{},mode:"idle",events:[],addTag(t){this.tags.add(t);},remove(){this.isValid=false;},getDynamicProperty(k){return this.props[k];},setDynamicProperty(k,v){this.props[k]=v;},triggerEvent(event){this.events.push(event);this.mode=event.split(":")[1];}};
+      r.entities.push(e);return e;
+    }
+  };
+  r.player=(id="parent",items=[])=>{
+    const slots=items.map(e=>e ? stack(...e) : undefined);
+    const inventory={size:slots.length,getItem(i){return slots[i]?.clone();},setItem(i,s){slots[i]=s?.clone();}};
+    const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
+    r.players.push(player); return player;
+  };
+  r.flush=async()=>{
+    while(r.deferred.length) r.deferred.shift()();
+    for(let i=0;i<8;i++) await Promise.resolve();
+  };
+  r.finishJobs=()=>{
+    while(r.jobs.length) {
+      const iterator=r.jobs.shift();let iterations=0;
+      while(!iterator.next().done) {if(++iterations>10000) throw new Error("Unbounded job");}
+    }
+  };
+  r.advance=async(ticks=10)=>{
+    r.tick+=ticks;
+    if(r.canNavigate) {
+      const marker=[...r.blocks].find(([,b])=>b.typeId==="living_villages:construction_site");
+      if(marker) {
+        const [x,y,z]=marker[0].split(",").map(Number);
+        for(const e of r.entities.filter(e=>e.isValid && e.mode==="travel")) {
+          const dx=x+0.5-e.location.x,dz=z+0.5-e.location.z;
+          const distance=Math.hypot(dx,dz), step=Math.min(3,distance);
+          if(distance>0) e.location={x:e.location.x+dx/distance*step,y:y+1,z:e.location.z+dz/distance*step};
+        }
+      }
+    }
+    const due=r.timers.filter(t=>t.at<=r.tick);r.timers=r.timers.filter(t=>t.at>r.tick);
+    for(const timer of due) timer.fn();
+    await r.flush();
+    r.finishJobs();await r.flush();
+  };
+  r.drain=async()=>{
+    r.finishJobs();await r.flush();
+    for(let i=0;r.timers.length || r.jobs.length || r.deferred.length;i++) {
+      if(i>500) throw new Error("Unbounded asynchronous construction");
+      await r.advance();
+    }
+  };
+  runtime=r;
+  return r;
+}
+export function stack(typeId,amount,nameTag) {
+  return {typeId,amount,nameTag,getLore(){return [];},getComponent(){return undefined;},clone(){return stack(this.typeId,this.amount,this.nameTag);}};
+}
+export const world={
+  getDimension(){return runtime.dimension;}, getAllPlayers(){return runtime.players;},
+  getDynamicProperty(k){return runtime.props.get(k);},setDynamicProperty(k,v){runtime.props.set(k,v);},
+  getEntity(id){return runtime.entities.find(e=>e.id===id && e.isValid);},
+  getAbsoluteTime(){return 4*24000+2000;},getTimeOfDay(){return 2000;},
+  gameRules:{doTileDrops:true},
+  getLootTableManager(){return {generateLootFromBlockPermutation(p){return runtime.loot ? runtime.loot(p) : [];}};},
+  beforeEvents:{explosion:{subscribe(fn){runtime.explosion=fn;}},playerInteractWithEntity:{subscribe(fn){runtime.interact=fn;}},playerBreakBlock:{subscribe(fn){runtime.treeBefore=fn;}}},
+  afterEvents:{entityDie:{subscribe(fn){runtime.entityDie=fn;}},
+    playerStartBreakingBlock:{subscribe(fn){runtime.treeStart=fn;}},
+    playerCancelBreakingBlock:{subscribe(fn){runtime.treeCancel=fn;}},
+    playerBreakBlock:{subscribe(fn){runtime.treeAfter=fn;}},
+    playerPlaceBlock:{subscribe(fn){runtime.treePlace=fn;}},
+    playerLeave:{subscribe(fn){runtime.treeLeave=fn;}}
+  }
+};
+export const system={
+  get currentTick(){return runtime.tick;},runTimeout(fn,ticks){runtime.timers.push({fn,at:runtime.tick+ticks});},
+  run(fn){runtime.deferred.push(fn);},runJob(job){runtime.jobs.push(job);},runInterval(fn){if(!runtime.scan)runtime.scan=fn;else runtime.extraIntervals.push(fn);},
+  afterEvents:{scriptEventReceive:{subscribe(fn){runtime.scriptHandlers.push(fn);runtime.scriptEvent=event=>runtime.scriptHandlers.forEach(handler=>handler(event));}}}
+};
+export function permutation(typeId,states={}) {
+  return {typeId,states,type:{id:typeId},getAllStates(){return states;},matches(type,wanted){return typeId===type && JSON.stringify(states)===JSON.stringify(wanted);}};
+}
+export const BlockPermutation={resolve:permutation};
+export class ItemStack {
+  constructor(typeId,amount=1){Object.assign(this,stack(typeId,amount));this.maxAmount=64;}
+}
+export class ActionFormData {
+  constructor(){this.data={title:"",body:"",buttons:[]};}
+  title(value){this.data.title=value;return this;}body(value){this.data.body=value;return this;}button(value){this.data.buttons.push(value);return this;}
+  show(){runtime.forms.push(this.data);return Promise.resolve(runtime.formResponses.shift() ?? {canceled:true});}
+}

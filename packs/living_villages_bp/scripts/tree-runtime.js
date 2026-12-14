@@ -1,5 +1,5 @@
 import {TREE_LOGS,ROOTS,inspectTree,chopAttempt,key,encodeTreeJob,decodeTreeJob} from "./trees.js";
-import {blueprint} from "./blueprints.js";
+import {designMetadata} from "./design-metadata.js";
 import {stumpParts,validateStumps,createStumpStore} from "./stumps.js";
 
 const INDEX="living_villages:tree_jobs",jobKey=id=>`living_villages:tree_job_${id}`;
@@ -44,7 +44,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
   const protectedAt=at=>{
     const villages=getVillages();if(!villages)return true;
     return villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
-      const p=blueprint(b.id,b.variant,b.palette),o=b.origin;
+      const p=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),o=b.origin;
       return at.x>=o.x && at.x<o.x+p.width && at.z>=o.z && at.z<o.z+p.depth && at.y>=o.y && at.y<o.y+p.height;
     }));
   };

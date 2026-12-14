@@ -1,0 +1,427 @@
+// Executes the real entry point against a small engine adapter. This verifies
+// orchestration and rollback; it does not validate Bedrock rendering or schemas.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import {newReinforcement,reinforcementInfo} from "../packs/living_villages_bp/scripts/reinforcement.js";
+import {resetRuntime,permutation,world} from "./fixtures.mjs";
+import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject} from "../packs/living_villages_bp/scripts/domain.js";
+const PROJECTS=CATALOG_PROJECTS.map(p=>p.id==="cottage" ? projectFor("cottage","legacy") : p);
+let instance=0;
+async function setup({funded=true,project,biomeId}={}) {
+  const village=createVillage({x:0,y:64,z:0});
+  village.initialized=true;
+  village.initialTarget=0;
+  village.project=project ?? {id:"cottage",variant:"legacy"};
+  village.donations=funded ? {...(project ? projectFor(project.id,project.variant,project.palette ?? null,project.layoutSeed ?? 0,project.decorVersion ?? 0) : PROJECTS[0]).needs} : {};
+  const r=resetRuntime();r.biomeId=biomeId;
+  const builder=r.dimension.spawnEntity("living_villages:builder",{x:0.5,y:64,z:0.5});
+  village.builderId=builder.id;
+  r.saved=JSON.stringify({schema:SCHEMA,villages:[village]});
+  await loadEntry(r);
+  return r;
+}
+async function loadEntry(r) {
+  r.scan=null;r.extraIntervals=[];r.scriptHandlers=[];
+  let source=fs.readFileSync(new URL("../packs/living_villages_bp/scripts/main.js",import.meta.url),"utf8");
+  source=source.replaceAll('"@minecraft/server"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
+    .replaceAll('"@minecraft/server-ui"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
+    .replaceAll('"./domain.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/domain.js",import.meta.url).href))
+    .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
+    .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
+  source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
+  await r.flush();
+}
+async function choose(r,player,selection) {
+  r.formResponses.push({canceled:false,selection});
+  r.scriptEvent({id:"living_villages:status",sourceEntity:player});
+  await r.flush();
+  for(let i=0;i<8 && r.jobs.length;i++){r.finishJobs();await r.flush();}
+}
+test("Runtime: builder walks to the site, builds in stages and consumes contributions once",async()=>{
+  const r=await setup(), player=r.player();
+  await choose(r,player,1);
+  r.finishJobs();await r.flush();
+  assert.equal(JSON.parse(r.saved).villages[0].pending.phase,"walking");
+  assert.equal([...r.blocks.values()].filter(b=>b.typeId==="minecraft:bed").length,0);
+  assert(r.entities[0].events.includes("living_villages:travel"));
+  await r.drain();
+  const village=parseState(r.saved).villages[0];
+  assert.deepEqual(village.completed.map(b=>b.id),["cottage"]);
+  assert.deepEqual(village.donations,{});
+  assert.equal(r.entities.filter(e=>e.isValid).length,3);
+  assert.equal([...r.blocks.values()].filter(b=>b.typeId==="minecraft:bed").length,4);
+  assert.equal(village.pending,null);
+  assert(r.entities[0].events.includes("living_villages:work"));
+  assert.equal(r.entities[0].events.at(-1),"living_villages:finish");
+  assert(![...r.blocks.values()].some(b=>b.typeId==="living_villages:construction_site"));
+  await choose(r,player,1);
+  await r.drain();
+  assert.equal(parseState(r.saved).villages[0].completed.length,1);
+});
+for(const failure of ["block writes","resident spawning"]) {
+  test(`Runtime: failed ${failure} rolls back buildings and keeps contributions`,async()=>{
+    const r=await setup(), player=r.player();
+    if(failure==="block writes") r.failEditAt=20; else r.failSpawnAt=3;
+    await choose(r,player,1);
+    await r.drain();
+    const village=parseState(r.saved).villages[0];
+    assert.equal(village.completed.length,0);
+    assert.deepEqual(village.donations,PROJECTS[0].needs);
+    assert.equal(r.entities.filter(e=>e.isValid).length,1);
+    for(const [key,b] of r.blocks) assert.equal(b.typeId,key.split(",")[1]==="63" ? "minecraft:grass_block" : "minecraft:air");
+  });
+}
+test("Runtime: multiplayer contributions never overcharge a completed material goal",async()=>{
+  const r=await setup();
+  // Finish the funded cottage, then let two players fund the same market.
+  const first=r.player("first",[["minecraft:birch_log",64],["minecraft:red_wool",64],["minecraft:cobblestone",64]]);
+  await choose(r,first,1);await r.drain();
+  const second=r.player("second",[["minecraft:spruce_log",64],["minecraft:white_wool",64],["minecraft:cobblestone",64]]);
+  await choose(r,first,0);
+  await choose(r,second,0);
+  assert.equal(first.inventory.getItem(0).amount,64-PROJECTS[1].needs.logs);
+  assert.equal(first.inventory.getItem(1).amount,64-PROJECTS[1].needs.wool);
+  assert.equal(second.inventory.getItem(0).amount,64);
+  assert.equal(second.inventory.getItem(1).amount,64);
+  const village=parseState(r.saved).villages[0];
+  assert.deepEqual(village.donations,PROJECTS[1].needs);
+  await r.drain();
+});
+test("Runtime: villagers are discovered without commands and initialized at a bounded stage",async()=>{
+  const r=await setup();
+  const player=r.player();player.location={x:500,y:64,z:0};
+  for(const x of [498,500,502]) r.dimension.spawnEntity("minecraft:villager_v2",{x,y:64,z:0});
+  for(let i=0;i<4;i++) {r.scan();await r.drain();}
+  const discovered=parseState(r.saved).villages.find(v=>v.center.x===500);
+  assert(discovered);
+  assert(discovered.initialized);
+  assert.equal(discovered.completed.length,discovered.initialTarget);
+  assert(discovered.builderId);
+});
+test("Runtime: final delivery automatically sends the builder without a separate Build action",async()=>{
+  const r=await setup({funded:false});
+  const p=r.player("donor",[["minecraft:cherry_log",64],["minecraft:cobblestone",64],["minecraft:black_wool",64],["minecraft:sand",64]]);
+  await choose(r,p,0);
+  r.finishJobs();await r.flush();
+  assert.equal(JSON.parse(r.saved).villages[0].pending.phase,"walking");
+  await r.drain();
+  assert.equal(parseState(r.saved).villages[0].completed.length,1);
+});
+test("Runtime: unreachable sites time out without teleporting, building, or losing resources",async()=>{
+  const r=await setup(),p=r.player();r.canNavigate=false;
+  await choose(r,p,1);await r.drain();
+  const v=parseState(r.saved).villages[0];
+  assert.equal(v.completed.length,0);assert.deepEqual(v.donations,PROJECTS[0].needs);
+  assert.equal(r.entities[0].location.x,0.5);
+  assert.equal(v.blocked,true);
+  assert(![...r.blocks.values()].some(b=>b.typeId==="living_villages:construction_site"));
+});
+test("Runtime: player edits during construction are preserved when the builder cancels",async()=>{
+  const r=await setup(),p=r.player();
+  await choose(r,p,1);r.finishJobs();await r.flush();
+  // Wait for the foundation to appear, then replace one foundation block.
+  for(let i=0;i<30 && ![...r.blocks.values()].some(b=>b.typeId==="minecraft:cobblestone");i++) await r.advance();
+  const foundation=[...r.blocks].find(([,b])=>b.typeId==="minecraft:cobblestone");
+  assert(foundation);
+  r.blocks.set(foundation[0],permutation("minecraft:diamond_block"));
+  await r.drain();
+  assert.equal(r.blocks.get(foundation[0]).typeId,"minecraft:diamond_block");
+  assert.equal(parseState(r.saved).villages[0].completed.length,0);
+  assert.deepEqual(parseState(r.saved).villages[0].donations,PROJECTS[0].needs);
+});
+for(const phase of ["walking","building"]) {
+  test(`Runtime: saving during ${phase} recovers and rebuilds once after reload`,async()=>{
+    const r=await setup(),p=r.player();
+    await choose(r,p,1);r.finishJobs();await r.flush();
+    if(phase==="building") {
+      for(let i=0;i<30 && ![...r.blocks.values()].some(b=>b.typeId==="minecraft:cobblestone");i++) await r.advance();
+    }
+    assert.equal(JSON.parse(r.saved).villages[0].pending.phase,phase);
+    assert.doesNotThrow(()=>parseState(r.saved));
+    r.timers=[];r.jobs=[];r.deferred=[];
+    await loadEntry(r);
+    r.scan();await r.drain();
+    const v=parseState(r.saved).villages[0];
+    assert.equal(v.completed.length,1);
+    assert.equal(v.pending,null);
+    assert.equal(r.entities.filter(e=>e.isValid).length,3);
+    assert(![...r.blocks.values()].some(b=>b.typeId==="living_villages:construction_site"));
+  });
+}
+test("Runtime: attached trader shop creates a housed merchant and does not duplicate on scans",async()=>{
+  const r=await setup({project:{id:"trader",variant:"shop_home"}}),p=r.player();
+  await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];
+  assert.equal(v.completed[0].variant,"shop_home");
+  assert.equal(v.residents.length,1);
+  assert.equal(v.residents[0].home.building,"trader:shop_home");
+  assert.equal(v.residents[0].work.building,"trader:shop_home");
+  assert.equal(r.entities.find(e=>e.id===v.residents[0].id).typeId,"living_villages:merchant");
+  r.scan();r.scan();await r.drain();
+  v=parseState(r.saved).villages[0];assert.equal(v.residents.length,1);
+});
+test("Runtime: standalone store gains a shopkeeper after a separate house is built",async()=>{
+  const r=await setup({project:{id:"trader",variant:"store"}});
+  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:white_wool",64],["minecraft:sand",64],["minecraft:birch_log",64]]);
+  await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];assert.equal(v.residents.length,0);
+  r.formResponses.push({canceled:false,selection:3},{canceled:false,selection:0},{canceled:false,selection:1});
+  r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();
+  assert.equal(parseState(r.saved).villages[0].project.variant,"gable");
+  await choose(r,p,0);await r.drain();
+  v=parseState(r.saved).villages[0];
+  const merchant=v.residents.find(r=>r.role==="trader");
+  assert(merchant);assert.equal(merchant.home.building,"cottage:gable");
+  assert.equal(merchant.work.building,"trader:store");
+});
+test("Runtime: native blacksmith starts with an armorer profession and attached housing",async()=>{
+  const r=await setup({project:{id:"blacksmith",variant:"forge_home"}}),p=r.player();
+  await choose(r,p,1);await r.drain();
+  const v=parseState(r.saved).villages[0],smith=v.residents.find(r=>r.role==="blacksmith");
+  assert(smith);assert.equal(smith.home.building,"blacksmith:forge_home");
+  assert(r.entities.find(e=>e.id===smith.id).events.includes("minecraft:become_armorer"));
+});
+test("Runtime: saving during an attached workshop build keeps the selected variant on recovery",async()=>{
+  const r=await setup({project:{id:"repair",variant:"workshop_home"}}),p=r.player();
+  await choose(r,p,1);r.finishJobs();await r.flush();
+  for(let i=0;i<30 && ![...r.blocks.values()].some(b=>b.typeId==="minecraft:cobblestone");i++)await r.advance();
+  assert.equal(JSON.parse(r.saved).villages[0].pending.variant,"workshop_home");
+  r.timers=[];r.jobs=[];r.deferred=[];await loadEntry(r);
+  r.scan();await r.drain();
+  const v=parseState(r.saved).villages[0];
+  assert.equal(v.completed[0].id,"repair");assert.equal(v.completed[0].variant,"workshop_home");
+  assert.equal(v.residents.filter(r=>r.role==="repairer").length,1);
+});
+test("Runtime: tower ladders are installed after their backing blocks",async()=>{
+  const r=await setup({project:{id:"lookout",variant:"stone"}}),p=r.player();r.enforceLadderSupport=true;
+  await choose(r,p,1);await r.drain();
+  const v=parseState(r.saved).villages[0];
+  assert.equal(v.completed[0].variant,"stone");
+  assert.equal([...r.blocks.values()].filter(b=>b.typeId==="minecraft:ladder").length,8);
+  assert.equal(r.entities.filter(e=>e.isValid).length,1);
+});
+for(const variant of ["bell","fountain"]) {
+  test(`Runtime: ${variant} square completes as a civic structure without spawning villagers`,async()=>{
+    const r=await setup({project:{id:"town_square",variant}}),p=r.player();
+    await choose(r,p,1);await r.drain();
+    assert.equal(parseState(r.saved).villages[0].completed[0].variant,variant);
+    assert.equal(r.entities.filter(e=>e.isValid).length,1);
+  });
+}
+test("Runtime: an armory recruits an armorer housed in the barracks",async()=>{
+  const r=await setup({project:{id:"guard_station",variant:"barracks"}});
+  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:iron_block",4]]);
+  await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];assert.equal(v.residents.length,0);
+  r.formResponses.push({canceled:false,selection:3},{canceled:false,selection:12},{canceled:false,selection:1},{canceled:false,selection:1});
+  r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();
+  await choose(r,p,0);await r.drain();
+  v=parseState(r.saved).villages[0];
+  const armorer=v.residents.find(r=>r.role==="armorer");
+  assert(armorer);assert.equal(armorer.home.building,"guard_station:barracks");
+  assert.equal(armorer.work.building,"armory:reinforced");
+  assert.equal(p.inventory.getItem(2).amount,3);
+});
+test("Runtime: an interrupted lookout resumes with its access ladder intact",async()=>{
+  const r=await setup({project:{id:"lookout",variant:"timber"}}),p=r.player();
+  r.enforceLadderSupport=true;
+  await choose(r,p,1);r.finishJobs();await r.flush();
+  for(let i=0;i<30 && ![...r.blocks.values()].some(b=>b.typeId==="minecraft:cobblestone");i++)await r.advance();
+  r.timers=[];r.jobs=[];r.deferred=[];await loadEntry(r);
+  r.scan();await r.drain();
+  const v=parseState(r.saved).villages[0];
+  assert.equal(v.completed[0].id,"lookout");assert.equal(v.pending,null);
+  assert.equal([...r.blocks.values()].filter(b=>b.typeId==="minecraft:ladder").length,6);
+});
+
+test("Runtime: desert buildings use local materials, reprice fairly, and recover with the exact saved palette",async()=>{
+  const r=await setup({biomeId:"minecraft:desert"}),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:sandstone",64],["minecraft:cobblestone",64],["minecraft:sand",64],["minecraft:white_wool",64]]);
+  await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];
+  assert.equal(v.palette.id,"desert");
+  assert.equal(v.completed.length,0,"The original timber budget cannot silently underpay a masonry building");
+  assert.equal(v.project.palette.id,"desert");assert(v.project.site,"The actual plot and revised request are pinned before waiting for more supplies");
+  const credit={...v.donations};assert(credit.logs>0);
+  await choose(r,p,0);r.finishJobs();await r.flush();
+  assert.equal(parseState(r.saved).villages[0].pending.palette.wall,"minecraft:smooth_sandstone");
+  for(let i=0;i<30 && ![...r.blocks.values()].some(b=>b.typeId==="minecraft:smooth_sandstone");i++)await r.advance();
+  assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:smooth_sandstone"));
+  r.timers=[];r.jobs=[];r.deferred=[];r.biomeId="minecraft:taiga";
+  await loadEntry(r);r.scan();await r.drain();
+  v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);
+  assert.equal(v.completed[0].palette.id,"desert");
+  assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:smooth_sandstone"));
+  assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:acacia_door"));
+  assert(![...r.blocks.values()].some(b=>b.typeId==="minecraft:spruce_log"));
+  assert(v.donations.logs>0,"Unused timber credit carries forward");
+});
+test("Runtime: project plots crossing a biome boundary take the plot's own materials",async()=>{
+  const r=await setup({funded:false}),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:sand",64],["minecraft:white_wool",64]]);
+  r.dimension.getBiome=at=>({id:Math.hypot(at.x,at.z)>15 ? "other:basalt_fields" : "minecraft:plains",getTags(){return [];}});
+  await choose(r,p,0);await r.drain();
+  let v=parseState(r.saved).villages[0];assert.equal(v.palette.id,"plains");
+  if(!v.completed.length){await choose(r,p,0);await r.drain();v=parseState(r.saved).villages[0];}
+  assert.equal(v.completed[0].palette.id,"volcanic");
+  assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:blackstone"));
+});
+test("Runtime: a migrated walking project keeps its unthemed materials in a different biome",async()=>{
+  const r=await setup(),p=r.player();await choose(r,p,1);r.finishJobs();await r.flush();
+  const old=JSON.parse(r.saved);old.schema=3;
+  for(const v of old.villages){delete v.palette;delete v.groundTypes;if(v.project)delete v.project.palette;if(v.pending)delete v.pending.palette;}
+  // Replace the registry with a legacy aggregate save, as used by older packs.
+  r.saved=JSON.stringify(old);r.timers=[];r.jobs=[];r.deferred=[];r.biomeId="minecraft:desert";
+  await loadEntry(r);r.scan();await r.drain();
+  const v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.completed[0].palette,null);
+  assert([...r.blocks.values()].some(b=>b.typeId==="minecraft:oak_planks"));
+  assert(![...r.blocks.values()].some(b=>b.typeId==="minecraft:smooth_sandstone"));
+});
+
+async function reinforceFromMenu(r,player,index=0,selection=5) {
+  r.formResponses.push({canceled:false,selection},{canceled:false,selection:index},{canceled:false,selection:0});
+  r.scriptEvent({id:"living_villages:status",sourceEntity:player});await r.flush();
+}
+test("Runtime: builder accepts repeated per-building reinforcements and preserves construction credit",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();
+  const before=parseState(r.saved).villages[0],cost=reinforcementInfo(before.completed[0]).needs,points=reinforcementInfo(before.completed[0]).points;
+  for(let i=0;i<3;i++)await reinforceFromMenu(r,p);
+  const v=parseState(r.saved).villages[0],b=v.completed[0];
+  assert.equal(b.reinforcement.level,3);assert.equal(b.reinforcement.durability,points*3);
+  assert.equal(p.inventory.getItem(0).amount,64-cost.logs*3);assert.equal(p.inventory.getItem(1).amount,64-cost["minecraft:cobblestone"]*3);
+  assert.deepEqual(v.donations,before.donations);assert.equal(v.completed.length,1);
+  assert(r.forms.some(f=>f.title.includes("reinforcement") && f.body.includes("+"+points)));
+  const block=r.dimension.getBlock(b.origin),event={block,dimension:r.dimension,player:p};r.treeBefore(event);assert(!event.cancel,"Player mining remains normal");
+  await loadEntry(r);
+  assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.level,3);
+});
+test("Runtime: shared partial reinforcement deliveries persist, without overcharging the final donor",async()=>{
+  const r=await setup(),a=r.player("first",[["minecraft:birch_log",2]]);
+  await choose(r,a,1);await r.drain();
+  const cost=reinforcementInfo(parseState(r.saved).villages[0].completed[0]).needs;
+  await reinforceFromMenu(r,a);
+  let b=parseState(r.saved).villages[0].completed[0];assert.equal(b.reinforcement.level,0);assert.deepEqual(b.reinforcement.donations,{logs:2});
+  await loadEntry(r);
+  const second=r.player("second",[["minecraft:cherry_log",64],["minecraft:sandstone",64],["minecraft:oak_log",64,"Keepsake"]]);
+  await reinforceFromMenu(r,second);
+  b=parseState(r.saved).villages[0].completed[0];assert.equal(b.reinforcement.level,1);assert.deepEqual(b.reinforcement.donations,{});
+  assert.equal(second.inventory.getItem(0).amount,64-(cost.logs-2));assert.equal(second.inventory.getItem(1).amount,64-cost["minecraft:cobblestone"]);
+  assert.equal(second.inventory.getItem(2).amount,64);
+});
+test("Runtime: a stale reinforcement confirmation never pays for an unintended extra level",async()=>{
+  const r=await setup(),a=r.player("first",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]),b=r.player("second",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,a,1);await r.drain();
+  let respond;
+  r.formResponses.push({canceled:false,selection:5},{canceled:false,selection:0},new Promise(resolve=>{respond=resolve;}));
+  r.scriptEvent({id:"living_villages:status",sourceEntity:a});await r.flush();assert(respond);
+  await reinforceFromMenu(r,b);respond({canceled:false,selection:0});await r.flush();
+  assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.level,1);
+  assert.equal(a.inventory.getItem(0).amount,64);assert.equal(a.inventory.getItem(1).amount,64);
+  assert(r.messages.some(m=>m.includes("Another player reinforced")));
+});
+test("Runtime: a failed reinforcement save restores resources and the prior layer",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();await reinforceFromMenu(r,p);
+  const previous=parseState(r.saved).villages[0].completed[0].reinforcement,amounts=[p.inventory.getItem(0).amount,p.inventory.getItem(1).amount];
+  const set=world.setDynamicProperty;let fail=true;
+  world.setDynamicProperty=(id,value)=>{if(fail && id.startsWith("living_villages:v_")){fail=false;throw new Error("Injected reinforcement save failure");}return set(id,value);};
+  try {await reinforceFromMenu(r,p);} finally {world.setDynamicProperty=set;}
+  assert.deepEqual(parseState(r.saved).villages[0].completed[0].reinforcement,previous);
+  assert.deepEqual([p.inventory.getItem(0).amount,p.inventory.getItem(1).amount],amounts);
+  await reinforceFromMenu(r,p);assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.level,2);
+});
+test("Runtime: unavailable builders and unfinished buildings cannot take reinforcement payments",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  r.formResponses.push({canceled:false,selection:5});r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();
+  assert(r.messages.some(m=>m.includes("Complete a village building first")));
+  await choose(r,p,1);await r.drain();r.entities[0].isValid=false;
+  await reinforceFromMenu(r,p);assert.equal(p.inventory.getItem(0).amount,64);assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.level,0);
+});
+test("Runtime: explosion wear is saved and remains spent after reload",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();await reinforceFromMenu(r,p);
+  const b=parseState(r.saved).villages[0].completed[0],max=b.reinforcement.durability;
+  const block=r.dimension.getBlock(b.origin),event={dimension:r.dimension,blocks:[block],getImpactedBlocks(){return this.blocks;},setImpactedBlocks(blocks){this.blocks=blocks;}};
+  r.explosion(event);assert.equal(event.blocks.length,0);await r.flush();
+  assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.durability,max-1);
+  await loadEntry(r);await reinforceFromMenu(r,p);
+  const now=parseState(r.saved).villages[0].completed[0].reinforcement;assert.equal(now.level,2);assert.equal(now.durability,max*2-1);
+});
+
+test("Runtime: reinforcements remain available when the village has reached sixteen additions",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();
+  const state=parseState(r.saved),v=state.villages[0];
+  for(const option of availableProjects(v).slice(0,15))v.completed.push({id:option.id,variant:option.variant,palette:v.palette,origin:{x:100+v.completed.length*25,y:63,z:0},reinforcement:newReinforcement()});
+  v.project=null;r.saved=JSON.stringify(state);await loadEntry(r);
+  assert.equal(nextProject(parseState(r.saved).villages[0]),undefined);
+  await reinforceFromMenu(r,p,0,3);
+  const completed=parseState(r.saved).villages[0].completed;
+  assert.equal(completed.length,16);assert.equal(completed[0].reinforcement.level,1);
+});
+test("Runtime: a partial inventory failure during reinforcement rolls the whole delivery back",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();
+  const set=p.inventory.setItem;let calls=0;
+  p.inventory.setItem=(slot,item)=>{if(++calls===2)throw new Error("Injected inventory write failure");return set(slot,item);};
+  try {await reinforceFromMenu(r,p);} finally {p.inventory.setItem=set;}
+  assert.equal(p.inventory.getItem(0).amount,64);assert.equal(p.inventory.getItem(1).amount,64);
+  assert.deepEqual(parseState(r.saved).villages[0].completed[0].reinforcement,newReinforcement());
+});
+
+test("Runtime: the new catalog pages through structure types and selects a decorated design",async()=>{
+  const r=await setup({funded:false}),p=r.player();
+  const options=availableProjects(parseState(r.saved).villages[0]),types=CATALOG_PROJECTS.filter(t=>options.some(p=>p.id===t.id));
+  const index=types.findIndex(p=>p.id==="doctor"),page=Math.floor(index/12),designs=options.filter(p=>p.id==="doctor");
+  r.formResponses.push({canceled:false,selection:3});for(let i=0;i<page;i++)r.formResponses.push({canceled:false,selection:12});
+  r.formResponses.push({canceled:false,selection:index%12},{canceled:false,selection:designs.findIndex(p=>p.variant==="herb_clinic")});
+  r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();await r.flush();
+  const v=parseState(r.saved).villages[0];assert.equal(v.project.id,"doctor");assert.equal(v.project.variant,"herb_clinic");assert.equal(v.project.decorVersion,1);
+  assert(r.forms.filter(f=>f.title==="Building catalog").every(f=>f.buttons.length<=15));
+});
+test("Runtime: a fifty-plus-room mansion builds in stages, stocks rooms once and keeps reinforcement compatible",async()=>{
+  const r=await setup({project:{id:"mansion",variant:"grand_estate",decorVersion:1,layoutSeed:0}}),p=r.player();
+  await choose(r,p,1);await r.drain();
+  let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);
+  const b=v.completed[0];assert.equal(b.decorVersion,1);assert.equal(b.stocked.length,56);
+  assert.equal([...r.blocks.values()].filter(b=>b.typeId==="minecraft:chest").length,56);
+  assert([...r.inventories.values()].every(inv=>inv.getItem(0)));
+  const inventory=r.inventories.values().next().value;for(let i=0;i<inventory.size;i++)inventory.setItem(i,undefined);
+  await loadEntry(r);r.scan();await r.drain();assert.equal(inventory.getItem(0),undefined);
+  v=parseState(r.saved).villages[0];assert.equal(v.completed[0].stocked.length,56);
+  assert(reinforcementInfo(v.completed[0]).points>1000);
+});
+test("Runtime: an interrupted excavated hillside home restores its journal and rebuilds once",async()=>{
+  const r=await setup({project:{id:"house_hillside",variant:"cellar",decorVersion:1,layoutSeed:0}}),p=r.player();
+  // The first candidate's front is open, with a naturally solid slope behind.
+  for(let x=15;x<=33;x++)for(let z=-4;z<=9;z++)for(let y=64;y<=70;y++)r.blocks.set(`${x},${y},${z}`,permutation((x+y+z)%2 ? "minecraft:stone" : "minecraft:andesite"));
+  await choose(r,p,1);
+  for(let i=0;i<40 && parseState(r.saved).villages[0].pending?.phase!=="building";i++)await r.advance();
+  let v=parseState(r.saved).villages[0];assert.equal(v.pending?.phase,"building");assert.equal(v.pending.origin.y,59);
+  assert([...r.props.keys()].some(k=>k.startsWith("living_villages:terrain_")),"Excavated terrain can use a sharded journal");
+  r.timers=[];r.jobs=[];r.deferred=[];await loadEntry(r);r.scan();await r.drain();
+  v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.completed[0].variant,"cellar");assert.equal(v.completed[0].origin.y,59);
+  assert(v.completed[0].stocked.length>0);assert.equal(v.pending,null);
+  assert([...r.props].every(([k,value])=>!k.startsWith("living_villages:terrain_") || value===undefined));
+});
+test("Runtime: a modular castle retains its seed, treasury and room supplies through saving",async()=>{
+  const r=await setup({project:{id:"castle",variant:"citadel",layoutSeed:917,decorVersion:1}}),p=r.player();
+  await choose(r,p,1);await r.drain();
+  const v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.completed[0].layoutSeed,917);assert(v.completed[0].stocked.length>6);
+  await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].completed[0].layoutSeed,917);
+});
+
+for(const afterCapture of [false,true])test(`Runtime: a player edit ${afterCapture ? "after" : "before"} terrain capture is preserved when excavation cancels`,async()=>{
+  const r=await setup({project:{id:"house_hillside",variant:"cellar",decorVersion:1,layoutSeed:0}}),p=r.player();
+  await choose(r,p,1);
+  // Stop after capture resolves, with the yielded terrain-encoding job pending.
+  for(let i=0;i<40 && !(r.entities[0].mode==="work" && r.jobs.length);i++)await r.advance();
+  if(afterCapture){r.finishJobs();await r.flush();}
+  const before=parseState(r.saved).villages[0];assert.equal(before.pending.phase,"walking");
+  const at={x:before.pending.origin.x+10,y:before.pending.origin.y+1,z:before.pending.origin.z+10};
+  r.dimension.getBlock(at).setType("minecraft:diamond_block");await r.drain();
+  const after=parseState(r.saved).villages[0];assert.equal(after.completed.length,0);assert.equal(after.pending,null);
+  assert.equal(r.dimension.getBlock(at).typeId,"minecraft:diamond_block");assert.deepEqual(after.donations,before.donations);
+});

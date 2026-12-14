@@ -1,6 +1,10 @@
 // Run-length encoded terrain keeps restart recovery well below dynamic-property
 // string limits even though a complete building volume can exceed 1,000 cells.
 export function snapshot(permutations) {
+  const job=snapshotSteps(permutations);let step;do {step=job.next();}while(!step.done);return step.value;
+}
+export function* snapshotSteps(permutations) {
+  let count=0;
   const palette=[],runs=[],indices=new Map();
   for(const permutation of permutations) {
     const entry=[permutation.type.id,permutation.getAllStates()];
@@ -9,6 +13,7 @@ export function snapshot(permutations) {
     const index=indices.get(key);
     if(runs.at(-1)?.[0]===index) runs.at(-1)[1]++;
     else runs.push([index,1]);
+    if(++count%32===0)yield;
   }
   return {palette,runs};
 }

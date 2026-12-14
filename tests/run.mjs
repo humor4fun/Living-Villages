@@ -1,0 +1,13 @@
+// Run in one process so sandboxed environments don't need worker subprocesses.
+await import("./villages.test.js");
+await import("./runtime.test.js");
+await import("./catalog.test.js");
+await import("./civic.test.js");
+await import("./trees.test.js");
+await import("./tree-runtime.test.js");
+await import("./palettes.test.js");
+await import("./reinforcement.test.js");
+await import("./architecture.test.js");
+await import("./room-loot.test.js");
+await import("./large-storage.test.js");
+await import("./block-states.test.js");
