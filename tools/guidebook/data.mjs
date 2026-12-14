@@ -1,0 +1,38 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {blueprint,CATALOG_VARIANTS} from '../../packs/living_villages_bp/scripts/blueprints.js';
+import {PROJECTS,projectFor,MAX_BUILDINGS,MAX_VILLAGES} from '../../packs/living_villages_bp/scripts/domain.js';
+import {DESIGN_LABELS,HOUSE_STYLES,COMMUNITY_TYPES} from '../../packs/living_villages_bp/scripts/architecture-catalog.js';
+import {MEGAS,MEGA_TIERS} from '../../packs/living_villages_bp/scripts/mega-catalog.js';
+import {JOBS,SPECIALISTS,workplacesFor,POPULATION} from '../../packs/living_villages_bp/scripts/jobs.js';
+import {PALETTES} from '../../packs/living_villages_bp/scripts/palettes.js';
+import {paletteForFaction} from '../../packs/living_villages_bp/scripts/pillager-style.js';
+import {ROOM_TYPES,ROOM_LAYOUTS,roomBlueprint} from '../../packs/living_villages_bp/scripts/room-catalog.js';
+import {FUELS,LIMITS} from '../../packs/living_villages_bp/scripts/machinery.js';
+import {CARAVAN,ROSTER} from '../../packs/living_villages_bp/scripts/caravans.js';
+import {AUTONOMY} from '../../packs/living_villages_bp/scripts/autonomy.js';
+import {CONTRIBUTION_RATE} from '../../packs/living_villages_bp/scripts/economy.js';
+import {REINFORCEMENT_RATE} from '../../packs/living_villages_bp/scripts/reinforcement.js';
+import {designMetadata} from '../../packs/living_villages_bp/scripts/design-metadata.js';
+export const ROOT=fileURLToPath(new URL('../..',import.meta.url));
+export const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
+export function files(root){return fs.readdirSync(root,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(root,e.name)):[path.join(root,e.name)]).sort();}
+export function packState(){return files(path.join(ROOT,'packs')).map(file=>({path:path.relative(ROOT,file),hash:sha(fs.readFileSync(file))}));}
+export function facts(){const buildings=Object.entries(CATALOG_VARIANTS).map(([id,variants])=>{
+ const def=PROJECTS.find(p=>p.id===id);const category=MEGAS[id]?'landmarks':HOUSE_STYLES[id]||['cottage','apartment','mini_mansion','mansion','hut'].includes(id)?'homes':['guard_station','lookout','wall','armory','castle','spire'].includes(id)?'defences':COMMUNITY_TYPES[id]?'community':['market','trader','blacksmith','repair','fletcher','tailor','enchanter','pet_store','kennel','doctor'].includes(id)?'workplaces':'civic';
+ return {id,name:def.name,category,mega:MEGAS[id]??null,variants:variants.map(variant=>{const p=projectFor(id,variant,null,0,2),m=designMetadata(id,variant,null,0,2);return {id:variant,name:p.designName??DESIGN_LABELS[variant]??variant,width:m.width,depth:m.depth,height:m.height,rooms:p.rooms,floors:p.floors,beds:p.beds,needs:p.needs,workplaces:p.workplaces,terrainMode:p.terrainMode};}),jobs:[...new Set(workplacesFor({id,variant:variants[0],decorVersion:2,layoutSeed:0}).map(j=>j.role))]};});
+ return {version:JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'))).version,buildings,jobs:Object.entries(JOBS).map(([id,j])=>({id,...j,specialist:Object.hasOwn(SPECIALISTS,id)})),rooms:Object.values(ROOM_TYPES),roomLayouts:ROOM_LAYOUTS.map(({id,name})=>({id,name})),palettes:PALETTES,megaTiers:MEGA_TIERS,fuels:FUELS,limits:LIMITS,caravans:CARAVAN,roster:ROSTER,autonomy:AUTONOMY,population:POPULATION,contributionRate:CONTRIBUTION_RATE,reinforcementRate:REINFORCEMENT_RATE,maxBuildings:MAX_BUILDINGS,maxVillages:MAX_VILLAGES};}
+export function* illustrationModels(data=facts()){
+ const model=(key,p,cut=false)=>({key,width:p.width,depth:p.depth,height:p.height,blocks:p.blocks.filter(b=>b.type!=='minecraft:air' && (!cut || b.y<4)).map(b=>[b.x,b.y,b.z,b.type])});
+ for(const family of data.buildings){for(const v of family.variants)yield model(`${family.id}--${v.id}`,blueprint(family.id,v.id,null,0,2));yield model(`${family.id}--pillager`,blueprint(family.id,family.variants[0].id,paletteForFaction(PALETTES.plains,'pillager'),0,2));}
+ for(const room of data.rooms){const p=roomBlueprint(room.id,0);p.blocks=p.blocks.filter(b=>b.y<4 && !(b.z===0 && b.x!==6) && !(b.x===6 && b.z!==6));yield model('room--'+room.id,p);}
+ for(let i=0;i<data.roomLayouts.length;i++){const p=roomBlueprint('bedroom',i);p.blocks=p.blocks.filter(b=>b.y<4 && !(b.z===0 && b.x!==6) && !(b.x===6 && b.z!==6));yield model('layout--'+i,p);}
+ yield model('estate--cutaway',blueprint('mansion','grand_estate',null,0,2),true);
+}
+if(process.argv.includes('--export')){
+ const out='/tmp/living-villages-guide';fs.mkdirSync(out,{recursive:true});const data=facts();fs.writeFileSync(path.join(out,'facts.json'),JSON.stringify(data));
+ const fd=fs.openSync(path.join(out,'models.ndjson'),'w');for(const model of illustrationModels(data))fs.writeSync(fd,JSON.stringify(model)+'\n');fs.closeSync(fd);
+ console.log(`Exported ${data.buildings.length} building families and ${data.rooms.length} room types.`);
+}

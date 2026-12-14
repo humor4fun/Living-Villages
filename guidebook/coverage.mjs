@@ -1,0 +1,19 @@
+// Every gameplay module needs a reader-facing topic, or an explicit support mapping.
+// New modules/entities/recipes fail guidebook checks until they are documented.
+export const TOPIC_SOURCES={
+ villages:['main','domain','economy','storage','journal','block-states'],
+ buildings:['blueprints','architecture','architecture-catalog','civic','design-index','design-metadata','mega-structures','mega-catalog'],
+ interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
+ people:['housing','jobs','residents-runtime'],
+ biomes:['palettes','biome-runtime','local-materials'],
+ factions:['factions','pillager-style'],
+ reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
+ forestry:['trees','tree-runtime','stumps'],
+ machinery:['machinery','machinery-runtime'],
+ roads:['roads','roads-runtime','bridge-geometry','bridges-runtime'],
+ supplies:['networks'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
+};
+export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans'};
+export const BLOCK_TOPICS={construction_site:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
+export const RECIPE_TOPICS={quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions'};
+export const ENTITY_ART={builder:'person--builder.svg',merchant:'person--trader.svg',resident:'person--citizen.svg',pillager_builder:'person--foreman.svg',pillager_resident:'person--settler.svg',grave_inventory:null,caravan_crew:'person--trader.svg',caravan_llama:'llama.svg',caravan_guide:null};

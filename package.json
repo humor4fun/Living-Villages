@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "guidebook": "node tools/guidebook/build.mjs",
+    "guidebook:check": "node tools/guidebook/check.mjs",
+    "guidebook:verify": "node tools/guidebook/print.mjs",
+    "guidebook:preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory guidebook",
     "test": "node tests/run.mjs",
     "check": "node tools/check.mjs",
     "package": "python3 tools/package_addon.py",

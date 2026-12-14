@@ -4,6 +4,12 @@ A Minecraft Bedrock add-on prototype: discover villages at different stages of d
 
 The prototype includes 264 selectable designs across 86 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
+## Illustrated field guide
+
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [127-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It covers all 86 building families and 264 layouts, 29 professions, 65 room functions and the current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+
+Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
+
 ## Functional rooms, interiors and safer buildings
 
 New buildings select from **50 additional room types with eight layouts each**, plus layouts for 15 core room functions. Room counts mean distinct functional spaces: living areas, kitchens, suites, cellars, stores and service rooms. Saved creation-time seeds vary interiors between settlements while keeping shared worlds and reloads consistent. Estates have connected master suites; a suite label does not add an extra room to the count.

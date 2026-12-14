@@ -1,0 +1,46 @@
+"""Normalize and inspect the browser PDF without changing its page layout."""
+import json,sys,hashlib
+from pathlib import Path
+from pypdf import PdfReader,PdfWriter
+from pypdf.generic import ArrayObject,ByteStringObject,NameObject,DictionaryObject,DecodedStreamObject,NumberObject
+from PIL import Image
+import pdfplumber
+pdf=Path(sys.argv[1]);manifest=json.loads((pdf.parent/'manifest.json').read_text());reader=PdfReader(pdf)
+assert len(reader.pages)==manifest['pageCount'],(len(reader.pages),manifest['pageCount'])
+writer=PdfWriter();writer.clone_document_from_reader(reader)
+# Retain searchable text and vector art; compact the small printed illustrations.
+# The web keeps full-resolution PNGs. Preserve alpha for overlapping cover artwork.
+seen=set()
+for page in writer.pages:
+ for image in page.images:
+  ref=image.indirect_reference
+  if ref is None or ref.idnum in seen:continue
+  seen.add(ref.idnum)
+  if image.image.width<128:continue
+  art=image.image.convert('RGBA');art.thumbnail((600,600),Image.Resampling.LANCZOS)
+  paper=Image.new('RGB',art.size,'white');paper.paste(art,mask=art.getchannel('A'))
+  image.replace(paper,quality=90,subsampling=0)
+  alpha=art.getchannel('A')
+  if alpha.getextrema()!=(255,255):
+   mask=DecodedStreamObject();mask.set_data(alpha.tobytes())
+   mask.update({NameObject('/Type'):NameObject('/XObject'),NameObject('/Subtype'):NameObject('/Image'),NameObject('/Width'):NumberObject(art.width),NameObject('/Height'):NumberObject(art.height),NameObject('/BitsPerComponent'):NumberObject(8),NameObject('/ColorSpace'):NameObject('/DeviceGray')})
+   image.indirect_reference.get_object()[NameObject('/SMask')]=writer._add_object(mask.flate_encode())
+writer.add_metadata({'/Title':'Living Villages - The Field Guide','/Author':'Humor4Fun','/Creator':'Living Villages HTML Field Guide','/Producer':'Living Villages print workflow','/Subject':manifest['sourceDigest'],'/CreationDate':'D:20261214000000Z','/ModDate':'D:20261214000000Z'})
+identity=bytes.fromhex(manifest['sourceDigest'][:32]);writer._ID=ArrayObject([ByteStringObject(identity),ByteStringObject(identity)])
+page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
+for index,page in enumerate(writer.pages):
+ assert abs(float(page.mediabox.width)-612)<.01 and abs(float(page.mediabox.height)-792)<.01
+ for annot in page.get('/Annots',[]):
+  obj=annot.get_object();action=obj.get('/A',{});uri=str(action.get('/URI',''))
+  if uri.startswith('http://127.0.0.1:') and '#' in uri:
+   target=uri.split('#',1)[1]
+   if target in page_by_id:obj[NameObject('/A')]=DictionaryObject({NameObject('/S'):NameObject('/GoTo'),NameObject('/D'):ArrayObject([writer.pages[page_by_id[target]].indirect_reference,NameObject('/Fit')])})
+with pdf.open('wb') as stream:writer.write(stream)
+with pdfplumber.open(pdf) as doc:
+ for index,page in enumerate(doc.pages):
+  text=page.extract_text() or ''
+  assert len(text)>70,f'Empty page {index+1}'
+  assert str(index+1) in text,f'Missing folio {index+1}'
+  for word in page.extract_words():
+   assert word['x0']>=-1 and word['x1']<=613 and word['top']>=-1 and word['bottom']<=793,(index+1,word)
+print(f'PDF: {len(reader.pages)} pages; every MediaBox is exactly 612 x 792 pt (8.5 x 11 in). Text and folios verified.')
