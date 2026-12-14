@@ -24,11 +24,13 @@
         "cloak": "geometry.living_villages.caravan_cloak"
       },
       "animations": {
+        "general": "animation.villager.general",
         "move": "animation.villager.move",
         "look": "animation.common.look_at_target"
       },
       "scripts": {
         "animate": [
+          "general",
           "move",
           "look"
         ]

@@ -1,0 +1,34 @@
+"""Renderer invariants: depth, UV orientation, alpha and actual custom geometry."""
+import unittest,tempfile
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from render_raster import render
+class RasterTests(unittest.TestCase):
+ def plane(self,z,pixels):
+  return {'v':np.array([[-1,1,z],[1,1,z],[1,-1,z],[-1,-1,z]],float),'n':np.array([0,0,1]),'uv':np.array([[0,0],[2,0],[2,2],[0,2]],float),'texture':Image.fromarray(np.array(pixels,np.uint8))}
+ def image(self,faces):
+  with tempfile.TemporaryDirectory() as d:
+   path=Path(d)/'art.png';render(faces,path,size=(80,80),camera=(0,0,1),shadow=False,padding=.1,crop=False);return np.array(Image.open(path))
+ def solid(self,c):return [[c,c],[c,c]]
+ def test_opaque_depth_is_independent_of_submission_order(self):
+  near=self.plane(1,self.solid([0,0,255,255]));far=self.plane(0,self.solid([255,0,0,255]))
+  for faces in [[near,far],[far,near]]:
+   pixel=self.image(faces)[40,40];self.assertGreater(pixel[2],150);self.assertEqual(pixel[0],0)
+ def test_uv_quadrants_keep_their_orientation(self):
+  image=self.image([self.plane(0,[[[255,0,0,255],[0,255,0,255]],[[0,0,255,255],[255,255,0,255]]])]);self.assertGreater(image[20,20,0],150);self.assertGreater(image[20,60,1],150);self.assertGreater(image[60,20,2],150);self.assertGreater(image[60,60,0],150)
+ def test_transparent_texels_reveal_the_opaque_model_behind(self):
+  front=self.plane(1,[[[255,0,0,255],[255,0,0,0]],[[255,0,0,0],[255,0,0,0]]]);back=self.plane(0,self.solid([0,0,255,255]));image=self.image([front,back]);self.assertGreater(image[20,20,0],150);self.assertGreater(image[60,60,2],150)
+ def test_waterlike_alpha_blends_with_the_model_behind(self):
+  image=self.image([self.plane(0,self.solid([0,0,255,255])),self.plane(1,self.solid([255,0,0,128]))]);self.assertGreater(image[40,40,0],60);self.assertGreater(image[40,40,2],60);self.assertEqual(image[40,40,3],255)
+class AssetGeometryTests(unittest.TestCase):
+ def test_stump_uses_the_authored_three_quarter_height(self):
+  from render_geometry import custom_block
+  faces=list(custom_block('living_villages:oak_stump',(0,0,0)));v=np.concatenate([f['v'] for f in faces]);self.assertAlmostEqual(v[:,1].max(),.75);self.assertAlmostEqual(v[:,0].max()-v[:,0].min(),1);self.assertGreater(len(np.unique(np.asarray(faces[0]['texture']).reshape(-1,4),axis=0)),4)
+ def test_native_general_pose_puts_folded_arms_in_front(self):
+  from render_geometry import entity_faces
+  vertices=np.concatenate([f['v'] for f in entity_faces('resident','explorer')]);arms=vertices[(vertices[:,1]>.9)&(vertices[:,1]<1.4)];self.assertLess(arms[:,2].min(),-.3)
+ def test_missing_materials_fail_instead_of_using_a_schematic_color(self):
+  from render_materials import face_alias
+  with self.assertRaises(KeyError):face_alias('minecraft:nonexistent_guide_block','up')
+if __name__=='__main__':unittest.main()

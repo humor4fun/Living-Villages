@@ -5,7 +5,7 @@
     "components": {
       "minecraft:display_name": "Construction marker",
       "minecraft:geometry": "minecraft:geometry.full_block",
-      "minecraft:material_instances": {"*": {"texture": "planks_oak", "render_method": "opaque"}},
+      "minecraft:material_instances": {"*": {"texture": "wood_oak", "render_method": "opaque"}},
       "minecraft:destructible_by_mining": {"seconds_to_destroy": 0.5},
       "minecraft:destructible_by_explosion": false,
       "minecraft:loot": "loot_tables/empty.json"

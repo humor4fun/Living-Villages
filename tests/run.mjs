@@ -34,3 +34,5 @@ await import("./caravans.test.js");
 await import("./defensive-architecture.test.js");
 
 await import("./workforce.test.js");
+
+await import("./guidebook-art.test.js");

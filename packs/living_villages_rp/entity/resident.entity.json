@@ -63,12 +63,14 @@
         "default": "geometry.villager_v2"
       },
       "animations": {
+        "general": "animation.villager.general",
         "move": "animation.villager.move",
         "look": "animation.common.look_at_target"
       },
       "scripts": {
         "scale": "0.9375",
         "animate": [
+          "general",
           "move",
           "look"
         ]

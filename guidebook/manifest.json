@@ -1,8 +1,9 @@
 {
   "format": "field-guide-profiles",
-  "version": "0.23.0",
-  "sourceDigest": "f46bf8a4ad180875dfbff18398a752b7ec771061ade6e7dc38fd81d10e1778b4",
-  "pageCount": 94,
+  "artStyle": "textured-3d",
+  "version": "0.23.1",
+  "sourceDigest": "7ad4d4acdf237953904139cb19d644b40f70de208905ec0b5b9ff1042bed894b",
+  "pageCount": 106,
   "buildings": [
     {
       "id": "cottage",
@@ -12,7 +13,8 @@
         "terrace"
       ],
       "example": "parlor",
-      "page": 50
+      "theme": "plains",
+      "page": 53
     },
     {
       "id": "market",
@@ -22,7 +24,8 @@
         "bazaar"
       ],
       "example": "legacy",
-      "page": 55
+      "theme": "taiga",
+      "page": 61
     },
     {
       "id": "inn",
@@ -32,7 +35,8 @@
         "coaching"
       ],
       "example": "legacy",
-      "page": 63
+      "theme": "cherry",
+      "page": 71
     },
     {
       "id": "enchanter",
@@ -42,7 +46,8 @@
         "observatory"
       ],
       "example": "legacy",
-      "page": 55
+      "theme": "cherry",
+      "page": 61
     },
     {
       "id": "trader",
@@ -53,7 +58,8 @@
         "arcade"
       ],
       "example": "stall",
-      "page": 55
+      "theme": "snowy",
+      "page": 62
     },
     {
       "id": "blacksmith",
@@ -63,7 +69,8 @@
         "foundry"
       ],
       "example": "forge",
-      "page": 56
+      "theme": "jungle",
+      "page": 62
     },
     {
       "id": "repair",
@@ -73,7 +80,8 @@
         "courtyard_shop"
       ],
       "example": "workshop",
-      "page": 56
+      "theme": "savanna",
+      "page": 63
     },
     {
       "id": "fletcher",
@@ -83,7 +91,8 @@
         "range"
       ],
       "example": "workshop",
-      "page": 56
+      "theme": "birch",
+      "page": 63
     },
     {
       "id": "tailor",
@@ -93,7 +102,8 @@
         "cloth_hall"
       ],
       "example": "workshop",
-      "page": 57
+      "theme": "mangrove",
+      "page": 64
     },
     {
       "id": "well",
@@ -103,7 +113,8 @@
         "garden_well"
       ],
       "example": "open",
-      "page": 63
+      "theme": "badlands",
+      "page": 71
     },
     {
       "id": "guard_station",
@@ -113,7 +124,8 @@
         "border_fort"
       ],
       "example": "post",
-      "page": 67
+      "theme": "dark_forest",
+      "page": 76
     },
     {
       "id": "lookout",
@@ -124,7 +136,8 @@
         "spiral_watch"
       ],
       "example": "timber",
-      "page": 67
+      "theme": "pale",
+      "page": 76
     },
     {
       "id": "wall",
@@ -135,7 +148,8 @@
         "compound"
       ],
       "example": "palisade",
-      "page": 67
+      "theme": "plains",
+      "page": 77
     },
     {
       "id": "armory",
@@ -145,7 +159,8 @@
         "vault"
       ],
       "example": "storehouse",
-      "page": 68
+      "theme": "taiga",
+      "page": 77
     },
     {
       "id": "town_square",
@@ -155,7 +170,8 @@
         "garden_square"
       ],
       "example": "bell",
-      "page": 63
+      "theme": "desert",
+      "page": 72
     },
     {
       "id": "bunker",
@@ -165,7 +181,8 @@
         "deep_command_bunker"
       ],
       "example": "buried_shelter",
-      "page": 68
+      "theme": "snowy",
+      "page": 78
     },
     {
       "id": "survival_vault",
@@ -175,7 +192,8 @@
         "deep_archive_vault"
       ],
       "example": "seed_vault",
-      "page": 68
+      "theme": "badlands",
+      "page": 78
     },
     {
       "id": "moated_fortress",
@@ -185,7 +203,8 @@
         "twin_bridge_refuge"
       ],
       "example": "water_ring_hall",
-      "page": 69
+      "theme": "mangrove",
+      "page": 79
     },
     {
       "id": "bakery",
@@ -195,7 +214,8 @@
         "bread_court"
       ],
       "example": "hearth_bakery",
-      "page": 59
+      "theme": "savanna",
+      "page": 66
     },
     {
       "id": "granary",
@@ -205,7 +225,8 @@
         "silo_house"
       ],
       "example": "raised_granary",
-      "page": 59
+      "theme": "birch",
+      "page": 66
     },
     {
       "id": "windmill",
@@ -215,7 +236,8 @@
         "sail_mill"
       ],
       "example": "post_mill",
-      "page": 59
+      "theme": "plains",
+      "page": 67
     },
     {
       "id": "sawmill",
@@ -225,7 +247,8 @@
         "lumber_court"
       ],
       "example": "timber_yard",
-      "page": 60
+      "theme": "badlands",
+      "page": 67
     },
     {
       "id": "greenhouse",
@@ -235,7 +258,8 @@
         "conservatory"
       ],
       "example": "glasshouse",
-      "page": 60
+      "theme": "jungle",
+      "page": 68
     },
     {
       "id": "bathhouse",
@@ -245,7 +269,8 @@
         "spa_court"
       ],
       "example": "village_baths",
-      "page": 60
+      "theme": "pale",
+      "page": 68
     },
     {
       "id": "town_hall",
@@ -255,7 +280,8 @@
         "assembly_court"
       ],
       "example": "council_hall",
-      "page": 61
+      "theme": "plains",
+      "page": 69
     },
     {
       "id": "post_office",
@@ -265,7 +291,8 @@
         "courier_court"
       ],
       "example": "postal_cottage",
-      "page": 61
+      "theme": "taiga",
+      "page": 69
     },
     {
       "id": "stable",
@@ -275,7 +302,8 @@
         "riding_court"
       ],
       "example": "pony_barn",
-      "page": 61
+      "theme": "desert",
+      "page": 70
     },
     {
       "id": "observatory",
@@ -285,7 +313,8 @@
         "sky_terrace"
       ],
       "example": "sky_dome",
-      "page": 62
+      "theme": "cherry",
+      "page": 70
     },
     {
       "id": "mega_eiffel",
@@ -295,7 +324,8 @@
         "mega_eiffel_grand"
       ],
       "example": "mega_eiffel_heritage",
-      "page": 70
+      "theme": "plains",
+      "page": 81
     },
     {
       "id": "mega_sphinx",
@@ -305,7 +335,8 @@
         "mega_sphinx_grand"
       ],
       "example": "mega_sphinx_heritage",
-      "page": 70
+      "theme": "desert",
+      "page": 81
     },
     {
       "id": "mega_clock",
@@ -315,7 +346,8 @@
         "mega_clock_grand"
       ],
       "example": "mega_clock_heritage",
-      "page": 70
+      "theme": "savanna",
+      "page": 82
     },
     {
       "id": "mega_empire",
@@ -325,7 +357,8 @@
         "mega_empire_grand"
       ],
       "example": "mega_empire_heritage",
-      "page": 71
+      "theme": "birch",
+      "page": 82
     },
     {
       "id": "mega_stadium",
@@ -335,7 +368,8 @@
         "mega_stadium_grand"
       ],
       "example": "mega_stadium_heritage",
-      "page": 71
+      "theme": "savanna",
+      "page": 83
     },
     {
       "id": "mega_pyramid",
@@ -345,7 +379,8 @@
         "mega_pyramid_grand"
       ],
       "example": "mega_pyramid_heritage",
-      "page": 71
+      "theme": "badlands",
+      "page": 83
     },
     {
       "id": "mega_colosseum",
@@ -355,7 +390,8 @@
         "mega_colosseum_grand"
       ],
       "example": "mega_colosseum_heritage",
-      "page": 72
+      "theme": "dark_forest",
+      "page": 84
     },
     {
       "id": "mega_parthenon",
@@ -365,7 +401,8 @@
         "mega_parthenon_grand"
       ],
       "example": "mega_parthenon_heritage",
-      "page": 72
+      "theme": "pale",
+      "page": 84
     },
     {
       "id": "mega_pantheon",
@@ -375,7 +412,8 @@
         "mega_pantheon_grand"
       ],
       "example": "mega_pantheon_heritage",
-      "page": 72
+      "theme": "plains",
+      "page": 85
     },
     {
       "id": "mega_taj",
@@ -385,7 +423,8 @@
         "mega_taj_grand"
       ],
       "example": "mega_taj_heritage",
-      "page": 73
+      "theme": "taiga",
+      "page": 85
     },
     {
       "id": "mega_hagia",
@@ -395,7 +434,8 @@
         "mega_hagia_grand"
       ],
       "example": "mega_hagia_heritage",
-      "page": 73
+      "theme": "desert",
+      "page": 86
     },
     {
       "id": "mega_notre",
@@ -405,7 +445,8 @@
         "mega_notre_grand"
       ],
       "example": "mega_notre_heritage",
-      "page": 73
+      "theme": "cherry",
+      "page": 86
     },
     {
       "id": "mega_basil",
@@ -415,7 +456,8 @@
         "mega_basil_grand"
       ],
       "example": "mega_basil_heritage",
-      "page": 74
+      "theme": "snowy",
+      "page": 87
     },
     {
       "id": "mega_angkor",
@@ -425,7 +467,8 @@
         "mega_angkor_grand"
       ],
       "example": "mega_angkor_heritage",
-      "page": 74
+      "theme": "jungle",
+      "page": 87
     },
     {
       "id": "mega_borobudur",
@@ -435,7 +478,8 @@
         "mega_borobudur_grand"
       ],
       "example": "mega_borobudur_heritage",
-      "page": 74
+      "theme": "savanna",
+      "page": 88
     },
     {
       "id": "mega_chichen",
@@ -445,7 +489,8 @@
         "mega_chichen_grand"
       ],
       "example": "mega_chichen_heritage",
-      "page": 75
+      "theme": "birch",
+      "page": 88
     },
     {
       "id": "mega_petra",
@@ -455,7 +500,8 @@
         "mega_petra_grand"
       ],
       "example": "mega_petra_heritage",
-      "page": 75
+      "theme": "mangrove",
+      "page": 89
     },
     {
       "id": "mega_himeji",
@@ -465,7 +511,8 @@
         "mega_himeji_grand"
       ],
       "example": "mega_himeji_heritage",
-      "page": 75
+      "theme": "badlands",
+      "page": 89
     },
     {
       "id": "mega_forbidden",
@@ -475,7 +522,8 @@
         "mega_forbidden_grand"
       ],
       "example": "mega_forbidden_heritage",
-      "page": 76
+      "theme": "dark_forest",
+      "page": 90
     },
     {
       "id": "mega_versailles",
@@ -485,7 +533,8 @@
         "mega_versailles_grand"
       ],
       "example": "mega_versailles_heritage",
-      "page": 76
+      "theme": "pale",
+      "page": 90
     },
     {
       "id": "mega_neuschwanstein",
@@ -495,7 +544,8 @@
         "mega_neuschwanstein_grand"
       ],
       "example": "mega_neuschwanstein_heritage",
-      "page": 76
+      "theme": "plains",
+      "page": 91
     },
     {
       "id": "mega_alhambra",
@@ -505,7 +555,8 @@
         "mega_alhambra_grand"
       ],
       "example": "mega_alhambra_heritage",
-      "page": 77
+      "theme": "taiga",
+      "page": 91
     },
     {
       "id": "mega_mont",
@@ -515,7 +566,8 @@
         "mega_mont_grand"
       ],
       "example": "mega_mont_heritage",
-      "page": 77
+      "theme": "desert",
+      "page": 92
     },
     {
       "id": "mega_pisa",
@@ -525,7 +577,8 @@
         "mega_pisa_grand"
       ],
       "example": "mega_pisa_heritage",
-      "page": 77
+      "theme": "cherry",
+      "page": 92
     },
     {
       "id": "mega_cn",
@@ -535,7 +588,8 @@
         "mega_cn_grand"
       ],
       "example": "mega_cn_heritage",
-      "page": 78
+      "theme": "snowy",
+      "page": 93
     },
     {
       "id": "mega_space",
@@ -545,7 +599,8 @@
         "mega_space_grand"
       ],
       "example": "mega_space_heritage",
-      "page": 78
+      "theme": "jungle",
+      "page": 93
     },
     {
       "id": "mega_burj",
@@ -555,7 +610,8 @@
         "mega_burj_grand"
       ],
       "example": "mega_burj_heritage",
-      "page": 78
+      "theme": "savanna",
+      "page": 94
     },
     {
       "id": "mega_chrysler",
@@ -565,7 +621,8 @@
         "mega_chrysler_grand"
       ],
       "example": "mega_chrysler_heritage",
-      "page": 79
+      "theme": "birch",
+      "page": 94
     },
     {
       "id": "mega_flatiron",
@@ -575,7 +632,8 @@
         "mega_flatiron_grand"
       ],
       "example": "mega_flatiron_heritage",
-      "page": 79
+      "theme": "mangrove",
+      "page": 95
     },
     {
       "id": "mega_brandenburg",
@@ -585,7 +643,8 @@
         "mega_brandenburg_grand"
       ],
       "example": "mega_brandenburg_heritage",
-      "page": 79
+      "theme": "badlands",
+      "page": 95
     },
     {
       "id": "mega_arc",
@@ -595,7 +654,8 @@
         "mega_arc_grand"
       ],
       "example": "mega_arc_heritage",
-      "page": 80
+      "theme": "dark_forest",
+      "page": 96
     },
     {
       "id": "mega_bridge",
@@ -605,7 +665,8 @@
         "mega_bridge_grand"
       ],
       "example": "mega_bridge_heritage",
-      "page": 80
+      "theme": "pale",
+      "page": 96
     },
     {
       "id": "mega_opera",
@@ -615,7 +676,8 @@
         "mega_opera_grand"
       ],
       "example": "mega_opera_heritage",
-      "page": 80
+      "theme": "plains",
+      "page": 97
     },
     {
       "id": "mega_spiral",
@@ -625,7 +687,8 @@
         "mega_spiral_grand"
       ],
       "example": "mega_spiral_heritage",
-      "page": 81
+      "theme": "taiga",
+      "page": 97
     },
     {
       "id": "mega_crystal",
@@ -635,7 +698,8 @@
         "mega_crystal_grand"
       ],
       "example": "mega_crystal_heritage",
-      "page": 81
+      "theme": "desert",
+      "page": 98
     },
     {
       "id": "church",
@@ -645,7 +709,8 @@
         "cloister"
       ],
       "example": "chapel",
-      "page": 64
+      "theme": "cherry",
+      "page": 72
     },
     {
       "id": "cathedral",
@@ -655,7 +720,8 @@
         "twin_spires"
       ],
       "example": "basilica",
-      "page": 64
+      "theme": "snowy",
+      "page": 73
     },
     {
       "id": "castle",
@@ -667,7 +733,8 @@
         "spiral_palace_fort"
       ],
       "example": "spiral_keep",
-      "page": 69
+      "theme": "snowy",
+      "page": 79
     },
     {
       "id": "spire",
@@ -678,7 +745,8 @@
         "sky_spiral"
       ],
       "example": "wizard",
-      "page": 69
+      "theme": "savanna",
+      "page": 80
     },
     {
       "id": "apartment",
@@ -688,7 +756,8 @@
         "courtyard_block"
       ],
       "example": "walkup",
-      "page": 50
+      "theme": "birch",
+      "page": 53
     },
     {
       "id": "school",
@@ -698,7 +767,8 @@
         "garden_school"
       ],
       "example": "schoolhouse",
-      "page": 64
+      "theme": "mangrove",
+      "page": 73
     },
     {
       "id": "tavern",
@@ -708,7 +778,8 @@
         "roadside"
       ],
       "example": "taproom",
-      "page": 65
+      "theme": "taiga",
+      "page": 74
     },
     {
       "id": "restaurant",
@@ -718,7 +789,8 @@
         "roof_terrace"
       ],
       "example": "bistro",
-      "page": 65
+      "theme": "dark_forest",
+      "page": 74
     },
     {
       "id": "library",
@@ -728,7 +800,8 @@
         "cloister_library"
       ],
       "example": "reading_hall",
-      "page": 65
+      "theme": "dark_forest",
+      "page": 75
     },
     {
       "id": "pet_store",
@@ -738,7 +811,8 @@
         "boarding_shop"
       ],
       "example": "pet_gallery",
-      "page": 57
+      "theme": "plains",
+      "page": 64
     },
     {
       "id": "kennel",
@@ -748,7 +822,8 @@
         "boarding_house"
       ],
       "example": "kennel_row",
-      "page": 57
+      "theme": "taiga",
+      "page": 65
     },
     {
       "id": "doctor",
@@ -758,7 +833,8 @@
         "herb_clinic"
       ],
       "example": "clinic",
-      "page": 58
+      "theme": "desert",
+      "page": 65
     },
     {
       "id": "hut",
@@ -768,7 +844,8 @@
         "raised_hut"
       ],
       "example": "round_hut",
-      "page": 50
+      "theme": "cherry",
+      "page": 54
     },
     {
       "id": "shed",
@@ -778,7 +855,8 @@
         "garden_shed"
       ],
       "example": "tool_shed",
-      "page": 66
+      "theme": "snowy",
+      "page": 75
     },
     {
       "id": "house_timber",
@@ -788,7 +866,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 51
+      "theme": "taiga",
+      "page": 54
     },
     {
       "id": "house_stone",
@@ -798,7 +877,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 51
+      "theme": "savanna",
+      "page": 55
     },
     {
       "id": "house_townhouse",
@@ -808,7 +888,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 51
+      "theme": "birch",
+      "page": 55
     },
     {
       "id": "house_courtyard",
@@ -818,7 +899,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 52
+      "theme": "desert",
+      "page": 56
     },
     {
       "id": "house_chalet",
@@ -828,7 +910,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 52
+      "theme": "badlands",
+      "page": 56
     },
     {
       "id": "house_farmhouse",
@@ -838,7 +921,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 52
+      "theme": "dark_forest",
+      "page": 57
     },
     {
       "id": "house_garden",
@@ -848,7 +932,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 53
+      "theme": "cherry",
+      "page": 57
     },
     {
       "id": "house_tower",
@@ -858,7 +943,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 53
+      "theme": "plains",
+      "page": 58
     },
     {
       "id": "house_hillside",
@@ -868,7 +954,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 53
+      "theme": "taiga",
+      "page": 58
     },
     {
       "id": "house_modern",
@@ -878,7 +965,8 @@
         "cellar"
       ],
       "example": "low",
-      "page": 54
+      "theme": "desert",
+      "page": 59
     },
     {
       "id": "mini_mansion",
@@ -888,7 +976,8 @@
         "roof_garden_manor"
       ],
       "example": "garden_villa",
-      "page": 54
+      "theme": "cherry",
+      "page": 59
     },
     {
       "id": "mansion",
@@ -898,7 +987,8 @@
         "sky_estate"
       ],
       "example": "grand_estate",
-      "page": 54
+      "theme": "snowy",
+      "page": 60
     }
   ],
   "jobs": [
@@ -1011,6 +1101,12 @@
     "guard_break_room",
     "dispatch_room"
   ],
+  "roomShowcase": [
+    "bedroom",
+    "kitchen",
+    "library",
+    "carpentry_workshop"
+  ],
   "topics": [
     "welcome",
     "villages",
@@ -1041,7 +1137,7 @@
     {
       "id": "contents",
       "number": 2,
-      "title": "Keep this book beside your world",
+      "title": "Pick your next adventure",
       "topic": "welcome"
     },
     {
@@ -1105,526 +1201,612 @@
       "topic": "biomes"
     },
     {
-      "id": "population",
+      "id": "biome-showcase-1",
       "number": 13,
+      "title": "One home. A dozen possibilities.",
+      "topic": "biomes"
+    },
+    {
+      "id": "biome-showcase-2",
+      "number": 14,
+      "title": "A world full of character",
+      "topic": "biomes"
+    },
+    {
+      "id": "population",
+      "number": 15,
       "title": "A town needs homes and work",
       "topic": "people"
     },
     {
       "id": "professions-intro",
-      "number": 14,
+      "number": 16,
       "title": "What a worker brings to town",
       "topic": "people"
     },
     {
       "id": "professions-1",
-      "number": 15,
-      "title": "People, work and supplies",
-      "topic": "people"
-    },
-    {
-      "id": "professions-2",
-      "number": 16,
-      "title": "People, work and supplies",
-      "topic": "people"
-    },
-    {
-      "id": "professions-3",
       "number": 17,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-4",
+      "id": "professions-2",
       "number": 18,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-5",
+      "id": "professions-3",
       "number": 19,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-6",
+      "id": "professions-4",
       "number": 20,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-7",
+      "id": "professions-5",
       "number": 21,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-8",
+      "id": "professions-6",
       "number": 22,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-9",
+      "id": "professions-7",
       "number": 23,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-10",
+      "id": "professions-8",
       "number": 24,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-11",
+      "id": "professions-9",
       "number": 25,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-12",
+      "id": "professions-10",
       "number": 26,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-13",
+      "id": "professions-11",
       "number": 27,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "professions-14",
+      "id": "professions-12",
       "number": 28,
       "title": "People, work and supplies",
       "topic": "people"
     },
     {
-      "id": "factions",
+      "id": "professions-13",
       "number": 29,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-14",
+      "number": 30,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "factions",
+      "number": 31,
       "title": "Friendly villages. Hostile settlements.",
       "topic": "factions"
     },
     {
       "id": "pillager-life",
-      "number": 30,
+      "number": 32,
       "title": "People behind the gray banners",
       "topic": "factions"
     },
     {
       "id": "forestry",
-      "number": 31,
+      "number": 33,
       "title": "Fell the tree. Leave a stump.",
       "topic": "forestry"
     },
     {
+      "id": "toolkit",
+      "number": 34,
+      "title": "Small blocks. Big possibilities.",
+      "topic": "machinery"
+    },
+    {
       "id": "quarry",
-      "number": 32,
+      "number": 35,
       "title": "Build a framed quarry",
       "topic": "machinery"
     },
     {
       "id": "machine-recipes",
-      "number": 33,
+      "number": 36,
       "title": "Workshop recipes",
       "topic": "machinery"
     },
     {
       "id": "fuel-and-pipes",
-      "number": 34,
+      "number": 37,
       "title": "Feed the drill. Move the goods.",
       "topic": "machinery"
     },
     {
       "id": "roads",
-      "number": 35,
+      "number": 38,
       "title": "Follow the roads beyond town",
       "topic": "roads"
     },
     {
       "id": "caravans",
-      "number": 36,
+      "number": 39,
       "title": "Meet the road company",
       "topic": "caravans"
     },
     {
       "id": "cargo-and-wrecks",
-      "number": 37,
+      "number": 40,
       "title": "Deliveries, ambushes and salvage",
       "topic": "caravans"
     },
     {
       "id": "gravestones",
-      "number": 38,
+      "number": 41,
       "title": "Find your way back to your gear",
       "topic": "gravestones"
     },
     {
       "id": "autonomy",
-      "number": 39,
+      "number": 42,
       "title": "Leave room for the village to surprise you",
       "topic": "autonomy"
     },
     {
       "id": "landmarks",
-      "number": 40,
+      "number": 43,
       "title": "Build something worth travelling for",
       "topic": "buildings"
     },
     {
       "id": "working-town",
-      "number": 41,
+      "number": 44,
       "title": "Give every worker a purpose",
       "topic": "people"
     },
     {
       "id": "worker-stores",
-      "number": 42,
+      "number": 45,
       "title": "Keep the village supplied",
       "topic": "people"
     },
     {
       "id": "explorers-and-crews",
-      "number": 43,
+      "number": 46,
       "title": "First a trail. Then a road.",
       "topic": "roads"
     },
     {
       "id": "founding-teams",
-      "number": 44,
+      "number": 47,
       "title": "A new settlement starts here",
       "topic": "people"
     },
     {
       "id": "field-and-forest",
-      "number": 45,
+      "number": 48,
       "title": "Fields, herds and new forests",
       "topic": "forestry"
     },
     {
       "id": "mining-crews",
-      "number": 46,
+      "number": 49,
       "title": "A miner’s tools matter",
       "topic": "machinery"
     },
     {
       "id": "defensive-professions",
-      "number": 47,
+      "number": 50,
       "title": "Protect the town and the road",
       "topic": "people"
     },
     {
       "id": "field-care",
-      "number": 48,
+      "number": 51,
       "title": "When something is waiting",
       "topic": "supplies"
     },
     {
       "id": "atlas",
-      "number": 49,
-      "title": "Choose what the town needs",
+      "number": 52,
+      "title": "Your next big build",
       "topic": "buildings"
     },
     {
       "id": "buildings-homes-1",
-      "number": 50,
-      "title": "HOMES & ESTATES",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "buildings-homes-2",
-      "number": 51,
-      "title": "HOMES & ESTATES",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "buildings-homes-3",
-      "number": 52,
-      "title": "HOMES & ESTATES",
-      "topic": "buildings",
-      "category": "homes"
-    },
-    {
-      "id": "buildings-homes-4",
       "number": 53,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "buildings-homes-5",
+      "id": "buildings-homes-2",
       "number": 54,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
-      "id": "buildings-workplaces-1",
+      "id": "buildings-homes-3",
       "number": 55,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-homes-4",
+      "number": 56,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-homes-5",
+      "number": 57,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-homes-6",
+      "number": 58,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-homes-7",
+      "number": 59,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-homes-8",
+      "number": 60,
+      "title": "HOMES & ESTATES",
+      "topic": "buildings",
+      "category": "homes"
+    },
+    {
+      "id": "buildings-workplaces-1",
+      "number": 61,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-2",
-      "number": 56,
+      "number": 62,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-3",
-      "number": 57,
+      "number": 63,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-4",
-      "number": 58,
+      "number": 64,
+      "title": "SHOPS & WORKSHOPS",
+      "topic": "buildings",
+      "category": "workplaces"
+    },
+    {
+      "id": "buildings-workplaces-5",
+      "number": 65,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-community-1",
-      "number": 59,
+      "number": 66,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-2",
-      "number": 60,
+      "number": 67,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-3",
-      "number": 61,
+      "number": 68,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-4",
-      "number": 62,
+      "number": 69,
+      "title": "COMMUNITY BUILDINGS",
+      "topic": "buildings",
+      "category": "community"
+    },
+    {
+      "id": "buildings-community-5",
+      "number": 70,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-civic-1",
-      "number": 63,
+      "number": 71,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-2",
-      "number": 64,
+      "number": 72,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-3",
-      "number": 65,
+      "number": 73,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-4",
-      "number": 66,
+      "number": 74,
+      "title": "CIVIC & SOCIAL PLACES",
+      "topic": "buildings",
+      "category": "civic"
+    },
+    {
+      "id": "buildings-civic-5",
+      "number": 75,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-defences-1",
-      "number": 67,
+      "number": 76,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-defences-2",
-      "number": 68,
+      "number": 77,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-defences-3",
-      "number": 69,
+      "number": 78,
+      "title": "DEFENSIVE ARCHITECTURE",
+      "topic": "buildings",
+      "category": "defences"
+    },
+    {
+      "id": "buildings-defences-4",
+      "number": 79,
+      "title": "DEFENSIVE ARCHITECTURE",
+      "topic": "buildings",
+      "category": "defences"
+    },
+    {
+      "id": "buildings-defences-5",
+      "number": 80,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-landmarks-1",
-      "number": 70,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-2",
-      "number": 71,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-3",
-      "number": 72,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-4",
-      "number": 73,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-5",
-      "number": 74,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-6",
-      "number": 75,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-7",
-      "number": 76,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-8",
-      "number": 77,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-9",
-      "number": 78,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-10",
-      "number": 79,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-11",
-      "number": 80,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-12",
       "number": 81,
       "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
       "category": "landmarks"
     },
     {
-      "id": "rooms-1",
+      "id": "buildings-landmarks-2",
       "number": 82,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-2",
+      "id": "buildings-landmarks-3",
       "number": 83,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-3",
+      "id": "buildings-landmarks-4",
       "number": 84,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-4",
+      "id": "buildings-landmarks-5",
       "number": 85,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-5",
+      "id": "buildings-landmarks-6",
       "number": 86,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-6",
+      "id": "buildings-landmarks-7",
       "number": 87,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-7",
+      "id": "buildings-landmarks-8",
       "number": 88,
-      "title": "Rooms with a purpose",
-      "topic": "rooms"
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
     },
     {
-      "id": "rooms-8",
+      "id": "buildings-landmarks-9",
       "number": 89,
-      "title": "Rooms with a purpose",
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-10",
+      "number": 90,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-11",
+      "number": 91,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-12",
+      "number": 92,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-13",
+      "number": 93,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-14",
+      "number": 94,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-15",
+      "number": 95,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-16",
+      "number": 96,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-17",
+      "number": 97,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-18",
+      "number": 98,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "rooms-1",
+      "number": 99,
+      "title": "A few rooms worth a closer look",
       "topic": "rooms"
     },
     {
-      "id": "rooms-9",
-      "number": 90,
-      "title": "Rooms with a purpose",
+      "id": "room-descriptions-1",
+      "number": 100,
+      "title": "More spaces for village life",
+      "topic": "rooms"
+    },
+    {
+      "id": "room-descriptions-2",
+      "number": 101,
+      "title": "More spaces for village life",
+      "topic": "rooms"
+    },
+    {
+      "id": "room-descriptions-3",
+      "number": 102,
+      "title": "More spaces for village life",
       "topic": "rooms"
     },
     {
       "id": "index-1",
-      "number": 91,
+      "number": 103,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-2",
-      "number": 92,
+      "number": 104,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-3",
-      "number": 93,
+      "number": 105,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "edition-notes",
-      "number": 94,
+      "number": 106,
       "title": "Keep building. Keep this guide current.",
       "topic": "welcome"
     }
@@ -1644,7 +1826,7 @@
     },
     {
       "path": "packs/living_villages_bp/blocks/construction_site.json",
-      "hash": "fcfa957e9c432340f70bb8c19a7a0edb9786cecda6ecf2928ba355b1fa7ea48e"
+      "hash": "fa8923dfec89bcd4acd95e9ef3ce5256cce6897f1915467f7c7773a914a34c3a"
     },
     {
       "path": "packs/living_villages_bp/blocks/dark_oak_stump.json",
@@ -1804,7 +1986,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "718688159717e2cd1f42c35b9ec55a3be39a9396235145db6ea6c4c73a33f269"
+      "hash": "b74321289ae818688a6d4b1450f45950affc95fa556a11cc2169265f9ded5d57"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -2236,11 +2418,11 @@
     },
     {
       "path": "packs/living_villages_rp/entity/builder.entity.json",
-      "hash": "8bfda5f5ba631f0b3555bd56bbe147c6ca5df5c1cca48f8b63db5219860be3e0"
+      "hash": "1894f8ca7692352c0788629dd386bc8f603b14564ac3db84d0f027e866e64b9b"
     },
     {
       "path": "packs/living_villages_rp/entity/caravan_crew.entity.json",
-      "hash": "0666dca2d6162c7a96a45c84801de3435815c5a6d9a6a88769229bf2eb9f636b"
+      "hash": "6a46934173aac1288e11391e64d29c9b48465c7e60a8f2ef3da87d9ff1158a2d"
     },
     {
       "path": "packs/living_villages_rp/entity/caravan_guide.entity.json",
@@ -2256,7 +2438,7 @@
     },
     {
       "path": "packs/living_villages_rp/entity/merchant.entity.json",
-      "hash": "34cc870ec618d8dd858c6c784c0bb29fe501b963cf391ca161d8c504fb80d4f1"
+      "hash": "3a180cc7d349128e284ea509877a6d67d0cff22a1fd5e69483ddabb08e5665fa"
     },
     {
       "path": "packs/living_villages_rp/entity/pillager_builder.entity.json",
@@ -2268,7 +2450,7 @@
     },
     {
       "path": "packs/living_villages_rp/entity/resident.entity.json",
-      "hash": "fc8a7cd410afbddfb794d63d9de222a292ae858cbd2312ac3e2e0f69145774b5"
+      "hash": "d28e5135f595a775af05d49d92906ad3e9d28beac9a34a1fec6fd04045bb1ba7"
     },
     {
       "path": "packs/living_villages_rp/entity/worker_guide.entity.json",
@@ -2276,7 +2458,7 @@
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "a1a3f29eb8aa875004aa18995859e7e7bc99c6f33a690c80c40d8346b80d5c56"
+      "hash": "a9d99124abae1b101a57574899f296c212d70250bdfbb45adf0bab5bab5816dc"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -2674,7 +2856,11 @@
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "b993687b85a5113d4e2cbb8780ce64af14dd0b81a12bb3bada90f8d117cdbf2a"
+      "hash": "64409295128119a550686b1664dd35684389b393d87594123789be546159bee9"
+    },
+    {
+      "path": "guidebook/rooms.mjs",
+      "hash": "2d6ed9863ec070104952b511bcb873403ed715bccc11ef86ea926b81dacffc17"
     },
     {
       "path": "guidebook/reference.mjs",
@@ -2682,35 +2868,559 @@
     },
     {
       "path": "guidebook/coverage.mjs",
-      "hash": "db0f28ee39ace99b66be2e2844f307d47e4e035b24bc617f11997c7850977b81"
+      "hash": "5e11aaaec5a79eeb9927cbbd49f67ec7f6c2e3b4d62b9473ac020b514d2b047f"
     },
     {
       "path": "guidebook/guide.css",
       "hash": "6131b53782226d0e6ece8aa516c8e77c9fcee8425cfcd6c131837139efda03d7"
     },
     {
+      "path": "guidebook/showcase.css",
+      "hash": "322bb918a8b08f66b394efbcef696a147e55e09cbc25ddfc48652e916fa113f8"
+    },
+    {
       "path": "guidebook/guide.js",
-      "hash": "0e03113a259d04244c344bb76e00dab63a82c995f6aa4c07cfad1fa411c70ae8"
+      "hash": "953c16725ba76ad95bf18d86bb5e5eb4613a0bdf5e45c227b1b64a6b26301512"
     },
     {
       "path": "tools/guidebook/data.mjs",
-      "hash": "5a3f48701cc30d7c74200a501230b0fc554c4eca9d7c99f3c78fe5b67bc4da8b"
+      "hash": "c361e7630317c9f041c85f9bad7b6c85297f1d588c73e971c5bde3b9a9261e19"
     },
     {
       "path": "tools/guidebook/generate.mjs",
-      "hash": "8ffc4a0990a226f68054c819d2150a9bb40452cb33387838bb7ea1e5409a11b7"
+      "hash": "63769f4aa2562e4de2526a6d5304a92915e4e27227537155b1b93796fc4bc8fc"
     },
     {
       "path": "tools/guidebook/illustrate.py",
-      "hash": "f930631039a90fcbaaa6ab756d89302ddb182e9c13c5193139c30399ee782491"
+      "hash": "246baa7c538924e272a42f6c53613debb4659759d00aac874c8552b471f44bac"
     },
     {
       "path": "tools/guidebook/print.mjs",
-      "hash": "9f0fd9a721f880e591c557f690fda64a71dfac9d3d5f903c6e2ec8aaee13158e"
+      "hash": "13d28ca2388f21a7db3ba349167a71e2b3e51c37b804b3139e6a1b3d37c47e31"
     },
     {
       "path": "tools/guidebook/pdf_verify.py",
-      "hash": "64d788843c8738f091d5930e50f17a3939aea631477ee2f50a46e20e26bd1898"
+      "hash": "3d6a79b14ec38a08ed21ce76e57cfa836e264dfc7787f16946614da058bfb923"
+    },
+    {
+      "path": "tools/guidebook/fetch-assets.mjs",
+      "hash": "ac9c45ef1eebb251f91bf5c7045c35246896f31fea16be7ec2f352fbb0c24ac3"
+    },
+    {
+      "path": "tools/guidebook/build.mjs",
+      "hash": "ecd04c80c380f8abcb6250040fe8e8750f119f575b1b36809d3c333f5129f7e6"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/acacia_stump.json",
+      "hash": "b731a6d53ec68df5f3efb0e56e607bf685a8e499938b16e22110baa8a13e5267"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/birch_stump.json",
+      "hash": "cdb020b18aab0fdaf6824e570320e71979dce7b8ea4664e02779cc405c993a6c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/cherry_stump.json",
+      "hash": "2432ea87aa1c2c203925b639e82e32b5464850ce4694d393ad5db5d0a4eec079"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/construction_site.json",
+      "hash": "fa8923dfec89bcd4acd95e9ef3ce5256cce6897f1915467f7c7773a914a34c3a"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/dark_oak_stump.json",
+      "hash": "0efdda3a313b855b4415ce5c38762c65edf3f503cc08c9b1f57ec692c360c139"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/gravestone.json",
+      "hash": "2885a2748ba9810fac40c4e0345907d65995e47903968be9989973daf16e0a52"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pipe.json",
+      "hash": "6b4ad3194a6a466ecedcc99670cb911516410cc9a34c1388c7abdcdb9c14f294"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump.json",
+      "hash": "f2099454addab2de2960f93b1b53098d59ea51da2c83e65211b64f66cb58722c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/jungle_stump.json",
+      "hash": "2947122a6ccd1cb76b05a6ccf09430edc1e3165258476affced88b0cd7dc986e"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/mangrove_stump.json",
+      "hash": "c5e01a992069c0519ee3411537f241e07165cb0d250ecddb4818a83bf7f80ddd"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/oak_stump.json",
+      "hash": "4be55c00a9cb9f6e963b224b3a3d273585f8583bdf6c92662d0c6869022808d4"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/pale_oak_stump.json",
+      "hash": "39ac1a07ad3f94b4e18d503ef2122879f258d0fd9ce0653245f49f8b0001542c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/pillager_standard.json",
+      "hash": "80afb13810081a41b6dc43d47ba6101baa015ace51bcb164364385eae6ee471e"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/quarry.json",
+      "hash": "cc4f660b13a6844da33389f1b12b962d7c9430d096d51f76fe6bb811e36832f8"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/quarry_frame.json",
+      "hash": "2d69ee29165ffc01fc2529491548a1815ecfc5bd5ecd37a05440da327b11f388"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/spruce_stump.json",
+      "hash": "c7c8a823c872d9380c26baadb73213c031d95b9c8ff64e454ad44b170af7373c"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/builder.entity.json",
+      "hash": "1894f8ca7692352c0788629dd386bc8f603b14564ac3db84d0f027e866e64b9b"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_crew.entity.json",
+      "hash": "6a46934173aac1288e11391e64d29c9b48465c7e60a8f2ef3da87d9ff1158a2d"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_guide.entity.json",
+      "hash": "63d0af0a1cc9efde7b89b80d899d22732465ce5f9f26bdf41fd9398fa7f6868c"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_llama.entity.json",
+      "hash": "bb725fe096e01080720ba2c4c161d13c83e89e92ba9736e5d0a969cfad3141cf"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/grave_inventory.entity.json",
+      "hash": "3b9a4fc1c0f88700a73eb5a13f51038a22d5efe669f9e59ecdbf19a4338dfa5d"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/merchant.entity.json",
+      "hash": "3a180cc7d349128e284ea509877a6d67d0cff22a1fd5e69483ddabb08e5665fa"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/pillager_builder.entity.json",
+      "hash": "31245b0a018a156e5dd0ecce5668ab4a03fadae442aaeee01351d1d6e8067f1c"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/pillager_resident.entity.json",
+      "hash": "ed456bc1984b1d56a1a069e7b84c2420572367c5d305810a33c7eefa4050fd07"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/resident.entity.json",
+      "hash": "d28e5135f595a775af05d49d92906ad3e9d28beac9a34a1fec6fd04045bb1ba7"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/worker_guide.entity.json",
+      "hash": "96d13dd39d06b1dac955f66c7af2951f896b1f9373df7599fa68051b9898af55"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
+      "hash": "f4968e78a502f62a1bb267c013fdef817eecd692710a9a652f9279794e140cfc"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/machinery.geo.json",
+      "hash": "4b5758561e221fce5699f309c1e7c21848573d540a76c002896d7c940802dddc"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/pillager_standard.geo.json",
+      "hash": "16193d1fe9b5e860217ac1f7c60fae99d5d4c174532381e16f72d739f83804d2"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/stump.geo.json",
+      "hash": "9ce1e338a0cb932aaacbd2c3b38834e453500121b836d48c5832b5d44010c20d"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/caravan_cargo.geo.json",
+      "hash": "931a8a0ed01da02c97f6c50b773c14de3ed9f51c1628abfda1a1b07b90cda5d7"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/caravan_cloak.geo.json",
+      "hash": "8a539c1f32c369cc91057609ee0c866738db33435e784136f36050271270eaab"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/grave_inventory.geo.json",
+      "hash": "461df5bd1d654be3f5748158b3cede902d462cac2a85357abc76ee9f56db2c9e"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/caravans.render_controllers.json",
+      "hash": "9fc88e407678b73f665136bed5b97d1a4af1f8de527bb6e30ce8368c9ae06a13"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/grave_inventory.render_controllers.json",
+      "hash": "f7f4714b964554ce62153a408b889b4da3281605eb6bea736b72f521e45fb0e5"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/pillager.render_controllers.json",
+      "hash": "10c11997539ca00c1fd9226bfcf0f22af06c2c9b87421eae281f1fdeadffcec8"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/resident.render_controllers.json",
+      "hash": "a1d16260b6b7eb524d9cc73b9ef183ba293e09d77a95600526edc21935dd5dac"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/trader.render_controllers.json",
+      "hash": "f2d627956d12f58278460775c0837763eca8dccf9ebc5df24e7f0e9185893594"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/arborist.png",
+      "hash": "daa7c0d82ce181f235ed02de77ed4a753327b2e2253e110cd58262f53790b85c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/archivist.png",
+      "hash": "395d8e28489b512a975d7a1de2b18add63848d80018468251bbfcbecef4129b7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/armorer.png",
+      "hash": "f453fad07ca2ef8b89ccc9896df1b4229dd8ea4c19a42cde3251abfcd9bf4fcf"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/astronomer.png",
+      "hash": "1a8783c9b9921ae29d8321f8c2b4445d52164244fec35a42425b628d7dff767b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/baker.png",
+      "hash": "96a553442b773d9d8187cfc82c7bbaeade242765d17ea1072ff3db0b5e38f812"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/bath_attendant.png",
+      "hash": "24f1538506f63615baf4c749fe1d0b94a6347d090c52fad3d0c33831e4e31d35"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/blacksmith.png",
+      "hash": "46f535317f0845ac26910b7f80cce123df8061b6c8e850b0ae7a2839f8a7486c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_guard.png",
+      "hash": "0461b796062762ce91f47eeff8019a9491bc6e55cd6207c8507adcdf9f7e5ddc"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/carpenter.png",
+      "hash": "986f5a196a59c79d34eb539c4aa3a338846174971593dc1e3855e4b18585eba3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/citizen.png",
+      "hash": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cleric.png",
+      "hash": "89bc66e0fa3fd0ceee411b2f8e42e23dfd702444d43b3781b84a50c2b43069a7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/clerk.png",
+      "hash": "465cd78fc85722bcdb7246db235a38b839cbffd84263da3566177236a71758c6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cook.png",
+      "hash": "fd72c2a015b7efabbd47b163a6103c8aca17160a6f00787c5e5bae0fe674dd73"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/courier.png",
+      "hash": "227a2d8498ed63cde4a86d8e4165e889bcc0a14988ee3ad8e0619ae76393f73c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/engineer.png",
+      "hash": "38343c5b30219b0d92819e00c56391cab683e1b6b64279ae4a84166c6dce5c9d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/explorer.png",
+      "hash": "26f9c3374b01fbcb632a170f5e797e889bae3f95de38e012cba6cce33db154a8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/farmer.png",
+      "hash": "9af64169c9a55f077dba516427ef8bcd69bdaa5c5030da373ec6cde2b2e2d291"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/fletcher.png",
+      "hash": "13ed11fdfb3ce28f23d0921b5fc0dd8e01f627ab83b618cc908c700e505d2d68"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/gardener.png",
+      "hash": "99868fdce0f43077e6cbbc19312979058ad1c3b046b9539fdd7ed8e66c60d450"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/healer.png",
+      "hash": "b8a41724b2639686aabc5d5d656c2e6059ce3f9e8f4d4d4edbff571c8a7f9e1e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/herbalist.png",
+      "hash": "871fa649b68f4dc4810b867a81676ec54fe0ce4cd1bd684d59dfbb4988df2881"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/innkeeper.png",
+      "hash": "c42fbfc5c2400a2e6364ff0b6aa1eca68c3873d04193708bf6d718c219cddbfa"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/librarian.png",
+      "hash": "2d16b889e028f51964c98c080311c2c69e9ff658701c9af9fc9407716f6733a0"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/lumberjack.png",
+      "hash": "18623b0dfeff7640eb100801c73c8e61a511d414c7eaec7ba1e41359cd4d8dc5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/mayor.png",
+      "hash": "08a947f9754101c0a6649aacd1d2c09abc16123f891e72a412066f6ce6f92f03"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miller.png",
+      "hash": "933899062f0bb9e2b12219b9687fbc901f8e7e9d84714625c7863f430d2be7b8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miner.png",
+      "hash": "70cb764c064663a09ac96a52270788ebc7d434f0760dfe3ed410897768c3581d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/petkeeper.png",
+      "hash": "47a39b39c5887b3882111f64b34a4e9048002517c6cfb6e0c9cc1321fa37a1d3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_arborist.png",
+      "hash": "f62d7bdec467c64b1899f18a85faeadc3de89fe9a60406b72622fd893ce618a5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_archivist.png",
+      "hash": "2f431f9aa33c9e3d93135317d06945c8ed667bcb203f61cf74dd533733838083"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_armorer.png",
+      "hash": "3bd6722bbf47656973150e7e9da1406d2b9fc4e5038dad161634764ea8b0ac36"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_astronomer.png",
+      "hash": "beed4c75b9bee7474c0f5d6cd29862e4545f6b6d6afc2fe16d52cdd6156192d0"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_baker.png",
+      "hash": "35de97a2205ceb3ad93a688eb9210eb3270d2fb45ff80e5dcbbdc503b0a9c1e7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_bath_attendant.png",
+      "hash": "2bc460ff0baac98af9987a76dd7dd7f0a711075af97b495f0070ada96bf52e41"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_blacksmith.png",
+      "hash": "7a986c9b6d053d716e006b9ffdbf1a6d1c1f7711b3a8223d27a15ca33943920a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_caravan_guard.png",
+      "hash": "7ddd48025f915a5130c0dfa20b9eec642e144408d3db40fb754cac0b13b4ff6c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_carpenter.png",
+      "hash": "c59aa316bd8103eb1bcaa5d5fd13e822e439c0b50be49fb0ff602ba2c33acc2f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_citizen.png",
+      "hash": "1046f98742e64efe05dc54d7e16efe7ae2e0a32eaec8219d58e1f2ccc0da5ae3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cleric.png",
+      "hash": "2b721f0a39fbaca2b2843613f532833760183b83ae393f681b694bf8e6ae45e1"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_clerk.png",
+      "hash": "e8562922338032dbe1660c06f3a2efa8460534d26193a79ce8b3bf886d315f77"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cook.png",
+      "hash": "3b5e58260833b4ccc2469077e12cfd149ae35f39321715437fefd294d332ef62"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_courier.png",
+      "hash": "59738633b6d8a26d2f26ea3b50e529ee58c0d822de972764314cbfce00bc486e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_engineer.png",
+      "hash": "9afab1a1a04db9f85d7bf69b3063a6cb933dbeab4df97342b1466fe54f7523e9"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_explorer.png",
+      "hash": "873d724ca4be2e8ecb26a3aedeef10bd6129466d4d71c712fa655f91903b6b6f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_farmer.png",
+      "hash": "a5ae288ce4c95c7159beb940513b42e07b6931e8455fc5db4f39b3b155fd380d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_fletcher.png",
+      "hash": "b5d9f72b7e5b36cb8bf43e046b6fb19e47a98a6cc2cbd72a825979881de9fb55"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_gardener.png",
+      "hash": "a3929aa38f2bb659f0476a656a07e24ed7e4236721cb5a9fbef7010637b8e156"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_healer.png",
+      "hash": "49ec5076fb168d38a13f1f95019dc27a9a80357b335037e4a02410853841aa70"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_herbalist.png",
+      "hash": "ff4f1e2e28c16fc1f05284757d9c6f8ccd866cb94061931ba7fd50497917877a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_innkeeper.png",
+      "hash": "d9499966ce05fc5d32b6c6d18179df0b80a96cf6ace4ccf018d98c70fd5dd24c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_librarian.png",
+      "hash": "04a95980b23660fda8761113d9b62ac4f888a6014364e506808d3152edb75cf4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_lumberjack.png",
+      "hash": "50c7674c3e93ef7993bc65d18bb87078dfbe10ad450a605517a07143b8d1be52"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_mayor.png",
+      "hash": "b834eb8b0217d1a91b687b1715bb69b012b6ad4c6d694c0e5db27e1c19825ff6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miller.png",
+      "hash": "88af219b564fed78265f76133a68459379f56b779a81e462f4376bea015c17d8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miner.png",
+      "hash": "6641e1a1fd36e7bb517a287dfd76127f993d9825c777b9fec6ba99004e3191dc"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_petkeeper.png",
+      "hash": "fafead1cf3fac91e00e374909c8b8cb6afdebe32ffe2e7a4ded1722a1f0640da"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_pioneer.png",
+      "hash": "1f3bce1b4470143d71d4257695e638534f7fc2c2b0c14d78b9bea23861f185eb"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quarry_operator.png",
+      "hash": "bc6b9de2ff1687660169b73eba4f3ff1efadbd6c6b41f849254b9b75de6a8583"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quartermaster.png",
+      "hash": "d671f25c67967743855e2d35dfd626bd4d7ebd564a39685d77261f12adc6afb8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_raider.png",
+      "hash": "2e050b3e178e66067ef027b943bb5736c3521658b63c9eb797e067c00e347848"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_rancher.png",
+      "hash": "a1d571248d688f01e92a0da5a544afb63d206151e1c1ecd8ae6dfa4ffae5fd2b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_ranger.png",
+      "hash": "d81f79412bcd70dccf50c733d4c197fd42f2238a86ce5ae6166eb109b5ab8871"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_repairer.png",
+      "hash": "a7a12471cda2634ad55e93bea381b6d79436ad31f594b721b0a299b347df3ae3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_road_builder.png",
+      "hash": "a11643998278b983bc75c0a33c1bf794389cdcbe1ed3f38a92a904d17ff1beac"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_stablehand.png",
+      "hash": "7322964ff8e8357df9aab46fde3d0601c6208a56e9456536ab9144f0dcd1fbe4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_storekeeper.png",
+      "hash": "cfc947ab134dfb8bc429265d32f297e91b74f8d0b94d7b804be60f5a7661280b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_tailor.png",
+      "hash": "20ca5affe08ba73882329a97a1268ec1ffe3f8eaa25b696bec81a414a91d840c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_teacher.png",
+      "hash": "0b510b12e711800ef29e3a4b5a5739f6bb674ed36fde93cb95c30f759d5dea43"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_town_guard.png",
+      "hash": "4689b92e1d08df810a9d75098351ceca6ade6ab17201d4a104c4dd450b4049ad"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_trader.png",
+      "hash": "44e6ac28c6fb1629dba335e8541f79275a5976a17d7782208a463f6277dcdc56"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pioneer.png",
+      "hash": "fd87ca62763f0d1954719428c5462af6fbb792d02fa41bde7a1669e0c2804368"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quarry_operator.png",
+      "hash": "f650defaf072e67c0394072dee6b5b5f693ca879d3c2feadde2aa61a4fe19d94"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quartermaster.png",
+      "hash": "06e419dfcd2beb3bff5ff4a9666182c0def20b20425f1d6d40a5afa3d3c8342b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider.png",
+      "hash": "6ca5df62e9efa480cbdf4344c2c7795bd527d26a494b3ec94a5f823385cab1b8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/rancher.png",
+      "hash": "77fc8ae024a8620a25d93725e82d832c80649586bbe55a817badf87d11ba96b5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/ranger.png",
+      "hash": "12137d57acc3611c0fcc68c58a39e17e39f7263c15915ba866953087cf616233"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/repairer.png",
+      "hash": "13931d369967eaa5ea320e24f5b6d58a1bd02a5903425e989a57300356aef9df"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/road_builder.png",
+      "hash": "a40800b1bc1aa02af7a9221759a3727d5c28970a09b2387a80b45fbd845a4c00"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/stablehand.png",
+      "hash": "1592dca93b7aca3a28898cf630141298046bff18b32fd188c1a3d6e8d28a5e59"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/storekeeper.png",
+      "hash": "e34c0849c1fbcaf9413f341b5aa6b4c8b89fffc32e8346c029f4e17a0d597229"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/tailor.png",
+      "hash": "0b94b1af16ff46fe1e492528e3610e7e03dccb6a3781770e408fe508b0129434"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/teacher.png",
+      "hash": "c974183c3204264bb2ee07ec91d05880f45a74d99be8f0f5fc10272f739dc0ff"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/town_guard.png",
+      "hash": "270613e1c3afdf2910d08c4571e0a0b0d312de8cb00f0abba686cab1aad85d6e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/trader.png",
+      "hash": "1d25287b9c3053639870326ba04304a1c99648a752bd114c91b049e584e92def"
+    },
+    {
+      "path": "tools/guidebook/render-assets.lock.json",
+      "hash": "479059a76924720eadfe9f0a1052e3bd30af413ce5cb30343aa539bacf3869e8"
+    },
+    {
+      "path": "tools/guidebook/render-scenes.mjs",
+      "hash": "bee8cdb4e635e7e372021338b203d26d0e7160b2448adfa166473e22ee078a92"
+    },
+    {
+      "path": "tools/guidebook/render-themes.mjs",
+      "hash": "88e11601ac47bc5813ce00a41548543210a7448280a88c1a93ce75a417fb31b6"
+    },
+    {
+      "path": "tools/guidebook/render_geometry.py",
+      "hash": "a5b61d42e35f59f9b108221ab7f911210248d39a0333e3653229c063eda82a3c"
+    },
+    {
+      "path": "tools/guidebook/render_materials.py",
+      "hash": "66e5550c983786c84783229bfca4f18cdf5a9d4da8f9bb085df92b1591c486d9"
+    },
+    {
+      "path": "tools/guidebook/render_raster.py",
+      "hash": "cd260fd27b22d21908c203949b6e189f08c4f702d8811b4a50566d380a06e025"
     }
   ],
   "assets": [
@@ -2732,7 +3442,7 @@
     },
     {
       "path": "assets/apartment--walkup.png",
-      "hash": "ee1ac24555dbb5d4f44b8b9168fbf6696ad9884df09db35344f8bc2e0c2cb2bd"
+      "hash": "9a6e69791b8643f7a3272cece134fb2498e84aa0ef3a8ed211058b5baf22329b"
     },
     {
       "path": "assets/armory--pillager.png",
@@ -2744,7 +3454,7 @@
     },
     {
       "path": "assets/armory--storehouse.png",
-      "hash": "0b2a4158b128e9cf19f30c952b363c3d2fecc57993630bf6d56446d20569244c"
+      "hash": "9e923e6b63e2de9919c6a0ce3cbb873beedc35d196ccf0afd8623bf32c0e108f"
     },
     {
       "path": "assets/armory--vault.png",
@@ -2760,7 +3470,7 @@
     },
     {
       "path": "assets/bakery--hearth_bakery.png",
-      "hash": "a704fe6c5c7696feb05e67a38c3e75e1642cd7869eef6ea34ca03b39e6a015bf"
+      "hash": "4c472137fedca28ccdc702de3775459cd9a17d78723d1b7ff470d0d67984dc2e"
     },
     {
       "path": "assets/bakery--pillager.png",
@@ -2780,11 +3490,59 @@
     },
     {
       "path": "assets/bathhouse--village_baths.png",
-      "hash": "ca3019230f72fa0860b6f8011287b089fc9e6acef9b6801581a69574d2a9a2a9"
+      "hash": "bfdad41b75918419eccd8cd1c6081aa91b62c1214fa8fa46ed02917eebb9bbb8"
+    },
+    {
+      "path": "assets/biome--badlands.png",
+      "hash": "15e4d9b7754683ad96d906a45212e62137a847f9f8b17e5778914d8a8b2d4656"
+    },
+    {
+      "path": "assets/biome--birch.png",
+      "hash": "1e2b81a4e793874a40324f0b15b3ec5befe7de06bc6689388344e04480de1d5f"
+    },
+    {
+      "path": "assets/biome--cherry.png",
+      "hash": "e88bf27c3585edca45c02bb88352468a5dc72033168bf844044a06c277a1a5a3"
+    },
+    {
+      "path": "assets/biome--dark_forest.png",
+      "hash": "e880982c8c93207ff800694ffdd79b3c4ca254239385c7e85cd17fb4ab400bb8"
+    },
+    {
+      "path": "assets/biome--desert.png",
+      "hash": "4b080a6fb11a14c87a4444362f3df6d8100cb444338376598bb8eaf653b7302c"
+    },
+    {
+      "path": "assets/biome--jungle.png",
+      "hash": "d6887b1d8f4284273e61bd551a51d3c8931459a78af7d8b1103e76fafd5d2a65"
+    },
+    {
+      "path": "assets/biome--mangrove.png",
+      "hash": "5a4f687adeb36367c3d4d667c632a63c180134679bd66bc074be649e4f8c2bfe"
+    },
+    {
+      "path": "assets/biome--pale.png",
+      "hash": "2dbfcebf321faf3864aa1750c9d277b8273c244f08d76f1744d591f94d96d0f5"
+    },
+    {
+      "path": "assets/biome--plains.png",
+      "hash": "dced36964734aeb9557804503892d96341a04bb722a704aac450c3cb64f0e767"
+    },
+    {
+      "path": "assets/biome--savanna.png",
+      "hash": "bdfebff8b33faa9e4e44326f6b7d974ce97bbc385ba2f27051a8ff5c4e8b3319"
+    },
+    {
+      "path": "assets/biome--snowy.png",
+      "hash": "47e2395e706ad0a0f1a0e262f0313a291dfcc75bd118ed9804948a8bdea8d0e5"
+    },
+    {
+      "path": "assets/biome--taiga.png",
+      "hash": "820f9ea0c3c72506b3431f6b5c4083c7c9f600d920efb5d2ab95af29a41b45e5"
     },
     {
       "path": "assets/blacksmith--forge.png",
-      "hash": "8f7f66d0dab7b7410e3172bf55f8dcf4fc4b80baa7db73de2b942dcfaac266b0"
+      "hash": "03fc94755dedf994f8e316a7e300180fb7e2abefe2b6bfb65c544f8151658234"
     },
     {
       "path": "assets/blacksmith--forge_home.png",
@@ -2799,28 +3557,60 @@
       "hash": "2b46cf672a398598298306236fe354819e023b78ec82ee6dc0de63a3ec7d523a"
     },
     {
+      "path": "assets/block--construction_site.png",
+      "hash": "55a9c184f54421bfd785a15f7c8a2f45c4e7d2ae8a6a4877ba9ca72736ade8b5"
+    },
+    {
+      "path": "assets/block--gravestone.png",
+      "hash": "36a40ba92fc9010c2b7893d4d9987babe892a9d56f278b85a127ea1f06809622"
+    },
+    {
       "path": "assets/block--gravestone.svg",
       "hash": "73ad34ae76236bdf9675e194924cb40e206ccf11dbe63b09ef8521f2134e62e4"
+    },
+    {
+      "path": "assets/block--item_pipe.png",
+      "hash": "5dddaacf8b381a235718e3892cad1d8b5dcdff7c0a5334df6ea9bf634ee5d40c"
     },
     {
       "path": "assets/block--item_pipe.svg",
       "hash": "2fc426fdfaf77323a31cfd63a6add52b4106a46bcb07d20430732c1894f2c6fd"
     },
     {
+      "path": "assets/block--item_pump.png",
+      "hash": "bf8f337d221538464739d85e52ed76caae653a7550b4572554abda064988f647"
+    },
+    {
       "path": "assets/block--item_pump.svg",
       "hash": "35c3d522fcb6d008677de7b2b8e173ba1da679b17733e3e5e02a7a6f17dde032"
+    },
+    {
+      "path": "assets/block--oak_stump.png",
+      "hash": "a6fe2f4018f8f4462fb79af795cee983a33522854a264c715907935e0aeba02b"
     },
     {
       "path": "assets/block--oak_stump.svg",
       "hash": "cee665b62f8ecf5756aaf170086a3dd2ad3e38a1645bac2c57e2b7d1328e5c6d"
     },
     {
+      "path": "assets/block--pillager_standard.png",
+      "hash": "62bea9018f0d76838dda85d5b9be5c5467fae832b054b7efc415389992767b6c"
+    },
+    {
       "path": "assets/block--pillager_standard.svg",
       "hash": "b88e43e6ee0124a042b54bc5d5febb91a7f6c596641444e8bb853ec873c8c942"
     },
     {
+      "path": "assets/block--quarry.png",
+      "hash": "b42dfbf8c40ff1cf6faa972fa09babfc3e0195f37dfbb32dd5620501b36adaee"
+    },
+    {
       "path": "assets/block--quarry.svg",
       "hash": "4505b8a1ef8a94e618cd732f54a32b420d4e8b09f4e929b264104fe7216ed81d"
+    },
+    {
+      "path": "assets/block--quarry_frame.png",
+      "hash": "9904b5c00349faae21d94645bd4ced50534e636ab84253faf05dda4046aa5b6c"
     },
     {
       "path": "assets/block--quarry_frame.svg",
@@ -2832,7 +3622,7 @@
     },
     {
       "path": "assets/bunker--buried_shelter.png",
-      "hash": "0396991966c4140d7abe64e85f019400e7a14fbe7b61abed365e8e391ab2e4b6"
+      "hash": "635f07597074cf253103bf4fd21a2c3219ab8cf509842a1a26a4ba50210f6592"
     },
     {
       "path": "assets/bunker--deep_command_bunker.png",
@@ -2848,15 +3638,15 @@
     },
     {
       "path": "assets/buried--bunker.png",
-      "hash": "a6c9ac0ad8905a71ae36fbd3077dc9999d2a9851548a2b9fc0a85476c895d239"
+      "hash": "0c856e6f1185dc448ae67ae84cb13c7c6522d316ca52dd92d18a472cc8213dfc"
     },
     {
       "path": "assets/buried--survival_vault.png",
-      "hash": "35757bd75b5cbee1054ea1c1a1379f70853cd1dd1304cdd276452801c01591f4"
+      "hash": "1b384fe721b7075036b2fe85d1afafa99dde42069f0bc7b83de3d3682db294ef"
     },
     {
       "path": "assets/castle--pillager.png",
-      "hash": "415cca216febdb728cc993f3353dc6a50e6674e9a3af36e23775276bcb358dfd"
+      "hash": "cb06e49ed8be99fba7f29396efbeda58f3a4e1fda08fd7c2245e5f840f138ad4"
     },
     {
       "path": "assets/castle--spiral_border_castle.png",
@@ -2868,7 +3658,7 @@
     },
     {
       "path": "assets/castle--spiral_keep.png",
-      "hash": "6cea72f62e2e903209e934256f7b43f0be551e7d04a080660043f76e081faa4e"
+      "hash": "9a5f4c9a565ac6f989894479ec198fabdb81fc5dfb058b3fa5ee73522f770898"
     },
     {
       "path": "assets/castle--spiral_palace_fort.png",
@@ -2880,7 +3670,7 @@
     },
     {
       "path": "assets/cathedral--basilica.png",
-      "hash": "621c2ef9f737dbf20a82fa145d6c84ae9dcfe4c88f42327c8482a9aa1e61e7c5"
+      "hash": "157b931227d85b77510809a694537acb7ff005f7b9afa249ed581f3aa830c2a2"
     },
     {
       "path": "assets/cathedral--cruciform.png",
@@ -2900,7 +3690,7 @@
     },
     {
       "path": "assets/church--chapel.png",
-      "hash": "05f4deeda522d7a31e2790dac14181f4e6a9fc1be98d440f820b00f66c7c016b"
+      "hash": "7c48e0f7771d20543f56263b8919a86926e85760047b7b79d67e70ea0147b650"
     },
     {
       "path": "assets/church--cloister.png",
@@ -2916,11 +3706,11 @@
     },
     {
       "path": "assets/cottage--parlor.png",
-      "hash": "09c84dd55212c0604061b460d93c55b5c1c5af3f4994659ff1cdccbad9688864"
+      "hash": "dced36964734aeb9557804503892d96341a04bb722a704aac450c3cb64f0e767"
     },
     {
       "path": "assets/cottage--pillager.png",
-      "hash": "40adbb34de6e78ef998f381108f10fbde8bffadfa54cf66288056cc65018b4cf"
+      "hash": "4a580f6026d22183f6e91dd4c4912252e8e5bdc05911c3bbbbac46b834d0f216"
     },
     {
       "path": "assets/cottage--terrace.png",
@@ -2932,7 +3722,7 @@
     },
     {
       "path": "assets/doctor--clinic.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "6869043d1d5ab541f6607400fc92e879fa11d7c338af5b39fcbb26612b39d98c"
     },
     {
       "path": "assets/doctor--herb_clinic.png",
@@ -2948,7 +3738,7 @@
     },
     {
       "path": "assets/enchanter--legacy.png",
-      "hash": "3fdaa36dc6744ebe248451d103a7e8886f2e86884aafbf01c802f562b710d1b4"
+      "hash": "78becb45bba979a8975cdc31f740f323ea380b0a96e27132988c4b8b8450e079"
     },
     {
       "path": "assets/enchanter--observatory.png",
@@ -2964,7 +3754,7 @@
     },
     {
       "path": "assets/estate--cutaway.png",
-      "hash": "74ba831db8929b0163468e505d39b2101587dba8aafdcc2e37ed1a06fd899696"
+      "hash": "ace7277163e55bfe37f97a7df412621c3f5d7bc6c9aacb7c9757aed912cc271c"
     },
     {
       "path": "assets/fletcher--pillager.png",
@@ -2976,7 +3766,7 @@
     },
     {
       "path": "assets/fletcher--workshop.png",
-      "hash": "8f7f66d0dab7b7410e3172bf55f8dcf4fc4b80baa7db73de2b942dcfaac266b0"
+      "hash": "992037d1b4d4f371aaab7e67b277992189ff5741fb255edc31372fc8a33dc033"
     },
     {
       "path": "assets/fletcher--workshop_home.png",
@@ -2992,7 +3782,7 @@
     },
     {
       "path": "assets/granary--raised_granary.png",
-      "hash": "ac58d29a0a38780955d7e77d22407282454ec813f422be94efa3edaa6ab5cec3"
+      "hash": "462ff79f4494a187d85d5f5a18f2a58e9e3bb5a9a9c9ff030aed53d63cdd58d4"
     },
     {
       "path": "assets/granary--silo_house.png",
@@ -3004,7 +3794,7 @@
     },
     {
       "path": "assets/greenhouse--glasshouse.png",
-      "hash": "58a60d0df96a32fb6147e32151c9066a9b04c754a8c9b5892b4f455b306bd8b8"
+      "hash": "5c8e91d9a623d972891b859301aa8657b8db88a849b4a2ac4dc92136c60ba373"
     },
     {
       "path": "assets/greenhouse--pillager.png",
@@ -3028,7 +3818,7 @@
     },
     {
       "path": "assets/guard_station--post.png",
-      "hash": "306d61d1178bac02f3c74d74b09241eb7e1b58ab7e565a5b11502990b9fce7e9"
+      "hash": "71521c4888a190e8dde8e020ce259cff34eede9c08817b6d015148060aeca2fd"
     },
     {
       "path": "assets/house_chalet--cellar.png",
@@ -3036,7 +3826,7 @@
     },
     {
       "path": "assets/house_chalet--low.png",
-      "hash": "54d68c153ec3b29518c48492bc83076be4c32a4c84091fee2d76070286b8c5ca"
+      "hash": "b273b06b86ccb5b897f502786e9bf80abb39afd25be53e89dd5788128663987b"
     },
     {
       "path": "assets/house_chalet--pillager.png",
@@ -3052,7 +3842,7 @@
     },
     {
       "path": "assets/house_courtyard--low.png",
-      "hash": "4f8591fd59e23362e0c71140f72efe0a6b0b92f54040126f935f8c74ad132f66"
+      "hash": "2c3037cf651270a1093cb5880db5d74f6553a7e427ecae083f34f7822d22df11"
     },
     {
       "path": "assets/house_courtyard--pillager.png",
@@ -3068,7 +3858,7 @@
     },
     {
       "path": "assets/house_farmhouse--low.png",
-      "hash": "a62a7a0cc18770e7f894365cbb8d895a0e033dea43caf78bdce926fa2b2b7161"
+      "hash": "3c45b6a5e3bd3e943b56413163d6b88534e933ff2303faeeca2bc0bc89faa8fe"
     },
     {
       "path": "assets/house_farmhouse--pillager.png",
@@ -3084,7 +3874,7 @@
     },
     {
       "path": "assets/house_garden--low.png",
-      "hash": "02e1da2809c0531159b1331c3cd7825106bf8aa1fb41396b885cb02b08ab1c89"
+      "hash": "df65c300cee84675e6bb98ec461626e664b626408e5ee52867df080397ca082c"
     },
     {
       "path": "assets/house_garden--pillager.png",
@@ -3100,7 +3890,7 @@
     },
     {
       "path": "assets/house_hillside--low.png",
-      "hash": "40cab3f50b75481651ff2c447d9393b33eb4eedd66592cdcb3157d936117d97b"
+      "hash": "fc0d849af491d1079534934fb8a29c6bc45ba7e1f758b7a489ac1ad2b8538f1e"
     },
     {
       "path": "assets/house_hillside--pillager.png",
@@ -3116,7 +3906,7 @@
     },
     {
       "path": "assets/house_modern--low.png",
-      "hash": "4ed0883df8a1c39b9fb26020b470faf15678c3f7f8a7f99ab49ceacb68d22da4"
+      "hash": "b6c517aca079ec3a5062deee28d627f462dec90e56d96ab2810a1d6cb5655a57"
     },
     {
       "path": "assets/house_modern--pillager.png",
@@ -3132,7 +3922,7 @@
     },
     {
       "path": "assets/house_stone--low.png",
-      "hash": "eb9c5797ed6dbd6d42ee469d37e8bbb936b0718fccf0784867343eb0ddf61aaa"
+      "hash": "fcb222f3acde251348255176698c586dba0808f7f4d9bdca6e4edf3fd3864942"
     },
     {
       "path": "assets/house_stone--pillager.png",
@@ -3148,7 +3938,7 @@
     },
     {
       "path": "assets/house_timber--low.png",
-      "hash": "09c84dd55212c0604061b460d93c55b5c1c5af3f4994659ff1cdccbad9688864"
+      "hash": "a4837f2b00736e7d66c8d453618b5cb4c1619bb7bf99e56ae3b1382954d6cd53"
     },
     {
       "path": "assets/house_timber--pillager.png",
@@ -3164,7 +3954,7 @@
     },
     {
       "path": "assets/house_tower--low.png",
-      "hash": "dadb9dc7ad9b7d9bffb9aa6881dba0c74042d88019fb54c281f8af20414a88cd"
+      "hash": "f5feee14972db6e3048321d60555f3b82bbd73a75b141d0d3d2afb32a5ec3240"
     },
     {
       "path": "assets/house_tower--pillager.png",
@@ -3180,7 +3970,7 @@
     },
     {
       "path": "assets/house_townhouse--low.png",
-      "hash": "b2b0c6cbdfdf9a968303e100f011874fe4d84a231c4fbf59b75595eaa3ee4856"
+      "hash": "dc25a927e6c021de0484c0d16d9069bb8e63f04d02e307323a599cc3d63b4912"
     },
     {
       "path": "assets/house_townhouse--pillager.png",
@@ -3204,7 +3994,7 @@
     },
     {
       "path": "assets/hut--round_hut.png",
-      "hash": "9837f2900b2947e32d468ef47645f116245cad19f7f77b93b02685ef74900093"
+      "hash": "402769112153607b41edc7349958973163ab627685b58ab61e5f09510fa200ad"
     },
     {
       "path": "assets/inn--coaching.png",
@@ -3216,7 +4006,7 @@
     },
     {
       "path": "assets/inn--legacy.png",
-      "hash": "6f35876f3c409cf48a5385572fd0343eefde1ed94d4f14a0f8f9d79e37a39be8"
+      "hash": "f751048a33db0c393cda1014b126a83c27765c24ea8e58441c7911e5ea867563"
     },
     {
       "path": "assets/inn--pillager.png",
@@ -3232,7 +4022,7 @@
     },
     {
       "path": "assets/kennel--kennel_row.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "cae94da8dcb55886ddbc53ac8f7136089a58d6da1382e750b58f1f02af2b448a"
     },
     {
       "path": "assets/kennel--pillager.png",
@@ -3240,35 +4030,35 @@
     },
     {
       "path": "assets/layout--0.png",
-      "hash": "3fb183b3c8a5f0bc73bda354ab6b7d215cd1c7b512707a29b1c170cf736bb3cb"
+      "hash": "70e2353a6e133ac046a8597b9422158bb86a69ccca8b232b9b4c20fefb757d96"
     },
     {
       "path": "assets/layout--1.png",
-      "hash": "1e46b5fd65580e31afb1f065bf5a9fea2e418d1ac1eb22dcaae38d9625cea555"
+      "hash": "9686850822064568ce6fa43a5d81bebe308b437487499f66bf6d32b5dfefa46b"
     },
     {
       "path": "assets/layout--2.png",
-      "hash": "245442fd4623e4258a2d3705637505d74e6f15ec66f0226b106db756753acf60"
+      "hash": "e3b9b9f696dc88c6cf32543aabe80d5d4782c51f63d21e9cce85857dfe8b3a3c"
     },
     {
       "path": "assets/layout--3.png",
-      "hash": "9054bc984938666fb019786f25569166f7caf76c370bba66dac7c70669aacaaa"
+      "hash": "c2e2ad5695b2bbab8ce27ad5fa6bf88038afa224b4b4ba3fd9063d9553540537"
     },
     {
       "path": "assets/layout--4.png",
-      "hash": "11489aa3dd93f11fca4c3252619190d43c5c7ccff1faf32768c5f8d44d134979"
+      "hash": "9d20673049b8272c895903b5d2ef038d3bd672e241489ecdc18fa5fcc64eddc8"
     },
     {
       "path": "assets/layout--5.png",
-      "hash": "2b2a38483c0294e39e5c463be0c58b5d7449f8178764d06795cf8558d3194b26"
+      "hash": "9626ad4377634eccb09802fce09c1a68c61bf93989e0052a7da989505c4e3299"
     },
     {
       "path": "assets/layout--6.png",
-      "hash": "ce92ec01ea53c42ac6d00697b2355aa57ae659499a98fddc02d7b7949256efcf"
+      "hash": "995611a506ff8f20165f761dbcd1f92694ba9ad70d2f7f47d655fe982766b589"
     },
     {
       "path": "assets/layout--7.png",
-      "hash": "c96a231842c653700779e6c602e517d1cce85849e5cbdc79bc0d8407d6788e42"
+      "hash": "4b83d8142f517e7e5639dc63ffa3a9728438db796c4d0ff01e67d29206316fc9"
     },
     {
       "path": "assets/library--cloister_library.png",
@@ -3280,15 +4070,23 @@
     },
     {
       "path": "assets/library--reading_hall.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "53c3cf79f25ff0703cffa7dd01977c9066d5d07b46265e223ed03c5f1d845a9f"
     },
     {
       "path": "assets/library--stacked_archive.png",
       "hash": "a41f1a9b7816c83c3690a3a36d895f21d8576d032d1ebc4bc50f6f6d199b98a0"
     },
     {
+      "path": "assets/llama--pillager.png",
+      "hash": "2eb61a7a9fa751bc4ba4a08c1c7b64e8a2e0aca4213fdd3cd0db44bddefece87"
+    },
+    {
       "path": "assets/llama--pillager.svg",
       "hash": "f7a1116d8c949079ba5ba151ba8c7b5a85a6ac2517cd78f36e11eb0892c18c34"
+    },
+    {
+      "path": "assets/llama.png",
+      "hash": "443af81b5ce61b644c93f7f09994d1b0d8102dfbe063c993ed8d0292a0f1a7ef"
     },
     {
       "path": "assets/llama.svg",
@@ -3312,7 +4110,7 @@
     },
     {
       "path": "assets/lookout--timber.png",
-      "hash": "473cd0c08ebc1149d0f09309daafcdc38ff3de55e87f5b3682530a8a1b3e6a08"
+      "hash": "8fd2d52a1c14dfdbdc0bc6c30ebe2ea9381576a0ca07d71a5a5d5c0f3481b24b"
     },
     {
       "path": "assets/mansion--courtyard_palace.png",
@@ -3320,7 +4118,7 @@
     },
     {
       "path": "assets/mansion--grand_estate.png",
-      "hash": "9f25580eafed34efa23c5a65c4327214162e7ec07e67cc9bb39091b7a515f968"
+      "hash": "cdba13364900fb22c53d9cbdcaeab0d5d1048764a90b1b8fcb4c1465d10d228f"
     },
     {
       "path": "assets/mansion--pillager.png",
@@ -3336,11 +4134,11 @@
     },
     {
       "path": "assets/market--legacy.png",
-      "hash": "1f31b086afb42e8fe1c56e0bfb5ddf95a44d173953d8460711c57661e41361d3"
+      "hash": "ae25b0bbecf0f9ad11bfba460082e486e15ece0577c46f1e6136ca170cc9e80c"
     },
     {
       "path": "assets/market--pillager.png",
-      "hash": "6d002f001ecccf09ca9b3bd270e7c58ece629980750ba6975c9d70df7ef23cb0"
+      "hash": "7afcc8b0a3869371a0bcad0630b4c13198a1a39e67ffaa4045f4adbff7bcd617"
     },
     {
       "path": "assets/market--row.png",
@@ -3352,7 +4150,7 @@
     },
     {
       "path": "assets/mega_alhambra--mega_alhambra_heritage.png",
-      "hash": "ee1b6068efce861c76075d2ac2c24a62ac22c0d76cb1a9f7d45732dcc5c016ef"
+      "hash": "4283f8b56bde95459988af60e8cbbb4e08345918be2df1768f8f742a1d5875f4"
     },
     {
       "path": "assets/mega_alhambra--mega_alhambra_terraces.png",
@@ -3368,7 +4166,7 @@
     },
     {
       "path": "assets/mega_angkor--mega_angkor_heritage.png",
-      "hash": "ca016a84f1d9d15e9ec2ffdf26d02cb801e4e7ca7e011c51647be04f38d035b5"
+      "hash": "0c5577287ec156e7fc138a8b57724403f28d8b3a957209e02ce95e2b171545dd"
     },
     {
       "path": "assets/mega_angkor--mega_angkor_terraces.png",
@@ -3384,7 +4182,7 @@
     },
     {
       "path": "assets/mega_arc--mega_arc_heritage.png",
-      "hash": "c3cd2e4318a816b80143f3be4d7daa712189166415ac7680db4ce8e4f6e3dac7"
+      "hash": "08773c247a8620266be4efe2c7447d3ade3dae9e2b7f07d1ed23bc554bfc7054"
     },
     {
       "path": "assets/mega_arc--mega_arc_terraces.png",
@@ -3400,7 +4198,7 @@
     },
     {
       "path": "assets/mega_basil--mega_basil_heritage.png",
-      "hash": "8ae1601550d9bea8ce21fbef3d87804bbc69e785fdcaebaca9c0b0b5d7439cb9"
+      "hash": "9a7120815a2add35c7f7ac21e28ef9a1003d5a6e2bf46bad9650614a9d7397d5"
     },
     {
       "path": "assets/mega_basil--mega_basil_terraces.png",
@@ -3416,7 +4214,7 @@
     },
     {
       "path": "assets/mega_borobudur--mega_borobudur_heritage.png",
-      "hash": "7eb2cb10238a7778b87efd1a1c67ec36d0f19c9bef9e14015fd349eabc7689db"
+      "hash": "30fa0939444f54e1e2d7a9c96910cc4c78a48d27a38c6492af2ac16ed2b8aa83"
     },
     {
       "path": "assets/mega_borobudur--mega_borobudur_terraces.png",
@@ -3432,7 +4230,7 @@
     },
     {
       "path": "assets/mega_brandenburg--mega_brandenburg_heritage.png",
-      "hash": "02122e7e9c6513a67dd1944d9483721f926b7f9d8f785bec3031f3a54f7a97a5"
+      "hash": "f4e92a179f3aec8343968d868f5be21bcafb1096a2a3aaad0f2726ba50b95a74"
     },
     {
       "path": "assets/mega_brandenburg--mega_brandenburg_terraces.png",
@@ -3448,7 +4246,7 @@
     },
     {
       "path": "assets/mega_bridge--mega_bridge_heritage.png",
-      "hash": "e879bf4f2c5ddedbffd397774951392249606f4dd7d394865a05bc29e83a6e1a"
+      "hash": "b1d54c6dedc805489da209c43807dbaef133a9c457049f0067a48271c87cbae0"
     },
     {
       "path": "assets/mega_bridge--mega_bridge_terraces.png",
@@ -3464,7 +4262,7 @@
     },
     {
       "path": "assets/mega_burj--mega_burj_heritage.png",
-      "hash": "961a28f3bff5908f5910e65a3688b10f777b40995e0b52e94510623820931121"
+      "hash": "a243a0c5bcaaa8b3e51e133c1a5dfd4285cd4326ac3d384f93622c39849cdf12"
     },
     {
       "path": "assets/mega_burj--mega_burj_terraces.png",
@@ -3480,7 +4278,7 @@
     },
     {
       "path": "assets/mega_chichen--mega_chichen_heritage.png",
-      "hash": "26bf9a6d07dd81ea271a0ed904d96ed25d7282fddc8f939e8976f9606990e720"
+      "hash": "c9b217ad1a9b9de3bb3a8b4cf0b112bae2e5a40adc229cf68629f41d312ccc63"
     },
     {
       "path": "assets/mega_chichen--mega_chichen_terraces.png",
@@ -3496,7 +4294,7 @@
     },
     {
       "path": "assets/mega_chrysler--mega_chrysler_heritage.png",
-      "hash": "3dacf8ed92965d8f9d3d40a6aeaf6d78b874a354eef491e8649a5c3e498cf5d3"
+      "hash": "46ca50e2e3fdd14cc2ba046d9752f11321218d2391c7006ab4400df0d854e2d3"
     },
     {
       "path": "assets/mega_chrysler--mega_chrysler_terraces.png",
@@ -3512,7 +4310,7 @@
     },
     {
       "path": "assets/mega_clock--mega_clock_heritage.png",
-      "hash": "377af0019bf62a4a7cadbadfb7f38e743ff95240488e6d9587e0dec7a5263b2c"
+      "hash": "8a8ef14c9aafb3c9d45b17c48cf1f939c4cbd06f6a8c3e033e11ab7c3d5dd451"
     },
     {
       "path": "assets/mega_clock--mega_clock_terraces.png",
@@ -3528,7 +4326,7 @@
     },
     {
       "path": "assets/mega_cn--mega_cn_heritage.png",
-      "hash": "5dc9231ac56132a5e46a99190cab5b1c8c212a9518af559de114f03f77dc4252"
+      "hash": "79f1fb7dfeff1aeccf1f69d6c150301efa2db5a6ea350712958b96bb041ba566"
     },
     {
       "path": "assets/mega_cn--mega_cn_terraces.png",
@@ -3544,7 +4342,7 @@
     },
     {
       "path": "assets/mega_colosseum--mega_colosseum_heritage.png",
-      "hash": "676ac6bb99886a237b2083fd997b6a53e4436a386778e7a58ff3384e3ca9e934"
+      "hash": "aa326f1ca6603812a76ed4bedd70765461679d793aafb29f4c8f316e3e7ff4c0"
     },
     {
       "path": "assets/mega_colosseum--mega_colosseum_terraces.png",
@@ -3560,7 +4358,7 @@
     },
     {
       "path": "assets/mega_crystal--mega_crystal_heritage.png",
-      "hash": "87d3539894aa6c83a23bb4710e7d38ff02f65f213146fe1bf082df9b3ca0bedc"
+      "hash": "1a70d6f31359ff9b448bc79e1264f2945ddf5adbfc220fa3845b17f78de14d22"
     },
     {
       "path": "assets/mega_crystal--mega_crystal_terraces.png",
@@ -3576,7 +4374,7 @@
     },
     {
       "path": "assets/mega_eiffel--mega_eiffel_heritage.png",
-      "hash": "e8eab30922ed259cbe0826a4d37c390c72afc306e88b9dfae8d227af32252237"
+      "hash": "10e11b78a12c7da83a802445982f1b167f8196dc90466cb63b727ddddfcc4cc1"
     },
     {
       "path": "assets/mega_eiffel--mega_eiffel_terraces.png",
@@ -3592,7 +4390,7 @@
     },
     {
       "path": "assets/mega_empire--mega_empire_heritage.png",
-      "hash": "96f0829fa9ae3327ff70479186858e3e354b4b718feeb0d8a57eabb3143b02da"
+      "hash": "dfc395ae37a2bfdbb25d4ba9db74cb768fa6c7e02d1d6e73a09a1212f2fd44cf"
     },
     {
       "path": "assets/mega_empire--mega_empire_terraces.png",
@@ -3608,7 +4406,7 @@
     },
     {
       "path": "assets/mega_flatiron--mega_flatiron_heritage.png",
-      "hash": "34cfd903b87f4a4608597267a20824cd5a3accb4b601840ad8004635130dd558"
+      "hash": "6b77b9f84c130a011f958e365f97c6ab62dc7f5f28422ef2b883fd4cc5ad091a"
     },
     {
       "path": "assets/mega_flatiron--mega_flatiron_terraces.png",
@@ -3624,7 +4422,7 @@
     },
     {
       "path": "assets/mega_forbidden--mega_forbidden_heritage.png",
-      "hash": "4fde1448168b2466281c3b5c7232fed583e38df83c707a5f68c6e1ccf87b9e1c"
+      "hash": "e94644303294bb0bc127e4650e7547eb8980659f7df6ff4839b49cdb7e1014c6"
     },
     {
       "path": "assets/mega_forbidden--mega_forbidden_terraces.png",
@@ -3640,7 +4438,7 @@
     },
     {
       "path": "assets/mega_hagia--mega_hagia_heritage.png",
-      "hash": "fab0a46057bdedad66fd0ed366b40bd93e96ba103edded4455579dabff63e2ec"
+      "hash": "d6b6a1bbbc64bf8f6316f089f294a1002d83dfce5554fb8270bb7c02dd67edd5"
     },
     {
       "path": "assets/mega_hagia--mega_hagia_terraces.png",
@@ -3656,7 +4454,7 @@
     },
     {
       "path": "assets/mega_himeji--mega_himeji_heritage.png",
-      "hash": "e19121b940c84deddec1d9c2a19aeb0db7fdd207309ac502a3a342fb3fdb8bf2"
+      "hash": "47afe2ef7620a111a0c8e18b3cc84a85f467a3b83da7a4ebfcb7fb5c8e914076"
     },
     {
       "path": "assets/mega_himeji--mega_himeji_terraces.png",
@@ -3672,7 +4470,7 @@
     },
     {
       "path": "assets/mega_mont--mega_mont_heritage.png",
-      "hash": "93f13130b1f7ab3f820edb9ef1f028abcb6c4336bcfbd578c2c637c3b7aa3a90"
+      "hash": "ebe08f9fd3c7db9b4574c13df11ffd5120c12c4e8949178afd58c2756a50bb13"
     },
     {
       "path": "assets/mega_mont--mega_mont_terraces.png",
@@ -3688,7 +4486,7 @@
     },
     {
       "path": "assets/mega_neuschwanstein--mega_neuschwanstein_heritage.png",
-      "hash": "78957501583e08f1d32c4cb6d397057e1d20acb8853de4a82625af0c1918ad7b"
+      "hash": "4a7ca7603c35444e604824de97d1227df334458703a1fb93ce71059abc5978e7"
     },
     {
       "path": "assets/mega_neuschwanstein--mega_neuschwanstein_terraces.png",
@@ -3704,7 +4502,7 @@
     },
     {
       "path": "assets/mega_notre--mega_notre_heritage.png",
-      "hash": "63b54a5adb822e2366f19e0be9c960c109b981835cf2eb34a84ba7248c1f6663"
+      "hash": "c2e6cb6b94b3dd0ff452e162d54d8bdbb93dfd8fba60d6f1a19bb713780d91b7"
     },
     {
       "path": "assets/mega_notre--mega_notre_terraces.png",
@@ -3720,7 +4518,7 @@
     },
     {
       "path": "assets/mega_opera--mega_opera_heritage.png",
-      "hash": "b390f39e0375d221cb640f3f5d99d047bdbcb19fef7f104bbb55ba91446e72fc"
+      "hash": "5798f8ebc637cbd2488b7c809bfb6ea96bc18faef9c963f8e185aee8bed4ca4e"
     },
     {
       "path": "assets/mega_opera--mega_opera_terraces.png",
@@ -3736,7 +4534,7 @@
     },
     {
       "path": "assets/mega_pantheon--mega_pantheon_heritage.png",
-      "hash": "5c6bef8a51cde47980254c627e9f782e01f6c0d4f789ce45931eca110ef87533"
+      "hash": "20a3ed23631a949027a38102cf838956b3655eae1a31aefdc1a02d9b873743a1"
     },
     {
       "path": "assets/mega_pantheon--mega_pantheon_terraces.png",
@@ -3752,7 +4550,7 @@
     },
     {
       "path": "assets/mega_parthenon--mega_parthenon_heritage.png",
-      "hash": "5400bec092430d0a3b57e03c8e2c7a2bd77a747b878b95abc4a07cd462dc3d08"
+      "hash": "1dc29b0d827f32bacb155e1ec44a03dd7ea9ed746c1eb6d16caa28c9457dfa00"
     },
     {
       "path": "assets/mega_parthenon--mega_parthenon_terraces.png",
@@ -3768,7 +4566,7 @@
     },
     {
       "path": "assets/mega_petra--mega_petra_heritage.png",
-      "hash": "54056dec463b329d0f4e84702dcdb68afaf8e319cf5bfa9c424111c89631e685"
+      "hash": "c41b3eddf5a3a5ae9676cc79c897a941afc9c324609af3816f3c354e9605e2ea"
     },
     {
       "path": "assets/mega_petra--mega_petra_terraces.png",
@@ -3784,7 +4582,7 @@
     },
     {
       "path": "assets/mega_pisa--mega_pisa_heritage.png",
-      "hash": "b69648a5d881d09c48485287de42046a9d6c89162e45ba1e207b00d9a91a334a"
+      "hash": "b01a490349f255c08128093a99e850395535fc5034ddd6fbc9a275ba5baee999"
     },
     {
       "path": "assets/mega_pisa--mega_pisa_terraces.png",
@@ -3800,7 +4598,7 @@
     },
     {
       "path": "assets/mega_pyramid--mega_pyramid_heritage.png",
-      "hash": "215040e57141b8923bf46b72c9cdf8891cb90924d40d983b547c98b5d4a1902c"
+      "hash": "8685474c0554bd50a4411c83ec2b8cc427480b014550b869950bf38e04642940"
     },
     {
       "path": "assets/mega_pyramid--mega_pyramid_terraces.png",
@@ -3816,7 +4614,7 @@
     },
     {
       "path": "assets/mega_space--mega_space_heritage.png",
-      "hash": "1d3244c44fba234de110a1fc170960b62b2f6e8b94084a8fcc06372ccaf48681"
+      "hash": "d4967fdccf3c88918e99dc21810e12b7fe93571ff82f2f70b592b96d27d7daa1"
     },
     {
       "path": "assets/mega_space--mega_space_terraces.png",
@@ -3832,7 +4630,7 @@
     },
     {
       "path": "assets/mega_sphinx--mega_sphinx_heritage.png",
-      "hash": "aed956574f498dc8c3c5eed91be045f97bba9718c9330a75952408cf909e234a"
+      "hash": "d035ebd5833d6c01689d454843b9eac56b32b015a1f58ba230f397617eda0a9b"
     },
     {
       "path": "assets/mega_sphinx--mega_sphinx_terraces.png",
@@ -3848,7 +4646,7 @@
     },
     {
       "path": "assets/mega_spiral--mega_spiral_heritage.png",
-      "hash": "9863bdffc5f29acec3acb12066426cb9e2975593a6484a6da271ff182e33a447"
+      "hash": "8b605bfa45c90c50c856ef702db564f003f8c10d3bb5c5b15d748ee492c51fd1"
     },
     {
       "path": "assets/mega_spiral--mega_spiral_terraces.png",
@@ -3864,7 +4662,7 @@
     },
     {
       "path": "assets/mega_stadium--mega_stadium_heritage.png",
-      "hash": "d0809e12ad14c048b466d7903890abf63c5fd76804d53f28443c66758306d7f7"
+      "hash": "1db214c522a3ed605abfaf618c9e2e116bd2e8d9decfc46b5b3bee2bbba94ba5"
     },
     {
       "path": "assets/mega_stadium--mega_stadium_terraces.png",
@@ -3880,7 +4678,7 @@
     },
     {
       "path": "assets/mega_taj--mega_taj_heritage.png",
-      "hash": "d27a1d83de171b4f505592a973e48721fb64611c4e1b49d2e7b89bdc1aa1b209"
+      "hash": "a2d663a8d74f7e5583f5de7c71236419433a21b300899bf072489a7f1af160b7"
     },
     {
       "path": "assets/mega_taj--mega_taj_terraces.png",
@@ -3896,7 +4694,7 @@
     },
     {
       "path": "assets/mega_versailles--mega_versailles_heritage.png",
-      "hash": "e3e812f6ec4a60deb76a973c417d81f188b9611e313f4e6269d4a2070a58a979"
+      "hash": "55caf009150c2d44d616217a83af917a529eddedd6ecf7cc6fd145b3c9296f18"
     },
     {
       "path": "assets/mega_versailles--mega_versailles_terraces.png",
@@ -3912,7 +4710,7 @@
     },
     {
       "path": "assets/mini_mansion--garden_villa.png",
-      "hash": "b637ae650e11f4b219b5ac29e1ac6076ea5ef1d37c7a713a6f5fdce29a78127d"
+      "hash": "ef6478ce694abc6f3ad093a160e493d61a0d6479b0af0d1a1d59419de85236e4"
     },
     {
       "path": "assets/mini_mansion--pillager.png",
@@ -3936,7 +4734,7 @@
     },
     {
       "path": "assets/moated_fortress--water_ring_hall.png",
-      "hash": "7c086d634b7df4a95801702ac811175caa56e6e667bd67e1897296296900b2d7"
+      "hash": "2a5e826e9b34c7eb4fbe7cd0df3d4086a8589f6a659954abc15847fee13fa8ad"
     },
     {
       "path": "assets/observatory--pillager.png",
@@ -3944,7 +4742,7 @@
     },
     {
       "path": "assets/observatory--sky_dome.png",
-      "hash": "811d63c410804b6715f28d0d0b67fda85d392026d7ea04c9e8ea2e4046785939"
+      "hash": "df3eb6e4af796502391819e9f5c72e3c23b9e456c383fc4d145bba53bd673a0e"
     },
     {
       "path": "assets/observatory--sky_terrace.png",
@@ -3955,192 +4753,396 @@
       "hash": "f3c6fd4b097bf31bd1161d6eaad4461d2a15034725651d7be85386ff4ad93ebc"
     },
     {
+      "path": "assets/person--arborist.png",
+      "hash": "a6e356e914c8f5d665be045ad6220e76b08b9a9c2bf70a518b203350d8337273"
+    },
+    {
       "path": "assets/person--arborist.svg",
       "hash": "c331570b82ec5b5ab334be12a1668ffdba47cdee6b997d079e5de05f1987aff2"
+    },
+    {
+      "path": "assets/person--archivist.png",
+      "hash": "1be998aca2c061cc608e89c0c6034473b99ecc8096de4c138d8340e394969760"
     },
     {
       "path": "assets/person--archivist.svg",
       "hash": "9dda39f0e07dcd811623d5c04758fc1bf1ec396d6ae0ffbfdb7690aa5ca2ed68"
     },
     {
+      "path": "assets/person--armorer.png",
+      "hash": "1c94d165585c00fce92adb0718d78ef645417ae78e4a49254910016a5ff94097"
+    },
+    {
       "path": "assets/person--armorer.svg",
       "hash": "33633d8c049b98e2d78318645d26e4a79178b93004708d6e56b8a0eb0593fed0"
+    },
+    {
+      "path": "assets/person--astronomer.png",
+      "hash": "8e9f1a2236279a8bfae979ebaab86164975e5d194eb2a6d4c77bc3d3dcd25502"
     },
     {
       "path": "assets/person--astronomer.svg",
       "hash": "73f56ac8892de8a876ed9077d356d8c732ba7d5a859f594fdd00ffcf05f6240a"
     },
     {
+      "path": "assets/person--baker.png",
+      "hash": "54ebee40823e81312f3669b437dca9a532738f6a45ddf0189f314dfed8b2f989"
+    },
+    {
       "path": "assets/person--baker.svg",
       "hash": "438205a009e37a76380c6195739e4fd87fffdea83f28718965b779d5785a2238"
+    },
+    {
+      "path": "assets/person--bath_attendant.png",
+      "hash": "97452793d7eea676926b480c92d81deedeb9a9f4fbb4eb5dca2d51ac2106248e"
     },
     {
       "path": "assets/person--bath_attendant.svg",
       "hash": "ae6d2b7edd4a2759b1fcee82ff08ab40d6d960195ee0274afa61480df231f7d1"
     },
     {
+      "path": "assets/person--blacksmith.png",
+      "hash": "ecbdf4676e08795688fe7310fbd83d8548c83bef812df0b97e49a5baa98f0c1f"
+    },
+    {
       "path": "assets/person--blacksmith.svg",
       "hash": "ccb224f17edf988a2b7edb1684673f778c4bd9fb124625841e20acbbf05428a2"
+    },
+    {
+      "path": "assets/person--builder.png",
+      "hash": "dc1df720e6b95446ac69aeac75e73e078e0225002d70d0276411a6d663dde662"
     },
     {
       "path": "assets/person--builder.svg",
       "hash": "f6f81bbf399798801d6e752f1dae2bd772c1c5889d02d82fa7ee7b66594deb1f"
     },
     {
+      "path": "assets/person--caravan_blacksmith.png",
+      "hash": "43902d808690640807ee125111190b2dcaf6d11d9e62f867956fbd81f411ac3c"
+    },
+    {
+      "path": "assets/person--caravan_farmer.png",
+      "hash": "540dbb4b3406f56cc2c2f9bff03dc1f64392c8fb4d83a21564f5a140672c94d4"
+    },
+    {
+      "path": "assets/person--caravan_guard.png",
+      "hash": "ac31e803ce21bdbfc62102212725752db732dd9f7eecb7c094ddcd9a1f710470"
+    },
+    {
       "path": "assets/person--caravan_guard.svg",
       "hash": "0c60a4193a7cb76c8985c15d6ea147362bea55cd857989277abdf270f5e4266e"
+    },
+    {
+      "path": "assets/person--caravan_trader.png",
+      "hash": "2c874d2316750c7c1f59f283dc4e50c118216253f3612b6dfeb7fc3f73028899"
+    },
+    {
+      "path": "assets/person--carpenter.png",
+      "hash": "5d38a2d7f8f4f6726907e3138e083a9c693840f33f70f96e7b5002303eaa1a02"
     },
     {
       "path": "assets/person--carpenter.svg",
       "hash": "6bc3bac605afd9ab2f9b2db5a66c2d3f0a47f6e86310fc2ba33c7b9e76925433"
     },
     {
+      "path": "assets/person--charter_trader.png",
+      "hash": "9d4570a69edeee3c58937e0a55924f76a9dc2bc2b8bc24882dd15bb6504e2df7"
+    },
+    {
       "path": "assets/person--charter_trader.svg",
       "hash": "948a68885c293b233ccb9981651d054ac11f0148eafad0761c691d309e4907d6"
+    },
+    {
+      "path": "assets/person--citizen.png",
+      "hash": "8b5ec6d2c8bf9169a399ada8b4deab78dfc6d3b52e6fbfe8df34b22ee9fa4c05"
     },
     {
       "path": "assets/person--citizen.svg",
       "hash": "f90a0e36bc8e06e003f1b53a4ea2c992fc817475c001bbf204f7da5a00933d17"
     },
     {
+      "path": "assets/person--cleric.png",
+      "hash": "c28199a4605a3dae44de4a08d870fd8e40811ccd32606f87661e05af23b80c06"
+    },
+    {
       "path": "assets/person--cleric.svg",
       "hash": "f660cf07db6f11bf6bc33337a036cd42f296298d1b0e7bee7c45aeadfff81b79"
+    },
+    {
+      "path": "assets/person--clerk.png",
+      "hash": "a0b204dc130632c4f991a3031516ea4ed60489083fb189eb4e5c510808d54e11"
     },
     {
       "path": "assets/person--clerk.svg",
       "hash": "83871afeace8744117dc7d7d2d89c20ab7a132b1558b7694c7787d98d5caff77"
     },
     {
+      "path": "assets/person--cook.png",
+      "hash": "d5d97e5cb8a064d9a268d7f9026d146c4a6ed79772bcb5b85f6cc9d7ae87ebb3"
+    },
+    {
       "path": "assets/person--cook.svg",
       "hash": "b717603793f83bd32682404f0d80aaca5cd8d44a0c0c93300d4c25befcd31b44"
+    },
+    {
+      "path": "assets/person--courier.png",
+      "hash": "9804b52db7673697e4a6f0cf50397827361d83959dc82d7f9f80be58faf802f1"
     },
     {
       "path": "assets/person--courier.svg",
       "hash": "199f5b38da4dc606e286320cfccc7143184bb37dda1a3382b3b3ce5d1bdba726"
     },
     {
+      "path": "assets/person--engineer.png",
+      "hash": "d4bf4f3040f5e2a5ea15b6fb9ea0530429fc738838bcc1bf67822b1493f48ab3"
+    },
+    {
       "path": "assets/person--engineer.svg",
       "hash": "c0ad19e71727ced58d8b5807d79bfd062eb10f0f8176dc16768cbcddc12315b7"
+    },
+    {
+      "path": "assets/person--explorer.png",
+      "hash": "0dece859d7f65db6a077cfd921d167b5673ab47a84bae1e6d4e3db6ed540ae92"
     },
     {
       "path": "assets/person--explorer.svg",
       "hash": "04e7fb6640c281bcd474b93ae7b08742d24b23e4544769bd198db3b48d70565e"
     },
     {
+      "path": "assets/person--farmer.png",
+      "hash": "256c0a74d50fa5a546a255372b7b1d4ccd0958a5514a5168080c4a30b6a34ee3"
+    },
+    {
       "path": "assets/person--farmer.svg",
       "hash": "5e8004ad35cff7cc1b2f0df88fd84afe7e70b605b316e62f8f4a05cc236a612b"
+    },
+    {
+      "path": "assets/person--fletcher.png",
+      "hash": "18b5955901949c09e80ba9cc2ed7378e8c90506d57491e9dc94c5b4f2377bbbd"
     },
     {
       "path": "assets/person--fletcher.svg",
       "hash": "ef61318f6a38fbe2ede34d0a17bf8e680c0298d4af31b7e94f4eddf4be666214"
     },
     {
+      "path": "assets/person--foreman.png",
+      "hash": "9ddf023a5337611ec50cd849fab1bbac184234019b5d37c08f72a8b2cc878266"
+    },
+    {
       "path": "assets/person--foreman.svg",
       "hash": "30a11c88d5424198524a7e1ffbbc0fb2b30209a75e6530f32fc2f48eaac93c84"
+    },
+    {
+      "path": "assets/person--gardener.png",
+      "hash": "ec0fd5fd5bcd0b034ecd47ebc2fcdbea088621bd4b8f6d7d781d78bb5db2a3df"
     },
     {
       "path": "assets/person--gardener.svg",
       "hash": "b700a951fddd95fb1b3f156f31d7293448a68b03a1099aee62706bf5d4c407ff"
     },
     {
+      "path": "assets/person--guard.png",
+      "hash": "c150cc12d475fa949dfb95da7c3515950b6040384412dd7572257b45bcd6856b"
+    },
+    {
       "path": "assets/person--guard.svg",
       "hash": "470f623b31210356808f898ab9a184e48470a2e018344e0f42fcc255af8817ba"
+    },
+    {
+      "path": "assets/person--healer.png",
+      "hash": "3135267dbcef4bfa43cd38fb29980eecb87f34df87275a85acf0803bad3d4fe3"
     },
     {
       "path": "assets/person--healer.svg",
       "hash": "3e549d46d26c79809c97d263b26bc7b7e2ab9b258a359ac36aed8d74936c81c3"
     },
     {
+      "path": "assets/person--herbalist.png",
+      "hash": "3631b8700aade09ba914c354a190cd85b0e274de3860511e427305d7c5769eb9"
+    },
+    {
       "path": "assets/person--herbalist.svg",
       "hash": "bf25f796316eae8e6b0c64c16f5dc4deab7ca160d17522c9d8e76b4d33dae828"
+    },
+    {
+      "path": "assets/person--innkeeper.png",
+      "hash": "d8840fece1aea773f81bf906d7686a0e4546381346d968e352660daa5a35412e"
     },
     {
       "path": "assets/person--innkeeper.svg",
       "hash": "c23a164a913468fc410def336cd29106c2cd148b5214d096992597f0435cb5fa"
     },
     {
+      "path": "assets/person--librarian.png",
+      "hash": "2e2ad2c1252a5f8ef010118d2f30396b71144d2b7d337125a47225e9ced88d88"
+    },
+    {
       "path": "assets/person--librarian.svg",
       "hash": "b6b97a15e88052e14f9fc9bbdca4a32253ec9345ce4052453b6d8a3d1e0c1201"
+    },
+    {
+      "path": "assets/person--lumberjack.png",
+      "hash": "77de2d7a5e01b6bcb6f2189673705dbbd98591567200dea991ca5ab98ed9bab6"
     },
     {
       "path": "assets/person--lumberjack.svg",
       "hash": "a7307e38e61ac656def1d45a17318f31b105c088899fab0b0c9f152783dd9e11"
     },
     {
+      "path": "assets/person--mayor.png",
+      "hash": "1ba8b1398d7b9c1a37f4f4f4a2893f654c13b45fe4caa3cb5372b9a695ba8312"
+    },
+    {
       "path": "assets/person--mayor.svg",
       "hash": "e832313551c38463a4426b849634b5ba71b67297cbddd9b4dbb20c0a41fcc845"
+    },
+    {
+      "path": "assets/person--miller.png",
+      "hash": "7189d10972d1b997b527ccb78b8737a5c81e872852858fc3232f328709bf3ba1"
     },
     {
       "path": "assets/person--miller.svg",
       "hash": "559aea362b23369af3dc3e004ee94bc536fb970a8c185e417e49a38bb3f88107"
     },
     {
+      "path": "assets/person--miner.png",
+      "hash": "d5ee1f16e26ecb3b5da34d6f49deb2734a69af2e6c784b87943bac65e0974773"
+    },
+    {
       "path": "assets/person--miner.svg",
       "hash": "7be37329ecbfe0c5fd1858920309361f73f9c7110b6a132a90f99ecf19b19b6f"
+    },
+    {
+      "path": "assets/person--petkeeper.png",
+      "hash": "5f4d54af3c61d8dde608811db27d9fbdaf41db2cbb642113950284a93e0793fb"
     },
     {
       "path": "assets/person--petkeeper.svg",
       "hash": "b133cfe69ce850b1aac2adf58fe18394234611a1dffced2f259ff66d30558e5e"
     },
     {
+      "path": "assets/person--pioneer.png",
+      "hash": "3695dd16e15df0a2a0deca1168f09f8ffb185339eccc7e6834cb6ef7903b35c1"
+    },
+    {
       "path": "assets/person--pioneer.svg",
       "hash": "26b2d2ebd60e81e533580178097231fd2ccb3da68fc4630e3952fb6cdfe3cb7c"
+    },
+    {
+      "path": "assets/person--quarry_operator.png",
+      "hash": "9fc772b2f8d66219b0ff8d8e2afb459c6796dc408fe69a255f3c0e0b1987032b"
     },
     {
       "path": "assets/person--quarry_operator.svg",
       "hash": "8c9372472cc51683a750bb346e8bc8bfc89e524b8f33f2c481177c8084977050"
     },
     {
+      "path": "assets/person--quartermaster.png",
+      "hash": "40a0f2c6bd978edfdcfb1b3956b4722f42d41672f3848b4f5f9fe589c296aa41"
+    },
+    {
       "path": "assets/person--quartermaster.svg",
       "hash": "b0d6dccfa5fa14c840ed95e2329533992e5436d1b4eb72a9d76588fc0df7c617"
+    },
+    {
+      "path": "assets/person--raider.png",
+      "hash": "ae0b99ed3d5f8650c34403703c95ef7935395ef03ee44e31743a5fd5460d6d85"
     },
     {
       "path": "assets/person--raider.svg",
       "hash": "9e782dea82bb1f376d099892f133af550f0a9014d4cece43d852554c2cb1946a"
     },
     {
+      "path": "assets/person--rancher.png",
+      "hash": "f994eee76ccb495d312bae197fbbc43f517d6fcb3e5cfd5bba4d3304da1bb50e"
+    },
+    {
       "path": "assets/person--rancher.svg",
       "hash": "1b3f6e48a4a0322fde074a46148bd7bf9a24f2603fa4326796f29ae3cf27fb4e"
+    },
+    {
+      "path": "assets/person--ranger.png",
+      "hash": "2b62ebe338d1e76039b3f5e0751e8be4afc6ce13a44338a78fa19ce614168905"
     },
     {
       "path": "assets/person--ranger.svg",
       "hash": "95c3df82dcdcea7445e052330ba9bc6134fd04ed0122d29fac85fbb1c1bbb14c"
     },
     {
+      "path": "assets/person--repairer.png",
+      "hash": "b55ba7647dc81f29d7d43a89bf31d587d9a91468c2b67596c792c7a8b8d3dfcb"
+    },
+    {
       "path": "assets/person--repairer.svg",
       "hash": "e97affb8cca17699881764dfa6329d5cce677cc348bda56ab6ff09a288c341bd"
+    },
+    {
+      "path": "assets/person--road_builder.png",
+      "hash": "ceca2ddf4180a91ec7d62fc842366ef0ecb34f62f8583de601afde864fb49a78"
     },
     {
       "path": "assets/person--road_builder.svg",
       "hash": "430a0552ba6aa04f5c5a42970497d7dae820b1b442e864345848fe2be1700df9"
     },
     {
+      "path": "assets/person--settler.png",
+      "hash": "9d495dff27e7e1f1bef0423a59646dc9ade385df2086456ddfded3838da7250c"
+    },
+    {
       "path": "assets/person--settler.svg",
       "hash": "2ae889a418181301724d84ab46fb205999490f047a89fa45ef3850bbbd6a9e36"
+    },
+    {
+      "path": "assets/person--stablehand.png",
+      "hash": "52c7fa909bc3ef2603b2ae7d2af5fa1abf9a0c374330c36ab5771bd91209e43b"
     },
     {
       "path": "assets/person--stablehand.svg",
       "hash": "c0051562800bfc096ad5d1ee158d85ae577a495a74b09939a59962c6edc7420b"
     },
     {
+      "path": "assets/person--storekeeper.png",
+      "hash": "9a0da960ccaf04327e21e93620d97ca06ece88b936e2ba5d7f70cfeba1102d90"
+    },
+    {
       "path": "assets/person--storekeeper.svg",
       "hash": "19f8dfabcfbe7941aaac09d79afa9aad9340828615898bd2c9c9e950e2e26809"
+    },
+    {
+      "path": "assets/person--tailor.png",
+      "hash": "3200ae56b0509f68cef5180605d244c859345237cda5cb025ccb6f08eeb6c414"
     },
     {
       "path": "assets/person--tailor.svg",
       "hash": "6735ef7409e722dc310f7e99fa4b135c52027598cea6ebd7f5ebc9ef5d77a645"
     },
     {
+      "path": "assets/person--teacher.png",
+      "hash": "3b14cf6983a5bdcc044ebf02ffa3af0c1194299bb99b28dde56f94c660143709"
+    },
+    {
       "path": "assets/person--teacher.svg",
       "hash": "5e5b7c79344c2a1e0bb35d4fed7b084a05c3cd50cc4153bdac1cab1eb9511029"
+    },
+    {
+      "path": "assets/person--town_guard.png",
+      "hash": "9cfc38b8eb5e682dd620185c77f737dde664556a5b9a2de896ad4b2d69b37ce7"
     },
     {
       "path": "assets/person--town_guard.svg",
       "hash": "3af58cf56827e4c0f610b102d2945b6e489b2b856066add737057f5dc9212507"
     },
     {
+      "path": "assets/person--trader.png",
+      "hash": "49ede6ad288ae6a9a0d509a0a09722099e14c4900d5d8ab67d9906e53764f2d5"
+    },
+    {
       "path": "assets/person--trader.svg",
       "hash": "db1517212386717c63d3ef5440d5cbfdaf07446c9b4928196be9318176203f61"
+    },
+    {
+      "path": "assets/person--worker.png",
+      "hash": "89f49784e277be1c8d743e3ebfa0d2590c99f562d52b5b63466030ad12b307f3"
     },
     {
       "path": "assets/person--worker.svg",
@@ -4156,7 +5158,7 @@
     },
     {
       "path": "assets/pet_store--pet_gallery.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "1bc7534c81ab29ae49c4c31ef327c918a3bc0eeb65802c5c30637dc5039b772f"
     },
     {
       "path": "assets/pet_store--pillager.png",
@@ -4172,7 +5174,7 @@
     },
     {
       "path": "assets/post_office--postal_cottage.png",
-      "hash": "46ee19249dc198fb5780c8e0b6d1902e75afe624516ac20c7bed8cfe2f8a807f"
+      "hash": "e1c6605551cb9d1a3e9e1a261ea5f4332386638a8bcae4b528180acb72c3814e"
     },
     {
       "path": "assets/post_office--sorting_house.png",
@@ -4180,7 +5182,11 @@
     },
     {
       "path": "assets/render-index.json",
-      "hash": "2788175df9c2a61b94656712badcada335048323ab8c40766fa664614760e5a2"
+      "hash": "1b5f0e1c5833a029e274705f812398c0ef127fedcc18025b1315c7d4fd8f69d3"
+    },
+    {
+      "path": "assets/render-provenance.json",
+      "hash": "6e8ad06558b3fce635f6944092fd3062835fc83f23ec34bf15749b0e9f720cb9"
     },
     {
       "path": "assets/repair--courtyard_shop.png",
@@ -4192,7 +5198,7 @@
     },
     {
       "path": "assets/repair--workshop.png",
-      "hash": "8f7f66d0dab7b7410e3172bf55f8dcf4fc4b80baa7db73de2b942dcfaac266b0"
+      "hash": "5da4b337f737b37c0b97d97eaa5c542574553319e35a6ebc5ae921d270877b20"
     },
     {
       "path": "assets/repair--workshop_home.png",
@@ -4200,7 +5206,7 @@
     },
     {
       "path": "assets/restaurant--bistro.png",
-      "hash": "dbc410860b26fa0e67c4dca4f1cdb8c7d3848f6de04daabf8a133a543269a6f8"
+      "hash": "53c3cf79f25ff0703cffa7dd01977c9066d5d07b46265e223ed03c5f1d845a9f"
     },
     {
       "path": "assets/restaurant--dining_hall.png",
@@ -4216,263 +5222,263 @@
     },
     {
       "path": "assets/room--alchemy_lab.png",
-      "hash": "16939745024846523c4e61283a6a214554164764b53d4e1a3dfffc7794d6e1df"
+      "hash": "ae9bc36d23bb0e3ab085f0cfa2537217ae8f070303b79b9be613418d1faf8552"
     },
     {
       "path": "assets/room--art_studio.png",
-      "hash": "2837bef2edd6310e60895583ec9ed5936fed5adc5793ba5a60b386df4e59bd67"
+      "hash": "e12d2493721432a4dea9f9da2ade8bf77577eb1c92948eaf33e6217517e787b0"
     },
     {
       "path": "assets/room--banquet_hall.png",
-      "hash": "aa4be23c7a78710ecb0da0449420f203881eb5f9ca8d1713fe1d805020a5dfe6"
+      "hash": "2484a02400ecc051c92ddc2217cc756e1b96144efcacb4e723d26fd6a61e30ae"
     },
     {
       "path": "assets/room--bathroom.png",
-      "hash": "20814634f039f72cc611a83a20948a71779ea9dfc1ba2f0e28d3100f5de928d1"
+      "hash": "1157995adfee2e9680bb77b15c3b56806ba0d24ba1f6312bb01d46b45720c1e6"
     },
     {
       "path": "assets/room--bedroom.png",
-      "hash": "3fb183b3c8a5f0bc73bda354ab6b7d215cd1c7b512707a29b1c170cf736bb3cb"
+      "hash": "70e2353a6e133ac046a8597b9422158bb86a69ccca8b232b9b4c20fefb757d96"
     },
     {
       "path": "assets/room--boot_room.png",
-      "hash": "653737e33c7d787da6ae609a7a2eef10de2d4312202cb033a4d707ad5957b787"
+      "hash": "43a29c5c467959ecdfd29b4acde294a01a93dcfa3ec5b5f92cff4223b2127583"
     },
     {
       "path": "assets/room--breakfast_room.png",
-      "hash": "ada000a7534d246c207341f643fc1a0c631be783a8c62e3eb18a1fb2444934ec"
+      "hash": "88451c804bb90de45c0ed723937ba705eb836335193753aa44dc0f08671fb833"
     },
     {
       "path": "assets/room--butlers_pantry.png",
-      "hash": "f22d1b7458caded2463b7328054e91a98b3590c0b41841433a2292b01830b0ad"
+      "hash": "ade218aa93c28fb6fd84b4318467bbf66b7c4da9213ade2a614046682b33d5dd"
     },
     {
       "path": "assets/room--carpentry_workshop.png",
-      "hash": "bb8c7651e0b893f54db5ff188b65326c237bc1fe1c649a87566191675732b0a5"
+      "hash": "14080c79b48f30f1fad74e36e977e3d434e3097b3db232a4d95b45ed5f4b820f"
     },
     {
       "path": "assets/room--cartography_studio.png",
-      "hash": "6dc7d9f9c33ca4cc90f131d62acf6454e55b204ac98ff79c1e1c4bc2c23e782b"
+      "hash": "f518a2420c38f5dea17ca250c17083c85b4fb3ebd4a6939d7aed1d2eb91e1500"
     },
     {
       "path": "assets/room--cistern_room.png",
-      "hash": "92090af828fdaab90cd31d2711d7e4c13b88335ed869702ab07d92c3706586ff"
+      "hash": "ad7a009a2a47d8b7dd671f61fe49a106bd4a1e2cb02a64be6aec3109dde8b09a"
     },
     {
       "path": "assets/room--cloakroom.png",
-      "hash": "eab4c4c2b43cf8bfe89dac8e0a527376321d644e5c7614d1743453478c55ff67"
+      "hash": "5ff864130185828bcf28ea02c0004ebff61da5451df08c1b0008567cbdd989af"
     },
     {
       "path": "assets/room--cold_store.png",
-      "hash": "1f6fd0aeb9c189dc4df5b4af83683e0f55d9a66f3a08b73942b8e6c51dd3337a"
+      "hash": "427339cedad6e0224d11486b32cb0fcc1f74984ce5da297a4ec5d42c16f2e012"
     },
     {
       "path": "assets/room--conservatory.png",
-      "hash": "e9f3acaffedd115c6021412eb1e0803d41149347e21b414dfdb565f6a5ef7018"
+      "hash": "bfe41f8b10b96087c0353a85c4d68014331e0e5945be7ddce9e8e2e0387f9d75"
     },
     {
       "path": "assets/room--dining_room.png",
-      "hash": "31a521dd751dabb35b584aa04070280b205323ab6a3cc6a3642cf2c4875ba83c"
+      "hash": "199e03e6053149178e2656c1e8817a5f61eb19ec980339705c7294e45ebe67d1"
     },
     {
       "path": "assets/room--dispatch_room.png",
-      "hash": "3e0a4b612ed621f9d729602ed35b03c6f1879fc3e8141de26536d420deb3eddc"
+      "hash": "36849b865f3e2c408f96531c430b3400435fdb23bf1fbd80d7f50658476841bb"
     },
     {
       "path": "assets/room--dressing_room.png",
-      "hash": "ff6b6236518ca9dc2d6373f6e7f5757a56602e1249bd5553d818739538f8c43c"
+      "hash": "8fe1761e78ee79cc323b9487ba717cf4b971ea4f32087033f3649ab861b74506"
     },
     {
       "path": "assets/room--enchanting_study.png",
-      "hash": "2f8102d82802adf4abc50882755ff6380b244256b3937da44044e838c7fb1378"
+      "hash": "9ebbc4688c799ec3a201b79ba1144db2f44bf4e36da73633c4c746dab7dcf868"
     },
     {
       "path": "assets/room--family_lounge.png",
-      "hash": "299ebd7e0446898ec2d9e0ec3f6445af8f103cf8ff443331f188580935d16f7b"
+      "hash": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
     },
     {
       "path": "assets/room--first_aid_room.png",
-      "hash": "51b347e9954471a5ade8ff5edd8f1fc05af15b7962f0ac02d96e5a25d9b2f56c"
+      "hash": "9eed4aed4a945d6b77872be15c4ad80896e15882d29df0e57d57a1ce99e03a69"
     },
     {
       "path": "assets/room--foyer.png",
-      "hash": "ada000a7534d246c207341f643fc1a0c631be783a8c62e3eb18a1fb2444934ec"
+      "hash": "88451c804bb90de45c0ed723937ba705eb836335193753aa44dc0f08671fb833"
     },
     {
       "path": "assets/room--furnace_room.png",
-      "hash": "e4a0a5301041f970a4af3146fa2996f4f4a030cf7795ce4e490494658bba96eb"
+      "hash": "622805d28721a7d7f59a294ef0dc1a7ae8f654029052ea0d577d3a5da24fb05d"
     },
     {
       "path": "assets/room--game_room.png",
-      "hash": "f09ada221697bcfb9fe2b7717490f4b2f2413d32775b50eeb58baa2c1e23d5c4"
+      "hash": "ac5469d967d4528b14281d7a36575f955fbf62ebeb3e70264feaa0ffbaa9ca7e"
     },
     {
       "path": "assets/room--guard_break_room.png",
-      "hash": "31a521dd751dabb35b584aa04070280b205323ab6a3cc6a3642cf2c4875ba83c"
+      "hash": "199e03e6053149178e2656c1e8817a5f61eb19ec980339705c7294e45ebe67d1"
     },
     {
       "path": "assets/room--guest_bedroom.png",
-      "hash": "daf64a1d355a2c2143a950fd2ef5395625a032d9cd750c2be1a646ca1ce8fd39"
+      "hash": "07b559d0aa96a3949a5c5e5f72130304a2380364d530861a29b076766d5125a3"
     },
     {
       "path": "assets/room--guest_lounge.png",
-      "hash": "7092c126c56f1b92419c5f9aa234e6309092a8e40e511d885a0c39cef2a6e125"
+      "hash": "6597a3e7884369f90bdf488f4bab83d9fc8fa6ef7221225201dd8f691f926a0b"
     },
     {
       "path": "assets/room--infirmary.png",
-      "hash": "8d91d464a5700c80432b3c436a479f1b4b37dbb2f1bf08a6dcc615ec650b7c09"
+      "hash": "7ed25ccc7e8186f31a0c431c806ec89dee4b0904ea4c0763558c4d649643da00"
     },
     {
       "path": "assets/room--kitchen.png",
-      "hash": "62016cf0905e6adec1007621291a956908fe5cee1e200223e9ce927118cd2e8d"
+      "hash": "ea85cbdb44c947203b7d1dea799078a895d033f9d8679955143ef23471167db6"
     },
     {
       "path": "assets/room--laundry.png",
-      "hash": "c99db336dd0e7d49ea91511cd0a0bdc880e2d89b6ff4f0c3bf27aaba9635aa78"
+      "hash": "bae69c50eda0f8ffe912c2c6b5a75d91b2490234385cec3e09a7f3f8c467c8cd"
     },
     {
       "path": "assets/room--library.png",
-      "hash": "6fb440f9fa90d5afdbe8941b80de5821fa04e495180aab77cf55c84ce7646e94"
+      "hash": "1752479fda7c66b53185252a92e9b4687daa23dd268a6fede3df3b06cf27b930"
     },
     {
       "path": "assets/room--linen_closet.png",
-      "hash": "b4ecff4c42640c1df0b51e83d2988f45c01f9afbf529c86a85fef3acf441ef96"
+      "hash": "81518c42f63a0763438cb9ce2908d492179d882de02334dcfef8eab65d15420a"
     },
     {
       "path": "assets/room--living_kitchen.png",
-      "hash": "c771ce76d9a831d9233b81908376822ea5a486fcd8c2f48334649f37ce5df0bb"
+      "hash": "82ea0e05d8332619f54073353be000647ea0eb41f132f44e3a49b98ed596833c"
     },
     {
       "path": "assets/room--living_room.png",
-      "hash": "299ebd7e0446898ec2d9e0ec3f6445af8f103cf8ff443331f188580935d16f7b"
+      "hash": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
     },
     {
       "path": "assets/room--map_room.png",
-      "hash": "3f7d46ed8288ed5e335865accdb950358109b4530b7012df0bb37aa4470ce4ef"
+      "hash": "9c21a3c98847ef7ea1e7d948745f168004dd4cf019f11843e8959c39bc5443a7"
     },
     {
       "path": "assets/room--master_bedroom.png",
-      "hash": "daf64a1d355a2c2143a950fd2ef5395625a032d9cd750c2be1a646ca1ce8fd39"
+      "hash": "80caa0dcafc1ff37a58a67876e4232c3d6ce25c7bbadab8f7ed6f406f436cd30"
     },
     {
       "path": "assets/room--meditation_room.png",
-      "hash": "cfcc45bc498069411dba36456f108f86eb363cda139f7be7b3ef4de2c8d77c4a"
+      "hash": "a5897fcef8cb066c259842f09fd5bf5fa983f78e9762e4b0e0126789f5c4b7d9"
     },
     {
       "path": "assets/room--mudroom.png",
-      "hash": "3e2b489e5282e4031a2dc7209c21e48602a317d42edf8c437424c94384a08055"
+      "hash": "a19a5857c257bbfae6151cc1bc4ae11680fa017e06bf9ae543cb3a8c8ea6090c"
     },
     {
       "path": "assets/room--music_room.png",
-      "hash": "b036b9906309b656e5c7c3657f48efaf2f37cd33b4dd9c71606eb047aceee504"
+      "hash": "53a52e3c5dc07183f6e57aac0d40a39cfc21108e81e1af12e3e9715a85e84a09"
     },
     {
       "path": "assets/room--nursery.png",
-      "hash": "1dbb712a67eddc62497a2e1e467de169fdb79f877917d1f133c49849799565e1"
+      "hash": "9cfdec36b075825d73f9b94671354da6f26f3932d53562af643aed696f704f15"
     },
     {
       "path": "assets/room--pantry.png",
-      "hash": "ca209b93980656daa7194e9440e1bd5f2f0c3d7743b16df271b32a11c0f8a021"
+      "hash": "6ad47724b457d0cf0a2f9ea0cff56d0fad94221b863bd996efd6554967ccf7c9"
     },
     {
       "path": "assets/room--playroom.png",
-      "hash": "a6a08d6ecdd6c289fbcb470df3a75ac65bfba092199af801122eb1d2b2acfec1"
+      "hash": "a9a3191003a90a4d2f22b064dbc48fbc6c9345d2eee87721d7154b1f6239929f"
     },
     {
       "path": "assets/room--pottery_studio.png",
-      "hash": "865e9763743d1be7298824420c00ee7f47d636b9cdc2228f557e0477d536d37a"
+      "hash": "cbb2c4ed450fb3873259c72da79cab53931fcdccc0edfb06a1c64a6a95e778f3"
     },
     {
       "path": "assets/room--practice_room.png",
-      "hash": "3e0a4b612ed621f9d729602ed35b03c6f1879fc3e8141de26536d420deb3eddc"
+      "hash": "9dd7ce292a720aca96960d8e508bad9d936156ab0ce289765d5a689631656fb1"
     },
     {
       "path": "assets/room--preserves_room.png",
-      "hash": "48a0cdbb6a0facf1ce3c3e5cc31e200119632c6b8f2aa93f4cd380b7506e0657"
+      "hash": "f74f99e4a83395675687662dea573ddc74ff44d1898632d457cc8edf7c92f6ca"
     },
     {
       "path": "assets/room--private_chapel.png",
-      "hash": "b036b9906309b656e5c7c3657f48efaf2f37cd33b4dd9c71606eb047aceee504"
+      "hash": "5ba610ae5886797f26ad5f62751ba23b0d1a7c87958f61975a4f1230b1233001"
     },
     {
       "path": "assets/room--private_sitting_room.png",
-      "hash": "299ebd7e0446898ec2d9e0ec3f6445af8f103cf8ff443331f188580935d16f7b"
+      "hash": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
     },
     {
       "path": "assets/room--pump_room.png",
-      "hash": "0903cfebd2b09d2024da73489a020a55c15bd4b70fe1b75943720638a59bf8f5"
+      "hash": "689d7ddb78086698e2cebcd2e06ad08d170e0dea19893b5bbb8adc391990556f"
     },
     {
       "path": "assets/room--reading_nook.png",
-      "hash": "7bf86b36fb00ad600fd7a279fc22682e3267c8ed0e6f79050748134693082904"
+      "hash": "c783c7692dc8c255794a2779bdf280614e78894b47b2d8236ae056f1ec300f28"
     },
     {
       "path": "assets/room--root_cellar.png",
-      "hash": "6b46b47421c87ae54fbb505de87a7d90bf772bbaeda35bff19e21b7f675a2c89"
+      "hash": "3c17b5acff667081c6110a15fd38e699e725e0dcbb8698f91e17cd17def3ded4"
     },
     {
       "path": "assets/room--scullery.png",
-      "hash": "6c65b82df59170c8e22128938a95f33c24e9e37fa7751d02ad655c268f2d564d"
+      "hash": "17c724aaebe5aa58071b4debc40fdc1092f33281fcf09835cec05501c7778765"
     },
     {
       "path": "assets/room--sculpture_gallery.png",
-      "hash": "65b18fccd93772b27a902722614edb9475f090dc5ab616b815e00c0699be6338"
+      "hash": "24c38cf7cbbf9afe227e0aa28f9bf475b8600bfe3198a6032f6364e60065ec43"
     },
     {
       "path": "assets/room--servants_hall.png",
-      "hash": "398c4d4099de8e0b8178917a77a6c4e1946172e45bde92a535d822f4bddac5d4"
+      "hash": "ecf493fa6f590914249f09212fd476b2ef6dd2c4c8c21ad3597460b9fae8a1d4"
     },
     {
       "path": "assets/room--sitting_room.png",
-      "hash": "299ebd7e0446898ec2d9e0ec3f6445af8f103cf8ff443331f188580935d16f7b"
+      "hash": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
     },
     {
       "path": "assets/room--smithing_workshop.png",
-      "hash": "0ce3f54cf08f58fd616f48014208d251020a62847311ee405296245866810a39"
+      "hash": "14ab3c7f6a69025b77f451183b043c3b3445bd3a0a1dfcc4f0dc41534e1f734e"
     },
     {
       "path": "assets/room--storage_room.png",
-      "hash": "9356fd90c695558f63a1098be562344b1b83d985ec1f38b799cf4cb83e2627e8"
+      "hash": "408d00fa2297157ace93ce6128eeba489333f591e279045f50b1d9e78257da2e"
     },
     {
       "path": "assets/room--study.png",
-      "hash": "3f7d46ed8288ed5e335865accdb950358109b4530b7012df0bb37aa4470ce4ef"
+      "hash": "5eef3e6a6b3f8dad1d5a1f01c3e828e8e0388184c3dc78a750777b6ecf8e314c"
     },
     {
       "path": "assets/room--sunroom.png",
-      "hash": "d8ab1413825ffa1e54e80ae28649f12bc86371551557064a4a7c49d153bef2fa"
+      "hash": "ea1be7e459b0f5b152de2a2a33c923f323e84a6718f8913c7c4dbd6a0ca61066"
     },
     {
       "path": "assets/room--tea_room.png",
-      "hash": "3f63300d0729572743553ffa0858bd5144bfd44126a23643e9aad0f409288f4f"
+      "hash": "6537f07c4b96204460f22b3e0da3e7df0eb6ddf202ef03d158bb27d3bce9c3ed"
     },
     {
       "path": "assets/room--trophy_room.png",
-      "hash": "030b56c1cf83af29ea13e83af4ec97811921c0b1c9e3800c445c80faa497c117"
+      "hash": "1aa4cd7742dce5e3c1b5b37a760fae70a17b3e0476cc234daa7f0de76e248d49"
     },
     {
       "path": "assets/room--utility_closet.png",
-      "hash": "72be9fb72e162274de3146b936707e4d5842ffdc927a8105aa3f39187fa5cf36"
+      "hash": "20e06ecf90044100a8858922f27780f1ee2d446d6579e1e594efc344dc9992a2"
     },
     {
       "path": "assets/room--walk_in_wardrobe.png",
-      "hash": "18c7f73d940cd58d9da8dcfb46a5e2fbffb09153a9bc5d3a05cff2101c0ed28c"
+      "hash": "6c14e50c9314061f51f23cb2acc3a440125086df35993aa6162b2a41a69ee891"
     },
     {
       "path": "assets/room--washroom.png",
-      "hash": "92404b90786933190e0a1664f714c274cfa8ff4944d02e477c4b94f68c8ff1fc"
+      "hash": "280a0707fb6342d82a8b1f7a00fd1048932b9763f59873dfb2753e65efc28bef"
     },
     {
       "path": "assets/room--weaving_room.png",
-      "hash": "c70f174ad503626fc1aa963a9a4da55280f80116143587db12fd4eccfa397777"
+      "hash": "0025978bcd58a32d246af3533639b03d922de3d30b676bf6ef160192c97271bb"
     },
     {
       "path": "assets/room--wine_cellar.png",
-      "hash": "48a0cdbb6a0facf1ce3c3e5cc31e200119632c6b8f2aa93f4cd380b7506e0657"
+      "hash": "f74f99e4a83395675687662dea573ddc74ff44d1898632d457cc8edf7c92f6ca"
     },
     {
       "path": "assets/room--writing_room.png",
-      "hash": "3f7d46ed8288ed5e335865accdb950358109b4530b7012df0bb37aa4470ce4ef"
+      "hash": "5eef3e6a6b3f8dad1d5a1f01c3e828e8e0388184c3dc78a750777b6ecf8e314c"
     },
     {
       "path": "assets/sawmill--lumber_court.png",
@@ -4488,7 +5494,23 @@
     },
     {
       "path": "assets/sawmill--timber_yard.png",
-      "hash": "3b9ea3f6fc97029a367216ae4a95b25feb149916d5e21d0b367d9914e8ce5b62"
+      "hash": "b06542be5e83a2f5b50caf46ce1c57f835436cc2f1e237a4c31cfd36b550ad8c"
+    },
+    {
+      "path": "assets/scene--caravan.png",
+      "hash": "baf3635f7541ba171ac04d482e4843efe83b09763de8a0d5810d7dab0e4fba0e"
+    },
+    {
+      "path": "assets/scene--pillager-caravan.png",
+      "hash": "4ef37aaecbd51ad00b9b452b750c75cb61a32932841e76fa5e15afdc249d21a5"
+    },
+    {
+      "path": "assets/scene--quarry.png",
+      "hash": "869848945e4877b3fa19e077f4dd4e2f5243d1b2ca5d4e52e976aec40e4e7633"
+    },
+    {
+      "path": "assets/scene--village.png",
+      "hash": "a9564a7c7c2dfbcf8d0afc29ee8a5745e60ca491429f76bc537611c585845b48"
     },
     {
       "path": "assets/school--academy.png",
@@ -4504,7 +5526,7 @@
     },
     {
       "path": "assets/school--schoolhouse.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "56c412f2bd21eacafa64e9c36f02fa77719a12c79025fb095dbc88888ff0f105"
     },
     {
       "path": "assets/shed--garden_shed.png",
@@ -4516,7 +5538,7 @@
     },
     {
       "path": "assets/shed--tool_shed.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "6be3c0483690a4c059dcdc80089784971a1a5eebf861da127581086eae41d206"
     },
     {
       "path": "assets/shed--work_shed.png",
@@ -4540,7 +5562,7 @@
     },
     {
       "path": "assets/spire--wizard.png",
-      "hash": "1d44ea12029a3b2227d94c0977c29eb71c0f5d6dc711914b6099409cac1e5e06"
+      "hash": "6f8f4e0885c421bcd59fbca571e7da2e4ba4386abbb49d4aa47e4793bf7d7870"
     },
     {
       "path": "assets/stable--coach_stables.png",
@@ -4552,7 +5574,7 @@
     },
     {
       "path": "assets/stable--pony_barn.png",
-      "hash": "b394e8cf1e10fc964c33d1d27b00a05587ee87e67606d3276c16c4dfaba2e25f"
+      "hash": "1a3713296b45e6214aa5cb35c30d2df227b0cffe15b529d9d890ff8611702fcf"
     },
     {
       "path": "assets/stable--riding_court.png",
@@ -4572,7 +5594,7 @@
     },
     {
       "path": "assets/survival_vault--seed_vault.png",
-      "hash": "ab8e9c67f250d2e2c7b3d0dcf1b730606f98beb1eac59dc3b36b6ea3cfeaec93"
+      "hash": "e70b4f088d270a0bc7f3f7ab1743b3a8d0b8ea33ee4c053113bfc6969ec961e7"
     },
     {
       "path": "assets/tailor--cloth_hall.png",
@@ -4584,7 +5606,7 @@
     },
     {
       "path": "assets/tailor--workshop.png",
-      "hash": "8f7f66d0dab7b7410e3172bf55f8dcf4fc4b80baa7db73de2b942dcfaac266b0"
+      "hash": "edeb516e707b3c64d69222c2e2d4d508d74ba6da42fefa1c8963df4daa09c635"
     },
     {
       "path": "assets/tailor--workshop_home.png",
@@ -4604,7 +5626,7 @@
     },
     {
       "path": "assets/tavern--taproom.png",
-      "hash": "5b2132fc580d55c775367dd1f97119fd36298b782a46210fdda016a7e049da62"
+      "hash": "cae94da8dcb55886ddbc53ac8f7136089a58d6da1382e750b58f1f02af2b448a"
     },
     {
       "path": "assets/town_hall--assembly_court.png",
@@ -4612,7 +5634,7 @@
     },
     {
       "path": "assets/town_hall--council_hall.png",
-      "hash": "6342bdf645be7098e6ce44703dd382b17b677e91ac8685b7a2aae2f5645ad9ab"
+      "hash": "31b2eb79082969f3a9948ecabd099f7f52131a6ab1ab47c903e6d9d9a7eba07c"
     },
     {
       "path": "assets/town_hall--guild_hall.png",
@@ -4624,7 +5646,7 @@
     },
     {
       "path": "assets/town_square--bell.png",
-      "hash": "4678f9ffba8eaf39b820dd1a1c16dfd7f1750ecffb068f057644c38d441ec063"
+      "hash": "186d6c4e1a249006804d353c23497ec6d7a9475cf372863562397c0d2fb6e0cb"
     },
     {
       "path": "assets/town_square--fountain.png",
@@ -4656,11 +5678,15 @@
     },
     {
       "path": "assets/trader--stall.png",
-      "hash": "5cd8c52d8f21b5e38aa91fe3ae3d061534be370696ab1463a34da6e59cecb9cf"
+      "hash": "ec10a6ed4560c18fe94022e1cd1a7252b064fe9fc8832d767b021fa13d695d0b"
     },
     {
       "path": "assets/trader--store.png",
       "hash": "8f7f66d0dab7b7410e3172bf55f8dcf4fc4b80baa7db73de2b942dcfaac266b0"
+    },
+    {
+      "path": "assets/tree.png",
+      "hash": "a7ea098893e40deaf45f8b626cee75808506069dcb8b2fd2fc300fc384ba2610"
     },
     {
       "path": "assets/tree.svg",
@@ -4676,7 +5702,7 @@
     },
     {
       "path": "assets/wall--palisade.png",
-      "hash": "c7e0f7a03c469fd5cf0d768f87c8b4f20f442c2afa0a4f164b661bc9d4c4046d"
+      "hash": "5342906b9b4f025a41f58b8fae84a0b67014600fb12a7350271e293df727a3ea"
     },
     {
       "path": "assets/wall--pillager.png",
@@ -4696,7 +5722,7 @@
     },
     {
       "path": "assets/well--open.png",
-      "hash": "77248e2223f1e0fa27248f41ffb53105b5043c21c653a4559bcff739cec4b32b"
+      "hash": "09108a81c9c76afddd6baf622fbe35c29523e9218f20e1c30223c456d3a631c6"
     },
     {
       "path": "assets/well--pillager.png",
@@ -4708,7 +5734,7 @@
     },
     {
       "path": "assets/windmill--post_mill.png",
-      "hash": "a3c052e21ab00dc5a71bdd029e9c7b30820aa94625e073003f668c1abc2c284e"
+      "hash": "8a6924f653f2b14ba16857fc9554105520eaa4cad55fedb50dc58674935f8718"
     },
     {
       "path": "assets/windmill--sail_mill.png",

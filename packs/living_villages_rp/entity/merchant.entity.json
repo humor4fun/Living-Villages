@@ -1,8 +1,8 @@
 {"format_version":"1.10.0","minecraft:client_entity":{"description":{
   "identifier":"living_villages:merchant","materials":{"default":"entity_alphatest"},
   "textures":{"default":"textures/entity/wandering_trader"},"geometry":{"default":"geometry.villager_v2"},
-  "animations":{"move":"animation.villager.move","look":"animation.common.look_at_target"},
-  "scripts":{"scale":"0.9375","animate":["move","look"]},
+  "animations":{"general":"animation.villager.general","move":"animation.villager.move","look":"animation.common.look_at_target"},
+  "scripts":{"scale":"0.9375","animate":["general","move","look"]},
   "render_controllers":["controller.render.living_villages.trader"],
   "spawn_egg":{"base_color":"#54704a","overlay_color":"#d8b05c"}
 }}}

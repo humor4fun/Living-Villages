@@ -265,3 +265,8 @@ Record device/version, steps, observed behavior, screenshots or video, and any C
 - Unlock a Quarry Operator at exactly 10 additions/24 housed residents and pay the license once. Verify controller + 23 frames + two chests, eight-block depth, real coal supply, native excavation, carried outputs, full-storage pause and restart. Check no self-protection deadlock.
 - Test guards versus monsters/pillagers, convoy escorts, Ranger arrow consumption and empty ammunition, ordered friendly attacks and pillager attacks along surveyed routes. Check no friendly fire against neutral convoy charters. Record native projectile-owner behavior and Content Log errors.
 - On Android and Xbox split-screen, operate Mayor/worker pages with two concurrent players, observe long loaded walks, 16 active workers, entity inventory drops and world reopen. Record version/device/frame behavior. The mock engine does not establish native AI, rendering, mining, breeding or platform acceptance.
+
+## Version 0.23.1 visual assets and guidebook
+
+- Native acceptance remains pending: verify the construction marker uses oak planks without a missing-texture pattern, and the builder, merchant, managed residents and caravan crew use their folded-arm general idle pose while standing. Confirm walking, trading and worker navigation still look correct on Minecraft, Android and Xbox split-screen.
+- The illustrated guide uses textured model renders, not game screenshots. Verify biome labels against the source palette, the enlarged image dialog by pointer and keyboard, chapter/index links and the Print PDF link. Print at Actual size / 100% and inspect all Letter page boundaries. Renderer unit checks cover depth, UV orientation, transparency and the authored stump height.

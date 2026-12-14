@@ -1,6 +1,6 @@
 {
   "name": "living-villages",
-  "version": "0.23.0",
+  "version": "0.23.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,6 +18,8 @@
     "jobs": "node tools/generate_jobs.mjs",
     "caravans": "node tools/generate_caravans.mjs",
     "gravestones": "node tools/generate_gravestones.mjs",
-    "pillager-style": "node tools/generate_pillager_style.mjs"
+    "pillager-style": "node tools/generate_pillager_style.mjs",
+    "guidebook:assets": "node tools/guidebook/fetch-assets.mjs",
+    "guidebook:render:test": "node tools/guidebook/test-render.mjs"
   }
 }

@@ -70,6 +70,9 @@ if links:
  assert len(links)>=len(manifest['buildings']), 'Missing book navigation links'
  for p in manifest['pages']:
   if p['id']!='contents':writer.add_outline_item(p['title'],p['number']-1)
+# Printing small views repeats font/image objects. Deduplicate them without
+# changing text, coordinates, masks or page links.
+writer.compress_identical_objects()
 with pdf.open('wb') as stream:writer.write(stream)
 with pdfplumber.open(pdf) as doc:
  for index,page in enumerate(doc.pages):
