@@ -87,7 +87,7 @@ export function* inspectTree(read,start,{protectedAt=()=>false,placedAt=()=>fals
         }
       }
     }
-    return {species,logs,leaves:canopy,attachments:extras,dropAt:{x:roots[0].x+0.5,y:Math.min(...roots.map(p=>p.y))+0.5,z:roots[0].z+0.5}};
+    return {species,logs,roots,leaves:canopy,attachments:extras,dropAt:{x:roots[0].x+0.5,y:Math.min(...roots.map(p=>p.y))+0.5,z:roots[0].z+0.5}};
   } catch {return null;}
 }
 export function chopAttempt(session,now) {

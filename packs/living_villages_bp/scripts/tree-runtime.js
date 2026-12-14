@@ -1,5 +1,6 @@
 import {TREE_LOGS,ROOTS,inspectTree,chopAttempt,key,encodeTreeJob,decodeTreeJob} from "./trees.js";
 import {blueprint} from "./blueprints.js";
+import {stumpParts,validateStumps,createStumpStore} from "./stumps.js";
 
 const INDEX="living_villages:tree_jobs",jobKey=id=>`living_villages:tree_job_${id}`;
 const signature=(player,item)=>JSON.stringify([player.selectedSlotIndex,item?.typeId,item?.nameTag,item?.getComponent("minecraft:durability")?.damage,item?.getComponent("minecraft:enchantable")?.getEnchantments().map(e=>[e.type.id,e.level]),player.getEffect("haste")?.amplifier,player.getEffect("mining_fatigue")?.amplifier,player.isInWater,player.isOnGround]);
@@ -11,8 +12,9 @@ const registry=raw=>{
   if(!Array.isArray(ids) || ids.length>4 || ids.some(id=>typeof id!=="string" || !/^[a-z0-9_]+$/.test(id)) || new Set(ids).size!==ids.length)throw new Error("Invalid tree-job index");
   return ids;
 };
-export function installTreeFelling({world,system,ItemStack,getVillages}) {
+export function installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages}) {
   const sessions=new Map(),locks=new Map(),running=new Set(),knownJobs=new Map();
+  const stumps=createStumpStore(world);
   let scans=0,jobSequence=0,halted=false;
   const notify=(player,text)=>system.run(()=>{if(player.isValid)player.onScreenDisplay.setActionBar(text);});
   const read=(dimension,at)=>{
@@ -42,7 +44,7 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
   const protectedAt=at=>{
     const villages=getVillages();if(!villages)return true;
     return villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
-      const p=blueprint(b.id,b.variant),o=b.origin;
+      const p=blueprint(b.id,b.variant,b.palette),o=b.origin;
       return at.x>=o.x && at.x<o.x+p.width && at.z>=o.z && at.z<o.z+p.depth && at.y>=o.y && at.y<o.y+p.height;
     }));
   };
@@ -51,7 +53,7 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
   const start=(event)=>{
     const {player,block}=event;
     const mode=player.getGameMode();
-    if(halted || block.dimension.id!=="minecraft:overworld" || mode.toLowerCase()!=="survival" || !TREE_LOGS.has(block.typeId) || placedAt(block.location) || protectedAt(block.location)) {sessions.delete(player.id);return;}
+    if(halted || block.dimension.id!=="minecraft:overworld" || mode.toLowerCase()!=="survival" || !TREE_LOGS.has(block.typeId) || stumps.get(block.location)===block.typeId || placedAt(block.location) || protectedAt(block.location)) {sessions.delete(player.id);return;}
     const item=event.heldItemStack ?? event.itemStack;
     const target=lockKey(block.location),tool=signature(player,item),old=sessions.get(player.id);
     if(old?.target===target && old.tool===tool)return old;
@@ -72,6 +74,40 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
     const value=JSON.stringify(job);if(value.length>30000)throw new Error("Tree journal too large");
     world.setDynamicProperty(jobKey(id),value);
   };
+  // Cancelled native breaks cause no wear. Apply one ordinary tool use when
+  // accepting a harvest, keeping the original stack for transaction rollback.
+  function toolUse(player,expected) {
+    const slot=player.selectedSlotIndex,inventory=player.getComponent("minecraft:inventory")?.container;
+    const before=inventory?.getItem(slot);
+    if(!player.isValid || signature(player,before)!==expected)throw new Error("Held tool changed");
+    const item=before?.clone(),durability=item?.getComponent("minecraft:durability");
+    if(!durability || durability.unbreakable)return {commit(){},undo(){}};
+    const level=item.getComponent("minecraft:enchantable")?.getEnchantment("unbreaking")?.level ?? 0;
+    if(Math.random()*100>=durability.getDamageChance(Math.min(3,level)))return {commit(){},undo(){}};
+    const damage=durability.damage+(item.typeId.endsWith("_sword") ? 2 : 1);
+    if(damage<durability.maxDurability)durability.damage=damage;
+    return {commit(){inventory.setItem(slot,damage>=durability.maxDurability ? undefined : item);},undo(){inventory.setItem(slot,before);}};
+  }
+  function cutStump(event,type) {
+    event.cancel=true;
+    const {player,block}=event,at={...block.location},lock=lockKey(at),expected=signature(player,event.itemStack);
+    locks.set(lock,"stump");
+    system.run(()=>{
+      let before,spawned,wear;
+      try {
+        if(block.typeId!==type || stumps.get(at)!==type)return;
+        wear=toolUse(player,expected);before=block.permutation;
+        block.setType("minecraft:air");
+        if(world.gameRules.doTileDrops!==false)spawned=block.dimension.spawnItem(new ItemStack(type.replace(/_log$/,"_planks"),5),{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5});
+        stumps.set(at,null);wear.commit();
+      } catch(error) {
+        if(spawned?.isValid)spawned.remove();
+        if(before && block.typeId==="minecraft:air") {block.setPermutation(before);stumps.set(at,type);}
+        wear?.undo();
+        console.warn("[Living Villages] Stump cut postponed: "+error);
+      } finally {locks.delete(lock);}
+    });
+  }
   function removeJob(id) {
     const ids=registry(world.getDynamicProperty(INDEX));
     world.setDynamicProperty(INDEX,JSON.stringify(ids.filter(item=>item!==id)));
@@ -82,10 +118,21 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
   function runJob(id,job) {
     if(running.has(id))return;
     const entries=decodeTreeJob(job),dimension=world.getDimension("overworld");
+    if(job.stumps)validateStumps(job.stumps);
     for(const entry of entries)locks.set(lockKey(entry.location),id);
+    for(const stump of job.stumps ?? [])locks.set(lockKey(stump.location),id);
     knownJobs.set(id,job);running.add(id);
     system.runJob((function*(){
       try {
+        // Idempotent preparation handles reloads before the first batch.
+        for(const stump of job.stumps ?? []) {
+          const current=read(dimension,stump.location);if(!current)return;
+          if(placedAt(stump.location) || protectedAt(stump.location))continue;
+          if(same(current,stump.source)) {
+            stumps.set(stump.location,stump.typeId);
+            dimension.getBlock(stump.location).setPermutation(BlockPermutation.resolve(stump.typeId,stump.states));
+          }
+        }
         while(job.cursor<entries.length) {
           const batch=entries.slice(job.cursor,job.cursor+32),edits=[],drops=[],spawned=[];
           // An unloaded batch waits intact until somebody loads its chunks again.
@@ -145,7 +192,7 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
   world.afterEvents.playerStartBreakingBlock.subscribe(start);
   world.afterEvents.playerCancelBreakingBlock.subscribe(event=>{
     const session=sessions.get(event.player.id);
-    if(session?.target===lockKey(event.block.location)) {
+    if(session?.target===lockKey(event.block.location) && !session.harvest) {
       sessions.delete(event.player.id);
       if(session.hits)notify(event.player,"Tree chop reset — keep chopping the same log.");
     }
@@ -154,6 +201,7 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
     const {player,block}=event;
     if(block.dimension.id!=="minecraft:overworld")return;
     if(locks.has(lockKey(block.location))) {event.cancel=true;return;}
+    if(player.getGameMode().toLowerCase()==="survival" && stumps.get(block.location)===block.typeId) {cutStump(event,block.typeId);return;}
     if(halted || !TREE_LOGS.has(block.typeId) || placedAt(block.location) || protectedAt(block.location))return;
     const session=start(event);if(!session || session.status==="ordinary")return;
     const complete=chopAttempt(session,system.currentTick);
@@ -162,7 +210,9 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
       notify(player,session.status==="pending" ? "Checking tree…" : `Felling tree: ${Math.min(2,session.hits)}/3 — keep chopping`);
       return;
     }
-    const plan=session.plan,entries=[...plan.attachments,...plan.leaves,...plan.logs].filter(b=>key(b.location)!==key(block.location));
+    event.cancel=true;
+    const plan=session.plan,stumpList=stumpParts(plan),stumpKeys=new Set(stumpList.map(s=>key(s.location)));
+    const entries=[...plan.attachments,...plan.leaves,...plan.logs].filter(b=>!stumpKeys.has(key(b.location)));
     if(plan.logs.some(entry=>!same(read(block.dimension,entry.location),entry) || placedAt(entry.location) || protectedAt(entry.location))) {sessions.delete(player.id);return;}
     const ids=registry(world.getDynamicProperty(INDEX));
     const reserved=[...sessions.values()].filter(s=>s.harvest).length;
@@ -170,42 +220,39 @@ export function installTreeFelling({world,system,ItemStack,getVillages}) {
     try {
       const id=`${Math.floor(world.getAbsoluteTime())}_${jobSequence++}_${Math.random().toString(36).slice(2,8)}`;
       const job=encodeTreeJob(entries,plan.dropAt);
+      job.stumps=stumpList;
       if(JSON.stringify(job).length>30000)throw new Error("Tree journal too large");
-      // Before-events can't write world properties. Reserve in memory now and
-      // commit the journal from the matching successful native after-event.
+      // Cancel every native break so the retained base never drops as a log.
+      // Before-events cannot write world properties: commit on the next tick.
       for(const entry of entries)locks.set(lockKey(entry.location),id);
-      locks.set(session.target,id);
+      for(const stump of stumpList)locks.set(lockKey(stump.location),id);
       session.harvest={id,job};
-      system.runTimeout(()=>{
-        // Another pack may cancel this otherwise-successful native break.
-        if(sessions.get(player.id)?.harvest?.id===id) {
-          sessions.delete(player.id);
-          for(const [at,owner] of locks)if(owner===id)locks.delete(at);
-        }
-      },5);
+      system.run(()=>{
+        let wear;
+        try {
+          if(sessions.get(player.id)!==session)throw new Error("Chopper left");
+          if(plan.logs.some(entry=>!same(read(block.dimension,entry.location),entry) || placedAt(entry.location) || protectedAt(entry.location)))throw new Error("Tree changed");
+          wear=toolUse(player,session.tool);
+          const current=registry(world.getDynamicProperty(INDEX));
+          persist(id,job);world.setDynamicProperty(INDEX,JSON.stringify([...current,id]));wear.commit();
+          runJob(id,job);
+          notify(player,"Timber! Chop the stump separately for five planks.");
+        } catch(error) {
+          wear?.undo();removeJob(id);
+          console.warn("[Living Villages] Tree harvest could not start: "+error);
+        } finally {sessions.delete(player.id);}
+      });
     } catch(error) {event.cancel=true;sessions.delete(player.id);console.warn(`[Living Villages] Tree setup: ${error}`);}
   });
   world.afterEvents.playerBreakBlock.subscribe(event=>{
     if(event.dimension.id!=="minecraft:overworld")return;
     try {markPlaced(event.block.location,false);} catch(error) {console.warn(`[Living Villages] Timber tracking: ${error}`);}
-    const session=sessions.get(event.player.id);
-    if(session?.target!==lockKey(event.block.location))return;
+    try {stumps.set(event.block.location,null);} catch(error) {console.warn("[Living Villages] Stump tracking: "+error);}
     sessions.delete(event.player.id);
-    if(!session.harvest)return;
-    const {id,job}=session.harvest;
-    try {
-      const ids=registry(world.getDynamicProperty(INDEX));
-      persist(id,job);world.setDynamicProperty(INDEX,JSON.stringify([...ids,id]));
-      runJob(id,job);
-      notify(event.player,"Timber! Tree materials drop at the stump.");
-    } catch(error) {
-      for(const [at,owner] of locks)if(owner===id)locks.delete(at);
-      console.warn(`[Living Villages] Tree harvest could not start: ${error}`);
-    }
   });
   world.afterEvents.playerPlaceBlock.subscribe(event=>{
     if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId))) {
-      try {markPlaced(event.block.location,true);} catch(error) {halted=true;console.error(`[Living Villages] Tree felling paused: ${error}`);}
+      try {stumps.set(event.block.location,null);markPlaced(event.block.location,true);} catch(error) {halted=true;console.error(`[Living Villages] Tree felling paused: ${error}`);}
     }
   });
   world.afterEvents.playerLeave.subscribe(event=>sessions.delete(event.playerId));

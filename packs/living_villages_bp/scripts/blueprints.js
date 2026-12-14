@@ -1,10 +1,18 @@
 // Small original, block-built structures. No copied structure files or art.
 import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
+import {transformPalette} from "./palettes.js";
 const plans=new Map();
-export function blueprint(id,variant="legacy") {
+const themed=new Map();
+export function blueprint(id,variant="legacy",palette) {
   const key=`${id}:${variant}`;
   if(!plans.has(key))plans.set(key,buildBlueprint(id,variant));
-  return plans.get(key);
+  if(!palette)return plans.get(key);
+  const themeKey=key+":"+JSON.stringify(palette);
+  if(!themed.has(themeKey)) {
+    if(themed.size>=64)themed.delete(themed.keys().next().value);
+    themed.set(themeKey,transformPalette(plans.get(key),palette));
+  }
+  return themed.get(themeKey);
 }
 function buildBlueprint(id,variant) {
   if(variant!=="legacy" || !["cottage","market","inn","enchanter"].includes(id)) return catalogBlueprint(id,variant);
@@ -170,15 +178,18 @@ export function catalogBlueprint(id,requested) {
   }
   return {id,variant,width,depth,height,beds,workplaces,arrivals,blocks:[...blocks.values()]};
 }
-export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone"]);
+export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone","minecraft:mud","minecraft:snow_block","minecraft:moss_block","minecraft:mycelium","minecraft:terracotta"]);
 export const REPLACEABLE = new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:large_fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 
-export function* inspectSite(getBlock, origin, plan) {
+export function isBuildableGround(block,extra=[]) {
+  return !!block && (NATURAL_GROUND.has(block.typeId) || extra.includes(block.typeId) || block.getTags?.().includes("living_villages:buildable_ground"));
+}
+export function* inspectSite(getBlock, origin, plan,groundTypes=[]) {
   let columns=0;
   for(let x=0;x<plan.width;x++) for(let z=0;z<plan.depth;z++) {
     for(let y=0;y<plan.height;y++) {
       const block=getBlock({x:origin.x+x,y:origin.y+y,z:origin.z+z});
-      if(!block || !(y===0 ? NATURAL_GROUND : REPLACEABLE).has(block.typeId)) return false;
+      if(!block || !(y===0 ? isBuildableGround(block,groundTypes) : REPLACEABLE.has(block.typeId))) return false;
     }
     if(++columns % 12 === 0) yield;
   }

@@ -3,7 +3,8 @@ import { blueprint, VARIANTS, DEFAULT_VARIANT } from "./blueprints.js";
 import { contributionCost, resourceForItem } from "./economy.js";
 import { validPending, expandSnapshot } from "./journal.js";
 import { validateResidents } from "./housing.js";
-export const SCHEMA = 3;
+import {validatePalette} from "./palettes.js";
+export const SCHEMA = 4;
 export const MAX_VILLAGES = 24;
 export const MAX_BUILDINGS = 16;
 export const PROJECTS = [
@@ -25,22 +26,22 @@ export const PROJECTS = [
 ].map(project=>({...project,variant:DEFAULT_VARIANT[project.id],variants:VARIANTS[project.id],needs:contributionCost(blueprint(project.id),project.special)}));
 const DESIGN_NAMES={legacy:"Original",longhouse:"Longhouse",row:"Stall row",courtyard:"Dining inn",study:"Standalone study",stall:"Market stall",store:"Standalone store",shop_home:"Store with home",forge:"Standalone forge",forge_home:"Forge with home",workshop:"Standalone workshop",workshop_home:"Workshop with home",open:"Open well",covered:"Covered well",post:"Watch post",barracks:"Barracks",timber:"Timber tower",stone:"Stone battlements",palisade:"Timber palisade",gatehouse:"Gatehouse",compound:"Walled courtyard",storehouse:"Equipment store",reinforced:"Reinforced armory",bell:"Bell square",fountain:"Fountain square"};
 export function buildingKey(b) {return `${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;}
-export function projectFor(id,variant=DEFAULT_VARIANT[id]) {
+export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null) {
   const definition=PROJECTS.find(p=>p.id===id);
   if(!definition || !definition.variants.includes(variant)) throw new Error(`Unknown project ${id}:${variant}`);
-  const plan=blueprint(id,variant);
+  const plan=blueprint(id,variant,palette);
   const special=definition.special || (id==="armory" && variant==="reinforced");
-  return {...definition,variant,special,designName:id==="lookout" && variant==="stone" ? "Stone tower" : DESIGN_NAMES[variant],needs:contributionCost(plan,special),beds:plan.beds.length,workplaces:plan.workplaces.length};
+  return {...definition,variant,palette,special,designName:id==="lookout" && variant==="stone" ? "Stone tower" : DESIGN_NAMES[variant],needs:contributionCost(plan,special),beds:plan.beds.length,workplaces:plan.workplaces.length};
 }
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];
   const built=new Set(village.completed.map(buildingKey));
-  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant))).filter(p=>!built.has(buildingKey(p)));
+  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,village.palette))).filter(p=>!built.has(buildingKey(p)));
 }
 export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
-  village.project={id,variant};village.blocked=false;
+  village.project={id,variant,palette:village.palette ?? null};village.blocked=false;
   return true;
 }
 export const STAGES = ["Hamlet", "Growing village", "Established village", "Thriving village"];
@@ -63,13 +64,13 @@ export function createVillage(center) {
   return { id, name: first[seed % first.length] + last[Math.floor(seed / 6) % last.length],
     center: {x: Math.floor(center.x), y: Math.floor(center.y), z: Math.floor(center.z)},
     completed: [], donations: {}, initialTarget: seed % 3, initialized: false,
-    lastVisitorDay: -1, pending: null, blocked: false, builderId: null, project:null, residents:[] };
+    lastVisitorDay: -1, pending: null, blocked: false, builderId: null, project:null, residents:[],palette:null,groundTypes:[] };
 }
 export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
-  if(village.project) return projectFor(village.project.id,village.project.variant);
+  if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette),site:village.project.site};
   const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id));
-  return definition ? projectFor(definition.id,definition.variant) : undefined;
+  return definition ? projectFor(definition.id,definition.variant,village.palette) : undefined;
 }
 export function ready(village) {
   const project = nextProject(village);
@@ -84,7 +85,7 @@ export function donationPlan(village, stacks) {
   const result = [];
   stacks.forEach((stack, slot) => {
     if (!stack || stack.protected) return;
-    const resource=resourceForItem(stack.typeId);
+    const resource=resourceForItem(stack.typeId,stack.tags);
     const amount = Math.min(stack.amount, remaining[resource] ?? 0);
     if (amount > 0) { result.push({slot, typeId: stack.typeId, resource, amount}); remaining[resource] -= amount; }
   });
@@ -117,6 +118,15 @@ export function parseState(raw) {
       for(const b of v.completed ?? []) b.variant=DEFAULT_VARIANT[b.id];
       if(v.pending) v.pending.variant=DEFAULT_VARIANT[v.pending.id];
     }
+    state.schema=3;
+  }
+  if(state.schema===3 && Array.isArray(state.villages)) {
+    for(const v of state.villages) {
+      v.palette=null;v.groundTypes=[];
+      for(const building of v.completed)building.palette=null;
+      if(v.project)v.project.palette=null;
+      if(v.pending)v.pending.palette=null;
+    }
     state.schema=SCHEMA;
   }
   if (state.schema !== SCHEMA || !Array.isArray(state.villages) || state.villages.length > MAX_VILLAGES) throw new Error("Unsupported village save");
@@ -136,8 +146,11 @@ export function parseState(raw) {
     }
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     validateResidents(v.completed,v.residents);
+    for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);
+    if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");
+    if(v.project?.site && ![v.project.site.x,v.project.site.y,v.project.site.z].every(Number.isInteger))throw new Error("Invalid prepared plot");
     if(v.pending && (v.pending.variant ?? DEFAULT_VARIANT[v.pending.id])!==nextProject(v)?.variant) throw new Error("Invalid pending variant");
-    if(v.pending && v.pending.phase!=="walking") expandSnapshot(v.pending.terrain,blueprint(v.pending.id,v.pending.variant).blocks.length);
+    if(v.pending && v.pending.phase!=="walking") expandSnapshot(v.pending.terrain,blueprint(v.pending.id,v.pending.variant,v.pending.palette).blocks.length);
     ids.add(v.id);
   }
   return state;

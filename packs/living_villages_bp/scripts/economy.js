@@ -31,28 +31,37 @@ Object.assign(RECIPES,{
   iron_bars:{"minecraft:iron_ingot":6/16},iron_block:{"minecraft:iron_block":1},
   ladder:{logs:7/24},fence_gate:{logs:1},bell:{"minecraft:bell":1}
 });
+for(const wood of ["spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"]) {
+  RECIPES[wood+"_log"]={logs:1};RECIPES[wood+"_planks"]={logs:0.25};
+  RECIPES[wood+"_fence"]={logs:5/12};RECIPES[wood+"_door"]={logs:0.25};RECIPES[wood+"_fence_gate"]={logs:1};
+}
+export const MASONRY=["cobblestone","stone","stone_bricks","mossy_cobblestone","mossy_stone_bricks","sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone","mud_bricks","cobbled_deepslate","deepslate_bricks","deepslate_tiles","blackstone","polished_blackstone_bricks","calcite"].map(id=>"minecraft:"+id);
+for(const id of MASONRY)if(!RECIPES[id.replace("minecraft:","")])RECIPES[id.replace("minecraft:","")]={"minecraft:cobblestone":1};
+for(const color of ["magenta","light_blue","lime","cyan","pink","purple","gray","light_gray","brown","black"])RECIPES[color+"_wool"]={wool:1,["minecraft:"+color+"_dye"]:1};
 export function billOfMaterials(plan) {
   const result={};
   for(const block of plan.blocks) {
     const id=block.type.replace("minecraft:","");
     if(id==="air") continue;
-    const recipe=RECIPES[id];
+    const recipe=block.recipe ?? RECIPES[id];
     if(!recipe) throw new Error(`No material recipe for ${block.type}`);
     for(const [resource,quantity] of Object.entries(recipe)) result[resource]=(result[resource] ?? 0)+quantity;
   }
   return result;
 }
+export const materialRecipe=typeId=>RECIPES[typeId.replace("minecraft:","")];
 export function contributionCost(plan,special=false) {
   const bill=billOfMaterials(plan);
   const allowed=["logs","minecraft:cobblestone","wool","minecraft:sand"];
   if(special) allowed.push("minecraft:book","minecraft:amethyst_block","minecraft:obsidian","minecraft:iron_block");
   return Object.fromEntries(allowed.map(id=>[id,Math.floor((bill[id] ?? 0)*CONTRIBUTION_RATE+1e-8)]).filter(([,n])=>n>0));
 }
-export function resourceForItem(typeId) {
-  if(LOGS.includes(typeId)) return "logs";
-  if(WOOL.includes(typeId)) return "wool";
+export function resourceForItem(typeId,tags=[]) {
+  if(LOGS.includes(typeId) || tags.includes("minecraft:logs") || tags.includes("living_villages:builder_logs")) return "logs";
+  if(WOOL.includes(typeId) || tags.includes("living_villages:builder_wool")) return "wool";
+  if(MASONRY.includes(typeId) || tags.includes("living_villages:builder_masonry"))return "minecraft:cobblestone";
   return typeId;
 }
 export function resourceName(id) {
-  return id==="logs" ? "Any logs" : id==="wool" ? "Any wool" : id.replace("minecraft:","").replaceAll("_"," ");
+  return id==="logs" ? "Any logs" : id==="wool" ? "Any wool" : id==="minecraft:cobblestone" ? "Common masonry" : id.replace("minecraft:","").replaceAll("_"," ");
 }
