@@ -7,6 +7,8 @@ import { snapshot, expandSnapshot } from "./journal.js";
 import { assignHomes,planStaffing,housingSlots } from "./housing.js";
 import { loadState,saveState } from "./storage.js";
 import { installTreeFelling } from "./tree-runtime.js";
+import {newReinforcement,reinforcementInfo,reinforcementDonationPlan,addReinforcementSupplies} from "./reinforcement.js";
+import {installReinforcement} from "./reinforcement-runtime.js";
 import {createBiomeStyles} from "./biome-runtime.js";
 
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
@@ -385,7 +387,7 @@ async function build(v, player, initial=false) {
       }
       arrivals=spawnArrivals(v,plan,origin);
       release?.();
-      const building={id:project.id,variant:project.variant,palette:project.palette,origin};
+      const building={id:project.id,variant:project.variant,palette:project.palette,origin,reinforcement:newReinforcement()};
       v.completed.push(building);
       const home=buildingKey(building);
       for(let i=0;i<arrivals.length;i++) v.residents.push({id:arrivals[i].id,role:"resident",home:plan.beds[i] ? {building:home,bed:i} : null,work:null});
@@ -418,9 +420,9 @@ async function build(v, player, initial=false) {
   }
 }
 
-function contribute(player,v) {
+function carriedSupplies(player) {
   const inventory=player.getComponent("minecraft:inventory")?.container;
-  if(!inventory) return;
+  if(!inventory)return;
   const original=[];
   const stacks=[];
   for(let slot=0;slot<inventory.size;slot++) {
@@ -428,6 +430,12 @@ function contribute(player,v) {
     original.push(item);
     stacks.push(item ? {typeId:item.typeId,amount:item.amount,tags:item.getTags?.() ?? [],protected:!!item.nameTag || item.getLore().length>0 || (item.getComponent("minecraft:enchantable")?.getEnchantments().length ?? 0)>0} : undefined);
   }
+  return {inventory,original,stacks};
+}
+
+function contribute(player,v) {
+  const carried=carriedSupplies(player);if(!carried)return;
+  const {inventory,original,stacks}=carried;
   const plan=donationPlan(v,stacks);
   if(!plan.length) {say(player,"You aren't carrying any of the remaining project materials."); return;}
   const before={...v.donations};
@@ -448,6 +456,59 @@ function contribute(player,v) {
   if(ready(v) && !constructing) {v.blocked=false; void build(v,player);}
 }
 
+function reinforcementContext(player,v,building) {
+  return player.isValid && !disabled && v.initialized && !v.pending && player.dimension.id==="minecraft:overworld" && distance2(player.location,v.center)<=96**2 && (!building || v.completed.includes(building));
+}
+function reinforce(player,v,building,expectedLevel) {
+  if(!reinforcementContext(player,v,building)) {say(player,"Return to the village while its builder is idle to reinforce this building.");return;}
+  const info=reinforcementInfo(building);
+  if(info.level!==expectedLevel) {say(player,"Another player reinforced this building. Open its reinforcement request again.");return;}
+  if(!info.canUpgrade) {say(player,"This building has reached the reinforcement limit.");return;}
+  if(!ensureBuilder(v)?.isValid) {say(player,"The village builder is away. Return to the village center and try again.");return;}
+  const carried=carriedSupplies(player);if(!carried)return;
+  const {inventory,original,stacks}=carried,delivery=reinforcementDonationPlan(building,stacks);
+  if(!delivery.length) {say(player,"You aren't carrying any of the remaining reinforcement materials.");return;}
+  const before=building.reinforcement;
+  let upgraded;
+  try {
+    for(const entry of delivery) {
+      const item=inventory.getItem(entry.slot);
+      if(item.amount===entry.amount)inventory.setItem(entry.slot,undefined);
+      else {item.amount-=entry.amount;inventory.setItem(entry.slot,item);}
+    }
+    upgraded=addReinforcementSupplies(building,delivery);save();
+  } catch(error) {
+    building.reinforcement=before;
+    for(const entry of delivery)inventory.setItem(entry.slot,original[entry.slot]);
+    console.warn("[Living Villages] Reinforcement delivery: "+error);
+    say(player,"The builder could not save the reinforcement. Your supplies were returned; try again.");
+    return;
+  }
+  const name=projectFor(building.id,building.variant).name,now=reinforcementInfo(building);
+  say(player,upgraded ? `${name} reinforced to level ${now.level}! Extra blast durability: ${now.durability}/${now.maxDurability}. You can reinforce it again.` : `Delivered ${delivery.reduce((n,e)=>n+e.amount,0)} reinforcement supplies for ${name}. Everyone's deliveries count toward its next level.`);
+}
+async function reinforcementsMenu(player,v) {
+  if(!v.completed.length) {say(player,"Complete a village building first, then return here to reinforce it.");return;}
+  while(reinforcementContext(player,v)) {
+    const options=v.completed.slice(),list=new ActionFormData().title("Reinforce a building").body("Choose a completed building. Each paid reinforcement adds another reserve of blast durability. Deliveries are shared for that building and kept separately from new construction.");
+    for(const building of options) {
+      const p=projectFor(building.id,building.variant),r=reinforcementInfo(building),o=building.origin;
+      list.button(`${p.name}: ${p.designName} — level ${r.level}\nDurability ${r.durability}/${r.maxDurability} · ${o.x}, ${o.y}, ${o.z}`);
+    }
+    list.button("Close");
+    const choice=await list.show(player),building=options[choice.selection];
+    if(choice.canceled || !building || !reinforcementContext(player,v,building))return;
+    const info=reinforcementInfo(building),p=projectFor(building.id,building.variant);
+    const progress=Object.entries(info.needs).map(([id,n])=>`${resourceName(id)}: ${info.donations[id] ?? 0}/${n}`).join("\n");
+    const detail=new ActionFormData().title(`${p.name}: reinforcement`).body(`Level ${info.level} · Extra blast durability ${info.durability}/${info.maxDurability}\n\nNext reinforcement: +${info.points} durability, stacking with previous levels. Each protected building block costs one point when an explosion would destroy it.\n\n${progress}\n\nThe builder supplies the rest. Only still-needed materials are taken, and named/enchanted keepsakes are protected. Player mining stays normal. Fire, residents and surrounding terrain are not protected. Reinforcing does not rebuild missing blocks or refill spent older levels.`).button("Deliver reinforcement materials").button("Choose another building").button("Close");
+    const result=await detail.show(player);
+    if(result.canceled || !reinforcementContext(player,v,building))return;
+    if(result.selection===1)continue;
+    if(result.selection===0)reinforce(player,v,building,info.level);
+    return;
+  }
+}
+
 async function menu(player,v) {
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);
@@ -461,7 +522,7 @@ async function menu(player,v) {
     const body=`${stage(v)}\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
@@ -473,6 +534,7 @@ async function menu(player,v) {
     } else if(result.selection===(project ? 2 : 0)) say(player,`${v.name} center: ${v.center.x}, ${v.center.y}, ${v.center.z}. Sneak and interact with a villager for projects.`);
     else if(result.selection===(project ? 3 : 1)) await catalog(player,v,expected);
     else if(result.selection===(project ? 4 : 2)) await roster(player,v);
+    else if(result.selection===(project ? 5 : 3)) await reinforcementsMenu(player,v);
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }
@@ -583,3 +645,5 @@ system.run(()=>{
 });
 system.runInterval(scan,100);
 installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages});
+
+installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save});

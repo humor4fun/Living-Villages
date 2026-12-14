@@ -65,3 +65,16 @@ export function resourceForItem(typeId,tags=[]) {
 export function resourceName(id) {
   return id==="logs" ? "Any logs" : id==="wool" ? "Any wool" : id==="minecraft:cobblestone" ? "Common masonry" : id.replace("minecraft:","").replaceAll("_"," ");
 }
+
+// Shared slot planning for construction and per-building reinforcements.
+export function planSupplies(needs,delivered,stacks) {
+  const remaining=Object.fromEntries(Object.entries(needs).map(([id,n])=>[id,Math.max(0,n-(delivered[id] ?? 0))]));
+  const result=[];
+  stacks.forEach((stack,slot)=>{
+    if(!stack || stack.protected)return;
+    const resource=resourceForItem(stack.typeId,stack.tags);
+    const amount=Math.min(stack.amount,remaining[resource] ?? 0);
+    if(amount>0) {result.push({slot,typeId:stack.typeId,resource,amount});remaining[resource]-=amount;}
+  });
+  return result;
+}

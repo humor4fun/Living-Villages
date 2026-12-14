@@ -1,10 +1,11 @@
 // Engine-independent rules. All progress belongs to the world, never a player.
 import { blueprint, VARIANTS, DEFAULT_VARIANT } from "./blueprints.js";
-import { contributionCost, resourceForItem } from "./economy.js";
+import { contributionCost, resourceForItem,planSupplies } from "./economy.js";
 import { validPending, expandSnapshot } from "./journal.js";
 import { validateResidents } from "./housing.js";
 import {validatePalette} from "./palettes.js";
-export const SCHEMA = 4;
+import {newReinforcement,validateReinforcement} from "./reinforcement.js";
+export const SCHEMA = 5;
 export const MAX_VILLAGES = 24;
 export const MAX_BUILDINGS = 16;
 export const PROJECTS = [
@@ -81,15 +82,7 @@ export function ready(village) {
 export function donationPlan(village, stacks) {
   const project = nextProject(village);
   if (!project) return [];
-  const remaining = Object.fromEntries(Object.entries(project.needs).map(([id,n]) => [id, Math.max(0,n-(village.donations[id] ?? 0))]));
-  const result = [];
-  stacks.forEach((stack, slot) => {
-    if (!stack || stack.protected) return;
-    const resource=resourceForItem(stack.typeId,stack.tags);
-    const amount = Math.min(stack.amount, remaining[resource] ?? 0);
-    if (amount > 0) { result.push({slot, typeId: stack.typeId, resource, amount}); remaining[resource] -= amount; }
-  });
-  return result;
+  return planSupplies(project.needs,village.donations,stacks);
 }
 export function visitorDue(village, day, time) {
   return village.initialized && village.completed.some(b=>b.id==="market" || b.id==="trader") && !village.pending &&
@@ -127,6 +120,10 @@ export function parseState(raw) {
       if(v.project)v.project.palette=null;
       if(v.pending)v.pending.palette=null;
     }
+    state.schema=4;
+  }
+  if(state.schema===4 && Array.isArray(state.villages)) {
+    for(const v of state.villages)for(const building of v.completed ?? [])building.reinforcement=newReinforcement();
     state.schema=SCHEMA;
   }
   if (state.schema !== SCHEMA || !Array.isArray(state.villages) || state.villages.length > MAX_VILLAGES) throw new Error("Unsupported village save");
@@ -146,6 +143,7 @@ export function parseState(raw) {
     }
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     validateResidents(v.completed,v.residents);
+    v.completed.forEach(validateReinforcement);
     for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);
     if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");
     if(v.project?.site && ![v.project.site.x,v.project.site.y,v.project.site.z].every(Number.isInteger))throw new Error("Invalid prepared plot");
