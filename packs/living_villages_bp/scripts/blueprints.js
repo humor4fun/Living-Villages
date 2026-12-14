@@ -207,6 +207,22 @@ export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt",
 export const EXCAVATABLE=new Set([...NATURAL_GROUND,"minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:deepslate","minecraft:tuff","minecraft:calcite","minecraft:sandstone","minecraft:red_sandstone","minecraft:rooted_dirt"]);
 export const REPLACEABLE = new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:large_fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 
+// Supports precede attached fixtures; a completed basin precedes its water.
+// Recovery still addresses each edit by its original cell coordinates.
+export function constructionOrder(edits){
+ return constructionBatches(edits).flat();
+}
+export function constructionBatches(edits,height=edits.reduce((n,e)=>Math.max(n,e.y+1),0)){
+ const fluid=e=>["minecraft:water","minecraft:flowing_water","minecraft:lava","minecraft:flowing_lava"].includes(e.type);
+ const fixture=e=>["minecraft:bed","minecraft:lantern","minecraft:ladder","minecraft:bell","living_villages:pillager_standard","minecraft:fence_gate"].includes(e.type)||e.type.endsWith("_door")||e.type.endsWith("_fence_gate")||e.type.endsWith("_button")||e.type.endsWith("_pressure_plate");
+ const empty=[],layers=Array.from({length:height},()=>[]),fixtures=[],liquids=[];
+ for(const e of edits){if(fluid(e))liquids.push(e);else if(fixture(e))fixtures.push(e);else if(e.type==="minecraft:air")empty.push(e);else layers[e.y].push(e);}
+ // Finish the bounded liquid pass in one script turn, before fluid ticks can
+ // occupy cells that the placement journal still expects to contain air.
+ if(liquids.length>1024)throw new Error("Construction liquid batch exceeds safe cell budget");
+ return [empty,...layers,fixtures.sort((a,b)=>a.y-b.y),...(liquids.length?[liquids.sort((a,b)=>a.y-b.y)]:[])];
+}
+
 export function isBuildableGround(block,extra=[]) {
   return !!block && (NATURAL_GROUND.has(block.typeId) || extra.includes(block.typeId) || block.getTags?.().includes("living_villages:buildable_ground"));
 }

@@ -477,6 +477,15 @@ for(const [id,variant] of [["bakery","hearth_bakery"],["granary","raised_granary
   assert.equal(b.palette.source.biomeId,"minecraft:plains");assert.equal(b.palette.local.version,1);assert.equal(v.pending,null);
   assert.equal(b.reinforcement.level,0);await loadEntry(r);assert.deepEqual(parseState(r.saved).villages[0].completed[0],b);
 });
+for(const [id,variant] of [["bunker","buried_shelter"],["survival_vault","seed_vault"],["moated_fortress","water_ring_hall"]])test(`Runtime: protected ${id} builds, stocks once and retains controls after reload`,async()=>{
+ const r=await setup({project:{id,variant,decorVersion:2,layoutSeed:917}}),player=r.player();await choose(r,player,1);await r.drain();let v=parseState(r.saved).villages[0];
+ if(!v.completed.length && v.project?.site){await fundRequotedProject(r);await choose(r,player,1);await r.drain();v=parseState(r.saved).villages[0];}
+ const b=v.completed[0];assert(b,id+" completed");assert.equal(v.pending,null);
+ const {blueprint}=await import("../packs/living_villages_bp/scripts/blueprints.js"),plan=blueprint(id,variant,b.palette,b.layoutSeed,2);
+ assert.equal(b.stocked.length,plan.containers.length);assert.equal(plan.exits.length,2);
+ for(const d of plan.doorControls)for(const c of d.controls)assert.equal(r.dimension.getBlock({x:b.origin.x+c.x,y:b.origin.y+c.y,z:b.origin.z+c.z}).typeId,"minecraft:"+c.type);
+ const snapshot=JSON.stringify(b),writes=r.containerWrites;await loadEntry(r);r.scan();await r.drain();assert.equal(JSON.stringify(parseState(r.saved).villages[0].completed[0]),snapshot);assert.equal(r.containerWrites,writes);
+});
 test("Runtime: unsupported unknown-biome materials keep all donations and never edit the plot",async()=>{
   const r=await setup(),p=r.player();r.biomeId="future:opaque";const before=structuredClone(parseState(r.saved).villages[0].donations);
   await choose(r,p,1);await r.drain();const v=parseState(r.saved).villages[0];

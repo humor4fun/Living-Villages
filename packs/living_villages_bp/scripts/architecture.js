@@ -1,4 +1,5 @@
 import {HOUSE_STYLES,MAX_PLAN_CELLS,COMMUNITY_VARIANTS,SPIRAL_CASTLES,RETIRED_CASTLES} from "./architecture-catalog.js";
+import {defensiveBlueprint,DEFENSIVE_VARIANTS} from "./defensive-architecture.js";
 const ID=type=>type.includes(":") ? type : "minecraft:"+type;
 // Dense cells use one predictable ordering for placement and terrain journals.
 export function canvas(id,variant,width,depth,height,extra={}) {
@@ -484,6 +485,7 @@ function stable(id,variant,index) {
 }
 
 export function architectureBlueprint(id,variant,seed=0) {
+  if(DEFENSIVE_VARIANTS[id])return defensiveBlueprint(id,variant,canvas);
   if(COMMUNITY_VARIANTS[id])return community(id,variant,COMMUNITY_VARIANTS[id].indexOf(variant));
   if(id==="lookout" && variant==="spiral_watch" || id==="spire" && variant==="sky_spiral")return spiralTower(id,variant);
   if(id==="castle")return castle(id,variant,seed,(SPIRAL_CASTLES.includes(variant) ? SPIRAL_CASTLES : RETIRED_CASTLES).indexOf(variant),SPIRAL_CASTLES.includes(variant));

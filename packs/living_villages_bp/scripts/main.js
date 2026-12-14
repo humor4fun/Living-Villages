@@ -9,7 +9,7 @@ import {MEGAS,megaEligibility} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
-import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed } from "./blueprints.js";
+import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed,constructionOrder,constructionBatches } from "./blueprints.js";
 import { resourceName } from "./economy.js";
 import { snapshotSteps, expandSnapshot } from "./journal.js";
 import { housingSlots } from "./housing.js";
@@ -71,7 +71,6 @@ const waitTicks = ticks => new Promise(resolve=>system.runTimeout(resolve,ticks)
 const MARKER = "living_villages:construction_site";
 const same = (a,b) => a.matches(b.type.id,b.getAllStates());
 const unloaded=message=>Object.assign(new Error(message),{unloaded:true});
-const fixture=e=>["minecraft:bed","minecraft:lantern","minecraft:ladder","minecraft:bell",PILLAGER_STANDARD].includes(e.type) || e.type.endsWith("_door") || e.type.endsWith("_fence_gate") || e.type==="minecraft:fence_gate";
 const builderFor = v => {try {return v.builderId ? world.getEntity(v.builderId) : undefined;} catch {return undefined;}};
 
 function ensureBuilder(v) {
@@ -230,17 +229,16 @@ async function buildWithBuilder(v,builder,origin,plan) {
       edit.before=air;
     }
     })());
-    const layers=Array.from({length:plan.height},()=>[]),empty=[],fixtures=[];
-    for(const edit of edits){if(fixture(edit))fixtures.push(edit);else if(edit.type==="minecraft:air")empty.push(edit);else layers[edit.y].push(edit);}
-    const batches=[empty,...layers,fixtures];
+    const batches=constructionBatches(edits,plan.height);
     for(const batch of batches) {
+      const liquids=batch.length>0 && ["minecraft:water","minecraft:flowing_water","minecraft:lava","minecraft:flowing_lava"].includes(batch[0].type);
       if(!builder.isValid || !nearby(v).length) throw unloaded("Builder or village unloaded");
       await work((function*(){let count=0;
       for(const edit of batch) {
         const block=blockAt(edit.location);
         if(!block || !same(block.permutation,edit.before)) throw new Error("Building site changed during construction");
         if(!same(edit.before,edit.after)) {block.setPermutation(edit.after); applied.push(edit);}
-        if(++count%32===0)yield;
+        if(++count%32===0 && !liquids)yield;
       }
       })());
       try {dim().playSound("dig.wood",builder.location,{volume:0.5,pitch:1});} catch {/* Cosmetic only. */}
@@ -273,10 +271,10 @@ async function placeBuilding(origin,plan,edits) {
       }
       if(++count%32===0)yield;
     }
-    const ordered=[...edits.filter(e=>e.type==="minecraft:air"),...edits.filter(e=>e.type!=="minecraft:air" && !fixture(e)).sort((a,b)=>a.y-b.y),...edits.filter(fixture).sort((a,b)=>a.y-b.y)];
+    const ordered=constructionOrder(edits);
     for(const edit of ordered){
       const block=blockAt(edit.location);if(!block)throw unloaded("Construction site unloaded");if(!same(block.permutation,edit.before))throw new Error("Initial site changed");
-      if(!same(edit.before,edit.after)){block.setPermutation(edit.after);applied.push(edit);}if(++count%32===0)yield;
+      if(!same(edit.before,edit.after)){block.setPermutation(edit.after);applied.push(edit);}if(++count%32===0 && !["minecraft:water","minecraft:flowing_water","minecraft:lava","minecraft:flowing_lava"].includes(edit.type))yield;
     }
   })());}catch(error){try{await undo();}catch(recoveryError){recoveryError.recoveryFailed=true;throw recoveryError;}throw error;}
   return undo;

@@ -1,6 +1,6 @@
 # Building catalog
 
-Generated from the build geometry. There are **86 structure types and 264 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies. Each layout also has a saved pillager appearance; see [faction styling](PILLAGER_STYLE.md).
+Generated from the build geometry. There are **89 structure types and 273 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies. Each layout also has a saved pillager appearance; see [faction styling](PILLAGER_STYLE.md).
 
 Room counts are enclosed functional areas, not bedroom counts; corridors, stairs, yards and suite labels are not counted. New version-2 interiors choose from [seeded room layouts](ROOMS.md) and include [guardrails, access gates and multiple large-building exits](BUILDING_SAFETY.md). Castle modules vary with the saved village seed, so their counts below are examples. Floor totals include a basement where present.
 
@@ -21,6 +21,9 @@ Room counts are enclosed functional areas, not bedroom counts; corridors, stairs
 | Defensive wall | palisade (open plan / 1); stone (open plan / 1); gatehouse (open plan / 1); compound (open plan / 1) |
 | Armory | storehouse (open plan / 1); reinforced (open plan / 1); Vault armory (4 / 1) |
 | Town square | bell (open plan / 1); fountain (open plan / 1); Garden square (open plan / 1) |
+| Underground bunker | Buried shelter (10 / 3, basement); Long supply bunker (14 / 3, basement); Deep command bunker (14 / 4, basement) |
+| Survival vault | Seed preservation vault (14 / 4, basement); Community survival refuge (18 / 5, basement); Deep archive vault (26 / 5, basement) |
+| Moated fortress | Water-ring hall (4 / 1); Garden citadel (4 / 1); Twin-bridge refuge (4 / 1) |
 | Bakery | Hearth bakery (2 / 1); Baker’s townhouse (8 / 2); Bread courtyard (4 / 1) |
 | Granary | Raised granary (4 / 2); Grain exchange (4 / 1); Silo house (3 / 3) |
 | Windmill | Post windmill (2 / 2); Tower windmill — 19-block open shaft (2 / 2); Sail windmill (4 / 4) |

@@ -4,7 +4,9 @@ import {designMetadata} from "./design-metadata.js";
 const key=b=>`${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;
 const address=a=>a ? `${a.building}:${a.bed}` : "";
 export function housingSlots(buildings) {
-  return buildings.flatMap(b=>designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0).beds.map((bed,index)=>({building:key(b),bed:index,location:{x:b.origin.x+bed.x+0.5,y:b.origin.y+bed.y,z:b.origin.z+bed.z+0.5}})));
+  // Buried refuges use player-operated iron doors and ladders. Their physical
+  // beds are for players, rather than unreachable automatic villager addresses.
+  return buildings.flatMap(b=>["bunker","survival_vault"].includes(b.id)?[]:designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0).beds.map((bed,index)=>({building:key(b),bed:index,location:{x:b.origin.x+bed.x+0.5,y:b.origin.y+bed.y,z:b.origin.z+bed.z+0.5}})));
 }
 export function assignHomes(buildings,residents) {
   const slots=housingSlots(buildings);

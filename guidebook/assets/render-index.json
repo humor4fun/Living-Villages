@@ -79,6 +79,30 @@
     "input": "14bffa19fd4c9a53b5f850e0f79d8858b8034baaa5ebf6d8ac2691df3b3d7c13",
     "output": "2b46cf672a398598298306236fe354819e023b78ec82ee6dc0de63a3ec7d523a"
   },
+  "bunker--buried_shelter": {
+    "input": "a680e476b182c0e784a7ef1766bb0cba9fdf8d32188d8cf68cc69459d8010c6a",
+    "output": "0396991966c4140d7abe64e85f019400e7a14fbe7b61abed365e8e391ab2e4b6"
+  },
+  "bunker--deep_command_bunker": {
+    "input": "1eaf4813cee51c428b3505bf4679307c09517a717e464fff9a597f9e3928642c",
+    "output": "ab8e9c67f250d2e2c7b3d0dcf1b730606f98beb1eac59dc3b36b6ea3cfeaec93"
+  },
+  "bunker--long_supply_bunker": {
+    "input": "670f1b0e5be686ddbf1303d15080a4b95a4e733a712c8ba28a889cf2de13b588",
+    "output": "04b5da0f869d7759c0e433f9a72cafc79f599c8660e0d81759478fa469d75589"
+  },
+  "bunker--pillager": {
+    "input": "3a7352552ada42de3417cc235cf32a88fe71f044896b9f78f6f9a681ee642fd4",
+    "output": "e00bfe4976911b0ad53457328720cae31a5a18ad03722e98c154aa40d28ef06e"
+  },
+  "buried--bunker": {
+    "input": "42ea3bc5c0d657852bfc5b0419c8d558c2d9afd9bb389a1a486cc180860e6ef9",
+    "output": "a6c9ac0ad8905a71ae36fbd3077dc9999d2a9851548a2b9fc0a85476c895d239"
+  },
+  "buried--survival_vault": {
+    "input": "a9d4d04e950b1dd00ed7832d8d77c8b50bab2becd3db0e70c382b894a99880b1",
+    "output": "35757bd75b5cbee1054ea1c1a1379f70853cd1dd1304cdd276452801c01591f4"
+  },
   "castle--pillager": {
     "input": "dd8ac5e55c6c2137cb5643ce6279b9b2718bde348b409f8f21643042f2f709dd",
     "output": "415cca216febdb728cc993f3353dc6a50e6674e9a3af36e23775276bcb358dfd"
@@ -1135,6 +1159,22 @@
     "input": "d553d79fe4cac3cf38f542e0c1cb71195dbfc2b15db4901acf2f2cdc0383342c",
     "output": "19e6d52f68c0aedd0aa4eb93e6d0433ff0413c4cc2c41226370c88b467bc1fc8"
   },
+  "moated_fortress--garden_citadel": {
+    "input": "0c7366f6cc3d4b417cdaf2f80ecbb7aa2212d66258fa16ab639cc141cf82719e",
+    "output": "0c23a538d2db9d5b12befb12c82c61231fafe08acf6e40af7bb3e19cfa43d48c"
+  },
+  "moated_fortress--pillager": {
+    "input": "694c581cfe9cf7494346e99b147767fdb78e750f212c7091790a057a999532f6",
+    "output": "559379fb976ffcb786fc632594da025afce10adbfeaee9355f6f82c3e00ba4c5"
+  },
+  "moated_fortress--twin_bridge_refuge": {
+    "input": "35cd18d08ea5c9004af77d58c2b3f365b2dca930ad2648618666dd4cf9cbea7b",
+    "output": "7ed34900bf93aba1ea15b95f7b97da861f2ad8102473379aab9fa8ff6552d3cc"
+  },
+  "moated_fortress--water_ring_hall": {
+    "input": "f93b44dd6fa1e54740a4061af6627066de9e7165013341c435474837b14f079d",
+    "output": "7c086d634b7df4a95801702ac811175caa56e6e667bd67e1897296296900b2d7"
+  },
   "observatory--pillager": {
     "input": "28660e3b13431e8439a8a6d9585f9ffa5163dc19b6939933136356fb451175f7",
     "output": "94747388cd61cafe5e1d82a1f666d9c18f87196c1efd0615152331fd04d0ba59"
@@ -1558,6 +1598,22 @@
   "stable--riding_court": {
     "input": "0736f05f75435217ead5006b8f2697b37909d4f31c1b0b1bb0b07abd40f08678",
     "output": "4cac2e4484941fd87298549900f97b6172e39c50494ca6248411b7902ec06a2e"
+  },
+  "survival_vault--community_refuge": {
+    "input": "a94274a9265f01eb6b3d78d0ca4ee7c185b3f00dd30e8a22bb0c9d7007c33acc",
+    "output": "ad68d8f2416dc3cd238af12b13e28a1d27d56c1bac04b8793fc0a158aba7f6e1"
+  },
+  "survival_vault--deep_archive_vault": {
+    "input": "551b22a64e9bfea9dde328a4630276509b17a7c1af8cef7adecd7692f902db67",
+    "output": "db219c2cbe45a49f8bb1de597b6b8a36b31e4a3f3e3a45dc4bf983b2614c7e8e"
+  },
+  "survival_vault--pillager": {
+    "input": "a86d9a064d1c4576e81294a019fcc74ff26ff97c666c8a7216a73329b399bd19",
+    "output": "13e5cd288a7f219ee506e84b37f649a5f280c4cc402d56a92a914ecb8b8646c9"
+  },
+  "survival_vault--seed_vault": {
+    "input": "2a2b194e620fa7b76eaf5bbcfbd09fc9082430a327681e119673bff16427913a",
+    "output": "ab8e9c67f250d2e2c7b3d0dcf1b730606f98beb1eac59dc3b36b6ea3cfeaec93"
   },
   "tailor--cloth_hall": {
     "input": "5e54ade9384f0431a3b08d7ae66b37504306496166a835598f89cad526e18eeb",

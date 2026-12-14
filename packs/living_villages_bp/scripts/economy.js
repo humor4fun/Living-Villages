@@ -21,6 +21,7 @@ const RECIPES = {
   lectern:{logs:2,"minecraft:book":3}
 };
 Object.assign(RECIPES,{
+  iron_door:{"minecraft:iron_ingot":1},stone_button:{"minecraft:cobblestone":1},stone_pressure_plate:{"minecraft:cobblestone":2},
   noteblock:{logs:2,"minecraft:redstone":1},cartography_table:{logs:1,"minecraft:paper":2},
   stone_bricks:{"minecraft:cobblestone":1},water:{},
   blast_furnace:{"minecraft:cobblestone":11,"minecraft:iron_ingot":5},

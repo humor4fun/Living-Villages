@@ -31,3 +31,4 @@ await import("./bridges.test.js");
 await import("./gravestones.test.js");
 
 await import("./caravans.test.js");
+await import("./defensive-architecture.test.js");

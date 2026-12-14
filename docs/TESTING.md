@@ -2,6 +2,16 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Underground refuges and controlled entrances (0.22)
+
+- Import the rebuilt archive into a copied 0.21 world. Verify old guarded layouts, inventories, plaques, reinforcement, pending journals and native player items remain intact. Build every bunker, vault and moat layout in friendly and pillager settlements.
+- Survey deep soil/stone, ore veins, caves, fluids, bedrock/world-floor limits and unloaded areas. Confirm protected blocks reject the whole site. Interrupt excavation/placement with unloads and save/reload, then verify safe recovery and no lost room supplies.
+- Walk from both surface lobbies to every buried room and back; use the ladder gates, chests and beds. Inspect local roof plants, all underground lighting and the two outside approaches. Verify automatic villager housing does not count buried player beds.
+- Use paired stone buttons on both faces of every iron entrance on Android touch, mouse and Xbox controller. Check attachment direction, pulse duration, automatic closing and whether players can pass comfortably. Check all interior pressure plates open their own wooden doors and cannot power an outer iron entrance. Check door halves and controls survive construction block updates.
+- Observe zombies, pillagers, villagers, arrows and items around entrances; verify mobs cannot activate perimeter buttons by walking, while interior plates do respond to mobs. Check followers can enter during an open pulse: no absolute mob-proof claim is made.
+- Watch an entire moat being built, including initial/catch-up construction, and interrupt it before water placement. Confirm lining/bridges finish first, water stays inside the basin and rollback does not leave flowing water outside the footprint. Inspect bridge rails, gate headroom and both exits. Test dry source biomes, source-filtered water observations, biome borders and unknown registered biomes.
+- Inspect Content Log for vanilla stone-button, stone-pressure-plate and iron-door states. Test ordinary mining and stackable explosion reinforcement. Measure Android/Xbox split-screen performance with several large buried projects and hostile settlements. These native/device tests have not been run.
+
 ## Trade caravans (0.21)
 
 - Upgrade copied 0.20 worlds with old support outboxes, partially funded buildings, pending roads/bridges, machines and player graves. Old credits, UUIDs, native inventories and layouts must remain intact. New support must reserve production before creating cargo and apply material credit only after actual arrival.

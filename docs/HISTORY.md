@@ -1,5 +1,14 @@
 # Imported development history
 
+## 0.22.0 — Underground refuges and protected entrances
+
+- Added nine layouts across bunkers, survival vaults and moated fortresses; total catalog: 89 families and 273 designs.
+- Added buried rooms, planted caps, independent surface exits, guarded ladder access, lined wet/dry moats and guarded entrance bridges.
+- Added player-operated perimeter iron doors with paired stone buttons and interior pressure-plate doors. Player-only buried beds do not create inaccessible villager housing slots.
+- Kept source-biome materials and sampled water decisions flexible for new biome add-ons. Place supporting blocks and completed basins before attached controls and water.
+- Expanded the illustrated Letter guide to 134 pages, with cutaways and access instructions. Native redstone/fluid/device acceptance remains pending.
+
+
 The project was initially developed without a Git repository. Eight original local `.mcaddon` archives survived. Git history was created afterward by importing each release's actual behavior/resource pack files in version order; these are recovered source snapshots, not the original development commits. Commit dates are the import dates.
 
 Versions 0.1.0–0.7.0 contain the archived pack source only. Version 0.8.0 also includes the current tests, tooling, documentation and workflow instructions. Historical test/tool revisions were not available and have not been invented.

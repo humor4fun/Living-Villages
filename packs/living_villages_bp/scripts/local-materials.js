@@ -30,7 +30,7 @@ export function localPalette(selected,{biomeId,at,samples,registered=false,groun
   const ground=common(samples.filter(s=>s.surface && s.isSolid && !s.hasInventory && (SOIL.has(s.typeId) || s.tags?.includes("living_villages:buildable_ground") || groundTypes.includes(s.typeId))).map(s=>s.typeId)) ?? base;
   const foliage=common(samples.filter(s=>s.typeId.endsWith("_leaves") || s.tags?.includes("living_villages:local_foliage")).map(s=>s.typeId)) ?? (wood && native ? "minecraft:"+wood+"_leaves" : null);
   const flower=common(samples.filter(s=>FLOWERS.has(s.typeId) || s.tags?.includes("living_villages:local_flower")).map(s=>s.typeId)) ?? null;
-  const palette={...selected,wood:wood ?? selected.wood,wall,roof,base,stone,source:{biomeId,at:{...at}},local:{version:1,timber,ground,foliage,flower}};
+  const palette={...selected,wood:wood ?? selected.wood,wall,roof,base,stone,source:{biomeId,at:{...at}},local:{version:1,timber,ground,foliage,flower,water:samples.some(s=>["minecraft:water","minecraft:flowing_water"].includes(s.typeId))}};
   // Recipes for observed raw stone variants are the same common masonry unit.
   // Landscape blocks are village-supplied and receive zero cost at transform.
   return palette;

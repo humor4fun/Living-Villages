@@ -29,6 +29,7 @@ export function validatePalette(p) {
     if(!p.local || p.local.version!==1 || !p.source || typeof p.source.biomeId!=="string" || p.source.biomeId.length>160 || !identifier.test(p.source.biomeId) || !p.source.at || ![p.source.at.x,p.source.at.y,p.source.at.z].every(Number.isInteger))throw new Error("Invalid source biome snapshot");
     for(const key of ["timber","ground"])if(typeof p.local[key]!=="string" || !identifier.test(p.local[key]))throw new Error("Invalid local material");
     for(const key of ["foliage","flower"])if(p.local[key]!==null && (typeof p.local[key]!=="string" || !identifier.test(p.local[key])))throw new Error("Invalid local landscaping");
+    if(p.local.water!==undefined && typeof p.local.water!=="boolean")throw new Error("Invalid local water observation");
   }
   if(p.costs && (typeof p.costs!=="object" || Array.isArray(p.costs) || Object.keys(p.costs).length>5))throw new Error("Invalid palette costs");
   if(p.costs)for(const [id,cost] of Object.entries(p.costs)) {
@@ -46,6 +47,9 @@ export function transformPalette(plan,palette) {
     "minecraft:fence_gate":wood==="oak" ? "minecraft:fence_gate" : "minecraft:"+wood+"_fence_gate"
   };
   if(palette.local)Object.assign(replacements,{"minecraft:grass_block":palette.local.ground,"minecraft:dirt":palette.local.ground,"minecraft:oak_leaves":palette.local.foliage ?? "minecraft:air","minecraft:poppy":palette.local.flower ?? "minecraft:air"});
+  // Unknown or arid source biomes get a dry defensive ditch unless water was
+  // actually sampled within that same biome. Existing water features are fixed.
+  if(plan.id==="moated_fortress" && palette.local && palette.local.water!==true)replacements["minecraft:water"]="minecraft:air";
   return {...plan,palette,blocks:plan.blocks.map(block=>{
     let type=replacements[block.type] ?? block.type;
     if(block.type.endsWith("_wool"))type="minecraft:"+(block.type==="minecraft:white_wool" ? palette.trim : palette.accent)+"_wool";

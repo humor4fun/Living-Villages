@@ -6,7 +6,7 @@ const dirs=[[1,0],[-1,0],[0,1],[0,-1]],key=(x,y,z)=>`${x},${y},${z}`;
 const bare=t=>t?.replace("minecraft:","");
 const fence=t=>t?.endsWith("_fence"),gate=t=>t==="minecraft:fence_gate" || t?.endsWith("_fence_gate");
 const door=t=>t?.endsWith("_door");
-const clear=t=>t==="minecraft:air" || t?.endsWith("_carpet");
+const clear=t=>t==="minecraft:air" || t?.endsWith("_carpet") || t?.endsWith("_pressure_plate");
 const free=t=>clear(t) || door(t) || gate(t) || t==="minecraft:ladder";
 const solid=t=>!!t && /^(?:oak_log|oak_planks|spruce_planks|cobblestone|stone_bricks|grass_block|dirt|glass|.*_wool)$/.test(bare(t));
 const cuttable=t=>solid(t) || t==="minecraft:iron_bars" || fence(t);
@@ -32,7 +32,7 @@ export function safetyNavigation(plan,get){
  return {visited,parents};
 }
 export function addBuildingSafety(plan){
- const {blocks,get,set,inside}=geometry(plan),entry=plan.entry ?? {x:Math.floor(plan.width/2),y:1,z:0},exits=[{...entry,side:"front",primary:true}],rails=[],gates=[],exitPaths=[];
+ const {blocks,get,set,inside}=geometry(plan),entry=plan.entry ?? {x:Math.floor(plan.width/2),y:1,z:0},exits=plan.authoredExits?.map(p=>({...p})) ?? [{...entry,side:"front",primary:true}],rails=[],gates=plan.authoredGates?.map(p=>({...p})) ?? [],exitPaths=plan.authoredExitPaths?.map(path=>path.map(p=>({...p}))) ?? [];
  const fixed=new Set(),reserve=(p,low=-1,high=2)=>{for(let y=p.y+low;y<=p.y+high;y++)fixed.add(key(p.x,y,p.z));};
  for(const p of [...plan.beds,...(plan.containers ?? []),...plan.workplaces.map(p=>p.station).filter(Boolean)]){reserve(p);if(get(p.x,p.y,p.z)?.type==="minecraft:bed")reserve({...p,z:p.z+1});}
  for(const l of plan.ladders ?? [])for(let y=l.fromY;y<=l.toY;y++){reserve({x:l.x,y,z:l.z});reserve({x:l.x+l.support.dx,y,z:l.z+l.support.dz});}
@@ -73,7 +73,7 @@ export function addBuildingSafety(plan){
  if(plan.id==="wall" && ["palisade","stone"].includes(plan.variant)){
   const p={x:Math.floor(plan.width/2),y:entry.y,z:2};makeGate(p,0,1);set(p.x,p.y+1,p.z,"air");
  }
- if(needsMultipleExits(plan)){
+ if(needsMultipleExits(plan) && exits.length<2){
   const groundRooms=(plan.rooms ?? []).filter(r=>r.y===entry.y),front=groundRooms.filter(r=>r.wing==="front");
   if(front.length && plan.terrainMode!=="hillside"){
    const z=front[0].z1+2,start={x:plan.width-4,y:entry.y,z};carve(route(start,"east"),"east");

@@ -1,6 +1,6 @@
 # Pillager building style
 
-Version 0.16 adds a versioned **pillager_v1** appearance for all **264 active layouts across 86 building types**, including the 105 mega-structure designs. It uses the same room layouts and source biome, with a distinct hostile presentation.
+Version 0.16 adds a versioned **pillager_v1** appearance for all **${Object.values(CATALOG_VARIANTS).flat().length} active layouts across ${Object.keys(CATALOG_VARIANTS).length} building types**, including the 105 mega-structure designs. It uses the same room layouts and source biome, with a distinct hostile presentation.
 
 - Charcoal gray and black cloth, awnings, carpets and rugs.
 - Fortified roofs made from the source biome's saved masonry; local timber, wall materials and foliage remain local. Ordinary flowers are omitted for a more austere settlement.
@@ -42,6 +42,9 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | Defensive wall | 4 | 2 | 0 | 0 |
 | Armory | 3 | 2 | 0–13 | 0–4 |
 | Town square | 3 | 2 | 0 | 0 |
+| Underground bunker | 3 | 2 | 0 | 9–13 |
+| Survival vault | 3 | 2 | 0 | 13–25 |
+| Moated fortress | 3 | 2 | 0 | 4 |
 | Bakery | 3 | 2 | 11–27 | 2–8 |
 | Granary | 3 | 2 | 3–23 | 3–4 |
 | Windmill | 3 | 2 | 0–13 | 2–4 |

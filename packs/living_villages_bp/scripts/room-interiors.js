@@ -9,6 +9,7 @@ export function furnishRooms(plan,seed=0){
  const circulation=new Set();const protect=p=>{for(let y=p.y-1;y<=p.y+2;y++)circulation.add(key(p.x,y,p.z));};
  for(const p of [...(plan.viewpoints ?? []),...(plan.rooms ?? []).map(r=>r.point)])protect(p);
  for(const stair of plan.stairs ?? [])for(const p of stair.steps)protect(p);
+ for(const door of plan.doorControls ?? [])for(const control of door.controls)protect(control);
  for(const l of plan.ladders ?? [])for(let y=l.fromY;y<=l.toY;y++){protect({x:l.x,y,z:l.z});protect({x:l.x+l.support.dx,y,z:l.z+l.support.dz});}
  const main=plan.basementFloors ?? 0,home=residential(plan.id),estate=["mansion","mini_mansion"].includes(plan.id),bedRooms=rooms.filter(r=>beds.some(b=>b.y===r.y && b.x>r.x0 && b.x<r.x1 && b.z>r.z0 && b.z<r.z1));
  const master=home ? bedRooms.find(r=>(r.floor ?? 0)>main) ?? bedRooms[0] : undefined;

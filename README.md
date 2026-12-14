@@ -2,13 +2,17 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 264 selectable designs across 86 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
 ## Illustrated field guide
 
-Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [127-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It covers all 86 building families and 264 layouts, 29 professions, 65 room functions and the current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [134-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It covers all 89 building families and 273 layouts, 29 professions, 65 room functions and the current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
 
 Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
+
+## Underground refuges and protected grounds
+
+Choose from three bunker layouts, three survival vaults and three moated fortresses. Refuges put most rooms underground beneath planted roofs, with two separate surface entrances. Fortresses include local landscaping, lined wet/dry moats and guarded bridges to both entrances. Perimeter iron doors have stone buttons on both sides; pressure plates serve interior doors only. Buried beds are player accommodations and do not increase automatic villager housing. See [layouts, access rules and limitations](docs/DEFENSIVE_STRUCTURES.md), also covered in the illustrated field guide.
 
 ## Functional rooms, interiors and safer buildings
 
@@ -26,7 +30,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.21.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.22.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -122,7 +126,7 @@ The suggested order begins with a cottage, market and inn, but players can choos
 
 ## Building catalog
 
-The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 264 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
+The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 273 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
 
 - **Homes:** three new multiroom cottage designs, huts, apartment buildings, and ten house styles: timber-frame, stone, townhouse, courtyard, chalet, farmhouse, garden, tower, hillside and modern. New houses have at least two connected rooms and range from one to six floors across their designs. A basement counts as one floor. Rooms, stairs, balconies, roof terraces and supported ladders are built geometry.
 - **Estates:** mini-mansions have 12, 30 or 42 rooms across 3, 5 or 7 floors. Mansions have 56, 56 or 60 rooms across 4, 7 or 10 floors. Each has a landscaped courtyard/front yard and pathways; the flat-roof variants also have accessible roof gardens. Corridors and stair bays do not count toward the room totals.

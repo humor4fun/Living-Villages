@@ -3,6 +3,7 @@
 export const TOPIC_SOURCES={
  villages:['main','domain','economy','storage','journal','block-states'],
  buildings:['blueprints','architecture','architecture-catalog','civic','design-index','design-metadata','mega-structures','mega-catalog'],
+ defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
  people:['housing','jobs','residents-runtime'],
  biomes:['palettes','biome-runtime','local-materials'],
