@@ -1,4 +1,4 @@
-import { world, system, BlockPermutation } from "@minecraft/server";
+import { world, system, BlockPermutation,ItemStack } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps, NATURAL_GROUND } from "./blueprints.js";
@@ -6,6 +6,7 @@ import { resourceName } from "./economy.js";
 import { snapshot, expandSnapshot } from "./journal.js";
 import { assignHomes,planStaffing,housingSlots } from "./housing.js";
 import { loadState,saveState } from "./storage.js";
+import { installTreeFelling } from "./tree-runtime.js";
 
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
 let state;
@@ -554,3 +555,4 @@ system.run(()=>{
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);
+installTreeFelling({world,system,ItemStack,getVillages:()=>state?.villages});

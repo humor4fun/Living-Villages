@@ -1,0 +1,214 @@
+import {TREE_LOGS,ROOTS,inspectTree,chopAttempt,key,encodeTreeJob,decodeTreeJob} from "./trees.js";
+import {blueprint} from "./blueprints.js";
+
+const INDEX="living_villages:tree_jobs",jobKey=id=>`living_villages:tree_job_${id}`;
+const signature=(player,item)=>JSON.stringify([player.selectedSlotIndex,item?.typeId,item?.nameTag,item?.getComponent("minecraft:durability")?.damage,item?.getComponent("minecraft:enchantable")?.getEnchantments().map(e=>[e.type.id,e.level]),player.getEffect("haste")?.amplifier,player.getEffect("mining_fatigue")?.amplifier,player.isInWater,player.isOnGround]);
+const sectionKey=p=>`living_villages:placed_${Math.floor(p.x/16)}_${Math.floor(p.y/16)}_${Math.floor(p.z/16)}`;
+const bit=p=>((p.y%16+16)%16)*256+((p.z%16+16)%16)*16+(p.x%16+16)%16;
+const registry=raw=>{
+  if(raw===undefined)return [];
+  const ids=JSON.parse(raw);
+  if(!Array.isArray(ids) || ids.length>4 || ids.some(id=>typeof id!=="string" || !/^[a-z0-9_]+$/.test(id)) || new Set(ids).size!==ids.length)throw new Error("Invalid tree-job index");
+  return ids;
+};
+export function installTreeFelling({world,system,ItemStack,getVillages}) {
+  const sessions=new Map(),locks=new Map(),running=new Set(),knownJobs=new Map();
+  let scans=0,jobSequence=0,halted=false;
+  const notify=(player,text)=>system.run(()=>{if(player.isValid)player.onScreenDisplay.setActionBar(text);});
+  const read=(dimension,at)=>{
+    try {
+      const block=dimension.getBlock(at);if(!block)return undefined;
+      return {typeId:block.typeId,states:block.permutation.getAllStates(),waterlogged:block.isWaterlogged};
+    } catch {return undefined;}
+  };
+  const placedAt=at=>{
+    const value=world.getDynamicProperty(sectionKey(at));
+    if(value===undefined)return false;
+    if(typeof value!=="string" || value.length>1024 || /[^0-9a-f]/.test(value))return true;
+    const index=bit(at);return !!((parseInt(value[Math.floor(index/4)] ?? "0",16)) & (1 << (index%4)));
+  };
+  const markPlaced=(at,placed)=>{
+    const name=sectionKey(at),index=bit(at),offset=Math.floor(index/4);
+    let value=world.getDynamicProperty(name) ?? "";
+    if(typeof value!=="string" || value.length>1024 || /[^0-9a-f]/.test(value))throw new Error("Invalid placed-timber record");
+    if(!placed && offset>=value.length)return;
+    value=value.padEnd(offset+1,"0");
+    const n=parseInt(value[offset],16),mask=1 << (index%4);
+    const next=placed ? n|mask : n & ~mask;
+    if(next===n)return;
+    value=(value.slice(0,offset)+next.toString(16)+value.slice(offset+1)).replace(/0+$/,"");
+    world.setDynamicProperty(name,value || undefined);
+  };
+  const protectedAt=at=>{
+    const villages=getVillages();if(!villages)return true;
+    return villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
+      const p=blueprint(b.id,b.variant),o=b.origin;
+      return at.x>=o.x && at.x<o.x+p.width && at.z>=o.z && at.z<o.z+p.depth && at.y>=o.y && at.y<o.y+p.height;
+    }));
+  };
+  const same=(block,entry)=>block?.typeId===entry.typeId && Object.entries(entry.states).every(([name,value])=>name==="update_bit" || block.states[name]===value);
+  const lockKey=at=>`minecraft:overworld:${key(at)}`;
+  const start=(event)=>{
+    const {player,block}=event;
+    const mode=player.getGameMode();
+    if(halted || block.dimension.id!=="minecraft:overworld" || mode.toLowerCase()!=="survival" || !TREE_LOGS.has(block.typeId) || placedAt(block.location) || protectedAt(block.location)) {sessions.delete(player.id);return;}
+    const item=event.heldItemStack ?? event.itemStack;
+    const target=lockKey(block.location),tool=signature(player,item),old=sessions.get(player.id);
+    if(old?.target===target && old.tool===tool)return old;
+    const session={target,tool,started:system.currentTick,hits:0,status:"pending",at:{...block.location},player,dimension:block.dimension};
+    sessions.set(player.id,session);
+    if(scans>=4) {session.status="ordinary";return session;}
+    scans++;
+    system.runJob((function*(){
+      try {
+        session.plan=yield* inspectTree(at=>read(block.dimension,at),session.at,{protectedAt,placedAt});
+        session.status=session.plan ? "tree" : "ordinary";
+      } catch {session.status="ordinary";}
+      finally {scans--;}
+    })());
+    return session;
+  };
+  const persist=(id,job)=>{
+    const value=JSON.stringify(job);if(value.length>30000)throw new Error("Tree journal too large");
+    world.setDynamicProperty(jobKey(id),value);
+  };
+  function removeJob(id) {
+    const ids=registry(world.getDynamicProperty(INDEX));
+    world.setDynamicProperty(INDEX,JSON.stringify(ids.filter(item=>item!==id)));
+    world.setDynamicProperty(jobKey(id),undefined);
+    knownJobs.delete(id);
+    for(const [at,owner] of locks)if(owner===id)locks.delete(at);
+  }
+  function runJob(id,job) {
+    if(running.has(id))return;
+    const entries=decodeTreeJob(job),dimension=world.getDimension("overworld");
+    for(const entry of entries)locks.set(lockKey(entry.location),id);
+    knownJobs.set(id,job);running.add(id);
+    system.runJob((function*(){
+      try {
+        while(job.cursor<entries.length) {
+          const batch=entries.slice(job.cursor,job.cursor+32),edits=[],drops=[],spawned=[];
+          // An unloaded batch waits intact until somebody loads its chunks again.
+          if(batch.some(entry=>!read(dimension,entry.location)))return;
+          try {
+            const loot=world.getLootTableManager();
+            for(const entry of batch) {
+              const current=read(dimension,entry.location);
+              if(!same(current,entry) || placedAt(entry.location) || protectedAt(entry.location))continue;
+              const block=dimension.getBlock(entry.location),before=block.permutation;
+              const natural=loot.generateLootFromBlockPermutation(before) ?? [];
+              if(TREE_LOGS.has(entry.typeId) || ROOTS.has(entry.typeId)) {
+                drops.push(new ItemStack(entry.typeId,1));
+                drops.push(...natural.filter(item=>item.typeId!==entry.typeId));
+              } else if(entry.typeId.endsWith("_leaves") || entry.typeId==="minecraft:azalea_leaves_flowered") {
+                // Deliberate feature: leaf blocks AND ordinary sapling/fruit loot.
+                drops.push(new ItemStack(entry.typeId,1));
+                drops.push(...natural.filter(item=>item.typeId!==entry.typeId));
+              } else drops.push(...natural);
+              block.setType(entry.waterlogged ? "minecraft:water" : "minecraft:air");
+              edits.push({location:entry.location,before,after:entry.waterlogged ? "minecraft:water" : "minecraft:air"});
+            }
+            if(world.gameRules.doTileDrops!==false) {
+              const counts=new Map();for(const item of drops)counts.set(item.typeId,(counts.get(item.typeId) ?? 0)+item.amount);
+              for(const [typeId,count] of counts) {
+                const max=new ItemStack(typeId,1).maxAmount;
+                for(let left=count;left>0;left-=max)spawned.push(dimension.spawnItem(new ItemStack(typeId,Math.min(left,max)),job.dropAt));
+              }
+            }
+          } catch(error) {
+            for(const entity of spawned)if(entity.isValid)entity.remove();
+            for(const edit of edits.reverse()) {
+              const block=dimension.getBlock(edit.location);
+              if(block?.typeId===edit.after)block.setPermutation(edit.before);
+            }
+            throw error;
+          }
+          // Removed blocks won't pay out again if a save interrupts this checkpoint.
+          job.cursor+=batch.length;persist(id,job);
+          yield;
+        }
+        removeJob(id);
+      } catch(error) {console.warn(`[Living Villages] Tree harvest paused: ${error}`);}
+      finally {running.delete(id);}
+    })());
+  }
+  function resume() {
+    if(halted || !getVillages())return;
+    try {
+      for(const id of registry(world.getDynamicProperty(INDEX))) {
+        if(running.has(id))continue;
+        const job=knownJobs.get(id) ?? JSON.parse(world.getDynamicProperty(jobKey(id)));
+        runJob(id,job);
+      }
+    } catch(error) {halted=true;console.error(`[Living Villages] Tree journal not loaded: ${error}`);}
+  }
+  world.afterEvents.playerStartBreakingBlock.subscribe(start);
+  world.afterEvents.playerCancelBreakingBlock.subscribe(event=>{
+    const session=sessions.get(event.player.id);
+    if(session?.target===lockKey(event.block.location)) {
+      sessions.delete(event.player.id);
+      if(session.hits)notify(event.player,"Tree chop reset — keep chopping the same log.");
+    }
+  });
+  world.beforeEvents.playerBreakBlock.subscribe(event=>{
+    const {player,block}=event;
+    if(block.dimension.id!=="minecraft:overworld")return;
+    if(locks.has(lockKey(block.location))) {event.cancel=true;return;}
+    if(halted || !TREE_LOGS.has(block.typeId) || placedAt(block.location) || protectedAt(block.location))return;
+    const session=start(event);if(!session || session.status==="ordinary")return;
+    const complete=chopAttempt(session,system.currentTick);
+    if(session.status==="pending" || !complete) {
+      event.cancel=true;
+      notify(player,session.status==="pending" ? "Checking tree…" : `Felling tree: ${Math.min(2,session.hits)}/3 — keep chopping`);
+      return;
+    }
+    const plan=session.plan,entries=[...plan.attachments,...plan.leaves,...plan.logs].filter(b=>key(b.location)!==key(block.location));
+    if(plan.logs.some(entry=>!same(read(block.dimension,entry.location),entry) || placedAt(entry.location) || protectedAt(entry.location))) {sessions.delete(player.id);return;}
+    const ids=registry(world.getDynamicProperty(INDEX));
+    const reserved=[...sessions.values()].filter(s=>s.harvest).length;
+    if(ids.length+reserved>=4 || entries.some(entry=>locks.has(lockKey(entry.location)))) {event.cancel=true;notify(player,"Other trees are falling — try again shortly.");return;}
+    try {
+      const id=`${Math.floor(world.getAbsoluteTime())}_${jobSequence++}_${Math.random().toString(36).slice(2,8)}`;
+      const job=encodeTreeJob(entries,plan.dropAt);
+      if(JSON.stringify(job).length>30000)throw new Error("Tree journal too large");
+      // Before-events can't write world properties. Reserve in memory now and
+      // commit the journal from the matching successful native after-event.
+      for(const entry of entries)locks.set(lockKey(entry.location),id);
+      locks.set(session.target,id);
+      session.harvest={id,job};
+      system.runTimeout(()=>{
+        // Another pack may cancel this otherwise-successful native break.
+        if(sessions.get(player.id)?.harvest?.id===id) {
+          sessions.delete(player.id);
+          for(const [at,owner] of locks)if(owner===id)locks.delete(at);
+        }
+      },5);
+    } catch(error) {event.cancel=true;sessions.delete(player.id);console.warn(`[Living Villages] Tree setup: ${error}`);}
+  });
+  world.afterEvents.playerBreakBlock.subscribe(event=>{
+    if(event.dimension.id!=="minecraft:overworld")return;
+    try {markPlaced(event.block.location,false);} catch(error) {console.warn(`[Living Villages] Timber tracking: ${error}`);}
+    const session=sessions.get(event.player.id);
+    if(session?.target!==lockKey(event.block.location))return;
+    sessions.delete(event.player.id);
+    if(!session.harvest)return;
+    const {id,job}=session.harvest;
+    try {
+      const ids=registry(world.getDynamicProperty(INDEX));
+      persist(id,job);world.setDynamicProperty(INDEX,JSON.stringify([...ids,id]));
+      runJob(id,job);
+      notify(event.player,"Timber! Tree materials drop at the stump.");
+    } catch(error) {
+      for(const [at,owner] of locks)if(owner===id)locks.delete(at);
+      console.warn(`[Living Villages] Tree harvest could not start: ${error}`);
+    }
+  });
+  world.afterEvents.playerPlaceBlock.subscribe(event=>{
+    if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId))) {
+      try {markPlaced(event.block.location,true);} catch(error) {halted=true;console.error(`[Living Villages] Tree felling paused: ${error}`);}
+    }
+  });
+  world.afterEvents.playerLeave.subscribe(event=>sessions.delete(event.playerId));
+  system.run(resume);
+  system.runInterval(resume,100);
+}
