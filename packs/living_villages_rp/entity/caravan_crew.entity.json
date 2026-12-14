@@ -1,0 +1,43 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:caravan_crew",
+      "materials": {
+        "default": "villager_v2",
+        "masked": "villager_v2_masked",
+        "cloak": "entity_alphatest"
+      },
+      "textures": {
+        "base": "textures/entity/villager2/villager",
+        "clothes": "textures/entity/villager2/biomes/biome_plains",
+        "raider": "textures/entity/villager2/biomes/biome_taiga",
+        "worker": "textures/entity/villager2/professions/toolsmith",
+        "trader": "textures/entity/villager2/professions/cartographer",
+        "guard": "textures/entity/villager2/professions/armorer",
+        "farmer": "textures/entity/villager2/professions/farmer",
+        "blacksmith": "textures/entity/villager2/professions/weaponsmith",
+        "cloak": "textures/blocks/wool_colored_gray"
+      },
+      "geometry": {
+        "default": "geometry.villager_v2",
+        "cloak": "geometry.living_villages.caravan_cloak"
+      },
+      "animations": {
+        "move": "animation.villager.move",
+        "look": "animation.common.look_at_target"
+      },
+      "scripts": {
+        "animate": [
+          "move",
+          "look"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.living_villages.caravan_base",
+        "controller.render.living_villages.caravan_clothes",
+        "controller.render.living_villages.caravan_cloak"
+      ]
+    }
+  }
+}

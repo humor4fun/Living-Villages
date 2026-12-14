@@ -1,0 +1,140 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:caravan_guide",
+      "is_spawnable": false,
+      "is_summonable": false
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "living_villages_caravan_guide_0",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:collision_box": {
+        "width": 0,
+        "height": 0
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": {},
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      }
+    },
+    "component_groups": {
+      "living_villages:guide_0": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan_guide_0",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_1": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan_guide_1",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_2": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan_guide_2",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_3": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan_guide_3",
+            "mob"
+          ]
+        }
+      }
+    },
+    "events": {
+      "living_villages:guide_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_0"
+          ]
+        }
+      },
+      "living_villages:guide_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_1"
+          ]
+        }
+      },
+      "living_villages:guide_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_2"
+          ]
+        }
+      },
+      "living_villages:guide_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_3"
+          ]
+        }
+      }
+    }
+  }
+}

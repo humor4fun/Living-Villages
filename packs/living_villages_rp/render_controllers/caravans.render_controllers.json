@@ -1,0 +1,108 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.living_villages.caravan_base": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Geometry.default",
+      "textures": [
+        "Texture.base"
+      ]
+    },
+    "controller.render.living_villages.caravan_clothes": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.masked"
+        }
+      ],
+      "arrays": {
+        "textures": {
+          "Array.jobs": [
+            "Texture.worker",
+            "Texture.trader",
+            "Texture.guard",
+            "Texture.farmer",
+            "Texture.blacksmith"
+          ],
+          "Array.clothes": [
+            "Texture.clothes",
+            "Texture.raider"
+          ]
+        }
+      },
+      "textures": [
+        "Array.clothes[q.property('living_villages:raider')]",
+        "Array.jobs[q.variant]"
+      ]
+    },
+    "controller.render.living_villages.caravan_cloak": {
+      "geometry": "Geometry.cloak",
+      "materials": [
+        {
+          "*": "Material.cloak"
+        }
+      ],
+      "textures": [
+        "Texture.cloak"
+      ],
+      "part_visibility": [
+        {
+          "*": "q.property('living_villages:raider')"
+        }
+      ]
+    },
+    "controller.render.living_villages.caravan_llama": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Geometry.default",
+      "arrays": {
+        "textures": {
+          "Array.fur": [
+            "Texture.fur",
+            "Texture.raider"
+          ]
+        }
+      },
+      "textures": [
+        "Array.fur[q.property('living_villages:raider')]"
+      ],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "chest*": false
+        }
+      ]
+    },
+    "controller.render.living_villages.caravan_cargo": {
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "geometry": "Geometry.cargo",
+      "textures": [
+        "Texture.cargo"
+      ],
+      "part_visibility": [
+        {
+          "chest_1": "q.property('living_villages:chests') >= 1"
+        },
+        {
+          "chest_2": "q.property('living_villages:chests') >= 2"
+        },
+        {
+          "chest_3": "q.property('living_villages:chests') >= 3"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:caravan_llama",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "fur": "textures/entity/llama/llama_creamy",
+        "raider": "textures/entity/llama/llama_gray",
+        "cargo": "textures/entity/chest/normal"
+      },
+      "geometry": {
+        "default": "geometry.llama.v1.8",
+        "cargo": "geometry.living_villages.caravan_cargo"
+      },
+      "animations": {
+        "walk": "animation.quadruped.walk",
+        "look": "animation.common.look_at_target"
+      },
+      "scripts": {
+        "animate": [
+          "walk",
+          "look"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.living_villages.caravan_llama",
+        "controller.render.living_villages.caravan_cargo"
+      ]
+    }
+  }
+}

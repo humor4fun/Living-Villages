@@ -1,3 +1,4 @@
+import {createCaravans} from "./caravans-runtime.js";
 import {createRoads} from "./roads-runtime.js";
 import {installGravestones} from "./gravestones-runtime.js";
 import {createNetworks} from "./networks.js";
@@ -48,13 +49,15 @@ const roadBuildingBounds=new WeakMap();
 const roads=createRoads({world,BlockPermutation,
   sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),
   canWork:()=>!disabled && !constructing,
-  reserved:p=>!state || state.villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
+  reserved:p=>!state || caravans.protectedAt(p) || state.villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
     const o=b.origin;if(p.x<o.x || p.z<o.z || p.y<o.y)return false;
     let plan=roadBuildingBounds.get(b);if(!plan){plan=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0);roadBuildingBounds.set(b,plan);}
     return p.x>=o.x && p.x<o.x+plan.width && p.z>=o.z && p.z<o.z+plan.depth && p.y>=o.y && p.y<o.y+plan.height+2;
   }))
 });
-network=createNetworks({world,getVillages:()=>state?.villages,roads});
+const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,
+ sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}})});
+network=createNetworks({world,getVillages:()=>state?.villages,roads,transport:caravans});
 function prepareStyle(v) {
   if(v.palette)return;
   const context=styles.sample(dim(),v.center);
@@ -131,7 +134,7 @@ function* findSite(v, plan, builder,preferred) {
     }
     if(y !== undefined) {
       const origin={...site,y};
-      const collision=roads.collides(origin,plan) || state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
+      const collision=roads.collides(origin,plan) || caravans.collides(origin,plan) || state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
       const marker=builder ? markerLocation(origin,plan,v.groundTypes) : undefined;
       if(!collision && (!builder || (marker && distance2(builder.location,marker)<90**2)) && (yield* inspectSite(at=>{const b=blockAt(at);if(!b)missing=true;return b;},origin,plan,v.groundTypes))) return origin;
     }
@@ -699,7 +702,8 @@ async function scan() {
       }
     }
     const needed=network.tick(world.getAbsoluteTime());
-    if(!constructing)await work(roads.work(world.getAbsoluteTime(),needed));
+    const commerce=caravans.plan(world.getAbsoluteTime());
+    if(!constructing)await work(roads.work(world.getAbsoluteTime(),[...needed,...commerce]));
   } catch(error) {console.warn(`[Living Villages] Survey: ${error}`);}
   finally {scanning=false;}
 }
@@ -754,15 +758,16 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if(v) menu(player,v); else say(player,"Find a village with at least three nearby villagers first.");
 });
 system.run(()=>{
-  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();network.init();}
+  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();network.init();caravans.init();}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);
-installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:roads.protectedAt});
+caravans.start();
+installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p)});
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
-installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,isRoadProtected:roads.protectedAt});
+installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p)});
 installGravestones({world,system,BlockPermutation});
 
 // Defer writes out of restricted before-event execution. Conservative audits

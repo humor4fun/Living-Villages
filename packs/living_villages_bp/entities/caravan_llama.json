@@ -1,0 +1,3778 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:caravan_llama",
+      "is_spawnable": false,
+      "is_summonable": false,
+      "properties": {
+        "living_villages:raider": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        },
+        "living_villages:chests": {
+          "type": "int",
+          "range": [
+            0,
+            3
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "living_villages:follow_0_0": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_guide_0"
+          },
+          "preferred_actor_type": "living_villages:caravan_guide",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_1": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_0"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_2": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_1"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_3": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_2"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_4": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_3"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_5": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_4"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_6": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_5"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_7": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_6"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_8": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_7"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_9": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_8"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_0_10": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_0_9"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_0": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_guide_1"
+          },
+          "preferred_actor_type": "living_villages:caravan_guide",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_1": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_0"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_2": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_1"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_3": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_2"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_4": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_3"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_5": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_4"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_6": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_5"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_7": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_6"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_8": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_7"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_9": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_8"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_1_10": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_1_9"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_0": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_guide_2"
+          },
+          "preferred_actor_type": "living_villages:caravan_guide",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_1": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_0"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_2": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_1"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_3": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_2"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_4": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_3"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_5": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_4"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_6": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_5"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_7": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_6"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_8": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_7"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_9": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_8"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_2_10": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_2_9"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_0": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_guide_3"
+          },
+          "preferred_actor_type": "living_villages:caravan_guide",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_1": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_0"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_2": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_1"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_3": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_2"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_4": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_3"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_5": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_4"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_6": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_5"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_7": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_6"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_8": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_7"
+          },
+          "preferred_actor_type": "living_villages:caravan_crew",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_9": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_8"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:follow_3_10": {
+        "minecraft:behavior.follow_mob": {
+          "priority": 4,
+          "filters": {
+            "test": "is_family",
+            "subject": "other",
+            "value": "living_villages_caravan_3_9"
+          },
+          "preferred_actor_type": "living_villages:caravan_llama",
+          "search_range": 48,
+          "speed_multiplier": 1,
+          "stop_distance": 1.5
+        }
+      },
+      "living_villages:route_0_8": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_0_8"
+          ]
+        }
+      },
+      "living_villages:route_0_9": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_0_9"
+          ]
+        }
+      },
+      "living_villages:route_1_8": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_1_8"
+          ]
+        }
+      },
+      "living_villages:route_1_9": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_1_9"
+          ]
+        }
+      },
+      "living_villages:route_2_8": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_2_8"
+          ]
+        }
+      },
+      "living_villages:route_2_9": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_2_9"
+          ]
+        }
+      },
+      "living_villages:route_3_8": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_3_8"
+          ]
+        }
+      },
+      "living_villages:route_3_9": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob",
+            "living_villages_caravan_3_9"
+          ]
+        }
+      },
+      "living_villages:dispersed": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_caravan",
+            "mob"
+          ]
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 5,
+          "speed_multiplier": 0.8
+        },
+        "minecraft:behavior.panic": {
+          "priority": 0,
+          "speed_multiplier": 1.3
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "living_villages_caravan",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 40,
+        "max": 40
+      },
+      "minecraft:collision_box": {
+        "width": 0.9,
+        "height": 1.87
+      },
+      "minecraft:physics": {},
+      "minecraft:persistent": {},
+      "minecraft:nameable": {},
+      "minecraft:movement": {
+        "value": 0.25
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": {
+        "avoid_water": true,
+        "can_open_doors": true,
+        "can_pass_doors": true,
+        "can_path_over_water": false
+      },
+      "minecraft:annotation.open_door": {},
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 7,
+        "look_distance": 6
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/empty.json"
+      }
+    },
+    "events": {
+      "living_villages:follow_0_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_0"
+          ]
+        }
+      },
+      "living_villages:follow_0_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_1"
+          ]
+        }
+      },
+      "living_villages:follow_0_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_2"
+          ]
+        }
+      },
+      "living_villages:follow_0_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_3"
+          ]
+        }
+      },
+      "living_villages:follow_0_4": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_4"
+          ]
+        }
+      },
+      "living_villages:follow_0_5": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_5"
+          ]
+        }
+      },
+      "living_villages:follow_0_6": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_6"
+          ]
+        }
+      },
+      "living_villages:follow_0_7": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_7"
+          ]
+        }
+      },
+      "living_villages:follow_0_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_8"
+          ]
+        }
+      },
+      "living_villages:follow_0_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_9"
+          ]
+        }
+      },
+      "living_villages:follow_0_10": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_0_10"
+          ]
+        }
+      },
+      "living_villages:follow_1_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_0"
+          ]
+        }
+      },
+      "living_villages:follow_1_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_1"
+          ]
+        }
+      },
+      "living_villages:follow_1_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_2"
+          ]
+        }
+      },
+      "living_villages:follow_1_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_3"
+          ]
+        }
+      },
+      "living_villages:follow_1_4": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_4"
+          ]
+        }
+      },
+      "living_villages:follow_1_5": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_5"
+          ]
+        }
+      },
+      "living_villages:follow_1_6": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_6"
+          ]
+        }
+      },
+      "living_villages:follow_1_7": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_7"
+          ]
+        }
+      },
+      "living_villages:follow_1_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_8"
+          ]
+        }
+      },
+      "living_villages:follow_1_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_9"
+          ]
+        }
+      },
+      "living_villages:follow_1_10": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_1_10"
+          ]
+        }
+      },
+      "living_villages:follow_2_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_0"
+          ]
+        }
+      },
+      "living_villages:follow_2_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_1"
+          ]
+        }
+      },
+      "living_villages:follow_2_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_2"
+          ]
+        }
+      },
+      "living_villages:follow_2_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_3"
+          ]
+        }
+      },
+      "living_villages:follow_2_4": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_4"
+          ]
+        }
+      },
+      "living_villages:follow_2_5": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_5"
+          ]
+        }
+      },
+      "living_villages:follow_2_6": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_6"
+          ]
+        }
+      },
+      "living_villages:follow_2_7": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_7"
+          ]
+        }
+      },
+      "living_villages:follow_2_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_8"
+          ]
+        }
+      },
+      "living_villages:follow_2_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_9"
+          ]
+        }
+      },
+      "living_villages:follow_2_10": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_2_10"
+          ]
+        }
+      },
+      "living_villages:follow_3_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_0"
+          ]
+        }
+      },
+      "living_villages:follow_3_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_1"
+          ]
+        }
+      },
+      "living_villages:follow_3_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_2"
+          ]
+        }
+      },
+      "living_villages:follow_3_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_3"
+          ]
+        }
+      },
+      "living_villages:follow_3_4": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_4"
+          ]
+        }
+      },
+      "living_villages:follow_3_5": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_5"
+          ]
+        }
+      },
+      "living_villages:follow_3_6": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_6"
+          ]
+        }
+      },
+      "living_villages:follow_3_7": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_7"
+          ]
+        }
+      },
+      "living_villages:follow_3_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_8"
+          ]
+        }
+      },
+      "living_villages:follow_3_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_9"
+          ]
+        }
+      },
+      "living_villages:follow_3_10": {
+        "remove": {
+          "component_groups": [
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:follow_3_10"
+          ]
+        }
+      },
+      "living_villages:route_0_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:follow_0_8"
+          ]
+        }
+      },
+      "living_villages:route_0_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_0_9",
+            "living_villages:follow_0_9"
+          ]
+        }
+      },
+      "living_villages:route_1_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_1_8",
+            "living_villages:follow_1_8"
+          ]
+        }
+      },
+      "living_villages:route_1_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_1_9",
+            "living_villages:follow_1_9"
+          ]
+        }
+      },
+      "living_villages:route_2_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_2_8",
+            "living_villages:follow_2_8"
+          ]
+        }
+      },
+      "living_villages:route_2_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_2_9",
+            "living_villages:follow_2_9"
+          ]
+        }
+      },
+      "living_villages:route_3_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_3_8",
+            "living_villages:follow_3_8"
+          ]
+        }
+      },
+      "living_villages:route_3_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:route_3_9",
+            "living_villages:follow_3_9"
+          ]
+        }
+      },
+      "living_villages:disband": {
+        "remove": {
+          "component_groups": [
+            "living_villages:route_0_8",
+            "living_villages:route_0_9",
+            "living_villages:route_1_8",
+            "living_villages:route_1_9",
+            "living_villages:route_2_8",
+            "living_villages:route_2_9",
+            "living_villages:route_3_8",
+            "living_villages:route_3_9",
+            "living_villages:follow_0_0",
+            "living_villages:follow_0_1",
+            "living_villages:follow_0_2",
+            "living_villages:follow_0_3",
+            "living_villages:follow_0_4",
+            "living_villages:follow_0_5",
+            "living_villages:follow_0_6",
+            "living_villages:follow_0_7",
+            "living_villages:follow_0_8",
+            "living_villages:follow_0_9",
+            "living_villages:follow_0_10",
+            "living_villages:follow_1_0",
+            "living_villages:follow_1_1",
+            "living_villages:follow_1_2",
+            "living_villages:follow_1_3",
+            "living_villages:follow_1_4",
+            "living_villages:follow_1_5",
+            "living_villages:follow_1_6",
+            "living_villages:follow_1_7",
+            "living_villages:follow_1_8",
+            "living_villages:follow_1_9",
+            "living_villages:follow_1_10",
+            "living_villages:follow_2_0",
+            "living_villages:follow_2_1",
+            "living_villages:follow_2_2",
+            "living_villages:follow_2_3",
+            "living_villages:follow_2_4",
+            "living_villages:follow_2_5",
+            "living_villages:follow_2_6",
+            "living_villages:follow_2_7",
+            "living_villages:follow_2_8",
+            "living_villages:follow_2_9",
+            "living_villages:follow_2_10",
+            "living_villages:follow_3_0",
+            "living_villages:follow_3_1",
+            "living_villages:follow_3_2",
+            "living_villages:follow_3_3",
+            "living_villages:follow_3_4",
+            "living_villages:follow_3_5",
+            "living_villages:follow_3_6",
+            "living_villages:follow_3_7",
+            "living_villages:follow_3_8",
+            "living_villages:follow_3_9",
+            "living_villages:follow_3_10"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:dispersed"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -56,10 +56,11 @@ json("packs/living_villages_rp/render_controllers/resident.render_controllers.js
   "controller.render.living_villages.resident_base":{geometry:"Geometry.default",materials:[{"*":"Material.default"}],textures:["Texture.base"]},
   "controller.render.living_villages.resident_clothes":{arrays:{textures:{"Array.biomes":biomeTextures.map(b=>"Texture."+b),"Array.jobs":roles.map(r=>"Texture."+r)}},geometry:"Geometry.default",materials:[{"*":"query.variant == 0 ? Material.default : Material.masked"}],textures:["Array.biomes[query.mark_variant]","Array.jobs[query.variant]"]}
 }});
-let lang=fs.readFileSync("packs/living_villages_rp/texts/en_US.lang","utf8").split("\n").filter(line=>!line.startsWith("entity.living_villages:resident.name=") && !line.startsWith("item.spawn_egg.entity.living_villages:resident.name=") && !line.startsWith("living_villages.job.") && !line.includes("living_villages:pillager_")).join("\n").trimEnd()+"\n";
+let lang=fs.readFileSync("packs/living_villages_rp/texts/en_US.lang","utf8").split("\n").filter(line=>!line.startsWith("entity.living_villages:resident.name=") && !line.startsWith("item.spawn_egg.entity.living_villages:resident.name=") && !line.startsWith("living_villages.job.") && !line.includes("living_villages:pillager_") && !line.startsWith("entity.living_villages:caravan_")).join("\n").trimEnd()+"\n";
 lang+="entity.living_villages:resident.name=Village Resident\nitem.spawn_egg.entity.living_villages:resident.name=Village Resident Spawn Egg\n";
 for(const [role,j] of Object.entries(JOBS))lang+="living_villages.job."+role+"="+j.name+"\n";
 for(const role of ["pillager_builder","pillager_resident"]){const name=role==="pillager_builder" ? "Pillager Foreman" : "Pillager Settler";lang+="entity.living_villages:"+role+".name="+name+"\nitem.spawn_egg.entity.living_villages:"+role+".name="+name+" Spawn Egg\n";}
+for(const [id,name] of [["caravan_crew","Caravan Trader"],["caravan_llama","Pack Llama"],["caravan_guide","Caravan Waypoint"]])lang+="entity.living_villages:"+id+".name="+name+"\n";
 output.set("packs/living_villages_rp/texts/en_US.lang",lang);
 const places=new Map();
 for(const [id,variants] of Object.entries(CATALOG_VARIANTS))for(const variant of variants)for(const j of workplacesFor({id,variant,decorVersion:1})) {

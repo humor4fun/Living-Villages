@@ -2,6 +2,21 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Trade caravans (0.21)
+
+- Upgrade copied 0.20 worlds with old support outboxes, partially funded buildings, pending roads/bridges, machines and player graves. Old credits, UUIDs, native inventories and layouts must remain intact. New support must reserve production before creating cargo and apply material credit only after actual arrival.
+- Unlock commercial routes with four additions and full-town support at 64. Visit both friendly and pillager settlements. Check cross-faction road planning and alternate-direction departures; pillagers must remain hostile to players while neutral crews can trade. Inspect charcoal charter coats, gray llamas and job outfits in native rendering.
+- Count two workers, two traders, two guards, a farmer, a blacksmith and two llamas on departure. Inspect one through five visible chests and every occupied 27-slot manifest. Open native trader/specialist screens, exhaust offers, and check walking pauses while a person trades. Merchant stock is separate from inaccessible cargo.
+- Walk/escort caravans over straight roads, corners, one-block grades, guarded ocean/ravine bridges, ramps and town connections between relay legs. Observe actual native follow chains, collisions, animal headroom, path selection and straggler recovery. Living actors must walk, rather than teleport along the route. Mock tests move their actors manually and do not prove native navigation.
+- Unload the origin, middle, destination, individual people and cargo holders. Save/reload, leave from the death screen and reopen the world. No replacement copies, forced chunks or closed-world wall-clock departures should appear. Long physical journeys pause without loaded terrain; ordinary village self-development must continue.
+- Attack workers, traders, animals and guards using players, projectiles, mobs and explosions. Guards must defend against actual attackers without starting a fight with uninvolved villagers/pillagers. Check timeout/rejoin cleanup and simultaneous nearby convoy channels. Verify pack-animal loss, both guards lost, four crew lost and interrupted formation disband rules.
+- Ambush near storage/buildings, on slopes, in water and in the middle of long bridges. Cargo must wait safely for off-road dry ground, then appear in separate vanilla chests with a lit local-wood post/sign. Preserve player chests, bridge rails, houses and pending construction. Inspect native chest/sign/lantern block states and Content Log.
+- Interrupt cargo loading, route reservation publication, chest placement, individual native moves, destination village saves and actor removal acknowledgements. Loot partial/published chests, try mining pending ones, add foreign items, reload and return. No loot refill, overwritten foreign contents, double delivery or source re-charge should occur. Include modified native item names/lore/metadata and other add-ons' inventories.
+- Confirm material counts and the destination receipt are committed together. Attack a convoy during delivery commit: it must not also leave salvage. Test source reservation retirement before terminal evidence cleanup, full relays and multi-leg itineraries. Test corrupt data separately without deleting native inventories.
+- Measure four simultaneous convoys, many existing residents, hidden cargo inventories and wreck surveys on Android and Xbox split-screen. Inspect actual model/texture/bone references, native goal behavior, combat and world-save atomicity. These are acceptance work, not established by schema checks or mock results.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**.
+
 ## Gravestones (0.20)
 
 - On copied worlds, verify Keep Inventory becomes enabled and XP is retained. Die to mobs, falling, fire, lava, drowning, suffocation, the void and `/kill`; verify a used totem does not create a grave. Test first-frame join/death, immediate respawn, rejoining from the death screen, disconnects and native keep-on-death/vanishing/locked items. Examine actual death-event inventory availability, not just mock results.

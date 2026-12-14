@@ -63,10 +63,15 @@ export function resetRuntime(saved) {
         },setType(typeId){this.setPermutation(permutation(typeId));}
       };
     },
-    getEntities(query) {return r.entities.filter(e=>e.isValid && (!query.type || e.typeId===query.type) && (!query.tags || query.tags.every(t=>e.tags.has(t))) && (!query.location || (e.location.x-query.location.x)**2+(e.location.z-query.location.z)**2 <= query.maxDistance**2));},
+    getEntities(query) {return r.entities.filter(e=>e.isValid && !r.unloadedEntities?.has(e.id) && (!query.type || e.typeId===query.type) && (!query.tags || query.tags.every(t=>e.tags.has(t))) && (!query.location || (e.location.x-query.location.x)**2+(e.location.z-query.location.z)**2 <= query.maxDistance**2));},
     spawnEntity(typeId,location) {
       if(++r.spawnCount===r.failSpawnAt) throw new Error("Injected resident spawn failure");
       const e={id:`entity-${r.entities.length}`,typeId,location,isValid:true,tags:new Set(),props:{},mode:"idle",events:[],addTag(t){this.tags.add(t);},remove(){this.isValid=false;},getDynamicProperty(k){return this.props[k];},setDynamicProperty(k,v){this.props[k]=v;},triggerEvent(event){this.events.push(event);this.mode=event.split(":")[1];}};
+      e.dimension=r.dimension;e.removeTag=t=>e.tags.delete(t);e.setProperty=(k,v)=>{(e.properties ??= {})[k]=v;};e.teleport=p=>{e.location={...p};};
+      if(typeId==="living_villages:grave_inventory"){
+        const slots=new Map();e.inventory={size:54,getItem(i){return slots.get(i)?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected cargo write failure");if(item)slots.set(i,item.clone());else slots.delete(i);},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected cargo move failure");const item=slots.get(i);if(!item)return;if(target.getItem(j))throw new Error("Occupied cargo destination");target.setItem(j,item);slots.delete(i);}};
+        e.getComponent=name=>name==="minecraft:inventory" ? {container:e.inventory} : undefined;
+      }
       r.entities.push(e);return e;
     }
   };
@@ -74,6 +79,7 @@ export function resetRuntime(saved) {
     const slots=items.map(e=>e ? stack(...e) : undefined);
     const inventory={size:slots.length,getItem(i){return slots[i]?.clone();},setItem(i,s){slots[i]=s?.clone();}};
     const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
+    const tags=new Set();player.addTag=t=>tags.add(t);player.removeTag=t=>tags.delete(t);
     const props=new Map();player.getDynamicProperty=k=>props.get(k);player.setDynamicProperty=(k,v)=>props.set(k,v);
     r.players.push(player); return player;
   };
@@ -124,12 +130,12 @@ export const world={
   getDimension(){return runtime.dimension;}, getAllPlayers(){return runtime.players;},
   getDynamicPropertyIds(){return [...runtime.props].filter(([,v])=>v!==undefined).map(([k])=>k);},
   getDynamicProperty(k){return runtime.props.get(k);},setDynamicProperty(k,v){runtime.props.set(k,v);},
-  getEntity(id){return runtime.entities.find(e=>e.id===id && e.isValid);},
+  getEntity(id){return runtime.unloadedEntities?.has(id) ? undefined : runtime.entities.find(e=>e.id===id && e.isValid);},
   getAbsoluteTime(){return runtime.absoluteTime ?? 4*24000+2000;},getTimeOfDay(){return runtime.timeOfDay ?? 2000;},
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
-  afterEvents:{entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+  afterEvents:{entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
     playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},

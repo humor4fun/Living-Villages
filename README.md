@@ -12,15 +12,15 @@ Raised terraces, balconies, roof gardens and stair landings receive fence guardr
 
 ## Roads and settlement supplies
 
-At 64 completed additions, a settlement builds a road toward the nearest discovered, unfinished ally. Connected roads carry extra builder allowance. When the recipient reaches capacity, it extends the network onward and upstream support follows the chain. Friendly and pillager networks remain separate. Roads use one saved source biome's local materials, wait for loaded, safe terrain, and preserve buildings and storage. Previously connected routes can support absent neighbors.
+At 64 completed additions, a settlement builds a road toward the nearest discovered, unfinished ally. Connected roads carry extra builder allowance. When the recipient reaches capacity, it extends the network onward and upstream support follows the chain. Full-town builder support follows same-faction chains; neutral merchant routes can also connect enemy settlements. Roads use one saved source biome's local materials, wait for loaded, safe terrain, and preserve buildings and storage. Previously published support credit remains available to absent neighbors; new cargo waits for physical delivery.
 
 Trade routes now survey and build guarded bridges over water, frozen oceans, ravines and valleys. Crossings have ramps, a three-block-wide walking lane, masonry curbs and fence rails; piers and suspension-style stays support their appearance. Materials come from one saved biome at an abutment. Surveys and placement resume across loaded areas, and supply transfers wait for a complete route. See [bridge construction and limits](docs/TRADE_BRIDGES.md) and [bridge schematics](docs/previews/trade-bridges.png).
 
-Choose **Roads and supplies** at the builder to inspect progress. This version uses saved production credit; visible caravans and tunnels are not implemented. See [network rules and recovery](docs/SETTLEMENT_NETWORKS.md). Minecraft, Android and Xbox playtests remain pending.
+Choose **Roads and supplies** at the builder to inspect progress. New supplies travel with visible caravans. Tunnels are not implemented. See [network rules and recovery](docs/SETTLEMENT_NETWORKS.md). Minecraft, Android and Xbox playtests remain pending.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.20.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.21.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -63,6 +63,12 @@ Craft a **Framed Quarry**, **Quarry Frames**, **Item Pipes** and **Directional I
 Coal, charcoal, coal blocks, blaze rods, dried kelp blocks, supported logs/planks and sticks provide different burn times. Pumps extract from the chest opposite their selected arrow, then route native item stacks through connected pipes to chests/barrels, including vertical runs and branches. They preserve item metadata and pause on broken/unloaded/full routes. This version has no moving item packets/gantry, furnace adapters or forced chunk loading.
 
 See [crafting, setup, fuels and recovery](docs/QUARRIES.md), [generated block schematics](docs/previews/machinery.png), and [device acceptance](docs/TESTING.md). Machinery works independently of village discovery. Existing village buildings and saves stay intact.
+
+## Trade caravans
+
+Roads carry neutral convoys with **two workers, two traders, two guards, a farmer, a blacksmith and two pack llamas**. Each convoy carries **one to five chests**, with every slot occupied by a small stack of goods. Merchant routes unlock after four completed additions and can connect friendly and pillager settlements without changing their factions. Full-town support also uses physical shipments; successful deliveries fund the destination's builder stores.
+
+Ambushed convoys leave their cargo in accessible roadside chests beside a lit **Fallen caravan** sign. Native inventory transfers and saved receipts prevent loot refills or a shipment being both salvaged and delivered. Walking pauses at blocked, damaged or unloaded routes. See [caravan rules, cargo and recovery](docs/CARAVANS.md). Native Minecraft, Android and Xbox acceptance remains pending.
 
 ## Gravestones
 

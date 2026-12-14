@@ -163,6 +163,7 @@ export function parseState(raw) {
       throw new Error("Invalid or interrupted village save; inspect before continuing");
     }
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
+    if(v.caravanReceived!==undefined && (!v.caravanReceived || typeof v.caravanReceived!=="object" || Array.isArray(v.caravanReceived) || Object.keys(v.caravanReceived).length>276 || Object.entries(v.caravanReceived).some(([id,n])=>!/^[-a-z0-9_]{1,100}$/.test(id) || !Number.isSafeInteger(n) || n<1)))throw new Error("Invalid caravan resource receipts");
     if(v.populationLimit!==undefined && ![16,32,48,POPULATION.max].includes(v.populationLimit))throw new Error("Invalid population limit");
     if(v.lastResidentArrival!==undefined && (!Number.isSafeInteger(v.lastResidentArrival) || v.lastResidentArrival<0))throw new Error("Invalid resident arrival time");
     validateFaction(v);

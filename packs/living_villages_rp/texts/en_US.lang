@@ -38,3 +38,6 @@ entity.living_villages:pillager_builder.name=Pillager Foreman
 item.spawn_egg.entity.living_villages:pillager_builder.name=Pillager Foreman Spawn Egg
 entity.living_villages:pillager_resident.name=Pillager Settler
 item.spawn_egg.entity.living_villages:pillager_resident.name=Pillager Settler Spawn Egg
+entity.living_villages:caravan_crew.name=Caravan Trader
+entity.living_villages:caravan_llama.name=Pack Llama
+entity.living_villages:caravan_guide.name=Caravan Waypoint

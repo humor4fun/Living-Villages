@@ -29,3 +29,5 @@ await import("./building-safety.test.js");
 await import("./room-designs.test.js");
 await import("./bridges.test.js");
 await import("./gravestones.test.js");
+
+await import("./caravans.test.js");

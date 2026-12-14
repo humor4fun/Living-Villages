@@ -1,5 +1,7 @@
 # Trade-road bridges (0.19)
 
+Version 0.21 also uses these unchanged bridge designs for [neutral commercial caravans](CARAVANS.md), including routes between enemy factions. New supply cargo needs a complete, undamaged route and actual loaded caravan arrival; older published time-credit grants remain claimable.
+
 Trade routes automatically survey bridges when water, frozen ocean or a deep terrain drop lies ahead. They can cross rivers, oceans, ravines and valleys. A bridge becomes part of the existing persistent road and supply network. **No new supplies are dispatched across an unfinished or known-damaged route.** Friendly and pillager settlements retain separate networks.
 
 Crossings have a **three-block-wide walking lane**, a five-block deck, raised masonry edge curbs and matching wooden fence rails. Ramps rise/fall by at most one block per center step. Longer crossings can rise up to four blocks above the higher bank, with stays and pylons scaled to span length. Piers are added at intervals where natural support is found within 96 blocks below the deck. Deeper gaps retain a suspension-style appearance rather than being filled to the valley floor; there is no structural-load or cable-physics simulation. Ends remain open for road access. Higher central spans may leave boat clearance; short spans and approaches do not guarantee it.
