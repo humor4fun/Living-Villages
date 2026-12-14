@@ -74,6 +74,7 @@ export function resetRuntime(saved) {
     const slots=items.map(e=>e ? stack(...e) : undefined);
     const inventory={size:slots.length,getItem(i){return slots[i]?.clone();},setItem(i,s){slots[i]=s?.clone();}};
     const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
+    const props=new Map();player.getDynamicProperty=k=>props.get(k);player.setDynamicProperty=(k,v)=>props.set(k,v);
     r.players.push(player); return player;
   };
   r.flush=async()=>{
@@ -129,6 +130,7 @@ export const world={
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
   afterEvents:{entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+    playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},
     playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);}},

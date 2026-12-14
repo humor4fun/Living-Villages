@@ -31,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks","gravestones-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -508,9 +508,9 @@ test("Runtime: survival machine controls detect a frame, link chests, orient a p
   await click(at,[{canceled:false,selection:3}]);await click(output);
   await click(at,[{canceled:false,selection:0},{canceled:true}]);
   await click(pump,[{canceled:false,selection:4},{canceled:false,selection:0},{canceled:true}]);
-  const tick=r.extraIntervals.at(-1);tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
+  const tick=()=>{for(const poll of r.extraIntervals)poll();};tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
   const saved=[...r.props].filter(([id])=>id.startsWith("living_villages:machine_"));assert.equal(saved.length,2);assert(saved.some(([,raw])=>JSON.parse(raw).direction==="east"));
-  await loadEntry(r);r.extraIntervals.at(-1)();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
+  await loadEntry(r);tick();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
 });
 test("Runtime: spare housing gains named residents gradually and keeps unloaded resident reservations after reload",async()=>{
   const r=await setup({project:{id:"cottage",variant:"longhouse"}}),p=r.player();await choose(r,p,1);await r.drain();

@@ -2,6 +2,18 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Gravestones (0.20)
+
+- On copied worlds, verify Keep Inventory becomes enabled and XP is retained. Die to mobs, falling, fire, lava, drowning, suffocation, the void and `/kill`; verify a used totem does not create a grave. Test first-frame join/death, immediate respawn, rejoining from the death screen, disconnects and native keep-on-death/vanishing/locked items. Examine actual death-event inventory availability, not just mock results.
+- Fill all 36 inventory/hotbar slots, armor and offhand. Include damaged/enchanted/named gear, long/Unicode names, lore/dynamic properties, custom addon items, maps, written books, potions, fireworks, bundles and filled/nested shulker boxes. Check crafting/cursor item behavior at death. Compare all native data and quantities after recovery; no inventory copy may remain with the player.
+- Mine graves using hands/pickaxes, Creative, Fortune and Silk Touch with touch and controller input. Check normal mining duration, before-event cancellation, no collectible grave block, one inventory release, empty graves, multiple rapid breaks and two simultaneous players. Any player can recover another's grave.
+- Die at shared coordinates, inside solids, near chests, on biome borders, underwater, in lava, at height limits and in the void in all three dimensions. Check exact foot-cell preference, limited nearby relocation, saved safe footing/world spawn fallback and the displayed original coordinates. Break over safe platforms and unsafe lava/void; items must remain sealed until a safe release site exists.
+- Save/reload and leave chunks unloaded during capture, equipment handoff and opening. Confirm native inventory persistence, no replacement carrier when unloaded, sealed partial capture, marker restoration, registry/carrier journal recovery and no duplication. Test full disk/interrupted native world saves separately; mock write failures cannot establish world-save atomicity.
+- Confirm invisibility/no carrier hitbox, no hopper/pump/container interaction, explosion/piston resistance and quarry protection. Native death must drop the entire carrier inventory with mob/entity drops initially disabled, then restore both native rules. Inspect Content Log for entity inventory/component/geometry errors. Commands that directly delete inventory entities are outside ordinary gameplay protection.
+- Upgrade copied 0.19 worlds with pending village/road/bridge/machine work; ensure old layouts, UUIDs, player inventories, storage and journals remain unchanged. Test other death/inventory addons explicitly, and recover all graves before removing the pack. Measure capture/recovery maintenance on Android and Xbox split-screen with many graves and players.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**.
+
 ## Trade bridges (0.19)
 
 - Upgrade copied ground-road worlds, including old pending paving journals, paused/hostile networks and partially funded construction. Existing paths and unrelated village/room/machine records must stay intact. A stalled unfinished route should survey a bridge when it encounters water or a deep gap.

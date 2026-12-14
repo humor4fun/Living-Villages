@@ -1,4 +1,5 @@
 import {createRoads} from "./roads-runtime.js";
+import {installGravestones} from "./gravestones-runtime.js";
 import {createNetworks} from "./networks.js";
 import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
@@ -762,6 +763,7 @@ installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>stat
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
 installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,isRoadProtected:roads.protectedAt});
+installGravestones({world,system,BlockPermutation});
 
 // Defer writes out of restricted before-event execution. Conservative audits
 // are harmless if another add-on cancels the corresponding world change.
