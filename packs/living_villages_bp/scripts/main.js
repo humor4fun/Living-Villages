@@ -1,10 +1,12 @@
+import {createRoads} from "./roads-runtime.js";
+import {createNetworks} from "./networks.js";
 import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS,megaEligibility} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { PROJECTS,MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
+import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed } from "./blueprints.js";
 import { resourceName } from "./economy.js";
 import { snapshotSteps, expandSnapshot } from "./journal.js";
@@ -34,12 +36,24 @@ const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
 const saveCache=new Map();
 const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
-const autonomy=createAutonomy({save});
+let network;
+const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
 const residents=createResidents({world,save,getState:()=>state});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
+const roadBuildingBounds=new WeakMap();
+const roads=createRoads({world,BlockPermutation,
+  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),
+  canWork:()=>!disabled && !constructing,
+  reserved:p=>!state || state.villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
+    const o=b.origin;if(p.x<o.x || p.z<o.z || p.y<o.y)return false;
+    let plan=roadBuildingBounds.get(b);if(!plan){plan=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0);roadBuildingBounds.set(b,plan);}
+    return p.x>=o.x && p.x<o.x+plan.width && p.z>=o.z && p.z<o.z+plan.depth && p.y>=o.y && p.y<o.y+plan.height+2;
+  }))
+});
+network=createNetworks({world,getVillages:()=>state?.villages,roads});
 function prepareStyle(v) {
   if(v.palette)return;
   const context=styles.sample(dim(),v.center);
@@ -116,7 +130,7 @@ function* findSite(v, plan, builder,preferred) {
     }
     if(y !== undefined) {
       const origin={...site,y};
-      const collision=state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
+      const collision=roads.collides(origin,plan) || state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
       const marker=builder ? markerLocation(origin,plan,v.groundTypes) : undefined;
       if(!collision && (!builder || (marker && distance2(builder.location,marker)<90**2)) && (yield* inspectSite(at=>{const b=blockAt(at);if(!b)missing=true;return b;},origin,plan,v.groundTypes))) return origin;
     }
@@ -557,7 +571,7 @@ async function reinforcementsMenu(player,v) {
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their monuments follow the same population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.`).button("Close").show(player);}finally{forms.delete(player.id);}return;
+    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their monuments follow the same population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Close").show(player);}finally{forms.delete(player.id);}return;
   }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);
@@ -568,10 +582,10 @@ async function menu(player,v) {
     const project=nextProject(v);
     const expected=project ? buildingKey(project) : "";
     const progress=project ? Object.entries(project.needs).map(([id,n]) => `${resourceName(id)}: ${Math.min(v.donations[id] ?? 0,n)}/${n}`).join("\n") : "Choose an available design from the building catalog.";
-    const body=`${stage(v)}\nAutonomous growth: ${v.autonomy?.enabled===false ? "paused" : "on"} · ${Math.floor((v.autonomy?.awayTicks ?? 0)/1200)} min unspent development time\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
+    const body=`${stage(v)}\nAutonomous growth: ${v.autonomy?.enabled===false ? "paused" : "on"} · ${Math.floor((v.autonomy?.awayTicks ?? 0)/1200)} min unspent development time\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : v.completed.length>=MAX_BUILDINGS ? "Building capacity reached — open Roads and supplies." : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
@@ -589,7 +603,7 @@ async function menu(player,v) {
       const old=v.autonomy;v.autonomy={...(old ?? {key:"",elapsed:0,pulse:0,blockedTicks:0,cycle:0}),enabled:old?.enabled===false,lastTick:world.getAbsoluteTime()};
       try{save();}catch(error){if(old===undefined)delete v.autonomy;else v.autonomy=old;throw error;}
       say(player,v.autonomy.enabled ? "Autonomous growth enabled, including progress while you explore elsewhere. Your contributions speed up construction." : "Autonomous growth paused. You can still fund and build projects normally.");
-    }
+    } else if(result.selection===(project ? 8 : 6))await new ActionFormData().title(v.name+": roads and supplies").body(network.describe(v)).button("Close").show(player);
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }
@@ -682,6 +696,8 @@ async function scan() {
         if(ready(v) && !v.blocked && !v.pending && !constructing) void build(v,undefined,false,autonomy.catchUpDue(v));
       }
     }
+    const needed=network.tick(world.getAbsoluteTime());
+    if(!constructing)await work(roads.work(world.getAbsoluteTime(),needed));
   } catch(error) {console.warn(`[Living Villages] Survey: ${error}`);}
   finally {scanning=false;}
 }
@@ -736,12 +752,24 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if(v) menu(player,v); else say(player,"Find a village with at least three nearby villagers first.");
 });
 system.run(()=>{
-  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();}
+  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();network.init();}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);
-installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages});
+installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:roads.protectedAt});
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
-installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages});
+installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,isRoadProtected:roads.protectedAt});
+
+// Defer writes out of restricted before-event execution. Conservative audits
+// are harmless if another add-on cancels the corresponding world change.
+world.beforeEvents.playerBreakBlock.subscribe(event=>{
+  if(event.block.dimension.id!=="minecraft:overworld")return;
+  const at={...event.block.location};system.run(()=>{if(!disabled && state)roads.invalidate(at);});
+});
+world.beforeEvents.explosion.subscribe(event=>{
+  if(event.dimension.id!=="minecraft:overworld")return;
+  const affected=event.getImpactedBlocks().map(b=>({...b.location}));
+  system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
+});

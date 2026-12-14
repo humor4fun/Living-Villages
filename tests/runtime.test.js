@@ -31,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -651,4 +651,15 @@ test("Runtime: new hostile construction pins faction colors, places illager stan
 });
 test("Runtime: an older hostile prepared plot keeps its neutral appearance and does not receive new standards",async()=>{
  const r=await setup({project:{id:"cottage",variant:"gable",decorVersion:1}}),p=r.player();const s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;v.project.site={x:24,y:63,z:0};r.saved=JSON.stringify(s);await loadEntry(r);r.scan();await r.drain();const b=parseState(r.saved).villages[0].completed[0];assert(b);assert.equal(b.palette?.theme,undefined);assert.equal([...r.blocks.values()].filter(b=>b.typeId==="living_villages:pillager_standard").length,0);
+});
+
+test("Runtime: full-town roads connect, credit an absent neighbor and survive reload without duplicate deliveries",async()=>{
+ const r=resetRuntime(),a=createVillage({x:0,y:64,z:0}),b=createVillage({x:160,y:64,z:0});for(const v of [a,b]){v.initialized=true;v.initialTarget=0;}
+ a.completed=CATALOG_PROJECTS.flatMap(p=>p.variants.map(variant=>({id:p.id,variant}))).slice(0,MAX_BUILDINGS).map((p,i)=>({...p,origin:{x:5000+i*200,y:63,z:5000}}));r.saved=JSON.stringify({schema:SCHEMA,villages:[a,b]});r.absoluteTime=0;await loadEntry(r);
+ for(let i=0;i<=170;i++){r.absoluteTime=i*100;r.scan();await r.drain();}
+ const roadKey=world.getDynamicPropertyIds().find(k=>k.startsWith("living_villages:road_")),road=JSON.parse(world.getDynamicProperty(roadKey));assert(road.ready);assert.equal(road.palette.source.biomeId,"minecraft:plains");assert.equal(road.palette.source.at.x,road.start.x);
+ const saved=parseState(r.saved),target=saved.villages[1];assert(target.autonomy.supportReceived[a.id]>0);assert(target.autonomy.awayTicks>17000);assert.equal(target.completed.length,0,"Only credit is applied while the recipient is away");
+ const ledger=JSON.stringify(target.autonomy);await loadEntry(r);r.scan();await r.drain();const once=JSON.stringify(parseState(r.saved).villages[1].autonomy);r.scan();await r.drain();assert.equal(JSON.stringify(parseState(r.saved).villages[1].autonomy),once);assert.equal(JSON.parse(once).supportReceived[a.id],JSON.parse(ledger).supportReceived[a.id]+50,"Only the last committed shipment was awaiting the next scan");
+ const p=r.player();await choose(r,p,6);assert(r.forms.at(-1).title.endsWith("roads and supplies"));assert(r.forms.at(-1).body.includes(b.name));
+ const center={x:road.start.x+10,y:road.start.y-1,z:road.start.z},block=r.dimension.getBlock(center);r.treeBefore({block,player:p});block.setType("minecraft:chest");await r.flush();assert.equal(JSON.parse(world.getDynamicProperty(roadKey)).ready,false);r.scan();await r.drain();assert.equal(block.typeId,"minecraft:chest");assert.equal(JSON.parse(world.getDynamicProperty(roadKey)).ready,false);
 });

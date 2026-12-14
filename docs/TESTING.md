@@ -2,6 +2,19 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Roads and supply networks (0.17)
+
+- Upgrade copied older saves, including busy builders, existing inventories, paused/defeated towns, partially funded projects and sharded large towns. Confirm the first network observation grants no pre-installation history and preserves older layouts, pending recovery and earned credit.
+- Reach 64 distinct completed additions in a friendly settlement and a pillager settlement. Discover several growing neighbors, including opposing factions, paused towns and equal-distance candidates. Verify nearest eligible selection, separate factions, persistent route choice and no new shipment before a complete road. Check **Roads and supplies** with touch/controller and hostile read-only inspection.
+- Inspect three-wide/narrow roads, one-block slopes, source-biome borders and registered/unknown custom biomes. Confirm source materials are pinned throughout each route. Test obstruction by player buildings, storage, ore, trees, plants, water, cliffs, unsupported ground and existing/pending buildings. Check waiting/clearing a corridor, route length limits and no automatic bridges/tunnels or destructive shortcuts.
+- Finish the recipient, then its recipient. Verify new onward roads, full-chain connectivity, upstream contributions and forwarding of grants not claimed before capacity. Complete every discovered ally, discover a new one, and check frontier resumption. Pause/defeat intermediate towns and damage intermediate roads; new upstream dispatch must stop, while already published grants remain available.
+- Explore elsewhere/in another dimension, unload road chunks, save/reload and close the world. Verify new road placement waits for chunks, connected routes can carry credit while absent, closed-world wall time earns nothing and recipient construction waits for a valid loaded plot. Test eight-hour banks/outboxes, fractional ticks, backward clocks, repeated same-tick surveys and concurrent players. Supplies must never draw from player chests or duplicate builder credit.
+- Interrupt each road journal phase and sender/recipient/relay save phase in a developer world. Reload and verify idempotent placement, single debit/receipt, preserved foreign block edits, untouched storage and automatic recovery. Inspect native block updates, slope walkability and route source sampling in retail Content Log.
+- Break/blast road centers, leave damaged sections unloaded, then return. Supported missing pavement should repair and complete verification before reopening; chests/foreign blocks should pause repair. Test other add-ons editing roads, intact unloaded routes, narrow shoulders and overlapping routes. Verify quarry, tree and new-building protection while normal player mining stays possible.
+- Measure frame/tick cost with many full settlements, large route records, many simultaneous TNT impacts, long blocked routes and split-screen construction. Check the four-route/read/search budgets and yielding jobs on the actual Android tablet and Xbox.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**. Automated mock results do not establish native loading, pathfinding, physics, multiplayer UI or device performance.
+
 ## Pillager appearance (0.16)
 
 - Import old neutral/pillager towns, active journals and prepared plots. Confirm old structure cells, reinforcement, inventories and stock claims stay intact. New hostile commissions in every type/design, including the 35 mega families, should pin `pillager_v1` and use the source biome's structural materials. An older unprepared request may re-quote before any edits, keeping previous credit.

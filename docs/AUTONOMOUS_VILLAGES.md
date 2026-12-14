@@ -41,3 +41,7 @@ Pillager towns select, fund and construct from the same catalog, including all 3
 Observed deaths remove managed residents and registered original founders. Once all registered founders, managed residents and the foreman have died, the settlement is marked **defeated**. Added buildings, supplies and loot remain, while autonomous growth and addon recruitment stop. Unloading an actor is never evidence of death. A foreman killed while other tracked residents remain can be replaced; normal vanilla outpost respawns remain controlled by Minecraft. Defeat does not convert a town to a friendly village.
 
 Native combat, textures, navigation, trading coexistence and real device performance still require [Minecraft, Android and Xbox acceptance](TESTING.md). Primary component references are [Mojang's pillager behavior sample](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/entities/pillager.json) and [client entity sample](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/entity/pillager.entity.json). Existing vanilla definitions are not overridden.
+
+## Capacity and support (0.17)
+
+Full settlements now form [road and supply networks](SETTLEMENT_NETWORKS.md). At 64 additions, they pave a safe route toward their nearest unfinished discovered ally. Support supplements the recipient's builder allowance; full recipients extend the chain. Friendly and pillager factions remain separate, and pausing growth also pauses network participation. Existing inventories, donations and building records are preserved.

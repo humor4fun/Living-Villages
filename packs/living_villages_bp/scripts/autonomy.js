@@ -1,4 +1,4 @@
-import {availableProjects,chooseProject,nextProject,buildingKey,hash,ready} from "./domain.js";
+import {availableProjects,chooseProject,nextProject,buildingKey,hash,ready,MAX_BUILDINGS,MAX_VILLAGES} from "./domain.js";
 import {MEGAS} from "./mega-catalog.js";
 import {housingSlots} from "./housing.js";
 export const AUTONOMY={pulse:1200,normalMinimum:24000,megaMinimum:144000,retry:6000,maxDelta:200,maxAway:576000,catchUpMinimum:1200};
@@ -44,7 +44,7 @@ function produce(v,p,ticks,away) {
   }
   return used;
 }
-export function createAutonomy({save}) {
+export function createAutonomy({save,getSupport=()=>[]}) {
   const catchUpDue=v=>v.autonomy?.enabled!==false && !v.defeated && !v.pending && !v.blocked && (v.autonomy?.returnWork ?? 0)>=AUTONOMY.catchUpMinimum && ready(v) && v.autonomy.key===buildingKey(nextProject(v));
   function step(v,now,{away=false,suspended=false}={}) {
     if(!Number.isSafeInteger(now) || now<0)throw new Error("Invalid village simulation time");
@@ -58,6 +58,12 @@ export function createAutonomy({save}) {
       // Never touch actors, blocks, inventories or POIs from this branch.
       const absent=away || delta>AUTONOMY.maxDelta;
       if(absent && delta)a.awayTicks=Math.min(AUTONOMY.maxAway,(a.awayTicks ?? 0)+delta);
+      if(v.completed.length<MAX_BUILDINGS)for(const {origin,total} of getSupport(v)) {
+        const receipt=a.supportReceived?.[origin] ?? 0;
+        if(!Number.isSafeInteger(total) || total<receipt)throw new Error("Invalid supply grant");
+        const amount=Math.min(total-receipt,AUTONOMY.maxAway-(a.awayTicks ?? 0));
+        if(amount>0){a.awayTicks=(a.awayTicks ?? 0)+amount;a.supportReceived={...a.supportReceived,[origin]:receipt+amount};}
+      }
       if(away || v.pending){save();return delta>0;}
       const live=absent ? 0 : delta;
       if(!live && !(a.awayTicks>0)){save();return false;}
@@ -91,6 +97,7 @@ export function createAutonomy({save}) {
 function readyPopulation(v,p){return v.completed.length>=p.megaRequirement.buildings && v.residents.filter(r=>r.home).length>=p.megaRequirement.residents;}
 export function validateAutonomy(a) {
   if(a===undefined)return;
+  if(a?.supportReceived!==undefined){const r=a.supportReceived;if(!r || typeof r!=="object" || Array.isArray(r) || Object.keys(r).length>MAX_VILLAGES || Object.entries(r).some(([id,n])=>!/^[-\d]+_[-\d]+$/.test(id) || !Number.isSafeInteger(n) || n<0))throw new Error("Invalid village supply receipts");}
   for(const field of ["lastTick","awayTicks","returnWork"])if(a?.[field]!==undefined && (!Number.isSafeInteger(a[field]) || a[field]<0 || field!=="lastTick" && a[field]>AUTONOMY.maxAway))throw new Error("Invalid village away-time ledger");
   if(a?.cycle!==undefined && (!Number.isInteger(a.cycle) || a.cycle<0 || a.cycle>9))throw new Error("Invalid production cycle");
   if(!a || typeof a.enabled!=="boolean" || typeof a.key!=="string" || a.key.length>160 || !Number.isInteger(a.elapsed) || a.elapsed<0 || a.elapsed>AUTONOMY.megaMinimum || !Number.isInteger(a.pulse) || a.pulse<0 || a.pulse>=AUTONOMY.pulse || !Number.isInteger(a.blockedTicks) || a.blockedTicks<0 || a.blockedTicks>AUTONOMY.retry)throw new Error("Invalid village autonomy record");

@@ -12,7 +12,7 @@ const registry=raw=>{
   if(!Array.isArray(ids) || ids.length>4 || ids.some(id=>typeof id!=="string" || !/^[a-z0-9_]+$/.test(id)) || new Set(ids).size!==ids.length)throw new Error("Invalid tree-job index");
   return ids;
 };
-export function installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages}) {
+export function installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages,isRoadProtected=()=>false}) {
   const sessions=new Map(),locks=new Map(),running=new Set(),knownJobs=new Map();
   const stumps=createStumpStore(world);
   let scans=0,jobSequence=0,halted=false,migrating=false;
@@ -42,6 +42,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
     world.setDynamicProperty(name,value || undefined);
   };
   const protectedAt=at=>{
+    if(isRoadProtected(at))return true;
     const villages=getVillages();if(!villages)return true;
     return villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
       const p=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),o=b.origin;

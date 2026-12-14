@@ -4,10 +4,10 @@
     "name": "Living Villages — Resources",
     "description": "Village residents, wood-species stumps and mining machinery using vanilla materials.",
     "uuid": "7e287881-d39d-44e2-a38a-90d34c9cb001",
-    "version": [0, 16, 0],
+    "version": [0, 17, 0],
     "min_engine_version": [1, 26, 40]
   },
   "modules": [
-    {"type": "resources", "uuid": "82ed2c71-803a-4652-bd21-9bd83536b001", "version": [0, 16, 0]}
+    {"type": "resources", "uuid": "82ed2c71-803a-4652-bd21-9bd83536b001", "version": [0, 17, 0]}
   ]
 }

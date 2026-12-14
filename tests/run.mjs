@@ -24,3 +24,4 @@ await import("./progression.test.js");
 await import("./away-development.test.js");
 
 await import("./pillager-style.test.js");
+await import("./networks.test.js");

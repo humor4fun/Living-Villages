@@ -4,9 +4,15 @@ A Minecraft Bedrock add-on prototype: discover villages at different stages of d
 
 The prototype includes 264 selectable designs across 86 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
+## Roads and settlement supplies
+
+At 64 completed additions, a settlement builds a road toward the nearest discovered, unfinished ally. Connected roads carry extra builder allowance. When the recipient reaches capacity, it extends the network onward and upstream support follows the chain. Friendly and pillager networks remain separate. Roads use one saved source biome's local materials, wait for loaded, safe terrain, and preserve buildings and storage. Previously connected routes can support absent neighbors.
+
+Choose **Roads and supplies** at the builder to inspect progress. This version uses saved production credit; visible caravans, bridges and tunnels are not implemented. See [network rules and recovery](docs/SETTLEMENT_NETWORKS.md). Minecraft, Android and Xbox playtests remain pending.
+
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.16.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.17.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
