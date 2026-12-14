@@ -1,3 +1,6 @@
+import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
+import {createAutonomy} from "./autonomy.js";
+import {MEGAS,megaEligibility} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
@@ -29,6 +32,7 @@ const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
 const saveCache=new Map();
 const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
+const autonomy=createAutonomy({save});
 const dim = () => world.getDimension("overworld");
 const residents=createResidents({world,save,getState:()=>state});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
@@ -49,6 +53,7 @@ const same = (a,b) => a.matches(b.type.id,b.getAllStates());
 const builderFor = v => {try {return v.builderId ? world.getEntity(v.builderId) : undefined;} catch {return undefined;}};
 
 function ensureBuilder(v) {
+  if(v.defeated)return;
   // A saved but currently unloaded builder must never be duplicated.
   if(v.builderId) {
     const builder=builderFor(v);
@@ -58,7 +63,7 @@ function ensureBuilder(v) {
     }
     return builder;
   }
-  const legacy=dim().getEntities({type:"living_villages:builder",tags:[`lv_home:${v.id}`]})[0];
+  const legacy=dim().getEntities({type:builderType(v),tags:[`lv_home:${v.id}`]})[0];
   if(legacy) {
     legacy.triggerEvent("living_villages:finish");
     legacy.addTag(`lv_builder:${v.id}`);
@@ -71,9 +76,9 @@ function ensureBuilder(v) {
   for(const at of candidates) {
     const feet={x:Math.floor(at.x),y:Math.floor(at.y),z:Math.floor(at.z)};
     if(!blockAt(feet)?.isAir || !blockAt({...feet,y:feet.y+1})?.isAir || !blockAt({...feet,y:feet.y-1})?.isSolid) continue;
-    const builder=dim().spawnEntity("living_villages:builder",{x:feet.x+0.5,y:feet.y,z:feet.z+0.5});
+    const builder=dim().spawnEntity(builderType(v),{x:feet.x+0.5,y:feet.y,z:feet.z+0.5});
     try {
-      builder.nameTag=`${v.name} Builder`;
+      builder.nameTag=`${v.name} ${hostile(v) ? "Pillager Foreman" : "Builder"}`;
       builder.addTag(`lv_builder:${v.id}`);
       v.builderId=builder.id;
       save();
@@ -248,7 +253,7 @@ function spawnArrivals(v,plan,origin) {
   try {
     for(const at of plan.arrivals) {
       if(v.residents.length+spawned.length>=populationLimit(v) || residents.loadedCount()+spawned.length>=POPULATION.activeMax)break;
-      const entity=dim().spawnEntity(at.type,{x:origin.x+at.x+0.5,y:origin.y+at.y,z:origin.z+at.z+0.5});
+      const entity=dim().spawnEntity(hostile(v) ? PILLAGER_RESIDENT : at.type,{x:origin.x+at.x+0.5,y:origin.y+at.y,z:origin.z+at.z+0.5});
       spawned.push(entity);
       entity.addTag(`lv_home:${v.id}`);
       entity.addTag(`lv_project:${v.id}:${plan.id}:${plan.variant}`);
@@ -269,7 +274,7 @@ async function catalog(player,v,expected) {
   const types=PROJECTS.filter(type=>options.some(p=>p.id===type.id));let page=0;
   const valid=()=>player.isValid && player.dimension.id==="minecraft:overworld" && distance2(player.location,v.center)<=96**2 && !v.pending && (nextProject(v) ? buildingKey(nextProject(v)) : "")===expected;
   while(valid()) {
-    const shown=types.slice(page*12,page*12+12),form=new ActionFormData().title("Building catalog").body(`Choose a structure type. Page ${page+1}/${Math.ceil(types.length/12)}. Each type offers distinct designs; local biome materials apply to all of them.`);
+    const shown=types.slice(page*12,page*12+12),form=new ActionFormData().title("Building catalog").body(`Choose a structure type. Page ${page+1}/${Math.ceil(types.length/12)}. Each type offers distinct designs; local biome materials apply to all of them. Mega-structures unlock at 6 buildings / 12 housed residents, 10 / 24, or 14 / 40. This village has ${v.completed.length} completed buildings and ${v.residents.filter(r=>r.home).length} housed added residents.`);
     for(const type of shown)form.button(`${type.name}\n${options.filter(p=>p.id===type.id).length} designs available`);
     const next=page*12+12<types.length ? shown.length : -1;if(next>=0)form.button("Next page");
     const previous=page>0 ? shown.length+(next>=0 ? 1 : 0) : -1;if(previous>=0)form.button("Previous page");
@@ -277,7 +282,7 @@ async function catalog(player,v,expected) {
     if(result.canceled || !valid())return;
     if(result.selection===next){page++;continue;}if(result.selection===previous){page--;continue;}
     const type=shown[result.selection];if(!type)return;
-    const designs=options.filter(p=>p.id===type.id),detail=new ActionFormData().title(type.name).body("Choose a design. Contributions stay as village credit. Basements and hillside designs excavate ordinary terrain; large buildings need larger plots. Castles get a saved modular layout specific to this village.");
+    const designs=options.filter(p=>p.id===type.id),detail=new ActionFormData().title(type.name).body((MEGAS[type.id] ? `Inspired by ${MEGAS[type.id].inspiration}. ${MEGAS[type.id].features}.\n\n` : "")+"Choose a design. Contributions stay as village credit. Basements and hillside designs excavate ordinary terrain; large buildings need larger plots. Castles get a saved modular layout specific to this village.");
     for(const p of designs)detail.button(`${p.designName}\n${p.rooms || "Open"} rooms · ${p.floors} floors · ${p.beds} beds`);
     detail.button("Back to structure types");const choice=await detail.show(player);
     if(choice.canceled || !valid())return;
@@ -291,7 +296,7 @@ async function catalog(player,v,expected) {
 
 async function populationMenu(player,v) {
   const target=populationLimit(v),homes=housingSlots(v.completed).length,jobs=v.completed.reduce((n,b)=>n+workplacesFor(b).length,0);
-  const form=new ActionFormData().title(`${v.name}: population and jobs`).body(`${v.residents.length} added residents · target ${target} · ${homes} planned beds\n${jobs} available jobs · ${v.residents.filter(r=>r.work).length} staffed\n\nBuild housing to attract more people. Spare, intact beds admit one new resident about every 20 seconds while nearby. Jobs recruit housed workers first. Lowering a target never removes existing villagers. The loaded-world budget is ${POPULATION.activeMax} added residents.\n\nSpecialists: ${Object.values(SPECIALISTS).map(j=>j.name).join(", ")}.\n\nSpecialists trade normally. Sneak and interact for village projects. Their daily routine visits work fixtures, a gathering point and nearby beds; exact bed/jobsite claiming remains native for ordinary villagers.`);
+  const form=new ActionFormData().title(`${v.name}: population and jobs`).body(`${v.residents.length} added residents · target ${target} · ${homes} planned beds\n${jobs} available jobs · ${v.residents.filter(r=>r.work).length} staffed\n\nBuild housing to attract more people. Spare, intact beds admit one new resident about every 20 seconds while nearby. Jobs recruit housed workers first. Lowering a target never removes existing villagers. The loaded-world budget is ${POPULATION.activeMax} added residents. Without an explicit target, growth raises the target to 48 at ten additions and 64 at twenty.\n\nSpecialists: ${Object.values(SPECIALISTS).map(j=>j.name).join(", ")}.\n\nSpecialists trade normally. Sneak and interact for village projects. Their daily routine visits work fixtures, a gathering point and nearby beds; exact bed/jobsite claiming remains native for ordinary villagers.`);
   for(const limit of [16,32,48,64])form.button(`${limit} added residents${limit===target ? " (current)" : ""}`);
   form.button("Close");const result=await form.show(player);
   if(result.canceled || result.selection>=4 || !player.isValid || player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2 || v.pending)return;
@@ -346,6 +351,7 @@ async function build(v, player, initial=false) {
   if(disabled || constructing || v.pending) {say(player,"Another building is being prepared. Try again shortly."); return;}
   prepareStyle(v);
   let project=nextProject(v);
+  if(project && !v.pending && !megaEligibility(v,project.id)){say(player,"This mega-structure needs a larger village. Build more homes and attract residents first.");return;}
   if(!project || (!initial && !ready(v))) {say(player,"Contribute the remaining materials first."); return;}
   let builder;
   try {builder=initial ? undefined : ensureBuilder(v);} catch(error) {console.warn(`[Living Villages] Builder: ${error}`);say(player,"Couldn't find the village builder. Try again shortly.");return;}
@@ -398,7 +404,7 @@ async function build(v, player, initial=false) {
       v.completed.push(building);
       ensureBuildingNames(state.villages);
       const home=buildingKey(building);
-      for(let i=0;i<arrivals.length;i++) v.residents.push({id:arrivals[i].id,role:"resident",home:plan.beds[i] ? {building:home,bed:i} : null,work:null});
+      for(let i=0;i<arrivals.length;i++) v.residents.push({id:arrivals[i].id,role:hostile(v) ? "citizen" : "resident",...(hostile(v) ? {kind:"custom"} : {}),home:plan.beds[i] ? {building:home,bed:i} : null,work:null});
       v.donations=initial ? oldDonations : remainingCredit(v,project);
       v.pending=null; v.blocked=false; v.project=null;
       save();
@@ -521,6 +527,10 @@ async function reinforcementsMenu(player,v) {
 }
 
 async function menu(player,v) {
+  if(hostile(v)) {
+    if(forms.has(player.id))return;forms.add(player.id);
+    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their monuments follow the same population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.`).button("Close").show(player);}finally{forms.delete(player.id);}return;
+  }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);
   try {
@@ -533,7 +543,7 @@ async function menu(player,v) {
     const body=`${stage(v)}\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
@@ -547,11 +557,17 @@ async function menu(player,v) {
     else if(result.selection===(project ? 4 : 2)) await roster(player,v);
     else if(result.selection===(project ? 5 : 3)) await reinforcementsMenu(player,v);
     else if(result.selection===(project ? 6 : 4)) await populationMenu(player,v);
+    else if(result.selection===(project ? 7 : 5)) {
+      const old=v.autonomy;v.autonomy={enabled:old?.enabled===false,key:old?.key ?? "",elapsed:old?.elapsed ?? 0,pulse:old?.pulse ?? 0,blockedTicks:old?.blockedTicks ?? 0,cycle:old?.cycle ?? 0};
+      try{save();}catch(error){if(old===undefined)delete v.autonomy;else v.autonomy=old;throw error;}
+      autonomy.pause(v);say(player,v.autonomy.enabled ? "Slow autonomous village growth enabled. Your contributions speed up construction." : "Autonomous growth paused. You can still fund and build projects normally.");
+    }
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }
 
 function visitors(v) {
+  if(hostile(v))return;
   const day=Math.floor(world.getAbsoluteTime()/24000);
   const time=world.getTimeOfDay();
   const tag=`lv_visitor:${v.id}`;
@@ -594,15 +610,26 @@ async function scan() {
         state.villages.push(v);
         save();
       }
+      const pillagers=dim().getEntities({type:"minecraft:pillager",location:player.location,maxDistance:64}).slice(0,32),surveyed=new Set();
+      for(const raider of pillagers) {
+        if(surveyed.has(raider.id))continue;
+        if(closestVillage(state.villages,raider.location,160) || state.villages.length>=MAX_VILLAGES)continue;
+        const cluster=pillagers.filter(e=>distance2(e.location,raider.location)<32**2);for(const e of cluster)surveyed.add(e.id);if(cluster.length<3)continue;
+        const center=cluster.reduce((p,e)=>({x:p.x+e.location.x/cluster.length,y:p.y+e.location.y/cluster.length,z:p.z+e.location.z/cluster.length}),{x:0,y:0,z:0});
+        if(!outpostAnchor(blockAt,center))continue;
+        const camp=createVillage(center);camp.faction="pillager";camp.name="Blackbanner "+camp.name;camp.founders=cluster.slice(0,32).map(e=>e.id);camp.initialTarget=hash(camp.id+":pillager")%3;
+        state.villages.push(camp);save();
+      }
       const v=closestVillage(state.villages,player.location);
       if(v && greeted.get(player.id)!==v.id) {
         greeted.set(player.id,v.id);
-        say(player,`You discovered ${v.name}! Sneak and interact with a villager to help the village grow.`);
+        say(player,hostile(v) ? `You discovered ${v.name}, a ${v.defeated ? "defeated" : "hostile"} pillager settlement.` : `You discovered ${v.name}! Sneak and interact with a villager to help the village grow.`);
       } else if(!v) greeted.delete(player.id);
     }
     refreshPlaques();
     for(const v of state.villages) {
-      if(!nearby(v).length) continue;
+      if(!nearby(v).length){autonomy.pause(v);continue;}
+      if(v.defeated){autonomy.pause(v);continue;}
       prepareStyle(v);
       if(v.pending && !constructing) {
         constructing=true;try {if(!await recoverConstruction(v))continue;}finally{constructing=false;}
@@ -620,6 +647,7 @@ async function scan() {
       if(v.initialized) {
         ensureBuilder(v);
         if(!v.pending) {reconcileResidents(v);residents.immigrate(v);residents.activities(v);for(const building of v.completed)await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}
+        if(constructing)autonomy.pause(v);else autonomy.step(v,world.getAbsoluteTime());
         visitors(v);
         if(ready(v) && !v.blocked && !v.pending && !constructing) void build(v);
       }
@@ -647,7 +675,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
-  if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT].includes(event.target.typeId))) return;
+  if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT,PILLAGER_BUILDER,PILLAGER_RESIDENT].includes(event.target.typeId))) return;
   if(event.player.dimension.id!=="minecraft:overworld") return;
   const v=closestVillage(state.villages,event.target.location);
   if(!v) return;
@@ -661,9 +689,12 @@ world.beforeEvents.playerInteractWithEntity.subscribe(event => {
 world.afterEvents.entityDie.subscribe(event=>{
   if(!state || disabled) return;
   const v=state.villages.find(v=>v.builderId===event.deadEntity.id);
-  if(v) {v.builderId=null;save();}
+  if(v)v.builderId=null;
   for(const village of state.villages) {
-    if(village.residents.some(r=>r.id===event.deadEntity.id)) {village.residents=village.residents.filter(r=>r.id!==event.deadEntity.id);save();}
+    const resident=village.residents.some(r=>r.id===event.deadEntity.id),founder=village.founders?.includes(event.deadEntity.id);
+    if(resident)village.residents=village.residents.filter(r=>r.id!==event.deadEntity.id);
+    if(founder)village.founders=village.founders.filter(id=>id!==event.deadEntity.id);
+    if(v===village || resident || founder){if(hostile(village) && !village.builderId && !village.residents.length && !village.founders?.length)village.defeated=true;save();}
   }
 });
 system.afterEvents.scriptEventReceive.subscribe(event => {

@@ -1,10 +1,10 @@
 # Residents and village jobs
 
-Version 0.13 adds **20 specialist trading jobs**, backed by native trading screens and original trade tables. They use vanilla villager body, biome clothing and profession overlays. Existing villagers keep their IDs, names, native trades and inventories. New citizens can take jobs without replacing their entity.
+Version 0.13 introduced **20 specialist trading jobs**, backed by native trading screens and original trade tables. They use vanilla villager body, biome clothing and profession overlays. Existing villagers keep their IDs, names, native trades and inventories. New citizens can take jobs without replacing their entity.
 
 ## Growing a village
 
-Build houses, apartments or other designs with beds. While players remain nearby, an intact unreserved bed attracts one new citizen about every 20 seconds. Vacant workplaces recruit housed workers first and may hire up to two new workers per survey. Added residents have a default target of **32 per village**; the builder’s **Population and jobs** menu offers 16, 32, 48 or 64. Targets count addon-managed residents in addition to the original vanilla population. Lowering a target never removes existing people.
+Build houses, apartments or other designs with beds. While players remain nearby, an intact unreserved bed attracts one new citizen about every 20 seconds. Vacant workplaces recruit housed workers first and may hire up to two new workers per survey. Added residents start with a default target of **32 per village**. Without an explicit player setting, this grows to 48 at ten completed additions and 64 at twenty; pillager settlements default to 64. An explicit target always wins; the builder’s **Population and jobs** menu offers 16, 32, 48 or 64. Targets count addon-managed residents in addition to the original vanilla population. Lowering a target never removes existing people.
 
 There is a budget of **128 loaded managed residents** across the world. Full targets, occupied/broken/unloaded beds, unavailable spawn space and large town save records defer recruitment. Old unloaded resident IDs keep their reserved homes/jobs and are not replaced as dead. Actual observed deaths release their records for later recruitment. A loaded tagged resident missing from the save is adopted before new people arrive.
 

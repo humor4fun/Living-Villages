@@ -5,6 +5,7 @@ export function utf8Bytes(value) {
   let bytes=0;for(const character of value){const n=character.codePointAt(0);bytes+=n<=0x7f ? 1 : n<=0x7ff ? 2 : n<=0xffff ? 3 : 4;}return bytes;
 }
 const key=id=>`living_villages:v_${id}`;
+const recordPrefix=id=>`living_villages:record_${id}__`;
 const terrainPrefix=id=>`living_villages:terrain_${id}__`;
 const checksum=value=>{
   let a=2166136261,b=0x9e3779b9;
@@ -28,13 +29,23 @@ export function loadState(get,cache=new Map()) {
   const index=JSON.parse(raw);if(!Array.isArray(index.villageIds))return parseState(raw);
   if(new Set(index.villageIds).size!==index.villageIds.length || index.villageIds.some(id=>typeof id!=="string"))throw new Error("Invalid village index");
   const villages=index.villageIds.map(id=>{
-    const record=get(key(id)),village=JSON.parse(record);if(village.id!==id)throw new Error("Mismatched village record");
+    const record=get(key(id));let village=JSON.parse(record);
+    if(village.record) {
+      const ref=village.record;
+      if(typeof ref.id!=="string" || !/^[a-z0-9_]+$/.test(ref.id) || !Number.isInteger(ref.length) || ref.length<=CHUNK || ref.length>500000 || ref.count!==Math.ceil(ref.length/CHUNK))throw new Error("Invalid external village record");
+      let data="";
+      for(let i=0;i<ref.count;i++){const name=recordPrefix(id)+ref.id+"_"+i,value=get(name);if(typeof value!=="string" || value.length>CHUNK)throw new Error("Missing village record chunk");data+=value;cache.set(name,value);}
+      if(data.length!==ref.length || checksum(data)!==ref.id)throw new Error("Village record checksum mismatch");
+      village=JSON.parse(data);
+    }
+    if(village.id!==id)throw new Error("Mismatched village record");
     cache.set(key(id),record);return hydrate(village,get,cache);
   });
   return parseState(JSON.stringify({schema:index.schema,villages}));
 }
 export function saveState(state,set,cache) {
   for(const village of state.villages) {
+    if(utf8Bytes(village.name)>512)throw new Error("Village name too large");
     let record=village,active="";
     if(village.pending?.terrain) {
       const data=JSON.stringify(village.pending.terrain);
@@ -50,8 +61,17 @@ export function saveState(state,set,cache) {
         record={...village,pending:{...village.pending,terrain:{external:{id,count,length:data.length}}}};
       }
     }
-    const value=JSON.stringify(record),id=key(village.id);if(utf8Bytes(value)>30000)throw new Error("Village record too large");
+    let value=JSON.stringify(record),recordActive="";const id=key(village.id);
+    if(utf8Bytes(value)>30000) {
+      // ASCII record chunks cannot split a surrogate pair across native strings.
+      value=value.replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+      if(value.length>500000)throw new Error("Village record too large");
+      const ref={id:checksum(value),count:Math.ceil(value.length/CHUNK),length:value.length};recordActive=recordPrefix(village.id)+ref.id+"_";
+      for(let i=0;i<ref.count;i++){const name=recordActive+i,part=value.slice(i*CHUNK,(i+1)*CHUNK);if(cache.get(name)!==part){set(name,part);cache.set(name,part);}}
+      value=JSON.stringify({id:village.id,record:ref});
+    }
     if(cache.get(id)!==value){set(id,value);cache.set(id,value);}
+    for(const name of [...cache.keys()])if(name.startsWith(recordPrefix(village.id)) && (!recordActive || !name.startsWith(recordActive))){try{set(name,undefined);cache.delete(name);}catch{}}
     // Only collect known obsolete chunks after the new town record commits.
     for(const name of [...cache.keys()])if(name.startsWith(terrainPrefix(village.id)) && (!active || !name.startsWith(active))) {
       try {set(name,undefined);cache.delete(name);}catch {/* Retrying a later save is safe. */}

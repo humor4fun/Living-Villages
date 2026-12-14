@@ -11,7 +11,7 @@ import {permutation} from "./fixtures.mjs";
 function sameBill(a,b){assert.deepEqual(Object.keys(a).sort(),Object.keys(b).sort());for(const key of Object.keys(a))assert(Math.abs(a[key]-b[key])<1e-7,key);}
 const finish=job=>{let step;do{step=job.next();}while(!step.done);return step.value;};
 test("Catalog: every structure has three to five active, structurally distinct designs",()=>{
-  assert.equal(Object.keys(HOUSE_STYLES).length,10);assert.equal(Object.keys(CATALOG_VARIANTS).length,51);
+  assert.equal(Object.keys(HOUSE_STYLES).length,10);assert.equal(Object.keys(CATALOG_VARIANTS).length,86);
   for(const [id,variants] of Object.entries(CATALOG_VARIANTS)) {
     assert(variants.length>=3 && variants.length<=5,id);
     const shapes=variants.map(v=>{const p=blueprint(id,v);return `${p.width},${p.depth},${p.height}:`+p.blocks.filter(b=>b.type!=="minecraft:air").map(b=>`${b.x},${b.y},${b.z}`).join(";");});

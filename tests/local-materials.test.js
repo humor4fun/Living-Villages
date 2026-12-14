@@ -16,7 +16,7 @@ import {navigate} from "./navigation.mjs";
 test("Community catalog: ten new types provide thirty selectable, furnished layouts",()=>{
   assert.equal(Object.keys(COMMUNITY_TYPES).length,10);
   assert.equal(Object.values(COMMUNITY_VARIANTS).flat().length,30);
-  assert.equal(Object.values(CATALOG_VARIANTS).flat().length,159);
+  assert.equal(Object.values(CATALOG_VARIANTS).flat().length,264);
   for(const [id,variants] of Object.entries(COMMUNITY_VARIANTS))for(const variant of variants) {
     assert(CATALOG_VARIANTS[id].includes(variant));const p=blueprint(id,variant,null,0,1);
     assert(p.rooms.length>=2);assert(p.containers.length>=p.rooms.length);

@@ -112,7 +112,7 @@ test("Resident stock: intact workplaces replenish daily even when native path se
 });
 test("Residents: player names are preserved through promotion and nearly full town records defer new births",()=>{
   const s=setup();s.manager.immigrate(s.v);const actor=s.r.entities[0];actor.nameTag="My Kid's Friend";const shop=b("bakery","hearth_bakery",30);s.v.completed.push(shop);s.put(shop);s.manager.reconcile(s.v);assert.equal(actor.nameTag,"My Kid's Friend");
-  const t=setup();t.v.padding="x".repeat(28000);assert.equal(t.manager.immigrate(t.v),false);assert.equal(t.r.entities.length,0);
+  const t=setup();t.v.padding="x".repeat(POPULATION.recordAdmissionBytes);assert.equal(t.manager.immigrate(t.v),false);assert.equal(t.r.entities.length,0);
 });
 test("Worker assets: all roles have distinct trade tables, native clothing references and repeatable daily schedules",()=>{
   const load=p=>JSON.parse(fs.readFileSync(new URL("../packs/"+p,import.meta.url),"utf8"));

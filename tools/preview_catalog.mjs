@@ -1,8 +1,9 @@
+import {MEGAS,MEGA_VARIANTS} from "../packs/living_villages_bp/scripts/mega-catalog.js";
 // Export actual construction cells for the optional schematic renderer.
 import fs from 'node:fs';
 import {blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {COMMUNITY_VARIANTS,DESIGN_LABELS} from '../packs/living_villages_bp/scripts/architecture-catalog.js';
-const choices=process.argv.includes('--community') ? Object.entries(COMMUNITY_VARIANTS).flatMap(([id,variants])=>variants.map(v=>[id,v,0,DESIGN_LABELS[v]])) : process.argv.includes('--spiral') ? [
+const choices=process.argv.includes('--mega') ? Object.entries(MEGAS).map(([id,m])=>[id,MEGA_VARIANTS[id][0],0,m.name]) : process.argv.includes('--community') ? Object.entries(COMMUNITY_VARIANTS).flatMap(([id,variants])=>variants.map(v=>[id,v,0,DESIGN_LABELS[v]])) : process.argv.includes('--spiral') ? [
  ['windmill','tower_mill',0,'Tall windmill — open shaft'],['windmill','tower_mill',0,'Windmill — staircase section','shaft'],['observatory','star_tower',0,'Observatory — staircase section','shaft'],
  ['lookout','spiral_watch',0,'Spiral watchtower'],['lookout','spiral_watch',0,'Watchtower — staircase section','shaft'],['spire','sky_spiral',0,'Sky-stair spire — section','shaft'],
  ['castle','spiral_keep',17,'Spiral courtyard keep'],['castle','spiral_citadel',917,'Spiral citadel'],['castle','spiral_viking_hold',17,'Spiral great-hall hold'],

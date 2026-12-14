@@ -1,6 +1,6 @@
 # Building catalog
 
-Generated from the build geometry. There are **51 structure types and 159 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies.
+Generated from the build geometry. There are **86 structure types and 264 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies.
 
 Room counts are enclosed functional rooms; corridors, stairs and yards are not counted. Castle modules vary with the saved village seed, so their counts below are examples. Floor totals include a basement where present.
 
@@ -31,6 +31,41 @@ Room counts are enclosed functional rooms; corridors, stairs and yards are not c
 | Post office | Postal cottage (2 / 1); Sorting house (8 / 2); Courier courtyard (4 / 1) |
 | Animal stable | Pony barn (4 / 1); Coach stables (4 / 1); Riding courtyard (8 / 1) |
 | Observatory | Sky dome (2 / 2); Star tower — 23-block open shaft (2 / 2); Sky terrace (3 / 3) |
+| Sky lattice monument | Heritage composition — 53-block open shaft (2 / 2); Garden terraces — 55-block open shaft (2 / 2); Grand ceremonial composition — 57-block open shaft (2 / 2) |
+| Great guardian sphinx | Heritage composition — 14-block open shaft (2 / 2); Garden terraces — 14-block open shaft (2 / 2); Grand ceremonial composition — 14-block open shaft (2 / 2) |
+| Grand bell clock tower | Heritage composition — 73-block open shaft (2 / 2); Garden terraces — 73-block open shaft (2 / 2); Grand ceremonial composition — 73-block open shaft (2 / 2) |
+| Empire skyline tower | Heritage composition — 79-block open shaft (2 / 17); Garden terraces — 79-block open shaft (2 / 17); Grand ceremonial composition — 79-block open shaft (2 / 17) |
+| Grand football stadium | Heritage composition — 5-block open shaft (2 / 2); Garden terraces — 5-block open shaft (2 / 2); Grand ceremonial composition — 5-block open shaft (2 / 2) |
+| Great pyramid monument | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Grand ring amphitheatre | Heritage composition — 5-block open shaft (2 / 2); Garden terraces — 5-block open shaft (2 / 2); Grand ceremonial composition — 5-block open shaft (2 / 2) |
+| High column temple | Heritage composition — 14-block open shaft (2 / 2); Garden terraces — 14-block open shaft (2 / 2); Grand ceremonial composition — 14-block open shaft (2 / 2) |
+| Grand oculus rotunda | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Moon garden mausoleum | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Great pendentive hall | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Twin bell cathedral | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Many domes cathedral | Heritage composition — 19-block open shaft (2 / 2); Garden terraces — 19-block open shaft (2 / 2); Grand ceremonial composition — 19-block open shaft (2 / 2) |
+| Temple mountain complex | Heritage composition — 21-block open shaft (2 / 2); Garden terraces — 21-block open shaft (2 / 2); Grand ceremonial composition — 21-block open shaft (2 / 2) |
+| Terraced stupa sanctuary | Heritage composition — 21-block open shaft (2 / 2); Garden terraces — 21-block open shaft (2 / 2); Grand ceremonial composition — 21-block open shaft (2 / 2) |
+| Four stair step temple | Heritage composition — 21-block open shaft (2 / 2); Garden terraces — 21-block open shaft (2 / 2); Grand ceremonial composition — 21-block open shaft (2 / 2) |
+| Carved treasury monument | Heritage composition — 21-block open shaft (2 / 2); Garden terraces — 21-block open shaft (2 / 2); Grand ceremonial composition — 21-block open shaft (2 / 2) |
+| White tiered mountain keep | Heritage composition — 28-block open shaft (2 / 2); Garden terraces — 28-block open shaft (2 / 2); Grand ceremonial composition — 28-block open shaft (2 / 2) |
+| Imperial axial palace | Heritage composition — 11-block open shaft (2 / 2); Garden terraces — 11-block open shaft (2 / 2); Grand ceremonial composition — 11-block open shaft (2 / 2) |
+| Grand garden palace | Heritage composition — 17-block open shaft (2 / 2); Garden terraces — 17-block open shaft (2 / 2); Grand ceremonial composition — 17-block open shaft (2 / 2) |
+| Fairytale ridge castle | Heritage composition — 22-block open shaft (2 / 2); Garden terraces — 22-block open shaft (2 / 2); Grand ceremonial composition — 22-block open shaft (2 / 2) |
+| Court of arches palace | Heritage composition — 14-block open shaft (2 / 2); Garden terraces — 14-block open shaft (2 / 2); Grand ceremonial composition — 14-block open shaft (2 / 2) |
+| Terraced abbey citadel | Heritage composition — 21-block open shaft (2 / 2); Garden terraces — 21-block open shaft (2 / 2); Grand ceremonial composition — 21-block open shaft (2 / 2) |
+| Leaning arcade tower | Heritage composition — 61-block open shaft (2 / 2); Garden terraces — 61-block open shaft (2 / 2); Grand ceremonial composition — 61-block open shaft (2 / 2) |
+| Needle observation tower | Heritage composition — 64-block open shaft (2 / 2); Garden terraces — 64-block open shaft (2 / 2); Grand ceremonial composition — 64-block open shaft (2 / 2) |
+| Saucer observation tower | Heritage composition — 47-block open shaft (2 / 2); Garden terraces — 47-block open shaft (2 / 2); Grand ceremonial composition — 47-block open shaft (2 / 2) |
+| Stepped desert supertower | Heritage composition — 81-block open shaft (2 / 17); Garden terraces — 81-block open shaft (2 / 17); Grand ceremonial composition — 81-block open shaft (2 / 17) |
+| Radiant crown skyscraper | Heritage composition — 67-block open shaft (2 / 14); Garden terraces — 67-block open shaft (2 / 14); Grand ceremonial composition — 67-block open shaft (2 / 14) |
+| Triangular city tower | Heritage composition — 41-block open shaft (2 / 9); Garden terraces — 41-block open shaft (2 / 9); Grand ceremonial composition — 41-block open shaft (2 / 9) |
+| Six passage ceremonial gate | Heritage composition — 28-block open shaft (2 / 2); Garden terraces — 28-block open shaft (2 / 2); Grand ceremonial composition — 28-block open shaft (2 / 2) |
+| Grand triumphal arch | Heritage composition — 38-block open shaft (2 / 2); Garden terraces — 38-block open shaft (2 / 2); Grand ceremonial composition — 38-block open shaft (2 / 2) |
+| Twin tower raised viaduct | Heritage composition — 18-block open shaft (2 / 2); Garden terraces — 18-block open shaft (2 / 2); Grand ceremonial composition — 18-block open shaft (2 / 2) |
+| Great sail opera house | Heritage composition — 9-block open shaft (2 / 2); Garden terraces — 9-block open shaft (2 / 2); Grand ceremonial composition — 9-block open shaft (2 / 2) |
+| Spiral gallery museum | Heritage composition — 30-block open shaft (2 / 2); Garden terraces — 30-block open shaft (2 / 2); Grand ceremonial composition — 30-block open shaft (2 / 2) |
+| Great glass exhibition hall | Heritage composition — 14-block open shaft (2 / 2); Garden terraces — 14-block open shaft (2 / 2); Grand ceremonial composition — 14-block open shaft (2 / 2) |
 | Church | Village chapel (2 / 1); Bell-tower church (3 / 1); Cloister church (2 / 1) |
 | Cathedral | Basilica (3 / 1); Cruciform cathedral (5 / 1); Twin-spire cathedral (3 / 1) |
 | Castle | Spiral courtyard keep — 15-block open shaft (12 / 3); Spiral citadel — 15-block open shaft (12 / 3); Spiral great-hall hold — 15-block open shaft (12 / 3); Spiral border castle — 15-block open shaft (12 / 3); Spiral palace fortress — 15-block open shaft (12 / 3) |

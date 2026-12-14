@@ -6,7 +6,7 @@ import fs from "node:fs";
 import {newReinforcement,reinforcementInfo} from "../packs/living_villages_bp/scripts/reinforcement.js";
 import {resetRuntime,permutation,world,ItemStack} from "./fixtures.mjs";
 import {MACHINE,framePositions} from "../packs/living_villages_bp/scripts/machinery.js";
-import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject} from "../packs/living_villages_bp/scripts/domain.js";
+import {createVillage,parseState,PROJECTS as CATALOG_PROJECTS,SCHEMA,projectFor,availableProjects,nextProject,MAX_BUILDINGS} from "../packs/living_villages_bp/scripts/domain.js";
 const PROJECTS=CATALOG_PROJECTS.map(p=>p.id==="cottage" ? projectFor("cottage","legacy") : p);
 let instance=0;
 async function setup({funded=true,project,biomeId}={}) {
@@ -31,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -391,16 +391,16 @@ test("Runtime: explosion wear is saved and remains spent after reload",async()=>
   const now=parseState(r.saved).villages[0].completed[0].reinforcement;assert.equal(now.level,2);assert.equal(now.durability,max*2-1);
 });
 
-test("Runtime: reinforcements remain available when the village has reached sixteen additions",async()=>{
+test("Runtime: reinforcements remain available when the village has reached its addition limit",async()=>{
   const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
   await choose(r,p,1);await r.drain();
   const state=parseState(r.saved),v=state.villages[0];
-  for(const option of availableProjects(v).slice(0,15))v.completed.push({id:option.id,variant:option.variant,palette:v.palette,origin:{x:100+v.completed.length*25,y:63,z:0},reinforcement:newReinforcement()});
+  for(const option of availableProjects(v).slice(0,MAX_BUILDINGS-1))v.completed.push({id:option.id,variant:option.variant,palette:v.palette,origin:{x:100+v.completed.length*25,y:63,z:0},reinforcement:newReinforcement()});
   v.project=null;r.saved=JSON.stringify(state);await loadEntry(r);
   assert.equal(nextProject(parseState(r.saved).villages[0]),undefined);
   await reinforceFromMenu(r,p,0,3);
   const completed=parseState(r.saved).villages[0].completed;
-  assert.equal(completed.length,16);assert.equal(completed[0].reinforcement.level,1);
+  assert.equal(completed.length,MAX_BUILDINGS);assert.equal(completed[0].reinforcement.level,1);
 });
 test("Runtime: a partial inventory failure during reinforcement rolls the whole delivery back",async()=>{
   const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
@@ -533,4 +533,39 @@ test("Runtime: population settings persist without removing residents and actual
   assert.equal(parseState(r.saved).villages[0].populationLimit,48);r.scan();await r.drain();let v=parseState(r.saved).villages[0];const citizen=v.residents.find(x=>x.kind==="custom");
   const e=r.entities.find(e=>e.id===citizen.id);e.isValid=false;r.entityDie({deadEntity:e});assert(!parseState(r.saved).villages[0].residents.some(x=>x.id===citizen.id));
   r.absoluteTime=world.getAbsoluteTime()+400;r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.residents.length,3);assert(!v.residents.some(x=>x.id===citizen.id));assert.equal(v.populationLimit,48);
+});
+
+test("Runtime: an autonomous production pulse dispatches the builder without consuming any player items",async()=>{
+ const r=await setup({funded:false}),p=r.player();let s=parseState(r.saved),v=s.villages[0];
+ v.donations={...nextProject(v).needs};v.donations.logs--;v.autonomy={enabled:true,key:"cottage:legacy",elapsed:23900,pulse:1100,blockedTicks:0};r.saved=JSON.stringify(s);await loadEntry(r);
+ const items=JSON.stringify(p.inventory.slots);r.scan();await r.drain();r.absoluteTime=world.getAbsoluteTime()+100;r.scan();await r.drain();
+ v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.pending,null);assert.equal(JSON.stringify(p.inventory.slots),items);
+});
+test("Runtime: patrols do not become towns; anchored outposts discover persistent hostile settlements",async()=>{
+ const r=resetRuntime(),p=r.player();p.location={x:300,y:64,z:0};
+ for(let i=0;i<3;i++)r.dimension.spawnEntity("minecraft:pillager",{x:300+i,y:64,z:0});await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages.length,0);
+ for(let x=293;x<=309;x++)for(let z=-8;z<=8;z++)for(const y of [73,77,81])r.blocks.set(`${x},${y},${z}`,permutation("minecraft:dark_oak_planks"));
+ r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert(v);assert.equal(v.faction,"pillager");assert.equal(v.founders.length,3);
+ for(let i=0;i<4;i++){r.scan();await r.drain();}v=parseState(r.saved).villages[0];assert(v.builderId);assert.equal(r.entities.find(e=>e.id===v.builderId).typeId,"living_villages:pillager_builder");
+ await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages.length,1);
+ r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();assert(r.forms.at(-1).title.includes("pillager settlement"));assert.deepEqual(r.forms.at(-1).buttons,["Close"]);
+});
+test("Runtime: pillagers construct housing, keep hostile residents on reload, and stop rebuilding after defeat",async()=>{
+ const r=await setup(),p=r.player();let s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);
+ r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.residents.length,2);const foreman=v.builderId;
+ for(const person of v.residents){assert.equal(person.kind,"custom");assert.equal(r.entities.find(e=>e.id===person.id).typeId,"living_villages:pillager_resident");}
+ assert(!r.entities.some(e=>e.isValid && e.typeId==="minecraft:villager_v2"));await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].residents.length,2);
+ for(const id of [...v.residents.map(r=>r.id),foreman]){const e=r.entities.find(e=>e.id===id);e.isValid=false;r.entityDie({deadEntity:e});}
+ v=parseState(r.saved).villages[0];assert(v.defeated);const count=r.entities.length;r.absoluteTime=world.getAbsoluteTime()+24000;r.scan();await r.drain();assert.equal(r.entities.length,count);assert.equal(parseState(r.saved).villages[0].completed.length,1);
+});
+for(const faction of ["friendly","pillager"])test(`Runtime: an unlocked ${faction} mega monument builds, stocks, and reloads through the existing journal pipeline`,async()=>{
+ const r=await setup({funded:false}),p=r.player();const s=parseState(r.saved),v=s.villages[0];
+ const {assignHomes}=await import("../packs/living_villages_bp/scripts/housing.js");
+ const houses=CATALOG_PROJECTS.filter(p=>!p.id.startsWith("mega_")).flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant))).sort((a,b)=>b.beds-a.beds).slice(0,14);
+ v.completed=houses.map((p,i)=>({id:p.id,variant:p.variant,origin:{x:1000+i*70,y:63,z:0},reinforcement:newReinforcement()}));
+ v.residents=assignHomes(v.completed,Array.from({length:40},(_,i)=>({id:"old-resident-"+i,role:"resident",home:null,work:null})));
+ if(faction==="pillager"){v.faction="pillager";v.builderId=null;r.entities[0].isValid=false;}
+ v.project={id:"mega_eiffel",variant:"mega_eiffel_heritage",decorVersion:1};v.donations={...nextProject(v).needs};r.saved=JSON.stringify(s);await loadEntry(r);
+ r.scan();await r.drain();let saved=parseState(r.saved).villages[0],b=saved.completed.find(b=>b.id==="mega_eiffel");assert(b);assert.equal(b.stocked.length,2);assert(b.palette.source);assert.equal(saved.pending,null);
+ await loadEntry(r);r.scan();await r.drain();saved=parseState(r.saved).villages[0];assert.equal(saved.completed.filter(b=>b.id==="mega_eiffel").length,1);assert.deepEqual(saved.completed.find(b=>b.id==="mega_eiffel"),b);
 });

@@ -1,7 +1,7 @@
 import {HOUSE_STYLES,MAX_PLAN_CELLS,COMMUNITY_VARIANTS,SPIRAL_CASTLES,RETIRED_CASTLES} from "./architecture-catalog.js";
 const ID=type=>type.includes(":") ? type : "minecraft:"+type;
 // Dense cells use one predictable ordering for placement and terrain journals.
-function canvas(id,variant,width,depth,height,extra={}) {
+export function canvas(id,variant,width,depth,height,extra={}) {
   if(width*depth*height>MAX_PLAN_CELLS)throw new Error("Architecture cell budget exceeded");
   const blocks=Array.from({length:width*depth*height},(_,i)=>({x:Math.floor(i/(height*depth)),y:Math.floor(i/depth)%height,z:i%depth,type:"minecraft:air",states:{}}));
   const plan={id,variant,width,depth,height,blocks,beds:[],workplaces:[],arrivals:[],rooms:[],stairs:[],ladders:[],viewpoints:[],passages:[],yards:[],modules:[],entry:{x:Math.floor(width/2),y:1,z:0},...extra};
@@ -245,7 +245,7 @@ function temple(id,variant,index) {
 }
 // A five-by-five stair ring wraps a solid three-by-three core. Only the
 // individual steps span the shaft; there are no intermediate floor slabs.
-function spiralStair(c,cx,cz,fromY,toY,offset=2) {
+export function spiralStair(c,cx,cz,fromY,toY,offset=2) {
   const ring=[];
   for(let x=-2;x<=2;x++)ring.push([x,-2]);
   for(let z=-1;z<=2;z++)ring.push([2,z]);

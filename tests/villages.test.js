@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createVillage, closestVillage, donationPlan, ready, visitorDue, parseState, PROJECTS,SCHEMA,stage,remainingCredit,projectFor} from "../packs/living_villages_bp/scripts/domain.js";
-import {blueprint, inspectSite, candidateSites, overlaps} from "../packs/living_villages_bp/scripts/blueprints.js";
+import {blueprint, inspectSite, candidateSites, overlaps,MAX_PLAN_CELLS} from "../packs/living_villages_bp/scripts/blueprints.js";
 import {billOfMaterials,contributionCost,CONTRIBUTION_RATE} from "../packs/living_villages_bp/scripts/economy.js";
 import {snapshot,expandSnapshot} from "../packs/living_villages_bp/scripts/journal.js";
 
@@ -81,7 +81,7 @@ for(const {id} of PROJECTS) {
       assert.equal(cells.get(`${a.x},${a.y+1},${a.z}`).type,"minecraft:air");
     }
     assert.equal(inspect(flat,center,p),true);
-    assert(p.blocks.length<1000,"Bounded synchronous building transaction");
+    assert(p.blocks.length<=MAX_PLAN_CELLS,"Bounded recoverable building transaction");
   });
   test(`${id}: refuses water, hills, existing structures and unloaded blocks without edits`,()=>{
     const plan=blueprint(id);

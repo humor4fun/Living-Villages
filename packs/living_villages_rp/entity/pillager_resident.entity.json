@@ -1,0 +1,39 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:pillager_resident",
+      "materials": {
+        "default": "pillager"
+      },
+      "textures": {
+        "default": "textures/entity/pillager"
+      },
+      "geometry": {
+        "default": "geometry.pillager"
+      },
+      "animations": {
+        "pose": "animation.humanoid.base_pose",
+        "move": "animation.humanoid.move",
+        "look": "animation.humanoid.look_at_target.default"
+      },
+      "scripts": {
+        "pre_animation": [
+          "variable.tcos0 = math.cos(query.modified_distance_moved * 38.17) * query.modified_move_speed * 57.3;"
+        ],
+        "animate": [
+          "pose",
+          "move",
+          "look"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.living_villages.pillager"
+      ],
+      "spawn_egg": {
+        "base_color": "#56504b",
+        "overlay_color": "#794f4a"
+      }
+    }
+  }
+}

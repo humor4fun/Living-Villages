@@ -1,3 +1,4 @@
+import {hostile} from "./factions.js";
 import {blueprint} from "./blueprints.js";
 import {designMetadata} from "./design-metadata.js";
 const buy=(item,n)=>({item,n,buy:true}),sell=(item,n,price=1)=>({item,n,price});
@@ -41,8 +42,8 @@ export const JOBS={...SPECIALISTS,...FAMILIAR};
 // Numeric appearance IDs are a save contract: append new roles; never reorder.
 export const JOB_ORDER=["baker","miller","carpenter","gardener","herbalist","healer","cook","innkeeper","teacher","archivist","courier","stablehand","astronomer","miner","engineer","clerk","petkeeper","bath_attendant","quartermaster","storekeeper","blacksmith","repairer","fletcher","tailor","librarian","farmer","cleric","armorer","trader"];
 export const CUSTOM_RESIDENT="living_villages:resident";
-export const POPULATION={defaultLimit:32,max:64,activeMax:128,arrivalInterval:400};
-export const populationLimit=v=>v.populationLimit ?? POPULATION.defaultLimit;
+export const POPULATION={defaultLimit:32,max:64,activeMax:128,arrivalInterval:400,recordAdmissionBytes:450000};
+export const populationLimit=v=>v.populationLimit ?? (hostile(v) || v.completed.length>=20 ? POPULATION.max : v.completed.length>=10 ? 48 : POPULATION.defaultLimit);
 export const roleLabel=role=>JOBS[role]?.name ?? (role==="citizen" ? "Villager" : role[0].toUpperCase()+role.slice(1));
 const EXTRAS={school:["teacher"],library:["archivist"],doctor:["healer","herbalist"],restaurant:["cook"],tavern:["innkeeper","cook"],inn:["innkeeper","cook"],stable:["stablehand"],kennel:["petkeeper"],pet_store:["petkeeper"],observatory:["astronomer"],granary:["storekeeper"],greenhouse:["herbalist"],sawmill:["engineer"],repair:["miner","engineer"],blacksmith:["miner"],bathhouse:["bath_attendant"],armory:["quartermaster"]};
 const ROOMS={teacher:["classroom"],archivist:["library","records_room","study"],healer:["ward","consulting_room"],herbalist:["herb_room","potting_room","plant_nursery"],cook:["kitchen"],innkeeper:["dining_room","taproom"],stablehand:["feed_room","stable"],petkeeper:["pet_room","kennel"],astronomer:["observatory"],storekeeper:["grain_store","storehouse"],engineer:["workshop","saw_room"],miner:["workshop"],bath_attendant:["changing_room","linen_room"],quartermaster:["storehouse","workshop"]};

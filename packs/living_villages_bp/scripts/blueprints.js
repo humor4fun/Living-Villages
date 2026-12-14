@@ -1,3 +1,5 @@
+import {MEGAS} from "./mega-catalog.js";
+import {megaBlueprint} from "./mega-structures.js";
 // Small original, block-built structures. No copied structure files or art.
 import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
 import {EXPANSION_VARIANTS,MAX_PLAN_CELLS,RETIRED_CASTLES} from "./architecture-catalog.js";
@@ -16,7 +18,7 @@ export function blueprint(id,variant="legacy",palette,layoutSeed=0,decorVersion=
   const key=`${id}:${variant}:${id==="castle" ? layoutSeed : 0}:${decorVersion}`;
   if(!plans.has(key)) {
     if(plans.size>=24)plans.delete(plans.keys().next().value);
-    let plan=EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
+    let plan=MEGAS[id] ? megaBlueprint(id,variant) : EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
     if(decorVersion===1)plan=decorateBlueprint(plan);
     plans.set(key,plan);trim(plans,120000,24);
   }

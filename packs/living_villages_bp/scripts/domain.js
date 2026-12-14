@@ -1,3 +1,6 @@
+import {validateFaction} from "./factions.js";
+import {validateAutonomy} from "./autonomy.js";
+import {megaRequirement,megaEligibility} from "./mega-catalog.js";
 // Engine-independent rules. All progress belongs to the world, never a player.
 import { blueprint, VARIANTS, DEFAULT_VARIANT,CATALOG_VARIANTS } from "./blueprints.js";
 import { contributionCost, resourceForItem,planSupplies } from "./economy.js";
@@ -11,7 +14,7 @@ import {POPULATION} from "./jobs.js";
 import {validateBuildingIdentity} from "./building-info.js";
 export const SCHEMA = 6;
 export const MAX_VILLAGES = 24;
-export const MAX_BUILDINGS = 16;
+export const MAX_BUILDINGS = 64;
 export const PROJECTS = [
   { id: "cottage", name: "Family cottage", residents: 2 },
   { id: "market", name: "Market stalls", residents: 1 },
@@ -29,7 +32,7 @@ export const PROJECTS = [
   { id: "armory", name: "Armory", residents: 1 },
   { id: "town_square", name: "Town square", residents: 0 },
   ...Object.entries(NEW_TYPES).map(([id,name])=>({id,name,residents:0}))
-].map(project=>({...project,variant:CATALOG_VARIANTS[project.id][0],variants:CATALOG_VARIANTS[project.id],needs:contributionCost(designMetadata(project.id,CATALOG_VARIANTS[project.id][0],null,0,1),project.special)}));
+].map(project=>({...project,megaRequirement:megaRequirement(project.id),variant:CATALOG_VARIANTS[project.id][0],variants:CATALOG_VARIANTS[project.id],needs:contributionCost(designMetadata(project.id,CATALOG_VARIANTS[project.id][0],null,0,1),project.special)}));
 const DESIGN_NAMES={legacy:"Original",longhouse:"Longhouse",row:"Stall row",courtyard:"Dining inn",study:"Standalone study",stall:"Market stall",store:"Standalone store",shop_home:"Store with home",forge:"Standalone forge",forge_home:"Forge with home",workshop:"Standalone workshop",workshop_home:"Workshop with home",open:"Open well",covered:"Covered well",post:"Watch post",barracks:"Barracks",timber:"Timber tower",stone:"Stone battlements",palisade:"Timber palisade",gatehouse:"Gatehouse",compound:"Walled courtyard",storehouse:"Equipment store",reinforced:"Reinforced armory",bell:"Bell square",fountain:"Fountain square"};
 export function buildingKey(b) {return `${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;}
 export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null,layoutSeed=0,decorVersion=0) {
@@ -42,7 +45,7 @@ export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null,layoutSee
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];
   const built=new Set(village.completed.map(buildingKey));
-  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,village.palette,0,1))).filter(p=>!built.has(buildingKey(p)));
+  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,village.palette,0,1))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
 }
 export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
@@ -75,12 +78,12 @@ export function createVillage(center) {
 export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
   if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site};
-  const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id));
+  const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id) && megaEligibility(village,p.id));
   return definition ? projectFor(definition.id,definition.variant,village.palette,0,1) : undefined;
 }
 export function ready(village) {
   const project = nextProject(village);
-  return !!project && Object.entries(project.needs).every(([id, n]) => (village.donations[id] ?? 0) >= n);
+  return !!project && (!!village.pending || megaEligibility(village,project.id)) && Object.entries(project.needs).every(([id, n]) => (village.donations[id] ?? 0) >= n);
 }
 // Returns a slot-level plan, without mutating either inventory or progress.
 // Named/enchanted stacks are deliberately excluded to avoid consuming keepsakes.
@@ -159,6 +162,8 @@ export function parseState(raw) {
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     if(v.populationLimit!==undefined && ![16,32,48,POPULATION.max].includes(v.populationLimit))throw new Error("Invalid population limit");
     if(v.lastResidentArrival!==undefined && (!Number.isSafeInteger(v.lastResidentArrival) || v.lastResidentArrival<0))throw new Error("Invalid resident arrival time");
+    validateFaction(v);
+    validateAutonomy(v.autonomy);
     validateResidents(v.completed,v.residents);
     v.completed.forEach(validateReinforcement);
     v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));

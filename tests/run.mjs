@@ -18,3 +18,5 @@ await import("./historical-layouts.test.js");
 await import("./machinery.test.js");
 await import("./machinery-assets.test.js");
 await import("./residents.test.js");
+
+await import("./progression.test.js");

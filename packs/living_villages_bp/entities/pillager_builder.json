@@ -1,0 +1,200 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:pillager_builder",
+      "is_spawnable": true,
+      "is_summonable": true
+    },
+    "component_groups": {
+      "living_villages:idle": {
+        "minecraft:home": {
+          "restriction_radius": 12,
+          "restriction_type": "random_movement"
+        },
+        "minecraft:behavior.move_towards_home_restriction": {
+          "priority": 4,
+          "speed_multiplier": 1
+        },
+        "minecraft:behavior.random_stroll": {
+          "priority": 6,
+          "speed_multiplier": 0.6
+        },
+        "minecraft:attack": {
+          "damage": 3
+        },
+        "minecraft:behavior.melee_attack": {
+          "priority": 3,
+          "speed_multiplier": 1.1,
+          "track_target": true
+        },
+        "minecraft:behavior.nearest_attackable_target": {
+          "priority": 2,
+          "must_see": true,
+          "reselect_targets": true,
+          "within_radius": 16,
+          "entity_types": [
+            {
+              "filters": {
+                "any_of": [
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "player"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "villager"
+                  },
+                  {
+                    "test": "is_family",
+                    "subject": "other",
+                    "value": "irongolem"
+                  }
+                ]
+              },
+              "max_dist": 16
+            }
+          ]
+        },
+        "minecraft:behavior.hurt_by_target": {
+          "priority": 1,
+          "entity_types": [
+            {
+              "filters": {
+                "test": "is_family",
+                "subject": "other",
+                "operator": "!=",
+                "value": "illager"
+              }
+            }
+          ]
+        }
+      },
+      "living_villages:traveling": {
+        "minecraft:behavior.move_to_block": {
+          "priority": 2,
+          "speed_multiplier": 1.1,
+          "search_range": 96,
+          "search_height": 16,
+          "goal_radius": 1.5,
+          "tick_interval": 10,
+          "target_offset": [
+            0.5,
+            1,
+            0.5
+          ],
+          "target_selection_method": "nearest",
+          "target_blocks": [
+            "living_villages:construction_site"
+          ]
+        }
+      },
+      "living_villages:working": {
+        "minecraft:movement": {
+          "value": 0
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "living_villages_resident",
+          "illager",
+          "pillager",
+          "monster",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 24,
+        "max": 24
+      },
+      "minecraft:collision_box": {
+        "width": 0.6,
+        "height": 1.9
+      },
+      "minecraft:physics": {},
+      "minecraft:persistent": {},
+      "minecraft:nameable": {},
+      "minecraft:movement": {
+        "value": 0.3
+      },
+      "minecraft:movement.basic": {},
+      "minecraft:jump.static": {},
+      "minecraft:navigation.walk": {
+        "can_path_over_water": false,
+        "avoid_water": true,
+        "can_open_doors": true,
+        "can_pass_doors": true
+      },
+      "minecraft:breathable": {
+        "total_supply": 15,
+        "suffocate_time": 0
+      },
+      "minecraft:pushable": {
+        "is_pushable": true,
+        "is_pushable_by_piston": true
+      },
+      "minecraft:behavior.float": {
+        "priority": 0
+      },
+      "minecraft:behavior.look_at_player": {
+        "priority": 7,
+        "look_distance": 6
+      },
+      "minecraft:behavior.random_look_around": {
+        "priority": 8
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "living_villages:idle"
+          ]
+        }
+      },
+      "living_villages:travel": {
+        "remove": {
+          "component_groups": [
+            "living_villages:idle",
+            "living_villages:working"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:traveling"
+          ]
+        }
+      },
+      "living_villages:work": {
+        "remove": {
+          "component_groups": [
+            "living_villages:traveling"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:working"
+          ]
+        }
+      },
+      "living_villages:finish": {
+        "remove": {
+          "component_groups": [
+            "living_villages:traveling",
+            "living_villages:working"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:idle"
+          ]
+        }
+      },
+      "living_villages:talk": {}
+    }
+  }
+}

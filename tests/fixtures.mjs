@@ -13,7 +13,7 @@ export function resetRuntime(saved) {
     const raw=r.props.get("living_villages:state");if(raw===undefined)return raw;
     const index=JSON.parse(raw);
     return index.villageIds ? JSON.stringify({schema:index.schema,villages:index.villageIds.map(id=>{
-      const v=JSON.parse(r.props.get('living_villages:v_'+id)),ref=v.pending?.terrain?.external;
+      let v=JSON.parse(r.props.get('living_villages:v_'+id));if(v.record){let data='';for(let i=0;i<v.record.count;i++)data+=r.props.get('living_villages:record_'+id+'__'+v.record.id+'_'+i);v=JSON.parse(data);}const ref=v.pending?.terrain?.external;
       if(ref){let data='';for(let i=0;i<ref.count;i++)data+=r.props.get('living_villages:terrain_'+id+'__'+ref.id+'_'+i);v.pending.terrain=JSON.parse(data);}return v;
     })}) : raw;
   },set(value){r.props.set("living_villages:state",value);}});

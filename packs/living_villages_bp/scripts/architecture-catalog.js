@@ -1,3 +1,4 @@
+import {MEGA_TYPES,MEGA_VARIANTS,MEGA_LABELS} from "./mega-catalog.js";
 // New geometry uses versioned variant IDs. Historical plans remain readable.
 export const HOUSE_STYLES={
   house_timber:"Timber-frame house",house_stone:"Stone house",house_townhouse:"Townhouse",
@@ -15,12 +16,12 @@ export const COMMUNITY_VARIANTS={
 export const NEW_TYPES={
   church:"Church",cathedral:"Cathedral",castle:"Castle",spire:"Spire",apartment:"Apartment building",
   school:"School",tavern:"Tavern",restaurant:"Restaurant",library:"Library",pet_store:"Pet store",kennel:"Kennel",
-  doctor:"Doctor's clinic",hut:"Hut",shed:"Shed",...HOUSE_STYLES,mini_mansion:"Mini-mansion",mansion:"Mansion",...COMMUNITY_TYPES
+  doctor:"Doctor's clinic",hut:"Hut",shed:"Shed",...HOUSE_STYLES,mini_mansion:"Mini-mansion",mansion:"Mansion",...COMMUNITY_TYPES,...MEGA_TYPES
 };
 export const RETIRED_CASTLES=["courtyard_keep","citadel","viking_hold","border_castle","palace_fort"];
 export const SPIRAL_CASTLES=["spiral_keep","spiral_citadel","spiral_viking_hold","spiral_border_castle","spiral_palace_fort"];
 export const EXPANSION_VARIANTS={
-  ...COMMUNITY_VARIANTS,
+  ...COMMUNITY_VARIANTS,...MEGA_VARIANTS,
   cottage:["parlor","gable","terrace"],market:["bazaar"],inn:["coaching"],enchanter:["observatory"],trader:["arcade"],
   blacksmith:["foundry"],repair:["courtyard_shop"],fletcher:["range"],tailor:["cloth_hall"],well:["garden_well"],
   guard_station:["border_fort"],lookout:["beacon","spiral_watch"],armory:["vault"],town_square:["garden_square"],
@@ -35,6 +36,7 @@ export const EXPANSION_VARIANTS={
   mini_mansion:["garden_villa","courtyard_manor","roof_garden_manor"],mansion:["grand_estate","courtyard_palace","sky_estate"]
 };
 export const DESIGN_LABELS={
+  ...MEGA_LABELS,
   spiral_watch:"Spiral watchtower",sky_spiral:"Sky-stair spire",spiral_keep:"Spiral courtyard keep",spiral_citadel:"Spiral citadel",spiral_viking_hold:"Spiral great-hall hold",spiral_border_castle:"Spiral border castle",spiral_palace_fort:"Spiral palace fortress",
   hearth_bakery:"Hearth bakery",bakers_home:"Baker’s townhouse",bread_court:"Bread courtyard",raised_granary:"Raised granary",grain_exchange:"Grain exchange",silo_house:"Silo house",
   post_mill:"Post windmill",tower_mill:"Tower windmill",sail_mill:"Sail windmill",timber_yard:"Timber yard",sawyer_loft:"Sawyer’s loft",lumber_court:"Lumber courtyard",

@@ -34,3 +34,7 @@ living_villages.job.farmer=Farmer
 living_villages.job.cleric=Cleric
 living_villages.job.armorer=Armorer
 living_villages.job.trader=Trader
+entity.living_villages:pillager_builder.name=Pillager Foreman
+item.spawn_egg.entity.living_villages:pillager_builder.name=Pillager Foreman Spawn Egg
+entity.living_villages:pillager_resident.name=Pillager Settler
+item.spawn_egg.entity.living_villages:pillager_resident.name=Pillager Settler Spawn Egg

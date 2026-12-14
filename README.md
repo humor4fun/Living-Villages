@@ -2,11 +2,11 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 159 selectable designs across 51 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 264 selectable designs across 86 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.13.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.14.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -31,6 +31,16 @@ Optional commands, with cheats enabled:
 ```
 
 The normal discovery and project interaction do not require commands. If using the status command, close chat before trying the interaction menu; Minecraft can cancel forms while another screen is open.
+
+## Mega-structures and autonomous settlements
+
+Version 0.14 adds **35 landmark-inspired mega-structure families, with three layouts each**: Eiffel-style lattice tower, sphinx, Big Ben clock tower, Empire skyline tower, football stadium, pyramids, palaces, temples, bridges, museums and more. They unlock at **6 buildings / 12 housed residents**, **10 / 24**, or **14 / 40**, depending on the monument. Both requirements count added buildings and managed residents. Every layout includes decorated rooms, supply chests, an entrance plaque and an accessible upper viewing area, with shell/landscaping drawn from one saved source biome.
+
+Villages now develop autonomously using slow local construction credit. Ordinary projects require at least **20 active minutes** of self-funding, mega-projects at least **two active hours**, and large requests can take longer. Player deliveries accelerate them. The planner adds housing, workplaces and eligible monuments; the builder menu can pause autonomous growth. Growth pauses outside the activity/loading range and earns no offline catch-up.
+
+Clusters of pillagers at recognizable outposts can establish **hostile settlements**. Pillager foremen and settlers construct the same catalog and obey the same unlocks. Existing peaceful villages stay friendly. Hostile controls are read-only, and defeating all registered founders, settlers and the foreman stops addon development without removing buildings or loot.
+
+See the [35-family catalog and unlock rules](docs/MEGA_STRUCTURES.md), [actual geometry schematics](docs/previews/mega-structures.png), and [autonomous growth, loading and factions](docs/AUTONOMOUS_VILLAGES.md). These remain prototypes pending actual engine and device acceptance.
 
 ## Quarry machines and item pipes
 
@@ -76,11 +86,11 @@ Fourteen style families are built in. See [the extension contract](docs/BIOME_CO
 | Established village | Two |
 | Thriving village | Three or more |
 
-The suggested order begins with a cottage, market and inn, but players can choose any available design. An enchanter's lodge is optional and is never required to reach the thriving stage. Each exact design can be built once per village; the prototype supports up to 16 additions per village, where plots allow.
+The suggested order begins with a cottage, market and inn, but players can choose any available design. An enchanter's lodge is optional and is never required to reach the thriving stage. Each exact design can be built once per village; the prototype supports up to 64 additions per village, where plots allow.
 
 ## Building catalog
 
-The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 159 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
+The builder menu groups structures by type, with paged type selection and a separate design picker. See [all 264 designs](docs/CATALOG.md) and [schematic layout previews](docs/previews/catalog.png). The previews are generated from actual construction cells, not Minecraft screenshots.
 
 - **Homes:** three new multiroom cottage designs, huts, apartment buildings, and ten house styles: timber-frame, stone, townhouse, courtyard, chalet, farmhouse, garden, tower, hillside and modern. New houses have at least two connected rooms and range from one to six floors across their designs. A basement counts as one floor. Rooms, stairs, balconies, roof terraces and supported ladders are built geometry.
 - **Estates:** mini-mansions have 12, 30 or 42 rooms across 3, 5 or 7 floors. Mansions have 56, 56 or 60 rooms across 4, 7 or 10 floors. Each has a landscaped courtyard/front yard and pathways; the flat-roof variants also have accessible roof gardens. Corridors and stair bays do not count toward the room totals.
@@ -126,7 +136,7 @@ Chest contents are rolled reproducibly for that building and room, then stocked 
 
 A resident's planned home and workplace are separate addresses. A shop with housing reserves a local bed for a new worker; a standalone workshop can plan employment for a resident already housed elsewhere. New recruits require a free bed, so an unstaffed shop can wait until another cottage or inn is completed. Building a workplace does not create endless homeless NPCs, and an unloaded worker is not treated as a vacancy.
 
-Version 0.13 adds **20 specialist jobs**, including bakers, millers, carpenters, healers, teachers, couriers, stablehands, astronomers, miners and engineers. Each has five trading offers and a workplace in the existing building catalog. Spare intact beds attract one named citizen about every 20 seconds while players are nearby. Vacant jobs recruit housed residents first and can hire up to two workers per survey. The default target is **32 added residents per village**, configurable from 16–64, with a world budget of 128 loaded managed residents. Lowering the target keeps existing villagers. Unloaded residents retain their reservations; observed deaths allow later replacement.
+Version 0.13 adds **20 specialist jobs**, including bakers, millers, carpenters, healers, teachers, couriers, stablehands, astronomers, miners and engineers. Each has five trading offers and a workplace in the existing building catalog. Spare intact beds attract one named citizen about every 20 seconds while players are nearby. Vacant jobs recruit housed residents first and can hire up to two workers per survey. The default target starts at **32 added residents per village**, rises to 48 at ten additions and 64 at twenty unless explicitly set, and is configurable from 16–64, with a world budget of 128 loaded managed residents. Lowering the target keeps existing villagers. Unloaded residents retain their reservations; observed deaths allow later replacement.
 
 Custom citizens can take jobs without being replaced. Specialists seek work fixtures by day, gather in the evening and approach nearby beds at night, and can replenish trade stock once a day with an intact loaded workplace. These are **village planning records**: native path selection does not guarantee exact addresses or bed ownership, and custom specialists do not use the vanilla-only sleep goal. Existing native villagers keep their trade/profession state and normal AI; legacy merchants keep their existing behavior. Native rendering, navigation and restocking still need device acceptance. See the [jobs, offers and population guide](docs/JOBS.md).
 
@@ -189,7 +199,7 @@ Tests exercise the generated catalog, three-dimensional room/floor/chest access,
 
 - Village discovery is a heuristic using nearby vanilla villagers. It can recognize player-built settlements too, misses abandoned villages, and treats nearby clusters within 96 blocks of an existing center as the same settlement.
 - This expands villages after they load near a player; it does not replace Minecraft's world-generation village pools. It can affect already-explored villages. Use a copied world for evaluation.
-- Up to 24 settlements and 16 additions per settlement are tracked. Towns are saved in separate dynamic-property records so a larger world does not overflow one save string. Script work runs near Overworld players and does not force chunks to stay loaded. Unsupported slopes, forests, liquids, valuable blocks and unusual terrain may prevent expansion. Hillside support is specific to the hillside templates.
+- Up to 24 settlements and 64 additions per settlement are tracked. Towns are saved in separate dynamic-property records, with content-addressed chunks for large towns and terrain journals. Script work runs near Overworld players and does not force chunks to stay loaded. Unsupported slopes, forests, liquids, valuable blocks and unusual terrain may prevent expansion. Hillside support is specific to the hillside templates.
 - Initial buildings are assembled without the builder walking out, to establish the discovered village's starting stage. Player-funded buildings appear in timed construction stages after the builder arrives. A dedicated hammer animation is not implemented yet. An observed resident death releases its housing for later recruitment; unloading alone never does. A builder can be replaced after a recorded death. Buildings are not repaired or removed when the pack is disabled.
 - Save data uses world dynamic properties under the behavior pack's header UUID. Keep that UUID stable. Valid interrupted jobs restore their recorded terrain when the plot is loaded, keep contributions, and restart the project. Invalid saves and unsupported old interrupted journals pause scripts instead of resetting progress; restore a backup or inspect them before continuing.
 - A process crash can occur between world edits, inventory changes and a dynamic-property save. The journal and synchronous rollback reduce normal failure risk but do not provide a database transaction across Minecraft saves.
