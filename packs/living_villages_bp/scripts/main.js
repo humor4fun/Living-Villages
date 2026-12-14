@@ -1,4 +1,4 @@
-import { world, system, BlockPermutation,ItemStack } from "@minecraft/server";
+import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed } from "./blueprints.js";
@@ -12,6 +12,8 @@ import {installReinforcement} from "./reinforcement-runtime.js";
 import {designMetadata} from "./design-metadata.js";
 import {stockBuilding} from "./loot-runtime.js";
 import {createBlockResolver} from "./block-states.js";
+import {ensureBuildingNames,remainingReinforcement} from "./building-info.js";
+import {createBuildingPlaques} from "./building-plaques.js";
 import {createBiomeStyles} from "./biome-runtime.js";
 
 const resolve=createBlockResolver(BlockPermutation);
@@ -25,6 +27,8 @@ const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Livi
 const saveCache=new Map();
 const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
 const dim = () => world.getDimension("overworld");
+const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
+const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
 function prepareStyle(v) {
   if(v.palette)return;
@@ -323,7 +327,7 @@ async function roster(player,v) {
     const building=v.completed.find(b=>buildingKey(b)===key);
     if(!building)return "none";
     const project=projectFor(building.id,building.variant);
-    return `${project.name} — ${project.designName}`;
+    return `${building.name}: ${project.name} — ${project.designName}`;
   };
   const lines=v.residents.map(r=>`${r.role}: home ${r.home ? label(r.home.building) : "awaiting housing"}; work ${r.work ? label(r.work.building) : "none"}`);
   const slots=housingSlots(v.completed).length;
@@ -412,12 +416,14 @@ async function build(v, player, initial=false) {
       release?.();
       const building={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,reinforcement:newReinforcement()};
       v.completed.push(building);
+      ensureBuildingNames(state.villages);
       const home=buildingKey(building);
       for(let i=0;i<arrivals.length;i++) v.residents.push({id:arrivals[i].id,role:"resident",home:plan.beds[i] ? {building:home,bed:i} : null,work:null});
       v.donations=initial ? oldDonations : remainingCredit(v,project);
       v.pending=null; v.blocked=false; v.project=null;
       save();
       committed=true;
+      refreshPlaques();
       try {await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}catch(error){console.warn("[Living Villages] Room stocking will retry: "+error);}
       try {reconcileResidents(v);} catch(error) {console.warn(`[Living Villages] Staffing: ${error}`);}
       announce(v,`${project.name} is ready! ${v.name} is now a ${stage(v).toLowerCase()}.`);
@@ -508,7 +514,8 @@ function reinforce(player,v,building,expectedLevel) {
     say(player,"The builder could not save the reinforcement. Your supplies were returned; try again.");
     return;
   }
-  const name=projectFor(building.id,building.variant).name,now=reinforcementInfo(building);
+  refreshPlaques();
+  const name=building.name,now=reinforcementInfo(building);
   say(player,upgraded ? `${name} reinforced to level ${now.level}! Extra blast durability: ${now.durability}/${now.maxDurability}. You can reinforce it again.` : `Delivered ${delivery.reduce((n,e)=>n+e.amount,0)} reinforcement supplies for ${name}. Everyone's deliveries count toward its next level.`);
 }
 async function reinforcementsMenu(player,v) {
@@ -517,14 +524,14 @@ async function reinforcementsMenu(player,v) {
     const options=v.completed.slice(),list=new ActionFormData().title("Reinforce a building").body("Choose a completed building. Each paid reinforcement adds another reserve of blast durability. Deliveries are shared for that building and kept separately from new construction.");
     for(const building of options) {
       const p=projectFor(building.id,building.variant),r=reinforcementInfo(building),o=building.origin;
-      list.button(`${p.name}: ${p.designName} — level ${r.level}\nDurability ${r.durability}/${r.maxDurability} · ${o.x}, ${o.y}, ${o.z}`);
+      list.button(`${building.name} — level ${r.level}\n${p.name}: ${p.designName} · Blast ${r.durability}/${r.maxDurability} · ${o.x}, ${o.y}, ${o.z}`);
     }
     list.button("Close");
     const choice=await list.show(player),building=options[choice.selection];
     if(choice.canceled || !building || !reinforcementContext(player,v,building))return;
     const info=reinforcementInfo(building),p=projectFor(building.id,building.variant);
     const progress=Object.entries(info.needs).map(([id,n])=>`${resourceName(id)}: ${info.donations[id] ?? 0}/${n}`).join("\n");
-    const detail=new ActionFormData().title(`${p.name}: reinforcement`).body(`Level ${info.level} · Extra blast durability ${info.durability}/${info.maxDurability}\n\nNext reinforcement: +${info.points} durability, stacking with previous levels. Each protected building block costs one point when an explosion would destroy it.\n\n${progress}\n\nThe builder supplies the rest. Only still-needed materials are taken, and named/enchanted keepsakes are protected. Player mining stays normal. Fire, residents and surrounding terrain are not protected. Reinforcing does not rebuild missing blocks or refill spent older levels.`).button("Deliver reinforcement materials").button("Choose another building").button("Close");
+    const detail=new ActionFormData().title(building.name).body(`${p.name}: ${p.designName}\nLevel ${info.level} · Extra blast durability ${info.durability}/${info.maxDurability}\n\nNext reinforcement: +${info.points} durability, stacking with previous levels. Each protected building block costs one point when an explosion would destroy it.\n\n${progress}\n\nThe builder supplies the rest. Only still-needed materials are taken, and named/enchanted keepsakes are protected. Player mining stays normal. Fire, residents and surrounding terrain are not protected. Reinforcing does not rebuild missing blocks or refill spent older levels.`).button("Deliver reinforcement materials").button("Choose another building").button("Close");
     const result=await detail.show(player);
     if(result.canceled || !reinforcementContext(player,v,building))return;
     if(result.selection===1)continue;
@@ -612,6 +619,7 @@ async function scan() {
         say(player,`You discovered ${v.name}! Sneak and interact with a villager to help the village grow.`);
       } else if(!v) greeted.delete(player.id);
     }
+    refreshPlaques();
     for(const v of state.villages) {
       if(!nearby(v).length) continue;
       prepareStyle(v);
@@ -638,6 +646,24 @@ async function scan() {
   } catch(error) {console.warn(`[Living Villages] Survey: ${error}`);}
   finally {scanning=false;}
 }
+
+world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+  if(disabled || !state)return;
+  const match=plaques.find(state.villages,event.block);if(!match)return;
+  event.cancel=true;
+  if(event.isFirstEvent===false || forms.has(event.player.id))return;
+  const player=event.player,{village:v,building:b}=match;
+  system.run(async()=>{
+    if(!player.isValid || forms.has(player.id) || disabled)return;
+    forms.add(player.id);
+    try {
+      const p=projectFor(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),r=reinforcementInfo(b),o=b.origin;
+      const needs=Object.entries(remainingReinforcement(b)).map(([id,n])=>`${resourceName(id)}: ${n} still needed (${r.donations[id] ?? 0}/${r.needs[id]} delivered)`).join("\n");
+      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\n${p.rooms} rooms · ${p.floors} floors\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
+    } catch(error){console.warn("[Living Villages] Building information: "+error);}
+    finally{forms.delete(player.id);}
+  });
+});
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
   if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant"].includes(event.target.typeId))) return;
@@ -668,10 +694,10 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if(v) menu(player,v); else say(player,"Find a village with at least three nearby villagers first.");
 });
 system.run(()=>{
-  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);}
+  try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);
 installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages});
 
-installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save});
+installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});

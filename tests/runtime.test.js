@@ -30,7 +30,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -40,6 +40,40 @@ async function choose(r,player,selection) {
   await r.flush();
   for(let i=0;i<8 && r.jobs.length;i++){r.finishJobs();await r.flush();}
 }
+test("Runtime: a completed building has a saved identity, an entrance plaque and matching builder requests",async()=>{
+  const r=await setup(),p=r.player();await choose(r,p,1);await r.drain();
+  const b=parseState(r.saved).villages[0].completed[0];
+  assert.equal(b.name.split(" ").length,4);assert(b.plaque);
+  const block=r.dimension.getBlock(b.plaque),event={block,player:p,isFirstEvent:true};
+  r.blockInteract(event);assert(event.cancel);await r.flush();
+  const info=r.forms.at(-1);assert.equal(info.title,b.name);assert(info.body.includes("Any logs:"));assert(info.body.includes("Blast durability: 0/0"));assert(!info.body.includes("undefined"));
+  const count=r.forms.length;r.blockInteract({block,player:p,isFirstEvent:false});await r.flush();assert.equal(r.forms.length,count);
+  await reinforceFromMenu(r,p);
+  assert(r.forms.some(f=>f.title==="Reinforce a building" && f.buttons.some(label=>label.startsWith(b.name))));
+  await loadEntry(r);assert.equal(parseState(r.saved).villages[0].completed[0].name,b.name);
+  r.blockInteract({block,player:p,isFirstEvent:true});await r.flush();assert.equal(r.forms.at(-1).title,b.name);
+});
+test("Runtime: older completed buildings gain plaques without changing layouts, contributions, stock or reinforcement",async()=>{
+  const r=await setup(),p=r.player();await choose(r,p,1);await r.drain();
+  const old=parseState(r.saved),b=old.villages[0].completed[0];
+  r.dimension.getBlock(b.plaque).setType("minecraft:air");delete b.name;delete b.plaque;
+  b.reinforcement.donations={logs:1};old.villages[0].donations={logs:7};
+  const snapshot=JSON.stringify(b);r.saved=JSON.stringify(old);await loadEntry(r);
+  const renamed=parseState(r.saved).villages[0].completed[0];assert(renamed.name);assert.equal(renamed.plaque,undefined);
+  r.scan();await r.drain();const now=parseState(r.saved).villages[0].completed[0];assert(now.plaque);
+  const {name,plaque,...unchanged}=now;assert.equal(JSON.stringify(unchanged),snapshot);
+  assert.deepEqual(parseState(r.saved).villages[0].donations,{logs:7});
+});
+test("Runtime: plaque health and material requests update immediately after payments and explosion wear",async()=>{
+  const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
+  await choose(r,p,1);await r.drain();await reinforceFromMenu(r,p);
+  const b=parseState(r.saved).villages[0].completed[0],sign=r.dimension.getBlock(b.plaque).getComponent("minecraft:sign");
+  assert(sign.getText().includes("R1 B100%"));
+  const block=r.dimension.getBlock(b.origin),event={dimension:r.dimension,blocks:[block],getImpactedBlocks(){return this.blocks;},setImpactedBlocks(blocks){this.blocks=blocks;}};
+  r.explosion(event);await r.flush();assert(sign.getText().includes("R1 B99%"));
+  r.blockInteract({block:r.dimension.getBlock(b.plaque),player:p,isFirstEvent:true});await r.flush();
+  assert(r.forms.at(-1).body.includes(`Blast durability: ${b.reinforcement.durability-1}/${b.reinforcement.durability}`));
+});
 test("Runtime: builder walks to the site, builds in stages and consumes contributions once",async()=>{
   const r=await setup(), player=r.player();
   await choose(r,player,1);
@@ -292,7 +326,7 @@ test("Runtime: builder accepts repeated per-building reinforcements and preserve
   assert.equal(b.reinforcement.level,3);assert.equal(b.reinforcement.durability,points*3);
   assert.equal(p.inventory.getItem(0).amount,64-cost.logs*3);assert.equal(p.inventory.getItem(1).amount,64-cost["minecraft:cobblestone"]*3);
   assert.deepEqual(v.donations,before.donations);assert.equal(v.completed.length,1);
-  assert(r.forms.some(f=>f.title.includes("reinforcement") && f.body.includes("+"+points)));
+  assert(r.forms.some(f=>f.title===b.name && f.body.includes("+"+points)));
   const block=r.dimension.getBlock(b.origin),event={block,dimension:r.dimension,player:p};r.treeBefore(event);assert(!event.cancel,"Player mining remains normal");
   await loadEntry(r);
   assert.equal(parseState(r.saved).villages[0].completed[0].reinforcement.level,3);

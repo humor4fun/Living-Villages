@@ -6,7 +6,7 @@ The prototype includes 127 selectable designs across 41 building types, with 3�
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.9.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.10.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -95,6 +95,16 @@ A resident's planned home and workplace are separate addresses. A shop with hous
 
 These are **village planning records**, not forced Minecraft bed or job-site ownership. Native villagers still claim and navigate to POIs through Minecraft's AI. Existing residents keep their actual native trade/profession state; only fresh recruits receive a profession event. Custom merchants currently wander near their stores and do not yet have a scripted walk-home/sleep routine. Exact home/work routing, workstation claiming and restocking still require in-engine development and validation.
 
+## Building names and entrance plaques
+
+Every completed add-on building gets a permanent, world-unique four-word name, such as **Amber Pine Forge 12**. The same name appears on its entrance sign, in the builder's reinforcement list, and in residents' home/work addresses. Existing completed add-on buildings gain names and plaques when upgraded; saved layouts, loot claims, contributions and reinforcement remain intact.
+
+The waxed, two-sided sign matches the building’s saved wood palette and stands beside the entrance approach. Its front shows the name, reinforcement level (`R`), remaining blast reserve as a percentage (`B`), and logs/masonry still needed (`L`/`M`). An unreinforced building says **No armor**. The back spells out the next material request. Interact with either side to see exact remaining/capacity durability, delivered and outstanding supplies, next-level strength, design, biome palette, room/floor counts and coordinates. Read the name, then select that same building when talking to the builder.
+
+Sign text updates after deliveries and saved explosion wear, with a five-second survey retry for loaded signs. Large numbers on signs are abbreviated and rounded down; the details show exact values. This health display measures the **extra blast reserve**, rather than how many physical building blocks remain. Reinforcement still leaves player mining normal.
+
+Plaques occupy clear air above supported natural ground outside the saved building footprint. Clear an obstructed entrance approach if a plaque cannot be placed. The addon preserves blocks and differently labeled signs placed at a saved plaque location; removing the obstruction permits restoration there. Broken plaques are restored while the area is loaded, without charging materials or refilling any chests. Vanilla buildings are not registered automatically.
+
 ## Stackable building reinforcement
 
 Open the builder menu, choose **Reinforce existing building**, select one of the add-on's completed buildings, and deliver its reinforcement materials. Players share progress toward each building's next level, with partial deliveries saved separately from new construction. When the last supplies arrive, the level applies immediately; this prototype does not animate a separate reinforcement visit.
@@ -136,7 +146,7 @@ npm run package
 
 After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. After changing the stump model or block settings, run `npm run stumps`; checks verify generated definitions and loot tables. Optional stump preview: `python3 tools/preview_stump.py`. Optional structure previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
 
-Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
+Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, persistent unique building names, safe plaque placement, sign details and live statistics. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
 
 **Validation status:** automated checks pass; no Minecraft engine, Android, Xbox, Realm, or split-screen playtest has been performed. These checks do not establish Minecraft schema acceptance, appearance, trade UI behavior, navigation or performance. See [the device test plan](docs/TESTING.md).
 

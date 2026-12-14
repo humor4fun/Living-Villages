@@ -7,6 +7,7 @@ import {validatePalette} from "./palettes.js";
 import {newReinforcement,validateReinforcement} from "./reinforcement.js";
 import {NEW_TYPES,DESIGN_LABELS} from "./architecture-catalog.js";
 import {designMetadata} from "./design-metadata.js";
+import {validateBuildingIdentity} from "./building-info.js";
 export const SCHEMA = 6;
 export const MAX_VILLAGES = 24;
 export const MAX_BUILDINGS = 16;
@@ -140,7 +141,7 @@ export function parseState(raw) {
     state.schema=SCHEMA;
   }
   if (state.schema !== SCHEMA || !Array.isArray(state.villages) || state.villages.length > MAX_VILLAGES) throw new Error("Unsupported village save");
-  const ids = new Set();
+  const ids = new Set(),buildingNames=new Set();
   for (const v of state.villages) {
     if (typeof v.id !== "string" || ids.has(v.id) || typeof v.name !== "string" ||
         !v.center || ![v.center.x,v.center.y,v.center.z].every(Number.isFinite) ||
@@ -157,6 +158,7 @@ export function parseState(raw) {
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     validateResidents(v.completed,v.residents);
     v.completed.forEach(validateReinforcement);
+    v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.layoutSeed!==undefined && (!Number.isInteger(b.layoutSeed) || b.layoutSeed<0 || b.layoutSeed>0xffffffff))throw new Error("Invalid layout seed");
     for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);
     if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");

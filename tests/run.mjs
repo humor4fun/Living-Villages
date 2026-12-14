@@ -12,3 +12,4 @@ await import("./room-loot.test.js");
 await import("./large-storage.test.js");
 await import("./block-states.test.js");
 await import("./stump-assets.test.js");
+await import("./building-info.test.js");

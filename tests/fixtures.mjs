@@ -1,9 +1,11 @@
 export let runtime;
+export const SignSide={Front:"Front",Back:"Back"};
+const isSign=id=>id==="minecraft:standing_sign" || id.endsWith("_standing_sign");
 export function resetRuntime(saved) {
   const r={saved,blocks:new Map(),entities:[],players:[],messages:[],jobs:[],deferred:[],formResponses:[],timers:[],tick:0,canNavigate:true,edits:0,failEditAt:-1,spawnCount:0,failSpawnAt:-1,scan:null,interact:null,scriptEvent:null};
   r.props=new Map();if(saved!==undefined)r.props.set("living_villages:state",saved);
   r.extraIntervals=[];
-  r.scriptHandlers=[];r.forms=[];r.inventories=new Map();r.containerWrites=0;r.failContainerAt=-1;
+  r.scriptHandlers=[];r.forms=[];r.signs=new Map();r.inventories=new Map();r.containerWrites=0;r.failContainerAt=-1;
   // Tests inspect an assembled save; the engine adapter below still exposes
   // actual individual properties to the production storage implementation.
   Object.defineProperty(r,"saved",{get(){
@@ -24,6 +26,10 @@ export function resetRuntime(saved) {
       const get=()=>r.blocks.get(key(p)) ?? base(p);
       return {
         dimension:r.dimension,location:{...p},isWaterlogged:false,getTags(){return r.blockTags?.get(get().typeId) ?? [];},getComponent(name){
+          if(name==="minecraft:sign" && isSign(get().typeId)) {
+            const id=key(p);if(!r.signs.has(id))r.signs.set(id,{texts:{},isWaxed:false,getText(side=SignSide.Front){if(!Object.values(SignSide).includes(side))throw new Error("Invalid SignSide");return this.texts[side];},setText(text,side=SignSide.Front){if(!Object.values(SignSide).includes(side))throw new Error("Invalid SignSide");this.texts[side]=text;},setWaxed(value){this.isWaxed=value;}});
+            return r.signs.get(id);
+          }
           if(name!=="minecraft:inventory" || get().typeId!=="minecraft:chest")return undefined;
           const id=key(p);if(!r.inventories.has(id)) {
             const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();}});
@@ -41,6 +47,7 @@ export function resetRuntime(saved) {
             if(backing.typeId==="minecraft:air")throw new Error("Ladder placed before its support");
           }
           if(get().typeId==="minecraft:chest" && value.typeId!=="minecraft:chest")r.inventories.delete(key(p));
+          if(isSign(get().typeId) && !isSign(value.typeId))r.signs.delete(key(p));
           r.blocks.set(key(p),value);
         },setType(typeId){this.setPermutation(permutation(typeId));}
       };
@@ -107,7 +114,7 @@ export const world={
   getAbsoluteTime(){return 4*24000+2000;},getTimeOfDay(){return 2000;},
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p){return runtime.loot ? runtime.loot(p) : [];}};},
-  beforeEvents:{explosion:{subscribe(fn){runtime.explosion=fn;}},playerInteractWithEntity:{subscribe(fn){runtime.interact=fn;}},playerBreakBlock:{subscribe(fn){runtime.treeBefore=fn;}}},
+  beforeEvents:{playerInteractWithBlock:{subscribe(fn){runtime.blockInteract=fn;}},explosion:{subscribe(fn){runtime.explosion=fn;}},playerInteractWithEntity:{subscribe(fn){runtime.interact=fn;}},playerBreakBlock:{subscribe(fn){runtime.treeBefore=fn;}}},
   afterEvents:{entityDie:{subscribe(fn){runtime.entityDie=fn;}},
     playerStartBreakingBlock:{subscribe(fn){runtime.treeStart=fn;}},
     playerCancelBreakingBlock:{subscribe(fn){runtime.treeCancel=fn;}},

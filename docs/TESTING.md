@@ -26,6 +26,15 @@ Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine
 - Check both town squares: use the bell, inspect benches/lighting and verify the fountain stays contained. Town gathering behavior remains governed by native villager AI.
 - Leave during surveying and return later. Test saving/reloading while the builder walks and while construction is partly complete. Confirm terrain recovery, retained contributions, restart and exactly one completed building with the correct inhabitants. Corrupt/unsupported journals should pause scripts with a useful content log entry.
 
+## Building plaques and identification
+
+- Build small homes, shops, civic structures, basement/hillside homes, estates and seeded castles. Verify each has a supported sign beside its front approach, outside the footprint and clear of paths, doors, other buildings and construction markers. Check both sign faces, orientation, full name readability and native sign state/component acceptance in the Content Log.
+- Confirm every saved name contains 3–6 words (currently four), uses only 1–2 digits for a number word, and is unique across several towns. Match the exact name in the builder's reinforcement menu, receipts and residents' home/work addresses. Reload and revisit; names must remain unchanged.
+- On Android tap either face and on Xbox use the controller interaction. Verify the read-only details show exact durability, next-level strength, remaining/delivered resources, location, design, palette and room/floor counts. Hold the interaction button and test two split-screen players simultaneously; avoid duplicate/stuck forms and preserve ordinary interactions with other signs.
+- Deliver partial supplies, finish multiple reinforcement levels and explode matching original blocks. Check remaining material counts and blast-reserve percentage update, with exact amounts in details. An unreinforced building says No armor; normal player mining must still work. Never imply the reserve measures intact structural blocks.
+- Break a plaque and reload/return; verify it restores without loot refill or changed names. Replace its position with a chest, differently labeled sign or solid block; preserve that replacement and all contents. Clear the obstruction and confirm restoration. Block all initial candidate positions or unload their chunks; retry without overwriting player blocks or suspending other village functions.
+- Upgrade a copied 0.9 world containing completed buildings, partial reinforcement donations, loot claims and interrupted construction. Verify saved names/plaques are added safely, old footprints and inventories remain intact, pending work recovers, and contributions/levels/wear remain unchanged. Check large town records remain below the dynamic-property guard.
+
 ## Expanded buildings, excavation and chest contents
 
 - Check all 41 structure types offer three to five distinct designs through paged type/design menus on touch and controllers. Compare footprints, roof profiles, materials, windows, entrances and room uses. Review the generated catalog and schematics against actual builds.

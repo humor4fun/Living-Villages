@@ -1,7 +1,7 @@
 import {isBuildingBlock} from "./reinforcement.js";
 import {designMetadata} from "./design-metadata.js";
 const chunk=p=>`${Math.floor(p.x/16)},${Math.floor(p.z/16)}`;
-export function installReinforcement({world,system,getVillages,save}) {
+export function installReinforcement({world,system,getVillages,save,onChange=()=>{}}) {
   const pending=new Map();let queued=false,dirty=false;
   function flush() {
     queued=false;
@@ -12,7 +12,7 @@ export function installReinforcement({world,system,getVillages,save}) {
     }
     pending.clear();
     if(!dirty)return;
-    try {save();dirty=false;}
+    try {save();dirty=false;onChange();}
     catch(error) {console.warn("[Living Villages] Reinforcement damage save will retry: "+error);}
   }
   world.beforeEvents.explosion.subscribe(event=>{
