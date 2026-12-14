@@ -1,3 +1,4 @@
+import {PILLAGER_THEME} from "./pillager-style.js";
 // Persist complete material snapshots; registry changes affect future work only.
 export const WOODS=["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"];
 const profile=(id,wood,wall,roof,base,stone,accent="green")=>({id,wood,wall:"minecraft:"+wall,roof:"minecraft:"+roof,base:"minecraft:"+base,stone:"minecraft:"+stone,accent,trim:"white"});
@@ -22,6 +23,7 @@ const identifier=/^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
 export function validatePalette(p) {
   if(!p || typeof p.id!=="string" || !/^[a-z0-9_.:/-]{1,80}$/.test(p.id) || !WOODS.includes(p.wood) || !colors.has(p.accent) || !colors.has(p.trim))throw new Error("Invalid building palette");
   for(const role of ["wall","roof","base","stone"])if(typeof p[role]!=="string" || !identifier.test(p[role]))throw new Error("Invalid palette material");
+  if(p.theme!==undefined && p.theme!==PILLAGER_THEME)throw new Error("Unsupported building theme");
   if(p.frame!==undefined && (typeof p.frame!=="string" || !identifier.test(p.frame)))throw new Error("Invalid frame material");
   if(p.local!==undefined || p.source!==undefined) {
     if(!p.local || p.local.version!==1 || !p.source || typeof p.source.biomeId!=="string" || p.source.biomeId.length>160 || !identifier.test(p.source.biomeId) || !p.source.at || ![p.source.at.x,p.source.at.y,p.source.at.z].every(Number.isInteger))throw new Error("Invalid source biome snapshot");

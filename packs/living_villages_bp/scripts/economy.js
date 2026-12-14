@@ -5,6 +5,7 @@ export const CONTRIBUTION_RATE = 0.25;
 export const LOGS = ["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"].map(wood=>`minecraft:${wood}_log`);
 export const WOOL = ["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"].map(color=>`minecraft:${color}_wool`);
 const RECIPES = {
+  "living_villages:pillager_standard":{logs:1/16,wool:.5},web:{"minecraft:web":1},
   cobblestone:{"minecraft:cobblestone":1}, oak_log:{logs:1},
   oak_planks:{logs:0.25},spruce_planks:{logs:0.25},oak_fence:{logs:5/12},
   wooden_door:{logs:0.25},glass:{"minecraft:sand":1},

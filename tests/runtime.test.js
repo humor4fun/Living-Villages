@@ -31,9 +31,12 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
+}
+async function fundRequotedProject(r) {
+ const s=parseState(r.saved),v=s.villages[0],p=nextProject(v);for(const [id,n] of Object.entries(p.needs))v.donations[id]=Math.max(v.donations[id] ?? 0,n);r.saved=JSON.stringify(s);await loadEntry(r);
 }
 async function choose(r,player,selection) {
   r.formResponses.push({canceled:false,selection});
@@ -552,7 +555,7 @@ test("Runtime: patrols do not become towns; anchored outposts discover persisten
 });
 test("Runtime: pillagers construct housing, keep hostile residents on reload, and stop rebuilding after defeat",async()=>{
  const r=await setup(),p=r.player();let s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);
- r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.residents.length,2);const foreman=v.builderId;
+ r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].project.palette.theme,"pillager_v1");await fundRequotedProject(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.residents.length,2);const foreman=v.builderId;
  for(const person of v.residents){assert.equal(person.kind,"custom");assert.equal(r.entities.find(e=>e.id===person.id).typeId,"living_villages:pillager_resident");}
  assert(!r.entities.some(e=>e.isValid && e.typeId==="minecraft:villager_v2"));await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].residents.length,2);
  for(const id of [...v.residents.map(r=>r.id),foreman]){const e=r.entities.find(e=>e.id===id);e.isValid=false;r.entityDie({deadEntity:e});}
@@ -566,7 +569,7 @@ for(const faction of ["friendly","pillager"])test(`Runtime: an unlocked ${factio
  v.residents=assignHomes(v.completed,Array.from({length:40},(_,i)=>({id:"old-resident-"+i,role:"resident",home:null,work:null})));
  if(faction==="pillager"){v.faction="pillager";v.builderId=null;r.entities[0].isValid=false;}
  v.project={id:"mega_eiffel",variant:"mega_eiffel_heritage",decorVersion:1};v.donations={...nextProject(v).needs};r.saved=JSON.stringify(s);await loadEntry(r);
- r.scan();await r.drain();let saved=parseState(r.saved).villages[0],b=saved.completed.find(b=>b.id==="mega_eiffel");assert(b);assert.equal(b.stocked.length,2);assert(b.palette.source);assert.equal(saved.pending,null);
+ r.scan();await r.drain();if(faction==="pillager"){await fundRequotedProject(r);r.scan();await r.drain();}let saved=parseState(r.saved).villages[0],b=saved.completed.find(b=>b.id==="mega_eiffel");assert(b);assert.equal(b.stocked.length,2);assert(b.palette.source);assert.equal(saved.pending,null);
  await loadEntry(r);r.scan();await r.drain();saved=parseState(r.saved).villages[0];assert.equal(saved.completed.filter(b=>b.id==="mega_eiffel").length,1);assert.deepEqual(saved.completed.find(b=>b.id==="mega_eiffel"),b);
 });
 
@@ -578,7 +581,7 @@ async function awayVillage({faction="friendly",ticks=72000}={}) {
 }
 for(const faction of ["friendly","pillager"])test(`Runtime: ${faction} villages complete multiple away-time projects on return without walking or duplicate stock`,async()=>{
  const {r,p}=await awayVillage({faction}),before=parseState(r.saved).villages[0];assert.equal(before.completed.length,0);assert.equal(before.autonomy.awayTicks,72000);
- p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(!r.entities.some(e=>e.events.includes("living_villages:travel")));assert.equal(p.inventory.getItem(0).amount,7);
+ p.location={x:0,y:64,z:0};r.canNavigate=false;r.scan();await r.drain();if(faction==="pillager"){r.scan();await r.drain();}let v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert(!r.entities.some(e=>e.events.includes("living_villages:travel")));assert.equal(p.inventory.getItem(0).amount,7);
  r.scan();await r.drain();v=parseState(r.saved).villages[0];assert(v.completed.length>=2);assert(v.autonomy.awayTicks<before.autonomy.awayTicks);assert.equal(new Set(v.completed.map(b=>b.id+":"+b.variant)).size,v.completed.length);
  if(faction==="pillager")for(const person of v.residents)assert.equal(r.entities.find(e=>e.id===person.id).typeId,"living_villages:pillager_resident");
  const b=v.completed[0],at={x:b.origin.x,y:b.origin.y+1,z:b.origin.z},saved=JSON.stringify(b.stocked);assert(b.stocked.length);const count=v.completed.length;
@@ -636,4 +639,16 @@ test("Runtime: returning to two towns together queues construction without disca
  for(const v of [first,second])v.autonomy={enabled:true,key:"cottage:legacy",elapsed:0,pulse:0,blockedTicks:0,lastTick:0};s.villages.push(second);r.saved=JSON.stringify(s);const q=r.player("second explorer");q.location={x:3000,y:64,z:0};r.absoluteTime=72000;r.canNavigate=false;await loadEntry(r);r.scan();await r.drain();
  let towns=parseState(r.saved);assert.equal(towns.villages[0].completed.length,1);assert.equal(towns.villages[1].completed.length,0);assert.equal(towns.villages[1].autonomy.awayTicks,72000);
  towns.villages[0].autonomy.enabled=false;r.saved=JSON.stringify(towns);await loadEntry(r);r.scan();await r.drain();towns=parseState(r.saved);assert.equal(towns.villages[1].completed.length,1);assert(towns.villages[1].autonomy.awayTicks<72000);
+});
+
+test("Runtime: new hostile construction pins faction colors, places illager standards and keeps themed loot claimed on reload",async()=>{
+ const r=await setup({project:{id:"cottage",variant:"gable",decorVersion:1}}),p=r.player();const s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);r.scan();await r.drain();
+ let saved=parseState(r.saved).villages[0];assert.equal(saved.project.palette.theme,"pillager_v1");assert.equal(saved.completed.length,0,"Updated local masonry costs are quoted before edits");assert.equal(r.edits,0);await fundRequotedProject(r);r.scan();await r.drain();saved=parseState(r.saved).villages[0];const b=saved.completed[0];assert(b);assert.equal(b.palette.theme,"pillager_v1");assert.equal(b.palette.accent,"gray");assert.equal(b.palette.trim,"black");assert.equal(b.palette.roof,b.palette.stone);assert.equal(b.palette.source.biomeId,"minecraft:plains");
+ const {designMetadata}=await import("../packs/living_villages_bp/scripts/design-metadata.js");const m=designMetadata(b.id,b.variant,b.palette,b.layoutSeed,b.decorVersion);assert(m.standards.length);
+ for(const flag of m.standards)assert.equal(r.dimension.getBlock({x:b.origin.x+flag.x,y:b.origin.y+flag.y,z:b.origin.z+flag.z}).typeId,"living_villages:pillager_standard");
+ const inv=r.dimension.getBlock({x:b.origin.x+m.containers[0].x,y:b.origin.y+m.containers[0].y,z:b.origin.z+m.containers[0].z}).getComponent("minecraft:inventory").container;assert(Array.from({length:inv.size},(_,i)=>inv.getItem(i)).some(i=>i?.typeId==="minecraft:gray_wool"));
+ for(let i=0;i<inv.size;i++)inv.setItem(i,undefined);const body=JSON.stringify(b);await loadEntry(r);r.scan();await r.drain();assert.equal(JSON.stringify(parseState(r.saved).villages[0].completed[0]),body);assert.equal(inv.getItem(0),undefined);
+});
+test("Runtime: an older hostile prepared plot keeps its neutral appearance and does not receive new standards",async()=>{
+ const r=await setup({project:{id:"cottage",variant:"gable",decorVersion:1}}),p=r.player();const s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;v.project.site={x:24,y:63,z:0};r.saved=JSON.stringify(s);await loadEntry(r);r.scan();await r.drain();const b=parseState(r.saved).villages[0].completed[0];assert(b);assert.equal(b.palette?.theme,undefined);assert.equal([...r.blocks.values()].filter(b=>b.typeId==="living_villages:pillager_standard").length,0);
 });

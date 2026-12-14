@@ -1,6 +1,6 @@
 {
   "name": "living-villages",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "catalog": "node tools/generate_catalog.mjs",
     "stumps": "node tools/generate_stumps.mjs",
     "machinery": "node tools/generate_machinery.mjs",
-    "jobs": "node tools/generate_jobs.mjs"
+    "jobs": "node tools/generate_jobs.mjs",
+    "pillager-style": "node tools/generate_pillager_style.mjs"
   }
 }

@@ -2,6 +2,16 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Pillager appearance (0.16)
+
+- Import old neutral/pillager towns, active journals and prepared plots. Confirm old structure cells, reinforcement, inventories and stock claims stay intact. New hostile commissions in every type/design, including the 35 mega families, should pin `pillager_v1` and use the source biome's structural materials. An older unprepared request may re-quote before any edits, keeping previous credit.
+- Inspect gray/black awnings, rugs/cloth, fortified local masonry roofs, vertical window bars, upper corner webs and visible illager standards. Check different native/unknown/border biome palettes and seeded castles. Confirm glass floors/skylights, rooms, beds, stairs, entrances, workplace positions and chest lids remain usable under real native physics/navigation.
+- Inspect the standard's original mask, native texture slots, geometry bounds, selection and collision in retail Content Log. Walk through it, craft two from gray wool and a stick on touch/controller, place/break them and verify one self-drop. It must not start raids, change factions or create captain behavior.
+- Loot armories, workshops, kitchens, bedrooms, libraries, clinics and treasuries in ordinary and mega pillager buildings. Verify appropriate raider supplies plus biome goods; save/reload and loot again to confirm no refill/duplication or overwriting player-stored items. Verify friendly tables remain unchanged.
+- Test normal, autonomous and away-time construction/recovery, including a biome-cost re-quote and a restored older journal. Measure return-time cost and rendering with many standards/barred windows on Android and Xbox split-screen. Compare actual results against the source schematics rather than treating previews as playtest evidence.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**. Mock checks cover all active layouts, compatibility and orchestration; no device result is asserted.
+
 ## Away-time development (0.15)
 
 - Upgrade copied version-0.14 saves with partially funded commissions, paused/defeated towns and pending journals. First observation must establish a checkpoint without granting historical time; existing layouts, IDs, trades, inventory, loot claims, contributions and working-time remainders must survive.

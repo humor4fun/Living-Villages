@@ -1,6 +1,6 @@
 # Building catalog
 
-Generated from the build geometry. There are **86 structure types and 264 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies.
+Generated from the build geometry. There are **86 structure types and 264 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies. Each layout also has a saved pillager appearance; see [faction styling](PILLAGER_STYLE.md).
 
 Room counts are enclosed functional rooms; corridors, stairs and yards are not counted. Castle modules vary with the saved village seed, so their counts below are examples. Floor totals include a basement where present.
 

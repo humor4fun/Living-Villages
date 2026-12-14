@@ -22,3 +22,5 @@ await import("./residents.test.js");
 await import("./progression.test.js");
 
 await import("./away-development.test.js");
+
+await import("./pillager-style.test.js");

@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "living_villages:pillager_standard",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

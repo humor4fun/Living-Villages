@@ -21,6 +21,7 @@ execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"p
 execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_machinery.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_jobs.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_pillager_style.mjs","--check"],{stdio:"pipe"});
 const geometryIds=new Set([...json].filter(([file])=>file.startsWith("packs/living_villages_rp/models/")).flatMap(([,value])=>(value["minecraft:geometry"] ?? []).map(g=>g.description.identifier)));
 for(const [file,value] of json)if(file.startsWith("packs/living_villages_bp/blocks/")){
   const block=value["minecraft:block"],c=block.components,geometry=c["minecraft:geometry"];

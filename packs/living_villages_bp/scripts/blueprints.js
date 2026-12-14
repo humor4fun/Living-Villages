@@ -1,3 +1,4 @@
+import {pillagerStyle,pillagerDetails} from "./pillager-style.js";
 import {MEGAS} from "./mega-catalog.js";
 import {megaBlueprint} from "./mega-structures.js";
 // Small original, block-built structures. No copied structure files or art.
@@ -15,11 +16,13 @@ function trim(cache,budget,entries) {
   }
 }
 export function blueprint(id,variant="legacy",palette,layoutSeed=0,decorVersion=0) {
-  const key=`${id}:${variant}:${id==="castle" ? layoutSeed : 0}:${decorVersion}`;
+  const style=pillagerStyle(palette);
+  const key=`${id}:${variant}:${id==="castle" ? layoutSeed : 0}:${decorVersion}:${style ? "pillager_v1" : "neutral"}`;
   if(!plans.has(key)) {
     if(plans.size>=24)plans.delete(plans.keys().next().value);
     let plan=MEGAS[id] ? megaBlueprint(id,variant) : EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
     if(decorVersion===1)plan=decorateBlueprint(plan);
+    if(style)plan=pillagerDetails(plan);
     plans.set(key,plan);trim(plans,120000,24);
   }
   if(!palette)return plans.get(key);

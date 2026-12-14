@@ -41,5 +41,8 @@
   },
   "living_villages:item_pump": {
     "sound": "metal"
+  },
+  "living_villages:pillager_standard": {
+    "sound": "cloth"
   }
 }

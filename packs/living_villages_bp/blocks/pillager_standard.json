@@ -1,0 +1,70 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "living_villages:pillager_standard",
+      "menu_category": {
+        "category": "construction"
+      }
+    },
+    "components": {
+      "minecraft:display_name": "Illager Standard",
+      "minecraft:geometry": "geometry.living_villages.pillager_standard",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "wool_colored_gray",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "pole": {
+          "texture": "dark_oak_log_side",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "cloth": {
+          "texture": "wool_colored_gray",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "face": {
+          "texture": "wool_colored_silver",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "ink": {
+          "texture": "wool_colored_black",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        }
+      },
+      "minecraft:collision_box": false,
+      "minecraft:selection_box": {
+        "origin": [
+          -6,
+          0,
+          -1
+        ],
+        "size": [
+          12,
+          16,
+          3
+        ]
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 0.5
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 1
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:loot": "loot_tables/blocks/pillager_standard.json",
+      "tag:wood": {},
+      "tag:minecraft:is_axe_item_destructible": {}
+    }
+  }
+}

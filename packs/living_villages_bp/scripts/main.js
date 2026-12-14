@@ -1,3 +1,4 @@
+import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS,megaEligibility} from "./mega-catalog.js";
@@ -52,7 +53,7 @@ const waitTicks = ticks => new Promise(resolve=>system.runTimeout(resolve,ticks)
 const MARKER = "living_villages:construction_site";
 const same = (a,b) => a.matches(b.type.id,b.getAllStates());
 const unloaded=message=>Object.assign(new Error(message),{unloaded:true});
-const fixture=e=>["minecraft:bed","minecraft:lantern","minecraft:ladder","minecraft:bell"].includes(e.type) || e.type.endsWith("_door") || e.type.endsWith("_fence_gate") || e.type==="minecraft:fence_gate";
+const fixture=e=>["minecraft:bed","minecraft:lantern","minecraft:ladder","minecraft:bell",PILLAGER_STANDARD].includes(e.type) || e.type.endsWith("_door") || e.type.endsWith("_fence_gate") || e.type==="minecraft:fence_gate";
 const builderFor = v => {try {return v.builderId ? world.getEntity(v.builderId) : undefined;} catch {return undefined;}};
 
 function ensureBuilder(v) {
@@ -400,7 +401,7 @@ async function build(v, player, initial=false, catchUp=false) {
       if(!project.site) {
         const context=styles.samplePlot(dim(),origin,plan);
         v.groundTypes=[...new Set([...v.groundTypes,...context.groundTypes])];
-        v.project={id:project.id,variant:project.variant,palette:context.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,site:origin};
+        v.project={id:project.id,variant:project.variant,palette:paletteForFaction(context.palette,v.faction),layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,site:origin};
         save();oldProject=v.project;
         project=nextProject(v);plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed ?? 0,project.decorVersion ?? 0);
         if(!initial && !ready(v)) {
@@ -697,7 +698,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
     try {
       const p=projectFor(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),r=reinforcementInfo(b),o=b.origin;
       const needs=Object.entries(remainingReinforcement(b)).map(([id,n])=>`${resourceName(id)}: ${n} still needed (${r.donations[id] ?? 0}/${r.needs[id]} delivered)`).join("\n");
-      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} rooms · ${p.floors} floors\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
+      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nAppearance: ${b.palette?.theme==="pillager_v1" ? "Pillager" : "Original village style"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} rooms · ${p.floors} floors\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
     } catch(error){console.warn("[Living Villages] Building information: "+error);}
     finally{forms.delete(player.id);}
   });

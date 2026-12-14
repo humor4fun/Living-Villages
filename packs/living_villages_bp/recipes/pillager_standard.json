@@ -1,0 +1,28 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "living_villages:pillager_standard"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "ingredients": [
+      {
+        "item": "minecraft:gray_wool"
+      },
+      {
+        "item": "minecraft:stick"
+      }
+    ],
+    "result": {
+      "item": "living_villages:pillager_standard",
+      "count": 2
+    },
+    "unlock": [
+      {
+        "item": "minecraft:gray_wool"
+      }
+    ]
+  }
+}

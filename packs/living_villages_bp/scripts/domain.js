@@ -1,3 +1,4 @@
+import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
 import {validateAutonomy} from "./autonomy.js";
 import {megaRequirement,megaEligibility} from "./mega-catalog.js";
@@ -45,12 +46,12 @@ export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null,layoutSee
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];
   const built=new Set(village.completed.map(buildingKey));
-  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,village.palette,0,1))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
+  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,paletteForFaction(village.palette,village.faction),0,1))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
 }
 export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
-  village.project={id,variant,palette:village.palette ?? null,layoutSeed:id==="castle" ? hash(village.id+":"+variant) : 0,decorVersion:1};village.blocked=false;
+  village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:id==="castle" ? hash(village.id+":"+variant) : 0,decorVersion:1};village.blocked=false;
   return true;
 }
 export const STAGES = ["Hamlet", "Growing village", "Established village", "Thriving village"];
@@ -79,7 +80,7 @@ export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
   if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site};
   const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id) && megaEligibility(village,p.id));
-  return definition ? projectFor(definition.id,definition.variant,village.palette,0,1) : undefined;
+  return definition ? projectFor(definition.id,definition.variant,paletteForFaction(village.palette,village.faction),0,1) : undefined;
 }
 export function ready(village) {
   const project = nextProject(village);
