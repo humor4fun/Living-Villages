@@ -1,0 +1,7 @@
+{"tiers":[{"trades":[
+  {"wants":[{"item":"minecraft:wheat","quantity":20}],"gives":[{"item":"minecraft:emerald","quantity":1}],"max_uses":16},
+  {"wants":[{"item":"minecraft:emerald","quantity":1}],"gives":[{"item":"minecraft:bread","quantity":6}],"max_uses":16},
+  {"wants":[{"item":"minecraft:emerald","quantity":1}],"gives":[{"item":"minecraft:torch","quantity":16}],"max_uses":16},
+  {"wants":[{"item":"minecraft:emerald","quantity":1}],"gives":[{"item":"minecraft:glass","quantity":8}],"max_uses":16},
+  {"wants":[{"item":"minecraft:emerald","quantity":1}],"gives":[{"item":"minecraft:oak_sapling","quantity":4}],"max_uses":16}
+]}]}

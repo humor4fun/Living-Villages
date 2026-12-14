@@ -1,5 +1,12 @@
 // Small original, block-built structures. No copied structure files or art.
-export function blueprint(id) {
+const plans=new Map();
+export function blueprint(id,variant="legacy") {
+  const key=`${id}:${variant}`;
+  if(!plans.has(key))plans.set(key,buildBlueprint(id,variant));
+  return plans.get(key);
+}
+function buildBlueprint(id,variant) {
+  if(variant!=="legacy" || !["cottage","market","inn","enchanter"].includes(id)) return catalogBlueprint(id,variant);
   const blocks = new Map();
   const set = (x,y,z,type,states = {}) => blocks.set(`${x},${y},${z}`, {x,y,z,type: `minecraft:${type}`,states});
   const box = (x0,y0,z0,x1,y1,z1,type,states) => {
@@ -62,7 +69,104 @@ export function blueprint(id) {
       arrivals=[{x:4,y:1,z:3,type:"minecraft:villager_v2"}];
     }
   } else throw new Error(`Unknown blueprint: ${id}`);
-  return {id,width,depth,height,blocks:[...blocks.values()],arrivals};
+  const result={id,variant,width,depth,height,blocks:[...blocks.values()],arrivals};
+  return {...result,beds:result.blocks.filter(b=>b.type==="minecraft:bed" && !b.states.head_piece_bit).map(({x,y,z})=>({x,y,z})),workplaces:id==="market" ? [{role:"trader",x:5,y:1,z:4,station:{x:9,y:1,z:2}}] : []};
+}
+
+// The original four designs stay byte-for-byte stable for existing worlds and
+// interrupted jobs. New variants have separate identifiers and geometry.
+export const VARIANTS = {
+  cottage:["legacy","longhouse"],market:["legacy","row"],inn:["legacy","courtyard"],enchanter:["legacy","study"],
+  trader:["stall","store","shop_home"],blacksmith:["forge","forge_home"],repair:["workshop","workshop_home"],
+  fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"]
+};
+export const DEFAULT_VARIANT = Object.fromEntries(Object.entries(VARIANTS).map(([id,list])=>[id,list[0]]));
+export function catalogBlueprint(id,requested) {
+  const variant=requested==="legacy" ? DEFAULT_VARIANT[id] : requested;
+  if(!VARIANTS[id]?.includes(variant)) throw new Error(`Unknown building variant ${id}:${variant}`);
+  const blocks=new Map(),beds=[],workplaces=[],arrivals=[];
+  const set=(x,y,z,type,states={})=>blocks.set(`${x},${y},${z}`,{x,y,z,type:`minecraft:${type}`,states});
+  const box=(x0,y0,z0,x1,y1,z1,type,states)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)set(x,y,z,type,states);};
+  const bed=(x,z)=>{
+    set(x,1,z,"bed",{direction:0,head_piece_bit:false,occupied_bit:false});
+    set(x,1,z+1,"bed",{direction:0,head_piece_bit:true,occupied_bit:false});beds.push({x,y:1,z});
+  };
+  const attached=variant.endsWith("_home");
+  const stall=id==="trader" && variant==="stall";
+  const open=id==="market" || stall || id==="well";
+  let width=id==="market" ? 13 : attached ? 13 : id==="inn" ? 13 : id==="cottage" ? 11 : 9;
+  let depth=attached || id==="inn" ? 11 : 9;
+  let height=open ? 5 : 8;
+  if(stall || id==="well") {width=7;depth=7;}
+  box(0,0,0,width-1,height-1,depth-1,"air");
+  box(0,0,0,width-1,0,depth-1,"cobblestone");
+  if(!open) {
+    box(1,0,1,width-2,0,depth-2,"oak_planks");
+    for(let y=1;y<=3;y++) {
+      box(1,y,1,width-2,y,1,"oak_planks");box(1,y,depth-2,width-2,y,depth-2,"oak_planks");
+      box(1,y,1,1,y,depth-2,"oak_planks");box(width-2,y,1,width-2,y,depth-2,"oak_planks");
+    }
+    for(const x of [1,width-2])for(const z of [1,depth-2])box(x,1,z,x,3,z,"oak_log");
+    const doorX=Math.floor(width/2);
+    for(const upper of [false,true])set(doorX,upper ? 2 : 1,1,"wooden_door",{direction:1,upper_block_bit:upper,open_bit:false,door_hinge_bit:false});
+    set(doorX,0,0,"oak_planks");
+    for(const x of [1,width-2])for(const z of [3,depth-4])set(x,2,z,"glass");
+    for(let layer=0;layer<4;layer++)box(layer,4+layer,0,width-1-layer,4+layer,depth-1,"spruce_planks");
+    set(doorX,3,2,"lantern",{hanging:true});
+  }
+  const stallAt=(x,z,color="orange_wool")=>{
+    for(const dx of [0,4])for(const dz of [0,3])box(x+dx,1,z+dz,x+dx,3,z+dz,"oak_fence");
+    box(x,4,z,x+4,4,z+3,color);box(x+2,4,z,x+2,4,z+3,"white_wool");
+    box(x+1,1,z+1,x+3,1,z+1,"oak_planks");set(x+1,2,z+1,"lantern");
+  };
+  const job=(role,x,z,station,profession)=>{
+    set(x,1,z,station);workplaces.push({role,profession,x:Math.floor(width/2),y:1,z:Math.min(depth-3,4),station:{x,y:1,z}});
+  };
+  if(id==="well") {
+    box(1,1,1,5,1,5,"stone_bricks");box(2,1,2,4,1,4,"water");
+    if(variant==="covered") {
+      for(const x of [1,5])for(const z of [1,5])box(x,2,z,x,3,z,"oak_fence");
+      box(0,4,0,6,4,6,"spruce_planks");
+    } else {set(1,2,1,"lantern");set(5,2,5,"lantern");}
+  } else if(id==="market") {
+    stallAt(0,1,"blue_wool");stallAt(7,1,"yellow_wool");
+    job("trader",3,6,"barrel");job("trader",9,6,"barrel");
+  } else if(stall) {
+    stallAt(1,1);job("trader",4,5,"barrel");
+  } else if(id==="cottage" || id==="inn") {
+    for(const x of [2,3,width-4,width-3])bed(x,depth-5);
+    set(2,1,2,id==="inn" ? "smoker" : "crafting_table");set(width-3,1,2,"barrel");
+    if(id==="inn") {box(5,1,4,7,1,4,"oak_planks");set(5,2,4,"lantern");}
+    arrivals.push({x:4,y:1,z:3,type:"minecraft:villager_v2"},{x:width-4,y:1,z:3,type:"minecraft:villager_v2"});
+  } else {
+    if(attached) {
+      // A rear living area with its own windows, storage and two beds.
+      bed(2,depth-5);bed(width-3,depth-5);
+      box(2,1,depth-6,width-3,2,depth-6,"oak_planks");
+      box(Math.floor(width/2),1,depth-6,Math.floor(width/2),2,depth-6,"air");
+      set(width-4,1,depth-3,"barrel");
+    }
+    if(id==="trader") {
+      box(2,1,3,3,1,3,"oak_planks");set(2,2,3,"lantern");job("trader",width-3,3,"barrel");
+    } else if(id==="blacksmith") {
+      // Enclosed forge, chimney and an anvil; no exposed lava/fire near homes.
+      job("blacksmith",2,3,"blast_furnace","armorer");set(3,1,3,"anvil");
+      box(2,2,3,2,6,3,"stone_bricks");set(width-3,1,3,"grindstone",{attachment:"standing",direction:0});
+    } else if(id==="repair") {
+      job("repairer",2,3,"smithing_table","toolsmith");set(3,1,3,"anvil");
+      set(width-3,1,3,"grindstone",{attachment:"standing",direction:0});set(width-3,1,depth-3,"barrel");
+    } else if(id==="fletcher") {
+      job("fletcher",2,3,"fletching_table","fletcher");set(width-3,1,3,"crafting_table");set(2,1,depth-3,"barrel");
+    } else if(id==="tailor") {
+      job("tailor",2,3,"loom","sheperd");box(width-3,1,3,width-3,2,3,"red_wool");set(2,1,depth-3,"barrel");
+    } else if(id==="enchanter") {
+      for(const x of [1,width-2])for(const z of [1,depth-2])set(x,3,z,"amethyst_block");
+      for(const x of [0,width-1])for(const z of [0,depth-1])set(x,0,z,"obsidian");
+      for(const x of [2,width-3])box(x,1,2,x,2,2,"bookshelf");
+      set(4,1,5,"enchanting_table");job("librarian",2,depth-3,"lectern","librarian");
+    }
+  }
+  return {id,variant,width,depth,height,beds,workplaces,arrivals,blocks:[...blocks.values()]};
 }
 export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone"]);
 export const REPLACEABLE = new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:large_fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);

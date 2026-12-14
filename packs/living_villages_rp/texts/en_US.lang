@@ -1,3 +1,5 @@
 entity.living_villages:builder.name=Village Builder
 item.spawn_egg.entity.living_villages:builder.name=Village Builder Spawn Egg
 action.interact.living_villages.projects=Village projects
+entity.living_villages:merchant.name=Village Trader
+item.spawn_egg.entity.living_villages:merchant.name=Village Trader Spawn Egg

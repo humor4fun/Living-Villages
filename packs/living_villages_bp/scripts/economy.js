@@ -19,6 +19,14 @@ const RECIPES = {
   enchanting_table:{"minecraft:obsidian":4,"minecraft:diamond":2,"minecraft:book":1},
   lectern:{logs:2,"minecraft:book":3}
 };
+Object.assign(RECIPES,{
+  stone_bricks:{"minecraft:cobblestone":1},water:{},
+  blast_furnace:{"minecraft:cobblestone":11,"minecraft:iron_ingot":5},
+  anvil:{"minecraft:iron_ingot":31},grindstone:{logs:0.75,"minecraft:cobblestone":0.5},
+  smithing_table:{logs:1,"minecraft:iron_ingot":2},
+  red_wool:{wool:1,"minecraft:red_dye":1},orange_wool:{wool:1,"minecraft:orange_dye":1},
+  blue_wool:{wool:1,"minecraft:blue_dye":1},yellow_wool:{wool:1,"minecraft:yellow_dye":1}
+});
 export function billOfMaterials(plan) {
   const result={};
   for(const block of plan.blocks) {

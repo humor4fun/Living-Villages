@@ -1,11 +1,12 @@
 import { world, system, BlockPermutation } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
-import { MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, parseState, distance2, remainingCredit } from "./domain.js";
+import { MAX_VILLAGES, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps, NATURAL_GROUND } from "./blueprints.js";
 import { resourceName } from "./economy.js";
 import { snapshot, expandSnapshot } from "./journal.js";
+import { assignHomes,planStaffing,housingSlots } from "./housing.js";
+import { loadState,saveState } from "./storage.js";
 
-const SAVE = "living_villages:state";
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
 let state;
 let disabled = false;
@@ -13,7 +14,8 @@ let constructing = false;
 const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
-const save = () => world.setDynamicProperty(SAVE, JSON.stringify(state));
+const saveCache=new Map();
+const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
 const dim = () => world.getDimension("overworld");
 const nearby = v => world.getAllPlayers().filter(p => p.dimension.id === "minecraft:overworld" && distance2(p.location,v.center)<96**2);
 const announce = (v,text) => nearby(v).forEach(p => say(p,text));
@@ -76,7 +78,7 @@ function* findSite(v, plan, builder) {
     }
     if(y !== undefined) {
       const origin={...site,y};
-      const collision=state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,blueprint(b.id))));
+      const collision=state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,blueprint(b.id,b.variant))));
       const marker=builder ? markerLocation(origin,plan) : undefined;
       if(!collision && (!builder || (marker && distance2(builder.location,marker)<60**2)) && (yield* inspectSite(blockAt,origin,plan))) return origin;
     }
@@ -115,7 +117,7 @@ async function buildWithBuilder(v,builder,origin,plan) {
     released=true;
   };
   try {
-    v.pending={id:plan.id,origin,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
+    v.pending={id:plan.id,variant:plan.variant,origin,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
     save();
     blockAt(at).setPermutation(marker);
     builder.setDynamicProperty("living_villages:on_duty",true);
@@ -207,7 +209,7 @@ function spawnArrivals(v,plan,origin) {
       const entity=dim().spawnEntity(at.type,{x:origin.x+at.x+0.5,y:origin.y+at.y,z:origin.z+at.z+0.5});
       spawned.push(entity);
       entity.addTag(`lv_home:${v.id}`);
-      entity.addTag(`lv_project:${v.id}:${plan.id}`);
+      entity.addTag(`lv_project:${v.id}:${plan.id}:${plan.variant}`);
       if(at.type === "living_villages:builder") entity.nameTag=`${v.name} Builder`;
     }
   } catch(error) {
@@ -217,9 +219,79 @@ function spawnArrivals(v,plan,origin) {
   return spawned;
 }
 
+function reconcileResidents(v) {
+  if(v.pending) return;
+  const original=v.residents;
+  let residents=original.map(r=>({...r}));
+  // Adopt generated residents from earlier pack versions when their chunks load.
+  for(const building of v.completed) {
+    const tags=[`lv_project:${v.id}:${buildingKey(building)}`];
+    if(building.variant==="legacy") tags.push(`lv_project:${v.id}:${building.id}`);
+    for(const tag of tags) for(const entity of dim().getEntities({tags:[tag]})) {
+      if(!VANILLA.has(entity.typeId) || residents.some(r=>r.id===entity.id)) continue;
+      residents.push({id:entity.id,role:"resident",home:null,work:null});
+    }
+  }
+  residents=assignHomes(v.completed,residents);
+  v.residents=residents;
+  for(const assignment of planStaffing(v.completed,residents)) {
+    let entity=assignment.id ? world.getEntity(assignment.id) : undefined;
+    if(assignment.id && !entity?.isValid) continue; // Unloaded people aren't vacancies.
+    const isNew=!assignment.id;
+    if(isNew) {
+      const feet={x:Math.floor(assignment.location.x),y:assignment.location.y,z:Math.floor(assignment.location.z)};
+      if(!blockAt(feet)?.isAir || !blockAt({...feet,y:feet.y+1})?.isAir || !blockAt({...feet,y:feet.y-1})?.isSolid) continue;
+      entity=dim().spawnEntity(assignment.role==="trader" ? "living_villages:merchant" : "minecraft:villager_v2",assignment.location);
+    }
+    const before=v.residents;
+    try {
+      // Existing residents retain their native job/trade state. A fresh worker
+      // gets the vanilla profession event, then normal POI claiming takes over.
+      if(isNew && assignment.profession) entity.triggerEvent(`minecraft:become_${assignment.profession}`);
+      if(!entity.nameTag) entity.nameTag=assignment.role[0].toUpperCase()+assignment.role.slice(1);
+      entity.setDynamicProperty("living_villages:home",`${assignment.home.building}:${assignment.home.bed}`);
+      entity.setDynamicProperty("living_villages:work",`${assignment.work.building}:${assignment.work.slot}`);
+      const record={id:entity.id,role:assignment.role,home:assignment.home,work:assignment.work};
+      v.residents=isNew ? [...v.residents,record] : v.residents.map(r=>r.id===entity.id ? record : r);
+      save();
+    } catch(error) {v.residents=before;if(isNew && entity.isValid)entity.remove();throw error;}
+  }
+  if(JSON.stringify(original)!==JSON.stringify(v.residents)) save();
+}
+
+async function catalog(player,v,expected) {
+  const options=availableProjects(v);
+  if(!options.length) {say(player,"No more building designs fit this village's project limit.");return;}
+  const form=new ActionFormData().title("Choose a building").body("Choose a design. Delivered supplies remain village credit. Shops with homes include beds; standalone workplaces use housing elsewhere.");
+  for(const project of options) form.button(`${project.name}: ${project.designName}\n${project.beds} beds · ${project.workplaces} workplaces`);
+  form.button("Cancel");
+  const result=await form.show(player);
+  if(result.canceled || !options[result.selection] || !player.isValid) return;
+  if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2 || v.pending || (nextProject(v) ? buildingKey(nextProject(v)) : "")!==expected) {say(player,"The project changed. Open the builder's menu again.");return;}
+  const project=options[result.selection];
+  if(!chooseProject(v,project.id,project.variant)) return;
+  save();
+  say(player,`Selected ${project.name}: ${project.designName}. Open the builder's menu to view its material request.`);
+  if(ready(v) && !constructing) void build(v,player);
+}
+
+async function roster(player,v) {
+  const label=key=>{
+    const building=v.completed.find(b=>buildingKey(b)===key);
+    if(!building)return "none";
+    const project=projectFor(building.id,building.variant);
+    return `${project.name} — ${project.designName}`;
+  };
+  const lines=v.residents.map(r=>`${r.role}: home ${r.home ? label(r.home.building) : "awaiting housing"}; work ${r.work ? label(r.work.building) : "none"}`);
+  const slots=housingSlots(v.completed).length;
+  const jobs=v.completed.reduce((n,b)=>n+blueprint(b.id,b.variant).workplaces.length,0);
+  const staffed=v.residents.filter(r=>r.work).length;
+  await new ActionFormData().title(`${v.name}: homes and workplaces`).body(`${v.residents.length} residents · ${slots} beds\n${staffed}/${jobs} workplaces staffed\nNew recruits need a free bed.\n\n${lines.join("\n") || "No added residents yet."}\n\nThese are village planning assignments. Minecraft's villager AI controls exact bed and job-site claims.`).button("Close").show(player);
+}
+
 function recoverConstruction(v) {
   const pending=v.pending;
-  const plan=blueprint(pending.id);
+  const plan=blueprint(pending.id,pending.variant);
   const marker=pending.marker ? blockAt(pending.marker) : undefined;
   if(pending.marker && !marker) return false;
   if(pending.phase!=="walking") {
@@ -233,7 +305,8 @@ function recoverConstruction(v) {
       const current=edit.block.permutation;
       if(same(current,edit.after) || (edit.y>0 && edit.block.isAir)) edit.block.setPermutation(edit.before);
     }
-    for(const entity of dim().getEntities({tags:[`lv_project:${v.id}:${plan.id}`]})) entity.remove();
+    for(const entity of dim().getEntities({tags:[`lv_project:${v.id}:${plan.id}:${plan.variant}`]})) entity.remove();
+    if(plan.variant==="legacy") for(const entity of dim().getEntities({tags:[`lv_project:${v.id}:${plan.id}`]})) entity.remove();
   }
   if(marker?.typeId===MARKER) marker.setPermutation(BlockPermutation.resolve(...pending.markerBefore));
   const builder=builderFor(v);
@@ -259,8 +332,9 @@ async function build(v, player, initial=false) {
     let committed=false;
     const oldCompleted=v.completed.slice();
     const oldDonations={...v.donations};
+    const oldResidents=v.residents.slice(),oldProject=v.project;
     try {
-      const plan=blueprint(project.id);
+      const plan=blueprint(project.id,project.variant);
       const origin=await survey(v,plan,builder);
       if(!origin) {
         v.blocked=true;
@@ -276,7 +350,7 @@ async function build(v, player, initial=false) {
       if(!step.value) throw new Error("The building site changed during surveying");
       if(initial) {
         const terrain=snapshot(plan.blocks.map(b=>blockAt({x:origin.x+b.x,y:origin.y+b.y,z:origin.z+b.z}).permutation));
-        v.pending={id:project.id,origin,phase:"initial",terrain};
+        v.pending={id:project.id,variant:project.variant,origin,phase:"initial",terrain};
         save();
         rollback=placeBuilding(origin,plan);
       } else {
@@ -285,11 +359,15 @@ async function build(v, player, initial=false) {
       }
       arrivals=spawnArrivals(v,plan,origin);
       release?.();
-      v.completed.push({id:project.id,origin});
+      const building={id:project.id,variant:project.variant,origin};
+      v.completed.push(building);
+      const home=buildingKey(building);
+      for(let i=0;i<arrivals.length;i++) v.residents.push({id:arrivals[i].id,role:"resident",home:plan.beds[i] ? {building:home,bed:i} : null,work:null});
       v.donations=initial ? oldDonations : remainingCredit(v,project);
-      v.pending=null; v.blocked=false;
+      v.pending=null; v.blocked=false; v.project=null;
       save();
       committed=true;
+      try {reconcileResidents(v);} catch(error) {console.warn(`[Living Villages] Staffing: ${error}`);}
       announce(v,`${project.name} is ready! ${v.name} is now a ${stage(v).toLowerCase()}.`);
     } catch(error) {
       if(!committed) {
@@ -299,6 +377,7 @@ async function build(v, player, initial=false) {
           rollback?.();
           release?.();
           v.completed=oldCompleted; v.donations=oldDonations; v.pending=null;
+          v.residents=oldResidents;v.project=oldProject;
           v.blocked=true;
           if(initial) {v.initialized=true; v.initialTarget=v.completed.length;}
           save();
@@ -350,21 +429,23 @@ async function menu(player,v) {
     if(!v.initialized) {say(player,"The village is being surveyed. Try again in a moment."); return;}
     if(v.pending) {say(player,v.pending.phase==="walking" ? "The builder is walking to the building site." : "The builder is working on the new building."); return;}
     const project=nextProject(v);
-    const expected=project?.id;
-    const progress=project ? Object.entries(project.needs).map(([id,n]) => `${resourceName(id)}: ${Math.min(v.donations[id] ?? 0,n)}/${n}`).join("\n") : "All prototype projects are complete!";
-    const body=`${stage(v)}\n\n${project ? "Next: "+project.name+(project.special ? " (optional special building)" : "") : "A thriving community"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
+    const expected=project ? buildingKey(project) : "";
+    const progress=project ? Object.entries(project.needs).map(([id,n]) => `${resourceName(id)}: ${Math.min(v.donations[id] ?? 0,n)}/${n}`).join("\n") : "Choose an available design from the building catalog.";
+    const body=`${stage(v)}\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
-    if(nextProject(v)?.id!==expected || v.pending) {say(player,"The project changed or the builder is busy. Open the menu again."); return;}
+    if((nextProject(v) ? buildingKey(nextProject(v)) : "")!==expected || v.pending) {say(player,"The project changed or the builder is busy. Open the menu again."); return;}
     if(project && result.selection===0) contribute(player,v);
     else if(project && result.selection===1) {
       if(ready(v)) {v.blocked=false; void build(v,player);}
       else say(player,"Finish the material goal first. A clear, flat plot is needed 24–48 blocks from the center.");
     } else if(result.selection===(project ? 2 : 0)) say(player,`${v.name} center: ${v.center.x}, ${v.center.y}, ${v.center.z}. Sneak and interact with a villager for projects.`);
+    else if(result.selection===(project ? 3 : 1)) await catalog(player,v,expected);
+    else if(result.selection===(project ? 4 : 2)) await roster(player,v);
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }
@@ -379,8 +460,10 @@ function visitors(v) {
     if(time>=12000 || entity.getDynamicProperty("living_villages:day")!==day) entity.remove();
   }
   if(!visitorDue(v,day,time) || existing.some(e=>e.isValid)) return;
-  const market=v.completed.find(b=>b.id==="market");
-  const location={x:market.origin.x+5.5,y:market.origin.y+1,z:market.origin.z+5.5};
+  const market=v.completed.find(b=>b.id==="market" || b.id==="trader");
+  const plan=blueprint(market.id,market.variant);
+  const at=plan.workplaces[0] ?? {x:5,y:1,z:5};
+  const location={x:market.origin.x+at.x+0.5,y:market.origin.y+at.y,z:market.origin.z+at.z+0.5};
   const ground=blockAt({...location,x:Math.floor(location.x),y:location.y-1,z:Math.floor(location.z)});
   const feet=blockAt({...location,x:Math.floor(location.x),z:Math.floor(location.z)});
   const head=blockAt({...location,x:Math.floor(location.x),y:location.y+1,z:Math.floor(location.z)});
@@ -420,10 +503,17 @@ function scan() {
       if(v.pending && !constructing && !recoverConstruction(v)) continue;
       if(!v.initialized && !constructing) {
         if(v.completed.length>=v.initialTarget) {v.initialized=true; save(); announce(v,`${v.name}: ${stage(v)}.`);}
-        else void build(v,undefined,true);
+        else {
+          const project=nextProject(v);
+          if(!v.project) {
+            chooseProject(v,project.id,project.variants[hash(`${v.id}:${project.id}`)%project.variants.length]);save();
+          }
+          void build(v,undefined,true);
+        }
       }
       if(v.initialized) {
         ensureBuilder(v);
+        if(!v.pending) reconcileResidents(v);
         visitors(v);
         if(ready(v) && !v.blocked && !v.pending && !constructing) void build(v);
       }
@@ -432,7 +522,7 @@ function scan() {
 }
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
-  if(disabled || !state || (!VANILLA.has(event.target.typeId) && event.target.typeId!=="living_villages:builder")) return;
+  if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant"].includes(event.target.typeId))) return;
   if(event.player.dimension.id!=="minecraft:overworld") return;
   const v=closestVillage(state.villages,event.target.location);
   if(!v) return;
@@ -447,6 +537,9 @@ world.afterEvents.entityDie.subscribe(event=>{
   if(!state || disabled) return;
   const v=state.villages.find(v=>v.builderId===event.deadEntity.id);
   if(v) {v.builderId=null;save();}
+  for(const village of state.villages) {
+    if(village.residents.some(r=>r.id===event.deadEntity.id)) {village.residents=village.residents.filter(r=>r.id!==event.deadEntity.id);save();}
+  }
 });
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if(event.id!=="living_villages:status" || event.sourceEntity?.typeId!=="minecraft:player") return;
@@ -457,7 +550,7 @@ system.afterEvents.scriptEventReceive.subscribe(event => {
   if(v) menu(player,v); else say(player,"Find a village with at least three nearby villagers first.");
 });
 system.run(()=>{
-  try {state=parseState(world.getDynamicProperty(SAVE));}
+  try {state=loadState(id=>world.getDynamicProperty(id));}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);

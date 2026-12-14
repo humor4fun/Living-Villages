@@ -1,5 +1,5 @@
 // Run-length encoded terrain keeps restart recovery well below dynamic-property
-// string limits even though a complete building volume may contain 968 cells.
+// string limits even though a complete building volume can exceed 1,000 cells.
 export function snapshot(permutations) {
   const palette=[],runs=[],indices=new Map();
   for(const permutation of permutations) {
