@@ -61,6 +61,11 @@ def box(x,y,z,w,h,dep,c):
 def person(role,skin='farmer',pillager=False,charter=False):
  colors={'baker':'#ede8cd','miller':'#b8a675','carpenter':'#bc8756','gardener':'#7c9b5c','herbalist':'#6f865e','healer':'#d7ddd0','cook':'#e9e4d3','innkeeper':'#8c6452','teacher':'#aa755a','archivist':'#a9a383','courier':'#648b8e','stablehand':'#a78559','astronomer':'#66778f','miner':'#8f9290','engineer':'#bb9362','clerk':'#759082','petkeeper':'#b9996e','bath_attendant':'#8fb4b2','quartermaster':'#8f916a','storekeeper':'#ac8b5e','builder':'#ceaa5f','worker':'#b59665','guard':'#697c7d','trader':'#628f90','foreman':'#616a65','settler':'#687166','citizen':'#8d9276'}
  cloth=colors.get(role,{'librarian':'#b87d64','farmer':'#af9463','armorer':'#768986','toolsmith':'#9b7c60','cleric':'#938099','butcher':'#bfa093','cartographer':'#72999b','fletcher':'#a48455','shepherd':'#a7a07f'}.get(skin,'#a58b65'))
+ if role in [j['id'] for j in facts['jobs']]:
+  import colorsys
+  index=1+[j['id'] for j in facts['jobs']].index(role)
+  rgb=colorsys.hsv_to_rgb(((index*137.508)%360)/360,.45,.35 if pillager else .68)
+  cloth='#'+''.join(f'{round(c*255):02x}' for c in rgb)
  face='#9fa494' if pillager else '#bc9c7b';out=[]
  for x in [.5,4.5]:out.append(box(x,0,1,3,8,3,'#6a7163'));out.append(box(x,0,2,3,2,3,'#514f45'))
  out.append(box(.25,8,0,7.5,12,4,cloth))
@@ -80,7 +85,10 @@ def person(role,skin='farmer',pillager=False,charter=False):
  if role in ['builder','carpenter','worker','blacksmith','repairer','miner','engineer']:
   out.extend([box(9,6,5,.6,9,.6,'#8a6c45'),box(8,14.5,4.5,3.5,1.2,1.4,'#9aa7a0')])
  if role in ['teacher','archivist','librarian','clerk']:out.extend([box(-3,9,5,3.3,4,1.6,'#a46752'),box(-2.8,9.5,6.5,2.8,3,.2,'#e2dac2')])
- if role=='guard':out.extend([box(10,5,6,.6,9,.5,'#bdc6ba'),box(9,6,5.7,2.6,.6,1,'#c7ad66')])
+ if role in ['guard','town_guard','caravan_guard','raider']:out.extend([box(10,5,6,.6,9,.5,'#bdc6ba'),box(9,6,5.7,2.6,.6,1,'#c7ad66')])
+ if role=='ranger':out.extend([box(9,6,5,.6,13,.6,'#a68556'),box(8,9,5,.5,6,.5,'#d1c5a0')])
+ if role in [j['id'] for j in facts['jobs']]:
+  out.extend([box(.8,15,4.1,1.4,2,.2,'#e1bd5c'),box(5.4,9,4.1,.5,10,.2,'#e1bd5c')])
  if pillager:out.extend([box(8,7,6,.5,8,.6,'#a38660'),box(6.5,13,5.8,3.5,.7,1.2,'#635c50')])
  return ''.join(out)
 def llama(raider=False):

@@ -54,7 +54,19 @@
             "Texture.farmer",
             "Texture.cleric",
             "Texture.armorer",
-            "Texture.trader"
+            "Texture.trader",
+            "Texture.mayor",
+            "Texture.explorer",
+            "Texture.road_builder",
+            "Texture.pioneer",
+            "Texture.rancher",
+            "Texture.lumberjack",
+            "Texture.arborist",
+            "Texture.quarry_operator",
+            "Texture.town_guard",
+            "Texture.caravan_guard",
+            "Texture.ranger",
+            "Texture.raider"
           ]
         }
       },

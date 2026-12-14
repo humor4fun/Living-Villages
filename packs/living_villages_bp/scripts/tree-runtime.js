@@ -282,4 +282,5 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
   }
   system.run(()=>{resume();migrateLegacy();});
   system.runInterval(()=>{resume();migrateLegacy();},100);
+  return {placedAt};
 }

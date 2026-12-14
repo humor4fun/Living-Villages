@@ -2,11 +2,15 @@
 
 A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
 
-The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 20 specialist jobs and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 41 professions, working field crews and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+
+## Working villagers and settlement expeditions
+
+Version 0.23 adds Mayors, Explorers, Road Builders, Pioneers, Ranchers, Lumberjacks, Arborists, Quarry Operators and four military roles. Farmers maintain crop-specific fields; miners excavate lit tunnels with appropriate real tools. Workers use native carried inventories and linked personal/communal chests, collect supplies, share surplus and pause when supplies or storage are missing. Players may freely contribute or take items. Mayors reassign managed workers and dispatch stocked teams along explored trails to found new camps. Every profession has an original colored outfit and insignia, including pillager variants. Physical jobs and travel need loaded terrain; older abstract away-growth credit remains separate. See [worker controls, supplies and limits](docs/WORKFORCE.md).
 
 ## Illustrated field guide
 
-Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [83-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [94-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with illustrations generated from actual construction geometry. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
 
 Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
 
@@ -30,7 +34,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.22.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.23.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

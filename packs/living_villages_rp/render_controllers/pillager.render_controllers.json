@@ -11,6 +11,66 @@
       "textures": [
         "Texture.default"
       ]
+    },
+    "controller.render.living_villages.pillager_worker": {
+      "arrays": {
+        "textures": {
+          "Array.jobs": [
+            "Texture.citizen",
+            "Texture.baker",
+            "Texture.miller",
+            "Texture.carpenter",
+            "Texture.gardener",
+            "Texture.herbalist",
+            "Texture.healer",
+            "Texture.cook",
+            "Texture.innkeeper",
+            "Texture.teacher",
+            "Texture.archivist",
+            "Texture.courier",
+            "Texture.stablehand",
+            "Texture.astronomer",
+            "Texture.miner",
+            "Texture.engineer",
+            "Texture.clerk",
+            "Texture.petkeeper",
+            "Texture.bath_attendant",
+            "Texture.quartermaster",
+            "Texture.storekeeper",
+            "Texture.blacksmith",
+            "Texture.repairer",
+            "Texture.fletcher",
+            "Texture.tailor",
+            "Texture.librarian",
+            "Texture.farmer",
+            "Texture.cleric",
+            "Texture.armorer",
+            "Texture.trader",
+            "Texture.mayor",
+            "Texture.explorer",
+            "Texture.road_builder",
+            "Texture.pioneer",
+            "Texture.rancher",
+            "Texture.lumberjack",
+            "Texture.arborist",
+            "Texture.quarry_operator",
+            "Texture.town_guard",
+            "Texture.caravan_guard",
+            "Texture.ranger",
+            "Texture.raider"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.masked"
+        }
+      ],
+      "textures": [
+        "Texture.default",
+        "Array.jobs[query.variant]"
+      ]
     }
   }
 }

@@ -6,7 +6,7 @@ import {validatePalette} from "./palettes.js";
 import {paletteForFaction} from "./pillager-style.js";
 const PREFIX="living_villages:road_";
 const same=(a,b)=>a.matches(b[0],b[1]);
-export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWork=()=>true}) {
+export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWork=()=>true,crewAt=()=>true,surveyGoal=r=>r.goal}) {
  const records=new Map(),status=new Map(),columns=new Map();let rotation=0,disabled=false,reads=0;
  const get=p=>{if(++reads>ROAD.readBudget)return undefined;try{return world.getDimension("overworld").getBlock(p);}catch{return undefined;}};
  const bridges=createBridges({world,BlockPermutation,sourcePalette,reserved,canWork,read:get});
@@ -52,11 +52,12 @@ export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWo
   if(!r.start){const p=yield* startAt(r);if(!p){status.set(r.id,reads>ROAD.readBudget ? "Waiting for road chunks" : "No safe road entrance yet");return;}const context=sourcePalette(p);const palette=paletteForFaction(context.palette,r.faction);r={...r,start:p,palette,material:palette.base};put(r);}
   if(Math.abs(r.goal.x-r.origin.x)+Math.abs(r.goal.z-r.origin.z)>ROAD.maxSteps){status.set(r.id,"Nearest settlement exceeds the 8192-step road budget");return;}
   if(r.bank<ROAD.tileTicks)return;
+  if(r.crewVillage&&!r.started&&!crewAt(r,r.start)){status.set(r.id,"Crew is walking to the road entrance");return;}
   if(!r.started){lay(r,r.start);return;}
   if(r.path.length>=ROAD.maxSteps){status.set(r.id,"Road length budget reached; clear a shorter route");return;}
-  const bridge=bridges.tryStart(r);if(bridge){const next={...r,activeBridge:bridge.id,ready:false};put(next);yield* buildBridge(next);return;}
+  const goal=surveyGoal(r),bridge=bridges.tryStart({...r,goal});if(bridge){const next={...r,activeBridge:bridge.id,ready:false};put(next);yield* buildBridge(next);return;}
   const used=new Set([...roadPoints(r)].map(columnKey));used.delete(columnKey(roadEnd(r)));
-  const plan=yield* planRoadSegment(roadEnd(r),r.goal,p=>inspect(p,r),used);if(!plan.points.length){status.set(r.id,plan.missing ? "Waiting for road chunks" : "Road blocked; clear a walkable detour");return;}lay(r,plan.points[0]);
+  const plan=yield* planRoadSegment(roadEnd(r),goal,p=>inspect(p,r),used);if(!plan.points.length){status.set(r.id,plan.missing ? "Waiting for road chunks" : "Road blocked; clear a walkable detour");return;}lay(r,plan.points[0]);
  }
  function* auditRoad(r){if(!r.started || r.pending)return;const points=[...roadPoints(r)];let cursor=r.audit%points.length;
   for(let n=0;n<16 && n<points.length;n++) {
@@ -79,11 +80,13 @@ export function createRoads({world,BlockPermutation,sourcePalette,reserved,canWo
  }
  function* work(now,needed){if(disabled || bridges.isDisabled())return;reads=0;const list=[...new Set(needed)].map(id=>records.get(id)).filter(Boolean);if(!list.length)return;
   for(let i=0;i<Math.min(ROAD.tilesPerPass,list.length);i++){const id=list[(rotation+i)%list.length].id;let r=records.get(id);const delta=now>=r.lastTick ? Math.min(ROAD.maxBank,now-r.lastTick) : 0;const next={...r,lastTick:now,bank:Math.min(ROAD.maxBank,r.bank+delta)};
-   try{put(next);r=next;if(!canWork())return;if(r.pending)recover(r);else if(r.activeBridge && bridges.get(r.activeBridge)?.pending)yield* buildBridge(r);else if(r.dirty)yield* auditRoad(r);else if(r.activeBridge)yield* buildBridge(r);else if(r.ready)yield* auditRoad(r);else yield* build(r);}catch(e){const failed=records.get(id);if(failed?.ready || failed?.dirty){const closed={...failed,ready:false,dirty:true,audit:0};records.set(id,closed);try{put(closed);}catch{/* Keep the live route closed until persistence recovers. */}}status.set(id,String(e));console.warn("[Living Villages] Road work paused: "+e);}if(reads>=ROAD.readBudget)break;yield;
+   try{put(next);r=next;if(!canWork())return;const target=r.pending?.point??(r.dirty||r.ready?[...roadPoints(r)][r.audit%Math.max(1,r.path.length+1)]:r.started?roadEnd(r):r.start??r.origin);if(!crewAt(r,target)){status.set(id,"Waiting for a supplied road crew at the work face");continue;}if(r.pending)recover(r);else if(r.activeBridge && bridges.get(r.activeBridge)?.pending)yield* buildBridge(r);else if(r.dirty)yield* auditRoad(r);else if(r.activeBridge)yield* buildBridge(r);else if(r.ready)yield* auditRoad(r);else yield* build(r);}catch(e){const failed=records.get(id);if(failed?.ready || failed?.dirty){const closed={...failed,ready:false,dirty:true,audit:0};records.set(id,closed);try{put(closed);}catch{/* Keep the live route closed until persistence recovers. */}}status.set(id,String(e));console.warn("[Living Villages] Road work paused: "+e);}if(reads>=ROAD.readBudget)break;yield;
   }rotation=(rotation+1)%list.length;
  }
  function invalidate(at){if(disabled || bridges.isDisabled())return;const c=columns.get(columnKey(at)),ids=bridges.invalidate(at);if(c && at.y>=c.lo && at.y<=c.hi)for(const id of c.ids)ids.add(id);for(const id of ids){const r=records.get(id);if(r?.started && (!r.dirty || r.audit!==0)){const next={...r,ready:false,dirty:true,audit:0};records.set(id,next);try{put(next);}catch(e){console.warn("[Living Villages] Road damage save awaits retry: "+e);}}}}
  const protectedAt=p=>disabled || bridges.protectedAt(p) || (()=>{const c=columns.get(columnKey(p));return !!c && p.y>=c.lo && p.y<=c.hi;})();
  function collides(origin,plan){if(disabled || bridges.collides(origin,plan))return true;for(let x=origin.x;x<origin.x+plan.width;x++)for(let z=origin.z;z<origin.z+plan.depth;z++){const c=columns.get(`${x},${z}`);if(c && origin.y<=c.hi && origin.y+plan.height>c.lo)return true;}return false;}
- return {init,ensure,work,get:id=>records.get(id),all:()=>[...records.values()],status:id=>status.get(id),invalidate,protectedAt,collides,isReserved:reserved,isDisabled:()=>disabled || bridges.isDisabled(),bridges:bridges.all};
+ const assignCrew=(id,village,trail)=>{const r=records.get(id);if(!r)return;put({...r,crewVillage:village,...(trail?{trail}:{})});};
+ const workStamp=r=>{const b=r.activeBridge&&bridges.get(r.activeBridge);return `${r.id}:${r.path.length}:${r.dirty?r.audit:"build"}:${b?b.built+":"+b.offset+":"+JSON.stringify(b.repair):"road"}`;};
+ return {init,ensure,work,assignCrew,workStamp,get:id=>records.get(id),all:()=>[...records.values()],status:id=>status.get(id),invalidate,protectedAt,collides,isReserved:reserved,isDisabled:()=>disabled || bridges.isDisabled(),bridges:bridges.all};
 }

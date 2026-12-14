@@ -49,6 +49,7 @@ export function validateResidents(buildings,residents) {
   const jobs=new Set(buildings.flatMap(b=>workplacesFor(b).map((j,i)=>`${key(b)}:${j.slot ?? i}`)));
   const ids=new Set(),homes=new Set(),work=new Set();
   for(const r of residents) {
+    if(r.manualRole!==undefined&&typeof r.manualRole!=="boolean")throw Error("Invalid manual worker assignment");
     const h=address(r.home),w=r.work ? `${r.work.building}:${r.work.slot}` : "";
     if(typeof r.id!=="string" || ids.has(r.id) || typeof r.role!=="string" || (r.kind!==undefined && (r.kind!=="custom" || r.role!=="citizen" && !Object.hasOwn(JOBS,r.role))) || (r.name!==undefined && (typeof r.name!=="string" || r.name.length>80)) ||
        (r.home!==null && (!slots.has(h) || homes.has(h))) ||

@@ -1,0 +1,608 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:worker_guide",
+      "is_spawnable": false,
+      "is_summonable": false
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "living_villages_worker_guide_0",
+          "mob"
+        ]
+      },
+      "minecraft:health": {
+        "value": 1,
+        "max": 1
+      },
+      "minecraft:collision_box": {
+        "width": 0,
+        "height": 0
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": {},
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      }
+    },
+    "component_groups": {
+      "living_villages:guide_0": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_0",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_1": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_1",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_2": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_2",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_3": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_3",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_4": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_4",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_5": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_5",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_6": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_6",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_7": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_7",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_8": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_8",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_9": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_9",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_10": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_10",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_11": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_11",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_12": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_12",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_13": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_13",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_14": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_14",
+            "mob"
+          ]
+        }
+      },
+      "living_villages:guide_15": {
+        "minecraft:type_family": {
+          "family": [
+            "living_villages_worker_guide_15",
+            "mob"
+          ]
+        }
+      }
+    },
+    "events": {
+      "living_villages:guide_0": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_0"
+          ]
+        }
+      },
+      "living_villages:guide_1": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_1"
+          ]
+        }
+      },
+      "living_villages:guide_2": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_2"
+          ]
+        }
+      },
+      "living_villages:guide_3": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_3"
+          ]
+        }
+      },
+      "living_villages:guide_4": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_4"
+          ]
+        }
+      },
+      "living_villages:guide_5": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_5"
+          ]
+        }
+      },
+      "living_villages:guide_6": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_6"
+          ]
+        }
+      },
+      "living_villages:guide_7": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_7"
+          ]
+        }
+      },
+      "living_villages:guide_8": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_8"
+          ]
+        }
+      },
+      "living_villages:guide_9": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_9"
+          ]
+        }
+      },
+      "living_villages:guide_10": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_10"
+          ]
+        }
+      },
+      "living_villages:guide_11": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_11"
+          ]
+        }
+      },
+      "living_villages:guide_12": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_12"
+          ]
+        }
+      },
+      "living_villages:guide_13": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_13"
+          ]
+        }
+      },
+      "living_villages:guide_14": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_14"
+          ]
+        }
+      },
+      "living_villages:guide_15": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guide_0",
+            "living_villages:guide_1",
+            "living_villages:guide_2",
+            "living_villages:guide_3",
+            "living_villages:guide_4",
+            "living_villages:guide_5",
+            "living_villages:guide_6",
+            "living_villages:guide_7",
+            "living_villages:guide_8",
+            "living_villages:guide_9",
+            "living_villages:guide_10",
+            "living_villages:guide_11",
+            "living_villages:guide_12",
+            "living_villages:guide_13",
+            "living_villages:guide_14",
+            "living_villages:guide_15"
+          ]
+        },
+        "add": {
+          "component_groups": [
+            "living_villages:guide_15"
+          ]
+        }
+      }
+    }
+  }
+}

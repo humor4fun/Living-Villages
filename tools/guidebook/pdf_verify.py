@@ -1,11 +1,32 @@
 """Normalize and inspect the browser PDF without changing its page layout."""
-import json,sys,hashlib
+import json,sys,hashlib,io
 from pathlib import Path
 from pypdf import PdfReader,PdfWriter
-from pypdf.generic import ArrayObject,ByteStringObject,NameObject,DictionaryObject,DecodedStreamObject,NumberObject
+from pypdf.generic import ArrayObject,ByteStringObject,NameObject,DictionaryObject,DecodedStreamObject,NumberObject,FloatObject
 from PIL import Image
 import pdfplumber
-pdf=Path(sys.argv[1]);manifest=json.loads((pdf.parent/'manifest.json').read_text());reader=PdfReader(pdf)
+pdf=Path(sys.argv[1]);manifest=json.loads((pdf.parent/'manifest.json').read_text())
+page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
+page_by_id.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
+def target_of(obj):
+ dest=obj.get('/Dest');action=obj.get('/A',{});dest=dest or action.get('/D')
+ if isinstance(dest,str):return dest.lstrip('/')
+ uri=str(action.get('/URI',''))
+ return uri.split('#',1)[1] if uri.startswith('http://127.0.0.1:') and '#' in uri else None
+link_arg=next((a for a in sys.argv[2:] if a.startswith('--links=')),None)
+links=json.loads(Path(link_arg.split('=',1)[1]).read_text()) if link_arg else []
+parts=[a for a in sys.argv[2:] if not a.startswith('--links=')]
+if parts:
+ merged=PdfWriter();offset=0
+ for filename in parts:
+  part=PdfReader(filename)
+  for index,page in enumerate(part.pages):
+   for annot in page.get('/Annots',[]):
+    obj=annot.get_object();target=target_of(obj)
+    if not link_arg and target in page_by_id:links.append((offset+index,list(obj['/Rect']),target))
+  merged.append(part,import_outline=False);offset+=len(part.pages)
+ data=io.BytesIO();merged.write(data);data.seek(0);reader=PdfReader(data)
+else:reader=PdfReader(pdf)
 assert len(reader.pages)==manifest['pageCount'],(len(reader.pages),manifest['pageCount'])
 writer=PdfWriter();writer.clone_document_from_reader(reader)
 # Retain searchable text and vector art; compact the small printed illustrations.
@@ -36,6 +57,19 @@ for index,page in enumerate(writer.pages):
   if uri.startswith('http://127.0.0.1:') and '#' in uri:
    target=uri.split('#',1)[1]
    if target in page_by_id:obj[NameObject('/A')]=DictionaryObject({NameObject('/S'):NameObject('/GoTo'),NameObject('/D'):ArrayObject([writer.pages[page_by_id[target]].indirect_reference,NameObject('/Fit')])})
+# Range printing can omit destinations on other ranges. Restore every raw
+# internal link against the full book, independent of each part's name tree.
+if links:
+ for page in writer.pages:
+  page[NameObject('/Annots')]=ArrayObject([a for a in page.get('/Annots',[]) if target_of(a.get_object()) not in page_by_id])
+ for index,rect,target in links:
+  assert target in page_by_id and 0<=index<len(writer.pages),(index,target)
+  assert len(rect)==4 and 0<=rect[0]<rect[2]<=612 and 0<=rect[1]<rect[3]<=792,rect
+  annotation=DictionaryObject({NameObject('/Type'):NameObject('/Annot'),NameObject('/Subtype'):NameObject('/Link'),NameObject('/Rect'):ArrayObject([FloatObject(float(n)) for n in rect]),NameObject('/Border'):ArrayObject([NumberObject(0)]*3),NameObject('/A'):DictionaryObject({NameObject('/S'):NameObject('/GoTo'),NameObject('/D'):ArrayObject([writer.pages[page_by_id[target]].indirect_reference,NameObject('/Fit')])})})
+  writer.pages[index]['/Annots'].append(writer._add_object(annotation))
+ assert len(links)>=len(manifest['buildings']), 'Missing book navigation links'
+ for p in manifest['pages']:
+  if p['id']!='contents':writer.add_outline_item(p['title'],p['number']-1)
 with pdf.open('wb') as stream:writer.write(stream)
 with pdfplumber.open(pdf) as doc:
  for index,page in enumerate(doc.pages):
@@ -44,4 +78,4 @@ with pdfplumber.open(pdf) as doc:
   assert str(index+1) in text,f'Missing folio {index+1}'
   for word in page.extract_words():
    assert word['x0']>=-1 and word['x1']<=613 and word['top']>=-1 and word['bottom']<=793,(index+1,word)
-print(f'PDF: {len(reader.pages)} pages; every MediaBox is exactly 612 x 792 pt (8.5 x 11 in). Text and folios verified.')
+print(f'PDF: {len(links)} internal links restored. {len(reader.pages)} pages; every MediaBox is exactly 612 x 792 pt (8.5 x 11 in). Text and folios verified.')

@@ -1,8 +1,8 @@
 {
   "format": "field-guide-profiles",
-  "version": "0.22.0",
-  "sourceDigest": "f658fffaf29ccea342926bac6144e0ee5a34a4d4cd27b45c4806b6f9045b0931",
-  "pageCount": 83,
+  "version": "0.23.0",
+  "sourceDigest": "f46bf8a4ad180875dfbff18398a752b7ec771061ade6e7dc38fd81d10e1778b4",
+  "pageCount": 94,
   "buildings": [
     {
       "id": "cottage",
@@ -12,7 +12,7 @@
         "terrace"
       ],
       "example": "parlor",
-      "page": 39
+      "page": 50
     },
     {
       "id": "market",
@@ -22,7 +22,7 @@
         "bazaar"
       ],
       "example": "legacy",
-      "page": 44
+      "page": 55
     },
     {
       "id": "inn",
@@ -32,7 +32,7 @@
         "coaching"
       ],
       "example": "legacy",
-      "page": 52
+      "page": 63
     },
     {
       "id": "enchanter",
@@ -42,7 +42,7 @@
         "observatory"
       ],
       "example": "legacy",
-      "page": 44
+      "page": 55
     },
     {
       "id": "trader",
@@ -53,7 +53,7 @@
         "arcade"
       ],
       "example": "stall",
-      "page": 44
+      "page": 55
     },
     {
       "id": "blacksmith",
@@ -63,7 +63,7 @@
         "foundry"
       ],
       "example": "forge",
-      "page": 45
+      "page": 56
     },
     {
       "id": "repair",
@@ -73,7 +73,7 @@
         "courtyard_shop"
       ],
       "example": "workshop",
-      "page": 45
+      "page": 56
     },
     {
       "id": "fletcher",
@@ -83,7 +83,7 @@
         "range"
       ],
       "example": "workshop",
-      "page": 45
+      "page": 56
     },
     {
       "id": "tailor",
@@ -93,7 +93,7 @@
         "cloth_hall"
       ],
       "example": "workshop",
-      "page": 46
+      "page": 57
     },
     {
       "id": "well",
@@ -103,7 +103,7 @@
         "garden_well"
       ],
       "example": "open",
-      "page": 52
+      "page": 63
     },
     {
       "id": "guard_station",
@@ -113,7 +113,7 @@
         "border_fort"
       ],
       "example": "post",
-      "page": 56
+      "page": 67
     },
     {
       "id": "lookout",
@@ -124,7 +124,7 @@
         "spiral_watch"
       ],
       "example": "timber",
-      "page": 56
+      "page": 67
     },
     {
       "id": "wall",
@@ -135,7 +135,7 @@
         "compound"
       ],
       "example": "palisade",
-      "page": 56
+      "page": 67
     },
     {
       "id": "armory",
@@ -145,7 +145,7 @@
         "vault"
       ],
       "example": "storehouse",
-      "page": 57
+      "page": 68
     },
     {
       "id": "town_square",
@@ -155,7 +155,7 @@
         "garden_square"
       ],
       "example": "bell",
-      "page": 52
+      "page": 63
     },
     {
       "id": "bunker",
@@ -165,7 +165,7 @@
         "deep_command_bunker"
       ],
       "example": "buried_shelter",
-      "page": 57
+      "page": 68
     },
     {
       "id": "survival_vault",
@@ -175,7 +175,7 @@
         "deep_archive_vault"
       ],
       "example": "seed_vault",
-      "page": 57
+      "page": 68
     },
     {
       "id": "moated_fortress",
@@ -185,7 +185,7 @@
         "twin_bridge_refuge"
       ],
       "example": "water_ring_hall",
-      "page": 58
+      "page": 69
     },
     {
       "id": "bakery",
@@ -195,7 +195,7 @@
         "bread_court"
       ],
       "example": "hearth_bakery",
-      "page": 48
+      "page": 59
     },
     {
       "id": "granary",
@@ -205,7 +205,7 @@
         "silo_house"
       ],
       "example": "raised_granary",
-      "page": 48
+      "page": 59
     },
     {
       "id": "windmill",
@@ -215,7 +215,7 @@
         "sail_mill"
       ],
       "example": "post_mill",
-      "page": 48
+      "page": 59
     },
     {
       "id": "sawmill",
@@ -225,7 +225,7 @@
         "lumber_court"
       ],
       "example": "timber_yard",
-      "page": 49
+      "page": 60
     },
     {
       "id": "greenhouse",
@@ -235,7 +235,7 @@
         "conservatory"
       ],
       "example": "glasshouse",
-      "page": 49
+      "page": 60
     },
     {
       "id": "bathhouse",
@@ -245,7 +245,7 @@
         "spa_court"
       ],
       "example": "village_baths",
-      "page": 49
+      "page": 60
     },
     {
       "id": "town_hall",
@@ -255,7 +255,7 @@
         "assembly_court"
       ],
       "example": "council_hall",
-      "page": 50
+      "page": 61
     },
     {
       "id": "post_office",
@@ -265,7 +265,7 @@
         "courier_court"
       ],
       "example": "postal_cottage",
-      "page": 50
+      "page": 61
     },
     {
       "id": "stable",
@@ -275,7 +275,7 @@
         "riding_court"
       ],
       "example": "pony_barn",
-      "page": 50
+      "page": 61
     },
     {
       "id": "observatory",
@@ -285,7 +285,7 @@
         "sky_terrace"
       ],
       "example": "sky_dome",
-      "page": 51
+      "page": 62
     },
     {
       "id": "mega_eiffel",
@@ -295,7 +295,7 @@
         "mega_eiffel_grand"
       ],
       "example": "mega_eiffel_heritage",
-      "page": 59
+      "page": 70
     },
     {
       "id": "mega_sphinx",
@@ -305,7 +305,7 @@
         "mega_sphinx_grand"
       ],
       "example": "mega_sphinx_heritage",
-      "page": 59
+      "page": 70
     },
     {
       "id": "mega_clock",
@@ -315,7 +315,7 @@
         "mega_clock_grand"
       ],
       "example": "mega_clock_heritage",
-      "page": 59
+      "page": 70
     },
     {
       "id": "mega_empire",
@@ -325,7 +325,7 @@
         "mega_empire_grand"
       ],
       "example": "mega_empire_heritage",
-      "page": 60
+      "page": 71
     },
     {
       "id": "mega_stadium",
@@ -335,7 +335,7 @@
         "mega_stadium_grand"
       ],
       "example": "mega_stadium_heritage",
-      "page": 60
+      "page": 71
     },
     {
       "id": "mega_pyramid",
@@ -345,7 +345,7 @@
         "mega_pyramid_grand"
       ],
       "example": "mega_pyramid_heritage",
-      "page": 60
+      "page": 71
     },
     {
       "id": "mega_colosseum",
@@ -355,7 +355,7 @@
         "mega_colosseum_grand"
       ],
       "example": "mega_colosseum_heritage",
-      "page": 61
+      "page": 72
     },
     {
       "id": "mega_parthenon",
@@ -365,7 +365,7 @@
         "mega_parthenon_grand"
       ],
       "example": "mega_parthenon_heritage",
-      "page": 61
+      "page": 72
     },
     {
       "id": "mega_pantheon",
@@ -375,7 +375,7 @@
         "mega_pantheon_grand"
       ],
       "example": "mega_pantheon_heritage",
-      "page": 61
+      "page": 72
     },
     {
       "id": "mega_taj",
@@ -385,7 +385,7 @@
         "mega_taj_grand"
       ],
       "example": "mega_taj_heritage",
-      "page": 62
+      "page": 73
     },
     {
       "id": "mega_hagia",
@@ -395,7 +395,7 @@
         "mega_hagia_grand"
       ],
       "example": "mega_hagia_heritage",
-      "page": 62
+      "page": 73
     },
     {
       "id": "mega_notre",
@@ -405,7 +405,7 @@
         "mega_notre_grand"
       ],
       "example": "mega_notre_heritage",
-      "page": 62
+      "page": 73
     },
     {
       "id": "mega_basil",
@@ -415,7 +415,7 @@
         "mega_basil_grand"
       ],
       "example": "mega_basil_heritage",
-      "page": 63
+      "page": 74
     },
     {
       "id": "mega_angkor",
@@ -425,7 +425,7 @@
         "mega_angkor_grand"
       ],
       "example": "mega_angkor_heritage",
-      "page": 63
+      "page": 74
     },
     {
       "id": "mega_borobudur",
@@ -435,7 +435,7 @@
         "mega_borobudur_grand"
       ],
       "example": "mega_borobudur_heritage",
-      "page": 63
+      "page": 74
     },
     {
       "id": "mega_chichen",
@@ -445,7 +445,7 @@
         "mega_chichen_grand"
       ],
       "example": "mega_chichen_heritage",
-      "page": 64
+      "page": 75
     },
     {
       "id": "mega_petra",
@@ -455,7 +455,7 @@
         "mega_petra_grand"
       ],
       "example": "mega_petra_heritage",
-      "page": 64
+      "page": 75
     },
     {
       "id": "mega_himeji",
@@ -465,7 +465,7 @@
         "mega_himeji_grand"
       ],
       "example": "mega_himeji_heritage",
-      "page": 64
+      "page": 75
     },
     {
       "id": "mega_forbidden",
@@ -475,7 +475,7 @@
         "mega_forbidden_grand"
       ],
       "example": "mega_forbidden_heritage",
-      "page": 65
+      "page": 76
     },
     {
       "id": "mega_versailles",
@@ -485,7 +485,7 @@
         "mega_versailles_grand"
       ],
       "example": "mega_versailles_heritage",
-      "page": 65
+      "page": 76
     },
     {
       "id": "mega_neuschwanstein",
@@ -495,7 +495,7 @@
         "mega_neuschwanstein_grand"
       ],
       "example": "mega_neuschwanstein_heritage",
-      "page": 65
+      "page": 76
     },
     {
       "id": "mega_alhambra",
@@ -505,7 +505,7 @@
         "mega_alhambra_grand"
       ],
       "example": "mega_alhambra_heritage",
-      "page": 66
+      "page": 77
     },
     {
       "id": "mega_mont",
@@ -515,7 +515,7 @@
         "mega_mont_grand"
       ],
       "example": "mega_mont_heritage",
-      "page": 66
+      "page": 77
     },
     {
       "id": "mega_pisa",
@@ -525,7 +525,7 @@
         "mega_pisa_grand"
       ],
       "example": "mega_pisa_heritage",
-      "page": 66
+      "page": 77
     },
     {
       "id": "mega_cn",
@@ -535,7 +535,7 @@
         "mega_cn_grand"
       ],
       "example": "mega_cn_heritage",
-      "page": 67
+      "page": 78
     },
     {
       "id": "mega_space",
@@ -545,7 +545,7 @@
         "mega_space_grand"
       ],
       "example": "mega_space_heritage",
-      "page": 67
+      "page": 78
     },
     {
       "id": "mega_burj",
@@ -555,7 +555,7 @@
         "mega_burj_grand"
       ],
       "example": "mega_burj_heritage",
-      "page": 67
+      "page": 78
     },
     {
       "id": "mega_chrysler",
@@ -565,7 +565,7 @@
         "mega_chrysler_grand"
       ],
       "example": "mega_chrysler_heritage",
-      "page": 68
+      "page": 79
     },
     {
       "id": "mega_flatiron",
@@ -575,7 +575,7 @@
         "mega_flatiron_grand"
       ],
       "example": "mega_flatiron_heritage",
-      "page": 68
+      "page": 79
     },
     {
       "id": "mega_brandenburg",
@@ -585,7 +585,7 @@
         "mega_brandenburg_grand"
       ],
       "example": "mega_brandenburg_heritage",
-      "page": 68
+      "page": 79
     },
     {
       "id": "mega_arc",
@@ -595,7 +595,7 @@
         "mega_arc_grand"
       ],
       "example": "mega_arc_heritage",
-      "page": 69
+      "page": 80
     },
     {
       "id": "mega_bridge",
@@ -605,7 +605,7 @@
         "mega_bridge_grand"
       ],
       "example": "mega_bridge_heritage",
-      "page": 69
+      "page": 80
     },
     {
       "id": "mega_opera",
@@ -615,7 +615,7 @@
         "mega_opera_grand"
       ],
       "example": "mega_opera_heritage",
-      "page": 69
+      "page": 80
     },
     {
       "id": "mega_spiral",
@@ -625,7 +625,7 @@
         "mega_spiral_grand"
       ],
       "example": "mega_spiral_heritage",
-      "page": 70
+      "page": 81
     },
     {
       "id": "mega_crystal",
@@ -635,7 +635,7 @@
         "mega_crystal_grand"
       ],
       "example": "mega_crystal_heritage",
-      "page": 70
+      "page": 81
     },
     {
       "id": "church",
@@ -645,7 +645,7 @@
         "cloister"
       ],
       "example": "chapel",
-      "page": 53
+      "page": 64
     },
     {
       "id": "cathedral",
@@ -655,7 +655,7 @@
         "twin_spires"
       ],
       "example": "basilica",
-      "page": 53
+      "page": 64
     },
     {
       "id": "castle",
@@ -667,7 +667,7 @@
         "spiral_palace_fort"
       ],
       "example": "spiral_keep",
-      "page": 58
+      "page": 69
     },
     {
       "id": "spire",
@@ -678,7 +678,7 @@
         "sky_spiral"
       ],
       "example": "wizard",
-      "page": 58
+      "page": 69
     },
     {
       "id": "apartment",
@@ -688,7 +688,7 @@
         "courtyard_block"
       ],
       "example": "walkup",
-      "page": 39
+      "page": 50
     },
     {
       "id": "school",
@@ -698,7 +698,7 @@
         "garden_school"
       ],
       "example": "schoolhouse",
-      "page": 53
+      "page": 64
     },
     {
       "id": "tavern",
@@ -708,7 +708,7 @@
         "roadside"
       ],
       "example": "taproom",
-      "page": 54
+      "page": 65
     },
     {
       "id": "restaurant",
@@ -718,7 +718,7 @@
         "roof_terrace"
       ],
       "example": "bistro",
-      "page": 54
+      "page": 65
     },
     {
       "id": "library",
@@ -728,7 +728,7 @@
         "cloister_library"
       ],
       "example": "reading_hall",
-      "page": 54
+      "page": 65
     },
     {
       "id": "pet_store",
@@ -738,7 +738,7 @@
         "boarding_shop"
       ],
       "example": "pet_gallery",
-      "page": 46
+      "page": 57
     },
     {
       "id": "kennel",
@@ -748,7 +748,7 @@
         "boarding_house"
       ],
       "example": "kennel_row",
-      "page": 46
+      "page": 57
     },
     {
       "id": "doctor",
@@ -758,7 +758,7 @@
         "herb_clinic"
       ],
       "example": "clinic",
-      "page": 47
+      "page": 58
     },
     {
       "id": "hut",
@@ -768,7 +768,7 @@
         "raised_hut"
       ],
       "example": "round_hut",
-      "page": 39
+      "page": 50
     },
     {
       "id": "shed",
@@ -778,7 +778,7 @@
         "garden_shed"
       ],
       "example": "tool_shed",
-      "page": 55
+      "page": 66
     },
     {
       "id": "house_timber",
@@ -788,7 +788,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 40
+      "page": 51
     },
     {
       "id": "house_stone",
@@ -798,7 +798,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 40
+      "page": 51
     },
     {
       "id": "house_townhouse",
@@ -808,7 +808,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 40
+      "page": 51
     },
     {
       "id": "house_courtyard",
@@ -818,7 +818,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 41
+      "page": 52
     },
     {
       "id": "house_chalet",
@@ -828,7 +828,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 41
+      "page": 52
     },
     {
       "id": "house_farmhouse",
@@ -838,7 +838,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 41
+      "page": 52
     },
     {
       "id": "house_garden",
@@ -848,7 +848,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 42
+      "page": 53
     },
     {
       "id": "house_tower",
@@ -858,7 +858,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 42
+      "page": 53
     },
     {
       "id": "house_hillside",
@@ -868,7 +868,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 42
+      "page": 53
     },
     {
       "id": "house_modern",
@@ -878,7 +878,7 @@
         "cellar"
       ],
       "example": "low",
-      "page": 43
+      "page": 54
     },
     {
       "id": "mini_mansion",
@@ -888,7 +888,7 @@
         "roof_garden_manor"
       ],
       "example": "garden_villa",
-      "page": 43
+      "page": 54
     },
     {
       "id": "mansion",
@@ -898,7 +898,7 @@
         "sky_estate"
       ],
       "example": "grand_estate",
-      "page": 43
+      "page": 54
     }
   ],
   "jobs": [
@@ -930,7 +930,19 @@
     "farmer",
     "cleric",
     "armorer",
-    "trader"
+    "trader",
+    "mayor",
+    "explorer",
+    "road_builder",
+    "pioneer",
+    "rancher",
+    "lumberjack",
+    "arborist",
+    "quarry_operator",
+    "town_guard",
+    "caravan_guard",
+    "ranger",
+    "raider"
   ],
   "rooms": [
     "bedroom",
@@ -1165,388 +1177,454 @@
       "topic": "people"
     },
     {
-      "id": "factions",
+      "id": "professions-11",
       "number": 25,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-12",
+      "number": 26,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-13",
+      "number": 27,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "professions-14",
+      "number": 28,
+      "title": "People, work and supplies",
+      "topic": "people"
+    },
+    {
+      "id": "factions",
+      "number": 29,
       "title": "Friendly villages. Hostile settlements.",
       "topic": "factions"
     },
     {
       "id": "pillager-life",
-      "number": 26,
+      "number": 30,
       "title": "People behind the gray banners",
       "topic": "factions"
     },
     {
       "id": "forestry",
-      "number": 27,
+      "number": 31,
       "title": "Fell the tree. Leave a stump.",
       "topic": "forestry"
     },
     {
       "id": "quarry",
-      "number": 28,
+      "number": 32,
       "title": "Build a framed quarry",
       "topic": "machinery"
     },
     {
       "id": "machine-recipes",
-      "number": 29,
+      "number": 33,
       "title": "Workshop recipes",
       "topic": "machinery"
     },
     {
       "id": "fuel-and-pipes",
-      "number": 30,
+      "number": 34,
       "title": "Feed the drill. Move the goods.",
       "topic": "machinery"
     },
     {
       "id": "roads",
-      "number": 31,
+      "number": 35,
       "title": "Follow the roads beyond town",
       "topic": "roads"
     },
     {
       "id": "caravans",
-      "number": 32,
+      "number": 36,
       "title": "Meet the road company",
       "topic": "caravans"
     },
     {
       "id": "cargo-and-wrecks",
-      "number": 33,
+      "number": 37,
       "title": "Deliveries, ambushes and salvage",
       "topic": "caravans"
     },
     {
       "id": "gravestones",
-      "number": 34,
+      "number": 38,
       "title": "Find your way back to your gear",
       "topic": "gravestones"
     },
     {
       "id": "autonomy",
-      "number": 35,
+      "number": 39,
       "title": "Leave room for the village to surprise you",
       "topic": "autonomy"
     },
     {
       "id": "landmarks",
-      "number": 36,
+      "number": 40,
       "title": "Build something worth travelling for",
       "topic": "buildings"
     },
     {
+      "id": "working-town",
+      "number": 41,
+      "title": "Give every worker a purpose",
+      "topic": "people"
+    },
+    {
+      "id": "worker-stores",
+      "number": 42,
+      "title": "Keep the village supplied",
+      "topic": "people"
+    },
+    {
+      "id": "explorers-and-crews",
+      "number": 43,
+      "title": "First a trail. Then a road.",
+      "topic": "roads"
+    },
+    {
+      "id": "founding-teams",
+      "number": 44,
+      "title": "A new settlement starts here",
+      "topic": "people"
+    },
+    {
+      "id": "field-and-forest",
+      "number": 45,
+      "title": "Fields, herds and new forests",
+      "topic": "forestry"
+    },
+    {
+      "id": "mining-crews",
+      "number": 46,
+      "title": "A miner’s tools matter",
+      "topic": "machinery"
+    },
+    {
+      "id": "defensive-professions",
+      "number": 47,
+      "title": "Protect the town and the road",
+      "topic": "people"
+    },
+    {
       "id": "field-care",
-      "number": 37,
+      "number": 48,
       "title": "When something is waiting",
       "topic": "supplies"
     },
     {
       "id": "atlas",
-      "number": 38,
+      "number": 49,
       "title": "Choose what the town needs",
       "topic": "buildings"
     },
     {
       "id": "buildings-homes-1",
-      "number": 39,
+      "number": 50,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
       "id": "buildings-homes-2",
-      "number": 40,
+      "number": 51,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
       "id": "buildings-homes-3",
-      "number": 41,
+      "number": 52,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
       "id": "buildings-homes-4",
-      "number": 42,
+      "number": 53,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
       "id": "buildings-homes-5",
-      "number": 43,
+      "number": 54,
       "title": "HOMES & ESTATES",
       "topic": "buildings",
       "category": "homes"
     },
     {
       "id": "buildings-workplaces-1",
-      "number": 44,
+      "number": 55,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-2",
-      "number": 45,
+      "number": 56,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-3",
-      "number": 46,
+      "number": 57,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-workplaces-4",
-      "number": 47,
+      "number": 58,
       "title": "SHOPS & WORKSHOPS",
       "topic": "buildings",
       "category": "workplaces"
     },
     {
       "id": "buildings-community-1",
-      "number": 48,
+      "number": 59,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-2",
-      "number": 49,
+      "number": 60,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-3",
-      "number": 50,
+      "number": 61,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-community-4",
-      "number": 51,
+      "number": 62,
       "title": "COMMUNITY BUILDINGS",
       "topic": "buildings",
       "category": "community"
     },
     {
       "id": "buildings-civic-1",
-      "number": 52,
+      "number": 63,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-2",
-      "number": 53,
+      "number": 64,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-3",
-      "number": 54,
+      "number": 65,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-civic-4",
-      "number": 55,
+      "number": 66,
       "title": "CIVIC & SOCIAL PLACES",
       "topic": "buildings",
       "category": "civic"
     },
     {
       "id": "buildings-defences-1",
-      "number": 56,
+      "number": 67,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-defences-2",
-      "number": 57,
+      "number": 68,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-defences-3",
-      "number": 58,
+      "number": 69,
       "title": "DEFENSIVE ARCHITECTURE",
       "topic": "buildings",
       "category": "defences"
     },
     {
       "id": "buildings-landmarks-1",
-      "number": 59,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-2",
-      "number": 60,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-3",
-      "number": 61,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-4",
-      "number": 62,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-5",
-      "number": 63,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-6",
-      "number": 64,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-7",
-      "number": 65,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-8",
-      "number": 66,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-9",
-      "number": 67,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-10",
-      "number": 68,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-11",
-      "number": 69,
-      "title": "LANDMARKS & MEGA-STRUCTURES",
-      "topic": "buildings",
-      "category": "landmarks"
-    },
-    {
-      "id": "buildings-landmarks-12",
       "number": 70,
       "title": "LANDMARKS & MEGA-STRUCTURES",
       "topic": "buildings",
       "category": "landmarks"
     },
     {
-      "id": "rooms-1",
+      "id": "buildings-landmarks-2",
       "number": 71,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-3",
+      "number": 72,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-4",
+      "number": 73,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-5",
+      "number": 74,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-6",
+      "number": 75,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-7",
+      "number": 76,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-8",
+      "number": 77,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-9",
+      "number": 78,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-10",
+      "number": 79,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-11",
+      "number": 80,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "buildings-landmarks-12",
+      "number": 81,
+      "title": "LANDMARKS & MEGA-STRUCTURES",
+      "topic": "buildings",
+      "category": "landmarks"
+    },
+    {
+      "id": "rooms-1",
+      "number": 82,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-2",
-      "number": 72,
+      "number": 83,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-3",
-      "number": 73,
+      "number": 84,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-4",
-      "number": 74,
+      "number": 85,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-5",
-      "number": 75,
+      "number": 86,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-6",
-      "number": 76,
+      "number": 87,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-7",
-      "number": 77,
+      "number": 88,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-8",
-      "number": 78,
+      "number": 89,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "rooms-9",
-      "number": 79,
+      "number": 90,
       "title": "Rooms with a purpose",
       "topic": "rooms"
     },
     {
       "id": "index-1",
-      "number": 80,
+      "number": 91,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-2",
-      "number": 81,
+      "number": 92,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "index-3",
-      "number": 82,
+      "number": 93,
       "title": "Find a building",
       "topic": "index"
     },
     {
       "id": "edition-notes",
-      "number": 83,
+      "number": 94,
       "title": "Keep building. Keep this guide current.",
       "topic": "welcome"
     }
@@ -1646,11 +1724,15 @@
     },
     {
       "path": "packs/living_villages_bp/entities/pillager_resident.json",
-      "hash": "b529dd8cd032b845c0e8764187edea5d19dec63966dd6e901bdf85fc39272c0a"
+      "hash": "9ce5109443b94391e5f4de1c0ab2aa77a8a3d07eb046a592df0d478c51462bef"
     },
     {
       "path": "packs/living_villages_bp/entities/resident.json",
-      "hash": "0dfea81b0bd2bcd54705ee3b5f45c767205bf4d43e36203a65fa8541988b75b8"
+      "hash": "8d1496119fd3f103538969d99ffe09e76d2ddb6caa5daab2d9a5fa32b7974b05"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/worker_guide.json",
+      "hash": "f64172bcbce5fceaa414192c3eb567b340ad32423ef24dff57c01211b1d83135"
     },
     {
       "path": "packs/living_villages_bp/functions/living_villages/help.mcfunction",
@@ -1722,7 +1804,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "48f16d440577543eed9574a09983b3ef34776e426c31b6de85f7573ddc7bb9a5"
+      "hash": "718688159717e2cd1f42c35b9ec55a3be39a9396235145db6ea6c4c73a33f269"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -1818,7 +1900,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/domain.js",
-      "hash": "8b2616f5a9d4f9dbbd5eca7961aed91e750e3f5463ec8e0a0055e1f74330337b"
+      "hash": "138d4d62e59db9e0f4ed38ccdf16d205379ee237c14d340c386dfbe23a733a79"
     },
     {
       "path": "packs/living_villages_bp/scripts/economy.js",
@@ -1834,11 +1916,11 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/housing.js",
-      "hash": "6ae497654b856d282d3d3affb2e96785a690166dca0906f9cb5b689fb514867e"
+      "hash": "c7281d5fd31057f9b9c96008c7c7e3999aa0b60e17463dccaeee982238843511"
     },
     {
       "path": "packs/living_villages_bp/scripts/jobs.js",
-      "hash": "d02cd7340a742082384341e5fca5f687d226194190ff007ba816de285c69b3bf"
+      "hash": "754c6d1001f828735125593b9beb68d4c651daddeb3be9be322bfd54a92ce5b2"
     },
     {
       "path": "packs/living_villages_bp/scripts/journal.js",
@@ -1854,7 +1936,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/machinery-runtime.js",
-      "hash": "9d6142dffe92028a5e49f9c445847ba7249c429a71617d64e07c4634e5fd8b58"
+      "hash": "5fdb8cdb8dcf0cb0260415092616f0e1f7515c65c99f63dd36417cb7445e13f6"
     },
     {
       "path": "packs/living_villages_bp/scripts/machinery.js",
@@ -1862,7 +1944,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/main.js",
-      "hash": "c497441537e54a3d4aeb95e3e777b6b7209316e00663f88da506a4016f0c2feb"
+      "hash": "641ba2d35f570c068e373d65f988b3602cf4dfadd58d6f636955e6f145633f11"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-catalog.js",
@@ -1894,15 +1976,15 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/residents-runtime.js",
-      "hash": "a3ef686a9241a6f6510d844fc529f415d49c0e2d9c000c4ca88a46571be9a820"
+      "hash": "4300b8ca448660850c74dd21a66c5e83683f5d1ed1a903fc748b72bda3a8808c"
     },
     {
       "path": "packs/living_villages_bp/scripts/roads-runtime.js",
-      "hash": "6b77d4804e3bb59d9254c09f2ab8b6ad3dcdeaa184ba7ece95b59e754d9b4a63"
+      "hash": "c7a8827e3e17f8f996630dc02bf5b9345364af935af7b54fede42cec257843be"
     },
     {
       "path": "packs/living_villages_bp/scripts/roads.js",
-      "hash": "fa3e04820b22a9403ab4ae5668535d9630bb288a395ca11d3b0de072d20f2b0a"
+      "hash": "a0838463d9cfba6ddb0c40dd64e4de96dad5b4fad7c1b415d8e96d1db8461df1"
     },
     {
       "path": "packs/living_villages_bp/scripts/room-catalog.js",
@@ -1926,11 +2008,51 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/tree-runtime.js",
-      "hash": "9f0318e944a8f547ce5ec5567ba41d8dcaf9a876f60cef02406d7a3ae1052c60"
+      "hash": "aeb811460cdaac441865b6abcebb834519f72108a3cf2244fd9a1c44603bb063"
     },
     {
       "path": "packs/living_villages_bp/scripts/trees.js",
       "hash": "3b14105fc15b499f5a434f6003a981caefb89718489d1de3140d40daf2ebd674"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-catalog.js",
+      "hash": "159905574fb8ed25a41b72f8fd8fecb500c5cb8e928a49b4be099014a314e185"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-colonies.js",
+      "hash": "fb8b2bb1cbcd60706838f6b727ef8ffe5548cf86ee02e6456c7f55ff35e959c5"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-exploration.js",
+      "hash": "f2a0c937ccad11b14b54d2d328ccdd113bd91cc92d783680415cc60d326c7e6e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-navigation.js",
+      "hash": "1cb6d0ecced59ffdab435216d64ae8aabbf23cdee355d9d6f4235cdfbe0c64b9"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-production.js",
+      "hash": "7405916dcebc3ae17db459d6bc362fd31d4d268c5fdb330a4e80af7482d97449"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-quarries.js",
+      "hash": "479daa4f6c60ed912031ea72df3420d80b61c246b2d33afb7463d855f6844912"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-stores.js",
+      "hash": "5bf17e5e678508b432b672be232a0d82fdc3b2bb73795ca60eb6e4bf0fee3e71"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-validation.js",
+      "hash": "3cda493dfd75f5a9cf3b10e2a5018643fd9f9b580cbb5069b20a487b240e59ab"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
+      "hash": "923e75c03012c89a53507416307829587c78c26190e0d5dabbcb5a0b84551da4"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/workforce-ui.js",
+      "hash": "8e2e68ee5514d2ebe1abf709272179c5e7a27ef77ad86ddf35085325a65ea917"
     },
     {
       "path": "packs/living_villages_bp/trading/builder.json",
@@ -1939,6 +2061,10 @@
     {
       "path": "packs/living_villages_bp/trading/caravan.json",
       "hash": "74f7467f171418e5a5c94c2fe823e43bd6cd889d64be019b6f1c95cc37dbcba4"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/arborist.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
     },
     {
       "path": "packs/living_villages_bp/trading/jobs/archivist.json",
@@ -1965,6 +2091,10 @@
       "hash": "ff77c6b0f1b343be2b2e50d23241f4a4a9d1f5816df7e50e0d5f9370f5fc309e"
     },
     {
+      "path": "packs/living_villages_bp/trading/jobs/caravan_guard.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
       "path": "packs/living_villages_bp/trading/jobs/carpenter.json",
       "hash": "7d5424ecb7aaf344e9a905b8a2fe7ab59bec10ac343f1d2add256f75111760da"
     },
@@ -1987,6 +2117,10 @@
     {
       "path": "packs/living_villages_bp/trading/jobs/engineer.json",
       "hash": "3a3381d0f8eda67d2413f2148ab81c51a777e4152419fb6cb8d8ef53fbfe85b5"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/explorer.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
     },
     {
       "path": "packs/living_villages_bp/trading/jobs/farmer.json",
@@ -2017,6 +2151,14 @@
       "hash": "e217dbdc63bc3c82d1a1a47aaaa8cac7cb8eea0b22d65fe0f691b885ea642b6f"
     },
     {
+      "path": "packs/living_villages_bp/trading/jobs/lumberjack.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/mayor.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
       "path": "packs/living_villages_bp/trading/jobs/miller.json",
       "hash": "90195d609da06a9b3d4e8ca1d96c369f92034b9eacf749be82930a3120b48db3"
     },
@@ -2029,12 +2171,36 @@
       "hash": "c9d738619c804d0228c4e62948514fa3fb79749b7447bfe2ccf32c4f121e71d2"
     },
     {
+      "path": "packs/living_villages_bp/trading/jobs/pioneer.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/quarry_operator.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
       "path": "packs/living_villages_bp/trading/jobs/quartermaster.json",
       "hash": "0412f6801929daca79ffa832278010cff3f48804c942e5c423239166e9f4cda1"
     },
     {
+      "path": "packs/living_villages_bp/trading/jobs/raider.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/rancher.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/ranger.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
       "path": "packs/living_villages_bp/trading/jobs/repairer.json",
       "hash": "26b22cd2baee14ab6e7cd148e0732f217046007ce834ac0013d7cd1ee4fbd0b3"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/road_builder.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
     },
     {
       "path": "packs/living_villages_bp/trading/jobs/stablehand.json",
@@ -2051,6 +2217,10 @@
     {
       "path": "packs/living_villages_bp/trading/jobs/teacher.json",
       "hash": "df1aa22c3eeeb6d99bb47ee2034967fa6320f83979372545c1ab9b758c93710c"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/town_guard.json",
+      "hash": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
     },
     {
       "path": "packs/living_villages_bp/trading/jobs/trader.json",
@@ -2094,15 +2264,19 @@
     },
     {
       "path": "packs/living_villages_rp/entity/pillager_resident.entity.json",
-      "hash": "5e071f57f974ba73d6294b9cdc59cad64280b83815af35a2bbfa112cb25ba0fc"
+      "hash": "ed456bc1984b1d56a1a069e7b84c2420572367c5d305810a33c7eefa4050fd07"
     },
     {
       "path": "packs/living_villages_rp/entity/resident.entity.json",
-      "hash": "2fc027776dba1ce82fd06e03ce04a1978399165a5f3068e6fe0ec1e579643eb2"
+      "hash": "fc8a7cd410afbddfb794d63d9de222a292ae858cbd2312ac3e2e0f69145774b5"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/worker_guide.entity.json",
+      "hash": "96d13dd39d06b1dac955f66c7af2951f896b1f9373df7599fa68051b9898af55"
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "52aecefe4d5d07f53aaaaa0ab9aadcae2ad95e4eec9e8650d971f01b5374112f"
+      "hash": "a1a3f29eb8aa875004aa18995859e7e7bc99c6f33a690c80c40d8346b80d5c56"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -2142,11 +2316,11 @@
     },
     {
       "path": "packs/living_villages_rp/render_controllers/pillager.render_controllers.json",
-      "hash": "548982064df2dfdc480433bc46d6cf3e2d2149b01f7f6bc242041208112e5d33"
+      "hash": "10c11997539ca00c1fd9226bfcf0f22af06c2c9b87421eae281f1fdeadffcec8"
     },
     {
       "path": "packs/living_villages_rp/render_controllers/resident.render_controllers.json",
-      "hash": "215363dc5ff51a57178e78043bda7d964bde37290e54db940ba9ab0d4d485861"
+      "hash": "a1d16260b6b7eb524d9cc73b9ef183ba293e09d77a95600526edc21935dd5dac"
     },
     {
       "path": "packs/living_villages_rp/render_controllers/trader.render_controllers.json",
@@ -2154,29 +2328,365 @@
     },
     {
       "path": "packs/living_villages_rp/texts/en_US.lang",
-      "hash": "33b0746f72bb8720483ab67d779e317837ad072a2bc44939a703de706f854298"
+      "hash": "004baa206e59d2d02cbc7fad3fbc419c9ba46542211886a33b7cd0226863c826"
     },
     {
       "path": "packs/living_villages_rp/texts/languages.json",
       "hash": "f2986903ad07c4759d558edd9ca00f918abb07ad6b005fc7861f541956a5aef7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/arborist.png",
+      "hash": "daa7c0d82ce181f235ed02de77ed4a753327b2e2253e110cd58262f53790b85c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/archivist.png",
+      "hash": "395d8e28489b512a975d7a1de2b18add63848d80018468251bbfcbecef4129b7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/armorer.png",
+      "hash": "f453fad07ca2ef8b89ccc9896df1b4229dd8ea4c19a42cde3251abfcd9bf4fcf"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/astronomer.png",
+      "hash": "1a8783c9b9921ae29d8321f8c2b4445d52164244fec35a42425b628d7dff767b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/baker.png",
+      "hash": "96a553442b773d9d8187cfc82c7bbaeade242765d17ea1072ff3db0b5e38f812"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/bath_attendant.png",
+      "hash": "24f1538506f63615baf4c749fe1d0b94a6347d090c52fad3d0c33831e4e31d35"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/blacksmith.png",
+      "hash": "46f535317f0845ac26910b7f80cce123df8061b6c8e850b0ae7a2839f8a7486c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_guard.png",
+      "hash": "0461b796062762ce91f47eeff8019a9491bc6e55cd6207c8507adcdf9f7e5ddc"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/carpenter.png",
+      "hash": "986f5a196a59c79d34eb539c4aa3a338846174971593dc1e3855e4b18585eba3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/citizen.png",
+      "hash": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cleric.png",
+      "hash": "89bc66e0fa3fd0ceee411b2f8e42e23dfd702444d43b3781b84a50c2b43069a7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/clerk.png",
+      "hash": "465cd78fc85722bcdb7246db235a38b839cbffd84263da3566177236a71758c6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cook.png",
+      "hash": "fd72c2a015b7efabbd47b163a6103c8aca17160a6f00787c5e5bae0fe674dd73"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/courier.png",
+      "hash": "227a2d8498ed63cde4a86d8e4165e889bcc0a14988ee3ad8e0619ae76393f73c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/engineer.png",
+      "hash": "38343c5b30219b0d92819e00c56391cab683e1b6b64279ae4a84166c6dce5c9d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/explorer.png",
+      "hash": "26f9c3374b01fbcb632a170f5e797e889bae3f95de38e012cba6cce33db154a8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/farmer.png",
+      "hash": "9af64169c9a55f077dba516427ef8bcd69bdaa5c5030da373ec6cde2b2e2d291"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/fletcher.png",
+      "hash": "13ed11fdfb3ce28f23d0921b5fc0dd8e01f627ab83b618cc908c700e505d2d68"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/gardener.png",
+      "hash": "99868fdce0f43077e6cbbc19312979058ad1c3b046b9539fdd7ed8e66c60d450"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/healer.png",
+      "hash": "b8a41724b2639686aabc5d5d656c2e6059ce3f9e8f4d4d4edbff571c8a7f9e1e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/herbalist.png",
+      "hash": "871fa649b68f4dc4810b867a81676ec54fe0ce4cd1bd684d59dfbb4988df2881"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/innkeeper.png",
+      "hash": "c42fbfc5c2400a2e6364ff0b6aa1eca68c3873d04193708bf6d718c219cddbfa"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/librarian.png",
+      "hash": "2d16b889e028f51964c98c080311c2c69e9ff658701c9af9fc9407716f6733a0"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/lumberjack.png",
+      "hash": "18623b0dfeff7640eb100801c73c8e61a511d414c7eaec7ba1e41359cd4d8dc5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/mayor.png",
+      "hash": "08a947f9754101c0a6649aacd1d2c09abc16123f891e72a412066f6ce6f92f03"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miller.png",
+      "hash": "933899062f0bb9e2b12219b9687fbc901f8e7e9d84714625c7863f430d2be7b8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miner.png",
+      "hash": "70cb764c064663a09ac96a52270788ebc7d434f0760dfe3ed410897768c3581d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/petkeeper.png",
+      "hash": "47a39b39c5887b3882111f64b34a4e9048002517c6cfb6e0c9cc1321fa37a1d3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_arborist.png",
+      "hash": "f62d7bdec467c64b1899f18a85faeadc3de89fe9a60406b72622fd893ce618a5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_archivist.png",
+      "hash": "2f431f9aa33c9e3d93135317d06945c8ed667bcb203f61cf74dd533733838083"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_armorer.png",
+      "hash": "3bd6722bbf47656973150e7e9da1406d2b9fc4e5038dad161634764ea8b0ac36"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_astronomer.png",
+      "hash": "beed4c75b9bee7474c0f5d6cd29862e4545f6b6d6afc2fe16d52cdd6156192d0"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_baker.png",
+      "hash": "35de97a2205ceb3ad93a688eb9210eb3270d2fb45ff80e5dcbbdc503b0a9c1e7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_bath_attendant.png",
+      "hash": "2bc460ff0baac98af9987a76dd7dd7f0a711075af97b495f0070ada96bf52e41"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_blacksmith.png",
+      "hash": "7a986c9b6d053d716e006b9ffdbf1a6d1c1f7711b3a8223d27a15ca33943920a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_caravan_guard.png",
+      "hash": "7ddd48025f915a5130c0dfa20b9eec642e144408d3db40fb754cac0b13b4ff6c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_carpenter.png",
+      "hash": "c59aa316bd8103eb1bcaa5d5fd13e822e439c0b50be49fb0ff602ba2c33acc2f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_citizen.png",
+      "hash": "1046f98742e64efe05dc54d7e16efe7ae2e0a32eaec8219d58e1f2ccc0da5ae3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cleric.png",
+      "hash": "2b721f0a39fbaca2b2843613f532833760183b83ae393f681b694bf8e6ae45e1"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_clerk.png",
+      "hash": "e8562922338032dbe1660c06f3a2efa8460534d26193a79ce8b3bf886d315f77"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cook.png",
+      "hash": "3b5e58260833b4ccc2469077e12cfd149ae35f39321715437fefd294d332ef62"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_courier.png",
+      "hash": "59738633b6d8a26d2f26ea3b50e529ee58c0d822de972764314cbfce00bc486e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_engineer.png",
+      "hash": "9afab1a1a04db9f85d7bf69b3063a6cb933dbeab4df97342b1466fe54f7523e9"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_explorer.png",
+      "hash": "873d724ca4be2e8ecb26a3aedeef10bd6129466d4d71c712fa655f91903b6b6f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_farmer.png",
+      "hash": "a5ae288ce4c95c7159beb940513b42e07b6931e8455fc5db4f39b3b155fd380d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_fletcher.png",
+      "hash": "b5d9f72b7e5b36cb8bf43e046b6fb19e47a98a6cc2cbd72a825979881de9fb55"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_gardener.png",
+      "hash": "a3929aa38f2bb659f0476a656a07e24ed7e4236721cb5a9fbef7010637b8e156"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_healer.png",
+      "hash": "49ec5076fb168d38a13f1f95019dc27a9a80357b335037e4a02410853841aa70"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_herbalist.png",
+      "hash": "ff4f1e2e28c16fc1f05284757d9c6f8ccd866cb94061931ba7fd50497917877a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_innkeeper.png",
+      "hash": "d9499966ce05fc5d32b6c6d18179df0b80a96cf6ace4ccf018d98c70fd5dd24c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_librarian.png",
+      "hash": "04a95980b23660fda8761113d9b62ac4f888a6014364e506808d3152edb75cf4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_lumberjack.png",
+      "hash": "50c7674c3e93ef7993bc65d18bb87078dfbe10ad450a605517a07143b8d1be52"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_mayor.png",
+      "hash": "b834eb8b0217d1a91b687b1715bb69b012b6ad4c6d694c0e5db27e1c19825ff6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miller.png",
+      "hash": "88af219b564fed78265f76133a68459379f56b779a81e462f4376bea015c17d8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miner.png",
+      "hash": "6641e1a1fd36e7bb517a287dfd76127f993d9825c777b9fec6ba99004e3191dc"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_petkeeper.png",
+      "hash": "fafead1cf3fac91e00e374909c8b8cb6afdebe32ffe2e7a4ded1722a1f0640da"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_pioneer.png",
+      "hash": "1f3bce1b4470143d71d4257695e638534f7fc2c2b0c14d78b9bea23861f185eb"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quarry_operator.png",
+      "hash": "bc6b9de2ff1687660169b73eba4f3ff1efadbd6c6b41f849254b9b75de6a8583"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quartermaster.png",
+      "hash": "d671f25c67967743855e2d35dfd626bd4d7ebd564a39685d77261f12adc6afb8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_raider.png",
+      "hash": "2e050b3e178e66067ef027b943bb5736c3521658b63c9eb797e067c00e347848"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_rancher.png",
+      "hash": "a1d571248d688f01e92a0da5a544afb63d206151e1c1ecd8ae6dfa4ffae5fd2b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_ranger.png",
+      "hash": "d81f79412bcd70dccf50c733d4c197fd42f2238a86ce5ae6166eb109b5ab8871"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_repairer.png",
+      "hash": "a7a12471cda2634ad55e93bea381b6d79436ad31f594b721b0a299b347df3ae3"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_road_builder.png",
+      "hash": "a11643998278b983bc75c0a33c1bf794389cdcbe1ed3f38a92a904d17ff1beac"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_stablehand.png",
+      "hash": "7322964ff8e8357df9aab46fde3d0601c6208a56e9456536ab9144f0dcd1fbe4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_storekeeper.png",
+      "hash": "cfc947ab134dfb8bc429265d32f297e91b74f8d0b94d7b804be60f5a7661280b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_tailor.png",
+      "hash": "20ca5affe08ba73882329a97a1268ec1ffe3f8eaa25b696bec81a414a91d840c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_teacher.png",
+      "hash": "0b510b12e711800ef29e3a4b5a5739f6bb674ed36fde93cb95c30f759d5dea43"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_town_guard.png",
+      "hash": "4689b92e1d08df810a9d75098351ceca6ade6ab17201d4a104c4dd450b4049ad"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_trader.png",
+      "hash": "44e6ac28c6fb1629dba335e8541f79275a5976a17d7782208a463f6277dcdc56"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pioneer.png",
+      "hash": "fd87ca62763f0d1954719428c5462af6fbb792d02fa41bde7a1669e0c2804368"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quarry_operator.png",
+      "hash": "f650defaf072e67c0394072dee6b5b5f693ca879d3c2feadde2aa61a4fe19d94"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quartermaster.png",
+      "hash": "06e419dfcd2beb3bff5ff4a9666182c0def20b20425f1d6d40a5afa3d3c8342b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider.png",
+      "hash": "6ca5df62e9efa480cbdf4344c2c7795bd527d26a494b3ec94a5f823385cab1b8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/rancher.png",
+      "hash": "77fc8ae024a8620a25d93725e82d832c80649586bbe55a817badf87d11ba96b5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/ranger.png",
+      "hash": "12137d57acc3611c0fcc68c58a39e17e39f7263c15915ba866953087cf616233"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/repairer.png",
+      "hash": "13931d369967eaa5ea320e24f5b6d58a1bd02a5903425e989a57300356aef9df"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/road_builder.png",
+      "hash": "a40800b1bc1aa02af7a9221759a3727d5c28970a09b2387a80b45fbd845a4c00"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/stablehand.png",
+      "hash": "1592dca93b7aca3a28898cf630141298046bff18b32fd188c1a3d6e8d28a5e59"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/storekeeper.png",
+      "hash": "e34c0849c1fbcaf9413f341b5aa6b4c8b89fffc32e8346c029f4e17a0d597229"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/tailor.png",
+      "hash": "0b94b1af16ff46fe1e492528e3610e7e03dccb6a3781770e408fe508b0129434"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/teacher.png",
+      "hash": "c974183c3204264bb2ee07ec91d05880f45a74d99be8f0f5fc10272f739dc0ff"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/town_guard.png",
+      "hash": "270613e1c3afdf2910d08c4571e0a0b0d312de8cb00f0abba686cab1aad85d6e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/trader.png",
+      "hash": "1d25287b9c3053639870326ba04304a1c99648a752bd114c91b049e584e92def"
     }
   ],
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "74a7311ca4c6dca49277e10ea229c23220f32b3887a8a069efcde5d1d051711e"
+      "hash": "b993687b85a5113d4e2cbb8780ce64af14dd0b81a12bb3bada90f8d117cdbf2a"
     },
     {
       "path": "guidebook/reference.mjs",
-      "hash": "a55656194fd6366ffde012005ff78d8488b6ccc471f9c0c3087a65c3e0848010"
+      "hash": "54c34a3e9aff866165cbdb4d6032d36747d7d0b164c1d24666065216a5dad2f4"
     },
     {
       "path": "guidebook/coverage.mjs",
-      "hash": "38e688e4b95330e379de96c01ce8cc62284ac8089b3ca844ea32ab64b61508e0"
+      "hash": "db0f28ee39ace99b66be2e2844f307d47e4e035b24bc617f11997c7850977b81"
     },
     {
       "path": "guidebook/guide.css",
-      "hash": "76ee1f3a0813c2fa01423dcf0aec88eec5d4041cc02b9d0698f148986cb2e6e6"
+      "hash": "6131b53782226d0e6ece8aa516c8e77c9fcee8425cfcd6c131837139efda03d7"
     },
     {
       "path": "guidebook/guide.js",
@@ -2188,19 +2698,19 @@
     },
     {
       "path": "tools/guidebook/generate.mjs",
-      "hash": "5316fdcb1c952f2e9ecfbab3fe4c75cdf2efa16a8f1bca2ebbb0da0ff49b0764"
+      "hash": "8ffc4a0990a226f68054c819d2150a9bb40452cb33387838bb7ea1e5409a11b7"
     },
     {
       "path": "tools/guidebook/illustrate.py",
-      "hash": "c1c1de1a095f59f4d58d3e9e3922ebdef58ecb27e47340be9b78f9b92d2b1906"
+      "hash": "f930631039a90fcbaaa6ab756d89302ddb182e9c13c5193139c30399ee782491"
     },
     {
       "path": "tools/guidebook/print.mjs",
-      "hash": "c7f9ed88d222e3a1185e18f7967e270976b2092321a4313f236cb7506e69ab76"
+      "hash": "9f0fd9a721f880e591c557f690fda64a71dfac9d3d5f903c6e2ec8aaee13158e"
     },
     {
       "path": "tools/guidebook/pdf_verify.py",
-      "hash": "b3047a7e52f40bfb5953b242874f6196956fe80d585561f12c0bc49de8d27369"
+      "hash": "64d788843c8738f091d5930e50f17a3939aea631477ee2f50a46e20e26bd1898"
     }
   ],
   "assets": [
@@ -3445,40 +3955,48 @@
       "hash": "f3c6fd4b097bf31bd1161d6eaad4461d2a15034725651d7be85386ff4ad93ebc"
     },
     {
+      "path": "assets/person--arborist.svg",
+      "hash": "c331570b82ec5b5ab334be12a1668ffdba47cdee6b997d079e5de05f1987aff2"
+    },
+    {
       "path": "assets/person--archivist.svg",
-      "hash": "281295bfee884c0f4ac8436dc17116f7aa04105aedadf8096ab49fc020eb9778"
+      "hash": "9dda39f0e07dcd811623d5c04758fc1bf1ec396d6ae0ffbfdb7690aa5ca2ed68"
     },
     {
       "path": "assets/person--armorer.svg",
-      "hash": "68a28b07900ff70015300e967670f4fc47bb316213c8c30bb60f167ab4b4b88a"
+      "hash": "33633d8c049b98e2d78318645d26e4a79178b93004708d6e56b8a0eb0593fed0"
     },
     {
       "path": "assets/person--astronomer.svg",
-      "hash": "52d6bd5bc5f3f498e914caa430c6b473ac11e7836e179cf1d2aef8949a568ed6"
+      "hash": "73f56ac8892de8a876ed9077d356d8c732ba7d5a859f594fdd00ffcf05f6240a"
     },
     {
       "path": "assets/person--baker.svg",
-      "hash": "206013a9da7eaefb0cb968377caa437707a8a75cca89656367b49b5ec9fc0f69"
+      "hash": "438205a009e37a76380c6195739e4fd87fffdea83f28718965b779d5785a2238"
     },
     {
       "path": "assets/person--bath_attendant.svg",
-      "hash": "5983d7109c25a6d5bc5c064bd02066f4f5348612211a68cf2ed6df0a929f7fdf"
+      "hash": "ae6d2b7edd4a2759b1fcee82ff08ab40d6d960195ee0274afa61480df231f7d1"
     },
     {
       "path": "assets/person--blacksmith.svg",
-      "hash": "baf5fbdc39d3ba598f6c1bf0e5606d0175f89f014ceaff1d4e5226c51cf64ae1"
+      "hash": "ccb224f17edf988a2b7edb1684673f778c4bd9fb124625841e20acbbf05428a2"
     },
     {
       "path": "assets/person--builder.svg",
       "hash": "f6f81bbf399798801d6e752f1dae2bd772c1c5889d02d82fa7ee7b66594deb1f"
     },
     {
+      "path": "assets/person--caravan_guard.svg",
+      "hash": "0c60a4193a7cb76c8985c15d6ea147362bea55cd857989277abdf270f5e4266e"
+    },
+    {
       "path": "assets/person--carpenter.svg",
-      "hash": "7eb25293aaf1b262fe477dc77ab35c72083ec956518f11910f331b4c87ece92f"
+      "hash": "6bc3bac605afd9ab2f9b2db5a66c2d3f0a47f6e86310fc2ba33c7b9e76925433"
     },
     {
       "path": "assets/person--charter_trader.svg",
-      "hash": "6f7a6abac16c6a5eea0a7b73d645563e56ac69952c2e019859ad68ec6f78dd8e"
+      "hash": "948a68885c293b233ccb9981651d054ac11f0148eafad0761c691d309e4907d6"
     },
     {
       "path": "assets/person--citizen.svg",
@@ -3486,31 +4004,35 @@
     },
     {
       "path": "assets/person--cleric.svg",
-      "hash": "c0e5468bbce2451d2e74f6d0ffe60ec4f390afd3ec6d47abba16c0c1d4d48734"
+      "hash": "f660cf07db6f11bf6bc33337a036cd42f296298d1b0e7bee7c45aeadfff81b79"
     },
     {
       "path": "assets/person--clerk.svg",
-      "hash": "59c6b00a4b8c53ab60ed6b3e4c4d549f2012f7a6490816609f17903ad8373357"
+      "hash": "83871afeace8744117dc7d7d2d89c20ab7a132b1558b7694c7787d98d5caff77"
     },
     {
       "path": "assets/person--cook.svg",
-      "hash": "e9dd7c91f4a94de15d04bf9eb6a6edff8faffff55bde708590fe85b2b2182ea2"
+      "hash": "b717603793f83bd32682404f0d80aaca5cd8d44a0c0c93300d4c25befcd31b44"
     },
     {
       "path": "assets/person--courier.svg",
-      "hash": "148bf5123dbe1be9ad84a3ac8ddb98eb88e94737313a1ffa50601e13eae79240"
+      "hash": "199f5b38da4dc606e286320cfccc7143184bb37dda1a3382b3b3ce5d1bdba726"
     },
     {
       "path": "assets/person--engineer.svg",
-      "hash": "e46314d9e8464b1cc3582c1d27d1cb975b9e8b4ac5750bc2a35c6c1924df2563"
+      "hash": "c0ad19e71727ced58d8b5807d79bfd062eb10f0f8176dc16768cbcddc12315b7"
+    },
+    {
+      "path": "assets/person--explorer.svg",
+      "hash": "04e7fb6640c281bcd474b93ae7b08742d24b23e4544769bd198db3b48d70565e"
     },
     {
       "path": "assets/person--farmer.svg",
-      "hash": "51cbbbe2f0d745edef264a9ec9eb9ac44667967aa1fbea4e1bb407d141bb3a72"
+      "hash": "5e8004ad35cff7cc1b2f0df88fd84afe7e70b605b316e62f8f4a05cc236a612b"
     },
     {
       "path": "assets/person--fletcher.svg",
-      "hash": "0d46acc60843b4b3074bdbca0971329811de29ef7ef6c95611e5f181b2658fb7"
+      "hash": "ef61318f6a38fbe2ede34d0a17bf8e680c0298d4af31b7e94f4eddf4be666214"
     },
     {
       "path": "assets/person--foreman.svg",
@@ -3518,7 +4040,7 @@
     },
     {
       "path": "assets/person--gardener.svg",
-      "hash": "27032f5e53dfa275fdd6c2d964360d432ce5c546930912ed8406bfb2d4244ae8"
+      "hash": "b700a951fddd95fb1b3f156f31d7293448a68b03a1099aee62706bf5d4c407ff"
     },
     {
       "path": "assets/person--guard.svg",
@@ -3526,39 +4048,71 @@
     },
     {
       "path": "assets/person--healer.svg",
-      "hash": "9d526ae1134486fe9b58c71d2252c761cb571af0dfb19e4b0411a3b530734b55"
+      "hash": "3e549d46d26c79809c97d263b26bc7b7e2ab9b258a359ac36aed8d74936c81c3"
     },
     {
       "path": "assets/person--herbalist.svg",
-      "hash": "4305905177dd8d1c2f0ae1aad360e66a8d56c9366957df2ef24efe83a08352e5"
+      "hash": "bf25f796316eae8e6b0c64c16f5dc4deab7ca160d17522c9d8e76b4d33dae828"
     },
     {
       "path": "assets/person--innkeeper.svg",
-      "hash": "5ba97743f742095bba7fb243168da13b8a6fda59b92c25e529a33bce2803363a"
+      "hash": "c23a164a913468fc410def336cd29106c2cd148b5214d096992597f0435cb5fa"
     },
     {
       "path": "assets/person--librarian.svg",
-      "hash": "aa36bfbddac200e4260ed05bddb6592128bb522544482af083915b64163f4599"
+      "hash": "b6b97a15e88052e14f9fc9bbdca4a32253ec9345ce4052453b6d8a3d1e0c1201"
+    },
+    {
+      "path": "assets/person--lumberjack.svg",
+      "hash": "a7307e38e61ac656def1d45a17318f31b105c088899fab0b0c9f152783dd9e11"
+    },
+    {
+      "path": "assets/person--mayor.svg",
+      "hash": "e832313551c38463a4426b849634b5ba71b67297cbddd9b4dbb20c0a41fcc845"
     },
     {
       "path": "assets/person--miller.svg",
-      "hash": "99cd2d83225e0926577eab56bb2168955c1bcc920aa9d8e8301b65c74309769c"
+      "hash": "559aea362b23369af3dc3e004ee94bc536fb970a8c185e417e49a38bb3f88107"
     },
     {
       "path": "assets/person--miner.svg",
-      "hash": "4e0e6491c73c13582d3c0f76ef937299d27824284e9dc0d0cc52a21a1b958884"
+      "hash": "7be37329ecbfe0c5fd1858920309361f73f9c7110b6a132a90f99ecf19b19b6f"
     },
     {
       "path": "assets/person--petkeeper.svg",
-      "hash": "a47f4795435756566e89a2f027da5318fb361b2a0b9edc60a790540ac916bc2a"
+      "hash": "b133cfe69ce850b1aac2adf58fe18394234611a1dffced2f259ff66d30558e5e"
+    },
+    {
+      "path": "assets/person--pioneer.svg",
+      "hash": "26b2d2ebd60e81e533580178097231fd2ccb3da68fc4630e3952fb6cdfe3cb7c"
+    },
+    {
+      "path": "assets/person--quarry_operator.svg",
+      "hash": "8c9372472cc51683a750bb346e8bc8bfc89e524b8f33f2c481177c8084977050"
     },
     {
       "path": "assets/person--quartermaster.svg",
-      "hash": "289b9d74f7d331cea660059f7105da46823f143f9fc9c4dbe9d7982075c98887"
+      "hash": "b0d6dccfa5fa14c840ed95e2329533992e5436d1b4eb72a9d76588fc0df7c617"
+    },
+    {
+      "path": "assets/person--raider.svg",
+      "hash": "9e782dea82bb1f376d099892f133af550f0a9014d4cece43d852554c2cb1946a"
+    },
+    {
+      "path": "assets/person--rancher.svg",
+      "hash": "1b3f6e48a4a0322fde074a46148bd7bf9a24f2603fa4326796f29ae3cf27fb4e"
+    },
+    {
+      "path": "assets/person--ranger.svg",
+      "hash": "95c3df82dcdcea7445e052330ba9bc6134fd04ed0122d29fac85fbb1c1bbb14c"
     },
     {
       "path": "assets/person--repairer.svg",
-      "hash": "03d2b89b96cddae264d3b27be3cabe08a1126225ee0718c8c272cf343ad84908"
+      "hash": "e97affb8cca17699881764dfa6329d5cce677cc348bda56ab6ff09a288c341bd"
+    },
+    {
+      "path": "assets/person--road_builder.svg",
+      "hash": "430a0552ba6aa04f5c5a42970497d7dae820b1b442e864345848fe2be1700df9"
     },
     {
       "path": "assets/person--settler.svg",
@@ -3566,23 +4120,27 @@
     },
     {
       "path": "assets/person--stablehand.svg",
-      "hash": "21efc4e1db88c975fea9c9998d73e384caa5e4e836cce640b1c31f3c61cbba6b"
+      "hash": "c0051562800bfc096ad5d1ee158d85ae577a495a74b09939a59962c6edc7420b"
     },
     {
       "path": "assets/person--storekeeper.svg",
-      "hash": "1ba75306e0530dd55ef763e75384408bc9aea58b5186530a4aab83795c8a5488"
+      "hash": "19f8dfabcfbe7941aaac09d79afa9aad9340828615898bd2c9c9e950e2e26809"
     },
     {
       "path": "assets/person--tailor.svg",
-      "hash": "33f0d6df3885f4d517ae50203e4c2a5861f0b015ed0ed2647746418c255d34f3"
+      "hash": "6735ef7409e722dc310f7e99fa4b135c52027598cea6ebd7f5ebc9ef5d77a645"
     },
     {
       "path": "assets/person--teacher.svg",
-      "hash": "96c232c8b338e3858ee7d2886693577c28e29d5ff24704c18abbe7d48b0cfb75"
+      "hash": "5e5b7c79344c2a1e0bb35d4fed7b084a05c3cd50cc4153bdac1cab1eb9511029"
+    },
+    {
+      "path": "assets/person--town_guard.svg",
+      "hash": "3af58cf56827e4c0f610b102d2945b6e489b2b856066add737057f5dc9212507"
     },
     {
       "path": "assets/person--trader.svg",
-      "hash": "f4d0411a196837213847fe15c2468bcd315833509845826721554487acf04abf"
+      "hash": "db1517212386717c63d3ef5440d5cbfdaf07446c9b4928196be9318176203f61"
     },
     {
       "path": "assets/person--worker.svg",
@@ -3622,7 +4180,7 @@
     },
     {
       "path": "assets/render-index.json",
-      "hash": "b81e832e6a9b52b5fafc029e53676ac31e3e1f9bfaf075cb1f7fef2618e9c176"
+      "hash": "2788175df9c2a61b94656712badcada335048323ab8c40766fa664614760e5a2"
     },
     {
       "path": "assets/repair--courtyard_shop.png",

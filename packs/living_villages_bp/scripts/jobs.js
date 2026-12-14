@@ -1,4 +1,5 @@
 import {hostile} from "./factions.js";
+import {WORKER_JOBS,WORKER_ORDER} from "./worker-catalog.js";
 import {blueprint} from "./blueprints.js";
 import {designMetadata} from "./design-metadata.js";
 const buy=(item,n)=>({item,n,buy:true}),sell=(item,n,price=1)=>({item,n,price});
@@ -38,9 +39,9 @@ export const FAMILIAR={
   armorer:profile("Armorer","armorer",["blast_furnace"],[buy("iron_ingot",6),buy("coal",16),sell("iron_helmet",1,5),sell("iron_chestplate",1,9),sell("shield",1,5)]),
   trader:profile("Trader","cartographer",["barrel"],[buy("wheat",20),sell("bread",6),sell("torch",16),sell("glass",8),sell("lead",1,3)])
 };
-export const JOBS={...SPECIALISTS,...FAMILIAR};
+export const JOBS={...SPECIALISTS,...FAMILIAR,...WORKER_JOBS};
 // Numeric appearance IDs are a save contract: append new roles; never reorder.
-export const JOB_ORDER=["baker","miller","carpenter","gardener","herbalist","healer","cook","innkeeper","teacher","archivist","courier","stablehand","astronomer","miner","engineer","clerk","petkeeper","bath_attendant","quartermaster","storekeeper","blacksmith","repairer","fletcher","tailor","librarian","farmer","cleric","armorer","trader"];
+export const JOB_ORDER=["baker","miller","carpenter","gardener","herbalist","healer","cook","innkeeper","teacher","archivist","courier","stablehand","astronomer","miner","engineer","clerk","petkeeper","bath_attendant","quartermaster","storekeeper","blacksmith","repairer","fletcher","tailor","librarian","farmer","cleric","armorer","trader",...WORKER_ORDER];
 export const CUSTOM_RESIDENT="living_villages:resident";
 export const POPULATION={defaultLimit:32,max:64,activeMax:128,arrivalInterval:400,recordAdmissionBytes:450000};
 export const populationLimit=v=>v.populationLimit ?? (hostile(v) || v.completed.length>=20 ? POPULATION.max : v.completed.length>=10 ? 48 : POPULATION.defaultLimit);

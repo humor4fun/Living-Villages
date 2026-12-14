@@ -81,6 +81,7 @@ export function createVillage(center) {
 export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
   if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site};
+  if(!village.initialized&&village.founding){const p=village.founding.queue[village.completed.length];if(p)return projectFor(p.id,p.variant,paletteForFaction(village.palette,village.faction),0,SAFETY_VERSION);}
   const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id) && megaEligibility(village,p.id));
   return definition ? projectFor(definition.id,definition.variant,paletteForFaction(village.palette,village.faction),0,1) : undefined;
 }
@@ -157,11 +158,13 @@ export function parseState(raw) {
         new Set(v.completed.map(buildingKey)).size!==v.completed.length ||
         !Array.isArray(v.residents) || v.residents.length>64 ||
         !v.donations || Object.values(v.donations).some(n => !Number.isInteger(n) || n < 0) ||
-        !Number.isInteger(v.initialTarget) || v.initialTarget < 0 || v.initialTarget > 2 ||
+        !Number.isInteger(v.initialTarget) || v.initialTarget < 0 || v.initialTarget > (v.founding?3:2) ||
         typeof v.initialized !== "boolean" || !Number.isInteger(v.lastVisitorDay) ||
         typeof v.blocked !== "boolean" || (v.builderId!==null && typeof v.builderId!=="string") || !validPending(v,nextProject(v)?.id)) {
       throw new Error("Invalid or interrupted village save; inspect before continuing");
     }
+    if(v.workforceEnabled!==undefined&&typeof v.workforceEnabled!=="boolean")throw Error("Invalid workforce flag");
+    if(v.founding&&(v.founding.version!==1||typeof v.founding.token!=="string"||v.founding.token.length>200||typeof v.founding.from!=="string"||!Array.isArray(v.founding.queue)||v.founding.queue.length!==3||JSON.stringify(v.founding.queue)!==JSON.stringify([{id:"cottage",variant:"parlor"},{id:"cottage",variant:"gable"},{id:"market",variant:"row"}])))throw Error("Invalid founding plan");
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     if(v.caravanReceived!==undefined && (!v.caravanReceived || typeof v.caravanReceived!=="object" || Array.isArray(v.caravanReceived) || Object.keys(v.caravanReceived).length>276 || Object.entries(v.caravanReceived).some(([id,n])=>!/^[-a-z0-9_]{1,100}$/.test(id) || !Number.isSafeInteger(n) || n<1)))throw new Error("Invalid caravan resource receipts");
     if(v.populationLimit!==undefined && ![16,32,48,POPULATION.max].includes(v.populationLimit))throw new Error("Invalid population limit");

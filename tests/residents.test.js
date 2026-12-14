@@ -120,8 +120,11 @@ test("Worker assets: all roles have distinct trade tables, native clothing refer
   assert.equal(e.description.identifier,CUSTOM_RESIDENT);assert.equal(visual.identifier,CUSTOM_RESIDENT);
   const signatures=new Set();for(const role of Object.keys(JOBS)) {
     const table=load("living_villages_bp/trading/jobs/"+role+".json"),group=e.component_groups["living_villages:job_"+role];
-    assert.equal(table.tiers[0].trades.length,5);assert(group["minecraft:economy_trade_table"].persist_trades);assert(e.events["living_villages:work_"+role]);assert(visual.textures[role]);
+    assert.equal(table.tiers[0].trades.length,JOBS[role].offers.length);if(JOBS[role].offers.length)assert(group["minecraft:economy_trade_table"].persist_trades);else assert.equal(group["minecraft:economy_trade_table"],undefined);assert(e.events["living_villages:work_"+role]);assert(visual.textures[role]);
     if(Object.hasOwn(SPECIALISTS,role))signatures.add(JSON.stringify(table));
   }
   assert.equal(signatures.size,20);for(const phase of ["home","gather","work"])assert(e.events["living_villages:"+phase].remove.component_groups.includes("living_villages:resupply"));
+});
+test('Manual professions: a chosen trading role can staff its matching workshop without replacing a retired citizen',()=>{
+ for(const role of ['citizen','baker']){const s=setup();s.manager.immigrate(s.v);const r=s.v.residents[0];r.role=role;r.manualRole=true;const shop=b('bakery','hearth_bakery',30);s.v.completed.push(shop);s.put(shop);s.manager.reconcile(s.v);const saved=s.v.residents.find(t=>t.id===r.id);assert.equal(saved.role,role);assert.equal(saved.manualRole,true);if(role==='baker')assert.equal(saved.work.building,'bakery:hearth_bakery');else assert.equal(saved.work,null);}
 });

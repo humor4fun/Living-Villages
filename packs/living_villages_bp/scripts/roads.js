@@ -10,6 +10,7 @@ export const roadEnd=r=>[...roadPoints(r)].at(-1);
 export const reached=(p,target)=>Math.abs(p.x-target.x)+Math.abs(p.z-target.z)<=12 && Math.abs(p.y-target.y)<=6;
 export function roadId(a,b){const seed=[a,b].sort().join("\n");let x=2166136261,y=2246822519;for(const c of seed){x=Math.imul(x^c.charCodeAt(0),16777619);y=Math.imul(y^c.charCodeAt(0),3266489917);}return (x>>>0).toString(36)+"_"+(y>>>0).toString(36);}
 export function validateRoad(r){
+ if(r.crewVillage!==undefined && typeof r.crewVillage!=="string" || r.trail!==undefined && r.trail!==null && typeof r.trail!=="string")throw Error("Invalid road crew or survey reference");
  if(!r || r.version!==1 || typeof r.id!=="string" || r.id!==roadId(r.from,r.to) || typeof r.from!=="string" || typeof r.to!=="string" || r.from===r.to || !["friendly","pillager"].includes(r.faction) || !validPoint(r.origin) || !validPoint(r.goal) || typeof r.path!=="string" || r.path.length>ROAD.maxSteps || !/^[A-L]*$/.test(r.path) || typeof r.ready!=="boolean" || typeof r.started!=="boolean" || !Number.isSafeInteger(r.lastTick) || r.lastTick<0 || !Number.isInteger(r.bank) || r.bank<0 || r.bank>ROAD.maxBank || !Number.isInteger(r.audit) || r.audit<0 || r.audit>ROAD.maxSteps || typeof r.dirty!=="boolean")throw new Error("Invalid road record");
  if(r.activeBridge!==undefined && r.activeBridge!==null && (typeof r.activeBridge!=="string" || !/^[a-z0-9_]{1,100}$/.test(r.activeBridge)))throw new Error("Invalid active bridge reference");
  if(r.ready && r.activeBridge)throw new Error("Unfinished bridge cannot carry supplies");

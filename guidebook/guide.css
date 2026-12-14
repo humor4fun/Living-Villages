@@ -15,3 +15,6 @@
 .worker-profile figure{align-self:center}.worker-profile img{width:105px;height:190px}.worker-profile h3{font-size:23px;margin-bottom:7px}
 .worker-task{font-size:15px;line-height:1.4;margin-bottom:8px}.worker-profile dl{grid-template-columns:58px 1fr;font-size:13px;gap:4px 9px}.worker-profile dd small{font-size:11px;color:#53665a}
 .worker-machines{font-size:13px;line-height:1.4;border-left:3px solid var(--line);padding-left:10px;margin:9px 0 0}
+#contents .toc a{padding:4px 0;font-size:12px}#contents .welcome-note{margin:12px 0;font-size:13px}
+
+.workforce-pair{height:auto;grid-template-columns:1fr 1fr;margin-bottom:22px}.workforce-pair figure img,.workforce-pair .person img{height:185px}

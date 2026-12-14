@@ -26,6 +26,9 @@ import {createBlockResolver} from "./block-states.js";
 import {ensureBuildingNames,remainingReinforcement} from "./building-info.js";
 import {createBuildingPlaques} from "./building-plaques.js";
 import {createBiomeStyles} from "./biome-runtime.js";
+import {createWorkforce} from "./workforce-runtime.js";
+import {createWorkforceUI} from "./workforce-ui.js";
+import {createWorkerColonies} from "./worker-colonies.js";
 
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
@@ -33,6 +36,7 @@ let state;
 let disabled = false;
 let constructing = false;
 let constructingVillage=null;
+let workforce,workforceUI;
 const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
@@ -46,14 +50,17 @@ const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,sav
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
 const roadBuildingBounds=new WeakMap();
-const roads=createRoads({world,BlockPermutation,
-  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),
-  canWork:()=>!disabled && !constructing,
-  reserved:p=>!state || caravans.protectedAt(p) || state.villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
+function settlementReserved(p){return !state || caravans.protectedAt(p) || state.villages.some(v=>[...v.completed,...(v.pending ? [v.pending] : [])].some(b=>{
     const o=b.origin;if(p.x<o.x || p.z<o.z || p.y<o.y)return false;
     let plan=roadBuildingBounds.get(b);if(!plan){plan=designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0);roadBuildingBounds.set(b,plan);}
     return p.x>=o.x && p.x<o.x+plan.width && p.z>=o.z && p.z<o.z+plan.depth && p.y>=o.y && p.y<o.y+plan.height+2;
-  }))
+  }));}
+const roads=createRoads({world,BlockPermutation,
+  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),
+  canWork:()=>!disabled && !constructing,
+  crewAt:(r,p)=>!workforce||workforce.crewAt(r,p),
+  surveyGoal:r=>workforce?.exploration.goal(r)??r.goal,
+  reserved:p=>settlementReserved(p)||!!workforce?.protectedAt(p)
 });
 const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}})});
@@ -133,7 +140,7 @@ function* findSite(v, plan, builder,preferred) {
     }
     if(y !== undefined) {
       const origin={...site,y};
-      const collision=roads.collides(origin,plan) || caravans.collides(origin,plan) || state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
+      const collision=roads.collides(origin,plan) || caravans.collides(origin,plan) || workforce?.collides(origin,plan) || state.villages.some(other => other.completed.some(b => overlaps(origin,plan,b.origin,designMetadata(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0))));
       const marker=builder ? markerLocation(origin,plan,v.groundTypes) : undefined;
       if(!collision && (!builder || (marker && distance2(builder.location,marker)<90**2)) && (yield* inspectSite(at=>{const b=blockAt(at);if(!b)missing=true;return b;},origin,plan,v.groundTypes))) return origin;
     }
@@ -686,7 +693,7 @@ async function scan() {
         else {
           const project=nextProject(v);
           if(!v.project) {
-            chooseProject(v,project.id,project.variants[hash(`${v.id}:${project.id}`)%project.variants.length]);save();
+            chooseProject(v,project.id,v.founding?project.variant:project.variants[hash(`${v.id}:${project.id}`)%project.variants.length]);save();
           }
           void build(v,undefined,true);
         }
@@ -701,12 +708,13 @@ async function scan() {
     }
     const needed=network.tick(world.getAbsoluteTime());
     const commerce=caravans.plan(world.getAbsoluteTime());
-    if(!constructing)await work(roads.work(world.getAbsoluteTime(),[...needed,...commerce]));
+    if(!constructing)await work(roads.work(world.getAbsoluteTime(),[...needed,...commerce,...(workforce?.roadIds()??[])]));
   } catch(error) {console.warn(`[Living Villages] Survey: ${error}`);}
   finally {scanning=false;}
 }
 
 world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+  if(workforceUI?.blockInteraction(event))return;
   if(disabled || !state)return;
   const match=plaques.find(state.villages,event.block);if(!match)return;
   event.cancel=true;
@@ -725,6 +733,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
+  if(workforceUI?.entityInteraction(event))return;
   if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT,PILLAGER_BUILDER,PILLAGER_RESIDENT].includes(event.target.typeId))) return;
   if(event.player.dimension.id!=="minecraft:overworld") return;
   const v=closestVillage(state.villages,event.target.location);
@@ -761,11 +770,36 @@ system.run(()=>{
 });
 system.runInterval(scan,100);
 caravans.start();
-installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p)});
+const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
-installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p)});
+const workerMachines=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,inventoryLocked:p=>workforce?.inventoryLocked(p)??false,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p,null,{machinery:true}) || !!workforce?.exploration.trailAt(p)});
+function workerDiscovery(at,source){
+  if(!state||disabled)return;const known=closestVillage(state.villages,at,64);if(known)return known.id===source?.id?undefined:known;
+  const villagers=dim().getEntities({type:"minecraft:villager_v2",location:at,maxDistance:40});
+  if(villagers.length<3||state.villages.length>=MAX_VILLAGES)return;
+  const cluster=villagers.filter(e=>distance2(e.location,villagers[0].location)<32**2);if(cluster.length<3)return;
+  const center=cluster.reduce((p,e)=>({x:p.x+e.location.x/cluster.length,y:p.y+e.location.y/cluster.length,z:p.z+e.location.z/cluster.length}),{x:0,y:0,z:0}),v=createVillage(center);
+  state.villages.push(v);try{save();}catch(error){state.villages.pop();throw error;}return v;
+}
+function foundSettlement(source,site,members,token){
+  if(!state||disabled)return;const existing=state.villages.find(v=>v.founding?.token===token);if(existing)return existing;
+  if(state.villages.length>=MAX_VILLAGES)return;const center={x:site.at[0],y:site.at[1],z:site.at[2]};if(closestVillage(state.villages,center,128))return;
+  const camp=createVillage(center);camp.faction=source.faction??"friendly";camp.palette=site.palette;camp.initialTarget=3;camp.workforceEnabled=true;
+  camp.founding={version:1,token,from:source.id,queue:[{id:"cottage",variant:"parlor"},{id:"cottage",variant:"gable"},{id:"market",variant:"row"}]};
+  const ids=new Set(members.map(e=>e.id)),before=source.residents;source.residents=before.filter(r=>!ids.has(r.id));
+  const roles=["pioneer","farmer","lumberjack","miner","arborist"];
+  camp.residents=members.map((e,i)=>({id:e.id,kind:"custom",role:roles[i],name:e.nameTag||roleLabel(roles[i]),home:null,work:null,manualRole:true}));
+  state.villages.push(camp);try{save();}catch(error){state.villages.pop();source.residents=before;throw error;}
+  for(const [i,e] of members.entries()){e.removeTag(`lv_home:${source.id}`);e.setDynamicProperty("living_villages:home","null");e.setDynamicProperty("living_villages:work","null");e.addTag(`lv_home:${camp.id}`);e.triggerEvent("living_villages:job_"+roles[i]);e.setDynamicProperty("living_villages:role",roles[i]);}
+  return camp;
+}
+workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled?undefined:state?.villages,save,roads,machinery:workerMachines,paused:()=>disabled||constructing,
+ sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),placedAt:p=>workerTrees?.placedAt(p)??false,discover:workerDiscovery,foundSettlement,
+ protectedAt:p=>roads.protectedAt(p)||caravans.protectedAt(p)||settlementReserved(p),trailBlocked:p=>caravans.protectedAt(p)||settlementReserved(p)});
+workforce.api.colonies=createWorkerColonies(workforce.api);
+workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
 
 // Defer writes out of restricted before-event execution. Conservative audits

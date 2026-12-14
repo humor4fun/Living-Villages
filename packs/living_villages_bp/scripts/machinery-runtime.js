@@ -3,7 +3,7 @@ import {designMetadata} from "./design-metadata.js";
 const PREFIX="living_villages:machine_";
 const containers=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
 const machineId=(kind,at)=>PREFIX+(kind==="quarry" ? "q_" : "p_")+`${at.x}_${at.y}_${at.z}`;
-export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages,isRoadProtected=()=>false}) {
+export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages,isRoadProtected=()=>false,inventoryLocked=()=>false}) {
   const records=new Map(),status=new Map(),forms=new Set(),links=new Map();let halted=false,loaded=false,qTurn=0,pTurn=0;
   const dim=()=>world.getDimension("overworld");
   const read=p=>{try{return dim().getBlock(p);}catch{return undefined;}};
@@ -28,7 +28,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   // adjacent chest endpoints also avoids self-transfers without relying on JS
   // wrapper identity, which is not stable across native getComponent calls.
   const aliases=(a,b)=>samePos(a,b) || distance(a,b)<=1 && Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)===1 && [a,b].every(p=>["minecraft:chest","minecraft:trapped_chest"].includes(read(p)?.typeId)) && [a,b].some(p=>read(p)?.getComponent("minecraft:inventory")?.container?.size>27);
-  const locked=p=>[...records.values()].some(m=>m.kind==="quarry" && m.pending && [m.fuel,m.output].some(c=>samePos(c,p) || distance(c,p)<=1));
+  const locked=p=>inventoryLocked(p)||[...records.values()].some(m=>m.kind==="quarry" && m.pending && [m.fuel,m.output].some(c=>samePos(c,p) || distance(c,p)<=1));
   function protectedAt(at) {
     if(isRoadProtected(at))return true;
     const villages=getVillages();if(!villages)throw new Error("Village protection data unavailable");
@@ -64,6 +64,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
       for(const x of [m.frame.minX+1,m.frame.maxX-1])for(const z of [m.frame.minZ+1,m.frame.maxZ-1])if(!read({x,y:t.at.y,z}))throw new Error("Excavation area unloaded");
     }
     const b=read(t.at);if(!b)throw new Error("Excavation area unloaded");
+    if(inventoryLocked(m.output)||inventoryLocked(m.fuel))throw Error("Worker inventory operation is recovering");
     const output=nativeContainer(m.output),fuel=nativeContainer(m.fuel);
     if(aliases(m.output,m.fuel))throw new Error("Fuel and output must be separate inventories");
     if(protectedAt(t.at))throw new Error("Village building protects this location");

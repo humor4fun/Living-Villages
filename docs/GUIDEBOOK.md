@@ -22,7 +22,7 @@ Profession profiles explain what each worker does, the goods supplied through tr
 
 Generation needs Node.js, Python with Pillow, and Chromium through Playwright. PDF inspection needs Python `pypdf` and `pdfplumber`. The scripts can use the bundled Codex runtime, or installed dependencies. Override `GUIDEBOOK_PLAYWRIGHT`, `GUIDEBOOK_CHROMIUM` and `GUIDEBOOK_PYTHON` for another installation. Fonts are included under their license; the site has no CDN or font-network dependency.
 
-Run `npm run guidebook:preview` and open `http://127.0.0.1:8765/index.html`. Search and chapter jumps do not hide book pages from print. The print button waits for fonts and images. Readers can choose native page ranges or use the already verified PDF. The PDF is generated from the HTML rather than maintained as a second layout. Searchable text and vector artwork are retained; printed construction illustrations are limited to 600 pixels and encoded at high JPEG quality to keep the download portable. Full-resolution PNG illustrations remain in the web edition.
+Run `npm run guidebook:preview` and open `http://127.0.0.1:8765/index.html`. Search and chapter jumps do not hide book pages from print. The print button waits for fonts and images. Readers can choose native page ranges or use the already verified PDF. The PDF is generated from the HTML rather than maintained as a second layout. The large book is printed in bounded page ranges and joined with internal links restored against the full page map. Searchable text and vector artwork are retained; printed construction illustrations are limited to 600 pixels and encoded at high JPEG quality to keep the download portable. Full-resolution PNG illustrations remain in the web edition.
 
 ## Hosting
 

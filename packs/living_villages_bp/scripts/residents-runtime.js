@@ -82,7 +82,7 @@ export function createResidents({world,save,getState}) {
     for(const r of v.residents)if(r.kind==="custom") {
       const e=entity(r.id);if(e?.isValid){setIdentity(e,v,r.role,r.home,r.work);style(e,v,r.home,r.work);}
     }
-    const assignments=planStaffing(v.completed,v.residents,{workplaces:workplacesFor,canEmploy:(r,j)=>r.kind==="custom" ? (r.role==="citizen" || r.role===j.role) && !!JOBS[j.role] : !j.custom});
+    const assignments=planStaffing(v.completed,v.residents,{workplaces:workplacesFor,canEmploy:(r,j)=>r.kind==="custom" ? (r.role==="citizen"&&!r.manualRole || r.role===j.role) && !!JOBS[j.role] : !j.custom});
     let hires=0;
     for(const a of assignments) {
       if(hires>=2)break;
@@ -98,7 +98,7 @@ export function createResidents({world,save,getState}) {
         if(isNew && !custom && a.profession)e.triggerEvent(`minecraft:become_${a.profession}`);
         if(!custom && !e.nameTag)e.nameTag=roleLabel(a.role);
         if(isNew){setIdentity(e,v,a.role,a.home,a.work);style(e,v,a.home,a.work);}
-        const record={id:e.id,role:a.role,home:a.home,work:a.work,...(custom ? {kind:"custom",name:String(e.nameTag===e.getDynamicProperty("living_villages:generated_name") ? e.getDynamicProperty("living_villages:given_name")+" the "+roleLabel(a.role) : e.nameTag).slice(0,80)} : {})};
+        const record={...(v.residents.find(r=>r.id===e.id)??{}),id:e.id,role:a.role,home:a.home,work:a.work,...(custom ? {kind:"custom",name:String(e.nameTag===e.getDynamicProperty("living_villages:generated_name") ? e.getDynamicProperty("living_villages:given_name")+" the "+roleLabel(a.role) : e.nameTag).slice(0,80)} : {})};
         v.residents=isNew ? [...v.residents,record] : v.residents.map(r=>r.id===e.id ? record : r);
         if(isNew)v.lastResidentArrival=world.getAbsoluteTime();save();committed=true;hires++;
         if(!isNew){setIdentity(e,v,a.role,a.home,a.work);style(e,v,a.home,a.work);}

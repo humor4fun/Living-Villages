@@ -1,0 +1,62 @@
+import {JOBS,JOB_ORDER,roleLabel} from "./jobs.js";
+import {WORKER,CROP,LIVESTOCK,workerKey} from "./worker-catalog.js";
+import {COLONY_SUPPLIES} from "./worker-colonies.js";
+import {hostile} from "./factions.js";
+export function createWorkforceUI({world,system,ActionFormData,workforce,getVillages}){
+ const forms=new Set(),bindings=new Map(),say=(p,t)=>p.sendMessage("§6[Living Villages]§r "+t);
+ const context=(p,v)=>!!v&&p?.isValid&&p.dimension.id==="minecraft:overworld"&&!hostile(v)&&!v.defeated&&!workforce.isDisabled();
+ async function select(player,title,items,label){let page=0;while(player.isValid){const shown=items.slice(page*10,page*10+10),form=new ActionFormData().title(title).body(`Page ${page+1}/${Math.max(1,Math.ceil(items.length/10))}`);for(const item of shown)form.button(label(item));if((page+1)*10<items.length)form.button("Next page");if(page>0)form.button("Previous page");const result=await form.show(player);if(result.canceled)return;const i=result.selection;if(i<shown.length)return shown[i];if(i===shown.length&&(page+1)*10<items.length)page++;else page--;}}
+ function bind(player,v,worker){bindings.set(player.id,{village:v.id,worker:worker?.id??null,expires:world.getAbsoluteTime()+2400});say(player,"Sneak and interact with the chest/barrel you want to use. This links its real contents; players may freely add or remove items.");}
+ async function editWorker(player,v,r){
+  r=v.residents.find(current=>current.id===r.id);if(!r)return;
+  const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
+  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").show(player);
+  if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
+  if(result.selection===0){const role=await select(player,"Choose profession",["citizen",...JOB_ORDER],id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
+  else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}
+  else if([2,3,4].includes(result.selection)){
+   const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
+   if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.pending||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
+ }
+ async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
+  try{
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").show(player);
+   if(result.canceled||!context(player,v))return;
+   if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
+   else if(result.selection===1)bind(player,v,null);
+   else if(result.selection===2){
+    if(workforce.config(v).quarryLicense){say(player,"Quarry Operators are already unlocked.");return;}
+    const gate=WORKER.advanced;if(v.completed.length<gate.buildings||v.residents.filter(r=>r.home).length<gate.residents)throw Error("Requires 10 completed additions and 24 housed managed residents, plus 32 emeralds and 32 iron ingots");
+    const mayor=v.residents.find(r=>r.role==="mayor");if(!mayor)throw Error("A resident Mayor is needed");const job=workforce.getJob(v,mayor);if(job.pending||job.licensePending)throw Error("The previous license payment is recovering");
+    const slots=workforce.stores.plan([{entity:player.id},...workforce.publicStores(v)],gate.cost).slots;
+    workforce.stores.commit(job,{slots,next:{licensePending:true}});workforce.configure(v,{quarryLicense:true});workforce.api.put({...workforce.records.get(job.id),licensePending:false});say(player,"Quarry Operator license unlocked. Assign a worker and supply a quarry controller, frame blocks, two chests and fuel.");
+   }else if(result.selection===3){
+    const sites=workforce.exploration.sites().filter(s=>s.from===v.id&&s.marked&&!s.claimed),site=await select(player,"Marked settlement sites",sites,s=>`${s.id}: ${s.at.join(", ")}`);if(!site)return;
+    const r=await select(player,"Choose an idle Pioneer",v.residents.filter(r=>r.role==="pioneer"),r=>r.name??r.id);if(!r)return;
+    const cost={...COLONY_SUPPLIES};delete cost.oak_log;cost[(v.palette?.wood??"oak")+"_log"]=64;
+    const confirm=await new ActionFormData().title("Settlement team supplies").body(Object.entries(cost).map(([id,n])=>`${n} ${id.replaceAll("_"," ")}`).join("\n")+"\n\nThe Pioneer carries these real supplies. Four settlers assemble and walk the narrow trail. Unloaded or blocked routes pause the journey. Two small houses and a market start the new settlement; tools and seeds remain in its starter depot.").button("Load supplies and send team").show(player);
+    if(!confirm.canceled&&context(player,v)&&v.residents.some(current=>current.id===r.id)&&r.role==="pioneer")workforce.api.colonies.send(workforce.getJob(v,v.residents.find(current=>current.id===r.id)),v,site);
+   }else if(result.selection===4){const r=await select(player,"Choose a Raider",v.residents.filter(r=>r.role==="raider"),r=>r.name??r.id);if(!r)return;const target=await select(player,"Enemy settlement",getVillages().filter(t=>hostile(t)&&!t.defeated),t=>t.name);if(target){const job=workforce.getJob(v,r);workforce.api.put({...job,attackTarget:target.id,attackCursor:0});say(player,"Attack ordered. The Raider needs a surveyed walking connection and loaded terrain.");}}
+   else if(result.selection===5)workforce.configure(v,{automatic:!s.automatic});
+   else if(result.selection===6)workforce.configure(v,{enabled:!s.enabled});
+  }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
+ }
+ function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);
+  if(!context(event.player,v))return false;
+  if(r.role==="mayor"&&!event.player.isSneaking){event.cancel=true;system.run(()=>menu(event.player,v));return true;}
+  if(JOBS[r.role]?.offers.length===0&&!event.player.isSneaking){event.cancel=true;system.run(async()=>{if(forms.has(event.player.id))return;forms.add(event.player.id);try{workforce.refreshBudget();await editWorker(event.player,v,r);}catch(error){say(event.player,String(error.message??error));}finally{forms.delete(event.player.id);}});return true;}
+  return false;
+ }
+ function blockInteraction(event){const binding=bindings.get(event.player.id);if(!binding||!event.player.isSneaking)return false;event.cancel=true;
+  const at={...event.block.location},player=event.player;system.run(()=>{try{
+   bindings.delete(player.id);if(world.getAbsoluteTime()>binding.expires)throw Error("Supply link expired; speak to the Mayor again");const v=getVillages().find(v=>v.id===binding.village);if(!context(player,v)||!v||Math.hypot(at.x-v.center.x,at.z-v.center.z)>192)throw Error("Choose a store near this settlement");
+   workforce.refreshBudget();workforce.stores.container(at);
+   if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending)throw Error("Finish the pending store operation first");workforce.api.put({...job,store:at});}
+   else{const list=workforce.publicStores(v);if(!list.some(p=>workerKey(p)===workerKey(at)))list.push(at);workforce.configure(v,{public:list});}
+   say(player,"Supply store linked. Its native contents remain freely accessible.");
+  }catch(error){say(player,String(error.message??error));}});return true;
+ }
+ return {menu,entityInteraction,blockInteraction};
+}

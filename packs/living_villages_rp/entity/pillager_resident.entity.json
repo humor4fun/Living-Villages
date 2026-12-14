@@ -4,10 +4,53 @@
     "description": {
       "identifier": "living_villages:pillager_resident",
       "materials": {
-        "default": "pillager"
+        "default": "villager_v2",
+        "masked": "villager_v2_masked"
       },
       "textures": {
-        "default": "textures/entity/pillager"
+        "default": "textures/entity/pillager",
+        "citizen": "textures/entity/workers/pillager_citizen",
+        "baker": "textures/entity/workers/pillager_baker",
+        "miller": "textures/entity/workers/pillager_miller",
+        "carpenter": "textures/entity/workers/pillager_carpenter",
+        "gardener": "textures/entity/workers/pillager_gardener",
+        "herbalist": "textures/entity/workers/pillager_herbalist",
+        "healer": "textures/entity/workers/pillager_healer",
+        "cook": "textures/entity/workers/pillager_cook",
+        "innkeeper": "textures/entity/workers/pillager_innkeeper",
+        "teacher": "textures/entity/workers/pillager_teacher",
+        "archivist": "textures/entity/workers/pillager_archivist",
+        "courier": "textures/entity/workers/pillager_courier",
+        "stablehand": "textures/entity/workers/pillager_stablehand",
+        "astronomer": "textures/entity/workers/pillager_astronomer",
+        "miner": "textures/entity/workers/pillager_miner",
+        "engineer": "textures/entity/workers/pillager_engineer",
+        "clerk": "textures/entity/workers/pillager_clerk",
+        "petkeeper": "textures/entity/workers/pillager_petkeeper",
+        "bath_attendant": "textures/entity/workers/pillager_bath_attendant",
+        "quartermaster": "textures/entity/workers/pillager_quartermaster",
+        "storekeeper": "textures/entity/workers/pillager_storekeeper",
+        "blacksmith": "textures/entity/workers/pillager_blacksmith",
+        "repairer": "textures/entity/workers/pillager_repairer",
+        "fletcher": "textures/entity/workers/pillager_fletcher",
+        "tailor": "textures/entity/workers/pillager_tailor",
+        "librarian": "textures/entity/workers/pillager_librarian",
+        "farmer": "textures/entity/workers/pillager_farmer",
+        "cleric": "textures/entity/workers/pillager_cleric",
+        "armorer": "textures/entity/workers/pillager_armorer",
+        "trader": "textures/entity/workers/pillager_trader",
+        "mayor": "textures/entity/workers/pillager_mayor",
+        "explorer": "textures/entity/workers/pillager_explorer",
+        "road_builder": "textures/entity/workers/pillager_road_builder",
+        "pioneer": "textures/entity/workers/pillager_pioneer",
+        "rancher": "textures/entity/workers/pillager_rancher",
+        "lumberjack": "textures/entity/workers/pillager_lumberjack",
+        "arborist": "textures/entity/workers/pillager_arborist",
+        "quarry_operator": "textures/entity/workers/pillager_quarry_operator",
+        "town_guard": "textures/entity/workers/pillager_town_guard",
+        "caravan_guard": "textures/entity/workers/pillager_caravan_guard",
+        "ranger": "textures/entity/workers/pillager_ranger",
+        "raider": "textures/entity/workers/pillager_raider"
       },
       "geometry": {
         "default": "geometry.pillager"
@@ -28,7 +71,8 @@
         ]
       },
       "render_controllers": [
-        "controller.render.living_villages.pillager"
+        "controller.render.living_villages.pillager",
+        "controller.render.living_villages.pillager_worker"
       ],
       "spawn_egg": {
         "base_color": "#56504b",
