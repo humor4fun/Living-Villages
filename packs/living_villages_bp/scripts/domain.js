@@ -16,15 +16,21 @@ export const PROJECTS = [
   { id: "repair", name: "Repair shop", residents: 1 },
   { id: "fletcher", name: "Fletcher", residents: 1 },
   { id: "tailor", name: "Tailor", residents: 1 },
-  { id: "well", name: "Village well", residents: 0 }
+  { id: "well", name: "Village well", residents: 0 },
+  { id: "guard_station", name: "Guard station", residents: 0 },
+  { id: "lookout", name: "Lookout tower", residents: 0 },
+  { id: "wall", name: "Defensive wall", residents: 0 },
+  { id: "armory", name: "Armory", residents: 1 },
+  { id: "town_square", name: "Town square", residents: 0 }
 ].map(project=>({...project,variant:DEFAULT_VARIANT[project.id],variants:VARIANTS[project.id],needs:contributionCost(blueprint(project.id),project.special)}));
-const DESIGN_NAMES={legacy:"Original",longhouse:"Longhouse",row:"Stall row",courtyard:"Dining inn",study:"Standalone study",stall:"Market stall",store:"Standalone store",shop_home:"Store with home",forge:"Standalone forge",forge_home:"Forge with home",workshop:"Standalone workshop",workshop_home:"Workshop with home",open:"Open well",covered:"Covered well"};
+const DESIGN_NAMES={legacy:"Original",longhouse:"Longhouse",row:"Stall row",courtyard:"Dining inn",study:"Standalone study",stall:"Market stall",store:"Standalone store",shop_home:"Store with home",forge:"Standalone forge",forge_home:"Forge with home",workshop:"Standalone workshop",workshop_home:"Workshop with home",open:"Open well",covered:"Covered well",post:"Watch post",barracks:"Barracks",timber:"Timber tower",stone:"Stone battlements",palisade:"Timber palisade",gatehouse:"Gatehouse",compound:"Walled courtyard",storehouse:"Equipment store",reinforced:"Reinforced armory",bell:"Bell square",fountain:"Fountain square"};
 export function buildingKey(b) {return `${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;}
 export function projectFor(id,variant=DEFAULT_VARIANT[id]) {
   const definition=PROJECTS.find(p=>p.id===id);
   if(!definition || !definition.variants.includes(variant)) throw new Error(`Unknown project ${id}:${variant}`);
   const plan=blueprint(id,variant);
-  return {...definition,variant,designName:DESIGN_NAMES[variant],needs:contributionCost(plan,definition.special),beds:plan.beds.length,workplaces:plan.workplaces.length};
+  const special=definition.special || (id==="armory" && variant==="reinforced");
+  return {...definition,variant,special,designName:id==="lookout" && variant==="stone" ? "Stone tower" : DESIGN_NAMES[variant],needs:contributionCost(plan,special),beds:plan.beds.length,workplaces:plan.workplaces.length};
 }
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];

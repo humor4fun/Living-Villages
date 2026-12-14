@@ -27,6 +27,10 @@ Object.assign(RECIPES,{
   red_wool:{wool:1,"minecraft:red_dye":1},orange_wool:{wool:1,"minecraft:orange_dye":1},
   blue_wool:{wool:1,"minecraft:blue_dye":1},yellow_wool:{wool:1,"minecraft:yellow_dye":1}
 });
+Object.assign(RECIPES,{
+  iron_bars:{"minecraft:iron_ingot":6/16},iron_block:{"minecraft:iron_block":1},
+  ladder:{logs:7/24},fence_gate:{logs:1},bell:{"minecraft:bell":1}
+});
 export function billOfMaterials(plan) {
   const result={};
   for(const block of plan.blocks) {
@@ -41,7 +45,7 @@ export function billOfMaterials(plan) {
 export function contributionCost(plan,special=false) {
   const bill=billOfMaterials(plan);
   const allowed=["logs","minecraft:cobblestone","wool","minecraft:sand"];
-  if(special) allowed.push("minecraft:book","minecraft:amethyst_block","minecraft:obsidian");
+  if(special) allowed.push("minecraft:book","minecraft:amethyst_block","minecraft:obsidian","minecraft:iron_block");
   return Object.fromEntries(allowed.map(id=>[id,Math.floor((bill[id] ?? 0)*CONTRIBUTION_RATE+1e-8)]).filter(([,n])=>n>0));
 }
 export function resourceForItem(typeId) {

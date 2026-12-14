@@ -1,4 +1,5 @@
 // Small original, block-built structures. No copied structure files or art.
+import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
 const plans=new Map();
 export function blueprint(id,variant="legacy") {
   const key=`${id}:${variant}`;
@@ -78,12 +79,13 @@ function buildBlueprint(id,variant) {
 export const VARIANTS = {
   cottage:["legacy","longhouse"],market:["legacy","row"],inn:["legacy","courtyard"],enchanter:["legacy","study"],
   trader:["stall","store","shop_home"],blacksmith:["forge","forge_home"],repair:["workshop","workshop_home"],
-  fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"]
+  fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"],...CIVIC_VARIANTS
 };
 export const DEFAULT_VARIANT = Object.fromEntries(Object.entries(VARIANTS).map(([id,list])=>[id,list[0]]));
 export function catalogBlueprint(id,requested) {
   const variant=requested==="legacy" ? DEFAULT_VARIANT[id] : requested;
   if(!VARIANTS[id]?.includes(variant)) throw new Error(`Unknown building variant ${id}:${variant}`);
+  if(CIVIC_VARIANTS[id])return civicBlueprint(id,variant);
   const blocks=new Map(),beds=[],workplaces=[],arrivals=[];
   const set=(x,y,z,type,states={})=>blocks.set(`${x},${y},${z}`,{x,y,z,type:`minecraft:${type}`,states});
   const box=(x0,y0,z0,x1,y1,z1,type,states)=>{for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)set(x,y,z,type,states);};

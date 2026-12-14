@@ -153,7 +153,7 @@ async function buildWithBuilder(v,builder,origin,plan) {
       applied.push({location:edit.location,before:edit.before,after:air});
       edit.before=air;
     }
-    const fixtures=new Set(["minecraft:bed","minecraft:wooden_door","minecraft:lantern"]);
+    const fixtures=new Set(["minecraft:bed","minecraft:wooden_door","minecraft:lantern","minecraft:ladder","minecraft:fence_gate","minecraft:bell"]);
     const batches=[edits.filter(e=>e.type==="minecraft:air")];
     for(let y=0;y<plan.height;y++) batches.push(edits.filter(e=>e.y===y && e.type!=="minecraft:air" && !fixtures.has(e.type)));
     // Place both halves of beds/doors together after their supports exist.
