@@ -1,2 +1,3 @@
 entity.living_villages:builder.name=Village Builder
 item.spawn_egg.entity.living_villages:builder.name=Village Builder Spawn Egg
+action.interact.living_villages.projects=Village projects

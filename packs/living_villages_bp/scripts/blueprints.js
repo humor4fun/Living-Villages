@@ -11,7 +11,7 @@ export function blueprint(id) {
   };
   let width, depth, height, arrivals;
   if (id === "market") {
-    width=11; depth=7; height=5; arrivals=[{x:5,y:1,z:4,type:"living_villages:builder"}];
+    width=11; depth=7; height=5; arrivals=[{x:5,y:1,z:4,type:"minecraft:villager_v2"}];
     box(0,0,0,width-1,height-1,depth-1,"air");
     box(0,0,0,10,0,6,"cobblestone");
     for (const offset of [0,6]) {
@@ -23,8 +23,9 @@ export function blueprint(id) {
     }
     set(1,2,1,"lantern"); set(7,2,1,"lantern");
     set(3,1,2,"composter"); set(9,1,2,"fletching_table");
-  } else if (id === "cottage" || id === "inn") {
+  } else if (["cottage","inn","enchanter"].includes(id)) {
     const inn = id === "inn";
+    const special = id === "enchanter";
     width=inn ? 11 : 9; depth=inn ? 11 : 9; height=8;
     box(0,0,0,width-1,height-1,depth-1,"air");
     box(0,0,0,width-1,0,depth-1,"cobblestone");
@@ -52,6 +53,14 @@ export function blueprint(id) {
     set(width-3,1,2,inn ? "barrel" : "loom");
     set(doorX-1,3,2,"lantern",{hanging:true});
     arrivals=[{x:3,y:1,z:3,type:"minecraft:villager_v2"}, {x:width-4,y:1,z:3,type:"minecraft:villager_v2"}];
+    if(special) {
+      for(const x of [0,width-1]) for(const z of [0,depth-1]) set(x,0,z,"obsidian");
+      for(const x of [1,width-2]) for(const z of [1,depth-2]) set(x,3,z,"amethyst_block");
+      for(const x of [2,width-3]) {set(x,1,2,"bookshelf");set(x,2,2,"bookshelf");}
+      set(4,1,5,"enchanting_table");
+      set(4,1,depth-2,"lectern");
+      arrivals=[{x:4,y:1,z:3,type:"minecraft:villager_v2"}];
+    }
   } else throw new Error(`Unknown blueprint: ${id}`);
   return {id,width,depth,height,blocks:[...blocks.values()],arrivals};
 }
