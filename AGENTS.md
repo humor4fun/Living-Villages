@@ -1,5 +1,7 @@
 # Living Villages workflow
 
+- Use the tracked [workflow skill](skills/living-villages-workflow/SKILL.md) and its helper for frozen local preflights and read-only queue reports; Git is the canonical source for reusable tooling and skill installations.
+
 - The designated master coordinates conflict review and build management. Implement issues in independent Codex worktree chats, one issue and PR per worker.
 - Before each new issue, fetch and rebase against current `origin/main`. Commit coherent work, push the owned branch and open a PR; do not push implementation directly to main. Do not leave completed source work uncommitted.
 - Workers must pass their own applicable code tests before marking a PR ready: `npm test`, source-only repository checks and affected catalog/native compile, unit and server tests. Record exact source/dependency heads, commands, exits and log hashes. Workers own their PR's conflicts, failed-test fixes and mergeability. A failed code fix takes priority over new work. After confirmed merge, clean the owned branch and archive the managed worktree before accepting the next issue.
