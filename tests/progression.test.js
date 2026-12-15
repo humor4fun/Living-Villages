@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MEGAS,MEGA_VARIANTS,MEGA_TIERS,megaEligibility} from "../packs/living_villages_bp/scripts/mega-catalog.js";
+import {MEGAS,MEGA_VARIANTS} from "../packs/living_villages_bp/scripts/mega-catalog.js";
 import {PROJECTS,createVillage,availableProjects,chooseProject,projectFor,nextProject,ready,parseState,SCHEMA,MAX_BUILDINGS} from "../packs/living_villages_bp/scripts/domain.js";
 import {assignHomes} from "../packs/living_villages_bp/scripts/housing.js";
 import {createAutonomy,AUTONOMY,autonomousChoice,validateAutonomy} from "../packs/living_villages_bp/scripts/autonomy.js";
@@ -17,18 +17,37 @@ function town(count=14,people=40) {
  v.completed=houses.slice(0,count).map((p,i)=>({id:p.id,variant:p.variant,origin:{x:i*70,y:63,z:0},palette:PALETTES.desert,reinforcement:newReinforcement()}));
  v.residents=assignHomes(v.completed,Array.from({length:people},(_,i)=>({id:"person-"+i,role:"resident",home:null,work:null})));return v;
 }
-test("Megas: 35 landmark families have 105 layouts and enforce all three population/building gates",()=>{
- assert.equal(Object.keys(MEGAS).length,35);assert.equal(Object.values(MEGA_VARIANTS).flat().length,105);
- for(const [id,m] of Object.entries(MEGAS)) {
-   const need=MEGA_TIERS[m.tier],v=town(need.buildings,need.residents);assert(v.residents.every(r=>r.home));
-   assert(megaEligibility(v,id));assert(availableProjects(v).some(p=>p.id===id));assert(chooseProject(v,id,MEGA_VARIANTS[id][0]));
-   v.donations={...nextProject(v).needs};assert(ready(v));v.residents.pop();assert(!ready(v));assert(!chooseProject(v,id,MEGA_VARIANTS[id][1]));
-   v.residents.push({home:{}});v.completed.pop();assert(!megaEligibility(v,id));
+test("Building choice: a new settlement can commission all 89 families and every landmark composition",()=>{
+ assert.equal(PROJECTS.length,89);assert.equal(Object.keys(MEGAS).length,35);assert.equal(Object.values(MEGA_VARIANTS).flat().length,105);
+ for(const faction of ["friendly","pillager"]) {
+  const v=fresh();if(faction==="pillager"){v.faction=faction;v.founders=["raider-1"];}
+  v.populationLimit=16;
+  const choices=availableProjects(v);assert.equal(new Set(choices.map(p=>p.id)).size,89);
+  assert.equal(choices.filter(p=>MEGAS[p.id]).length,105);
+  assert(chooseProject(v,"mega_empire","mega_empire_grand"));
+  assert.equal(nextProject(v).variant,"mega_empire_grand");
  }
 });
-test("Megas: a saved commissioned landmark keeps its layout and supplies when population falls",()=>{
- const v=town();chooseProject(v,"mega_empire",MEGA_VARIANTS.mega_empire[2]);v.donations={...nextProject(v).needs};const needs={...v.donations};v.residents.pop();
- const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];assert.equal(restored.project.variant,MEGA_VARIANTS.mega_empire[2]);assert.deepEqual(restored.donations,needs);assert(!ready(restored));
+test("Building choice: duplicate layouts, capacity, active construction and materials still constrain work",()=>{
+ const v=town(1,0),built=v.completed[0];assert(!chooseProject(v,built.id,built.variant));
+ assert(chooseProject(v,"mega_empire",MEGA_VARIANTS.mega_empire[2]));assert(!ready(v));
+ v.donations={...nextProject(v).needs};assert(ready(v));
+ const projectBefore=structuredClone(v.project),creditBefore={...v.donations};v.pending={};
+ assert.deepEqual(availableProjects(v),[]);assert(!chooseProject(v,"cottage","gable"));
+ assert.deepEqual(v.project,projectBefore);assert.deepEqual(v.donations,creditBefore);
+ const full=town(MAX_BUILDINGS,0);assert.deepEqual(availableProjects(full),[]);assert(!chooseProject(full,"mega_eiffel",MEGA_VARIANTS.mega_eiffel[0]));
+});
+test("Megas: saved commissions keep layout and supplies and remain ready after population loss",()=>{
+ const v=town();chooseProject(v,"mega_empire",MEGA_VARIANTS.mega_empire[2]);v.donations={...nextProject(v).needs};const needs={...v.donations};v.residents=[];v.populationLimit=16;
+ const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];assert.equal(restored.project.variant,MEGA_VARIANTS.mega_empire[2]);assert.deepEqual(restored.donations,needs);assert(ready(restored));
+});
+test("Autonomy: a small unpopulated settlement can select and fund a landmark",()=>{
+ for(const faction of ["friendly","pillager"]) {
+  const v=town(2,0);if(faction==="pillager"){v.faction=faction;v.founders=["raider-1"];}
+  const choice=autonomousChoice(v);assert(MEGAS[choice.id]);
+  const m=createAutonomy({save(){}});m.step(v,0);m.step(v,1200);
+  assert(MEGAS[v.project.id]);assert(Object.values(v.donations).some(n=>n>0));assert.equal(v.autonomy.elapsed,1200);
+ }
 });
 test("Autonomy: slow production keeps earned progress and carries saved away time across reloads",()=>{
  const v=fresh();v.project=project();let saves=0;const manager=createAutonomy({save(){saves++;}});
@@ -57,9 +76,9 @@ test("Autonomy: housing priority, progressive targets, blocked retries and save 
  const large=town(10,24);assert.equal(populationLimit(large),48);large.populationLimit=16;assert.equal(populationLimit(large),16);
  large.faction="pillager";delete large.populationLimit;assert.equal(populationLimit(large),64);
 });
-test("Factions: old saves stay friendly, pillagers share gates and malformed faction/autonomy data fail closed",()=>{
+test("Factions: old saves stay friendly, pillagers share building choice and malformed faction/autonomy data fail closed",()=>{
  const v=fresh();assert(!hostile(parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0]));
- v.faction="pillager";v.founders=["raider-1"];assert.equal(residentType(v),PILLAGER_RESIDENT);assert(!megaEligibility(v,"mega_eiffel"));
+ v.faction="pillager";v.founders=["raider-1"];assert.equal(residentType(v),PILLAGER_RESIDENT);assert(availableProjects(v).some(p=>p.id==="mega_eiffel"));
  assert.doesNotThrow(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[v]})));v.founders.push("raider-1");assert.throws(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[v]})));
  v.founders=[];v.faction="unknown";assert.throws(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[v]})));
  for(const a of [{enabled:true},{enabled:true,key:"",elapsed:-1,pulse:0,blockedTicks:0},{enabled:true,key:"",elapsed:0,pulse:1200,blockedTicks:0}])assert.throws(()=>validateAutonomy(a));

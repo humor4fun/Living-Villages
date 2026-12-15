@@ -41,8 +41,3 @@ export const MEGAS={
 export const MEGA_TYPES=Object.fromEntries(Object.entries(MEGAS).map(([id,m])=>[id,m.name]));
 export const MEGA_VARIANTS=Object.fromEntries(Object.keys(MEGAS).map(id=>[id,[id+"_heritage",id+"_terraces",id+"_grand"]]));
 export const MEGA_LABELS=Object.fromEntries(Object.entries(MEGA_VARIANTS).flatMap(([id,vs])=>vs.map((v,i)=>[v,["Heritage composition","Garden terraces","Grand ceremonial composition"][i]])));
-export const MEGA_TIERS={1:{buildings:6,residents:12},2:{buildings:10,residents:24},3:{buildings:14,residents:40}};
-export function megaRequirement(id){return MEGAS[id] ? MEGA_TIERS[MEGAS[id].tier] : undefined;}
-// Housed managed residents remain counted while unloaded. Original villagers
-// are not guessed from a changing loaded-entity census.
-export function megaEligibility(v,id){const need=megaRequirement(id);return !need || v.completed.length>=need.buildings && v.residents.filter(r=>r.home).length>=need.residents;}

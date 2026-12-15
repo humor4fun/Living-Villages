@@ -23,8 +23,8 @@
   ],
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
-  "version": "0.29.1",
-  "sourceDigest": "9c3371154ee63fd49ae86695679b282d9d89467144d2304a49dc84a2683656aa",
+  "version": "0.30.0",
+  "sourceDigest": "d4e75a8df36148c50065c034a7ad3b6f88a6ceaa50577176b1916c070034ae03",
   "pageCount": 112,
   "buildings": [
     {
@@ -2156,7 +2156,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "5513fd971db546ed58c628abaf21f361409ce282656715f88a7e3e29702328d0"
+      "hash": "9af026e7c3a93af42189fe00c646b89640389a7dec719950daa96a7f1c047d3a"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -2200,7 +2200,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/autonomy.js",
-      "hash": "ed5a1aad84a218be66ba0493448653b08398f3d41ff133ce50c38003b901826d"
+      "hash": "48e19e75fc60c141e278debea1a609ccd1ddcb7e842d44b68b474388bd465495"
     },
     {
       "path": "packs/living_villages_bp/scripts/biome-runtime.js",
@@ -2272,7 +2272,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/domain.js",
-      "hash": "603e6d9762e0f67ac5eaf49d3493800fdecd90eeaf8a89deefac3f37fb452343"
+      "hash": "59bd2f3b5f40b804c3804711d4c3766565155a241ac622c5353ce0d12bd8fe96"
     },
     {
       "path": "packs/living_villages_bp/scripts/economy.js",
@@ -2324,11 +2324,11 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/main.js",
-      "hash": "8f9c3cccc58a35c2da4404ba21b1b58b6afc57c3cdbe2520b337038e1719f0ca"
+      "hash": "a12464c01099322ea8226b0c90099bb0d934654992d5d28d2a37f6c438eafb3e"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-catalog.js",
-      "hash": "0dee87b4350f5a14befa7af3ef45c362c97bdab0c7c556f17352280733d63fce"
+      "hash": "db47ea763a84d66809d791ac5c5f3e9cbcc66231d5cb423a4cc98b8bd1bd98a8"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-structures.js",
@@ -2676,7 +2676,7 @@
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "9437c3340ae99e3559df23b1113b5916dfe772cf320c81ea89807bdac0c3603d"
+      "hash": "396253a9593ab75a8e770c8b0eff085a1a8d811e5cf3d521a256cfef8e626297"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -3078,7 +3078,7 @@
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "3eb0bb4383c0b4f2838965e36023b4d1124177ee02002ff18673206e1a82d0b9"
+      "hash": "55dfd30516ce1541d7b126398e73db8f60622f44e0d40afa93441d204a20cb75"
     },
     {
       "path": "guidebook/java.mjs",
@@ -3086,11 +3086,11 @@
     },
     {
       "path": "docs/JAVA_EDITION.md",
-      "hash": "b921f1a6fb4f7efa9bfe1e97d8f25cf89e7514c1990a8827eab9c9b349984474"
+      "hash": "ec148993a2bf4ba2bcc67e7d97e823089261e1173529e96630e85edeb8d8acc1"
     },
     {
       "path": "java/gradle.properties",
-      "hash": "e1efb41dc035c5f7f27027fdcaa509dc31dd5a407ea1252d239974d020e6e4b8"
+      "hash": "77a2ea782c77c50f9da232469526ff12338bb07988bd41cece8f25c8be5afd44"
     },
     {
       "path": "java/src/main/java/com/humor4fun/livingvillages/ClinicService.java",
@@ -3146,7 +3146,7 @@
     },
     {
       "path": "java/src/main/java/com/humor4fun/livingvillages/SettlementRuntime.java",
-      "hash": "e7b4a8319bfb3a80d0d67607a7f0fae5d1dcf6af780a34ebfab6b3998297eb22"
+      "hash": "1f2b862e499456799194c0fbe825ceae4dc717a708e3f3e7e24e619673e36810"
     },
     {
       "path": "java/src/main/java/com/humor4fun/livingvillages/SettlementState.java",
@@ -3234,7 +3234,7 @@
     },
     {
       "path": "tools/java/export.mjs",
-      "hash": "3a05be0d7f75b0801a9d9dfa1b31ac6b61c1ddb33b3a1fa578e4c6e0d8ecd471"
+      "hash": "916f5c7e192310e262a1bf4ec1e6f84f6781b209fe772023eb64f86bda59d97a"
     },
     {
       "path": "tools/java/gradle.sh",
@@ -3258,7 +3258,7 @@
     },
     {
       "path": "guidebook/reference.mjs",
-      "hash": "67f2baf9566e09702938bce3f7eb20a91266fb500504338173e4d282d9668d80"
+      "hash": "ec1808def67fc6dc89bd1a9262b6d34e810e08287703cbddf2cb4f0a00cef535"
     },
     {
       "path": "guidebook/coverage.mjs",
@@ -3278,11 +3278,11 @@
     },
     {
       "path": "tools/guidebook/data.mjs",
-      "hash": "0a64b1d1170808f351358f9fc146434e767aac111b8f56f3d26785fedb00c583"
+      "hash": "10f81543fc9a2589f797eadf01eb21a202273e44b6573081c7f4064d546a8a50"
     },
     {
       "path": "tools/guidebook/generate.mjs",
-      "hash": "d4e22b093092ea42c6e66f7e6398f14de4b51232e915f4cf848a65559518cfba"
+      "hash": "8ea153ce3d0d081ca886c62d7a248908772dea4a80a1ea99d99957f99b83bc53"
     },
     {
       "path": "tools/guidebook/illustrate.py",

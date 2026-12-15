@@ -4,6 +4,8 @@ A Minecraft settlement project for Bedrock and a native Java/Fabric preview for 
 
 The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 41 professions, working field crews and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
+Version **0.30.0** makes every building family available from the start, including all landmarks, in Bedrock and the Java preview. Choose a design, supply its materials and find a suitable plot. Existing settlements, selected projects and construction recovery remain compatible.
+
 Version **0.29.1** fixes the reinforcement page footer overlap in the guide. Layout checks now wait for the artwork to decode and verify print plus desktop, tablet and narrow browser widths. Reinforcement still protects original building blocks from explosions and leaves ordinary mining unchanged.
 
 Version **0.29.0** adds real clinic treatment in both editions: a resident Healer restores up to four hearts, free, with a 30-second patient cooldown at an intact attended clinic station. Juice houses, orchard juice gardens and juice cellars replace the previous drink-themed labels; new refreshment supplies contain fruit, honey and bottles. Existing layout identifiers, buildings, recovery journals and inventories remain compatible. See [clinic controls and rules](docs/CLINICS.md).
@@ -64,7 +66,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.29.1.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.30.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -92,13 +94,13 @@ The normal discovery and project interaction do not require commands. If using t
 
 ## Mega-structures and autonomous settlements
 
-Version 0.14 adds **35 landmark-inspired mega-structure families, with three layouts each**: Eiffel-style lattice tower, sphinx, Big Ben clock tower, Empire skyline tower, football stadium, pyramids, palaces, temples, bridges, museums and more. They unlock at **6 buildings / 12 housed residents**, **10 / 24**, or **14 / 40**, depending on the monument. Both requirements count added buildings and managed residents. Every layout includes decorated rooms, supply chests, an entrance plaque and an accessible upper viewing area, with shell/landscaping drawn from one saved source biome.
+Version 0.14 adds **35 landmark-inspired mega-structure families, with three layouts each**: Eiffel-style lattice tower, sphinx, Big Ben clock tower, Empire skyline tower, football stadium, pyramids, palaces, temples, bridges, museums and more. All families and layouts are available from the start; building and resident counts do not lock choices. Every project still needs its requested materials, a suitable plot and a clear builder approach. Every layout includes decorated rooms, supply chests, an entrance plaque and an accessible upper viewing area, with shell/landscaping drawn from one saved source biome.
 
 Villages now develop autonomously using slow local construction credit. Ordinary projects require at least **20 simulated minutes** of self-funding, mega-projects at least **two simulated hours**, and large requests can take longer. Player deliveries accelerate them. The planner adds housing, workplaces and eligible monuments; the builder menu can pause autonomous growth. Version 0.15 saves away-time progress while the world runs, so discovered villages can finish several projects when you return. Completed work appears in checked, yielded batches as chunks load, without waiting for a builder walk. Up to eight hours of unspent world time can carry across projects; closed or suspended worlds earn no wall-clock progress. No chunks are forced to stay loaded.
 
-Clusters of pillagers at recognizable outposts can establish **hostile settlements**. Pillager foremen and settlers construct the same catalog and obey the same unlocks. New pillager buildings use gray/black cloth, local masonry roofs, barred windows, upper-corner cobwebs and original illager standards, with raider supplies appropriate to each room. This covers every layout, including all mega-structures. Existing peaceful villages stay friendly. Hostile controls are read-only, and defeating all registered founders, settlers and the foreman stops addon development without removing buildings or loot.
+Clusters of pillagers at recognizable outposts can establish **hostile settlements**. Pillager foremen and settlers construct the same catalog and can choose the same unrestricted building catalog. New pillager buildings use gray/black cloth, local masonry roofs, barred windows, upper-corner cobwebs and original illager standards, with raider supplies appropriate to each room. This covers every layout, including all mega-structures. Existing peaceful villages stay friendly. Hostile controls are read-only, and defeating all registered founders, settlers and the foreman stops addon development without removing buildings or loot.
 
-See [pillager styling and previews](docs/PILLAGER_STYLE.md), the [35-family catalog and unlock rules](docs/MEGA_STRUCTURES.md), [actual geometry schematics](docs/previews/mega-structures.png), and [autonomous growth, loading and factions](docs/AUTONOMOUS_VILLAGES.md). These remain prototypes pending actual engine and device acceptance.
+See [pillager styling and previews](docs/PILLAGER_STYLE.md), the [35-family catalog and placement rules](docs/MEGA_STRUCTURES.md), [actual geometry schematics](docs/previews/mega-structures.png), and [autonomous growth, loading and factions](docs/AUTONOMOUS_VILLAGES.md). These remain prototypes pending actual engine and device acceptance.
 
 ## Quarry machines and item pipes
 

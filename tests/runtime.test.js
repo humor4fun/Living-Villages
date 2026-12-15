@@ -567,12 +567,9 @@ test("Runtime: pillagers construct housing, keep hostile residents on reload, an
  for(const id of [...v.residents.map(r=>r.id),foreman]){const e=r.entities.find(e=>e.id===id);e.isValid=false;r.entityDie({deadEntity:e});}
  v=parseState(r.saved).villages[0];assert(v.defeated);const count=r.entities.length;r.absoluteTime=world.getAbsoluteTime()+24000;r.scan();await r.drain();assert.equal(r.entities.length,count);assert.equal(parseState(r.saved).villages[0].completed.length,1);
 });
-for(const faction of ["friendly","pillager"])test(`Runtime: an unlocked ${faction} mega monument builds, stocks, and reloads through the existing journal pipeline`,async()=>{
+for(const faction of ["friendly","pillager"])test(`Runtime: a new ${faction} settlement builds, stocks, and reloads a mega monument without population milestones`,async()=>{
  const r=await setup({funded:false}),p=r.player();const s=parseState(r.saved),v=s.villages[0];
- const {assignHomes}=await import("../packs/living_villages_bp/scripts/housing.js");
- const houses=CATALOG_PROJECTS.filter(p=>!p.id.startsWith("mega_")).flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant))).sort((a,b)=>b.beds-a.beds).slice(0,14);
- v.completed=houses.map((p,i)=>({id:p.id,variant:p.variant,origin:{x:1000+i*70,y:63,z:0},reinforcement:newReinforcement()}));
- v.residents=assignHomes(v.completed,Array.from({length:40},(_,i)=>({id:"old-resident-"+i,role:"resident",home:null,work:null})));
+ v.completed=[];v.residents=[];v.populationLimit=16;
  if(faction==="pillager"){v.faction="pillager";v.builderId=null;r.entities[0].isValid=false;}
  v.project={id:"mega_eiffel",variant:"mega_eiffel_heritage",decorVersion:1};v.donations={...nextProject(v).needs};r.saved=JSON.stringify(s);await loadEntry(r);
  r.scan();await r.drain();if(faction==="pillager"){await fundRequotedProject(r);r.scan();await r.drain();}let saved=parseState(r.saved).villages[0],b=saved.completed.find(b=>b.id==="mega_eiffel");assert(b);assert.equal(b.stocked.length,2);assert(b.palette.source);assert.equal(saved.pending,null);
