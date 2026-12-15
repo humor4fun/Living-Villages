@@ -1,0 +1,36 @@
+import {JOBS,JOB_ORDER,CUSTOM_RESIDENT} from "./jobs.js";
+import {PILLAGER_RESIDENT,PILLAGER_BUILDER} from "./factions.js";
+
+// Informational identities, not a replacement for saved role IDs or entity lifecycles.
+// Resident variant zero is citizen; JOB_ORDER owns the existing variants 1–41.
+export const ROLE_CATALOG_VERSION=1;
+const nativeResident="living_villages:resident";
+const edition=(entityTypes,runtimeRole,available,description)=>({entityTypes,runtimeRole,available,description});
+const professions=JOB_ORDER.map((id,index)=>({
+ id,name:JOBS[id].name,kind:"profession",mayorAssignable:true,residentVariant:index+1,
+ assignment:"Assign to a managed resident through the Mayor. Existing native villagers keep their own profession.",
+ bedrock:edition([CUSTOM_RESIDENT,PILLAGER_RESIDENT],id,true,"Resident profession; work, trades and required supplies depend on the job."),
+ java:edition([nativeResident],id,true,"Resident profession; consult the worker guide for current Java duties and services.")
+}));
+export const SPECIAL_ROLES=[
+ {id:"builder",name:"Village Builder",kind:"special",mayorAssignable:false,residentVariant:null,art:"builder",
+  assignment:"A friendly settlement creates and manages its own builder. This is not a Mayor profession assignment.",
+  bedrock:edition(["living_villages:builder"],null,true,"Walks to funded commissions and places buildings in stages. Open the builder controls to choose and supply projects."),
+  java:edition([nativeResident],"builder",true,"A settlement-owned resident marked as its builder walks to funded commissions and builds in stages.")},
+ {id:"foreman",name:"Pillager Foreman",kind:"special",mayorAssignable:false,residentVariant:null,art:"foreman",
+  assignment:"A hostile settlement manages its own foreman. A friendly Mayor cannot assign this role or change a resident's faction.",
+  bedrock:edition([PILLAGER_BUILDER],null,true,"Builds the hostile settlement's autonomous commissions. Player controls for that settlement are read-only."),
+  java:edition([],null,false,"Hostile settlement foremen are not implemented in the Java preview.")},
+ {id:"citizen",name:"Ordinary Resident",kind:"special",mayorAssignable:true,residentVariant:0,art:"citizen",
+  assignment:"Choose the ordinary resident/no-profession state through the Mayor; the same managed resident keeps its identity and carried items.",
+  bedrock:edition([CUSTOM_RESIDENT,PILLAGER_RESIDENT],"citizen",true,"Fills an available home and can later take a profession. Casual hauling and cleanup are not implemented duties."),
+  java:edition([nativeResident],"citizen",true,"The no-profession resident state can be chosen without replacing the entity. Casual hauling and cleanup are not implemented duties.")},
+ {id:"caravan_crew",name:"Caravan Crew",kind:"special",mayorAssignable:false,residentVariant:null,art:"worker",
+  assignment:"Convoys manage crew membership, route and cargo separately from settlement resident professions. A friendly Mayor cannot convert a resident into convoy crew.",
+  bedrock:edition(["living_villages:caravan_crew"],null,true,"Travels with physical convoys in worker, trader, guard, farmer and blacksmith positions. Pack llamas remain separate animals."),
+  java:edition([],null,false,"Physical caravan crews and their convoy lifecycle are not implemented in the Java preview.")}
+];
+export const ROLE_CATALOG={version:ROLE_CATALOG_VERSION,roles:[...professions,...SPECIAL_ROLES]};
+export const roleInfo=id=>ROLE_CATALOG.roles.find(role=>role.id===id);
+export const mayorRoleIds=()=>["citizen",...JOB_ORDER];
+export const mayorAssignable=id=>roleInfo(id)?.mayorAssignable===true;

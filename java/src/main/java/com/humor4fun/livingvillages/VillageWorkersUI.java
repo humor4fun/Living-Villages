@@ -47,6 +47,7 @@ public final class VillageWorkersUI {
         p.sendMessage(Text.literal(i + ". Resident is unloaded; assignment preserved."), false);
       }
     }
+    link(p, "[Read role catalog]", "/livingvillages rolecatalog");
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
     p.sendMessage(
@@ -76,7 +77,46 @@ public final class VillageWorkersUI {
       link(p, "[Next professions]", "/livingvillages roles " + index + " " + (page + 1));
   }
 
+  public static void catalog(ServerPlayerEntity player, int page) {
+    var roles = new ArrayList<JsonObject>();
+    var catalog = NativeCatalog.roleCatalog().getAsJsonArray("roles");
+    for (String kind : List.of("special", "profession"))
+      for (JsonElement entry : catalog) {
+        var role = entry.getAsJsonObject();
+        if (role.get("kind").getAsString().equals(kind)) roles.add(role);
+      }
+    int pages = (roles.size() + 9) / 10;
+    if (page < 1 || page > pages) throw new IllegalArgumentException("Unknown role catalog page");
+    player.sendMessage(
+        Text.literal("Role catalog — read only · " + page + "/" + pages).formatted(Formatting.GOLD),
+        false);
+    for (int i = (page - 1) * 10; i < Math.min(page * 10, roles.size()); i++) {
+      var role = roles.get(i);
+      player.sendMessage(
+          Text.literal(
+                  role.get("name").getAsString()
+                      + " · "
+                      + (role.get("mayorAssignable").getAsBoolean()
+                          ? "Resident assignment"
+                          : "Lifecycle-managed role"))
+              .formatted(Formatting.AQUA),
+          false);
+      player.sendMessage(
+          Text.literal(
+              role.get("assignment").getAsString()
+                  + " "
+                  + role.getAsJsonObject("java").get("description").getAsString()),
+          false);
+    }
+    if (page > 1) link(player, "[Previous roles]", "/livingvillages rolecatalog " + (page - 1));
+    if (page < pages) link(player, "[Next roles]", "/livingvillages rolecatalog " + (page + 1));
+  }
+
   public static void assign(ServerPlayerEntity p, JsonObject t, int index, String role) {
+    if (!NativeCatalog.mayorAssignable(role))
+      throw new IllegalArgumentException(
+          "Choose Ordinary Resident or a resident profession. Builders, foremen and caravan crew"
+              + " have separate membership.");
     var worker = worker(p, t, index);
     worker.role(role);
     var record = t.getAsJsonArray("residents").get(index - 1).getAsJsonObject();

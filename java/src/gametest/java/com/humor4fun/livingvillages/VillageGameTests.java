@@ -12,6 +12,53 @@ import net.minecraft.world.GameMode;
 
 public class VillageGameTests implements FabricGameTest {
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void publicAssignmentsCannotConvertAResidentIntoSpecialCrew(TestContext context) {
+    var w = context.getWorld();
+    var worker = VillageEntities.WORKER.create(w);
+    var at = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    worker.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+    worker.role("farmer");
+    w.spawnEntity(worker);
+    var item = new ItemStack(Items.DIAMOND_AXE);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Family axe"));
+    worker.pack().setStack(0, item.copy());
+    worker.work.putString("membership", "unchanged");
+    var town = new com.google.gson.JsonObject();
+    town.add("residents", new com.google.gson.JsonArray());
+    var resident = new com.google.gson.JsonObject();
+    resident.addProperty("uuid", worker.getUuidAsString());
+    resident.addProperty("role", "farmer");
+    resident.addProperty("slot", "existing-home-work-address");
+    town.getAsJsonArray("residents").add(resident);
+    var savedResident = resident.deepCopy();
+    var savedWork = worker.work.copy();
+    var trades = worker.getOffers();
+    var name = worker.getName().getString();
+    var player = context.createMockCreativeServerPlayerInWorld();
+    for (String role : List.of("builder", "foreman", "caravan_crew", "unknown")) {
+      boolean rejected = false;
+      try {
+        VillageWorkersUI.assign(player, town, 1, role);
+      } catch (IllegalArgumentException expected) {
+        rejected = true;
+      }
+      context.assertTrue(rejected, "Special role assignment must fail: " + role);
+      context.assertEquals(worker.role(), "farmer", "Resident profession remains unchanged");
+      context.assertEquals(resident, savedResident, "Saved assignment remains unchanged");
+      context.assertEquals(worker.work, savedWork, "Work state remains unchanged");
+      context.assertEquals(worker.getName().getString(), name, "Worker name remains unchanged");
+      context.assertTrue(worker.getOffers() == trades, "Native trades remain unchanged");
+      context.assertTrue(
+          ItemStack.areEqual(item, worker.pack().getStack(0)),
+          "Native named inventory remains unchanged");
+    }
+    worker.discard();
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void paverEmitsNativeLight(TestContext context) {
     var at = new BlockPos(1, 2, 1);
     context.setBlockState(at, VillageBlocks.LIGHT_PAVER);

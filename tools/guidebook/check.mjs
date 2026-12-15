@@ -33,6 +33,8 @@ for(const b of F.buildings){
  if(!b.mega)assert(BUILDING_NOTES[b.id]?.use&&BUILDING_NOTES[b.id]?.rule,'Write a structure explanation for '+b.id);
 }
 for(const j of F.jobs){assert(html.includes(`data-profession="${j.id}"`),'Missing profession '+j.id);assert(PROFESSION_NOTES[j.id]?.task&&PROFESSION_NOTES[j.id]?.machines,'Explain worker tasks and machines '+j.id);for(const field of ['task','machines'])assert(html.includes(`data-worker-${field}="${j.id}"`),'Missing visible worker '+field+' for '+j.id);}
+assert.equal(F.roleCatalog.roles.length,45,'Keep the full role catalog available to guide and supply graph data');
+for(const role of F.specialRoles){assert(html.includes(`data-special-role="${role.id}"`),'Document special role '+role.id);assert(html.includes(`id="role-${role.id}"`),'Provide special role directory target '+role.id);}
 for(const r of F.rooms)assert(html.includes(`data-room="${r.id}"`),'Missing room '+r.id);
 assert.equal(manifest.pages.filter(p=>p.id.startsWith('rooms-')).length,1,'Keep room renderings to one page');
 assert(!html.includes('src="assets/layout--'),'Do not add a second gallery of room layout renderings');

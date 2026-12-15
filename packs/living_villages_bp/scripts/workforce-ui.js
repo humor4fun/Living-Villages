@@ -1,4 +1,5 @@
-import {JOBS,JOB_ORDER,roleLabel} from "./jobs.js";
+import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
+import {JOBS,roleLabel} from "./jobs.js";
 import {WORKER,CROP,LIVESTOCK,workerKey} from "./worker-catalog.js";
 import {COLONY_SUPPLIES} from "./worker-colonies.js";
 import {hostile} from "./factions.js";
@@ -13,7 +14,7 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
   const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
-  if(result.selection===0){const role=await select(player,"Choose profession",["citizen",...JOB_ORDER],id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
+  if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
   else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
@@ -23,7 +24,7 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{
-   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").show(player);
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").show(player);
    if(result.canceled||!context(player,v))return;
    if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
    else if(result.selection===1)bind(player,v,null);
@@ -43,6 +44,7 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
    else if(result.selection===5)workforce.configure(v,{automatic:!s.automatic});
    else if(result.selection===6)workforce.configure(v,{enabled:!s.enabled});
    else if(result.selection===7)workforce.configure(v,{upgrades:s.upgrades===false});
+   else if(result.selection===8){const role=await select(player,"Role catalog — read only",[...ROLE_CATALOG.roles.filter(role=>role.kind==="special"),...ROLE_CATALOG.roles.filter(role=>role.kind==="profession")],role=>role.name+(role.kind==="special"?" — special role":" — profession"));if(role&&context(player,v))await new ActionFormData().title(role.name).body(`${role.assignment}\n\n${role.bedrock.description}\n\nJava preview: ${role.java.description}`).button("Close").show(player);}
   }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
  }
  function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);

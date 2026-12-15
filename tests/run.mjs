@@ -43,3 +43,5 @@ await import("./streetscape.test.js");
 await import("./infrastructure.test.js");
 
 await import("./clinic.test.js");
+
+await import("./role-catalog.test.js");

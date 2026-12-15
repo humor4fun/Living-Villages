@@ -41,3 +41,7 @@ The build compiles the mod, validates every exported native block state and bed 
 Run `npm run java:package` after a successful build to create the Mac kit under ignored `dist/`. The kit contains only project files, checksums and instructions; it does not redistribute Minecraft or Fabric API.
 
 Refreshment command examples: `/livingvillages choose juice_house juice_garden` and `/livingvillages choose juice_house refreshment_hall`. Menus and suggestions use these names; earlier save/command identifiers remain accepted internally.
+
+## Read the complete role catalog
+
+Use `/livingvillages rolecatalog` (or `/lv rolecatalog`) to read the 41 resident professions and four special identities. Append a page number from 1 to 5 to browse. The directory is read-only. Ordinary Resident is the no-profession assignment; Village Builder is managed by its settlement. Pillager Foreman and physical Caravan Crew are documented identities but are not implemented in the Java preview. Public worker assignment cannot convert a resident into a builder, foreman or convoy member.
