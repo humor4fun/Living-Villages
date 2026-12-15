@@ -9,6 +9,7 @@ final class NativeBlueprints {
   private static final Map<String, Work> WORK = new HashMap<>();
   private static ThreadPoolExecutor executor;
   private static ScheduledExecutorService deadlines;
+  private static long timeoutMillis;
 
   private static class Work {
     final String input;
@@ -22,7 +23,15 @@ final class NativeBlueprints {
   }
 
   static synchronized void initialize() {
+    initialize(30_000);
+  }
+
+  // Package-private shorter deadlines let tests exercise the real admission/timeout path.
+  static synchronized void initialize(long deadlineMillis) {
+    if (deadlineMillis < 1)
+      throw new IllegalArgumentException("Positive blueprint deadline required");
     if (executor != null && !executor.isShutdown()) return;
+    timeoutMillis = deadlineMillis;
     executor =
         new ThreadPoolExecutor(
             0,
@@ -54,25 +63,27 @@ final class NativeBlueprints {
     Work work = new Work(input);
     try {
       ScheduledExecutorService clock = deadlines;
+      long duration = timeoutMillis;
       work.task =
           () -> {
             if (work.result.isCancelled()) return;
-            var timeout =
-                clock.schedule(
-                    () -> {
-                      work.result.completeExceptionally(
-                          new TimeoutException(
-                              "Blueprint generation timed out; retry the saved seed"));
-                      work.generator.close();
-                    },
-                    30,
-                    TimeUnit.SECONDS);
+            ScheduledFuture<?> timeout = null;
             try {
+              timeout =
+                  clock.schedule(
+                      () -> {
+                        work.result.completeExceptionally(
+                            new TimeoutException(
+                                "Blueprint generation timed out; retry the saved seed"));
+                        work.generator.close();
+                      },
+                      duration,
+                      TimeUnit.MILLISECONDS);
               work.result.complete(work.generator.generate(input));
             } catch (Exception ex) {
               work.result.completeExceptionally(ex);
             } finally {
-              timeout.cancel(false);
+              if (timeout != null) timeout.cancel(false);
               work.generator.close();
             }
           };

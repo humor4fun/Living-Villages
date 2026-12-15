@@ -61,6 +61,44 @@ class TemplateGeneratorTest {
   }
 
   @Test
+  void actualAdmissionDeadlineFailsRecoverablyAndTheSameIntentCanRetry() throws Exception {
+    String token = "deadline-request",
+        input = "{\"id\":\"cottage\",\"variant\":\"parlor\",\"layoutSeed\":4294967295}";
+    var checkpoints = new java.util.concurrent.atomic.AtomicInteger();
+    NativeBlueprints.initialize(1);
+    try {
+      assertTrue(NativeBlueprints.request(token, input, checkpoints::incrementAndGet));
+      CompletionException timeout =
+          assertThrows(
+              CompletionException.class,
+              () -> {
+                long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (System.nanoTime() < end) {
+                  JsonObject result = NativeBlueprints.take(token, input);
+                  assertNull(
+                      result,
+                      "A timed-out request must not deliver a partial or seed-zero substitute");
+                  Thread.sleep(5);
+                }
+                fail("The actual bounded admission deadline did not fire");
+              });
+      assertInstanceOf(TimeoutException.class, timeout.getCause());
+    } finally {
+      NativeBlueprints.shutdown();
+    }
+    NativeBlueprints.initialize();
+    try {
+      assertTrue(NativeBlueprints.request(token, input, checkpoints::incrementAndGet));
+      assertEquals(
+          2, checkpoints.get(), "Timeout retry checkpoints the identical seed/request again");
+      NativeBlueprints.cancel(token);
+      assertNull(NativeBlueprints.take(token, input), "A late result cannot escape cancellation");
+    } finally {
+      NativeBlueprints.shutdown();
+    }
+  }
+
+  @Test
   void realJava21InterpreterMatchesSharedNodeFixtures() throws Exception {
     JsonArray fixtures;
     try (var source =
