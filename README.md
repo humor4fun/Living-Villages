@@ -6,6 +6,8 @@ The prototype includes 273 selectable designs across 89 building types, with 3�
 
 ## Buildings with character
 
+Version 0.27.1 increases the light-paver recipe to **16 pavers** from four stone bricks and one glowstone block, making village lighting cheaper. New builder recipe-equivalent bills use the reduced cost; completed buildings and contributed materials remain intact.
+
 Version 0.27 lets Road Builders improve completed roads as better supplies arrive: local earthwork can become cobblestone, smooth stone or bricks, while supplied lantern posts and light pavers enhance basic torch lighting. Workers carry real supplies from linked stores and preserve upgraded paving during repairs. The Mayor can pause automatic upgrades. See [materials, progression and recovery](docs/INFRASTRUCTURE_UPGRADES.md).
 
 Version 0.26 automatically lights **existing buildings**, including saved older add-on layouts and recognized original village buildings. A gradual, loaded-area audit checks rooms, roofs and saved basements, adding ordinary wall or floor torches in empty space. Existing blocks, carpets, containers, inventories, layout revisions and pending construction remain intact. See [retrofit scope and safety](docs/LIGHTING.md).
@@ -44,7 +46,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.27.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.27.1.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

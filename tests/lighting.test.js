@@ -7,6 +7,7 @@ import {blueprint,isBuildableGround} from '../packs/living_villages_bp/scripts/b
 import {PALETTES} from '../packs/living_villages_bp/scripts/palettes.js';
 import {paletteForFaction} from '../packs/living_villages_bp/scripts/pillager-style.js';
 import {localPalette} from '../packs/living_villages_bp/scripts/local-materials.js';
+import {billOfMaterials} from '../packs/living_villages_bp/scripts/economy.js';
 import {permutation} from './fixtures.mjs';
 const key=p=>`${p.x},${p.y},${p.z}`;
 const finish=generator=>{let result;do{result=generator.next();}while(!result.done);return result.value;};
@@ -53,6 +54,7 @@ test('Lighting boundaries include the village core and light pavers remain valid
 });
 test('Light paver assets: full-height footing, emission, native loot and recipe are consistent',()=>{
  const block=JSON.parse(fs.readFileSync('packs/living_villages_bp/blocks/light_paver.json'))['minecraft:block'];assert.equal(block.components['minecraft:light_emission'],15);assert.equal(block.components['minecraft:collision_box'],true);
- const recipe=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/light_paver.json'))['minecraft:recipe_shaped'];assert.equal(recipe.result.item,LIGHT_PAVER);assert.equal(recipe.result.count,4);
+ const recipe=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/light_paver.json'))['minecraft:recipe_shaped'];assert.equal(recipe.result.item,LIGHT_PAVER);assert.equal(recipe.result.count,16);
+ assert.deepEqual(billOfMaterials({blocks:[{type:LIGHT_PAVER,amount:recipe.result.count}]}),{'minecraft:cobblestone':4,'minecraft:glowstone_dust':4});
  const loot=JSON.parse(fs.readFileSync('packs/living_villages_bp/loot_tables/blocks/light_paver.json'));assert.equal(loot.pools[0].entries[0].name,LIGHT_PAVER);
 });

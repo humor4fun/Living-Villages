@@ -23,8 +23,8 @@
   ],
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
-  "version": "0.27.0",
-  "sourceDigest": "3f036c744af0e78a13488b5583893a952294bbe72ca80a5acb061218ca257956",
+  "version": "0.27.1",
+  "sourceDigest": "e3c6427bbb72c5d0526b5d81cd4d97791965048dda6d3e1e555cd5683e091a3d",
   "pageCount": 111,
   "buildings": [
     {
@@ -2046,7 +2046,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "514d090d960cd40734250eeb45bac0df92ba5b13af50362ce165f5c33f711afb"
+      "hash": "c9682ffb34d2369f2f8a64a07cea983c041d2b93f27671078cee551cbe686b79"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -2054,7 +2054,7 @@
     },
     {
       "path": "packs/living_villages_bp/recipes/light_paver.json",
-      "hash": "ab041304553edede3f161529f25ff27c8859640daf7c67d0d71c070831ae309e"
+      "hash": "2219f5c3c750b56c18fc17473afcc2bc38b3097adbd16c85de0acc8d9aada7b7"
     },
     {
       "path": "packs/living_villages_bp/recipes/pillager_standard.json",
@@ -2162,7 +2162,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/economy.js",
-      "hash": "8ce4aa686ead41fcbfcaf7193ce117d6a918ce01bdab0d8b646bf6b8076b2be3"
+      "hash": "1519c6f445136d5bddbdc383a9667eec789dbf901b3503efcd66bb4420ef0881"
     },
     {
       "path": "packs/living_villages_bp/scripts/factions.js",
@@ -2562,7 +2562,7 @@
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "de337cdb2d161d8ffb8cabcf4ec1899f43eae3767005853f99596dafa26cf6a1"
+      "hash": "4e55d5c371b01b9ce8255d07adf44348eaccab108f633c4f5e052b627316c168"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -2964,7 +2964,7 @@
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "c0714996bd6388f62424c7dfcaf59922c1dbf423bda30bfb6b5fbd6ffd2fc9f7"
+      "hash": "026397101d5cb3c28e3e4221e7494ca893ad9d7c023ffa113db8ace2dcd6fb8f"
     },
     {
       "path": "guidebook/rooms.mjs",

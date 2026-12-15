@@ -5,7 +5,7 @@ export const CONTRIBUTION_RATE = 0.25;
 export const LOGS = ["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"].map(wood=>`minecraft:${wood}_log`);
 export const WOOL = ["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"].map(color=>`minecraft:${color}_wool`);
 const RECIPES = {
-  "living_villages:light_paver":{"minecraft:cobblestone":1,"minecraft:glowstone_dust":1},
+  "living_villages:light_paver":{"minecraft:cobblestone":.25,"minecraft:glowstone_dust":.25},
   glass_pane:{"minecraft:sand":6/16},smooth_stone:{"minecraft:cobblestone":1},
   spruce_stairs:{logs:3/8},spruce_slab:{logs:1/8},oak_stairs:{logs:3/8},oak_slab:{logs:1/8},stripped_oak_log:{logs:1},
   stone_brick_stairs:{"minecraft:cobblestone":1.5},stone_brick_slab:{"minecraft:cobblestone":.5},
