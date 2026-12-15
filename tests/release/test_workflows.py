@@ -74,4 +74,10 @@ class WorkflowGraphTests(unittest.TestCase):
             self.assertNotIn('continue-on-error', step)
         self.assertFalse(any('npm run guidebook' in s.get('run', '') for s in steps))
 
+    def test_python_fixture_cache_cannot_pollute_guide_source_fingerprints(self):
+        bedrock = workflow('verify.yml')['jobs']['bedrock']
+        self.assertEqual(bedrock['env']['PYTHONPYCACHEPREFIX'], '${{ github.workspace }}/.build-cache/ci/python')
+        for step in bedrock['steps']:
+            self.assertNotIn('PYTHONPYCACHEPREFIX', step.get('env', {}))
+
 if __name__ == '__main__': unittest.main()

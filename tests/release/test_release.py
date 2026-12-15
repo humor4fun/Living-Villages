@@ -119,7 +119,7 @@ class ReleaseTests(unittest.TestCase):
 
     def test_mac_kit_canonicalizes_an_explicit_external_jar_filename(self):
         f = self.fixture
-        spec = importlib.util.spec_from_file_location('fixture_mac_package', ROOT / 'tools/java/package.py')
+        spec = importlib.util.spec_from_file_location('fixture_mac_package', f.root / 'tools/java/package.py')
         module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
         external = f.root / 'verified.jar'; external.write_bytes((f.inputs / 'java-ubuntu-latest' / f.jar_name).read_bytes())
         pdf = f.root / 'verified.pdf'; pdf.write_bytes(f.pdf)

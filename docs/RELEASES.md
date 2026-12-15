@@ -30,7 +30,7 @@ Replace the example with the actual committed package version. The workflow reso
 
 Each successful artifact has `artifact-manifest.json` with the actual checked-out `commit`, package `version` and a `files` inventory containing relative `path`/`sha256` pairs. Bedrock/Java manifests also identify their kind and runner platform. Guide metadata includes its `sourceDigest`; its `guidebook/manifest.json`, `print-proof.json` and PDF must agree. All downloads come from the current workflow run. Failed native test reports can still be uploaded separately as `java-test-reports-*`; failed binaries are not release inputs.
 
-Edition verification builds the guide once, then gates the Bedrock job on its success. A fresh Bedrock checkout downloads that same-run guide artifact and runs `prepare.py restore-guide` before `npm test` and `npm run check`. Restoration verifies the checkout commit, package version, complete file inventory and PDF proof, replaces generated output (including obsolete illustrations), and requires artifact CSS/JavaScript to match source without changing those files. The full freshness check still compares restored HTML, source fingerprints and illustration hashes against the checkout. Release assembly consumes the same guide artifact; it does not launch a second render. A missing, corrupt or wrong-commit guide blocks Bedrock packaging and publication.
+Edition verification builds the guide once, then gates the Bedrock job on its success. A fresh Bedrock checkout downloads that same-run guide artifact and runs `prepare.py restore-guide` before `npm test` and `npm run check`. Restoration verifies the checkout commit, package version, complete file inventory and PDF proof, replaces generated output (including obsolete illustrations), and requires artifact CSS/JavaScript to match source without changing those files. Python bytecode caches stay under `.build-cache`, outside the source directories fingerprinted by the guide; fixture packagers are imported from temporary fixture copies. The full freshness check still compares restored HTML, source fingerprints and illustration hashes against the checkout. Release assembly consumes the same guide artifact; it does not launch a second render. A missing, corrupt or wrong-commit guide blocks Bedrock packaging and publication.
 
 Assembly checks the Bedrock archive against the exact source pack contents, including explicitly pinned existing pack/module UUIDs. Both Java JARs must have the selected mod/Minecraft version and an exported catalog from the same Bedrock package version. Their uncompressed bytecode/resources must match; outer ZIP timestamps do not affect that comparison. A native-host mismatch blocks release rather than selecting an unchecked platform build.
 
@@ -74,7 +74,7 @@ Release preparation and publisher tests use small fixture artifacts and a fake G
 
 ```sh
 python3 -m pip install -r tools/release/requirements-test.txt
-python3 -m unittest discover -s tests/release -p 'test_*.py'
+PYTHONPYCACHEPREFIX="$PWD/.build-cache/release-python" python3 -m unittest discover -s tests/release -p 'test_*.py'
 ```
 
 Use a virtual environment when the system Python is managed. The hosted verification job supplies its own Python environment. Fixtures cover version/source mismatch, missing/corrupt artifacts, Java host mismatch, guide proof failures, itemized output/checksums, interrupted drafts, tag movement, safe retries and preservation of user release assets. Parsed workflow tests inspect success dependencies, commit binding and job permissions.
