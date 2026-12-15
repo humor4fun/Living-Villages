@@ -16,14 +16,16 @@ The order is dependency-driven, not an in-game progression gate. Construction ma
 
 ## Worker protocol
 
-- The coordinator selects an open `lv:ready` issue whose dependencies are complete and claims it with `lv:in-progress`. Record the owning worker and branch in the issue before implementation. Do not let two workers claim the same issue.
-- Each worker uses an isolated branch/worktree and owns one issue at a time. Read `AGENTS.md`, the issue, current code and dependent issue evidence before changing behavior. Do not commit another worker's changes.
-- A worker may audit or prepare an independent guide task while a runtime feature is under review. Integration and releases remain serial: one coherent feature/fix per commit and release step.
-- Keep the issue plan concrete as implementation discoveries change it. Record actual inputs/outputs, tools, staffing, failure states, persistence and edition support. Mark blockers explicitly; do not silently reduce scope.
-- Submit evidence to the coordinator. The coordinator reviews the diff, merges only the complete coherent change, pushes it, deploys its applicable artifacts and closes the issue only after its acceptance criteria pass. Then promote newly unblocked issues to `lv:ready`.
-- No unattended worker daemon or recurring automation is installed by this plan. Workers pull from this queue during the authorized development sessions.
+Implementation runs in separate Codex worktree chats, one issue and PR per worker. This master thread manages the queue, conflict review, one build slot, integration and releases. Read [the batch protocol](PR_BATCHES.md) before taking work.
 
-The ready queue can be inspected with `gh issue list --repo humor4fun/Living-Villages --label lv:ready`. Read the full issue with `gh issue view <number> --repo humor4fun/Living-Villages`. The coordinator verifies dependencies against current issue state before claiming; labels are a useful queue view, not a substitute for reading the plan. Claiming means updating the issue with the worker/branch, removing `lv:ready`, and adding `lv:in-progress` before editing source.
+- Fetch and rebase current main before each new issue. Workers own focused validation, authored guide instructions, their PR's conflicts/failures and post-merge branch/worktree cleanup.
+- Report code readiness and exact head SHA. Declare dependencies; the managers may select them together in a valid compatible batch or hold the PR until prerequisites merge.
+- The conflict manager reviews individual, pairwise and cumulative compatibility. The build manager selects up to ten compatible PRs when the slot is free, queues the rest, and binds evidence to the exact final candidate.
+- Regenerate shared catalog/guide outputs and choose the release version once for the combined candidate. Full tests and builds gate merging; failed PR fixes take priority and invalidate previous head approval.
+- Merge only a successful approved candidate, record actual main/PR state, and publish verified artifacts through GitHub Releases. Keep issues open until the required merge/release evidence exists.
+- Keep plans honest as discoveries change them. Do not silently drop scope or describe planned services as implemented. A worker starts its next assigned issue only after cleanup and another main rebase.
+
+Inspect the queue with `gh issue list --repo humor4fun/Living-Villages --label lv:ready` and open PRs with `gh pr list --repo humor4fun/Living-Villages`. Issue state, exact PR heads and current build evidence are authoritative; labels alone are not proof of readiness or success.
 
 ## Shared acceptance gate
 
@@ -31,7 +33,7 @@ Every runtime issue requires equivalent player behavior in Bedrock and Java, wit
 
 Services consume real supplied inputs and require present staff, appropriate tools and intact equipment. They must pause visibly on missing supplies, missing staff, full storage, unloaded terrain or unsafe work. Preserve player edits and native item metadata. Player access to stores stays unrestricted, without theft penalties. The current basic clinic treatment remains free. Advanced roles need real training/equipment. Landmark demand must produce concrete visitors, contracts or work orders rather than fictional passive production.
 
-Before a code commit, run `npm test` and `npm run check`; run `npm run catalog` after structure geometry changes, `npm run guidebook` for player-visible changes, and `npm run package` when pack contents or versions change. Java changes also require native build/unit/GameTest checks and packaging when applicable. Review player instructions and rendered guide/PDF pages. Publish the coherent commit and applicable release/guide artifacts, then link the exact commit, tests and deployment evidence in the issue.
+Before merging the exact combined candidate, run `npm test` and `npm run check`; run `npm run catalog` for structure geometry changes, `npm run guidebook` for player-visible changes, and `npm run package` when pack contents or versions change. Java changes also require native build/unit/GameTest checks and packaging when applicable. Review player instructions and rendered guide/PDF pages. Publish the coherent commit and applicable release/guide artifacts, then link the exact commit, tests and deployment evidence in the issue.
 
 Mock tests, native headless server GameTests, browser/PDF checks and physical device acceptance are separate evidence. Minecraft graphical play, Android and Xbox acceptance remain pending until actually observed. GitHub Actions was blocked before job startup by an account billing lock at plan creation; local verification is available, but cannot establish a hosted CI pass.
 
