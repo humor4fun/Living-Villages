@@ -19,7 +19,11 @@ export const JAVA_COMMANDS=[
  {id:'crop',syntax:'/livingvillages crop <worker> <crop>',example:'/livingvillages crop 1 wheat',effect:'Choose wheat, carrot, potato or beetroot for a Farmer. Clear an existing work order before changing its crop.'},
  {id:'pattern',syntax:'/livingvillages pattern <worker> <pattern>',example:'/livingvillages pattern 2 branch',effect:'Choose branch, gallery or straight for a Miner. Clear an existing work order before changing its pattern.'},
  {id:'clear',syntax:'/livingvillages clear <worker>',example:'/livingvillages clear 2',effect:'Clear the worker’s planned task. Existing crops, tunnels, forests and carried items remain; storage and workplace links are kept.'},
- {id:'rolecatalog',syntax:'/livingvillages rolecatalog [page]',example:'/livingvillages rolecatalog 1',effect:'Read all 41 professions and four special roles, ten per page. Omit page to start at 1. This browser does not change anyone’s job and works away from a settlement.'}
+ {id:'rolecatalog',syntax:'/livingvillages rolecatalog [page]',example:'/livingvillages rolecatalog 1',effect:'Read all 41 professions and four special roles, ten per page. Omit page to start at 1. This browser does not change anyone’s job and works away from a settlement.'},
+ {id:'services',syntax:'/livingvillages services',example:'/livingvillages services',effect:'List the nearest settlement’s depot deliveries, stable order IDs, progress, storage locations and waiting reasons. Click an order action or copy its ID for cancellation or archival.'},
+ {id:'serviceorder',syntax:'/livingvillages serviceorder <worker> <slot>',example:'/livingvillages serviceorder 1 1',effect:'Queue one whole native stack from that worker’s linked personal store to the first communal store. Worker numbers currently run from 1 to 64; chest/barrel slots from 1 to 54, within the actual container size. Keep assigned staff within eight blocks of both accessible stores and leave an empty output slot. The selected slot’s contents at handoff move intact.'},
+ {id:'servicecancel',syntax:'/livingvillages servicecancel <order-id>',example:'/livingvillages servicecancel 00000000-0000-4000-8000-000000000001',effect:'Replace the example UUID with the stable ID shown by services. Cancel an order before native handoff without spending its supplies. An uncertain handoff stays paused for inspection; cancellation never invents a refund.'},
+ {id:'servicearchive',syntax:'/livingvillages servicearchive <order-id>',example:'/livingvillages servicearchive 00000000-0000-4000-8000-000000000001',effect:'Replace the example UUID with an order ID from services. Remove only completed or cancelled orders from history. Paused uncertain orders remain preserved for inspection.'}
 ];
 export const BEDROCK_EVENTS=['living_villages:status','living_villages:register_biome_palette','living_villages:register_biome_rule'];
 export function javaPages(F,U){
@@ -108,6 +112,9 @@ export function commandPages(F,U){
  ${rows(JAVA_COMMANDS.slice(13,16))}
  <div class="appendix-note"><h3>Set up a Farmer</h3><p>Use <code>/livingvillages workers</code> and note a resident number. Assign that worker with <code>/livingvillages assign 1 farmer</code>, link a nearby supply chest, then use <code>/livingvillages crop 1 carrot</code>. Supply actual carrots for planting, a suitable hoe and water buckets.</p></div>
  <div class="appendix-note"><h3>Set up a Miner</h3><p>Assign the chosen resident with <code>/livingvillages assign 2 miner</code>. Supply a suitable pickaxe or shovel and torches. Use <code>/livingvillages pattern 2 branch</code> before a site is chosen. If the worker already has a task, use <code>/livingvillages clear 2</code> first.</p></div>
- ${callout('Stay with your workers','Field work needs loaded terrain, tools and storage space. If you travel too far, work may stop. Return to the area and check the worker’s status and supplies.')}`}
+ ${callout('Stay with your workers','Field work needs loaded terrain, tools and storage space. If you travel too far, work may stop. Return to the area and check the worker’s status and supplies.')}`},
+ {id:'commands-java-services',topic:'commands',appendix:true,className:'command-appendix',title:'Java: depot delivery orders',subtitle:'Appendix B · Move supplied goods through native storage.',body:`
+ ${rows(JAVA_COMMANDS.slice(17))}
+ ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. No baking, repair or medicine recipes are registered.')}`}
  ];
 }

@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {commandPages,JAVA_COMMANDS,BEDROCK_EVENTS} from '../guidebook/java.mjs';
+import {verifyCommandReference} from '../tools/guidebook/commands.mjs';
 import {createServiceOrders,validateServiceOrder,SERVICE_DEFINITIONS} from '../packs/living_villages_bp/scripts/service-orders.js';
 import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/service-native.js';
 import {workerFixture} from './worker-fixtures.mjs';
@@ -90,4 +95,21 @@ test('Workforce lifecycle checks death, reassignment, unload and old journals us
  assert.equal(w.records.get(r.id).pending,null);w.tick();assert.match(w.services.records.get('lifecycle').reason,/unsupported/);
  assert.equal(f.stores.container(source).getItem(0).amount,4);assert.equal(f.stores.container(destination).getItem(0),undefined);
  w.services.cancel('lifecycle');w.tick();assert.equal(w.services.records.get('lifecycle').state,'cancelled');
+});
+test('Service command instructions cover literal action-list registrations and reject undocumented/dynamic actions',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-service-commands-'));
+ const file=path.join(root,'java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java');
+ const java=fs.readFileSync('java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java','utf8');
+ const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const html=commandPages({}, {h,callout:(title,body)=>`<aside><b>${h(title)}</b>${h(body)}</aside>`}).map(p=>p.body).join('\n');
+ try{
+  fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,java);
+  fs.cpSync('packs/living_villages_bp/scripts',path.join(root,'packs/living_villages_bp/scripts'),{recursive:true});
+  assert.deepEqual(verifyCommandReference(root,html),{java:JAVA_COMMANDS.length,bedrock:BEDROCK_EVENTS.length});
+  for(const id of ['services','serviceorder','servicecancel','servicearchive'])assert(html.includes(`data-guide-command="java:${id}"`));
+  fs.writeFileSync(file,java.replace('"servicecancel"','"undocumentedservice"'));
+  assert.throws(()=>verifyCommandReference(root,html),/Document every public Java command/);
+  fs.writeFileSync(file,java.replace('List.of("servicecancel", "servicearchive")','List.of("servicecancel", serviceActionName)'));
+  assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
