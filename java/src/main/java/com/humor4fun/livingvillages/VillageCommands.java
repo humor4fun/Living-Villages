@@ -217,7 +217,7 @@ public final class VillageCommands {
           root.then(
               literal("serviceorder")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
                               argument("slot", IntegerArgumentType.integer(1, 54))
                                   .executes(

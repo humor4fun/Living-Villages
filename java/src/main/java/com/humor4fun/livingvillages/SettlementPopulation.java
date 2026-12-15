@@ -91,11 +91,7 @@ public final class SettlementPopulation {
           b.has("beds")
               ? b.getAsJsonArray("beds")
               : NativeCatalog.template(
-                      NativeCatalog.layouts().stream()
-                          .filter(
-                              l -> l.get("file").getAsString().equals(b.get("file").getAsString()))
-                          .findFirst()
-                          .orElseThrow())
+                      NativeCatalog.byFile(b.get("file").getAsString()))
                   .getAsJsonArray("beds");
       for (JsonElement be : beds) {
         JsonObject bed = be.getAsJsonObject();

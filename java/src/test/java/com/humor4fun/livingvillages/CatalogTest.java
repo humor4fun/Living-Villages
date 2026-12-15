@@ -171,6 +171,7 @@ class CatalogTest {
     SettlementState state = new SettlementState();
     state.clinicCooldowns.addProperty("patient", 1234L);
     JsonObject town = new JsonObject();
+    town.add("residents", new JsonArray());
     // A realistic mega-project before-image exceeds NBT's UTF string ceiling.
     String journal = "original-cell,".repeat(20000);
     town.addProperty("journal", journal);

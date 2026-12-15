@@ -351,8 +351,16 @@ public class VillageGameTests implements FabricGameTest {
               0,
               "Mismatched bed facing prevents admission");
         }
+        // Breaking or misorienting a head can make vanilla remove its foot.
+        // Restore the whole pair without intermediate neighbor reconciliation.
+        int pairFlags = Block.NOTIFY_LISTENERS | Block.FORCE_STATE;
+        w.setBlockState(at, foot, pairFlags);
         w.setBlockState(
-            at.south(), foot.with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD), 2);
+            at.south(),
+            foot.with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD),
+            pairFlags);
+        context.assertTrue(
+            w.getBlockState(at).equals(foot), "Fixture restores the complete bed pair");
       }
       town.addProperty("populationLimit", 16);
       for (int n = 0; n < 17; n++) SettlementPopulation.recruit(w, town, n * 400L);
