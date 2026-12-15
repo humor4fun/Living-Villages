@@ -281,3 +281,9 @@ Record device/version, steps, observed behavior, screenshots or video, and any C
 
 - At midnight, inspect modeled surfaces on new roofs, awnings, glass roofs, rooms, basements, compounds and water features. Verify paver emission 15, normal collision/loot/crafting, lantern support and unobstructed movement. Observe ordinary hostile spawning for several nights; raids and incoming mobs should remain possible.
 - Let the public-ground audit run across new plots and height bands, then unload/reload areas. Remove public lights, edit ground during work, start construction, and place protected cargo/storage/farm blocks. Confirm writes pause or defer safely, no inventory is consumed or overwritten, old building shells stay intact, and builders can construct over public pavers. Test Android and Xbox split-screen performance separately. Native playtests remain pending.
+
+## Version 0.25 settlement street furnishings
+
+- In copied friendly and pillager worlds, inspect all six lightposts and six public decorations. Verify source-biome materials, native stair/fence/slab states, hanging lantern attachment, water containment and night lighting on roofs and surrounding ground. Test a registered unknown material family and a biome border.
+- Watch gradual placement around clear core pockets, completed building approaches and native/managed paths. Ensure paths, doorways, crops, containers, cargo, prepared plots and protected workers remain clear. Test terrain unloads, actor occupancy and construction pauses, then reload repeatedly to check that furnishings do not duplicate or stack.
+- Damage and mine furnishings normally, clear one for a building or road, and inspect performance with many settlements on Android and Xbox split-screen. Confirm the guide cover matches 273 layouts, 520 room arrangements and 41 professions. Native Minecraft, Android and Xbox acceptance remains pending.

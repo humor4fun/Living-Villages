@@ -38,3 +38,4 @@ await import("./workforce.test.js");
 await import("./guidebook-art.test.js");
 await import("./architectural-details.test.js");
 await import("./lighting.test.js");
+await import("./streetscape.test.js");

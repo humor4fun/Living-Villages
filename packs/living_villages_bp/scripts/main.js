@@ -30,6 +30,7 @@ import {createWorkforce} from "./workforce-runtime.js";
 import {createWorkforceUI} from "./workforce-ui.js";
 import {createWorkerColonies} from "./worker-colonies.js";
 import {createSettlementLighting} from "./settlement-lighting.js";
+import {createStreetscape} from "./streetscape-runtime.js";
 
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
@@ -803,6 +804,9 @@ workforce.api.colonies=createWorkerColonies(workforce.api);
 workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
 createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+ reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
+createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+ sourcePalette:(origin,plan)=>styles.samplePlot(dim(),origin,plan),roadAt:p=>roads.protectedAt(p),
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
 
 // Defer writes out of restricted before-event execution. Conservative audits

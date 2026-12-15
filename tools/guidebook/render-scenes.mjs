@@ -1,12 +1,16 @@
+import {STREET_DESIGNS,streetDecoration} from '../../packs/living_villages_bp/scripts/streetscape.js';
 import {blueprint} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {paletteForFaction} from '../../packs/living_villages_bp/scripts/pillager-style.js';
 import {RENDER_THEMES,themePalette} from './render-themes.mjs';
 function scene(key,w,d,theme){const blocks=new Map(),entities=[],set=(x,y,z,type,states={})=>blocks.set(`${x},${y},${z}`,[x,y,z,type.includes(':')?type:'minecraft:'+type,states]);return {key,width:w,depth:d,height:18,theme:theme.id,entities,set,add(p,ox,oz){for(const b of p.blocks)if(b.type!=='minecraft:air')set(b.x+ox,b.y,b.z+oz,b.type,b.states??{});},finish(){return {key,width:w,depth:d,height:18,theme:theme.id,blocks:[...blocks.values()],entities};}};}
 export function* showcaseModels(){
  for(const t of RENDER_THEMES){const p=blueprint('cottage','parlor',themePalette(t),0,3);yield {key:'biome--'+t.id,width:p.width,depth:p.depth,height:p.height,theme:t.id,blocks:p.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};}
+ for(const [i,d] of STREET_DESIGNS.entries()){const t=RENDER_THEMES[i%RENDER_THEMES.length],p=themePalette(t),s=scene('streetscape--'+d.id,9,9,t);for(let x=0;x<9;x++)for(let z=0;z<9;z++)s.set(x,0,z,p.local.ground);s.add(streetDecoration(d.id,p),1,1);yield s.finish();}
+ const hostileTheme=RENDER_THEMES[10],hostilePalette=paletteForFaction(themePalette(hostileTheme),'pillager'),hostile=scene('streetscape--pillager',24,10,hostileTheme);for(let x=0;x<24;x++)for(let z=0;z<10;z++)hostile.set(x,0,z,hostilePalette.local.ground);for(const [i,id] of ['pennant','beacon','noticeboard'].entries())hostile.add(streetDecoration(id,hostilePalette),i*8,1);yield hostile.finish();
  const t=RENDER_THEMES[0],palette=themePalette(t),v=scene('scene--village',47,38,t);
  for(let x=0;x<47;x++)for(let z=0;z<38;z++)if(((x-23)/24)**2+((z-18)/20)**2<1.05){v.set(x,-1,z,'dirt');v.set(x,0,z,'grass_block');if(x>=19&&x<=24||z>=22&&z<=25)v.set(x,0,z,'cobblestone');}
  v.add(blueprint('cottage','parlor',palette,0,3),1,2);v.add(blueprint('market','row',palette,0,3),27,3);v.add(blueprint('well','legacy',palette,0,3),29,27);
+ v.add(streetDecoration('crook',palette),25,16);v.add(streetDecoration('bench',palette),7,25);v.add(streetDecoration('garden',palette),35,27);
  for(const [role,x,z] of [['farmer',21,10],['mayor',22,17],['explorer',20,24],['road_builder',25,24],['lumberjack',21,30],['arborist',35,23]])v.entities.push({kind:'resident',role,position:[x,1,z]});v.entities.push({kind:'builder',position:[24,1,29]},{kind:'caravan_llama',position:[29,1,23],cargo:2});yield v.finish();
  const q=scene('scene--quarry',17,15,t);
  for(let x=0;x<17;x++)for(let z=0;z<15;z++)for(let y=-4;y<=0;y++){if(x>=6&&x<=8&&z<=6&&y>=-3)continue;q.set(x,y,z,y===0?'grass_block':y>=-2?'dirt':'stone');}

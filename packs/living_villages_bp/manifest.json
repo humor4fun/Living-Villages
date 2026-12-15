@@ -4,15 +4,15 @@
     "name": "Living Villages — Prototype",
     "description": "Discover developing villages and help their shared building projects.",
     "uuid": "14ba6b02-8457-4cde-b721-46793975ca01",
-    "version": [0, 24, 0],
+    "version": [0, 25, 0],
     "min_engine_version": [1, 26, 40]
   },
   "modules": [
-    {"type": "data", "uuid": "9bfd647c-7f34-4422-88cb-e6f740ca2c01", "version": [0, 24, 0]},
-    {"type": "script", "language": "javascript", "uuid": "e385352d-385a-4eeb-bb80-f653da51b001", "version": [0, 24, 0], "entry": "scripts/main.js"}
+    {"type": "data", "uuid": "9bfd647c-7f34-4422-88cb-e6f740ca2c01", "version": [0, 25, 0]},
+    {"type": "script", "language": "javascript", "uuid": "e385352d-385a-4eeb-bb80-f653da51b001", "version": [0, 25, 0], "entry": "scripts/main.js"}
   ],
   "dependencies": [
-    {"uuid": "7e287881-d39d-44e2-a38a-90d34c9cb001", "version": [0, 24, 0]},
+    {"uuid": "7e287881-d39d-44e2-a38a-90d34c9cb001", "version": [0, 25, 0]},
     {"module_name": "@minecraft/server", "version": "2.9.0"},
     {"module_name": "@minecraft/server-ui", "version": "2.0.0"}
   ]
