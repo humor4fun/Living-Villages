@@ -6,13 +6,14 @@ import {JOBS,POPULATION,populationLimit,roleLabel,workplacesFor,residentPhase,bi
 const key=b=>`${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;
 const address=(a,field)=>a ? `${a.building}:${a[field]}` : "";
 export function createResidents({world,save,getState}) {
+  let settlementTurn=0;const activityTurns=new Map();
   const dim=()=>world.getDimension("overworld");
   const entity=id=>{try{return world.getEntity(id);}catch{return undefined;}};
   const block=p=>{try{return dim().getBlock(p);}catch{return undefined;}};
   const foot=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
   const free=b=>b && (b.isAir || b.typeId.endsWith("_carpet"));
   const loadedCount=()=>getState().villages.reduce((n,v)=>n+v.residents.filter(r=>entity(r.id)?.isValid).length,0);
-  function canAdd(v){return v.residents.length<populationLimit(v) && v.residents.length<POPULATION.max && utf8Bytes(JSON.stringify(v))<POPULATION.recordAdmissionBytes && loadedCount()<POPULATION.activeMax;}
+  function canAdd(v){return v.residents.length<populationLimit(v) && v.residents.length<POPULATION.max && utf8Bytes(JSON.stringify(v))<POPULATION.recordAdmissionBytes;}
   function safePoint(preferred) {
     const p=foot(preferred);
     for(const [dx,dz] of [[0,0],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[2,0],[-2,0]]) {
@@ -120,9 +121,10 @@ export function createResidents({world,save,getState}) {
     }
     return false;
   }
-  function activities(v) {
+  function activities(v,budget=POPULATION.activitiesPerScan) {
     const phase=residentPhase(world.getTimeOfDay()),day=Math.floor(world.getAbsoluteTime()/24000);
-    for(const r of v.residents) {
+    for(let n=0;n<Math.min(budget,v.residents.length);n++) {
+      const index=(activityTurns.get(v.id)??0)%v.residents.length,r=v.residents[index];activityTurns.set(v.id,index+1);
       if(r.kind!=="custom")continue;const e=entity(r.id);if(!e?.isValid)continue;
       const mode=phase==="work" && r.work ? "work" : phase==="home" ? "home" : "gather";
       const event=mode==="work" ? "work_"+r.role : mode;
@@ -135,5 +137,13 @@ export function createResidents({world,save,getState}) {
       e.setDynamicProperty("living_villages:restock_day",day);e.triggerEvent("living_villages:prepare_resupply");e.triggerEvent("living_villages:resupply");
     }
   }
-  return {reconcile,immigrate,activities,canAdd,loadedCount,safePoint};
+  function select(villages) {
+    const batch=[];
+    for(let n=0;n<Math.min(POPULATION.settlementsPerScan,villages.length);n++)batch.push(villages[settlementTurn++%villages.length]);
+    return batch;
+  }
+  function tick(villages) {
+    for(const v of select(villages)){reconcile(v);immigrate(v);activities(v);}
+  }
+  return {reconcile,immigrate,activities,select,tick,canAdd,loadedCount,safePoint};
 }

@@ -1,3 +1,4 @@
+import {createRosterScheduler} from "./roster-scheduler.js";
 import {validateWorker,validateWorkforce} from "./worker-validation.js";
 import {WORKER,WORKER_JOBS,WORKER_ORDER,COMBAT,CROP,toolTier,workerDistance,workerKey} from "./worker-catalog.js";
 import {JOBS,roleLabel,residentPhase} from "./jobs.js";
@@ -18,7 +19,7 @@ const key=b=>`${b.id}:${b.variant}`,floor=p=>({x:Math.floor(p.x),y:Math.floor(p.
 const plants=new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:snow_layer","minecraft:poppy","minecraft:dandelion"]);
 export function createWorkforce(options){
  const {world,system,ItemStack,BlockPermutation,getVillages,save,roads,machinery,SignSide}=options;
- const records=new Map(),settings=new Map(),statuses=new Map();let disabled=false,initialized=false,reads=0,operations=0,turn=0;
+ const records=new Map(),settings=new Map(),statuses=new Map();let disabled=false,initialized=false,reads=0,operations=0;const schedule=createRosterScheduler();
  const entity=id=>{try{return world.getEntity(id);}catch{return undefined;}};
  const read=p=>{if(!p||p.entity||++reads>WORKER.reads)return;try{return world.getDimension("overworld").getBlock(p);}catch{return undefined;}};
  const put=job=>{validateWorker(job);const text=JSON.stringify(job);if(text.length>30000)throw Error("Worker record too large");world.setDynamicProperty(JOB+job.id,text);records.set(job.id,job);return job;};
@@ -129,13 +130,18 @@ export function createWorkforce(options){
   const phase=Math.floor(now/200)%8,angle=(phase+(job.index??0))*Math.PI/4,p=surface({x:v.center.x+Math.round(Math.cos(angle)*24),y:v.center.y,z:v.center.z+Math.round(Math.sin(angle)*24)},4);if(p)navigation.go(job,actor,p,now);
  }
  function crewAt(r,p){if(!r.crewVillage)return true;return [...records.values()].some(j=>j.village===r.crewVillage&&j.role==="road_builder"&&entity(j.id)?.isValid&&workerDistance(entity(j.id).location,p)<6&&(r.ready&&!r.dirty||j.roadCredit?.stamp===roads.workStamp(r)));}
- function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages(),active=[];
+ function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();
   try{
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
    if(orders.length){stepBudget();services.step(orders[Math.floor(now/WORKER.interval)%orders.length].id);}
-   for(const v of villages)if(!v.pending&&!v.defeated){administration(v,now);if(config(v).enabled)for(const r of v.residents)if(r.kind==="custom"&&r.role!=="citizen"&&entity(r.id)?.isValid)active.push({v,r});}
-   const selected=new Set();let visited=0;for(let n=0;n<Math.min(WORKER.active,active.length);n++){
-    const {v,r}=active[(turn+n)%active.length],actor=entity(r.id);selected.add(r.id);visited++;let job;
+   const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
+   for(const v of eligible)administration(v,now);
+   // Prior guides have had a full interval to move their actors. Release their
+   // bounded slots before the next batch so later crews can acquire them fairly.
+   navigation.clean(new Set());
+   const selected=new Set();for(const {v,r} of schedule(eligible,WORKER.active)){
+    if(r.kind!=="custom"||r.role==="citizen")continue;
+    const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
      if([...serviceRecords.values()].some(o=>o.staff===r.id&&!["completed","cancelled","paused"].includes(o.state))){statuses.set(r.id,"Assigned to a depot delivery; see Service orders");continue;}
@@ -162,7 +168,7 @@ export function createWorkforce(options){
      statuses.set(r.id,"Working");
     }catch(error){statuses.set(r.id,String(error.message??error));}
     if(reads>=WORKER.reads)break;
-   }turn=(turn+Math.max(1,visited))%Math.max(1,active.length);navigation.clean(selected);
+   }navigation.clean(selected);
   }catch(error){console.warn("[Living Villages] Workforce: "+error);}
  }
  function init(){try{

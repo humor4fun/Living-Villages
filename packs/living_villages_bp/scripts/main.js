@@ -298,7 +298,7 @@ function spawnArrivals(v,plan,origin) {
   const spawned=[];
   try {
     for(const at of plan.arrivals) {
-      if(v.residents.length+spawned.length>=populationLimit(v) || residents.loadedCount()+spawned.length>=POPULATION.activeMax)break;
+      if(v.residents.length+spawned.length>=populationLimit(v) || !residents.canAdd(v))break;
       const entity=dim().spawnEntity(hostile(v) ? PILLAGER_RESIDENT : at.type,{x:origin.x+at.x+0.5,y:origin.y+at.y,z:origin.z+at.z+0.5});
       spawned.push(entity);
       entity.addTag(`lv_home:${v.id}`);
@@ -342,12 +342,12 @@ async function catalog(player,v,expected) {
 
 async function populationMenu(player,v) {
   const target=populationLimit(v),homes=housingSlots(v.completed).length,jobs=v.completed.reduce((n,b)=>n+workplacesFor(b).length,0);
-  const form=new ActionFormData().title(`${v.name}: population and jobs`).body(`${v.residents.length} added residents · target ${target} · ${homes} planned beds\n${jobs} available jobs · ${v.residents.filter(r=>r.work).length} staffed\n\nBuild housing to attract more people. Spare, intact beds admit one new resident about every 20 seconds while nearby. Jobs recruit housed workers first. Lowering a target never removes existing villagers. The loaded-world budget is ${POPULATION.activeMax} added residents. Without an explicit target, growth raises the target to 48 at ten additions and 64 at twenty.\n\nSpecialists: ${Object.values(SPECIALISTS).map(j=>j.name).join(", ")}.\n\nSpecialists trade normally. Sneak and interact for village projects. Their daily routine visits work fixtures, a gathering point and nearby beds; exact bed/jobsite claiming remains native for ordinary villagers.`);
-  for(const limit of [16,32,48,64])form.button(`${limit} added residents${limit===target ? " (current)" : ""}`);
+  const form=new ActionFormData().title(`${v.name}: population and jobs`).body(`${v.residents.length} added residents · target ${target} · ${homes} planned beds\n${jobs} available jobs · ${v.residents.filter(r=>r.work).length} staffed\n\nBuild housing to attract more people. Spare, intact beds admit one new resident about every 20 seconds while nearby. Jobs recruit housed workers first. Lowering a target never removes existing villagers. Each settlement supports up to ${POPULATION.max} managed residents independently. The default target is 128; saved lower targets stay unchanged. Resident and worker updates rotate in bounded batches, so large towns may wait longer between updates.\n\nSpecialists: ${Object.values(SPECIALISTS).map(j=>j.name).join(", ")}.\n\nSpecialists trade normally. Sneak and interact for village projects. Their daily routine visits work fixtures, a gathering point and nearby beds; exact bed/jobsite claiming remains native for ordinary villagers.`);
+  for(const limit of POPULATION.targets)form.button(`${limit} added residents${limit===target ? " (current)" : ""}`);
   form.button("Close");const result=await form.show(player);
-  if(result.canceled || result.selection>=4 || !player.isValid || player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2 || v.pending)return;
+  if(result.canceled || result.selection>=POPULATION.targets.length || !player.isValid || player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2 || v.pending)return;
   if(populationLimit(v)!==target){say(player,"Another player changed the population target. Open it again.");return;}
-  const old=v.populationLimit;v.populationLimit=[16,32,48,64][result.selection];
+  const old=v.populationLimit;v.populationLimit=POPULATION.targets[result.selection];
   try{save();}catch(error){if(old===undefined)delete v.populationLimit;else v.populationLimit=old;throw error;}
   say(player,`Population target: ${v.populationLimit} added residents. More intact housing brings more villagers.`);
 }
@@ -685,6 +685,7 @@ async function scan() {
       } else if(!v) greeted.delete(player.id);
     }
     refreshPlaques();
+    const populationBatch=new Set(residents.select(state.villages.filter(v=>!v.defeated&&nearby(v).length)));
     for(const v of state.villages) {
       if(!nearby(v).length){autonomy.step(v,world.getAbsoluteTime(),{away:true});continue;}
       if(v.defeated){autonomy.step(v,world.getAbsoluteTime(),{suspended:true});continue;}
@@ -706,7 +707,7 @@ async function scan() {
       }
       if(v.initialized) {
         ensureBuilder(v);
-        if(!v.pending) {reconcileResidents(v);residents.immigrate(v);residents.activities(v);for(const building of v.completed)await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}
+        if(!v.pending) {if(populationBatch.has(v)){reconcileResidents(v);residents.immigrate(v);residents.activities(v);}for(const building of v.completed)await work(stockBuilding({village:v,building,dimension:dim(),ItemStack,save}));}
         autonomy.step(v,world.getAbsoluteTime(),{away:constructing && constructingVillage!==v.id,suspended:constructing && constructingVillage===v.id});
         visitors(v);
         if(ready(v) && !v.blocked && !v.pending && !constructing) void build(v,undefined,false,autonomy.catchUpDue(v));

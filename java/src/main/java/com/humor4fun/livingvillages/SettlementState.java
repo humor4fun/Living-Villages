@@ -34,6 +34,7 @@ public final class SettlementState extends PersistentState {
         throw new IllegalStateException(
             "Unknown Living Villages save version; world data preserved");
       result.towns = root.getAsJsonArray("towns");
+      for (var town : result.towns) SettlementPopulation.validate(town.getAsJsonObject());
       if (root.has("clinicCooldowns"))
         result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");

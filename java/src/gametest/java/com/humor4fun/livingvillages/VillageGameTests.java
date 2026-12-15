@@ -293,6 +293,112 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 200, batchId = "population")
+  public void twoSettlementsRetain128NativeResidentsAndReservedHomes(TestContext context) {
+    var w = context.getWorld();
+    var origin = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    var towns = new com.google.gson.JsonArray();
+    var actors = new ArrayList<WorkerEntity>();
+    for (int townIndex = 0; townIndex < 2; townIndex++) {
+      var town = new com.google.gson.JsonObject();
+      town.addProperty("id", UUID.randomUUID().toString());
+      town.addProperty("x", origin.getX());
+      town.addProperty("y", origin.getY());
+      town.addProperty("z", origin.getZ());
+      town.add("residents", new com.google.gson.JsonArray());
+      town.add("completed", new com.google.gson.JsonArray());
+      var building = new com.google.gson.JsonObject();
+      building.addProperty("x", origin.getX());
+      building.addProperty("y", origin.getY());
+      building.addProperty("z", origin.getZ() + townIndex * 20);
+      var beds = new com.google.gson.JsonArray();
+      building.add("beds", beds);
+      town.getAsJsonArray("completed").add(building);
+      SettlementPopulation.recruit(w, town, 0);
+      context.assertEquals(
+          town.getAsJsonArray("residents").size(), 0, "Missing beds prevent arrival");
+      for (int n = 0; n < 128; n++) {
+        var bed = new com.google.gson.JsonObject();
+        bed.addProperty("x", n % 16);
+        bed.addProperty("y", 0);
+        bed.addProperty("z", n / 16 * 2);
+        beds.add(bed);
+        var at = origin.add(n % 16, 0, townIndex * 20 + n / 16 * 2);
+        // The native chunk is explicitly loaded for this headless fixture.
+        w.getChunk(at);
+        w.getChunk(at.south());
+        var foot =
+            Blocks.RED_BED
+                .getDefaultState()
+                .with(BedBlock.FACING, Direction.SOUTH)
+                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.FOOT);
+        w.setBlockState(at.down(), Blocks.STONE.getDefaultState());
+        w.setBlockState(at.south().down(), Blocks.STONE.getDefaultState());
+        w.setBlockState(at, foot, 2);
+        if (n == 0) {
+          w.setBlockState(at.south(), Blocks.AIR.getDefaultState(), 2);
+          SettlementPopulation.recruit(w, town, 0);
+          context.assertEquals(
+              town.getAsJsonArray("residents").size(), 0, "Broken bed head prevents admission");
+          w.setBlockState(
+              at.south(),
+              foot.with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD)
+                  .with(BedBlock.FACING, Direction.NORTH),
+              2);
+          SettlementPopulation.recruit(w, town, 0);
+          context.assertEquals(
+              town.getAsJsonArray("residents").size(),
+              0,
+              "Mismatched bed facing prevents admission");
+        }
+        w.setBlockState(
+            at.south(), foot.with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD), 2);
+      }
+      town.addProperty("populationLimit", 16);
+      for (int n = 0; n < 17; n++) SettlementPopulation.recruit(w, town, n * 400L);
+      context.assertEquals(
+          town.getAsJsonArray("residents").size(),
+          16,
+          "Selected lower target stops recruitment with spare beds");
+      town.remove("populationLimit");
+      for (int n = 16; n < 128; n++) SettlementPopulation.recruit(w, town, n * 400L);
+      context.assertEquals(
+          town.getAsJsonArray("residents").size(), 128, "Each town admits 128 independently");
+      for (var r : town.getAsJsonArray("residents")) {
+        var actor =
+            (WorkerEntity)
+                w.getEntity(UUID.fromString(r.getAsJsonObject().get("uuid").getAsString()));
+        context.assertTrue(actor != null, "Resident exists in the native server");
+        actors.add(actor);
+      }
+      towns.add(town);
+    }
+    var first = towns.get(0).getAsJsonObject();
+    var unloaded = first.getAsJsonArray("residents").get(0).deepCopy();
+    actors.getFirst().remove(net.minecraft.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK);
+    SettlementPopulation.recruit(w, first, 128 * 400L);
+    context.assertEquals(
+        first.getAsJsonArray("residents").get(0),
+        unloaded,
+        "Unloaded resident keeps its reserved bed");
+    first.addProperty("populationLimit", 16);
+    SettlementPopulation.recruit(w, first, 129 * 400L);
+    context.assertEquals(
+        first.getAsJsonArray("residents").size(), 128, "Lowering target never culls");
+    var saved = new SettlementState();
+    saved.towns = towns;
+    var nbt = saved.writeNbt(new net.minecraft.nbt.NbtCompound(), w.getRegistryManager());
+    var loaded = SettlementState.read(nbt, w.getRegistryManager());
+    context.assertEquals(
+        loaded.towns, towns, "Native save reload preserves every identity and bed");
+    context.assertEquals(
+        SettlementPopulation.target(loaded.towns.get(0).getAsJsonObject()),
+        16,
+        "Explicit lower target survives reload");
+    for (var actor : actors) if (!actor.isRemoved()) actor.discard();
+    context.complete();
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void newSettlementCanChooseGrandLandmarkWithoutBuildingsOrResidents(TestContext context) {
     var town = new com.google.gson.JsonObject();

@@ -168,6 +168,7 @@ public final class SettlementRuntime {
     button(buttons, "Choose a building", "/livingvillages catalog 1");
     button(buttons, "Deliver supplies", "/livingvillages deliver");
     button(buttons, "Workers", "/livingvillages workers");
+    button(buttons, "Population", "/livingvillages population");
     button(
         buttons,
         t.get("paused").getAsBoolean() ? "Resume growth" : "Pause growth",
@@ -272,6 +273,8 @@ public final class SettlementRuntime {
     return w.getPlayers().stream().anyMatch(p -> p.getBlockPos().isWithinDistance(pos(t), 128));
   }
 
+  private static final Map<ServerWorld, Integer> populationTurns = new WeakHashMap<>();
+
   private static void tick(ServerWorld w) {
     if (!w.getRegistryKey().equals(net.minecraft.world.World.OVERWORLD)) return;
     SettlementState state = SettlementState.get(w);
@@ -284,6 +287,18 @@ public final class SettlementRuntime {
           } catch (IllegalArgumentException ignored) {
           }
         }
+    Set<JsonObject> populationBatch = Collections.newSetFromMap(new IdentityHashMap<>());
+    if (now % 100 == 0) {
+      var eligible =
+          state.towns.asList().stream()
+              .map(JsonElement::getAsJsonObject)
+              .filter(t -> nearby(w, t))
+              .toList();
+      int turn = populationTurns.getOrDefault(w, 0);
+      for (int n = 0; n < Math.min(2, eligible.size()); n++)
+        populationBatch.add(eligible.get(Math.floorMod(turn++, eligible.size())));
+      populationTurns.put(w, turn);
+    }
     for (JsonElement e : state.towns) {
       JsonObject t = e.getAsJsonObject();
       try {
@@ -298,10 +313,10 @@ public final class SettlementRuntime {
           state.markDirty();
         }
         if (!nearby(w, t)) continue;
-        if (now % 100 == 0) {
+        if (populationBatch.contains(t)) {
           builder(w, t);
           employ(w, t);
-          residents(w, t);
+          SettlementPopulation.recruit(w, t);
         }
         if (t.has("job")) {
           if (t.getAsJsonObject("job").get("phase").getAsString().equals("funding")
@@ -784,48 +799,6 @@ public final class SettlementRuntime {
           break;
         }
         if (assigned) break;
-      }
-    }
-  }
-
-  private static void residents(ServerWorld w, JsonObject t) {
-    if (w.getTime() % 400 != 0 || t.getAsJsonArray("residents").size() >= 64) return;
-    Set<Long> occupied = new HashSet<>();
-    for (JsonElement e : t.getAsJsonArray("residents"))
-      occupied.add(e.getAsJsonObject().get("bed").getAsLong());
-    for (JsonElement e : t.getAsJsonArray("completed")) {
-      JsonObject b = e.getAsJsonObject();
-      JsonArray beds =
-          b.has("beds")
-              ? b.getAsJsonArray("beds")
-              : NativeCatalog.template(
-                      NativeCatalog.byFile(b.get("file").getAsString()))
-                  .getAsJsonArray("beds");
-      for (JsonElement be : beds) {
-        JsonObject bed = be.getAsJsonObject();
-        BlockPos at =
-            new BlockPos(
-                b.get("x").getAsInt() + bed.get("x").getAsInt(),
-                b.get("y").getAsInt() + bed.get("y").getAsInt(),
-                b.get("z").getAsInt() + bed.get("z").getAsInt());
-        if (occupied.contains(at.asLong())
-            || !w.isChunkLoaded(at)
-            || !(w.getBlockState(at).getBlock() instanceof BedBlock)) continue;
-        WorkerEntity v = VillageEntities.WORKER.create(w);
-        if (v == null) return;
-        BlockPos entry = pos(t);
-        v.refreshPositionAndAngles(entry.getX() + .5, entry.getY(), entry.getZ() + .5, 0, 0);
-        v.setPersistent();
-        v.addCommandTag("living_villages.resident");
-        v.setCustomName(Text.literal("Resident " + (occupied.size() + 1)));
-        if (!w.spawnEntity(v)) return;
-        v.getBrain().remember(MemoryModuleType.HOME, GlobalPos.create(w.getRegistryKey(), at));
-        JsonObject record = new JsonObject();
-        record.addProperty("uuid", v.getUuidAsString());
-        record.addProperty("bed", at.asLong());
-        t.getAsJsonArray("residents").add(record);
-        SettlementState.get(w).checkpoint(w);
-        return;
       }
     }
   }

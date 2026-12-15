@@ -54,6 +54,33 @@ test('Founding camps: the housed Pioneer becomes Mayor only after its real kit i
 test('Quarry Operator logistics: collects the actual controller, frames and chests, then stops restocking used parts',()=>{const s=workerFixture();s.v.workforceEnabled=true;const r={id:s.actor.id,role:'quarry_operator',kind:'custom',home:null,work:null};s.v.residents=[r];const at={x:2,y:64,z:2},c=s.chest(at,[['coal',32],['chest',2]]);c.setItem(2,new SupplyItem('living_villages:quarry',2));c.setItem(3,new SupplyItem('living_villages:quarry_frame',23));const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(s.v,{automatic:false,quarryLicense:true,public:[at]});w.navigation.go=(j,a,p)=>{a.location={x:p.x+.5,y:p.y,z:p.z+.5};return true;};for(let n=0;n<4;n++)w.tick();assert.equal(s.stores.counts([s.bag])['living_villages:quarry'],1);assert.equal(s.stores.counts([s.bag])['living_villages:quarry_frame'],23);assert.equal(count(s,'chest'),2);assert.equal(count(s,'coal'),32);let j=w.records.get(r.id);w.stores.commit(j,{slots:w.stores.plan([s.bag],{'living_villages:quarry':1}).slots,next:{task:{kind:'quarry',site:{x:52,y:64,z:0},cursor:1,built:false}}});w.tick();assert.equal(s.stores.counts([s.bag])['living_villages:quarry']??0,0);assert.equal(s.stores.counts([at])['living_villages:quarry'],1);});
 test('Mayor: stale menu snapshots update the current resident record after reconciliation',()=>{const s=workerFixture(),old={id:s.actor.id,role:'citizen',kind:'custom',name:'Rowan',home:null,work:null};s.v.residents=[old];const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();s.v.residents=[{...old}];w.assign(s.v,old,'explorer');assert.equal(s.v.residents[0].role,'explorer');assert.equal(old.role,'citizen');});
 test('Worker scheduler: expensive blocked sites rotate fairly after exhausting the read budget',()=>{const s=workerFixture();s.r.terrain=p=>p.y<64?'minecraft:stone':'minecraft:air';s.v.workforceEnabled=true;s.v.residents=Array.from({length:32},()=>{const e=s.r.dimension.spawnEntity('living_villages:resident',{x:.5,y:64,z:.5});e.getComponent=s.actor.getComponent;return {id:e.id,kind:'custom',role:'farmer',home:null,work:null};});const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(s.v,{automatic:false});for(let n=0;n<12;n++)w.tick();assert.equal(w.statuses.size,32);});
+test('Worker scheduler: two full towns progress with bounded dispatch, including unloaded records and blocked farms',()=>{
+ const s=workerFixture();s.r.terrain=p=>p.y<64?'minecraft:stone':'minecraft:air';
+ const villages=[s.v,{...s.v,id:'second',residents:[],center:{x:300,y:64,z:0}}];
+ for(const v of villages){v.workforceEnabled=true;v.residents=Array.from({length:128},()=>{
+  const e=s.r.dimension.spawnEntity('living_villages:resident',{x:v.center.x+.5,y:64,z:.5});e.getComponent=s.actor.getComponent;
+  return {id:e.id,kind:'custom',role:'farmer',home:null,work:null};
+ });}
+ const missing=villages[0].residents[0];s.r.entities.find(e=>e.id===missing.id).isValid=false;
+ const before=JSON.stringify(villages.map(v=>v.residents));
+ const w=createWorkforce({...s.api,getVillages:()=>villages,roads:{all:()=>[]},save:()=>{}});w.init();
+ for(const v of villages)w.configure(v,{automatic:false});
+ for(let n=0;n<256;n++){const before=w.statuses.size;w.tick();assert(w.statuses.size-before<=WORKER.active);}
+ assert.equal(w.statuses.size,255);assert.equal(JSON.stringify(villages.map(v=>v.residents)),before);
+ assert(villages.every(v=>v.residents.some(r=>w.statuses.has(r.id))));
+});
+test('Worker scheduler: later travel batches acquire guide slots and earlier owners stop following reused families',()=>{
+ const s=workerFixture();s.v.workforceEnabled=true;
+ s.v.residents=Array.from({length:32},()=>{const e=s.r.dimension.spawnEntity('living_villages:resident',{x:.5,y:64,z:.5});e.getComponent=s.actor.getComponent;return {id:e.id,kind:'custom',role:'town_guard',home:null,work:null};});
+ const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(s.v,{automatic:false});
+ w.tick();const first=s.v.residents.slice(0,16).map(r=>s.r.entities.find(e=>e.id===r.id));
+ assert(first.every(e=>e.events.some(event=>event.startsWith('living_villages:worker_nav_'))));
+ w.tick();const second=s.v.residents.slice(16).map(r=>s.r.entities.find(e=>e.id===r.id));
+ assert(first.every(e=>e.events.includes('living_villages:worker_stop')));
+ assert(second.every(e=>e.events.some(event=>event.startsWith('living_villages:worker_nav_'))));
+ assert(s.r.entities.filter(e=>e.isValid&&e.typeId==='living_villages:worker_guide').length<=WORKER.active);
+ assert([...w.statuses.values()].every(status=>!status.includes('active travel budget')));
+});
 test('Colonies: a second Mayor cannot dispatch to a stale copy of an already claimed site',()=>{const s=workerFixture(),site={id:'x',marked:true,claimed:'first-team'},c=createWorkerColonies({...s.api,exploration:{sites:()=>[site]}});assert.throws(()=>c.send({...s.job,role:'pioneer'},s.v,{...site,claimed:null}),/unclaimed/);assert.equal(site.claimed,'first-team');});
 test('Worker menus: long-open dialogs survive periodic resident-record replacement',async()=>{const s=workerFixture(),r={id:s.actor.id,kind:'custom',role:'explorer',name:'Rowan',home:null,work:null};s.v.residents=[r];const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();const dialogs=[];class Form{title(){return this;}body(){return this;}button(){return this;}show(){return new Promise(resolve=>dialogs.push(resolve));}}const ui=createWorkforceUI({world,system,ActionFormData:Form,workforce:w,getVillages:()=>[s.v]}),player=s.r.player();player.isSneaking=false;const event={player,target:s.actor};assert(ui.entityInteraction(event));await s.r.flush();assert.equal(dialogs.length,1);s.v.residents=s.v.residents.map(r=>({...r}));dialogs.shift()({canceled:false,selection:0});await s.r.flush();assert.equal(dialogs.length,1);s.v.residents=s.v.residents.map(r=>({...r}));dialogs.shift()({canceled:false,selection:0});await s.r.flush();assert.equal(s.v.residents[0].role,'citizen');assert(s.actor.events.includes('living_villages:job_citizen'));});
 

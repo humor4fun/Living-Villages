@@ -155,7 +155,7 @@ export function parseState(raw) {
         !Array.isArray(v.completed) || v.completed.length > MAX_BUILDINGS ||
         v.completed.some(b => !VARIANTS[b.id]?.includes(b.variant ?? DEFAULT_VARIANT[b.id]) || !b.origin || ![b.origin.x,b.origin.y,b.origin.z].every(Number.isInteger)) ||
         new Set(v.completed.map(buildingKey)).size!==v.completed.length ||
-        !Array.isArray(v.residents) || v.residents.length>64 ||
+        !Array.isArray(v.residents) || v.residents.length>POPULATION.max ||
         !v.donations || Object.values(v.donations).some(n => !Number.isInteger(n) || n < 0) ||
         !Number.isInteger(v.initialTarget) || v.initialTarget < 0 || v.initialTarget > (v.founding?3:2) ||
         typeof v.initialized !== "boolean" || !Number.isInteger(v.lastVisitorDay) ||
@@ -166,7 +166,7 @@ export function parseState(raw) {
     if(v.founding&&(v.founding.version!==1||typeof v.founding.token!=="string"||v.founding.token.length>200||typeof v.founding.from!=="string"||!Array.isArray(v.founding.queue)||v.founding.queue.length!==3||JSON.stringify(v.founding.queue)!==JSON.stringify([{id:"cottage",variant:"parlor"},{id:"cottage",variant:"gable"},{id:"market",variant:"row"}])))throw Error("Invalid founding plan");
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
     if(v.caravanReceived!==undefined && (!v.caravanReceived || typeof v.caravanReceived!=="object" || Array.isArray(v.caravanReceived) || Object.keys(v.caravanReceived).length>276 || Object.entries(v.caravanReceived).some(([id,n])=>!/^[-a-z0-9_]{1,100}$/.test(id) || !Number.isSafeInteger(n) || n<1)))throw new Error("Invalid caravan resource receipts");
-    if(v.populationLimit!==undefined && ![16,32,48,POPULATION.max].includes(v.populationLimit))throw new Error("Invalid population limit");
+    if(v.populationLimit!==undefined && !POPULATION.targets.includes(v.populationLimit))throw new Error("Invalid population limit");
     if(v.lastResidentArrival!==undefined && (!Number.isSafeInteger(v.lastResidentArrival) || v.lastResidentArrival<0))throw new Error("Invalid resident arrival time");
     validateFaction(v);
     validateAutonomy(v.autonomy);
