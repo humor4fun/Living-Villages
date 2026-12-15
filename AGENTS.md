@@ -1,6 +1,6 @@
 # Living Villages workflow
 
-- This thread is the master coordinator. Keep conflict-review and build management here; implement issues in independent Codex worktree chats, one issue and PR per worker.
+- The designated master coordinates conflict review and build management. Implement issues in independent Codex worktree chats, one issue and PR per worker.
 - Before each new issue, fetch and rebase against current `origin/main`. Commit coherent work, push the owned branch and open a PR; do not push implementation directly to main. Do not leave completed source work uncommitted.
 - Workers must pass their own applicable worktree test suite before marking a PR ready, including `npm test`, `npm run check`, and affected guide/catalog/native checks. Record source/dependency heads and generated-output hashes. Schedule memory-heavy rendering/native tests through the build manager. Workers own their PR's conflicts, failed-test fixes and mergeability. A failed build fix takes priority over new work. After confirmed merge, clean the owned branch and archive the managed worktree before accepting the next issue.
 - The conflict manager checks each exact PR head against current main, pairwise and in the proposed cumulative order, including semantic dependencies. It reports conflicts to the owning workers instead of editing their branches.
