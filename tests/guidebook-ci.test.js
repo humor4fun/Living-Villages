@@ -29,6 +29,15 @@ test('Guide artifact: validated public output includes new styles, provenance an
   assert(!fs.existsSync(path.join(f.output,'guidebook/.openai')));assert(!fs.existsSync(path.join(f.output,'guidebook/content.mjs')));
  }finally{fs.rmSync(f.root,{recursive:true,force:true});}
 });
+test('Guide CI: callable/manual producer leaves push and PR triggers to its verification caller',()=>{
+ const workflow=fs.readFileSync(path.join(ROOT,'.github/workflows/guidebook.yml'),'utf8');
+ const on=workflow.match(/^on:\n([\s\S]*?)^permissions:/m)?.[1];
+ assert(on,'Guide workflow must declare entrypoints');
+ const events=[...on.matchAll(/^  ([a-z_]+):/gm)].map(m=>m[1]).sort();
+ assert.deepEqual(events,['workflow_call','workflow_dispatch'],'Standalone push/PR events duplicate the verification caller render');
+ assert.match(on,/ref:[\s\S]*?type: string/);
+ assert.match(workflow,/ref: \$\{\{ inputs.ref \|\| github.sha \}\}/);
+});
 test('Guide CI: official assets are verified with a job token before renderer imports on every cache hit or miss',()=>{
  const workflow=fs.readFileSync(path.join(ROOT,'.github/workflows/guidebook.yml'),'utf8');
  const steps=workflow.split(/^      - /m).slice(1);
