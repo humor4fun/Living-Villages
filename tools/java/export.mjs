@@ -5,6 +5,7 @@ import zlib from 'node:zlib';
 import {CATALOG_VARIANTS,blueprint,constructionOrder} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {PROJECTS,projectFor} from '../../packs/living_villages_bp/scripts/domain.js';
 import {billOfMaterials,materialRecipe,MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
+import {ROLE_CATALOG} from '../../packs/living_villages_bp/scripts/role-catalog.js';
 import {JOBS,workplacesFor} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {PALETTES} from '../../packs/living_villages_bp/scripts/palettes.js';
 import {javaBlock,javaItem} from './block-map.mjs';
@@ -20,7 +21,7 @@ for(const [id,variants] of Object.entries(CATALOG_VARIANTS))for(const variant of
  index.push({id,variant,name:project.name,design:entry.design,width:p.width,depth:p.depth,height:p.height,needs,special:project.special??false,file,hash:crypto.createHash('sha256').update(bytes).digest('hex')});
 }
 const reverse={oak_door:'wooden_door',white_bed:'bed',note_block:'noteblock',cobweb:'web',lily_pad:'waterlily'},recipes={};for(const type of types){const id=type.split('[')[0],short=id.replace('minecraft:',''),recipe=materialRecipe(reverse[short]??id);if(recipe)recipes[id]=recipe;}
-fs.writeFileSync(path.join(out,'index.json'),JSON.stringify({recipes,masonry:MASONRY,schema:1,sourceVersion:JSON.parse(fs.readFileSync('package.json')).version,edition:'java-1.21.1',layouts:index,professions:Object.entries(JOBS).map(([id,j])=>({id,name:j.name,offers:j.offers,stations:j.stations}))}));
+fs.writeFileSync(path.join(out,'index.json'),JSON.stringify({roleCatalog:ROLE_CATALOG,recipes,masonry:MASONRY,schema:1,sourceVersion:JSON.parse(fs.readFileSync('package.json')).version,edition:'java-1.21.1',layouts:index,professions:Object.entries(JOBS).map(([id,j])=>({id,name:j.name,offers:j.offers,stations:j.stations}))}));
 fs.writeFileSync(path.join(out,'states.json'),JSON.stringify([...types].sort()));
 await import('./assets.mjs');
 console.log('Exported '+index.length+' exact construction layouts and '+types.size+' native Java block-state candidates.');
