@@ -42,7 +42,7 @@ public final class VillageWorkersUI {
         link(
             p,
             i + ". " + w.getName().getString() + " · " + w.work.getString("status"),
-            "/livingvillages roles " + i + " 1");
+            SettlementControls.residentCommand(w.getUuidAsString(), "roles 1"));
       } catch (IllegalArgumentException ex) {
         p.sendMessage(Text.literal(i + ". Resident is unloaded; assignment preserved."), false);
       }
@@ -136,16 +136,23 @@ public final class VillageWorkersUI {
     p.sendMessage(
         Text.literal(w.getName().getString() + " · Choose profession").formatted(Formatting.GOLD),
         false);
-    link(p, "Resident / no work role", "/livingvillages assign " + index + " citizen");
+    link(
+        p,
+        "Resident / no work role",
+        SettlementControls.residentCommand(w.getUuidAsString(), "assign citizen"));
     for (int i = start; i < Math.min(start + 10, jobs.size()); i++) {
       var j = jobs.get(i).getAsJsonObject();
       link(
           p,
           j.get("name").getAsString(),
-          "/livingvillages assign " + index + " " + j.get("id").getAsString());
+          SettlementControls.residentCommand(
+              w.getUuidAsString(), "assign " + j.get("id").getAsString()));
     }
     if (start + 10 < jobs.size())
-      link(p, "[Next professions]", "/livingvillages roles " + index + " " + (page + 1));
+      link(
+          p,
+          "[Next professions]",
+          SettlementControls.residentCommand(w.getUuidAsString(), "roles " + (page + 1)));
   }
 
   public static void catalog(ServerPlayerEntity player, int page) {

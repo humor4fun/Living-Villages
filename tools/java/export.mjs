@@ -7,8 +7,14 @@ import {exportLayout} from './layout.mjs';
 import {CATALOG_VARIANTS} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {materialRecipe,MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
 import {ROLE_CATALOG} from '../../packs/living_villages_bp/scripts/role-catalog.js';
+import {controlFixtures} from './control-parity.mjs';
+import {parityFixtures} from './parity.mjs';
+import {generatorSource} from './generator.mjs';
 import {JOBS} from '../../packs/living_villages_bp/scripts/jobs.js';
 const root=path.resolve('java/src/generated/resources'),out=path.join(root,'data/living_villages/catalog');fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,'generator.js'),generatorSource());
+fs.writeFileSync(path.join(out,'parity-fixtures.json'),JSON.stringify(parityFixtures()));
+fs.writeFileSync(path.join(out,'control-fixtures.json'),JSON.stringify(controlFixtures()));
 const index=[],historicalLayouts=[],types=new Set();
 function writeLayout(id,variant,rows){
  const layout=exportLayout(id,variant);

@@ -54,3 +54,4 @@ await import("./fairytale-roof.test.js");
 await import("./guidebook-biomes.test.js");
 await import("./service-orders.test.js");
 await import("./workshop-guide.test.js");
+await import("./java-settlement.test.js");

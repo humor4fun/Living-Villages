@@ -117,10 +117,7 @@ public final class VillageCommands {
                               c.getSource(),
                               p -> {
                                 var t = town(p);
-                                t.addProperty("blocked", false);
-                                if (t.has("job"))
-                                  t.getAsJsonObject("job")
-                                      .addProperty("since", p.getServerWorld().getTime());
+                                SettlementControls.retry(p.getServerWorld(), t);
                                 SettlementRuntime.show(p, t);
                               })));
           root.then(
@@ -341,6 +338,7 @@ public final class VillageCommands {
                                                     StringArgumentType.getString(c, "layout"));
                                                 SettlementRuntime.show(p, town(p));
                                               })))));
+          SettlementControls.register(root);
           dispatcher.register(root);
           dispatcher.register(
               literal("lv").redirect(dispatcher.getRoot().getChild("livingvillages")));

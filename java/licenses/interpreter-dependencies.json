@@ -1,0 +1,52 @@
+{
+  "version": "24.2.2",
+  "repository": "https://repo.maven.apache.org/maven2/",
+  "totalBytes": 62590473,
+  "artifacts": [
+    {
+      "artifact": "collections-24.2.2.jar",
+      "bytes": 121981,
+      "sha256": "232dce19281954b247eeac5a87b4a77da3f7c2928d848a8ab3c9e49c73f29845"
+    },
+    {
+      "artifact": "icu4j-24.2.2.jar",
+      "bytes": 18028032,
+      "sha256": "4e6af44b0a46abc57fc8e8db921fe894eddb855c3927d4aba01f02a3678b3b02"
+    },
+    {
+      "artifact": "js-language-24.2.2.jar",
+      "bytes": 26005950,
+      "sha256": "243bbffd40bef623143ccaa82cdb70ced78d79e6dcb7a17b3f585cc24a8e8183"
+    },
+    {
+      "artifact": "nativeimage-24.2.2.jar",
+      "bytes": 229765,
+      "sha256": "7e351d630528cdcb6d0ecde6e3e97cfcee7f0a77896a79509efa51db3e770a95"
+    },
+    {
+      "artifact": "polyglot-24.2.2.jar",
+      "bytes": 509041,
+      "sha256": "fa012edab914c7ff5b0a1b50e41c9da710762b0b2d6a3cafb9a11647619349d0"
+    },
+    {
+      "artifact": "regex-24.2.2.jar",
+      "bytes": 3660977,
+      "sha256": "9392216f5c7be87b81d118cb98f01954f9b0976f55c1142da18d8b09a0c329a4"
+    },
+    {
+      "artifact": "truffle-api-24.2.2.jar",
+      "bytes": 13683917,
+      "sha256": "62e03f22f85aaf04adef5c836dc98bb724a176fad7d467c8732dfef5e1604ba4"
+    },
+    {
+      "artifact": "word-24.2.2.jar",
+      "bytes": 22537,
+      "sha256": "a1f53ca4755cc74226fe4b4eb1d8f924604950473a7d454a475781c0536ea303"
+    },
+    {
+      "artifact": "xz-24.2.2.jar",
+      "bytes": 328273,
+      "sha256": "84f7b56d64c8a96d3af8fa6010f79fd5b5a2ec3ba58eb122a98d114373a53ddc"
+    }
+  ]
+}

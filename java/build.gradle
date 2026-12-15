@@ -11,6 +11,16 @@ dependencies {
     mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // Interpreter-only, pure Java 21 graph. Loom include is not transitive.
+    for (coordinate in [
+        'org.graalvm.polyglot:polyglot', 'org.graalvm.js:js-language',
+        'org.graalvm.regex:regex', 'org.graalvm.truffle:truffle-api',
+        'org.graalvm.sdk:collections', 'org.graalvm.sdk:nativeimage', 'org.graalvm.sdk:word',
+        'org.graalvm.shadowed:icu4j', 'org.graalvm.shadowed:xz'
+    ]) {
+        implementation "${coordinate}:24.2.2"
+        include("${coordinate}:24.2.2") { transitive = false }
+    }
     testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
@@ -23,7 +33,7 @@ processResources {
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
 test { useJUnitPlatform() }
-jar { from('../NOTICE') { rename { 'NOTICE_LivingVillages' } } }
+jar { from('licenses') { into 'META-INF/living-villages-licenses' }; from('../NOTICE') { rename { 'NOTICE_LivingVillages' } } }
 
 sourceSets.main.resources.srcDir 'src/generated/resources'
 tasks.register('exportCatalog', Exec) {
