@@ -6,8 +6,13 @@ from pypdf.generic import ArrayObject,ByteStringObject,NameObject,DictionaryObje
 from PIL import Image
 import pdfplumber
 pdf=Path(sys.argv[1]);manifest=json.loads((pdf.parent/'manifest.json').read_text())
-page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
-page_by_id.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
+def guide_targets():
+ targets={p['id']:p['number']-1 for p in manifest['pages']}
+ targets.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
+ for entries in manifest.get('lookups',{}).values():
+  targets.update({entry['target']:entry['page']-1 for entry in entries})
+ return targets
+page_by_id=guide_targets()
 def target_of(obj):
  dest=obj.get('/Dest');action=obj.get('/A',{});dest=dest or action.get('/D')
  if isinstance(dest,str):return dest.lstrip('/')
@@ -48,8 +53,7 @@ for page in writer.pages:
    image.indirect_reference.get_object()[NameObject('/SMask')]=writer._add_object(mask.flate_encode())
 writer.add_metadata({'/Title':'Living Villages - The Field Guide','/Author':'Humor4Fun','/Creator':'Living Villages HTML Field Guide','/Producer':'Living Villages print workflow','/Subject':manifest['sourceDigest'],'/CreationDate':'D:20261215000000Z','/ModDate':'D:20261215000000Z'})
 identity=bytes.fromhex(manifest['sourceDigest'][:32]);writer._ID=ArrayObject([ByteStringObject(identity),ByteStringObject(identity)])
-page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
-page_by_id.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
+page_by_id=guide_targets()
 for index,page in enumerate(writer.pages):
  assert abs(float(page.mediabox.width)-612)<.01 and abs(float(page.mediabox.height)-792)<.01
  for annot in page.get('/Annots',[]):
@@ -70,15 +74,23 @@ if links:
  assert len(links)>=len(manifest['buildings']), 'Missing book navigation links'
  # Chapter/category branches and named entries are easier to browse than
  # a flat list of repeated atlas and profession headings.
- labels={'welcome':'Welcome','editions':'Edition setup','villages':'Start a settlement','people':'People and professions','buildings':'Building atlas','rooms':'Room directory','index':'Alphabetical index'}
- parents={};categories={}
+ labels={'welcome':'Welcome','editions':'Setup and editions','commands':'Commands','villages':'Start a settlement','people':'People and professions','buildings':'Building atlas','rooms':'Room directory','index':'Alphabetical index'}
+ parents={};categories={};appendix=None;index_parents={}
  for p in manifest['pages']:
   topic=p['topic']
   if p['id'] in ('cover','contents','edition-notes'):
    writer.add_outline_item(p['title'],p['number']-1);continue
-  if topic not in parents:parents[topic]=writer.add_outline_item(labels.get(topic,topic.replace('_',' ').title()),p['number']-1)
+  if p.get('appendix') and appendix is None:appendix=writer.add_outline_item('Appendices',p['number']-1)
+  if topic not in parents:parents[topic]=writer.add_outline_item(labels.get(topic,topic.replace('_',' ').title()),p['number']-1,parent=appendix if p.get('appendix') else None)
   parent=parents[topic]
-  if p.get('category'):
+  if p.get('indexKind'):
+   kind=p['indexKind']
+   if kind not in index_parents:index_parents[kind]=writer.add_outline_item({'buildings':'Buildings','professions':'Professions and special roles','blocks':'New blocks'}[kind],p['number']-1,parent=parent)
+   parent=index_parents[kind]
+   writer.add_outline_item(p['title']+' · '+str(p['number']),p['number']-1,parent=parent)
+   for entry in manifest.get('lookups',{}).get(kind,[]):
+    if kind!='buildings' or entry.get('indexPage')==p['number']:writer.add_outline_item(entry['name'],entry['page']-1,parent=parent)
+  elif p.get('category'):
    key=p['category']
    if key not in categories:categories[key]=writer.add_outline_item(p['title'],p['number']-1,parent=parent)
    parent=categories[key]

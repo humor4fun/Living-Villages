@@ -1,0 +1,36 @@
+/* Back-of-book setup and command reference pages. */
+.sheet[data-topic="commands"]{--accent:#3975a0;--wash:#edf5fc}
+.setup-appendix .page-title,.command-appendix .page-title{font-size:31px}
+.install-requirements{background:var(--wash);border-top:4px solid var(--accent);padding:13px 16px;margin:3px 0 19px}
+.install-requirements>b{font:700 10px FieldDisplay;letter-spacing:.1em;color:var(--accent)}
+.install-requirements p{font-size:14px;line-height:1.5;margin:6px 0 0}
+.install-page .steps{gap:16px;margin-top:15px}.install-page .steps h3,.install-page .steps p{font-size:14px;line-height:1.48}
+.appendix-note{margin:16px 0 0;padding:12px 15px;border-left:3px solid var(--accent);background:var(--wash)}
+.appendix-note h3{font-size:16px;margin:0 0 6px}.appendix-note p{font-size:13px;line-height:1.45;margin:0}
+.appendix-links{font-size:12px;line-height:1.5;margin:15px 0 0}
+.setup-appendix .edition-cards h3{font-size:23px}.setup-appendix .edition-cards section{padding:13px}
+.setup-appendix .edition-cards p{font-size:13px}.setup-appendix .edition-banner img{height:135px}
+.java-overview table{font-size:13px;line-height:1.4;margin:5px 0 16px}.java-overview th,.java-overview td{padding:9px 10px}.java-overview td:first-child{width:24%;font-weight:bold}
+.java-overview .callout p{font-size:12.5px}
+.command-key{font-size:13px;line-height:1.5;margin:4px 0 15px}
+.command-list{display:grid;gap:12px}.command-list section{padding:11px 14px;border-top:3px solid var(--accent);background:var(--wash);min-width:0}
+.command-list section>code{font-size:13px;font-weight:bold;color:#204a69;white-space:normal;overflow-wrap:anywhere}
+.command-list p{font-size:13px;line-height:1.42;margin:7px 0 0}.command-list small{display:block;font-size:11.5px;line-height:1.4;margin-top:7px}
+.command-list h3{font-size:15px;margin:0 0 8px}.command-list pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:11.5px;line-height:1.45}
+.command-appendix .callout p{font-size:13px}.command-appendix .appendix-note{margin-bottom:14px}
+#commands-bedrock .command-list{gap:15px}#commands-bedrock .command-list section{padding:10px 13px}
+.appendix-index-links{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.appendix-index-links a{display:block;font-size:12px;text-decoration:none;background:#edf4f8;border-left:4px solid #efbd44;padding:9px 10px}
+.appendix-index-links b{display:block;font:700 13px FieldDisplay;margin-top:3px}
+.index-id{font-size:10px;font-family:monospace;color:#587080;margin-left:5px}
+#profession-index .index-entry{font-size:12.5px;padding:5px 6px}
+#block-index .index-entry{font-size:14px;padding:9px 7px}
+#block-index .index-grid{gap:0 20px}
+@media print{.appendix-links a{text-decoration:underline}}
+.install-page .steps{gap:12px}.install-page .appendix-note{margin-top:13px;padding:10px 14px}
+#commands-java-build .command-list,#commands-java-workers .command-list{grid-template-columns:1fr 1fr;gap:13px}
+#commands-java-build .command-list section,#commands-java-workers .command-list section{padding:12px}
+#commands-java-build .command-list section>code,#commands-java-workers .command-list section>code{display:block;line-height:1.4}
+/* Reserve footer clearance after the contents gains direct appendix links. */
+#contents .adventure-contents{gap:7px}
+#contents .welcome-note{margin-top:8px}
