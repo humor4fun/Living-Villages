@@ -30,7 +30,11 @@
       },
       "minecraft:collision_box": {
         "width": 0,
-        "height": 0
+        "height": 0.85
+      },
+      "minecraft:nameable": {
+        "always_show": true,
+        "allow_name_tag_renaming": false
       },
       "minecraft:physics": {
         "has_gravity": false,

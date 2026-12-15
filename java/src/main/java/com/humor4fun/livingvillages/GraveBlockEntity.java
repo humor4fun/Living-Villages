@@ -6,6 +6,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
@@ -18,6 +19,20 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
 
   public GraveBlockEntity(BlockPos p, BlockState s) {
     super(VillageBlocks.GRAVE_ENTITY, p, s);
+  }
+
+  // Owner text is observable before interaction. Never synchronize the private
+  // native inventory or the durable capture token just to render its label.
+  @Override
+  public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup lookup) {
+    NbtCompound nbt = new NbtCompound();
+    nbt.putString("owner", owner);
+    return nbt;
+  }
+
+  @Override
+  public BlockEntityUpdateS2CPacket toUpdatePacket() {
+    return BlockEntityUpdateS2CPacket.create(this);
   }
 
   @Override

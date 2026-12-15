@@ -3,6 +3,7 @@ package com.humor4fun.livingvillages.client;
 import com.humor4fun.livingvillages.*;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.minecraft.client.render.entity.*;
 import net.minecraft.client.render.entity.feature.VillagerClothingFeatureRenderer;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -12,6 +13,7 @@ public final class VillageClient implements ClientModInitializer {
   @Override
   @SuppressWarnings({"rawtypes", "unchecked"})
   public void onInitializeClient() {
+    BlockEntityRendererFactories.register(VillageBlocks.GRAVE_ENTITY, GraveRenderer::new);
     EntityRendererRegistry.register(
         VillageEntities.WORKER, context -> (EntityRenderer) new WorkerRenderer(context));
     net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(

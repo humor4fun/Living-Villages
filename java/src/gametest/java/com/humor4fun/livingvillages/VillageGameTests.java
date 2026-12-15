@@ -144,6 +144,16 @@ public class VillageGameTests implements FabricGameTest {
             grave = g;
         }
     context.assertTrue(grave != null && grave.ready, "Ready gravestone must exist");
+    var visible = grave.toInitialChunkDataNbt(w.getRegistryManager());
+    context.assertEquals(
+        visible.getString("owner"),
+        player.getName().getString(),
+        "Owner is sent on chunk load before interaction");
+    context.assertEquals(
+        visible.getKeys().size(),
+        1,
+        "Label synchronization must not expose inventory or capture journals");
+    context.assertTrue(grave.toUpdatePacket() != null, "New grave sends a visible-label update");
     context.assertTrue(
         ItemStack.areEqual(precious, grave.getStack(0)),
         "Names and native components survive capture");
@@ -166,6 +176,77 @@ public class VillageGameTests implements FabricGameTest {
     context.assertTrue(
         SettlementState.get(w).pendingGraves.isEmpty(),
         "Durable outbox clears after the grave chunk flush");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void graveLabelsSurviveLegacyLoadExplosionAndAdjacentRecovery(TestContext context) {
+    var w = context.getWorld();
+    var first = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var second = first.east();
+    w.setBlockState(first, VillageBlocks.GRAVE.getDefaultState());
+    w.setBlockState(second, VillageBlocks.GRAVE.getDefaultState());
+    var a = (GraveBlockEntity) w.getBlockEntity(first);
+    var b = (GraveBlockEntity) w.getBlockEntity(second);
+    a.owner = "§a12345678901234567890";
+    a.token = "label-legacy-a";
+    a.ready = true;
+    var original = new ItemStack(Items.DIAMOND, 7);
+    original.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("label-custody-test"));
+    a.setStack(0, original.copy());
+    // Existing owner/items NBT needs no new label key or helper entity migration.
+    var disk = a.createNbt(w.getRegistryManager());
+    a.readNbt(disk, w.getRegistryManager());
+    b.owner = "Second";
+    b.ready = true;
+    b.setStack(0, new ItemStack(Items.EMERALD, 3));
+    context.assertEquals(GraveLabel.lines(a.owner)[1], "9012345…", "Legacy name is bounded");
+    context.assertEquals(
+        b.toInitialChunkDataNbt(w.getRegistryManager()).getString("owner"),
+        "Second",
+        "Adjacent graves synchronize their own identities");
+    context.assertTrue(
+        ItemStack.areEqual(a.getStack(0), original), "Native components survive reload");
+    w.createExplosion(
+        null,
+        first.getX() + .5,
+        first.getY() + .5,
+        first.getZ() + .5,
+        2f,
+        net.minecraft.world.World.ExplosionSourceType.TNT);
+    context.assertTrue(
+        w.getBlockEntity(first) == a && w.getBlockEntity(second) == b,
+        "Explosion preserves both blocks and attached labels");
+    context.assertTrue(
+        ItemStack.areEqual(a.getStack(0), original), "Explosion preserves native custody");
+    w.breakBlock(first, true);
+    context.assertTrue(
+        w.getBlockEntity(first) == null, "Recovery removes block and renderer together");
+    context.assertTrue(
+        w.getBlockEntity(second) == b && b.owner.equals("Second"),
+        "Adjacent label survives first recovery");
+    w.breakBlock(first, true);
+    int released =
+        w
+            .getEntitiesByClass(
+                net.minecraft.entity.ItemEntity.class,
+                new Box(first).expand(3),
+                e -> ItemStack.areItemsAndComponentsEqual(e.getStack(), original))
+            .stream()
+            .mapToInt(e -> e.getStack().getCount())
+            .sum();
+    context.assertEquals(released, 7, "Native recovery releases exactly one inventory");
+    context.assertTrue(
+        w.getEntitiesByClass(
+                net.minecraft.entity.ItemEntity.class,
+                new Box(first).expand(3),
+                e -> e.getStack().isOf(VillageBlocks.GRAVE.asItem()))
+            .isEmpty(),
+        "No collectible stone drops");
+    w.breakBlock(second, true);
+    context.assertTrue(w.getBlockEntity(second) == null, "Destruction removes the second renderer");
     context.complete();
   }
 

@@ -57,3 +57,7 @@ body{background:#16394c;background-image:linear-gradient(135deg,#1e5360 0%,#1639
 #building-plaque .two-column>figure img{height:280px;width:100%}
 
 .clinic-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.clinic-stats>div{background:#edf6f1;border-top:4px solid #398068;padding:13px}.clinic-stats b{display:block;font:700 24px FieldDisplay;color:#28765e}.clinic-stats span{display:block;font-size:12px;margin-top:5px}#clinic-treatment .hero-pair img{height:175px}
+#gravestones .grave-example{text-align:center;position:relative;padding-top:30px}
+#gravestones .grave-nameplate{display:inline-block;background:#252525bf;color:#fff;font:18px/1.15 monospace;padding:3px 7px;white-space:pre;text-shadow:1px 1px #333}
+#gravestones .grave-example .block-figure{margin-top:0}
+#gravestones .grave-example small{display:block;font-size:11px;line-height:1.3;color:#456376}

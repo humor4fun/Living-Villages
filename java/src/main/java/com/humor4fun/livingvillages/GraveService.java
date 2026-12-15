@@ -141,6 +141,8 @@ public final class GraveService {
             + source.getRegistryKey().getValue()
             + " "
             + BlockPos.fromLong(r.getLong("death")).toShortString();
+    grave.markDirty();
+    w.getChunkManager().markForUpdate(at);
     if (!grave.ready) {
       for (int i = 0; i < items.size(); i++) grave.setStack(i, items.get(i).copy());
       grave.ready = true;
