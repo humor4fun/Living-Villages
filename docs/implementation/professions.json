@@ -1,0 +1,1759 @@
+[
+  {
+    "key": "profession:baker",
+    "title": "[Profession] Baker: Ingredient-backed baking orders",
+    "group": "Food and agriculture",
+    "summary": "Extend the Baker from abstract shop trades to physically supplied baking batches and settlement bread orders; preserve ordinary trading while showing separately which goods are manufactured.",
+    "inputs": [
+      "Real wheat or miller-produced flour under an explicit supported recipe",
+      "Recipe-specific eggs, milk, sugar or other ingredients",
+      "Furnace fuel for recipes that require heat",
+      "Free output capacity in a linked bakery store"
+    ],
+    "outputs": [
+      "Only the selected recipe’s baked goods",
+      "Completed food-order receipts and visible missing-ingredient requests"
+    ],
+    "staff": [
+      "Living housed Baker assigned to an intact bakery workstation"
+    ],
+    "equipment": [
+      "Accessible smoker or furnace as required by recipe",
+      "Linked ingredient and finished-goods storage",
+      "Native carried inventory"
+    ],
+    "steps": [
+      "Start with a shared direct recipe of 3 wheat to 1 bread in both editions; add explicit flour compatibility when the Miller service lands.",
+      "Reserve inputs and output space before the Baker walks to the baking station; commit one recoverable batch.",
+      "Deliver finished goods to linked storage or an assigned food order; expose ingredients, batch progress and shortages."
+    ],
+    "acceptance": [
+      "The initial bread batch consumes exactly 3 real wheat and produces 1 bread; later recipes consume only their listed inputs, never abstract shop stock.",
+      "Missing ingredients, broken station, worker death, unload or full output pause safely without free food.",
+      "Restart at every inventory-journal boundary yields either unpaid ingredients or one paid output batch, never both."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:miller",
+    "title": "[Profession] Miller: Grain processing and flour reserves",
+    "group": "Food and agriculture",
+    "summary": "Give the Miller real grain processing at a windmill, with flour as an explicit new ingredient and retained seed reserves rather than manufacturing food through trades.",
+    "inputs": [
+      "Wheat from real linked stores",
+      "Configured minimum seed reserve",
+      "Available flour-output capacity"
+    ],
+    "outputs": [
+      "Counted flour batches",
+      "Grain and flour stock levels",
+      "Shortage orders for grain"
+    ],
+    "staff": [
+      "Living housed Miller at an intact windmill station"
+    ],
+    "equipment": [
+      "Intact milling fixture",
+      "Accessible grain store and output store",
+      "Recipe-defined processing equipment"
+    ],
+    "steps": [
+      "Define a flour item, native assets and deterministic wheat-to-flour recipe for both editions.",
+      "Add station-attended, budgeted processing with stock targets and a recoverable ingredient/output transaction.",
+      "Publish flour availability and orders to Bakers, communal stores and the supply tree."
+    ],
+    "acceptance": [
+      "Processing consumes the configured amount of wheat and produces only its documented flour yield.",
+      "Seed and emergency grain reserves are respected even when downstream bread demand is high.",
+      "Full output, missing fixture and reload during processing neither lose grain nor duplicate flour."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:farmer"
+    ]
+  },
+  {
+    "key": "profession:carpenter",
+    "title": "[Profession] Carpenter: Timber components and furniture commissions",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend the Carpenter to make useful timber components and furniture from real matching wood supplies, retaining source wood and commissioned quantities.",
+    "inputs": [
+      "Logs, planks, sticks and recipe-specific fittings",
+      "Explicit furniture or construction-component orders",
+      "Available linked storage"
+    ],
+    "outputs": [
+      "Planks, sticks, chests, doors and supported furniture/components",
+      "Completed commission receipts",
+      "Material shortage requests"
+    ],
+    "staff": [
+      "Living housed Carpenter at a supported sawmill or timber workshop"
+    ],
+    "equipment": [
+      "Intact crafting and woodworking fixtures",
+      "Accessible input/output stores",
+      "Appropriate working tool where required"
+    ],
+    "steps": [
+      "Define exact native recipes and wood-family output mappings; keep legacy structure palettes untouched.",
+      "Process bounded orders at the attended worksite with output reservation and real inventory transactions.",
+      "Deliver to a commissioned structure, public store or requesting specialist and update the supply tree."
+    ],
+    "acceptance": [
+      "Oak and spruce inputs produce the chosen supported wood output without silently mixing families.",
+      "No order consumes player-named or otherwise special items as generic materials.",
+      "Insufficient fittings, full output, broken workstation and restart leave coherent paid/output states."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:lumberjack"
+    ]
+  },
+  {
+    "key": "profession:gardener",
+    "title": "[Profession] Gardener: Public planting and ingredient gardens",
+    "group": "Food and agriculture",
+    "summary": "Give Gardeners assigned public flower, berry and ornamental beds, renewable harvest rules and deliveries for Herbalists and decoration orders.",
+    "inputs": [
+      "Real seeds, saplings, flowers or berry plants for initial planting",
+      "Optional bone meal and replacement planting stock",
+      "Assigned garden plots and harvest demand"
+    ],
+    "outputs": [
+      "Harvested flowers, berries and supported nursery ingredients",
+      "Maintained public planting beds",
+      "Visible requests for missing planting stock"
+    ],
+    "staff": [
+      "Living housed Gardener assigned to a garden or greenhouse"
+    ],
+    "equipment": [
+      "Accessible appropriate garden fixtures",
+      "Suitable soil and loaded plot",
+      "Real tools and free produce storage"
+    ],
+    "steps": [
+      "Register bounded garden plots and preserve preexisting player plants and protected building cells.",
+      "Plant from actual stock, wait for native growth and harvest only permitted mature plants; retain replanting stock.",
+      "Deliver surplus to herbal, food and decoration orders without claiming unrelated nearby gardens."
+    ],
+    "acceptance": [
+      "Initial planting consumes inventory and harvested output matches native growth/drop rules.",
+      "Unripe plants, player edits, protected containers and missing tools are preserved.",
+      "Reload and simultaneous harvest attempts cannot grant the same crop twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:herbalist",
+    "title": "[Profession] Herbalist: Herb cultivation and medicine ingredients",
+    "group": "Care and hospitality",
+    "summary": "Extend Herbalists to cultivate supported ingredients and prepare explicitly defined remedies or medicine ingredients for clinics; do not imply unsupported native curing effects.",
+    "inputs": [
+      "Real mushrooms, flowers, honey and other documented recipe ingredients",
+      "Bottles and recipe-specific containers",
+      "Assigned safe cultivation plots or supplied ingredient store"
+    ],
+    "outputs": [
+      "Recipe-backed herbal ingredients, remedies and antidotes with defined effects",
+      "Clinic supply deliveries",
+      "Shortage orders"
+    ],
+    "staff": [
+      "Living housed Herbalist at an intact herb room or greenhouse station"
+    ],
+    "equipment": [
+      "Appropriate cultivation ground and brewing/preparation fixture",
+      "Accessible ingredient and medicine stores",
+      "Tools and containers required by each recipe"
+    ],
+    "steps": [
+      "Specify supported remedies, effects, ingredient recipes and patient restrictions identically in both editions.",
+      "Implement attended cultivation and preparation with native item custody and output capacity checks.",
+      "Connect clinic demand and medicine deliveries to real orders and visibly report unavailable ingredients."
+    ],
+    "acceptance": [
+      "Each remedy consumes its complete recipe and only grants its documented effect.",
+      "No free medicine or poison removal appears when ingredients or an attended station are absent.",
+      "Named containers and native components survive custody; repeated requests/reloads do not duplicate medicine."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:gardener"
+    ]
+  },
+  {
+    "key": "profession:healer",
+    "title": "[Profession] Healer: Resident care and supplied medical kits",
+    "group": "Care and hospitality",
+    "summary": "Extend existing free requested player clinic care to resident and guard treatment, medicine stocks and supplied medical kits while retaining the implemented basic player-care rules.",
+    "inputs": [
+      "Real herbal medicine and recipe-backed bandages for additional treatments",
+      "Explicit patient or medical-kit orders",
+      "Free clinic/output storage and living eligible patients"
+    ],
+    "outputs": [
+      "Documented treatment of eligible residents and guards",
+      "Crafted medical kits and supply deliveries",
+      "Patient cooldown/status records and shortages"
+    ],
+    "staff": [
+      "Living housed Healer attending an intact clinic station"
+    ],
+    "equipment": [
+      "Existing clinic fixture and patient access",
+      "Linked medicine storage",
+      "Recipe-defined medical preparation equipment"
+    ],
+    "steps": [
+      "Retain existing free basic requested player treatment and separate it from resource-backed advanced services.",
+      "Add patient eligibility, reach, cooldown and medicine reservation for resident/guard treatments.",
+      "Prepare kits from real materials and issue them through tracked orders; record patient outcomes without resetting saved cooldowns."
+    ],
+    "acceptance": [
+      "Existing free basic player treatment, maximum healing and 30-second cooldown remain intact.",
+      "Resident treatment requires a living nearby eligible patient and the exact listed advanced-treatment inputs.",
+      "Death, role changes, broken station, unload and repeated requests cannot charge twice or duplicate healing/kits."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:herbalist",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "profession:cook",
+    "title": "[Profession] Cook: Meals, packed lunches and expedition rations",
+    "group": "Food and agriculture",
+    "summary": "Extend Cooks to prepare real meals and food orders, including carried worker lunches and expedition rations, without turning abstract trades into a source of physical stock.",
+    "inputs": [
+      "Actual crop and animal products",
+      "Fuel and bowls or bottles for recipes that need them",
+      "Meal orders and free finished-food storage"
+    ],
+    "outputs": [
+      "Documented cooked foods and packed rations",
+      "Fulfilled lunch or expedition orders",
+      "Visible missing-food/fuel requests"
+    ],
+    "staff": [
+      "Living housed Cook at an intact kitchen"
+    ],
+    "equipment": [
+      "Accessible smoker/furnace and recipe fixture",
+      "Real fuel store",
+      "Linked ingredient and output storage"
+    ],
+    "steps": [
+      "Define native food recipes, nutrition and container-return rules across editions.",
+      "Plan and reserve each attended cooking batch with fuel and output-space checks.",
+      "Deliver meals to restaurants, inn guests, workers and expeditions against bounded real orders."
+    ],
+    "acceptance": [
+      "Cooked output and fuel costs match the selected recipe with no free shop-stock conversion.",
+      "A bowl/bottle recipe handles its container exactly once, including when outputs are full.",
+      "Concurrent meal requests, unload and restart cannot duplicate food or consume reserved ingredients twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:farmer",
+      "profession:rancher"
+    ]
+  },
+  {
+    "key": "profession:innkeeper",
+    "title": "[Profession] Innkeeper: Guest lodging and travel resupply",
+    "group": "Care and hospitality",
+    "summary": "Give Innkeepers bounded guest reservations, real meal and travel-supply orders and identifiable rest stops without taking permanent resident beds or inventing visitors as free inventory.",
+    "inputs": [
+      "Available designated guest beds",
+      "Real meals, lights and travel supplies",
+      "Guest or caravan requests with defined payment/contract rules"
+    ],
+    "outputs": [
+      "Temporary lodging reservations",
+      "Issued meals and resupply goods",
+      "Guest demand and completed-order records"
+    ],
+    "staff": [
+      "Living housed Innkeeper at an intact inn or refreshment house"
+    ],
+    "equipment": [
+      "Accessible designated guest beds and reception/dining fixture",
+      "Linked real pantry and travel store",
+      "Safe entrance and guest access"
+    ],
+    "steps": [
+      "Distinguish guest beds from permanent resident housing and preserve existing home reservations.",
+      "Implement bounded arrival, booking, occupancy and departure states with supplied meal/resupply requests.",
+      "Expose guest demand and rest-stop availability to caravan routing and the informational supply tree."
+    ],
+    "acceptance": [
+      "A guest reservation never steals an occupied resident bed or causes duplicate immigration.",
+      "Issued meals and supplies leave actual inn stores and obey shortages/output custody.",
+      "Worker death, guest departure, unload and restart expire or recover reservations without double payment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cook",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "profession:teacher",
+    "title": "[Profession] Teacher: Apprentices and equipped advanced workers",
+    "group": "Knowledge and training",
+    "summary": "Extend Teachers to run real apprentice training for advanced professions using an attended school, manuals, supplies and suitable equipment; training must not lock building selection.",
+    "inputs": [
+      "Eligible housed apprentice and chosen training course",
+      "Real manuals and course materials",
+      "Required tools/equipment and any explicitly documented training fee"
+    ],
+    "outputs": [
+      "Persisted skill/course completion",
+      "Equipped qualified workers",
+      "Visible course shortages and progress"
+    ],
+    "staff": [
+      "Living housed Teacher at an intact school",
+      "Eligible apprentice who remains the same entity"
+    ],
+    "equipment": [
+      "Accessible classroom fixture",
+      "Training materials storage",
+      "Course-specific tools and safe practice area"
+    ],
+    "steps": [
+      "Define skills separately from stable profession appearance IDs and remove building-count progression gates from construction.",
+      "Reserve an apprentice and course materials, advance only during loaded attended lessons, and persist completion.",
+      "Allow qualification-aware assignment and show missing training/equipment; preserve names, packs and trades when roles change."
+    ],
+    "acceptance": [
+      "A completed course consumes its listed inputs once and grants one persistent qualification to the original resident.",
+      "Missing Teacher, apprentice, station or required tools pauses training without free progress.",
+      "Reload, role reassignment and concurrent courses cannot duplicate fees/qualifications or reset worker inventory."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:librarian"
+    ]
+  },
+  {
+    "key": "profession:archivist",
+    "title": "[Profession] Archivist: Maps, settlement records and route archives",
+    "group": "Knowledge and training",
+    "summary": "Give Archivists a durable archive of observed discoveries, settlement history and verified routes, with real paper/book costs for physical copies.",
+    "inputs": [
+      "Explorer observations and verified route records",
+      "Real paper, books, ink and map materials for copies",
+      "Requested report/map orders"
+    ],
+    "outputs": [
+      "Persisted archive entries",
+      "Physical copied reports/maps/manual source material",
+      "Searchable discovery and route records"
+    ],
+    "staff": [
+      "Living housed Archivist at an intact archive/library fixture"
+    ],
+    "equipment": [
+      "Accessible lectern/bookshelves",
+      "Linked writing-material storage",
+      "Native map or document representation with bounded metadata"
+    ],
+    "steps": [
+      "Define bounded archive records with evidence, author, location and discovery version.",
+      "Ingest verified observations without inventing unexplored coordinates; preserve old records across migrations.",
+      "Produce requested physical copies from real materials and expose records to Librarians, Astronomers and player lookup."
+    ],
+    "acceptance": [
+      "Only a verified observation can create a discovery entry; repeat submissions do not duplicate it.",
+      "Producing a copy consumes its actual materials and retains map/document metadata.",
+      "Destroyed fixtures, full output and malformed or oversized records pause safely without corrupting the town save."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer"
+    ]
+  },
+  {
+    "key": "profession:courier",
+    "title": "[Profession] Courier: Physical parcels and urgent deliveries",
+    "group": "Logistics and government",
+    "summary": "Extend Couriers to carry actual parcel contents between stores and settlements with bounded route contracts, delivery receipts and urgent supply priorities.",
+    "inputs": [
+      "Native item stacks explicitly deposited for a parcel",
+      "Reachable surveyed route and destination store",
+      "Optional contracted travel food/payment"
+    ],
+    "outputs": [
+      "The same native contents delivered once",
+      "Pickup/delivery receipts and parcel location/status",
+      "Blocked-route or full-store shortages"
+    ],
+    "staff": [
+      "Living housed Courier assigned a delivery contract"
+    ],
+    "equipment": [
+      "Real carried pack with reserved parcel space",
+      "Accessible origin/destination stores",
+      "Loaded traversable route and travel equipment"
+    ],
+    "steps": [
+      "Create parcel custody records that reference real reserved inventory slots and preserve all native item data.",
+      "Walk pickup and delivery routes without teleporting cargo; pause unloaded or blocked travel.",
+      "Commit destination handoff and receipt atomically; provide recovery/cancellation that returns cargo from its actual location."
+    ],
+    "acceptance": [
+      "Named, enchanted, damaged and component-bearing items arrive unchanged and only once.",
+      "Full destination, death, unload and broken route leave cargo recoverable in a known native inventory.",
+      "Duplicate requests, concurrent couriers and reload at pickup/handoff cannot duplicate contents or delivery rewards."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "profession:stablehand",
+    "title": "[Profession] Stablehand: Fed pack animals and departure preparation",
+    "group": "Care and hospitality",
+    "summary": "Extend Stablehands to feed, prepare and load existing pack animals for booked journeys using actual supplies and native animal ownership. Include supplied training of existing pack animals with persistent progress and a concrete supported trained behavior.",
+    "inputs": [
+      "Existing eligible horses/donkeys/mules/llamas with authorized use",
+      "Real feed, leads, tack and travel cargo",
+      "Journey preparation order and storage capacity"
+    ],
+    "outputs": [
+      "Fed and journey-ready existing animals",
+      "Cargo in actual animal inventories",
+      "Preparation and animal reservation records"
+    ],
+    "staff": [
+      "Living housed Stablehand at an intact stable"
+    ],
+    "equipment": [
+      "Accessible stalls and feed store",
+      "Native leads/tack where required",
+      "Safe loading area and real animal inventory"
+    ],
+    "steps": [
+      "Identify authorized animals and reserve them for one preparation order without spawning replacements.",
+      "Feed and equip according to native animal rules; load cargo through native inventory transactions.",
+      "Release animals/cargo to caravan crews with exactly-once handoff and visible missing-feed/tack status.",
+      "Train an existing owned pack animal for safe caravan following and loading using real feed, harness/equipment and attended sessions; preserve its original UUID, ownership, inventory and native attributes."
+    ],
+    "acceptance": [
+      "Feeding and tack consume real items and never transfer another player’s animal ownership without authorization.",
+      "Cargo components and counts survive load, unload, death and handoff.",
+      "Unavailable animals, full packs and reload cannot duplicate mounts, cargo or feed.",
+      "Pack-animal training consumes the quoted feed/equipment once, persists bounded progress and the supported trained behavior across reload, and cannot retame foreign animals, duplicate completion or erase cargo."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:rancher"
+    ]
+  },
+  {
+    "key": "profession:astronomer",
+    "title": "[Profession] Astronomer: Navigation charts and explorer briefings",
+    "group": "Knowledge and training",
+    "summary": "Give Astronomers attended observatory sessions that turn verified geographical records and real writing supplies into useful navigation charts and briefings.",
+    "inputs": [
+      "Verified discoveries/routes from archive",
+      "Real paper, compass/map materials and ink for physical charts",
+      "Requested navigation briefing"
+    ],
+    "outputs": [
+      "Charts of known routes and observation sites",
+      "Explorer destination/route briefings",
+      "Recorded observation sessions"
+    ],
+    "staff": [
+      "Living housed Astronomer at an intact observatory"
+    ],
+    "equipment": [
+      "Accessible observation deck and supported optical fixture",
+      "Writing-material store",
+      "Loaded sky observation conditions as documented"
+    ],
+    "steps": [
+      "Define concrete navigation benefits based on actual saved observations, not unexplored-world omniscience.",
+      "Run budgeted attended observation sessions and reserve chart-copy materials.",
+      "Publish charts and destination briefings to explorers/caravans with provenance and visible incomplete knowledge."
+    ],
+    "acceptance": [
+      "Charts contain only known/observed locations and preserve their coordinate/dimension metadata.",
+      "Missing fixture, writing materials or documented observation conditions blocks production.",
+      "Repeat requests/reloads neither grant free chart copies nor invent route completion."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:archivist"
+    ]
+  },
+  {
+    "key": "profession:miner",
+    "title": "[Profession] Miner: Deposits, safe entrances and construction excavation",
+    "group": "Exploration and construction",
+    "summary": "Extend Miners from physical tunnelling to surveyed deposit reports, depletion records and commissioned construction clearing that saves recoverable ore and stone.",
+    "inputs": [
+      "Assigned mining or excavation region",
+      "Suitable real pickaxe/shovel and replacement tools",
+      "Actual torches, supports and free ore/stone storage"
+    ],
+    "outputs": [
+      "Native harvested ore and terrain drops",
+      "Safe-entrance/deposit/depletion reports",
+      "Cleared cells only within an authorized excavation plan"
+    ],
+    "staff": [
+      "Living housed Miner assigned to a safe worksite"
+    ],
+    "equipment": [
+      "Harvest-tier-correct tools with real durability",
+      "Accessible mine entrance and working position",
+      "Lighting/support materials and native output store"
+    ],
+    "steps": [
+      "Record surveyed deposits and entrances with bounded work claims and depletion evidence.",
+      "Reuse safe native harvesting for commissioned bunker/plot excavation; preserve containers, authored/player edits and unsupported terrain.",
+      "Carry mined drops to real storage and report hazards, missing tools, exhausted deposits and blocked excavation cells."
+    ],
+    "acceptance": [
+      "Correct harvest tier and output capacity are checked before removing ore; weak tools never delete valuable blocks.",
+      "Construction clearing retains native ore/stone drops and consumes tools/lighting/supports exactly once.",
+      "Liquids, protected blocks, unload, death and interrupted journals pause or recover without deleting terrain or duplicating drops."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:engineer",
+    "title": "[Profession] Engineer: Install, configure and repair machinery",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend Engineers to fulfill machinery installation/configuration/repair orders with real components, preserving active machine inventories and saved operation state.",
+    "inputs": [
+      "Explicit supported machine work order",
+      "Actual controllers, frames, pipes, pumps or repair components",
+      "Authorized accessible site and storage"
+    ],
+    "outputs": [
+      "Installed/configured native machinery",
+      "Repaired supported machine parts",
+      "Inspection reports and component shortages"
+    ],
+    "staff": [
+      "Living housed Engineer at an intact workshop and assigned worksite"
+    ],
+    "equipment": [
+      "Suitable real tools",
+      "Crafted machine parts and accessible stores",
+      "Safe machine access and configuration authority"
+    ],
+    "steps": [
+      "Define supported machine tasks and configuration changes with clear player-facing plans.",
+      "Reserve components and cells, walk to the site and perform journaled placement/repair in bounded steps.",
+      "Preserve machine identity, inventories, fuel, in-transit items and pending jobs; test routes before reporting completion."
+    ],
+    "acceptance": [
+      "Installation consumes real components and never silently overwrites terrain, containers or player edits.",
+      "Reconfiguration of a loaded machine preserves native contents and pending transport/mining records.",
+      "Missing tools/parts, unload and concurrent repairs pause safely and recovery never spawns duplicate machines."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:blacksmith"
+    ]
+  },
+  {
+    "key": "profession:clerk",
+    "title": "[Profession] Town Clerk: Orders, ledgers and shortage records",
+    "group": "Logistics and government",
+    "summary": "Give Town Clerks persistent, bounded ledgers for actual work orders, shipments and shortages, with player-visible evidence and paper-backed physical copies.",
+    "inputs": [
+      "Real service/order transaction events",
+      "Explicit administrative requests and priorities",
+      "Paper/books/ink for requested physical records"
+    ],
+    "outputs": [
+      "Accurate order and delivery ledger",
+      "Visible shortage and blocked-work list",
+      "Physical receipts or ledger copies"
+    ],
+    "staff": [
+      "Living housed Town Clerk at an intact civic desk"
+    ],
+    "equipment": [
+      "Accessible lectern/records fixture",
+      "Writing supplies for copies",
+      "Bounded persistent ledger storage"
+    ],
+    "steps": [
+      "Define deduplicated event IDs and bounded retention/archival rules for service and delivery records.",
+      "Record committed outcomes and active shortages separately from requested or speculative output.",
+      "Provide town status and physical receipt copies using real supplies without making recordkeeping a construction prerequisite."
+    ],
+    "acceptance": [
+      "Pending/failed transactions never appear as delivered goods or paid rewards.",
+      "Duplicate recovery events produce one ledger entry and actual remaining shortages.",
+      "A full ledger, missing paper or unavailable Clerk does not erase underlying orders or duplicate their contents."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:petkeeper",
+    "title": "[Profession] Pet Keeper: Care, boarding and adoption of existing pets",
+    "group": "Care and hospitality",
+    "summary": "Extend Pet Keepers to feed and board existing eligible animals and offer authorized adoption of actual available animals; never sell newly spawned animals as stock.",
+    "inputs": [
+      "Existing eligible unowned or explicitly relinquished animals",
+      "Real species-appropriate feed and leads",
+      "Boarding/adoption request and available enclosure"
+    ],
+    "outputs": [
+      "Fed/boarded existing animals",
+      "Native authorized ownership handoff where supported",
+      "Boarding reservations and care shortages"
+    ],
+    "staff": [
+      "Living housed Pet Keeper at a pet store or kennel"
+    ],
+    "equipment": [
+      "Safe accessible enclosure",
+      "Feed and lead storage",
+      "Species-specific native interaction support"
+    ],
+    "steps": [
+      "Register real available animals and preserve their IDs, names, health and native ownership.",
+      "Run feed/boarding tasks with bounded reservations and actual food costs.",
+      "Implement supported adoption handoff or clearly refuse unsupported ownership changes; return boarded pets through a tracked release."
+    ],
+    "acceptance": [
+      "Adoption always references an existing animal and never creates replacement sale stock.",
+      "Another player’s named/tamed pet cannot be sold or reassigned without explicit authorization.",
+      "Death, unload, broken enclosure and repeated adoption requests cannot duplicate animals, ownership or fees."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:bath_attendant",
+    "title": "[Profession] Bath Attendant: Supplied bathing and recovery sessions",
+    "group": "Care and hospitality",
+    "summary": "Give Bath Attendants bounded bathhouse recovery sessions supplied with actual water and towels, with documented benefits and reusable-container rules.",
+    "inputs": [
+      "Real water supply and towel stock",
+      "Eligible nearby guest request",
+      "Available safe bathing place"
+    ],
+    "outputs": [
+      "One documented recovery effect per eligible session",
+      "Towel/water use and laundry/refill requests",
+      "Session cooldown and completion record"
+    ],
+    "staff": [
+      "Living housed Bath Attendant at an intact bathhouse"
+    ],
+    "equipment": [
+      "Safe accessible bath and changing fixture",
+      "Real water/towel storage",
+      "No hazardous or lava-filled bathing cells"
+    ],
+    "steps": [
+      "Specify exact recovery benefit, eligibility, cooldown and towel/water consumption/reuse.",
+      "Reserve session and supplies, verify safe bath conditions and require attended loaded use.",
+      "Commit benefit and supply usage once; expose refill and clean-towel shortages."
+    ],
+    "acceptance": [
+      "No recovery occurs without a safe attended bath and the listed actual supplies.",
+      "Concurrent guests cannot reserve the same place or consume a single towel allocation twice.",
+      "Unload, attendant death, unsafe fluid changes and restart prevent duplicate effects and preserve refundable unused supplies."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:quartermaster",
+    "title": "[Profession] Quartermaster: Equipment issue, returns and reserves",
+    "group": "Logistics and government",
+    "summary": "Extend Quartermasters to issue actual equipment, ammunition and rations against duty orders, retaining item identity and accepting real returns.",
+    "inputs": [
+      "Native equipment, ammunition and food in linked armory stores",
+      "Eligible worker/guard duty order",
+      "Configured reserve targets"
+    ],
+    "outputs": [
+      "Same native equipment issued to eligible workers",
+      "Tracked returned equipment and shortages",
+      "Accurate reserve and issue ledger"
+    ],
+    "staff": [
+      "Living housed Quartermaster at an intact armory fixture"
+    ],
+    "equipment": [
+      "Accessible native equipment stores",
+      "Real worker equipment/pack slots",
+      "Authorized issue/return station"
+    ],
+    "steps": [
+      "Define equipment suitability and recipient custody with native metadata-preserving transactions.",
+      "Reserve and issue actual gear against duty needs, honoring reserve targets and occupied recipient slots.",
+      "Accept returns to storage, record damage/remaining ammunition and raise real replacement orders."
+    ],
+    "acceptance": [
+      "Named, enchanted and damaged gear is issued and returned with all components intact.",
+      "No shield, weapon, armor or ration is fabricated when stores are empty.",
+      "Death, full recipient/return storage, duplicate requests and recovery cannot duplicate or lose equipment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:armorer",
+      "profession:fletcher",
+      "profession:cook"
+    ]
+  },
+  {
+    "key": "profession:storekeeper",
+    "title": "[Profession] Storekeeper: Sorting, stock targets and real surplus",
+    "group": "Logistics and government",
+    "summary": "Extend Storekeepers to sort actual native stacks, maintain public stock targets and publish real surplus/shortage orders while all player stores remain freely accessible.",
+    "inputs": [
+      "Linked authorized native inventories",
+      "Player-configured category/stock targets",
+      "Real items available for sorting or delivery"
+    ],
+    "outputs": [
+      "Neatly merged and categorized native stacks",
+      "Available surplus and shortage work orders",
+      "Traceable transfers and stock counts"
+    ],
+    "staff": [
+      "Living housed Storekeeper assigned to an intact granary/storehouse station"
+    ],
+    "equipment": [
+      "Accessible linked stores with free destination space",
+      "Native carried pack",
+      "Configured public/personal storage links"
+    ],
+    "steps": [
+      "Define category and stock-target rules that distinguish linked stores from arbitrary nearby chests.",
+      "Plan metadata-compatible merges before empty-slot use and move actual stacks through recoverable custody.",
+      "Publish observed stock, surplus and shortages; revalidate contents after player edits without adding locks or theft penalties."
+    ],
+    "acceptance": [
+      "Different names, enchantments, damage or components never merge incorrectly.",
+      "Concurrent player edits, hoppers and other workers cannot cause loss, duplication or stale-count purchases.",
+      "Full/unloaded stores pause transfer; reload preserves the real location of in-flight cargo."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:blacksmith",
+    "title": "[Profession] Blacksmith: Smelting, tools and machine parts",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend Blacksmiths to smelt real ore and forge supported tools/components for worker and machinery orders, retaining real fuel and recipe costs.",
+    "inputs": [
+      "Actual ore/ingots and recipe-specific fittings",
+      "Real furnace fuel",
+      "Tool or component orders and output capacity"
+    ],
+    "outputs": [
+      "Smelted ingots",
+      "Recipe-backed tools and machine components",
+      "Fuel/material shortage orders"
+    ],
+    "staff": [
+      "Living housed Blacksmith at an intact smithy"
+    ],
+    "equipment": [
+      "Working furnace/blast furnace and forging fixture",
+      "Accessible input/fuel/output stores",
+      "Suitable smithing tools"
+    ],
+    "steps": [
+      "Define exact supported smelting and forging recipes shared by both editions.",
+      "Run attended budgeted batches with reserved inputs, fuel and output slots.",
+      "Deliver completed tools/components to real orders and expose remaining materials rather than free shop stock."
+    ],
+    "acceptance": [
+      "Each smelting batch consumes real ore and fuel and produces its specified yield.",
+      "Forging respects recipes and never consumes player-named/enchanted equipment as generic ingredients.",
+      "Unload, broken fixture, full output and repeated recovery leave one consistent paid/output state."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:miner"
+    ]
+  },
+  {
+    "key": "profession:repairer",
+    "title": "[Profession] Repairer: Repair existing native equipment",
+    "group": "Crafts and manufacturing",
+    "summary": "Give Repairers a repair service for the player’s or worker’s actual existing item, preserving identity, names, enchantments and all native components.",
+    "inputs": [
+      "Deposited existing repairable native item",
+      "Explicit repair quote and real material cost",
+      "Any documented experience or service fee"
+    ],
+    "outputs": [
+      "The same item with bounded repaired durability",
+      "Actual unused-material return",
+      "Repair receipt or shortage explanation"
+    ],
+    "staff": [
+      "Living housed Repairer at an intact repair shop"
+    ],
+    "equipment": [
+      "Native item escrow with metadata-preserving custody",
+      "Appropriate smithing/anvil fixture",
+      "Real repair materials and safe return inventory"
+    ],
+    "steps": [
+      "Define supported repair materials, maximum repair and honest quote/cancellation behavior.",
+      "Hold the actual item in native escrow, reserve cost and commit only durability changes.",
+      "Return the original component-bearing item; recover pending escrow on restart or worker death."
+    ],
+    "acceptance": [
+      "A named enchanted tool returns with the same enchantments, custom data and identity-bearing components except documented durability changes.",
+      "Unsupported items, insufficient materials and a full return inventory never destroy or replace the submitted item.",
+      "Crash/reload at deposit, payment, repair and return cannot duplicate either item or materials."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:blacksmith"
+    ]
+  },
+  {
+    "key": "profession:fletcher",
+    "title": "[Profession] Fletcher: Ammunition and weapon production",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend Fletchers to craft real arrows, bows and supported ranged equipment, supplying guards and retaining actual ammunition reserves.",
+    "inputs": [
+      "Actual sticks, flint, feathers, string and recipe-specific materials",
+      "Explicit ammunition or weapon order",
+      "Output storage and configured reserve targets"
+    ],
+    "outputs": [
+      "Recipe-backed arrows/bows/crossbows",
+      "Guard ammunition replenishment",
+      "Material and reserve shortages"
+    ],
+    "staff": [
+      "Living housed Fletcher at an intact fletching station"
+    ],
+    "equipment": [
+      "Accessible fletching/crafting fixture",
+      "Input and finished-ammunition stores",
+      "Real recipient pack/equipment slots"
+    ],
+    "steps": [
+      "Define supported native recipes and exact yields without converting existing abstract trade offers.",
+      "Manufacture attended batches against reserve targets and actual requested quantities.",
+      "Deliver real ammunition/gear to Quartermasters or Rangers through metadata-safe transfers."
+    ],
+    "acceptance": [
+      "Arrow batches consume exact sticks/flint/feathers and produce the documented yield.",
+      "A full quiver/store, missing string or destroyed station pauses work without consuming partial unreserved recipes.",
+      "Concurrent guard resupply and reload cannot issue the same ammunition stack twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:tailor",
+    "title": "[Profession] Tailor: Textiles, bedding and bandages",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend Tailors to manufacture real textiles, beds, banners and defined bandages from supplied wool/string/dye, retaining color and pattern metadata.",
+    "inputs": [
+      "Actual wool, string, dyes and recipe-specific wood/fittings",
+      "Textile, bedding, banner or bandage order",
+      "Available finished-goods storage"
+    ],
+    "outputs": [
+      "Recipe-backed bedding/textiles/banners",
+      "Defined medical bandages",
+      "Color/pattern-aware commission receipts"
+    ],
+    "staff": [
+      "Living housed Tailor at an intact loom/workstation"
+    ],
+    "equipment": [
+      "Accessible loom/crafting fixture",
+      "Real input and output stores",
+      "Native banner component support"
+    ],
+    "steps": [
+      "Define exact textile and bandage recipes, including any new item assets in both editions.",
+      "Reserve color/pattern-specific materials and process attended bounded orders.",
+      "Deliver native outputs to housing, clinics or commissions and report missing dyes/wool."
+    ],
+    "acceptance": [
+      "A colored bed/banner order consumes matching materials and retains requested native pattern data.",
+      "Bandages are produced only from their documented inputs and do not silently imply a healing effect by themselves.",
+      "Full output, unload and restart neither discard custom textiles nor duplicate paid batches."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:librarian",
+    "title": "[Profession] Librarian: Research, maps and practical manuals",
+    "group": "Knowledge and training",
+    "summary": "Extend Librarians to produce real manuals and researched copies from verified archive material, supporting apprentices, maps and practical service improvements.",
+    "inputs": [
+      "Verified archive entries or documented research topic",
+      "Actual books, paper, ink and recipe materials",
+      "Explicit manual/map order"
+    ],
+    "outputs": [
+      "Practical manuals and copied maps",
+      "Persisted completed research records",
+      "Training and route-document requests"
+    ],
+    "staff": [
+      "Living housed Librarian at an intact library fixture"
+    ],
+    "equipment": [
+      "Accessible lectern/bookshelves",
+      "Writing-material and finished-book storage",
+      "Native written-book/map metadata support"
+    ],
+    "steps": [
+      "Define concrete supported research outcomes and costs, keeping the supply tree informative rather than locking building choices.",
+      "Run bounded attended research/copy tasks based on available records and real materials.",
+      "Produce native manuals/maps for training or orders with stable content/version metadata."
+    ],
+    "acceptance": [
+      "Research cannot reveal unexplored deposits or grant unimplemented service benefits.",
+      "Each physical manual/map consumes its listed materials and retains written content/components across delivery.",
+      "Repeated research, full output, fixture loss and reload do not duplicate copies or charge twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:archivist"
+    ]
+  },
+  {
+    "key": "profession:farmer",
+    "title": "[Profession] Farmer: Crop orders, rotation and seed reserves",
+    "group": "Food and agriculture",
+    "summary": "Extend existing physical farming with requested crop orders, configurable rotation and retained seed reserves, preserving real growth and harvest behavior.",
+    "inputs": [
+      "Actual crop seeds/planting items",
+      "Real hoe, irrigation supplies and farmland",
+      "Assigned plots, crop orders and output storage"
+    ],
+    "outputs": [
+      "Native crop harvests",
+      "Reserved replanting stock",
+      "Crop-specific completed orders and shortages"
+    ],
+    "staff": [
+      "Living housed Farmer assigned to a safe field"
+    ],
+    "equipment": [
+      "Suitable real hoe with durability",
+      "Safe irrigable plot and accessible produce storage",
+      "Native crop growth and harvest support"
+    ],
+    "steps": [
+      "Add per-field crop plans, season/rotation policy where meaningful and seed-minimum settings.",
+      "Schedule planting and mature harvesting against real orders using existing journaled work.",
+      "Reserve enough replanting items before exporting surplus to Millers, Cooks and communal stores."
+    ],
+    "acceptance": [
+      "Crop orders change planting only after existing crops are harvested safely and preserve player edits.",
+      "Harvest output follows native drops; tools and irrigation supplies are real and seed reserves never go negative.",
+      "Overlapping workers, blocked stores and reload cannot double-harvest or silently erase a field."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:cleric",
+    "title": "[Profession] Cleric: Ingredient-backed brewing services",
+    "group": "Care and hospitality",
+    "summary": "Extend Clerics to brew supported native potions from real ingredients and brewing fuel, preserving potion types and container metadata.",
+    "inputs": [
+      "Actual water bottles, nether wart and recipe-specific ingredients",
+      "Real brewing fuel",
+      "Explicit potion orders and output space"
+    ],
+    "outputs": [
+      "Native recipe-backed potions",
+      "Returned or retained containers according to recipe",
+      "Brewing ingredient/fuel shortages"
+    ],
+    "staff": [
+      "Living housed Cleric at an intact brewing station"
+    ],
+    "equipment": [
+      "Accessible brewing stand",
+      "Real ingredient, bottle and fuel storage",
+      "Native potion component support"
+    ],
+    "steps": [
+      "Define supported native brewing chains and exact fuel/container accounting in both editions.",
+      "Run staged brewing with reserved ingredients and stable intermediate bottle custody.",
+      "Deliver resulting native potion stacks and show current brewing step/shortages."
+    ],
+    "acceptance": [
+      "Requested potion type, duration and amplifier match the actual recipe and survive delivery.",
+      "Missing ingredient, fuel, bottles or output capacity cannot produce a free potion.",
+      "Reload at intermediate stages and concurrent orders preserve all bottles and prevent duplicate brews."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:armorer",
+    "title": "[Profession] Armorer: Manufacture, fit and recover armor",
+    "group": "Crafts and manufacturing",
+    "summary": "Extend Armorers to craft and fit real armor/shields for workers and accept returned gear without replacing existing native enchantments or names.",
+    "inputs": [
+      "Actual metal/leather and recipe-specific materials",
+      "Explicit equipment order and eligible recipient",
+      "Real returned equipment for storage"
+    ],
+    "outputs": [
+      "Recipe-backed armor/shields",
+      "Fitted native equipment on eligible workers",
+      "Returned items and replacement-shortage orders"
+    ],
+    "staff": [
+      "Living housed Armorer at an intact armory/smithy station"
+    ],
+    "equipment": [
+      "Suitable crafting/smithing fixture",
+      "Accessible material and equipment storage",
+      "Native armor/equipment slots"
+    ],
+    "steps": [
+      "Define supported equipment recipes and recipient fitting rules with no free loadout creation.",
+      "Manufacture ordered items from real materials and hand off through Quartermaster-compatible custody.",
+      "Preserve replaced gear in a return store and report damaged or missing equipment."
+    ],
+    "acceptance": [
+      "Manufactured armor consumes exact materials; no equipment appears from empty stores.",
+      "Fitting never deletes an occupied named/enchanted armor slot or strips returned components.",
+      "Full return storage, death and replayed handoffs cannot duplicate or lose either old or new equipment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:blacksmith"
+    ]
+  },
+  {
+    "key": "profession:trader",
+    "title": "[Profession] Trader: Intersettlement shortages and contracts",
+    "group": "Logistics and government",
+    "summary": "Extend Traders to match observed intersettlement shortages with real surplus and create fulfilled-by-cargo contracts, preserving the existing neutral merchant identity and ordinary trades.",
+    "inputs": [
+      "Observed source surplus and destination shortage",
+      "Real offered cargo and agreed payment/barter",
+      "Reachable destination, store space and available delivery capacity"
+    ],
+    "outputs": [
+      "Bounded import/export contracts",
+      "Actual cargo and payment delivered once",
+      "Route, shortage and contract status"
+    ],
+    "staff": [
+      "Living housed Trader at an intact market/trader post"
+    ],
+    "equipment": [
+      "Accessible cargo and payment stores",
+      "Native item-preserving contract escrow",
+      "Surveyed route and real courier/caravan capacity"
+    ],
+    "steps": [
+      "Define explicit commodity, quantity, price and destination contracts using revalidated native stock.",
+      "Reserve cargo/payment only after acceptance, then dispatch actual delivery rather than crediting distant stores.",
+      "Settle exactly once after verified handoff; expose cancellation, shortages and recoverable cargo location."
+    ],
+    "acceptance": [
+      "Accepting a shortage contract never creates goods or spends nonexistent stock.",
+      "Native cargo components and payment survive rerouting, full destinations and worker death.",
+      "Duplicate acceptance, unload and restart at delivery cannot double-pay or double-deliver."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper",
+      "system:java-caravan-parity"
+    ]
+  },
+  {
+    "key": "profession:mayor",
+    "title": "[Profession] Mayor: Quotas, priorities and emergency contracts",
+    "group": "Logistics and government",
+    "summary": "Extend the Mayor’s controls to set real stock quotas, order priorities and emergency budgets, with an informative supply tree and no building progression locks.",
+    "inputs": [
+      "Player-set quotas and priorities",
+      "Observed real stocks, service staffing and shortages",
+      "Explicitly authorized real budget/payment allocations"
+    ],
+    "outputs": [
+      "Prioritized service work orders",
+      "Emergency supply contracts and budget records",
+      "Counts of present buildings/professions and lit supply-tree nodes"
+    ],
+    "staff": [
+      "Living housed Mayor attending the settlement administration"
+    ],
+    "equipment": [
+      "Intact civic administration fixture where required",
+      "Accessible authorized communal stores",
+      "Order ledger and supply-tree interface"
+    ],
+    "steps": [
+      "Define per-town quotas, ordering rules and authorization for spending actual supplies.",
+      "Show all building choices without count-based locks; display present nodes, dependencies and unmet services as information.",
+      "Allocate bounded emergency orders without spending the same reserve twice or blocking player access to stores."
+    ],
+    "acceptance": [
+      "All supported buildings remain selectable regardless of technology-tree completion.",
+      "Order priority changes do not fabricate ingredients, qualified workers or completed service outputs.",
+      "Concurrent budget edits, empty reserves and restart retain exact unspent/committed allocations."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:explorer",
+    "title": "[Profession] Explorer: Deposits, route evidence and discovery reports",
+    "group": "Exploration and construction",
+    "summary": "Extend existing physical exploration with useful surveyed deposit reports and observed route evidence for archives, mining orders and future settlement planning.",
+    "inputs": [
+      "Chosen exploration objective and loaded traversable terrain",
+      "Real travel food, torches and mapping supplies",
+      "Safe return/delivery destination"
+    ],
+    "outputs": [
+      "Verified deposit and landmark observations",
+      "Walked route/trail records",
+      "Delivered discovery reports and hazard notices"
+    ],
+    "staff": [
+      "Living housed Explorer assigned to an expedition"
+    ],
+    "equipment": [
+      "Real travel pack and required tools",
+      "Mapping/writing supplies for physical reports",
+      "Safe walkable paths without teleportation"
+    ],
+    "steps": [
+      "Define report types, observation radius and bounded survey budgets that cannot inspect unloaded terrain.",
+      "Record observed deposits/hazards with evidence while following actual walkable trails.",
+      "Return or physically deliver findings to archives and supply-tree orders; show blocked/unknown route segments."
+    ],
+    "acceptance": [
+      "No report reveals unloaded/unobserved resources or marks an unwalked route as complete.",
+      "Food and mapping copies use actual supplies and failed travel preserves carried items.",
+      "Reload, revisiting the same deposit and multiple explorers deduplicate observations without losing evidence."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "system:java-route-parity"
+    ]
+  },
+  {
+    "key": "profession:road_builder",
+    "title": "[Profession] Road Builder: Traffic-aware road inspection and repair",
+    "group": "Exploration and construction",
+    "summary": "Extend existing Road Builders with inspection routes, recorded traffic demand and damage-prioritized maintenance using real materials and labor.",
+    "inputs": [
+      "Surveyed routes and observed traffic/damage records",
+      "Actual paving, bridge, sign and lighting materials",
+      "Real tools and authorized maintenance orders"
+    ],
+    "outputs": [
+      "Repaired/upgraded route cells",
+      "Road inspection reports and prioritized repair orders",
+      "Actual signs, light posts and pavers where supplied"
+    ],
+    "staff": [
+      "Living housed Road Builder assigned to a route crew"
+    ],
+    "equipment": [
+      "Real roadwork tools and supplies",
+      "Accessible worksite and linked storage",
+      "Safe loaded terrain and saved route ownership"
+    ],
+    "steps": [
+      "Record bounded route wear/damage inspections and actual convoy/worker traffic without inventing travel.",
+      "Choose repair priorities from player settings, safety and recorded use; reserve materials before work.",
+      "Repair only approved route cells, preserve player edits/containers and provide visible missing-material status."
+    ],
+    "acceptance": [
+      "A higher-traffic damaged route receives priority under the configured policy while other routes eventually receive service.",
+      "Each repair/light/paver uses actual supplies and leaves unrelated player structures unchanged.",
+      "Unload, concurrent crews and restart preserve paid work and cannot duplicate road materials."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "system:java-route-parity"
+    ]
+  },
+  {
+    "key": "profession:pioneer",
+    "title": "[Profession] Pioneer: Ongoing camp supply and recruitment needs",
+    "group": "Exploration and construction",
+    "summary": "Extend Pioneers beyond initial founding with real camp needs, resupply requests and bounded recruitment while retaining existing expedition recovery and founding tokens.",
+    "inputs": [
+      "Real founding kit and ongoing food/tools/seeds",
+      "Existing travelling settlers and safe surveyed camp site",
+      "Recruitment capacity and actual delivery contracts"
+    ],
+    "outputs": [
+      "Persisted new settlement and supplied starter depot",
+      "Ongoing camp shortage orders",
+      "Safely transferred recruits and resupply receipts"
+    ],
+    "staff": [
+      "Living Pioneer and required existing founding team"
+    ],
+    "equipment": [
+      "Real carried kit and accessible depot",
+      "Surveyed loaded route and safe construction plots",
+      "Stable founding token and custody journal"
+    ],
+    "steps": [
+      "Keep current exactly-once founding and add a camp-needs ledger from actual stocks and tool condition.",
+      "Request concrete resupply and recruitment through connected logistics without world-wide resident caps.",
+      "Transfer team membership, beds and inventories coherently; cancel only recoverable uncommitted plans."
+    ],
+    "acceptance": [
+      "A camp starts once per founding token and all remaining real kit contents stay accounted for.",
+      "Missing settlers, full stores, unloaded routes or unavailable beds pause work without spawning free replacement people.",
+      "At more than128 residents across loaded settlements, valid local recruitment remains possible and restart cannot duplicate a camp."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "system:java-route-parity"
+    ]
+  },
+  {
+    "key": "profession:rancher",
+    "title": "[Profession] Rancher: Wool, eggs, milk and breeding stock",
+    "group": "Food and agriculture",
+    "summary": "Extend Ranchers to maintain existing livestock and gather real wool, eggs and milk while managing breeding reserves, food and safe population limits.",
+    "inputs": [
+      "Existing authorized livestock",
+      "Actual species-specific feed, shears and buckets",
+      "Assigned safe paddocks and produce orders"
+    ],
+    "outputs": [
+      "Native wool, eggs and milk containers",
+      "Fed/bred livestock within configured local limits",
+      "Feed, tool and breeding-stock shortages"
+    ],
+    "staff": [
+      "Living housed Rancher assigned to livestock work"
+    ],
+    "equipment": [
+      "Safe accessible enclosure",
+      "Real tools/containers with durability and return rules",
+      "Produce and feed storage"
+    ],
+    "steps": [
+      "Register authorized herds and protect named/owned animals from unauthorized reassignment.",
+      "Perform native shearing, egg collection, milking and breeding using actual tools/feed and cooldowns.",
+      "Reserve breeding stock and deliver produce without spawning harvested items independently of successful animal actions."
+    ],
+    "acceptance": [
+      "Shearing/milking use actual eligible animals, correct cooldowns and real shears/buckets.",
+      "Breeding consumes species food and respects native eligibility and local population safety.",
+      "Unload, death, container shortages and repeated recovery cannot duplicate animals or produce."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:lumberjack",
+    "title": "[Profession] Lumberjack: Assigned forests and construction tree clearing",
+    "group": "Exploration and construction",
+    "summary": "Extend Lumberjacks to work assigned forests, deliver real timber to sawmills and safely clear commissioned construction plots without deleting trees or valuable attachments.",
+    "inputs": [
+      "Assigned forest or approved construction clearing plan",
+      "Suitable real axe and replacement tools",
+      "Free timber/drop storage and any required replanting stock"
+    ],
+    "outputs": [
+      "Native logs and permitted tree drops",
+      "Timber deliveries to Carpenters/sawmills",
+      "Cleared approved plot cells and forestry shortages"
+    ],
+    "staff": [
+      "Living housed Lumberjack at an assigned forest/site"
+    ],
+    "equipment": [
+      "Real axe with native durability",
+      "Safe reachable tree stand and haul route",
+      "Accessible drop storage and replanting supplies"
+    ],
+    "steps": [
+      "Distinguish renewable assigned forests, approved plot clearing and protected/player-planted trees.",
+      "Reuse safe tree survey/harvest and save native drops, preserving inventories, attachments and player structures.",
+      "Deliver timber and request replanting through Arborists; pause before clearing if output storage or harvest tools are missing."
+    ],
+    "acceptance": [
+      "An approved tree produces its native drops and axe wear rather than silently vanishing from a construction survey.",
+      "Protected trees, unsupported oversized surveys, containers and player edits remain intact.",
+      "Reload, overlapping crews and full output cannot harvest the same tree twice or lose timber."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:arborist",
+    "title": "[Profession] Arborist: Renewable forests and nurseries",
+    "group": "Food and agriculture",
+    "summary": "Extend Arborists with real nursery plots, species-specific replanting and forest renewal coordinated with Lumberjacks and ingredient gardens.",
+    "inputs": [
+      "Actual matching saplings/propagules and optional bone meal",
+      "Assigned renewable forest/nursery plots",
+      "Native suitable soil and replanting requests"
+    ],
+    "outputs": [
+      "Planted renewable trees and nursery stock",
+      "Species/age inventory and replanting status",
+      "Missing sapling/soil requests"
+    ],
+    "staff": [
+      "Living housed Arborist assigned to a nursery/forest"
+    ],
+    "equipment": [
+      "Accessible nursery fixture and stock store",
+      "Suitable loaded growing space",
+      "Real planting supplies and safe paths"
+    ],
+    "steps": [
+      "Record owned nursery/forest plots and replant only cleared authorized cells.",
+      "Plant species-correct saplings from real inventory and retain minimum future planting stock.",
+      "Track native growth and coordinate mature plots with Lumberjack demand without instant free trees."
+    ],
+    "acceptance": [
+      "Each planted sapling/propagule is consumed exactly once and native growth conditions remain authoritative.",
+      "Wrong soil, blocked canopy, player edits and missing planting stock prevent planting safely.",
+      "Recovery/repeated forestry orders cannot duplicate saplings or overwrite growing/player trees."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:quarry_operator",
+    "title": "[Profession] Quarry Operator: Multi-machine fuel and output logistics",
+    "group": "Exploration and construction",
+    "summary": "Extend Quarry Operators to inspect and service multiple real machines, carrying fuel and mined output while retaining machine-native excavation, safety and upgrade state.",
+    "inputs": [
+      "Owned assigned quarry machines and service priorities",
+      "Actual supported fuel and replacement parts",
+      "Free output/depot storage and qualified equipped Operator"
+    ],
+    "outputs": [
+      "Real refuelled/serviced machines",
+      "Native harvested cargo delivered to stores",
+      "Machine blockage, fuel and component shortage reports"
+    ],
+    "staff": [
+      "Living trained housed Quarry Operator with a real machine assignment"
+    ],
+    "equipment": [
+      "Suitable real tools",
+      "Accessible controller/fuel/output inventories",
+      "Native machine ownership and service locks"
+    ],
+    "steps": [
+      "Replace count-only advanced progression with actual training/equipment while keeping buildings freely selectable.",
+      "Schedule bounded multi-machine inspection, fuel delivery and output hauling based on real machine state.",
+      "Preserve native quarry gantry/drill upgrades, paid fuel and pending mining journals; never credit ore before harvest."
+    ],
+    "acceptance": [
+      "One Operator services multiple assigned machines fairly without fabricating fuel or mined output.",
+      "Full/unloaded stores, broken frames and missing qualification/tools pause the relevant machine/order visibly.",
+      "Concurrent manual control, death and restart cannot consume fuel twice, duplicate ore or reset paid progress."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:engineer",
+      "profession:teacher"
+    ]
+  },
+  {
+    "key": "profession:town_guard",
+    "title": "[Profession] Town Guard: Threat response and civilian evacuation",
+    "group": "Defence",
+    "summary": "Extend Town Guards from local combat to verified threat reports, supplied response duties and safe civilian evacuation, preserving native combat and real equipment.",
+    "inputs": [
+      "Observed threat reports and player-approved duty priorities",
+      "Actual weapons, armor, ammunition and food",
+      "Known safe refuge destinations and traversable routes"
+    ],
+    "outputs": [
+      "Physical guard response and escort movement",
+      "Safely escorted existing civilians",
+      "Threat resolution and equipment/resupply reports"
+    ],
+    "staff": [
+      "Living housed Town Guard assigned to a defense shift"
+    ],
+    "equipment": [
+      "Real suitable equipment from actual stores",
+      "Safe reachable post/refuge",
+      "Native combat and navigation support"
+    ],
+    "steps": [
+      "Validate threat identity/location and choose bounded response or evacuation duties.",
+      "Equip from real stores and physically escort existing civilians to a safe loaded destination without teleporting them.",
+      "Record outcomes and return/resupply gear, preserving native combat casualties and inventories."
+    ],
+    "acceptance": [
+      "A threat report cannot create enemies or mark distant unloaded threats defeated.",
+      "Evacuated civilians retain entity IDs, inventories and home records and are not duplicated.",
+      "Missing gear, blocked routes, death and unload pause/reassign duties without free replacement equipment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "profession:caravan_guard",
+    "title": "[Profession] Caravan Guard: Escort contracts and shift relief",
+    "group": "Defence",
+    "summary": "Extend Caravan Guards to accept real convoy escort contracts, carry supplied equipment and hand over shifts without changing cargo custody or teleporting escorts.",
+    "inputs": [
+      "Existing convoy and agreed escort contract",
+      "Actual equipment, ammunition and rations",
+      "Reachable muster/relief points and payment budget"
+    ],
+    "outputs": [
+      "Physical escorted convoy movement",
+      "Shift handoff and completed escort receipts",
+      "Real resupply and threat reports"
+    ],
+    "staff": [
+      "Living housed Caravan Guard assigned to a convoy/shift"
+    ],
+    "equipment": [
+      "Real combat equipment and travel pack",
+      "Existing caravan route and accessible muster point",
+      "Authorized payment store"
+    ],
+    "steps": [
+      "Bind escort contracts to real convoy IDs, route segments and bounded completion conditions.",
+      "Walk to muster, accompany loaded convoy crew and request supplied relief at designated stops.",
+      "Settle payment once from real escrow after verified duty; preserve cargo responsibility with actual crew inventories."
+    ],
+    "acceptance": [
+      "An escort reward requires observed completed duty and actual contract payment, not elapsed unloaded time.",
+      "Shift handoff cannot duplicate guards, rations or escort rewards.",
+      "Convoy loss, guard death, blocked routes and restart leave cargo and payment recoverable."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:town_guard",
+      "system:java-caravan-parity"
+    ]
+  },
+  {
+    "key": "profession:ranger",
+    "title": "[Profession] Ranger: Scouting and explorer escort",
+    "group": "Defence",
+    "summary": "Extend Rangers with scouting reports and protective explorer escorts using actual ranged equipment and ammunition.",
+    "inputs": [
+      "Chosen scouting/escort objective and existing explorer where relevant",
+      "Real bow/crossbow, arrows, armor and food",
+      "Known route and safe return destination"
+    ],
+    "outputs": [
+      "Verified threat/path observations",
+      "Physical explorer escort",
+      "Ammunition usage and resupply requests"
+    ],
+    "staff": [
+      "Living housed Ranger assigned to a scouting or escort duty"
+    ],
+    "equipment": [
+      "Real ranged equipment and ammunition",
+      "Safe loaded path and native line-of-sight combat",
+      "Accessible return/resupply store"
+    ],
+    "steps": [
+      "Define bounded scouting observations and attach escort duties to an actual explorer identity.",
+      "Follow native paths and engage verified threats using real ammunition consumption.",
+      "Deliver reports, track spent ammo and end/recover duty when the protected worker returns or is lost."
+    ],
+    "acceptance": [
+      "Every fired supported arrow consumes actual ammunition and no empty-pack shots are granted.",
+      "Reports do not reveal unloaded enemies or certify unsafe/unwalked routes.",
+      "Death, lost explorer, unload and restart cannot duplicate escorts, ammo or completion payments."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:fletcher",
+      "profession:explorer"
+    ]
+  },
+  {
+    "key": "profession:raider",
+    "title": "[Profession] Raider: Objectives and return-supply duties",
+    "group": "Defence",
+    "summary": "Extend Raiders to execute explicit military objectives with supplied equipment and return remaining supplies, keeping hostile/friendly faction restrictions and avoiding abstract destruction credit.",
+    "inputs": [
+      "Authorized objective against an actual opposing settlement/site",
+      "Real military equipment, ammunition and rations",
+      "Surveyed approach and return route"
+    ],
+    "outputs": [
+      "Observed objective outcome",
+      "Physical returned surviving equipment/supplies",
+      "Casualty, blockage and resupply reports"
+    ],
+    "staff": [
+      "Living eligible Raider assigned by the appropriate faction authority"
+    ],
+    "equipment": [
+      "Real suitable combat loadout",
+      "Known safe muster and return stores",
+      "Native combat and bounded objective tracking"
+    ],
+    "steps": [
+      "Define explicit objectives and faction rules; do not target unrelated player inventories or fabricate victories.",
+      "Muster and walk a supplied force along surveyed routes with native combat.",
+      "Complete only observed objective conditions and return surviving real supplies through inventory custody records."
+    ],
+    "acceptance": [
+      "No objective completes from unloaded simulation, a stale target record or merely elapsed time.",
+      "Unspent named/component-bearing gear returns unchanged except actual combat wear.",
+      "Retreat, death, defeat and restart cannot duplicate force members, supplies or rewards."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster",
+      "system:java-faction-parity"
+    ]
+  },
+  {
+    "key": "profession:builder",
+    "title": "[Profession] Village Builder: Commissioned repairs that preserve player edits",
+    "group": "Special roles",
+    "summary": "Extend the dedicated Village Builder entity with commissioned structure repair from real materials and an authored-block repair plan; preserve the existing special identity and construction recovery.",
+    "inputs": [
+      "Explicit repair commission for an existing managed structure",
+      "Actual bill of repair materials",
+      "Saved authored layout and observed damage evidence"
+    ],
+    "outputs": [
+      "Repaired approved missing/damaged authored cells",
+      "Preserved player changes and inventories",
+      "Repair receipt and blocked-cell/material shortages"
+    ],
+    "staff": [
+      "Living dedicated Village Builder belonging to the settlement; not an ordinary Mayor-assigned profession"
+    ],
+    "equipment": [
+      "Existing builder entity and navigation",
+      "Accessible real repair supplies",
+      "Saved layout version and recoverable before/after block journal"
+    ],
+    "steps": [
+      "Add read-only special-role catalog metadata without changing JOB_ORDER, appearance IDs or builder entity identity.",
+      "Compare saved authored layout with current cells and present a repair plan that excludes player edits, containers and occupied cells.",
+      "Take actual repair supplies and journal walking/placement/recovery; keep reinforcement protection separate from rebuilding."
+    ],
+    "acceptance": [
+      "Repair restores only commissioned approved cells and never resets inventories, loot claims or player modifications.",
+      "Older layout revisions remain the repair source; current templates never silently replace saved geometry.",
+      "Missing materials, builder death, unload and interrupted repair preserve paid inventory and exactly-once placement."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:carpenter",
+      "profession:blacksmith"
+    ]
+  },
+  {
+    "key": "profession:foreman",
+    "title": "[Profession] Pillager Foreman: Outpost repairs and military construction",
+    "group": "Special roles",
+    "summary": "Extend the dedicated Pillager Foreman with faction-owned repair and military commissions, while permanent defeat and destroyed spawn sites remain authoritative.",
+    "inputs": [
+      "Faction-authorized outpost/military construction or repair plan",
+      "Actual materials and surviving faction stores",
+      "Existing live Foreman or valid undestroyed recruitment mechanism"
+    ],
+    "outputs": [
+      "Commissioned faction structures/approved repairs",
+      "Real military construction shortages",
+      "Tracked repair/construction outcomes"
+    ],
+    "staff": [
+      "Dedicated hostile Pillager Foreman entity; never present in a friendly Mayor profession dropdown"
+    ],
+    "equipment": [
+      "Faction construction supplies and safe work access",
+      "Saved original layouts and recovery journals",
+      "Authoritative settlement defeat/spawn-site records"
+    ],
+    "steps": [
+      "Add special-role metadata and preserve its distinct hostile entity rather than assigning Foreman through ordinary jobs.",
+      "Implement faction-owned repair/construction using Builder transactions with real stores and preserved player edits.",
+      "Honor destroyed spawn sites and permanent defeat; stop work and rewards/recruitment according to the settlement lifecycle."
+    ],
+    "acceptance": [
+      "Friendly assignment controls cannot create or assign a Pillager Foreman.",
+      "Repair/construction consumes real faction materials and preserves older layouts, inventories and player edits.",
+      "Destroyed recruitment sites stay destroyed; defeated settlements cannot gain a free Foreman on reload."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:builder",
+      "system:pillager-spawns-and-defeat"
+    ]
+  },
+  {
+    "key": "profession:citizen",
+    "title": "[Profession] Ordinary Resident: Casual hauling and safe cleanup",
+    "group": "Special roles",
+    "summary": "Extend ordinary managed Residents with optional casual hauling and safe item cleanup while preserving citizen appearance0, existing native villagers and freely accessible player stores.",
+    "inputs": [
+      "Approved public hauling/cleanup request",
+      "Actual loose items or linked-store surplus",
+      "Available real destination storage and worker pack space"
+    ],
+    "outputs": [
+      "The same items physically hauled into approved stores",
+      "Safe cleanup status and shortages",
+      "Unchanged resident identity and home reservation"
+    ],
+    "staff": [
+      "Living managed ordinary Resident/citizen; do not convert existing native villagers or special entities"
+    ],
+    "equipment": [
+      "Native carried inventory",
+      "Accessible approved public stores",
+      "Safe loaded path and explicit cleanup area"
+    ],
+    "steps": [
+      "Add special-role catalog metadata outside the41 ordinary profession appearance IDs.",
+      "Choose bounded low-priority hauling or eligible loose-item pickup without treating player construction/containers as rubbish.",
+      "Walk actual cargo to accessible public stores, preserving metadata and allowing players unrestricted store access."
+    ],
+    "acceptance": [
+      "Citizen appearance0, names, home addresses and existing native villager trades remain stable.",
+      "Cleanup never breaks player blocks, deletes unwanted items or claims another player’s protected inventory.",
+      "Full stores, player interference, death and unload retain real recoverable cargo and prevent duplicate pickup/delivery."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree"
+    ]
+  },
+  {
+    "key": "profession:caravan_crew",
+    "title": "[Profession] Caravan Crew: Real loading, unloading and rest-stop deliveries",
+    "group": "Special roles",
+    "summary": "Extend existing caravan crew entities with physical loading/unloading, local deliveries and supplied rest stops, preserving journey/cargo journals and their distinct crew identities.",
+    "inputs": [
+      "Existing convoy and actual accepted cargo contract",
+      "Native source/destination and pack-animal inventories",
+      "Real food/rest-stop supplies and reachable loading areas"
+    ],
+    "outputs": [
+      "The same cargo loaded, transported and unloaded once",
+      "Local delivery and rest-stop receipts",
+      "Visible space, food, route and crew shortages"
+    ],
+    "staff": [
+      "Existing caravan crew and pack animals tied to one journey; not ordinary Mayor-assigned professions"
+    ],
+    "equipment": [
+      "Native carried/animal inventories",
+      "Accessible source, destination and rest-stop stores",
+      "Surveyed physical route and cargo custody journal"
+    ],
+    "steps": [
+      "Expose separate crew special-role metadata without adding crew identities to ordinary profession assignments.",
+      "Perform loading/unloading and local handoffs through native custody transactions with metadata-compatible merging.",
+      "Stop at supplied inns/stables, issue real travel provisions and resume journey without resetting cargo or payment state."
+    ],
+    "acceptance": [
+      "Named, enchanted, damaged and component-bearing cargo survives every loading/local-delivery step unchanged.",
+      "Full stores, missing crew, unloaded routes and unavailable rest supplies pause visibly without distant instant delivery.",
+      "Reload at loading, rest stops and unloading cannot duplicate cargo, pack animals, journey credit or payment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:stablehand",
+      "profession:innkeeper",
+      "system:java-caravan-parity"
+    ]
+  }
+]

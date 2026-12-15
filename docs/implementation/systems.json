@@ -1,0 +1,868 @@
+[
+  {
+    "key": "foundation:service-transactions",
+    "title": "[Foundation] Native service orders and recoverable inventory transactions",
+    "group": "foundation",
+    "summary": "Provide shared service definitions and edition-native transaction adapters before professions consume ingredients or return products. Staff, intact equipment, actual native inputs, accessible storage and a visible work order determine whether a service can run. Player access to stores remains unrestricted.",
+    "comments": [],
+    "steps": [
+      "Define versioned service orders with stable IDs, input and output requirements, assigned staff, equipment checks, shortages, progress and cancellation states; separate existing trade stock from physically produced goods.",
+      "Implement native inventory custody with prepare/commit/recovery records; retain item names, damage, enchantments, components and custom data rather than reconstructing personal items from IDs.",
+      "Reserve output capacity before spending inputs; make retries, worker death, unloads, cancellation and restart idempotent. Keep the existing free basic clinic treatment service free.",
+      "Expose understandable waiting reasons and work orders through both editions' settlement controls; preserve existing inventories, material credits and pending construction journals."
+    ],
+    "acceptance": [
+      "Tests interrupt every durable transaction boundary and prove each item is owned once after recovery, with no duplication, disappearance or repeated charges.",
+      "Absent staff, broken equipment, missing ingredients, unloaded sources and full outputs prevent consumption and show the corresponding shortage.",
+      "Removing items from linked stores remains possible without a theft penalty; native named and enchanted equipment survives custody and return."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "foundation:role-catalog",
+    "title": "[Foundation] Catalog four special roles without changing resident profession IDs",
+    "group": "foundation",
+    "summary": "Add Village Builder, Pillager Foreman, Ordinary Resident and Caravan Crew to a complete role catalog alongside the 41 assignable professions. Treat special roles as distinct runtime/entity identities rather than new assignable resident skin IDs.",
+    "comments": [],
+    "steps": [
+      "Create versioned role metadata for all 45 identities, distinguishing assignable professions, friendly builder, hostile foreman, ordinary resident and caravan membership.",
+      "Preserve the existing 41-entry JOB_ORDER and numeric appearance IDs; keep citizen, builder, foreman and crew entity/lifecycle distinctions intact.",
+      "Expose the complete catalog to the Java exporter, informational supply graph and guide directory; show special roles read-only where they cannot be assigned by a friendly Mayor.",
+      "Keep role-specific services in their separate service issues and avoid implying that catalog metadata implements repair, military construction or caravan work."
+    ],
+    "acceptance": [
+      "Catalog checks cover exactly 41 assignable professions plus the four requested special role identities without duplicate keys or rewritten appearance indices.",
+      "Old saved workers retain role, outfit, inventory and membership; a friendly Mayor cannot assign Pillager Foreman or convert a resident into an unmanaged caravan entity.",
+      "Both editions and the guide expose accurate role descriptions and assignment distinctions with proposed services still marked planned."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "foundation:supply-tree",
+    "title": "[Foundation] Settlement supply graph and informational technology tree",
+    "group": "foundation",
+    "summary": "Connect all 89 building families, 41 assignable professions and four special roles through an informational supply graph. Show it in Builder selection controls and the guide, lighting present nodes and displaying actual building and profession counts for the selected settlement. The graph does not lock construction choices.",
+    "comments": [],
+    "steps": [
+      "Create validated graph definitions for resource inputs, processing, outputs, services, staffing and equipment, using stable existing building/profession IDs; include Village Builder, Pillager Foreman, Ordinary Resident and Caravan Crew as distinct special roles.",
+      "Classify buildings and professions consistently with the requested service plan and record each proposed service as planned until its runtime issue is complete.",
+      "Compute per-settlement node counts from saved completed buildings and actual roster roles, distinguishing absent, present and operational nodes without counting another settlement's residents.",
+      "Add an edition-native Builder interface for browsing upstream/downstream dependencies and shortage explanations; derive the guide's nested supply-chain explanations from the same graph.",
+      "Reorganize the actual guide chapters and building/profession profiles around the requested economic classifications, preserving indexes, usable navigation and existing cover artwork."
+    ],
+    "acceptance": [
+      "Graph checks cover every catalog building and profession plus all four special roles, reject dangling references and explain intentional cycles such as food supporting workers who produce food.",
+      "Two settlements with different rosters and buildings display different correct counts and lit nodes; unfinished buildings do not appear as completed capacity.",
+      "A missing dependency creates an explanation or work order, never a hidden building unlock; unimplemented services are clearly identified as planned.",
+      "Guide chapter/profile ordering uses the same classifications as the supply graph; every building and profession remains indexed with accurate final page links."
+    ],
+    "dependsOn": [
+      "foundation:role-catalog",
+      "foundation:building-choice"
+    ]
+  },
+  {
+    "key": "foundation:edition-parity",
+    "title": "[Foundation] Track and enforce complete Java–Bedrock gameplay parity",
+    "group": "foundation",
+    "summary": "Make parity an implementation requirement across current and newly requested systems. Build a concrete parity inventory with native adapters and equivalent outcomes; keep guide support claims accurate until the corresponding ports and evidence exist.",
+    "comments": [
+      6
+    ],
+    "steps": [
+      "Inventory Bedrock gameplay, controls, recipes, geometry variations, persistence, worker duties and recovery behavior against Java; record concrete missing capabilities and map them to bounded implementation issues.",
+      "Define edition-neutral behavioral contracts and fixture data where practical while preserving each edition's native inventories, world state and interactions.",
+      "Require each new runtime issue to implement both editions or leave its parity work explicitly unfinished; verify equivalent recipes, costs, outcomes and waiting reasons.",
+      "Complete the native port issues and remove obsolete preview limitations only after the supported behavior is implemented and verified."
+    ],
+    "acceptance": [
+      "Every current public gameplay system has a parity entry and a test/evidence reference; no absent port is represented as complete because text was removed.",
+      "Compatible old saves and native item data remain valid on each edition; parity does not imply world conversion or cross-edition multiplayer.",
+      "Final parity completion requires every tracked native port and requested feature, with graphical/device acceptance reported separately from automated server or mock tests."
+    ],
+    "dependsOn": [
+      "system:java-settlement-parity",
+      "system:java-route-parity",
+      "system:java-caravan-parity",
+      "system:java-faction-parity",
+      "system:java-public-space-parity",
+      "system:java-harvest-recovery-parity"
+    ]
+  },
+  {
+    "key": "foundation:building-choice",
+    "title": "[Foundation] Offer every building without progression locks",
+    "group": "foundation",
+    "summary": "Remove building and landmark progression eligibility locks in both editions. Material bills, suitable terrain and safe construction still apply. Growth milestones and the technology tree explain a settlement's development without restricting which building can be commissioned.",
+    "comments": [],
+    "steps": [
+      "Remove completed-building and housed-population checks from project availability, automatic eligibility and Builder selection while retaining the full catalog and stable IDs.",
+      "Preserve terrain, space, safety, material-payment and one-active-project rules; preserve old selected projects and pending requests.",
+      "Replace unlock language in menus, generated references and guide progression pages with optional milestones and explicit counts."
+    ],
+    "acceptance": [
+      "A newly discovered settlement can select every ordinary and landmark family in both editions without meeting former tier counts.",
+      "An unsuitable or unpaid project still waits for its real requirement; old saves, funded requests and construction recovery are unchanged.",
+      "Catalog and UI tests reject lingering hidden population/building gates."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:setup-appendix",
+    "title": "[Guide] Self-contained edition, installation and command appendices",
+    "group": "guide",
+    "summary": "Move edition selection and lookup material to a self-contained appendix. Expand Bedrock and Java installation into separate half- or full-page tutorials; include detailed slash commands and indexes for buildings, professions and new blocks.",
+    "comments": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      8,
+      64
+    ],
+    "steps": [
+      "Move edition-selection pages after the main guide and provide direct contents links; change the multiplayer callout heading to 'Playing together?'.",
+      "Write complete Bedrock import/pack-activation and Java/Fabric profile/mod-install instructions with matching version requirements and first-launch steps, without requiring JAVA_EDITION.md to finish setup.",
+      "Describe the actual public commands, arguments, examples and effects for each edition, deriving or validating the list against command registrations; do not present Java commands as Bedrock commands.",
+      "Place alphabetical building, profession and new-block indexes in the appendix with correct page links and nested PDF bookmarks."
+    ],
+    "acceptance": [
+      "A reader can install the matching download and reach a first settlement using only this guide; optional external links are supplemental.",
+      "Every documented command exists in the stated edition and examples use current public names.",
+      "Contents, indexes, search and PDF links reach the right pages after pagination changes; current edition limitations remain truthful."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:player-language",
+    "title": "[Guide] Player instructions, glossary and clear interaction terminology",
+    "group": "guide",
+    "summary": "Rewrite technical guide prose as practical player instructions, introduce sneak/interact before using them, style add-on terms consistently and add a glossary. Remove developer/build/test notes from player chapters while keeping runtime claims accurate.",
+    "comments": [
+      7,
+      9,
+      12,
+      13,
+      14,
+      17,
+      18,
+      20,
+      22,
+      23,
+      27,
+      28,
+      30,
+      36,
+      42,
+      44,
+      45
+    ],
+    "steps": [
+      "Audit all chapters and profiles for engineering terminology, recovery implementation notes, unknown-material internals and build/test reports; retain technical evidence in repository development documentation instead.",
+      "Explain normal interaction versus sneak-and-interact on first use for each supported control scheme, then apply consistent styled add-on terms and a linked glossary appendix.",
+      "Prefix displayed versions with v; describe a distant stalled construction site as work that may pause until the player returns.",
+      "Describe lighting as the builder's responsibility and supplied improvements as passive upgrades; remove the basic mob-spawn tutorial and busy/unloaded furnishing notes without promising unimplemented coverage.",
+      "Say decorative street objects can be removed at any time without penalty or functional effect; rewrite refuge guidance around choosing, entering and using the shelter.",
+      "Focus population instructions on spare beds attracting citizens about every twenty seconds; remove repeated '(through trades)' and '(layout dependent)' qualifiers from individual profile rows after explaining those conventions once."
+    ],
+    "acceptance": [
+      "A manual editorial pass confirms every mechanic is explained through actions and outcomes and that no proposed service is described as implemented.",
+      "Special interactions and glossary terms are introduced before use; normal trading controls remain unambiguous.",
+      "Player chapters contain no developer acceptance/build notes, while repository evidence continues to distinguish mock, server and device checks."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:growth-and-time",
+    "title": "[Guide] Visual settlement milestones and autonomy time chart",
+    "group": "guide",
+    "summary": "Replace ambiguous count pairs and plain duration cards with an illustrated growth timeline and practical autonomy time chart. Distinguish completed buildings from housed residents and show twenty minutes, two hours and eight hours with examples.",
+    "comments": [
+      10,
+      11,
+      60
+    ],
+    "steps": [
+      "Label every milestone count with its unit and explain growth as optional milestones after removal of construction locks.",
+      "Draw a readable visual timeline rather than a list of unexplained count combinations.",
+      "Illustrate minimum ordinary-project self-funding of twenty world-running minutes, landmark self-funding of two hours and a maximum of eight banked away-time hours.",
+      "Use concrete project examples while explaining that terrain, nearby physical construction and materials still affect actual completion."
+    ],
+    "acceptance": [
+      "No milestone implies an obsolete building unlock or confuses additions with residents.",
+      "The chart matches runtime constants and never guarantees a completion deadline when terrain or physical work is blocked.",
+      "Labels remain readable on the verified Letter PDF and narrow browser view."
+    ],
+    "dependsOn": [
+      "foundation:building-choice"
+    ]
+  },
+  {
+    "key": "system:plot-preview",
+    "title": "[System] Show construction dimensions and the surveyed plot in world",
+    "group": "system",
+    "summary": "Show the chosen layout's required dimensions and an in-world survey frame before construction, with clear player instructions about which obstacles must be cleared and which tasks an equipped worker can handle.",
+    "comments": [
+      15
+    ],
+    "steps": [
+      "Expose exact surveyed width, depth, height and approach requirements in both Builder interfaces, including buried levels and moat/bridge extents.",
+      "Render a temporary non-destructive in-world boundary aligned with the frozen survey position and design; make it visible to collaborating players and remove it when the project changes or finishes.",
+      "Explain blocked cells and clearing responsibility in player language; integrate worker-clearing work orders when that feature is available."
+    ],
+    "acceptance": [
+      "Preview bounds match actual placement for ordinary, rotated/special, underground and moated designs.",
+      "Previewing or cancelling never replaces world blocks, opens inventories or changes pending construction state.",
+      "Reload and multiplayer tests retain one consistent plot and never leave permanent preview debris."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:supply-flow-art",
+    "title": "[Guide] Render contributions and surplus flowing into construction",
+    "group": "guide",
+    "summary": "Replace abstract supply explanation with a 3D composition showing resource stacks entering a funnel, funding the first house and carrying surplus toward a partly colored second house with visible progress.",
+    "comments": [
+      16
+    ],
+    "steps": [
+      "Export a textured resource-to-construction scene using actual add-on houses and native resource assets.",
+      "Show the funded first house, surplus resource flow and a partially colored/gray second house with a clearly labeled illustrative progress indicator.",
+      "Write a concise caption matching actual donation/material-credit behavior and distinguish this account from products physically made by service workers."
+    ],
+    "acceptance": [
+      "Artwork and caption explain contributions, shared funding and carried surplus without implying that chests or inventories are consumed invisibly.",
+      "Scene labels and progress shading remain legible in browser and Letter PDF.",
+      "The cover artwork remains unchanged."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:building-character-art",
+    "title": "[Guide] Show contrasting architecture with a perpendicular view",
+    "group": "guide",
+    "summary": "Use two visibly different building designs to explain architectural character and include a perpendicular camera view so frames, roofs and openings are easy to inspect.",
+    "comments": [
+      19
+    ],
+    "steps": [
+      "Add explicit per-illustration camera settings to model export/rendering rather than editing generated images.",
+      "Choose contrasting real designs and show one from a perpendicular elevation appropriate to the discussed details.",
+      "Keep saved source-biome badges and descriptive captions on both examples."
+    ],
+    "acceptance": [
+      "The two images are recognizably different designs and the perpendicular view clearly shows the relevant architecture.",
+      "Renderer fingerprints include camera inputs and generated image checks remain authoritative."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:paver-recipe",
+    "title": "[Guide] Simplify the light-paver recipe presentation",
+    "group": "guide",
+    "summary": "Show a large native recipe image with the concise ingredients '4× Stone Brick / 1× Glowstone' and the actual output quantity instead of a paragraph describing each crafting slot.",
+    "comments": [
+      21
+    ],
+    "steps": [
+      "Keep the recipe grid and real ingredient art; replace placement prose with concise ingredient counts and the current output count.",
+      "Ensure the names match native recipe ingredients and the paver result is shown clearly."
+    ],
+    "acceptance": [
+      "The illustration exactly matches the runtime recipe and remains easy to read at print size.",
+      "No recipe implementation or output count changes are introduced by this editorial task."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:orientable-light-paver",
+    "title": "[System] Orient the light-paver inset on all six faces",
+    "group": "system",
+    "summary": "Allow the glowing inset of a Village Light Paver to face the placement surface or a selected direction, supporting floor, ceiling and wall use in both editions while preserving existing upward-facing pavers.",
+    "comments": [
+      24
+    ],
+    "steps": [
+      "Add a stable six-face orientation state and native placement/reorientation controls with corresponding model/texture transforms.",
+      "Default old or state-less blocks to their current top-facing appearance; retain the existing block ID, recipe, drop and light output.",
+      "Update construction/export state mappings and guide examples for wall and ceiling placement."
+    ],
+    "acceptance": [
+      "Tests cover all six placement faces, reloads, generated placement and Java/Bedrock state mappings.",
+      "Old pavers retain their appearance and luminosity; ordinary breaking returns the expected item without duplication."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:street-object-cards",
+    "title": "[Guide] Enlarge lightpost and decoration cards",
+    "group": "guide",
+    "summary": "Give lightposts and street decorations larger tightly framed renders, centered Title Case names and no per-card prose descriptions.",
+    "comments": [
+      25,
+      26,
+      29
+    ],
+    "steps": [
+      "Adjust scene framing and card layout to make the object fill the image area without cropping its shape.",
+      "Remove repeated descriptions beneath individual lightpost and decoration images and center Title Case labels.",
+      "Retain concise shared instructions, accurate biome badges and coverage identifiers for every street design."
+    ],
+    "acceptance": [
+      "All existing street designs remain represented, readable and identifiable in the browser and PDF.",
+      "Objects and labels are visibly larger without overlapping footers or shrinking body text."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:plaque-labels",
+    "title": "[System] Add readable separators to building plaque values",
+    "group": "system",
+    "summary": "Use explicit separators in in-world building plaques and their guide illustration, such as 'R: 2 B: 85%' and 'L: 12 M: 24', while keeping building identities and reinforcement accounting stable.",
+    "comments": [
+      31
+    ],
+    "steps": [
+      "Update native sign/plaque text formatters and refresh existing managed plaques through their normal update path.",
+      "Update the guide example with matching separators and explain the existing letters.",
+      "Keep generated names, saved building keys, statistics and reinforcement journals unchanged."
+    ],
+    "acceptance": [
+      "New and existing managed plaques display consistent separated values at zero, partial and full durability.",
+      "Long building names and large material values fit the sign/page layout without corrupting saved identity."
+    ],
+    "dependsOn": [
+      "system:java-public-space-parity"
+    ]
+  },
+  {
+    "key": "guide:reinforcement-layout",
+    "title": "[Guide] Clarify reinforcement and fix plaque-page footer overlap",
+    "group": "guide",
+    "summary": "Remove the redundant layer-stacking sentence, explain that reinforced authored structure blocks resist explosions while normal player removal remains possible, and fix the plaque page's visible footer overlap.",
+    "comments": [
+      32,
+      33,
+      34
+    ],
+    "steps": [
+      "Keep the stackable layer mechanic but delete the repeated 'Multiple layers can protect the same structure' sentence.",
+      "Use concise protection/removal wording that accurately retains explosion-only protection and never promises automatic rebuilding or protection against every damage source.",
+      "Reproduce the browser overlap after fonts and images load; audit screen layouts at desktop and responsive zoom as well as print media, then adjust the plaque composition to reserve footer space.",
+      "Extend visual verification to compare content bounds with footer bounds in both screen and print layouts."
+    ],
+    "acceptance": [
+      "No plaque-page content intersects the footer at desktop, 768px or 600px browser widths or in the verified Letter PDF.",
+      "Instructions match explosion protection and ordinary mining behavior and retain the distinction between durability and rebuilding.",
+      "A passing print-only audit is not treated as evidence that responsive browser overlap is fixed."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:construction-clearing",
+    "title": "[System] Equip miners and lumberjacks to clear commissioned plots",
+    "group": "system",
+    "summary": "Let equipped miners excavate natural terrain and ore for underground buildings and let lumberjacks clear recognized trees for construction. Preserve harvested items in real storage and protect player edits instead of silently deleting obstructing blocks.",
+    "comments": [
+      35
+    ],
+    "steps": [
+      "Create bounded clearing work orders from the frozen construction survey and assign loaded reachable miners or lumberjacks with appropriate real tools.",
+      "Reuse protected-block, player-placement and natural-tree/terrain recognition; require safe access and reject inventories, foreign builds, unsupported liquids and the world floor.",
+      "Reserve pack/store capacity, harvest native drops including ore with correct tool behavior and wear, then journal each world/inventory transition before advancing the clearing cursor.",
+      "Resume construction only after the assigned plot is clear; show shortages and allow safe cancellation without changing the commissioned design."
+    ],
+    "acceptance": [
+      "Tests cover natural stone, ore, trees, insufficient/worn tools, full storage, player-placed blocks, inventory blocks, worker death and unloaded terrain.",
+      "Interruptions and retries never duplicate harvested items, lose ore or overwrite player edits; no block disappears without its legitimate harvest outcome.",
+      "An old pending construction journal remains recoverable and both editions expose equivalent clearing orders."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "system:plot-preview"
+    ]
+  },
+  {
+    "key": "guide:moat-bridge-art",
+    "title": "[Guide] Show a complete moated site and a readable bridge close-up",
+    "group": "guide",
+    "summary": "Replace the small three-building panorama with a larger whole-site view plus a bridge close-up, or a staggered composition that clearly shows the approach, bridge and planted grounds.",
+    "comments": [
+      37
+    ],
+    "steps": [
+      "Export actual complete fortress geometry and a dedicated bridge/entrance detail with explicit camera and crop inputs.",
+      "Compose the page so the whole footprint and crossing details are understandable at print size.",
+      "Label saved source biomes and the shown variant without implying a retrofit around an existing building."
+    ],
+    "acceptance": [
+      "A reader can identify both bridge approaches and understand how to enter from the illustrations.",
+      "Art corresponds to actual current geometry and does not crop away the complete-site context."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:moat-fill-controls",
+    "title": "[System] Choose dry, water or lava moat filling with safe refunds",
+    "group": "system",
+    "summary": "Add controls for a managed moat: dry is free, water costs two filled water buckets and lava costs ceil(fillable cells / 20) filled lava buckets. Removing a paid fill refunds the equivalent filled buckets; forty lava cells therefore refund two lava buckets.",
+    "comments": [
+      38
+    ],
+    "steps": [
+      "Record the managed basin and fillable-cell count in a versioned building claim, including a migration policy for existing automatically filled moats.",
+      "Preview exact costs and apply dry/water/lava changes through durable inventory/world transactions; define empty-bucket custody so filled-bucket refunds cannot also retain duplicate empty vessels.",
+      "Track paid fill ownership, controlled source/flow cells and prior block states; clear only owned fluid and refund each paid operation at most once.",
+      "Handle blocked or unloaded cells, player changes, native fluid flow, restart and multiplayer requests without partial uncharged fills or repeated refunds."
+    ],
+    "acceptance": [
+      "Tests verify free dry mode, the fixed two-water-bucket cost, ceil(N/20) lava cost and exact equivalent refunds, including N=40 returning two lava buckets.",
+      "Crash-boundary and concurrent-request tests prove no bucket duplication, repeat refund, fluid deletion outside the claim or overwrite of player blocks.",
+      "Legacy moats receive no invented paid-fill refund; failed operations preserve original fluid and inventory custody."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions"
+    ]
+  },
+  {
+    "key": "guide:biome-showcase",
+    "title": "[Guide] Condense biome examples and label every biome-specific render",
+    "group": "guide",
+    "summary": "Condense the three-page biome introduction/showcase to one readable page, replace the flat schematic pillager example with textured geometry and apply accurate biome badges to all biome-specific art throughout the book.",
+    "comments": [
+      39,
+      40,
+      62
+    ],
+    "steps": [
+      "Create a compact one-page comparison with twelve recognizable cottage palettes and concise source-biome guidance.",
+      "Ensure the pillager comparison uses actual textured faction geometry and native materials rather than flat-color artwork.",
+      "Carry biome metadata through illustration helpers so every building/site/landscape example receives its actual saved source-biome badge; do not attach arbitrary biome labels to generic blocks or character portraits."
+    ],
+    "acceptance": [
+      "All twelve illustrated palette names remain readable on Letter paper, and the page fits without tiny instructions or footer overlap.",
+      "Badge checks validate the source theme for every biome-specific render across the guide, not just atlas profiles.",
+      "Pillager art shows native textures and the same underlying design with the correct faction styling."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:profession-back-icons",
+    "title": "[System] Give every profession a distinctive visible back insignia",
+    "group": "system",
+    "summary": "Add recognizable profession icons to the backs of worker outfits so roles can be identified at a distance, covering all assignable professions and visually distinct special roles in both editions.",
+    "comments": [
+      41
+    ],
+    "steps": [
+      "Design a unique high-contrast icon for each of the 41 assignable professions and appropriate identifiers for builder, foreman, ordinary resident and caravan crew variants.",
+      "Generate the marks in the actual outfit texture source while preserving numeric appearance IDs, existing entity types, faction styling and saved role identities.",
+      "Export matching Java textures and show front/back role examples in the guide."
+    ],
+    "acceptance": [
+      "A complete contact sheet proves every role's back icon is unique and visible at representative game distances.",
+      "Existing saves keep the same roles/appearance indices; native outfit tests and rendered UV previews show no icon on an unintended body face.",
+      "Both editions use equivalent identifiers without pretending a hostile foreman is an assignable friendly resident job."
+    ],
+    "dependsOn": [
+      "foundation:role-catalog"
+    ]
+  },
+  {
+    "key": "system:population-per-settlement",
+    "title": "[System] Support 128 managed residents per settlement",
+    "group": "system",
+    "summary": "Make 128 the supported resident capacity of each settlement, rather than a shared world population ceiling. Multiple loaded settlements may retain their populations while a scheduler bounds per-tick work.",
+    "comments": [
+      43
+    ],
+    "steps": [
+      "Update population targets, roster admission, command bounds and native state validation for up to 128 residents in each settlement.",
+      "Replace the world-wide resident admission ceiling with fair per-tick/per-work budgets; avoid unloading or deleting people merely to meet a processing limit.",
+      "Preserve explicit lower population targets, saved home reservations, original villagers, death/unload distinctions and dynamic-property storage limits.",
+      "Explain settlement capacity and spare-bed recruitment in both interfaces and the guide."
+    ],
+    "acceptance": [
+      "Two loaded settlements can each hold 128 managed residents without either being blocked by the other's population.",
+      "Admission stops at the selected settlement target, missing beds prevent recruitment, and old explicit targets remain unchanged after migration.",
+      "Scheduler tests prove bounded work, fair progress, stable home reservations and no replacement of unloaded residents as dead."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:pillager-spawns-and-defeat",
+    "title": "[System] Replenish pillager settlements and reward permanent defeat",
+    "group": "system",
+    "summary": "Give hostile settlements clearly marked spawn locations that replenish their professions and foreman. Destroyed spawn sites remain destroyed; permanent defeat requires eliminating the whole settlement population and destroying every spawn location, then awards a message and achievement monument in front of the player.",
+    "comments": [
+      46
+    ],
+    "steps": [
+      "Persist hostile spawn-site identities, visible markers, replacement rules and destroyed tombstones; count founders, registered settlers, workers and foreman without treating unloaded members as dead.",
+      "Replace missing hostile roles only through surviving intact sites under bounded spawning rules, preserving the settlement's faction and supplies.",
+      "Define one permanent-defeat transition requiring zero living members and zero surviving spawn sites; journal attribution and the exactly-once achievement reward.",
+      "Place the monument in a safe clear location in front of the credited player, deferring safely when blocked or unloaded and preserving player structures; show the in-world victory message once."
+    ],
+    "acceptance": [
+      "Tests cover foreman/profession replacement, destroyed sites across reloads, unloaded survivors and a final survivor/site destroyed in either order.",
+      "Concurrent kills, multiplayer destruction, restart and reward-placement failure never duplicate the monument or award permanent defeat prematurely.",
+      "The reward preserves inventories and foreign blocks, and the guide explains marked spawn sites and permanent victory conditions accurately."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "system:java-faction-parity"
+    ]
+  },
+  {
+    "key": "guide:workshop-directory",
+    "title": "[Guide] Introduce grouped workshop objects with clear labels and large results",
+    "group": "guide",
+    "summary": "Move the useful-object introduction before detailed feature chapters, group quarry machinery separately from quality-of-life objects, label the charter trader and stump, and enlarge recipe result-block art.",
+    "comments": [
+      47,
+      48,
+      49,
+      50,
+      51
+    ],
+    "steps": [
+      "Reorder the toolkit overview before the corresponding feature tutorials, grouping quarry/controller/frame/pump/pipe objects and separate quality-of-life objects.",
+      "Label the neutral charter trader by its actual player-facing role/name and add a visible Tree Stump label to its render.",
+      "Enlarge output models in recipe cards while preserving readable native ingredient grids and true output counts.",
+      "Update chapter routes, pagination, index destinations and PDF bookmarks after reordering."
+    ],
+    "acceptance": [
+      "Readers encounter each object overview before its detailed operating instructions and can distinguish the two groups immediately.",
+      "The charter trader and stump are visibly named; every recipe output model is readable without opening the image viewer.",
+      "Recipe coverage and all navigation links remain correct after moving pages."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:straight-item-pipes",
+    "title": "[System] Make item pipes straight with two opposite ports",
+    "group": "system",
+    "summary": "Replace the all-six-port star pipe with an oriented straight pipe whose only connections are its two opposite end ports. Routing and visuals must agree in both editions and existing pipe saves must remain recoverable.",
+    "comments": [
+      52
+    ],
+    "steps": [
+      "Define axis/placement orientation and a clear two-port model for horizontal and vertical pipes, retaining stable public identifiers where possible.",
+      "Update route traversal to accept entry/exit only through the two aligned ports and validate orientation changes against queued transport.",
+      "Migrate legacy pipes without deleting contents or stranding custody records; expose repair guidance where a previously branching all-port network needs explicit reconstruction.",
+      "Update recipe/result renders and guide diagrams to match actual port geometry."
+    ],
+    "acceptance": [
+      "Tests cover X/Y/Z pipes, mismatched axes, side contacts, loops, broken segments and reloads; side-adjacent inventories cannot receive through a non-port face.",
+      "Old blocks and pending transfers retain their items, and displayed connections exactly match traversable routes.",
+      "Route work remains bounded and pauses safely on unloaded segments."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:pump-native-inventory",
+    "title": "[System] Transport individual native items and merge destination stacks",
+    "group": "system",
+    "summary": "Replace whole-stack instant transfers with individual in-transit native item records. Merge arrivals into compatible existing stacks before using empty slots, preserving native item metadata and safe custody through waiting or interruption.",
+    "comments": [
+      54,
+      55
+    ],
+    "steps": [
+      "Create one-item packet custody records with stable identity, source, validated path, position/progress and destination admission; never reduce native metadata to a lossy type/count pair.",
+      "Extract one item per injection and reserve or revalidate destination capacity; merge only component-compatible stacks up to their real maximum before using empty slots.",
+      "Pause packets safely for unloaded/broken/oversized routes or full destinations and define recoverable cancellation/rerouting without creating dropped-item duplication.",
+      "Persist packet transitions with the transaction layer and expose understandable status in both editions."
+    ],
+    "acceptance": [
+      "Tests show a multi-item source moving one item at a time and arriving neatly in pre-existing compatible stacks.",
+      "Named, enchanted, damaged and component-bearing items retain their exact native identity and never merge with incompatible variants.",
+      "Restart, unload, source removal, route break, full output and concurrent destination edits leave each item in exactly one recoverable owner."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "system:straight-item-pipes"
+    ]
+  },
+  {
+    "key": "system:pump-animation",
+    "title": "[System] Animate pump extraction and pushing",
+    "group": "system",
+    "summary": "Give the directional pump a visible moving mechanism that shows extraction from the source and pushing toward the outlet, synchronized with actual transport rather than an unrelated idle animation.",
+    "comments": [
+      53
+    ],
+    "steps": [
+      "Add native model/animation states for extracting, pushing, waiting and idle, respecting the pump's six-face direction.",
+      "Drive the visible cycle from committed item-packet operations and show stopped machinery when no item can move.",
+      "Keep animation state lightweight and derive it safely after reload without replaying extraction."
+    ],
+    "acceptance": [
+      "A real extraction and outlet push are visibly distinguishable in every orientation.",
+      "Full destinations, absent input and unloaded routes do not produce misleading successful-transfer animation.",
+      "Animation never changes inventory counts, routing or transaction recovery."
+    ],
+    "dependsOn": [
+      "system:pump-native-inventory"
+    ]
+  },
+  {
+    "key": "system:quarry-gantry-and-drill-bits",
+    "title": "[System] Animate quarry mining and add reusable drill-bit upgrades",
+    "group": "system",
+    "summary": "Show a moving quarry gantry, a drill at the active mining block and the harvested block traveling up the arm to quarry storage. Base excavation is two seconds per block; reusable removable Upgrade Drill Bits each reduce that by 0.25 seconds with a documented safe cap.",
+    "comments": [
+      56
+    ],
+    "steps": [
+      "Synchronize gantry position and drill depth with the actual bounded quarry cursor and native block extraction, preserving existing fuel rules and storage checks unless explicitly changed.",
+      "Represent the mined block traveling up the drill arm before delivery to the quarry chest without introducing duplicate world drops or visual entities with independent inventory custody.",
+      "Implement Upgrade Drill Bits crafted from a diamond block in the center, four item pipes and four redstone alternating around it; accept stacked removable/reusable bits in a dedicated upgrade slot.",
+      "Use two seconds per block at zero bits and reduce by 0.25 seconds per effective bit; adopt a six-bit effective cap for a 0.5-second minimum, display the cap and preserve excess bits without consuming them.",
+      "Migrate existing controllers and pending quarry work; update recipes, worker operation controls and the guide scene."
+    ],
+    "acceptance": [
+      "Tests verify the alternating recipe, native upgrade custody, removal/reuse and timing at zero through six bits plus excess-bit handling.",
+      "The gantry and drill point at the block actually mined; the visual harvested block reaches the chest only for one successful native harvest.",
+      "Fuel exhaustion, full output, worker/player edits, restart and unload pause safely with no lost or duplicated drops or upgrades."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "system:straight-item-pipes"
+    ]
+  },
+  {
+    "key": "system:pump-tiers",
+    "title": "[System] Add eight pump tiers with per-item travel speeds",
+    "group": "system",
+    "summary": "Add eight pump tiers that change item transit speed in blocks per second, not injection stack size: 1, 2, 3, 5, 6, 8, 10 and 15. Preserve individual-item transport and native metadata.",
+    "comments": [
+      57
+    ],
+    "steps": [
+      "Implement tier1 at 1 block/second, crafted from one piston, two redstone and six iron ingots.",
+      "Implement tier2 at 2 blocks/second from tier1 plus four iron ingots and four redstone; tier3 at 3 blocks/second from tier2 plus eight iron blocks.",
+      "Implement tier4 at 5 blocks/second from tier3 plus four gold ingots and four redstone; tier5 at 6 blocks/second from tier4 plus eight gold blocks.",
+      "Implement tier6 at 8 blocks/second from tier5 plus four diamonds and four redstone; tier7 at 10 blocks/second from tier6 plus eight diamond blocks; tier8 at 15 blocks/second from four tier7 pumps.",
+      "Give each tier identifiable artwork/controls and synchronize packet movement and pump animation with the tier speed. Preserve existing pumps as tier1 without resetting facing or pending custody."
+    ],
+    "acceptance": [
+      "Recipe tests verify every exact input, prior-tier consumption and output; all recipes are documented and craftable in both editions.",
+      "Measured packet progress covers 1/2/3/5/6/8/10/15 blocks per second within native tick resolution and never changes a packet into a multi-item stack.",
+      "Tier changes, reload, route waits and destination merging retain all items and preserve per-item speed semantics."
+    ],
+    "dependsOn": [
+      "system:pump-native-inventory",
+      "system:pump-animation"
+    ]
+  },
+  {
+    "key": "guide:caravan-farmer-pose",
+    "title": "[Guide] Reveal the caravan farmer's face in the native model render",
+    "group": "guide",
+    "summary": "Correct the caravan farmer render whose hat pose obscures the face. Fix native geometry/pose/camera inputs rather than painting over generated artwork.",
+    "comments": [
+      58
+    ],
+    "steps": [
+      "Inspect caravan farmer layered textures, native villager hat bones and general idle pose transforms to identify the obscuring input.",
+      "Correct the model pose or illustration camera while retaining the actual in-game outfit and native appearance.",
+      "Regenerate the individual portrait and affected caravan scenes and inspect the front/three-quarter result."
+    ],
+    "acceptance": [
+      "The farmer's face and hat are both recognizable without changing unrelated crew renders.",
+      "Artwork remains generated from native model/texture inputs and passes render freshness checks."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:gravestone-player-name",
+    "title": "[System] Display the fallen player's name on the gravestone",
+    "group": "system",
+    "summary": "Make the fallen player's name visibly readable on the placed in-world gravestone in both editions and show that result in the guide, preserving the native inventory recovery system.",
+    "comments": [
+      59
+    ],
+    "steps": [
+      "Render the recorded owner name through an edition-appropriate engraved label/nameplate or block renderer, facing a readable direction and bounded for long or formatted names.",
+      "Keep the label attached to the grave identity and persistent through unload/restart; remove helper visuals when the grave is recovered or destroyed.",
+      "Preserve exact native item custody, existing death journals, safe release behavior and the rule that no collectible gravestone item drops.",
+      "Update the guide with a labeled actual-model example."
+    ],
+    "acceptance": [
+      "Names are visible in world before interaction and survive reloads for new and migrated graves.",
+      "Tests cover long names, multiple adjacent graves, recovery, explosions and interrupted label creation without duplicate grave inventories or orphan helpers.",
+      "Breaking a grave still returns its owned native items exactly once and never drops a gravestone item."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "guide:trail-and-road-comparison",
+    "title": "[Guide] Pair explorers and road builders with their actual routes",
+    "group": "guide",
+    "summary": "Show an Explorer beside a one-block walking trail and a Road Builder beside the wider supplied route, using paired textured scenes rather than isolated portraits.",
+    "comments": [
+      61
+    ],
+    "steps": [
+      "Export a real narrow trail scene with Explorer and a distinct wider route scene with Road Builder and representative paving/bridge supplies.",
+      "Keep both scenes at comparable readable scale and label the role, route type and relevant biome.",
+      "Explain the actual distinction between exploration paths and supplied road work without implying Explorers build broad bridges."
+    ],
+    "acceptance": [
+      "The one-block trail and wider road are visibly different, with the corresponding worker identifiable in each scene.",
+      "Artwork and captions match implemented route widths and duties in the stated edition."
+    ],
+    "dependsOn": [
+      "system:java-route-parity"
+    ]
+  },
+  {
+    "key": "system:fairytale-castle-roof",
+    "title": "[System] Correct fairytale castle roof and corner spire geometry",
+    "group": "system",
+    "summary": "Inspect the Fairytale Ridge Castle's main roof and corner spires in real geometry and textured rendering, fix defective intersections or missing roof forms, and preserve previously saved layouts through a geometry revision.",
+    "comments": [
+      63
+    ],
+    "steps": [
+      "Inspect generated blocks, stair/slab states and camera views to distinguish an actual structure defect from a renderer limitation.",
+      "Correct the responsible generator or native block rendering and use a new layout revision if placed geometry changes; retain historical blueprint lookup for existing builds and pending projects.",
+      "Run catalog generation for geometry changes and export the corresponding Java layout/state mapping.",
+      "Regenerate the Plains example and inspect roof joins and all corner spires from multiple views."
+    ],
+    "acceptance": [
+      "Geometry tests check roof continuity, valid stairs/slabs, intended spire clearance and usable interior/exits.",
+      "Old completed buildings and pending construction retain their saved revision, inventories and placement cursor.",
+      "Both editions and the guide show the corrected new geometry; a camera-only change is not misreported as a gameplay fix."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:java-settlement-parity",
+    "title": "[System] Port settlement controls and layout variation parity to Java",
+    "group": "system",
+    "summary": "Close existing Java gaps in settlement interactions, creation-time interior variation, population/job controls and construction recovery so the full shared catalog behaves equivalently rather than exposing only one exported interior seed per layout.",
+    "comments": [],
+    "steps": [
+      "Implement compatible saved creation-time layout/interior seeds and native blueprint generation/state mapping for the shared current catalog while retaining old Java blueprint snapshots.",
+      "Port missing Builder/Mayor controls and their normal versus sneak interaction paths, keeping native command equivalents and stable worker assignment identities.",
+      "Match plot surveys, bills, funding, housing reservations, equipment rules and interrupted construction behavior through parity fixtures.",
+      "Move each unrelated missing profession service to its own profession issue instead of marking it implemented by this control port."
+    ],
+    "acceptance": [
+      "Equivalent fixture inputs produce equivalent supported layouts, costs, capacities and control outcomes across editions.",
+      "Old Java saves with snapshot geometry and pending construction recover without layout rerolls or inventory loss.",
+      "All formerly absent controls are reachable through documented native interaction paths."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:java-route-parity",
+    "title": "[System] Port exploration, roads, bridges and pioneer routes to Java",
+    "group": "system",
+    "summary": "Implement Java equivalents of loaded-world Explorer trails, surveyed settlements, supplied Road Builder roads/guarded bridges, route maintenance and Pioneer founding teams with real equipment and inventory movement.",
+    "comments": [],
+    "steps": [
+      "Port bounded trail navigation, terrain recognition, survey markers and discovery while preserving player blocks, stores and unloaded areas.",
+      "Port funded/supplied widening, bridge approaches, guarded crossings, directional route signs and repair/upgrade work orders.",
+      "Port Pioneer team assembly, real founding-kit custody, walking settlement migration and exactly-once camp creation.",
+      "Persist route/work cursors and team membership for restart recovery and integrate native Java worker controls."
+    ],
+    "acceptance": [
+      "Native server scenarios verify narrow exploration trails, wider supplied roads, safe bridge approaches and founded camps with transferred real workers.",
+      "Breaks, deaths, unloading, missing supplies and restart pause or recover without deleting player blocks, duplicating kits or founding duplicate settlements.",
+      "Parity fixtures cover current Bedrock route widths, surveys, limits, costs and failure reasons."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions"
+    ]
+  },
+  {
+    "key": "system:java-caravan-parity",
+    "title": "[System] Port native caravan journeys, trading and cargo recovery to Java",
+    "group": "system",
+    "summary": "Implement the existing caravan lifecycle in Java, including neutral charter traders, crew and pack animals, dispatched cargo, route walking, arrival accounting and fallen-caravan recovery.",
+    "comments": [],
+    "steps": [
+      "Port saved caravan manifests, dispatch eligibility, crew roles, pack-animal cargo visuals and loaded waypoint travel on verified routes.",
+      "Port native trader interactions, guard response, regrouping, arrival transfers and route-relay behavior.",
+      "Implement durable casualty/disband recovery into appropriately labeled safe roadside stores and exactly-once delivery or recovery ownership.",
+      "Keep new economic service contracts in their corresponding building/profession issues while exposing the existing convoy functionality."
+    ],
+    "acceptance": [
+      "Native server scenarios verify dispatch, actual travel, arrival and recoverable casualty outcomes with equivalent Bedrock rules.",
+      "Restart, broken routes, unloaded people, full destination and repeated arrival checks never duplicate cargo or lose its owner.",
+      "Native neutral trader and crew identities remain distinct from resident professions and hostile settlements."
+    ],
+    "dependsOn": [
+      "system:java-route-parity",
+      "foundation:service-transactions"
+    ]
+  },
+  {
+    "key": "system:java-faction-parity",
+    "title": "[System] Port hostile settlement development and faction behavior to Java",
+    "group": "system",
+    "summary": "Implement Java hostile settlement discovery, foremen, faction-styled construction, residents and faction-aware road/caravan behavior as the baseline for the new persistent spawn-site defeat system.",
+    "comments": [],
+    "steps": [
+      "Port outpost/founder discovery and native hostile builder/resident entities with stable faction identity and saved membership.",
+      "Apply shared pillager styling and layouts to actual construction; keep player controls read-only for hostile settlements.",
+      "Port faction-aware defense, routes and convoys without converting decorative standards into raid captains or faction-changing items.",
+      "Preserve living/unloaded/dead distinctions and expose all missing baseline behaviors in the parity inventory."
+    ],
+    "acceptance": [
+      "Native Java scenarios establish and grow a hostile settlement with a real foreman and correctly styled completed buildings.",
+      "Restart and unload preserve faction membership and do not prematurely declare defeat or spawn duplicate founders.",
+      "Friendly settlement controls and existing original villagers remain unaffected."
+    ],
+    "dependsOn": [
+      "system:java-settlement-parity"
+    ]
+  },
+  {
+    "key": "system:java-public-space-parity",
+    "title": "[System] Port plaques, reinforcement, public lighting and furnishings to Java",
+    "group": "system",
+    "summary": "Bring existing Bedrock building identity plaques, explosion reinforcement, public lighting audits, lightposts, street decorations and supplied infrastructure improvements to native Java.",
+    "comments": [],
+    "steps": [
+      "Port stable building names/plaque identities and reinforcement layer payment, durability and authored-block explosion filtering while preserving ordinary player mining.",
+      "Port safe basic lighting coverage and audits for existing buildings, preserving inventories, player edits, access and work areas.",
+      "Port supplied lightposts, decorations and road/paver improvements with the shared source-biome rules and real worker supplies.",
+      "Persist claims, upgrade state and recovery cursors so restarting does not repeat payments, refill stocks or erase player changes."
+    ],
+    "acceptance": [
+      "Native tests verify paid reinforcement, explosions versus mining, legible plaques and interrupted payment recovery.",
+      "Lighting and furnishing scenarios preserve doors, ladders, chest access and protected terrain while using the correct real supplies for upgrades.",
+      "Old Java buildings qualify without being rebuilt or having inventories restocked."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "system:java-route-parity"
+    ]
+  },
+  {
+    "key": "system:java-harvest-recovery-parity",
+    "title": "[System] Align Java forestry and death recovery with shared gameplay rules",
+    "group": "system",
+    "summary": "Close remaining Java differences in natural-tree recognition, supported woods, bare-hand harvesting, leaf rewards, stump behavior and gravestone inventory/experience semantics through explicit native contracts.",
+    "comments": [],
+    "steps": [
+      "Inventory current forestry and death-recovery differences against Bedrock and select the requested common behavior without silently changing existing saves or native items.",
+      "Implement missing tree recognition/harvesting and foliage outcomes with native tools, timing, player-placed-log protection and supported edition wood mapping.",
+      "Align grave capture, keep-inventory handling, experience, safe release and persistent outbox recovery while preserving each edition's exact item metadata.",
+      "Update accurate player instructions only after the native contracts are implemented."
+    ],
+    "acceptance": [
+      "Native tests cover tools and bare hands, leaf rewards, unsupported/custom trees, player construction, protected areas and reloads.",
+      "Death scenarios retain every native component and produce one recoverable owner per item with no collectible grave block.",
+      "Any intentional version-specific material fallback is documented accurately rather than mistaken for absent gameplay parity."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions"
+    ]
+  }
+]

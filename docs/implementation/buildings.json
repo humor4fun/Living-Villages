@@ -1,0 +1,3499 @@
+[
+  {
+    "key": "building:cottage",
+    "title": "[Building] Family cottage: Household pantry and supply requests",
+    "group": "food",
+    "summary": "Give each housed household a real pantry and visible basic food orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Food from communal or linked stores",
+      "Player-approved household stock targets"
+    ],
+    "outputs": [
+      "Stocked household pantry",
+      "Shortage requests and surplus returns"
+    ],
+    "staff": [
+      "storekeeper"
+    ],
+    "equipment": [
+      "Assigned household chest or barrel"
+    ],
+    "steps": [
+      "Bind the pantry to the stable household/building identity without claiming arbitrary player chests.",
+      "Let the household set bounded food targets; reserve available stock and haul it through real carried inventory.",
+      "Consume food only for an explicit supported meal or service, not as a hidden background tax.",
+      "Publish shortages and return surplus when targets fall or occupants move."
+    ],
+    "acceptance": [
+      "Two households cannot reserve the same food; full or unloaded pantries pause delivery.",
+      "Rehousing, a destroyed pantry or a lowered target preserves existing food and clears obsolete requests."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:market",
+    "title": "[Building] Market stalls: Shortage board, surplus and local orders",
+    "group": "logistics",
+    "summary": "Make the market a stock-backed meeting point for local supply and demand. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real seller surplus",
+      "Buyer-held payment or player-approved material requests"
+    ],
+    "outputs": [
+      "Funded local orders",
+      "Completed item transfers and shortage notices"
+    ],
+    "staff": [
+      "trader",
+      "clerk",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact market counter",
+      "Linked buyer and seller stores"
+    ],
+    "steps": [
+      "Compute available surplus after reservations and player-set minimum stock.",
+      "Publish bounded purchase and delivery requests with identifiable funding.",
+      "Reserve seller goods and buyer payment before dispatch or exchange.",
+      "Record delivery receipts and release reservations for expired or cancelled orders."
+    ],
+    "acceptance": [
+      "A full destination or changed seller slot does not spend the buyer payment.",
+      "Listing the same surplus twice cannot over-reserve stock or pay a second completion reward."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:clerk",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:inn",
+    "title": "[Building] Village inn: Lodging, meals and resupply",
+    "group": "logistics",
+    "summary": "Reserve real beds and prepare food and travel supplies for existing visitors and workers. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Available intact beds",
+      "Actual meal ingredients and travel stock"
+    ],
+    "outputs": [
+      "Temporary lodging reservations",
+      "Cooked meals and accounted travel kits"
+    ],
+    "staff": [
+      "innkeeper",
+      "cook",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact beds and kitchen station",
+      "Pantry and loading store"
+    ],
+    "steps": [
+      "Separate visitor beds from resident homes and show availability.",
+      "Accept bounded lodging, meal and resupply requests from actual travelers.",
+      "Prepare food and pack supplies using real stores and recipes.",
+      "Release beds and return undelivered supplies when guests depart or cancel."
+    ],
+    "acceptance": [
+      "A guest cannot occupy the same bed as a housed resident.",
+      "Unloading guests, missing ingredients or a destroyed bed preserves reservations without charging twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:cook",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:enchanter",
+    "title": "[Building] Enchanter's lodge: Player-funded enchantment service",
+    "group": "materials",
+    "summary": "Offer explicit enchantment work using actual equipment, experience, lapis and books. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Eligible native item or book",
+      "Real lapis and explicitly supplied experience or payment"
+    ],
+    "outputs": [
+      "Same item with selected supported enchantment",
+      "Unused materials and a completion receipt"
+    ],
+    "staff": [
+      "librarian",
+      "cleric"
+    ],
+    "equipment": [
+      "Intact enchanting equipment",
+      "Safe native-item custody"
+    ],
+    "steps": [
+      "Preview supported enchantments, compatibility and exact material and XP cost.",
+      "Reserve the actual item and validate current owner resources.",
+      "Apply the requested compatible result once and preserve unrelated components.",
+      "Return the item or hold it in recoverable output custody if its owner is unavailable."
+    ],
+    "acceptance": [
+      "Existing names, enchantments and incompatible-item restrictions survive round-trip custody.",
+      "Disconnects, depleted XP, a removed table and retry callbacks cannot duplicate or erase the item."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:librarian",
+      "profession:cleric"
+    ]
+  },
+  {
+    "key": "building:trader",
+    "title": "[Building] Trader: Stock-backed imports, exports and caravans",
+    "group": "logistics",
+    "summary": "Connect settlement shortages to real stock in other settlements or identifiable merchant cargo. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Seller stock and buyer payment",
+      "Surveyed route and available transport crew"
+    ],
+    "outputs": [
+      "Delivered imports or exports",
+      "Trade contracts and delivery receipts"
+    ],
+    "staff": [
+      "trader",
+      "caravan_guard",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact trade counter",
+      "Loading stores and pack capacity"
+    ],
+    "steps": [
+      "Match funded demand to actual unreserved stock at an origin.",
+      "Reserve cargo and payment and load actual crew or pack inventories.",
+      "Travel a surveyed route with visible custody of cargo.",
+      "Settle payment once after verified delivery and expose salvage or cancellation recovery on failure."
+    ],
+    "acceptance": [
+      "No new cargo is generated merely by dispatching a caravan or by unloading a route.",
+      "Merchant death, blocked paths and duplicate arrival callbacks cannot duplicate cargo or payment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:caravan_guard",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:blacksmith",
+    "title": "[Building] Blacksmith: Smelting, tools and machine parts",
+    "group": "materials",
+    "summary": "Run a supplied forge for real smelting and metalwork orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Raw ore or metal ingredients",
+      "Actual supported furnace fuel and recipe materials"
+    ],
+    "outputs": [
+      "Smelted metal",
+      "Crafted tools and supported machine components"
+    ],
+    "staff": [
+      "blacksmith",
+      "miner"
+    ],
+    "equipment": [
+      "Intact furnace or blast furnace",
+      "Anvil or smithing station and stores"
+    ],
+    "steps": [
+      "Offer explicitly supported native smelting and metalwork recipes.",
+      "Queue requested quantities and collect material and fuel at the forge.",
+      "Consume a bounded batch only when output capacity and an assigned blacksmith are available.",
+      "Deliver outputs and expose ore, fuel, tool or equipment shortages."
+    ],
+    "acceptance": [
+      "Fuel and ingredients are accounted by the chosen recipe rather than generated during trade restocking.",
+      "Station removal, full output or interrupted completion preserves the batch exactly once."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:blacksmith",
+      "profession:miner"
+    ]
+  },
+  {
+    "key": "building:repair",
+    "title": "[Building] Repair shop: Repair existing equipment",
+    "group": "materials",
+    "summary": "Repair the actual supplied item while retaining its identity, name, enchantments and other native metadata. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Player- or worker-owned damaged item",
+      "Explicit repair materials and any declared payment"
+    ],
+    "outputs": [
+      "The same repaired native item",
+      "Accounted unused repair materials"
+    ],
+    "staff": [
+      "repairer"
+    ],
+    "equipment": [
+      "Intact supported repair station",
+      "Safe native-item custody store"
+    ],
+    "steps": [
+      "Define supported repairs and a preview of durability restored and material cost.",
+      "Reserve the actual input item using native metadata-preserving custody.",
+      "Perform the repair only with intact equipment and sufficient materials.",
+      "Return the same item once to its owner or safe output custody, including cancellation recovery."
+    ],
+    "acceptance": [
+      "Named, enchanted, component-bearing and nearly broken items retain all unrelated metadata.",
+      "Disconnect, station removal, a full player inventory or a crash cannot delete or duplicate the repair item."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:repairer"
+    ]
+  },
+  {
+    "key": "building:fletcher",
+    "title": "[Building] Fletcher: Ammunition and weapon production",
+    "group": "materials",
+    "summary": "Produce real ammunition and bows or crossbows and maintain requested reserves. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Sticks, flint, feathers, string and metal as required",
+      "Player-set ammunition targets"
+    ],
+    "outputs": [
+      "Recipe-accounted arrows, bows and crossbows",
+      "Guard resupply orders"
+    ],
+    "staff": [
+      "fletcher",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Intact fletching table",
+      "Material and output stores"
+    ],
+    "steps": [
+      "Define explicit recipes for supported ammunition and weapons.",
+      "Reserve requested guard ammunition before advertising surplus.",
+      "Craft batches at an intact station from actual inventory.",
+      "Hand completed gear to equipment requests or designated stores and report shortages."
+    ],
+    "acceptance": [
+      "Manufacturing cannot repeatedly refill inventory without recipe inputs.",
+      "A full guard pack or removed station leaves reserved gear and materials recoverable."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:fletcher",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:tailor",
+    "title": "[Building] Tailor: Textiles, bedding, banners and bandages",
+    "group": "textiles",
+    "summary": "Produce useful textiles and medical consumables from supplied fibers and dyes. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Wool, string, dyes and other defined recipe ingredients",
+      "Funded clothing, bedding or medical orders"
+    ],
+    "outputs": [
+      "Beds, banners and supported clothing",
+      "Defined bandage items or counted medical kits"
+    ],
+    "staff": [
+      "tailor"
+    ],
+    "equipment": [
+      "Intact loom and crafting station",
+      "Dye, textile and output stores"
+    ],
+    "steps": [
+      "Specify real recipes and uses for any new clothing or bandage items before exposing them.",
+      "Queue bedding, banner and medical supply orders against available materials.",
+      "Craft and dye outputs at the actual station.",
+      "Deliver exact quantities and show ingredient shortages and output capacity."
+    ],
+    "acceptance": [
+      "Color and native item metadata are retained through delivery.",
+      "Unsupported cosmetic clothing or unimplemented healing effects are not presented as functional service outputs."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "building:well",
+    "title": "[Building] Village well: Water collection and delivery",
+    "group": "logistics",
+    "summary": "Supply real water delivery orders with explicit bucket custody. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Reachable valid water source",
+      "Real empty buckets or other defined water containers"
+    ],
+    "outputs": [
+      "Filled water containers",
+      "Delivered water requests and returned containers"
+    ],
+    "staff": [
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact accessible well source",
+      "Water dispatch store"
+    ],
+    "steps": [
+      "Validate that the well contains a usable water source instead of treating its facade as water.",
+      "Reserve empty containers and collect water using supported source rules.",
+      "Carry filled containers to kitchens, farms or baths that explicitly request them.",
+      "Return empties through the same accounting system after use."
+    ],
+    "acceptance": [
+      "Dry, blocked or player-changed wells cannot generate water containers.",
+      "A cancellation or reload cannot duplicate buckets or refill the same request twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:guard_station",
+    "title": "[Building] Guard station: Patrol, escort and resupply dispatch",
+    "group": "defense",
+    "summary": "Organize real guards into patrol and escort shifts supplied from local stock. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing available guards",
+      "Actual food, ammunition and equipment"
+    ],
+    "outputs": [
+      "Assigned patrol or escort routes",
+      "Resupply and shift records"
+    ],
+    "staff": [
+      "town_guard",
+      "caravan_guard",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Intact guard post",
+      "Armory or linked supply store"
+    ],
+    "steps": [
+      "Configure bounded patrol routes and escort requests using known paths.",
+      "Assign available guards and check actual required gear.",
+      "Issue real supplies and rotate shifts at the post.",
+      "Report threats, absences, casualties and unmet resupply needs."
+    ],
+    "acceptance": [
+      "A patrol order does not spawn free guards or equipment.",
+      "Broken routes, dead guards and full packs pause or reassign the order without duplicating issued gear."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:town_guard",
+      "profession:caravan_guard",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:lookout",
+    "title": "[Building] Lookout tower: Threat and caravan observation",
+    "group": "defense",
+    "summary": "Produce sourced reports of visible threats and approaching caravans. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing observer or guard",
+      "Observed loaded events and optional report-copy materials"
+    ],
+    "outputs": [
+      "Dated threat notices",
+      "Caravan approach reports and dispatch requests"
+    ],
+    "staff": [
+      "ranger",
+      "town_guard",
+      "explorer"
+    ],
+    "equipment": [
+      "Accessible observation position",
+      "Intact reporting station"
+    ],
+    "steps": [
+      "Define bounded line-of-sight or survey observation rules.",
+      "Assign an observer and detect actual entities or tracked route arrivals.",
+      "Publish time, location and confidence/freshness to the settlement.",
+      "Request guards or reception crews through the real work-order queue."
+    ],
+    "acceptance": [
+      "The lookout does not reveal entities in unloaded or unobserved areas.",
+      "Repeated observation of one threat updates a report rather than creating unlimited rewards or duplicate dispatches."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:ranger",
+      "profession:town_guard",
+      "profession:explorer"
+    ]
+  },
+  {
+    "key": "building:wall",
+    "title": "[Building] Defensive wall: Maintained gates and patrol circuit",
+    "group": "defense",
+    "summary": "Maintain defined wall and gate segments and organize accessible defensive patrols. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual repair materials and tools",
+      "Assigned patrol or gate orders"
+    ],
+    "outputs": [
+      "Repaired authored damage where commissioned",
+      "Working gate and patrol status"
+    ],
+    "staff": [
+      "town_guard",
+      "road_builder"
+    ],
+    "equipment": [
+      "Registered original wall cells and gates",
+      "Maintenance supply store"
+    ],
+    "steps": [
+      "Record the authored wall footprint and allow explicit maintenance commissions.",
+      "Inspect loaded segments and report missing or obstructed passages.",
+      "Repair only eligible commissioned damage with actual materials, preserving intentional player edits.",
+      "Route equipped guards on supported accessible patrol paths."
+    ],
+    "acceptance": [
+      "Maintenance never silently rebuilds player-removed wall sections.",
+      "A blocked gate, unloaded segment or changed block pauses local work and leaves its materials intact."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:town_guard",
+      "profession:road_builder"
+    ]
+  },
+  {
+    "key": "building:armory",
+    "title": "[Building] Armory: Equipment manufacture, issue and return",
+    "group": "defense",
+    "summary": "Stock and issue real military equipment with native-item custody. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual weapons, armor, ammunition or manufacture inputs",
+      "Named guard equipment requests"
+    ],
+    "outputs": [
+      "Issued gear",
+      "Returned equipment, reserve counts and repair requests"
+    ],
+    "staff": [
+      "armorer",
+      "quartermaster",
+      "fletcher"
+    ],
+    "equipment": [
+      "Intact armor or smithing equipment",
+      "Securely tracked but player-accessible stores"
+    ],
+    "steps": [
+      "Configure loadouts and minimum reserves from existing item stock.",
+      "Manufacture supported gear only through real recipes and staffed equipment.",
+      "Issue gear into actual worker inventories and retain item identity and custody.",
+      "Receive returns and request repairs or replacement supplies."
+    ],
+    "acceptance": [
+      "Named and enchanted equipment retains native components through issue and return.",
+      "Guard death, changed loadouts and duplicate issue callbacks cannot clone gear or erase salvage."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:armorer",
+      "profession:quartermaster",
+      "profession:fletcher"
+    ]
+  },
+  {
+    "key": "building:town_square",
+    "title": "[Building] Town square: Recruitment meetings and public orders",
+    "group": "civic",
+    "summary": "Host real recruitment and trading meetings and expose settlement public work requests. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing eligible travelers or spare-housing recruitment opportunities",
+      "Actual event supplies and funded trade orders"
+    ],
+    "outputs": [
+      "Assigned recruitment meetings",
+      "Public work board and completed exchanges"
+    ],
+    "staff": [
+      "mayor",
+      "trader",
+      "clerk"
+    ],
+    "equipment": [
+      "Accessible gathering point",
+      "Public notice and order interface"
+    ],
+    "steps": [
+      "Schedule bounded gathering times with identifiable participants.",
+      "Show spare beds, recruitment eligibility and funded public orders.",
+      "Route actual participants to the square and perform supported exchanges from real inventories.",
+      "Record arrivals, outcomes and cancelled or missed events."
+    ],
+    "acceptance": [
+      "An event cannot bypass the settlement housing or population target.",
+      "Unloaded participants or lack of supplies pauses the event rather than creating goods or instant hires."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:mayor",
+      "profession:trader",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:bunker",
+    "title": "[Building] Underground bunker: Emergency stores and player shelter",
+    "group": "defense",
+    "summary": "Maintain emergency supplies and explicit shelter logistics without treating bunker beds as ordinary automatic housing. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real emergency food, tools and medical supplies",
+      "Authorized occupants or emergency work orders"
+    ],
+    "outputs": [
+      "Stocked emergency reserve",
+      "Shelter resupply and evacuation assistance requests"
+    ],
+    "staff": [
+      "quartermaster",
+      "storekeeper",
+      "town_guard"
+    ],
+    "equipment": [
+      "Intact accessible bunker stores",
+      "Two usable access routes"
+    ],
+    "steps": [
+      "Configure emergency stock targets and inspect both accessible exits.",
+      "Haul actual supplies and keep emergency reservations visible.",
+      "Support explicitly requested player or evacuation logistics while preserving current player-operated doors and ladders.",
+      "Report blocked access and depleted supplies without claiming oxygen or apocalypse simulation."
+    ],
+    "acceptance": [
+      "Bunker beds do not silently become automatic resident housing.",
+      "An inaccessible exit, full store or player-removed block triggers a request without deleting items or rebuilding edits."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster",
+      "profession:storekeeper",
+      "profession:town_guard"
+    ]
+  },
+  {
+    "key": "building:survival_vault",
+    "title": "[Building] Survival vault: Seed, tool and rebuilding reserve",
+    "group": "defense",
+    "summary": "Keep actual rebuilding and seed reserves and issue them through explicit recovery orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real seeds, tools, food and building materials",
+      "Player-approved reserve targets and recovery requests"
+    ],
+    "outputs": [
+      "Protected planning reservations",
+      "Issued and returned recovery kits"
+    ],
+    "staff": [
+      "quartermaster",
+      "storekeeper",
+      "farmer"
+    ],
+    "equipment": [
+      "Intact vault storage",
+      "Accessible issue point"
+    ],
+    "steps": [
+      "Separate seed, tool and reconstruction reserve targets.",
+      "Stock the reserve through real deliveries without locking player access.",
+      "Create explicit issue orders for a named rebuilding or replanting effort.",
+      "Track kit custody, unused returns and reserve shortages."
+    ],
+    "acceptance": [
+      "Reserve accounting responds to player removals without producing replacement items.",
+      "Cancellation, lost recipients and duplicate recovery requests cannot issue the same kit twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster",
+      "profession:storekeeper",
+      "profession:farmer"
+    ]
+  },
+  {
+    "key": "building:moated_fortress",
+    "title": "[Building] Moated fortress: Fortified convoy depot and refuge",
+    "group": "defense",
+    "summary": "Use the complete moated site as a stocked convoy depot and emergency refuge. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real convoy cargo, food and equipment",
+      "Existing crews, refuge requests and route records"
+    ],
+    "outputs": [
+      "Accounted convoy loading or unloading",
+      "Temporary refuge reservations and resupply orders"
+    ],
+    "staff": [
+      "quartermaster",
+      "caravan_guard",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Usable supported bridges and entrances",
+      "Intact loading stores and refuge positions"
+    ],
+    "steps": [
+      "Register both entrances, loading areas and player-selected refuge capacity.",
+      "Schedule actual arriving convoys and reserve unloading space.",
+      "Transfer real cargo and assign available guards or refuge assistance.",
+      "Report bridge obstruction, threat and supply shortages; connect moat filling to its separately implemented fluid controls."
+    ],
+    "acceptance": [
+      "A moat grants no immunity and cannot cause cargo to teleport over blocked approaches.",
+      "A destroyed bridge, missing crew or full depot pauses cargo transfer with native contents preserved."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster",
+      "profession:caravan_guard",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:church",
+    "title": "[Building] Church: Donations, community kitchen and relief",
+    "group": "civic",
+    "summary": "Distribute donated real supplies through a staffed kitchen and relief queue. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Explicitly donated food, ingredients or relief goods",
+      "Existing residents with supported relief needs"
+    ],
+    "outputs": [
+      "Prepared community meals",
+      "Accounted relief distributions"
+    ],
+    "staff": [
+      "cleric",
+      "cook",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact kitchen or relief counter",
+      "Clearly designated donation stores"
+    ],
+    "steps": [
+      "Keep donated stock distinct from freely accessible general player inventories.",
+      "Create bounded meal and relief requests for identifiable recipients.",
+      "Cook real ingredients and distribute actual goods with delivery receipts.",
+      "Show remaining donations, shortages and unserved requests."
+    ],
+    "acceptance": [
+      "A donation does not create hidden currency or reward goods.",
+      "Repeated requests or several attendants cannot claim the same relief portion twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cleric",
+      "profession:cook",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:cathedral",
+    "title": "[Building] Cathedral: Regional relief and gatherings",
+    "group": "civic",
+    "summary": "Coordinate larger relief distributions, meals and temporary gatherings across settlements. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual donated regional relief stock",
+      "Known recipient lists and transport routes"
+    ],
+    "outputs": [
+      "Delivered relief packages",
+      "Scheduled gatherings and temporary bed or meal requests"
+    ],
+    "staff": [
+      "cleric",
+      "clerk",
+      "courier",
+      "cook"
+    ],
+    "equipment": [
+      "Intact relief station and kitchen",
+      "Receiving and dispatch stores"
+    ],
+    "steps": [
+      "Register participating settlements and explicit relief requests.",
+      "Reserve donated goods and prepare real meal or aid packages.",
+      "Dispatch existing couriers or caravans with accountable cargo.",
+      "Track delivery, shortages and event attendance without creating new stock."
+    ],
+    "acceptance": [
+      "Regional relief cannot withdraw goods already committed to local emergency reserves.",
+      "Lost transport, duplicate arrivals and disconnected recipient settlements preserve custody and exactly-once receipts."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cleric",
+      "profession:clerk",
+      "profession:courier",
+      "profession:cook"
+    ]
+  },
+  {
+    "key": "building:castle",
+    "title": "[Building] Castle: Regional defence, training and logistics",
+    "group": "defense",
+    "summary": "Coordinate guards, equipment and supported military training across connected settlements. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual military supplies and transport capacity",
+      "Existing guard roster and funded training orders"
+    ],
+    "outputs": [
+      "Regional patrol and escort orders",
+      "Qualified guards and delivered equipment"
+    ],
+    "staff": [
+      "mayor",
+      "town_guard",
+      "quartermaster",
+      "teacher"
+    ],
+    "equipment": [
+      "Intact command and training stations",
+      "Armory and dispatch stores"
+    ],
+    "steps": [
+      "Register connected friendly settlements and explicit defence requests.",
+      "Allocate existing guards and stock without draining protected local reserves.",
+      "Run supported training with real instructors and practice supplies.",
+      "Dispatch accounted resupply or escort teams and record outcomes."
+    ],
+    "acceptance": [
+      "The castle never grants invulnerability or free soldiers, armor or food.",
+      "Lost convoys, destroyed command equipment and conflicting requests preserve reservations and report unmet priorities."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:mayor",
+      "profession:town_guard",
+      "profession:quartermaster",
+      "profession:teacher"
+    ]
+  },
+  {
+    "key": "building:spire",
+    "title": "[Building] Spire: Enchanting, navigation and research hub",
+    "group": "defense",
+    "summary": "Combine supported enchanting, navigation and research services at intact spire stations. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual books, lapis, XP and chart materials as appropriate",
+      "Sourced observations or eligible native equipment"
+    ],
+    "outputs": [
+      "Supported enchantments",
+      "Material-backed charts and research records"
+    ],
+    "staff": [
+      "librarian",
+      "cleric",
+      "astronomer"
+    ],
+    "equipment": [
+      "Intact enchanting and writing stations",
+      "Native-item custody and record stores"
+    ],
+    "steps": [
+      "Register only stations and supported services present in the selected layout.",
+      "Queue each service with separate material, XP and item reservations.",
+      "Run the service with assigned qualified staff and intact equipment.",
+      "Return the actual item or produced chart once and show missing prerequisites as supply requests."
+    ],
+    "acceptance": [
+      "One service cannot spend materials or XP reserved for another.",
+      "Unsupported research and absent stations remain unavailable services without locking construction of the spire."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:librarian",
+      "profession:cleric",
+      "profession:astronomer"
+    ]
+  },
+  {
+    "key": "building:apartment",
+    "title": "[Building] Apartment building: Shared kitchens and worker lodging",
+    "group": "civic",
+    "summary": "Coordinate shared kitchens and temporary worker lodging without double-booking resident homes. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual meal ingredients",
+      "Existing worker lodging requests"
+    ],
+    "outputs": [
+      "Prepared meals",
+      "Tracked bed reservations and supply orders"
+    ],
+    "staff": [
+      "innkeeper",
+      "cook",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact beds",
+      "Shared kitchen station and pantry"
+    ],
+    "steps": [
+      "Separate permanent household beds from available temporary beds.",
+      "Offer reservations to actual visiting workers or displaced residents.",
+      "Prepare ordered meals using real ingredients and bounded portions.",
+      "Release reservations on departure and show kitchen or lodging shortages."
+    ],
+    "acceptance": [
+      "A temporary reservation cannot overwrite a permanent resident home.",
+      "Unloading visitors or destroying a kitchen preserves bed and food reservations for recovery."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:cook",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:school",
+    "title": "[Building] School: Apprenticeships and advanced job training",
+    "group": "civic",
+    "summary": "Train existing residents for advanced work using real teachers, tools and training supplies. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing apprentice and available teacher",
+      "Books, practice materials and role-specific equipment"
+    ],
+    "outputs": [
+      "Persistent completed training record",
+      "Qualified worker and returned reusable equipment"
+    ],
+    "staff": [
+      "teacher"
+    ],
+    "equipment": [
+      "Intact classroom and teaching station",
+      "Training supply store"
+    ],
+    "steps": [
+      "Define the skills required by each supported advanced profession without gating building selection.",
+      "Enroll an existing available resident and reserve actual training supplies.",
+      "Run visible timed sessions with a live teacher, intact equipment and attendance.",
+      "Persist completion and allow safe interruption, resumption or cancellation."
+    ],
+    "acceptance": [
+      "Changing professions or unloading a class cannot award duplicate qualifications or consume supplies twice.",
+      "No building becomes unavailable because training or settlement progression is incomplete."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:teacher"
+    ]
+  },
+  {
+    "key": "building:tavern",
+    "title": "[Building] Juice house: Fruit refreshments and snack orders",
+    "group": "food",
+    "summary": "Give the public Juice house real fruit-based refreshments and snacks while preserving legacy internal identifiers. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Fruit, honey, water or other explicitly defined recipe ingredients",
+      "Reusable bottles or cups if the recipe uses them"
+    ],
+    "outputs": [
+      "Defined non-alcoholic refreshments",
+      "Accounted snack and travel drink orders"
+    ],
+    "staff": [
+      "innkeeper",
+      "cook"
+    ],
+    "equipment": [
+      "Intact refreshment preparation station",
+      "Ingredient and serving stores"
+    ],
+    "steps": [
+      "Define actual consumable recipes and supported effects without alcohol language or unsupported buffs.",
+      "Queue servings from real ingredient stock.",
+      "Prepare portions at the station and handle reusable containers explicitly.",
+      "Serve named requests or deliver to expedition kits, reporting shortages."
+    ],
+    "acceptance": [
+      "Old tavern IDs, saved layouts and container claims continue to load unchanged.",
+      "An empty fruit store or repeated serving callback cannot create a drink or duplicate its bottle."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:cook"
+    ]
+  },
+  {
+    "key": "building:restaurant",
+    "title": "[Building] Restaurant: Meals, lunches and expedition rations",
+    "group": "food",
+    "summary": "Prepare real menu orders and packed meals for residents and work crews. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual recipe ingredients and fuel",
+      "Funded customer orders or player-approved worker meal requests"
+    ],
+    "outputs": [
+      "Cooked menu dishes",
+      "Lunches and expedition ration kits"
+    ],
+    "staff": [
+      "cook",
+      "innkeeper"
+    ],
+    "equipment": [
+      "Intact kitchen and serving counter",
+      "Ingredient and output stores"
+    ],
+    "steps": [
+      "Offer a bounded menu with exact recipes, portion sizes and costs.",
+      "Reserve ingredients for named meal or crew-ration orders.",
+      "Cook at the actual station and package supported rations from completed food.",
+      "Serve or deliver once and expose shortages and waiting orders."
+    ],
+    "acceptance": [
+      "A stock target cannot bypass recipe inputs or create customer payment.",
+      "Order cancellation, full output and simultaneous kitchen orders preserve input and portion accounting."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cook",
+      "profession:innkeeper"
+    ]
+  },
+  {
+    "key": "building:library",
+    "title": "[Building] Library: Research, maps and manuals",
+    "group": "civic",
+    "summary": "Provide material-backed reference copies, mapped knowledge and supported work manuals. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual books, paper and ink",
+      "Already discovered records and qualified research work"
+    ],
+    "outputs": [
+      "Physical maps or manuals",
+      "Persistent supported research or route records"
+    ],
+    "staff": [
+      "librarian",
+      "archivist"
+    ],
+    "equipment": [
+      "Intact lectern, bookshelves and writing station",
+      "Record and material store"
+    ],
+    "steps": [
+      "Define each manual or research result and its implemented use.",
+      "Use existing observations or explicit research tasks instead of revealing unknown world facts.",
+      "Create physical copies with supplied paper and books.",
+      "Publish provenance, completion and missing knowledge or material requirements."
+    ],
+    "acceptance": [
+      "Research does not act as a hard building unlock gate.",
+      "Map components and authored book contents survive copying and delivery; unsupported effects are not advertised."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:librarian",
+      "profession:archivist"
+    ]
+  },
+  {
+    "key": "building:pet_store",
+    "title": "[Building] Pet store: Adoption of existing animals",
+    "group": "civic",
+    "summary": "Arrange care and adoption of identifiable existing animals instead of spawning a free pet. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "An existing eligible animal with valid ownership or rescue provenance",
+      "Actual food, lead and adoption supplies"
+    ],
+    "outputs": [
+      "Transferred or newly established pet ownership",
+      "Animal care and adoption records"
+    ],
+    "staff": [
+      "petkeeper"
+    ],
+    "equipment": [
+      "Safe animal enclosure",
+      "Feed store and accessible service point"
+    ],
+    "steps": [
+      "Register eligible animals without taking another player’s pets.",
+      "Show each actual animal, care needs and explicit adoption terms.",
+      "Perform ownership transfer only with supported native mechanics and supplied materials.",
+      "Release boarding reservations and track the adopted animal by stable identity."
+    ],
+    "acceptance": [
+      "An already-owned animal cannot be silently reassigned or cloned.",
+      "Animal death, escape or unloading pauses the adoption and does not spawn a replacement animal."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:petkeeper"
+    ]
+  },
+  {
+    "key": "building:kennel",
+    "title": "[Building] Kennel: Dog boarding, feeding and training",
+    "group": "civic",
+    "summary": "Board and care for existing dogs and provide explicit supported training tasks. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing dog and owner authorization",
+      "Real food and defined training supplies"
+    ],
+    "outputs": [
+      "Fed and boarded dog",
+      "Persistent training or escort assignment where implemented"
+    ],
+    "staff": [
+      "petkeeper"
+    ],
+    "equipment": [
+      "Safe kennel positions",
+      "Feed and equipment store"
+    ],
+    "steps": [
+      "Register dogs and owner-authorized boarding or training orders.",
+      "Reserve a safe pen or resting location and route the actual animal.",
+      "Use real food and apply only implemented native or addon training behavior.",
+      "Return the same dog and unused supplies when the owner collects it."
+    ],
+    "acceptance": [
+      "Training never duplicates dogs or changes ownership without authorization.",
+      "A broken kennel, dead dog or unloaded animal preserves its record and stops charging food or fees."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:petkeeper"
+    ]
+  },
+  {
+    "key": "building:doctor",
+    "title": "[Building] Doctor's clinic: Resident care and medicine preparation",
+    "group": "medicine",
+    "summary": "Extend existing requested basic clinic healing to resident and guard care, real medicine and packed medical kits. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual supported medicine ingredients and kit materials",
+      "Injured resident or guard with a valid care request"
+    ],
+    "outputs": [
+      "Supported treatment",
+      "Recipe-accounted medicine and medical kits"
+    ],
+    "staff": [
+      "healer",
+      "herbalist"
+    ],
+    "equipment": [
+      "Intact ward or consulting station",
+      "Medicine store and safe treatment position"
+    ],
+    "steps": [
+      "Preserve current free requested player basic healing and its validation/cooldown.",
+      "Add explicit resident and guard triage queues with live health and location checks.",
+      "Prepare medicine and kits from real ingredients with documented supported effects.",
+      "Treat or issue kits once, reporting shortages and allowing player prioritization."
+    ],
+    "acceptance": [
+      "Dead, reassigned, distant or unloaded healers and patients cannot complete treatment.",
+      "Treatment retries cannot bypass cooldowns, consume medicine twice or claim that unsupported illnesses are simulated."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:healer",
+      "profession:herbalist"
+    ]
+  },
+  {
+    "key": "building:hut",
+    "title": "[Building] Hut: Remote crew lodging and resupply",
+    "group": "logistics",
+    "summary": "Make a hut a small remote work lodging and supply stop. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing crew members",
+      "Food, torches and spare tools supplied by a store"
+    ],
+    "outputs": [
+      "Reserved overnight beds",
+      "Requested expedition resupply"
+    ],
+    "staff": [
+      "innkeeper",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact hut beds",
+      "Linked supply barrel"
+    ],
+    "steps": [
+      "Register available beds and a crew work area without creating workers or supplies.",
+      "Allow a crew to book beds for a bounded work order and request a packing list.",
+      "Haul approved supplies to the hut and issue them to the named crew.",
+      "Release reservations and return unused stock when the crew leaves."
+    ],
+    "acceptance": [
+      "A booked bed cannot also attract another managed resident.",
+      "Missing tools, a removed bed or an inaccessible hut produces a visible wait rather than teleporting items."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:shed",
+    "title": "[Building] Shed: Tool issue, return and supply",
+    "group": "materials",
+    "summary": "Make a shed a real tool depot for local crews. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing usable tools and spare materials",
+      "Named worker equipment requests"
+    ],
+    "outputs": [
+      "Issued tools with custody records",
+      "Returned equipment and repair or restock requests"
+    ],
+    "staff": [
+      "quartermaster",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Accessible shed containers",
+      "Safe issue and return point"
+    ],
+    "steps": [
+      "Set tool categories and reserve targets for the depot.",
+      "Match usable real tools to worker requests while retaining native item identity.",
+      "Issue into actual carried packs and record custody.",
+      "Receive returns and route damaged equipment to a supported repair order."
+    ],
+    "acceptance": [
+      "Tool issue preserves names, enchantments and durability and cannot manufacture a replacement.",
+      "Worker death, reassignment or an unavailable return store leaves a recoverable custody record."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:quartermaster",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:house_timber",
+    "title": "[Building] Timber-frame house: Small household carpentry",
+    "group": "materials",
+    "summary": "Support a resident carpentry workshop in a timber home. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real logs or planks",
+      "Selected furniture or storage work order"
+    ],
+    "outputs": [
+      "Recipe-accounted chests, barrels, doors or components"
+    ],
+    "staff": [
+      "carpenter"
+    ],
+    "equipment": [
+      "Intact crafting or smithing station",
+      "Workshop supply and output containers"
+    ],
+    "steps": [
+      "Discover a usable workshop station in each current or historical layout.",
+      "Offer a bounded list of real carpentry recipes and order quantities.",
+      "Bring inputs to the station and consume them once when the output can fit.",
+      "Deliver finished items to the requesting store and show remaining quantities."
+    ],
+    "acceptance": [
+      "A full output container leaves all inputs intact until a transaction can complete.",
+      "Removing the workshop station or changing the worker role pauses unfinished work without discarding materials."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:carpenter"
+    ]
+  },
+  {
+    "key": "building:house_stone",
+    "title": "[Building] Stone house: Displaced resident refuge",
+    "group": "civic",
+    "summary": "Use spare stone-house beds and pantry stores to house displaced residents temporarily. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Displaced existing residents",
+      "Real bedding and optional food supplies"
+    ],
+    "outputs": [
+      "Temporary bed assignments",
+      "Tracked return or rehousing requests"
+    ],
+    "staff": [
+      "innkeeper",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact spare beds",
+      "Accessible refuge pantry"
+    ],
+    "steps": [
+      "Detect residents whose recorded homes are no longer usable without assuming unloaded homes were destroyed.",
+      "Reserve spare refuge beds and route displaced residents there.",
+      "Expose optional pantry requests and a rehousing list to the player.",
+      "Transfer permanent home assignments only after a new intact bed is available."
+    ],
+    "acceptance": [
+      "Unloading a home does not incorrectly evict its residents.",
+      "Refuge beds are not double-booked; inability to find one leaves a recoverable visible request."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:house_townhouse",
+    "title": "[Building] Townhouse: Street shop with household orders",
+    "group": "civic",
+    "summary": "Combine a household with a small street-facing business supplied by real stock. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Player-selected supported shop recipe or service",
+      "Real business stock and order payment"
+    ],
+    "outputs": [
+      "Completed shop orders",
+      "Separate household and business stock records"
+    ],
+    "staff": [
+      "trader",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact household beds",
+      "Accessible shop counter and linked containers"
+    ],
+    "steps": [
+      "Select an existing supported business service rather than inventing stock from the facade.",
+      "Keep household reservations distinct from the shop inventory.",
+      "Advertise only funded or player-commissioned orders and fulfill them from real goods.",
+      "Record deliveries and release reserved stock on cancellation."
+    ],
+    "acceptance": [
+      "A household meal request cannot consume stock reserved for a customer.",
+      "Closing the shop or changing its selected service preserves containers and pending order custody."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:house_courtyard",
+    "title": "[Building] Courtyard house: Communal meal preparation",
+    "group": "food",
+    "summary": "Turn the courtyard into a shared meal preparation and distribution point. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual ingredients and fuel",
+      "Meal portions requested by occupants or nearby workers"
+    ],
+    "outputs": [
+      "Crafted or cooked meals",
+      "Delivered lunch portions and unmet requests"
+    ],
+    "staff": [
+      "cook",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact cooking station",
+      "Ingredient and serving stores"
+    ],
+    "steps": [
+      "Configure supported meal recipes and portion targets for named households.",
+      "Collect ingredients and fuel through ordinary stores.",
+      "Prepare meals only with available output capacity and distribute to consenting requests.",
+      "Keep stock counts and shortages visible to the player."
+    ],
+    "acceptance": [
+      "Meal portions are not duplicated when multiple households request at once.",
+      "A removed cooking station, fuel shortage or full serving store pauses before consuming a new batch."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cook",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:house_chalet",
+    "title": "[Building] Chalet: Expedition lodging and packing",
+    "group": "logistics",
+    "summary": "Prepare real expedition kits and bed reservations at a chalet. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Approved expedition roster and route",
+      "Food, torches, tools and pack supplies from stock"
+    ],
+    "outputs": [
+      "Assigned overnight beds",
+      "Packed and accounted expedition kits"
+    ],
+    "staff": [
+      "innkeeper",
+      "explorer",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact beds",
+      "Kit assembly chest or barrel"
+    ],
+    "steps": [
+      "Choose a real expedition and its bounded packing list.",
+      "Reserve lodge beds without displacing permanent occupants.",
+      "Assemble supplies from linked stores and hand kits to the actual departing workers.",
+      "Return undelivered or unused kit contents when an expedition is cancelled."
+    ],
+    "acceptance": [
+      "A cancelled expedition refunds reserved supplies once and never recreates consumed supplies.",
+      "An absent crew, full pack or missing bed prevents departure and reports the exact shortage."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:explorer",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:house_farmhouse",
+    "title": "[Building] Farmhouse: Field coordination and seed reserve",
+    "group": "food",
+    "summary": "Coordinate assigned fields and maintain a real replanting seed reserve. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Harvested crops and seeds",
+      "Selected field assignments and reserve targets"
+    ],
+    "outputs": [
+      "Protected seed stock",
+      "Crop and delivery work orders"
+    ],
+    "staff": [
+      "farmer",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Farmhouse seed store",
+      "Field tools and intact assigned fields"
+    ],
+    "steps": [
+      "Associate field records with the farmhouse and named farmers.",
+      "Reserve configurable seeds for replanting before offering surplus for food processing.",
+      "Publish crop deficits as field orders and haul harvested surplus to the granary or kitchen.",
+      "Report depleted tools, inaccessible fields and insufficient seeds."
+    ],
+    "acceptance": [
+      "A surplus delivery cannot consume the last reserved planting seeds.",
+      "Crop switching, field deletion or worker reassignment releases reservations without duplicating stock."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:farmer",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:house_garden",
+    "title": "[Building] Garden house: Flowers, berries and herb supplies",
+    "group": "medicine",
+    "summary": "Use assigned household garden plots to supply flowers, berries and medicinal ingredients. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Seeds, saplings or actual plant starters",
+      "Optional bone meal and appropriate tools"
+    ],
+    "outputs": [
+      "Harvested flowers, berries and supported herbs",
+      "Replanting reserves"
+    ],
+    "staff": [
+      "gardener",
+      "herbalist"
+    ],
+    "equipment": [
+      "Designated garden plots",
+      "Planting supplies and output store"
+    ],
+    "steps": [
+      "Map usable existing garden cells and allow an explicit bounded plot assignment.",
+      "Select a plant that can grow in the assigned conditions and reserve replanting stock.",
+      "Plant and harvest through real world blocks, preserving player edits.",
+      "Deliver surplus to a linked herbalist, kitchen or decoration order."
+    ],
+    "acceptance": [
+      "No harvest is produced from immature or player-removed plants.",
+      "Insufficient planting stock or output room pauses work; natural and player-built cells outside the plot remain untouched."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:gardener",
+      "profession:herbalist"
+    ]
+  },
+  {
+    "key": "building:house_tower",
+    "title": "[Building] Tower house: Route and observation records",
+    "group": "civic",
+    "summary": "Use a tower home as a staffed observation and route-recording station. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Observed loaded terrain or completed scout reports",
+      "Paper and ink for physical copies"
+    ],
+    "outputs": [
+      "Dated route records",
+      "Threat or caravan observation notices"
+    ],
+    "staff": [
+      "explorer",
+      "archivist"
+    ],
+    "equipment": [
+      "Accessible observation point",
+      "Intact writing station and record store"
+    ],
+    "steps": [
+      "Assign a lookout worker and a bounded observable area.",
+      "Record actual observed events and surveyed routes, with source and last-observed time.",
+      "Create physical map or report copies only using supplied materials.",
+      "Expose stale or interrupted observations clearly and forward reports to the settlement ledger."
+    ],
+    "acceptance": [
+      "No terrain, ore or enemy position is revealed without a supported observation or survey.",
+      "Unloaded routes keep their prior record and date rather than being falsely declared safe."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer",
+      "profession:archivist"
+    ]
+  },
+  {
+    "key": "building:house_hillside",
+    "title": "[Building] Hillside house: Mining depot and safe entrance",
+    "group": "materials",
+    "summary": "Make the hillside home a mining crew depot with real equipment and recovery stock. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Mining tools, food, torches and support supplies",
+      "Harvested ore and stone"
+    ],
+    "outputs": [
+      "Issued mining kits",
+      "Sorted deliveries and safe-entrance reports"
+    ],
+    "staff": [
+      "miner",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Accessible depot containers",
+      "Recorded mine entrance"
+    ],
+    "steps": [
+      "Bind an existing safe mine entrance and real depot stores.",
+      "Stage worker requests for appropriate tools, food and torches.",
+      "Receive actual harvested materials and reserve ongoing mine supplies.",
+      "Publish entrance obstruction, depletion and storage shortages."
+    ],
+    "acceptance": [
+      "No ore is created by registering a depot or reporting a deposit.",
+      "A blocked entrance or full depot pauses mining logistics without losing carried materials."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:miner",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:house_modern",
+    "title": "[Building] Modern house: Connected workshop and storage",
+    "group": "logistics",
+    "summary": "Connect a modern home workshop to real local logistics and machine services. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Supported machine or craft work orders",
+      "Actual components, fuel and inventory stock"
+    ],
+    "outputs": [
+      "Produced components",
+      "Machine maintenance and delivery requests"
+    ],
+    "staff": [
+      "engineer",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact workshop station",
+      "Explicitly linked machines and containers"
+    ],
+    "steps": [
+      "Register machines and stores by location with player-selected ownership.",
+      "Advertise only services implemented for the selected machines.",
+      "Stage components and fuel through real inventory transfers.",
+      "Record completion, faults and restocking requests in the supply tree."
+    ],
+    "acceptance": [
+      "Broken or unloaded machine links cannot create output or consume a second payment.",
+      "Changing a link or removing the home leaves machine contents and pending transaction records recoverable."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:engineer",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:mini_mansion",
+    "title": "[Building] Mini-mansion: Specialist workshop commissions",
+    "group": "civic",
+    "summary": "Host a specialist workshop and player-funded patron commissions. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Explicit commission payment and real recipe materials",
+      "Assigned qualified specialist"
+    ],
+    "outputs": [
+      "Commissioned specialist goods",
+      "Delivery and shortage records"
+    ],
+    "staff": [
+      "clerk",
+      "carpenter"
+    ],
+    "equipment": [
+      "Player-selected supported specialist station",
+      "Separate commission store"
+    ],
+    "steps": [
+      "Choose one implemented specialist service and bind its actual station.",
+      "Create a bounded commission with payment, input list and delivery destination.",
+      "Reserve supplied materials and schedule the qualified worker.",
+      "Complete and deliver each commission once or return unspent inputs on cancellation."
+    ],
+    "acceptance": [
+      "An unsupported specialist service is unavailable rather than represented as working.",
+      "Changing the workshop, customer or worker preserves held goods and prevents duplicate payment or delivery."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:carpenter"
+    ]
+  },
+  {
+    "key": "building:mansion",
+    "title": "[Building] Mansion: Estate workshops and delivery contracts",
+    "group": "civic",
+    "summary": "Coordinate several real workshops and estate supply or delivery contracts. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual workshop inputs and buyer-funded contract payment",
+      "Available specialist staff"
+    ],
+    "outputs": [
+      "Finished commissioned goods",
+      "Accounted multi-workshop deliveries"
+    ],
+    "staff": [
+      "clerk",
+      "storekeeper",
+      "trader"
+    ],
+    "equipment": [
+      "Registered intact workshop stations",
+      "Estate stores and loading point"
+    ],
+    "steps": [
+      "Register a bounded set of supported workshop services and their stores.",
+      "Build an order queue with individual material and payment reservations.",
+      "Route real materials between staffed workshops and dispatch completed orders.",
+      "Show per-workshop shortages and preserve unfinished orders when priorities change."
+    ],
+    "acceptance": [
+      "Two workshops cannot spend the same reserved input or contract payment.",
+      "A lost delivery or cancelled commission exposes custody and recovery options without creating a replacement reward."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:storekeeper",
+      "profession:trader"
+    ]
+  },
+  {
+    "key": "building:bakery",
+    "title": "[Building] Bakery: Ingredient-backed baking orders",
+    "group": "food",
+    "summary": "Bake bread and supported pastries from real ingredients and fuel. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Recipe-specific wheat, sugar, eggs, milk or other ingredients",
+      "Actual required fuel"
+    ],
+    "outputs": [
+      "Bread and selected supported baked goods",
+      "Bakery shortage and delivery orders"
+    ],
+    "staff": [
+      "baker"
+    ],
+    "equipment": [
+      "Intact baking or smoker station",
+      "Ingredient and output stores"
+    ],
+    "steps": [
+      "Define batch recipes and milk-bucket return handling explicitly.",
+      "Create bounded stock targets or named customer orders.",
+      "Bring ingredients to the bakery and reserve output space before consuming a batch.",
+      "Bake, return containers where applicable and deliver actual finished food."
+    ],
+    "acceptance": [
+      "A full output store or missing ingredient does not partially consume an unstarted batch.",
+      "Milk buckets return exactly once; interruption cannot produce duplicate bread or pastries."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:baker"
+    ]
+  },
+  {
+    "key": "building:granary",
+    "title": "[Building] Granary: Seed reserve and crop distribution",
+    "group": "food",
+    "summary": "Maintain real food and seed reserves and distribute agricultural surplus. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Harvested crops and seeds",
+      "Player-configured reserve targets and delivery requests"
+    ],
+    "outputs": [
+      "Reserved planting stock",
+      "Accounted deliveries to mills, kitchens and households"
+    ],
+    "staff": [
+      "storekeeper",
+      "farmer"
+    ],
+    "equipment": [
+      "Intact granary containers",
+      "Accessible loading position"
+    ],
+    "steps": [
+      "Separate seed reserve, food reserve and tradable surplus counts.",
+      "Accept actual harvest deliveries and display stock against targets.",
+      "Reserve and route supplies to planting and food-processing work orders.",
+      "Publish shortages and allow player changes without locking container access."
+    ],
+    "acceptance": [
+      "Workers cannot export stock already reserved for replanting.",
+      "Player removals, container destruction and reduced targets are reflected without inventing replacement grain."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper",
+      "profession:farmer"
+    ]
+  },
+  {
+    "key": "building:windmill",
+    "title": "[Building] Windmill: Grain milling and flour supply",
+    "group": "food",
+    "summary": "Process real grain into a defined flour ingredient for baking. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual grain",
+      "Declared milling maintenance or power inputs if required"
+    ],
+    "outputs": [
+      "Defined flour item with real downstream baking recipes",
+      "Tracked milling orders"
+    ],
+    "staff": [
+      "miller"
+    ],
+    "equipment": [
+      "Intact mill equipment",
+      "Grain and flour stores"
+    ],
+    "steps": [
+      "Define the new flour item, recipe yield and supported bakery uses in both editions.",
+      "Associate an intact mill station with an assigned miller.",
+      "Reserve grain and output capacity and process a bounded timed batch.",
+      "Deliver flour to bakery requests and report grain, equipment or storage shortages."
+    ],
+    "acceptance": [
+      "Registering a windmill or resting a trade does not create flour.",
+      "Breaking mill equipment or retrying a recovered batch cannot consume grain or yield flour twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:miller"
+    ]
+  },
+  {
+    "key": "building:sawmill",
+    "title": "[Building] Sawmill: Timber processing and components",
+    "group": "materials",
+    "summary": "Process supplied logs into real planks, sticks and supported components. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual logs or planks",
+      "Defined tool wear or fuel if the chosen process needs it"
+    ],
+    "outputs": [
+      "Recipe-accounted planks, sticks and wooden components"
+    ],
+    "staff": [
+      "carpenter",
+      "lumberjack",
+      "engineer"
+    ],
+    "equipment": [
+      "Intact sawmill workstation",
+      "Input and output storage"
+    ],
+    "steps": [
+      "Offer explicit processing recipes with native wood species preserved.",
+      "Receive delivered logs rather than converting abstract construction credit to items.",
+      "Run a staffed timed batch with output space reserved.",
+      "Deliver processed timber to construction or workshop requests."
+    ],
+    "acceptance": [
+      "Mixed wood species retain correct output variants rather than becoming free generic oak.",
+      "Output blockage, broken equipment and worker reassignment preserve real input/output custody."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:carpenter",
+      "profession:lumberjack",
+      "profession:engineer"
+    ]
+  },
+  {
+    "key": "building:greenhouse",
+    "title": "[Building] Greenhouse: Nursery, herbs and starter plants",
+    "group": "food",
+    "summary": "Grow nursery plants and medicinal ingredients in assigned supported growing cells. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual seeds, saplings or plant starters",
+      "Watering and optional growth supplies when used"
+    ],
+    "outputs": [
+      "Mature plants, herbs and renewable planting stock"
+    ],
+    "staff": [
+      "herbalist",
+      "gardener",
+      "arborist"
+    ],
+    "equipment": [
+      "Designated greenhouse growing cells",
+      "Supply and harvest store"
+    ],
+    "steps": [
+      "Identify usable growing cells and supported crop or starter types.",
+      "Consume actual starters when planting and reserve replanting stock.",
+      "Harvest only mature actual plants with species-appropriate yields.",
+      "Deliver herbs and starters to medicine or reforestation orders."
+    ],
+    "acceptance": [
+      "A glass shell alone does not generate plants, accelerate unsupported crops or simulate invented climate effects.",
+      "Player edits, missing water where required and full storage pause safely and preserve unharvested plants."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:herbalist",
+      "profession:gardener",
+      "profession:arborist"
+    ]
+  },
+  {
+    "key": "building:bathhouse",
+    "title": "[Building] Bathhouse: Supplied bathing and recovery",
+    "group": "medicine",
+    "summary": "Offer explicit recovery services backed by water and clean towel supplies. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real water source or delivered water",
+      "Clean wool or defined towel items and any supported washing supplies"
+    ],
+    "outputs": [
+      "Documented supported recovery effect",
+      "Returned or washable used towels"
+    ],
+    "staff": [
+      "bath_attendant"
+    ],
+    "equipment": [
+      "Intact bath and changing facilities",
+      "Water and linen supply store"
+    ],
+    "steps": [
+      "Define exactly which supported recovery effect and cooldown the service provides.",
+      "Validate a live nearby attendant, patient and intact bath equipment.",
+      "Reserve water and towel supplies with clear reusable-container handling.",
+      "Apply the service once and return used towels or containers according to the recipe."
+    ],
+    "acceptance": [
+      "The service does not claim oxygen, disease or other unimplemented simulation.",
+      "Repeated requests, disconnected players or a dry/broken bath cannot duplicate effects or consume towels twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:bath_attendant"
+    ]
+  },
+  {
+    "key": "building:town_hall",
+    "title": "[Building] Town hall: Priorities, budgets and public work orders",
+    "group": "civic",
+    "summary": "Coordinate real settlement orders and player-approved emergency budgets. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Player-set priorities and stock targets",
+      "Actual earmarked supplies or payments"
+    ],
+    "outputs": [
+      "Ordered job queues",
+      "Visible shortage, budget and completion ledgers"
+    ],
+    "staff": [
+      "mayor",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact administration station",
+      "Explicit communal stores"
+    ],
+    "steps": [
+      "Expose per-settlement work priorities, stock targets and pending requests.",
+      "Allocate only actual unreserved supplies to accepted orders.",
+      "Let the player pause, reorder or cancel work without deleting inventories.",
+      "Persist receipts and surface blocked, completed and emergency orders in the ledger."
+    ],
+    "acceptance": [
+      "An unfunded emergency order remains a shortage request rather than generating resources.",
+      "Simultaneous changes, missing staff and reloads preserve reservations and completed receipts."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:mayor",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:post_office",
+    "title": "[Building] Post office: Letters and real parcel delivery",
+    "group": "logistics",
+    "summary": "Create trackable letters and move actual parcels between named stores or recipients. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual letter materials or native parcel items",
+      "Known recipient and supported route"
+    ],
+    "outputs": [
+      "Delivered letters and parcels",
+      "Delivery receipts and recoverable failed deliveries"
+    ],
+    "staff": [
+      "courier",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact posting station",
+      "Native-item-preserving dispatch and receiving custody"
+    ],
+    "steps": [
+      "Address letters and parcels to stable recipients or settlement stores.",
+      "Reserve actual item contents and carry them in the assigned courier’s native pack.",
+      "Follow a supported loaded route and hand over goods only when the recipient can receive them.",
+      "Record exactly-once delivery or safe return/salvage custody after cancellation or loss."
+    ],
+    "acceptance": [
+      "Named, enchanted and component-bearing parcel items survive unchanged.",
+      "Recipient departure, full destination, courier death and retries cannot delete or duplicate parcel contents."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:courier",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:stable",
+    "title": "[Building] Animal stable: Pack animal preparation and care",
+    "group": "logistics",
+    "summary": "Feed and prepare existing pack animals and load actual expedition or caravan cargo. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it. Train existing pack animals through supplied attended sessions, preserving ownership and cargo.",
+    "inputs": [
+      "Existing owned or authorized pack animals",
+      "Actual feed, leads and cargo"
+    ],
+    "outputs": [
+      "Fed and prepared animals",
+      "Accounted loaded or unloaded cargo"
+    ],
+    "staff": [
+      "stablehand"
+    ],
+    "equipment": [
+      "Safe stable positions",
+      "Feed and loading stores"
+    ],
+    "steps": [
+      "Register eligible animals without taking other players’ mounts.",
+      "Create preparation orders with route needs and explicit cargo limits.",
+      "Feed actual animals and transfer real cargo into native pack inventories.",
+      "Return animals and unload remaining cargo after the journey.",
+      "Offer bounded safe-following and loading training for existing pack animals, with real feed/equipment, visible progress and stable animal identities."
+    ],
+    "acceptance": [
+      "Animal capacity and native ownership rules are respected; registration creates no animals.",
+      "A dead, escaped or unloaded animal preserves cargo provenance and produces a recovery request.",
+      "Training persists its supported behavior and input receipt once across restart, rejects foreign animals, and preserves UUID, owner, native attributes and cargo."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:stablehand"
+    ]
+  },
+  {
+    "key": "building:observatory",
+    "title": "[Building] Observatory: Navigation charts and survey reports",
+    "group": "civic",
+    "summary": "Compile observed navigation and expedition information into useful charts. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Completed real scout or astronomical observations",
+      "Paper, ink and supported map materials"
+    ],
+    "outputs": [
+      "Dated navigation charts",
+      "Explorer briefing and route reports"
+    ],
+    "staff": [
+      "astronomer",
+      "archivist",
+      "explorer"
+    ],
+    "equipment": [
+      "Accessible observation station",
+      "Intact cartography or writing equipment"
+    ],
+    "steps": [
+      "Define what can actually be observed and its bounded range or time requirements.",
+      "Collect sourced observations and completed explorer surveys.",
+      "Produce material-backed copies or briefing records with freshness dates.",
+      "Expose usable routes and known hazards without revealing unobserved terrain."
+    ],
+    "acceptance": [
+      "Unloaded or unvisited regions are not disclosed as surveyed.",
+      "Copying charts consumes the defined materials once and preserves existing native map data."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:astronomer",
+      "profession:archivist",
+      "profession:explorer"
+    ]
+  },
+  {
+    "key": "building:mega_eiffel",
+    "title": "[Building] Sky lattice monument: Visitor decks and supplied kiosks",
+    "group": "landmarks",
+    "summary": "Host bounded visits to accessible observation decks and stock-backed deck kiosks. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing visitors with route and lodging needs",
+      "Actual food, souvenir goods and buyer-held payment"
+    ],
+    "outputs": [
+      "Scheduled deck visits",
+      "Completed food or souvenir orders and visitor demand records"
+    ],
+    "staff": [
+      "trader",
+      "innkeeper",
+      "clerk"
+    ],
+    "equipment": [
+      "Accessible deck route",
+      "Registered kiosk and supply stores"
+    ],
+    "steps": [
+      "Identify safe accessible viewing positions in each supported layout.",
+      "Schedule real visitors who travel from known origins and retain their own inventory and budget.",
+      "Stock kiosks from real settlement surplus and fulfill funded visitor purchases.",
+      "Record attendance and demand and request local lodging or restocking when necessary."
+    ],
+    "acceptance": [
+      "No visit creates free souvenir stock or currency.",
+      "Blocked stairs, full decks or unloaded visitors preserve bookings and do not repeatedly complete purchase orders."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:innkeeper",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_sphinx",
+    "title": "[Building] Great guardian sphinx: Exploration exhibits and discovery briefs",
+    "group": "landmarks",
+    "summary": "Present actual discovered sites and prepare supplied exploration briefings. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Verified explorer discoveries and records",
+      "Paper, books, display goods and expedition supplies"
+    ],
+    "outputs": [
+      "Sourced exploration exhibits",
+      "Material-backed briefs and expedition requests"
+    ],
+    "staff": [
+      "explorer",
+      "archivist",
+      "astronomer"
+    ],
+    "equipment": [
+      "Intact exhibit and writing stations",
+      "Record and expedition stores"
+    ],
+    "steps": [
+      "Select actual discoveries from the settlement’s survey records.",
+      "Create labelled exhibits or copies without consuming or duplicating original artifacts.",
+      "Prepare briefings and kit requests for a chosen real expedition.",
+      "Track visitor questions and funded exploration contracts as explicit work orders."
+    ],
+    "acceptance": [
+      "Unknown terrain or ore cannot be revealed by building or visiting the sphinx.",
+      "Removing a display or cancelling an expedition preserves original artifacts and reserved supplies."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer",
+      "profession:archivist",
+      "profession:astronomer"
+    ]
+  },
+  {
+    "key": "building:mega_clock",
+    "title": "[Building] Grand bell clock tower: Shift, departure and event scheduling",
+    "group": "landmarks",
+    "summary": "Coordinate supported worker shifts, caravan departures and funded events with a shared clock schedule. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Player-configured schedules",
+      "Existing worker, route and event records"
+    ],
+    "outputs": [
+      "Visible departure and shift notices",
+      "Timed dispatch requests and attendance records"
+    ],
+    "staff": [
+      "clerk",
+      "mayor"
+    ],
+    "equipment": [
+      "Intact scheduling station",
+      "Known safe gathering point"
+    ],
+    "steps": [
+      "Define supported schedules against world time, including missed-time behavior.",
+      "Associate each entry with actual workers, stocked transport or a funded event.",
+      "Notify and dispatch eligible participants only when their resources and routes are ready.",
+      "Record completion or delay and expose manual reschedule or cancellation."
+    ],
+    "acceptance": [
+      "Skipping time, reloads and repeated clock ticks cannot dispatch an event twice.",
+      "A delayed caravan or understaffed shift remains visibly delayed rather than consuming phantom supplies."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:mayor"
+    ]
+  },
+  {
+    "key": "building:mega_empire",
+    "title": "[Building] Empire skyline tower: Regional guild and wholesale orders",
+    "group": "landmarks",
+    "summary": "Coordinate guild specializations and large stock-backed wholesale orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real workshop surplus and buyer-funded demand",
+      "Available specialists and transport routes"
+    ],
+    "outputs": [
+      "Wholesale commissions",
+      "Accounted intersettlement deliveries"
+    ],
+    "staff": [
+      "trader",
+      "clerk",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact guild counters",
+      "Wholesale receiving and dispatch stores"
+    ],
+    "steps": [
+      "Register supported guild services and actual workshops across connected settlements.",
+      "Aggregate demand only from explicit funded contracts.",
+      "Reserve real batches and split work among available staffed workshops.",
+      "Dispatch completed cargo and settle each delivery receipt once."
+    ],
+    "acceptance": [
+      "Aggregating a contract cannot over-reserve the same goods at several workshops.",
+      "Partial delivery, lost cargo and cancelled buyers preserve unpaid stock and escrow accounting."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:clerk",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:mega_stadium",
+    "title": "[Building] Grand football stadium: Matches and event supply contracts",
+    "group": "landmarks",
+    "summary": "Run bounded scheduled matches with real participants and supplied food, banners and equipment. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing willing participants and event schedule",
+      "Real event equipment, food and banners",
+      "Buyer-held budgets for visitor orders"
+    ],
+    "outputs": [
+      "Visible match event and attendance",
+      "Completed event supply and visitor purchase orders"
+    ],
+    "staff": [
+      "clerk",
+      "innkeeper",
+      "cook",
+      "tailor"
+    ],
+    "equipment": [
+      "Accessible marked playing and viewing areas",
+      "Event supply and serving stores"
+    ],
+    "steps": [
+      "Define supported match rules and safe participant positions without replacing combat safety rules.",
+      "Book actual participants and post itemized event supply requests.",
+      "Run the event when participants, equipment and areas are ready.",
+      "Sell or distribute actual food and supplies and record the outcome and remaining stock."
+    ],
+    "acceptance": [
+      "A match cannot create equipment, winnings or visitor money from nothing.",
+      "Participant death, path obstruction or unloading pauses or cancels safely with unused goods retained."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:innkeeper",
+      "profession:cook",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "building:mega_pyramid",
+    "title": "[Building] Great pyramid monument: Excavation and collection exhibitions",
+    "group": "landmarks",
+    "summary": "Commission real safe excavation and exhibit identifiable recovered collections. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Surveyed excavation site and worker tools",
+      "Actual recovered objects and supplied exhibit materials"
+    ],
+    "outputs": [
+      "Harvested excavation materials",
+      "Provenance-labelled collections and exhibition visits"
+    ],
+    "staff": [
+      "miner",
+      "explorer",
+      "archivist"
+    ],
+    "equipment": [
+      "Safe designated excavation entrance",
+      "Display custody and output stores"
+    ],
+    "steps": [
+      "Accept an explicitly surveyed excavation order with protected boundaries.",
+      "Assign supplied miners and preserve real block drops and player-owned contents.",
+      "Register actual recovered objects and optional physical display copies.",
+      "Host bounded visits and create funded collection or excavation requests."
+    ],
+    "acceptance": [
+      "No relic or ore is generated solely because a pyramid exists.",
+      "Player edits, protected containers, full output and an unsafe entrance stop excavation without deleting blocks or artifacts."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:miner",
+      "profession:explorer",
+      "profession:archivist"
+    ]
+  },
+  {
+    "key": "building:mega_colosseum",
+    "title": "[Building] Grand ring amphitheatre: Guard training and recruitment trials",
+    "group": "landmarks",
+    "summary": "Host supported training trials and recruitment meetings for existing candidates. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing trainee and instructor",
+      "Real practice equipment, food and training supplies"
+    ],
+    "outputs": [
+      "Recorded training completion",
+      "Recruitment offers constrained by housing and population"
+    ],
+    "staff": [
+      "teacher",
+      "town_guard",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Accessible arena and training stations",
+      "Equipment custody store"
+    ],
+    "steps": [
+      "Define nonlethal supported trials and required equipment.",
+      "Book existing candidates or eligible recruited arrivals without bypassing housing rules.",
+      "Issue real practice gear and run timed supervised sessions.",
+      "Record supported qualifications and return equipment when trials complete or stop."
+    ],
+    "acceptance": [
+      "Training does not spawn free guards or create armor and weapons.",
+      "Instructor loss, trainee death, missing gear or interruption cannot award completion twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:teacher",
+      "profession:town_guard",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:mega_parthenon",
+    "title": "[Building] High column temple: Donated community kitchen",
+    "group": "landmarks",
+    "summary": "Operate a large donated-food kitchen with visible preparation and relief orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual donated food and ingredients",
+      "Fuel and recipient meal requests"
+    ],
+    "outputs": [
+      "Prepared community meals",
+      "Exactly-once relief meal receipts"
+    ],
+    "staff": [
+      "cook",
+      "cleric",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Intact kitchen and serving positions",
+      "Designated donation and output stores"
+    ],
+    "steps": [
+      "Separate actual donations from general settlement reserves.",
+      "Create portion targets for identifiable recipients and funded gatherings.",
+      "Prepare supported recipes and serve actual completed portions.",
+      "Show remaining donations, unserved requests and ingredient shortages."
+    ],
+    "acceptance": [
+      "Multiple cooks cannot consume the same donation or serve one portion twice.",
+      "Missing fuel, a broken kitchen or full serving store pauses before starting a batch."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cook",
+      "profession:cleric",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:mega_pantheon",
+    "title": "[Building] Grand oculus rotunda: Regional assemblies and trade fairs",
+    "group": "landmarks",
+    "summary": "Schedule regional meetings and stock-backed trade fairs for actual participants. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Known settlement representatives and routes",
+      "Real stall stock, event supplies and buyer budgets"
+    ],
+    "outputs": [
+      "Assembly records and approved work requests",
+      "Completed fair exchanges and delivery orders"
+    ],
+    "staff": [
+      "mayor",
+      "clerk",
+      "trader"
+    ],
+    "equipment": [
+      "Accessible assembly and fair positions",
+      "Registered stall stores"
+    ],
+    "steps": [
+      "Invite actual connected-settlement representatives and record travel or attendance.",
+      "Publish an agenda and only funded fair listings.",
+      "Run supported votes or player-approved priority changes without unauthorized resource spending.",
+      "Complete actual exchanges and retain receipts and unsold stock."
+    ],
+    "acceptance": [
+      "Absent representatives cannot cast fabricated votes or create trade payment.",
+      "Unloading, cancelled attendance and duplicate event ticks do not repeat purchases or priority changes."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:mayor",
+      "profession:clerk",
+      "profession:trader"
+    ]
+  },
+  {
+    "key": "building:mega_taj",
+    "title": "[Building] Moon garden mausoleum: Memorials and escorted grave recovery",
+    "group": "landmarks",
+    "summary": "Record actual deaths and coordinate supplied recovery escorts to known gravestones. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing death and gravestone records",
+      "Actual recovery equipment, food and available guards"
+    ],
+    "outputs": [
+      "Persistent memorial records",
+      "Escorted recovery orders and returned native belongings"
+    ],
+    "staff": [
+      "clerk",
+      "caravan_guard",
+      "healer"
+    ],
+    "equipment": [
+      "Memorial recording station",
+      "Safe recovery supply store"
+    ],
+    "steps": [
+      "Register only actual death and grave records with owner-aware access.",
+      "Let an authorized player commission an escort to a known grave.",
+      "Equip existing escorts and follow the supported route while preserving the grave’s inventory rules.",
+      "Record recovery or loss without creating replacement gear or inventing unknown death locations."
+    ],
+    "acceptance": [
+      "A destroyed, empty or unloaded grave does not regenerate lost belongings.",
+      "Repeated requests and multiplayer arrivals cannot claim the same grave contents or reward twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:caravan_guard",
+      "profession:healer"
+    ]
+  },
+  {
+    "key": "building:mega_hagia",
+    "title": "[Building] Great pendentive hall: Regional medical and relief coordination",
+    "group": "landmarks",
+    "summary": "Coordinate real medical stock, patients and relief deliveries across connected settlements. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual medicine, food and kit ingredients",
+      "Injured patients and funded regional relief requests"
+    ],
+    "outputs": [
+      "Delivered medical kits",
+      "Supported treatment queues and relief receipts"
+    ],
+    "staff": [
+      "healer",
+      "herbalist",
+      "courier",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact medical and dispatch stations",
+      "Medicine and aid stores"
+    ],
+    "steps": [
+      "Collect actual patient and supply requests from connected settlements.",
+      "Triage supported conditions and reserve available medicine.",
+      "Prepare kits or schedule treatment with qualified live healers.",
+      "Dispatch real cargo and record treatment or delivery once, preserving basic free clinic care."
+    ],
+    "acceptance": [
+      "The building does not promise cures for unimplemented illnesses or resurrect dead entities.",
+      "Full destinations, patient death and lost couriers retain remaining stock and prevent duplicate treatment receipts."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:healer",
+      "profession:herbalist",
+      "profession:courier",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_notre",
+    "title": "[Building] Twin bell cathedral: Emergency lodging and meals",
+    "group": "landmarks",
+    "summary": "Provide regional temporary lodging and real meals during explicit relief orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual displaced residents or visiting relief workers",
+      "Available beds, real food and bedding"
+    ],
+    "outputs": [
+      "Temporary shelter reservations",
+      "Prepared meals and rehousing requests"
+    ],
+    "staff": [
+      "innkeeper",
+      "cook",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact spare beds",
+      "Kitchen, pantry and accessible entrances"
+    ],
+    "steps": [
+      "Register available temporary shelter independently of permanent homes.",
+      "Accept identifiable displaced residents or relief crews within capacity.",
+      "Supply meals from actual ingredients and request missing bedding or food.",
+      "Release beds on departure or permanent rehousing and retain a relief ledger."
+    ],
+    "acceptance": [
+      "A bed cannot be booked twice or counted as a permanent home and emergency lodging simultaneously.",
+      "Unloaded residents, damaged beds or depleted food create visible waiting requests rather than evictions or free supplies."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:innkeeper",
+      "profession:cook",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_basil",
+    "title": "[Building] Many domes cathedral: Dye, banner and decoration commissions",
+    "group": "landmarks",
+    "summary": "Generate buyer-funded decorative commissions and fulfill them through actual craft supply chains. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Explicit buyer budgets and chosen designs",
+      "Real dyes, wool, wood, stone and recipe inputs"
+    ],
+    "outputs": [
+      "Crafted banners and decorative goods",
+      "Accounted delivery or installation commissions"
+    ],
+    "staff": [
+      "tailor",
+      "carpenter",
+      "gardener",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact craft stations",
+      "Commission material and output stores"
+    ],
+    "steps": [
+      "Offer supported patterns and decorations with previewed input lists.",
+      "Accept only funded commissions and reserve actual materials.",
+      "Assign appropriate crafters and produce exact native variants.",
+      "Deliver or install at an explicitly approved site and settle once."
+    ],
+    "acceptance": [
+      "Design selection creates neither dye nor decorative stock.",
+      "Changed installation sites, cancelled patterns and full output preserve native color/pattern metadata and unspent materials."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:tailor",
+      "profession:carpenter",
+      "profession:gardener",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_angkor",
+    "title": "[Building] Temple mountain complex: Mountain expeditions and stonework",
+    "group": "landmarks",
+    "summary": "Prepare real mountain expeditions and commissioned stonework projects. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Surveyed mountain routes",
+      "Real expedition kits, stone and tool supplies"
+    ],
+    "outputs": [
+      "Equipped expedition orders",
+      "Harvested stone deliveries and completed masonry commissions"
+    ],
+    "staff": [
+      "explorer",
+      "miner",
+      "road_builder",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Accessible expedition assembly point",
+      "Stonework and kit stores"
+    ],
+    "steps": [
+      "Select a known mountain route or explicitly bounded stonework commission.",
+      "Reserve actual climbing-route supplies, tools and food without inventing new movement abilities.",
+      "Send equipped existing crews through supported safe terrain.",
+      "Deliver harvested materials or completed commissioned work and report route hazards."
+    ],
+    "acceptance": [
+      "Unsafe or unloaded routes cannot teleport workers or produce remote stone.",
+      "Player-built cells, containers and changes outside the commission remain protected."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer",
+      "profession:miner",
+      "profession:road_builder",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:mega_borobudur",
+    "title": "[Building] Terraced stupa sanctuary: Herbal gardens and medicine supply",
+    "group": "landmarks",
+    "summary": "Coordinate actual terraced gardens and medicinal ingredient orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real herb or plant starters",
+      "Supported growing conditions, tools and medicine recipes"
+    ],
+    "outputs": [
+      "Harvested medicinal ingredients",
+      "Delivered herbalist supplies and supported remedies"
+    ],
+    "staff": [
+      "herbalist",
+      "gardener",
+      "healer"
+    ],
+    "equipment": [
+      "Assigned terrace garden plots",
+      "Intact preparation station and stores"
+    ],
+    "steps": [
+      "Identify bounded safe growing plots within the supported layout.",
+      "Plant actual starters and protect replanting stock.",
+      "Harvest mature plants and deliver ingredients to supported remedy production.",
+      "Publish garden shortages and live medicine demand rather than treating gardens as passive item generators."
+    ],
+    "acceptance": [
+      "Decorative planted cells do not automatically yield repeated herbs.",
+      "Removed plants, inaccessible terraces and full stores pause work with player edits preserved."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:herbalist",
+      "profession:gardener",
+      "profession:healer"
+    ]
+  },
+  {
+    "key": "building:mega_chichen",
+    "title": "[Building] Four stair step temple: Surveying and settlement expedition base",
+    "group": "landmarks",
+    "summary": "Prepare surveyed founding expeditions with real settlers and supplies. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing Pioneer and settlers",
+      "Verified marked settlement site and route",
+      "Actual founding kit and food"
+    ],
+    "outputs": [
+      "Prepared settlement expedition",
+      "Survey records and founding delivery receipts"
+    ],
+    "staff": [
+      "explorer",
+      "pioneer",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Accessible survey and assembly points",
+      "Kit and expedition stores"
+    ],
+    "steps": [
+      "Select a real surveyed site and validate settlement capacity and supported route.",
+      "Assemble an existing named team and reserve its actual founding materials.",
+      "Load real carried kits and dispatch through the normal founding recovery journal.",
+      "Record arrival or cancellation and return unused supplies where recoverable."
+    ],
+    "acceptance": [
+      "The monument does not bypass global settlement limits or create settlers and starter stock.",
+      "A claimed site, lost team or blocked route cannot found the same settlement or debit the same kit twice."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer",
+      "profession:pioneer",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:mega_petra",
+    "title": "[Building] Carved treasury monument: Valuables consignment exchange",
+    "group": "landmarks",
+    "summary": "Hold actual valuables in native-item custody for owner-approved consignment orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Owner-supplied native valuables",
+      "Buyer-held payment and explicit listing terms"
+    ],
+    "outputs": [
+      "Transferred consignment goods",
+      "Seller payment and unsold-item returns"
+    ],
+    "staff": [
+      "trader",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact exchange counter",
+      "Metadata-preserving consignment custody"
+    ],
+    "steps": [
+      "Accept actual items with owner, price, quantity and expiry.",
+      "Reserve goods and expose listings only while custody is valid.",
+      "Match a funded buyer and exchange payment and goods atomically.",
+      "Return unsold goods or leave safe recoverable custody when the owner is absent."
+    ],
+    "acceptance": [
+      "Names, lore, enchantments and other components survive consignment unchanged.",
+      "Expired listings, simultaneous buyers and full inventories cannot duplicate a sale or lose the item."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_himeji",
+    "title": "[Building] White tiered mountain keep: Advanced guard training and equipment",
+    "group": "landmarks",
+    "summary": "Run supplied advanced military training and equipment preparation. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing qualified instructor and trainees",
+      "Real practice gear, ammunition and training supplies"
+    ],
+    "outputs": [
+      "Supported advanced guard qualification",
+      "Issued native equipment and training records"
+    ],
+    "staff": [
+      "teacher",
+      "town_guard",
+      "quartermaster",
+      "armorer"
+    ],
+    "equipment": [
+      "Accessible training route and stations",
+      "Armory and equipment custody"
+    ],
+    "steps": [
+      "Define supported advanced skills with explicit equipment and attendance requirements.",
+      "Enroll existing guards and stage real practice supplies.",
+      "Run bounded supervised training and persist partial progress.",
+      "Award completion once and return or issue real equipment according to custody records."
+    ],
+    "acceptance": [
+      "The keep does not unlock other buildings or grant free military items.",
+      "Missing instructors, depleted ammunition and role changes preserve progress without awarding duplicate qualifications."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:teacher",
+      "profession:town_guard",
+      "profession:quartermaster",
+      "profession:armorer"
+    ]
+  },
+  {
+    "key": "building:mega_forbidden",
+    "title": "[Building] Imperial axial palace: Intersettlement planning and priorities",
+    "group": "landmarks",
+    "summary": "Coordinate player-approved priorities across connected friendly settlements. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Current settlement ledgers and player-authorized policies",
+      "Actual reserved budgets and transport stock"
+    ],
+    "outputs": [
+      "Regional priority plans",
+      "Funded intersettlement work and supply orders"
+    ],
+    "staff": [
+      "mayor",
+      "clerk",
+      "trader"
+    ],
+    "equipment": [
+      "Intact planning station",
+      "Regional ledger interface"
+    ],
+    "steps": [
+      "Display connected settlements with real building, profession and supply counts.",
+      "Let the player propose priorities while preserving local protected reserves and autonomy controls.",
+      "Translate approved priorities into individually funded work orders.",
+      "Track fulfillment, cancellation and conflicting requests through local receipts."
+    ],
+    "acceptance": [
+      "Changing a regional priority cannot silently seize player inventories or create resources.",
+      "Disconnected or unloaded settlements retain their prior orders and cannot be counted as completed deliveries."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:mayor",
+      "profession:clerk",
+      "profession:trader"
+    ]
+  },
+  {
+    "key": "building:mega_versailles",
+    "title": "[Building] Grand garden palace: Orchard, flower and decoration exports",
+    "group": "landmarks",
+    "summary": "Organize supplied gardens and real horticultural or decorative exports. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual saplings, seed stock and garden tools",
+      "Funded buyer orders and packing supplies"
+    ],
+    "outputs": [
+      "Harvested fruit and flowers",
+      "Accounted garden or decoration export consignments"
+    ],
+    "staff": [
+      "gardener",
+      "arborist",
+      "trader",
+      "tailor"
+    ],
+    "equipment": [
+      "Assigned garden and orchard plots",
+      "Packing and dispatch stores"
+    ],
+    "steps": [
+      "Register supported productive plots separately from purely decorative landscaping.",
+      "Plant and harvest real mature plants while retaining renewable starters.",
+      "Match actual surplus to funded horticultural and decoration orders.",
+      "Pack and dispatch native items with exactly-once delivery receipts."
+    ],
+    "acceptance": [
+      "Decorative trees and flowers are not repeatedly harvested without world change and regrowth.",
+      "Seasonless unsupported crop claims are omitted; player edits and native colors or wood variants are preserved."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:gardener",
+      "profession:arborist",
+      "profession:trader",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "building:mega_neuschwanstein",
+    "title": "[Building] Fairytale ridge castle: Festivals and visitor craft orders",
+    "group": "landmarks",
+    "summary": "Host supplied festivals and stock-backed visitor craft commissions at the ridge castle. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual participants and travel routes",
+      "Real food, banners, craft materials and visitor budgets"
+    ],
+    "outputs": [
+      "Scheduled festival attendance",
+      "Completed craft orders and event supply deliveries"
+    ],
+    "staff": [
+      "clerk",
+      "innkeeper",
+      "tailor",
+      "carpenter",
+      "trader"
+    ],
+    "equipment": [
+      "Safe castle visitor routes",
+      "Event, craft and serving stores"
+    ],
+    "steps": [
+      "Validate accessible event areas in each corrected geometry revision without rewriting old saved layouts.",
+      "Invite actual travelers and post funded craft and food requests.",
+      "Run supported festival activities and fulfill commissions using real materials.",
+      "Record attendance, sales and unsold goods and reschedule obstructed events."
+    ],
+    "acceptance": [
+      "Visitor demand cannot generate unfunded payments or free crafted stock.",
+      "Old castle saves remain intact; blocked paths and cancelled festivals preserve supplies and commission custody."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:innkeeper",
+      "profession:tailor",
+      "profession:carpenter",
+      "profession:trader"
+    ]
+  },
+  {
+    "key": "building:mega_alhambra",
+    "title": "[Building] Court of arches palace: Craft guilds and decorative masonry",
+    "group": "landmarks",
+    "summary": "Coordinate supplied craft guild commissions for decorative masonry and furnishings. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual stone, clay, pigments, timber and metal",
+      "Funded craft commission and selected pattern"
+    ],
+    "outputs": [
+      "Recipe-accounted decorative components",
+      "Installed or delivered craft commissions"
+    ],
+    "staff": [
+      "carpenter",
+      "tailor",
+      "engineer",
+      "clerk"
+    ],
+    "equipment": [
+      "Intact supported craft stations",
+      "Material and finished-goods stores"
+    ],
+    "steps": [
+      "Define supported patterns and any new masonry recipes in both editions.",
+      "Create itemized commissions with actual budget and material reservations.",
+      "Assign available qualified crafters and produce native variants.",
+      "Deliver or install only at an approved footprint, preserving unrelated blocks."
+    ],
+    "acceptance": [
+      "Guild membership alone produces no materials or payment.",
+      "Pattern changes, player edits at the destination and full output preserve reserved materials and native block variants."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:carpenter",
+      "profession:tailor",
+      "profession:engineer",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_mont",
+    "title": "[Building] Terraced abbey citadel: Food preservation and regional reserves",
+    "group": "landmarks",
+    "summary": "Prepare defined preserved foods and maintain real regional emergency reserves. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual food and preservation ingredients",
+      "Packaging containers and declared fuel"
+    ],
+    "outputs": [
+      "Defined preserved food or ration items",
+      "Accounted regional reserve deliveries"
+    ],
+    "staff": [
+      "cook",
+      "storekeeper",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Intact preservation station",
+      "Food, packaging and reserve stores"
+    ],
+    "steps": [
+      "Define concrete preservation recipes and supported item behavior before advertising it.",
+      "Reserve real ingredients and reusable containers with explicit return rules.",
+      "Produce timed batches and maintain player-set regional reserve targets.",
+      "Issue reserve packages through named emergency orders and record returns."
+    ],
+    "acceptance": [
+      "The service does not claim vanilla food spoilage or preservation effects that are not implemented.",
+      "Full reserve stores, cancelled aid orders and reloads cannot duplicate rations or containers."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:cook",
+      "profession:storekeeper",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:mega_pisa",
+    "title": "[Building] Leaning arcade tower: Regional surveying and map copies",
+    "group": "landmarks",
+    "summary": "Compile actual survey records into regional maps and measured site reports. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Completed explorer surveys",
+      "Paper, ink, maps and surveying supplies"
+    ],
+    "outputs": [
+      "Regional map copies",
+      "Dated terrain and building-site reports"
+    ],
+    "staff": [
+      "explorer",
+      "archivist",
+      "astronomer"
+    ],
+    "equipment": [
+      "Accessible surveying point",
+      "Intact cartography station and records store"
+    ],
+    "steps": [
+      "Select actual surveyed regions and mark unknown or stale sections.",
+      "Compile measured supported terrain and route facts from survey records.",
+      "Produce native maps or physical report copies using real materials.",
+      "Deliver requested copies and retain provenance and freshness."
+    ],
+    "acceptance": [
+      "The tower does not reveal unseen structures or deposits.",
+      "Map data, dimension and native components remain correct through copies, cancellation and delivery."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:explorer",
+      "profession:archivist",
+      "profession:astronomer"
+    ]
+  },
+  {
+    "key": "building:mega_cn",
+    "title": "[Building] Needle observation tower: Regional observation and route notices",
+    "group": "landmarks",
+    "summary": "Report actual observed threats and route conditions from a regional observation hub. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real observer staff",
+      "Loaded observations and completed route inspections"
+    ],
+    "outputs": [
+      "Dated regional observation notices",
+      "Requested patrol or route-inspection work"
+    ],
+    "staff": [
+      "ranger",
+      "explorer",
+      "clerk"
+    ],
+    "equipment": [
+      "Accessible observation position",
+      "Reporting station"
+    ],
+    "steps": [
+      "Define the supported observation range and retain sourced inspection reports.",
+      "Assign actual observers and inspect only loaded observable conditions.",
+      "Publish notices and create bounded funded inspection or guard requests.",
+      "Mark stale observations and resolve notices only with new evidence."
+    ],
+    "acceptance": [
+      "No offscreen enemy tracking or guaranteed-safe route is inferred from unloaded terrain.",
+      "Repeated sightings update one incident instead of issuing unlimited dispatches or rewards."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:ranger",
+      "profession:explorer",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_space",
+    "title": "[Building] Saucer observation tower: Caravan arrival and destination exchange",
+    "group": "landmarks",
+    "summary": "Coordinate real caravan arrivals, route information and destination reception. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Tracked existing caravans and surveyed route records",
+      "Actual receiving capacity and staffed unloading requests"
+    ],
+    "outputs": [
+      "Arrival notices and reception orders",
+      "Updated destination and route information"
+    ],
+    "staff": [
+      "trader",
+      "clerk",
+      "storekeeper"
+    ],
+    "equipment": [
+      "Observation and arrival reporting point",
+      "Registered loading or reception stores"
+    ],
+    "steps": [
+      "Read real caravan route progress and mark observations by freshness.",
+      "Offer known destinations and supported routes without revealing unseen regions.",
+      "Reserve actual receiving space and available unloading workers.",
+      "Track arrival, unloading and onward departure through existing cargo receipts."
+    ],
+    "acceptance": [
+      "An arrival notice cannot deliver cargo before the actual convoy arrives.",
+      "A rerouted, destroyed or unloaded caravan cannot create a phantom delivery or duplicate reception order."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:trader",
+      "profession:clerk",
+      "profession:storekeeper"
+    ]
+  },
+  {
+    "key": "building:mega_burj",
+    "title": "[Building] Stepped desert supertower: Desert route supplies and rest stops",
+    "group": "landmarks",
+    "summary": "Prepare real desert-route kits and coordinate supplied caravan rest stops. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Surveyed desert routes and existing travelers",
+      "Actual water containers, food, tools and pack supplies"
+    ],
+    "outputs": [
+      "Accounted route kits",
+      "Rest-stop bookings and resupply deliveries"
+    ],
+    "staff": [
+      "stablehand",
+      "innkeeper",
+      "trader",
+      "quartermaster"
+    ],
+    "equipment": [
+      "Accessible rest positions",
+      "Water, food and kit stores"
+    ],
+    "steps": [
+      "Select a known route and show concrete supported supply requirements without inventing thirst simulation.",
+      "Reserve beds or rest positions and load actual travel kits.",
+      "Receive existing travelers and exchange real feed or supplies.",
+      "Record departures and return unused containers or kits according to explicit rules."
+    ],
+    "acceptance": [
+      "A desert theme does not generate water, food or animals.",
+      "A dry source, blocked route or full pack prevents resupply and preserves container counts."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:stablehand",
+      "profession:innkeeper",
+      "profession:trader",
+      "profession:quartermaster"
+    ]
+  },
+  {
+    "key": "building:mega_chrysler",
+    "title": "[Building] Radiant crown skyscraper: Advanced engineering and machine parts",
+    "group": "landmarks",
+    "summary": "Commission supported machinery components and repair or installation work. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual metal, redstone, wood and recipe inputs",
+      "Funded machine work order and qualified engineer"
+    ],
+    "outputs": [
+      "Crafted supported components",
+      "Installed or repaired machine service receipts"
+    ],
+    "staff": [
+      "engineer",
+      "blacksmith",
+      "repairer"
+    ],
+    "equipment": [
+      "Intact engineering and metalwork stations",
+      "Component and native-item custody stores"
+    ],
+    "steps": [
+      "Expose only implemented machine recipes and maintenance actions.",
+      "Preview exact inputs and preserve actual damaged components when repair is supported.",
+      "Produce parts at staffed equipment and carry them to the named machine.",
+      "Install or repair within a player-approved footprint and record completion once."
+    ],
+    "acceptance": [
+      "A commission cannot reset machine inventory or create free fuel and parts.",
+      "Player edits, machine removal and interrupted installation preserve contents and stop duplicate consumption."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:engineer",
+      "profession:blacksmith",
+      "profession:repairer"
+    ]
+  },
+  {
+    "key": "building:mega_flatiron",
+    "title": "[Building] Triangular city tower: Cargo sorting and transfer junction",
+    "group": "landmarks",
+    "summary": "Sort actual incoming cargo into planned local or onward deliveries. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Real incoming cargo with destination records",
+      "Available storage and transport capacity"
+    ],
+    "outputs": [
+      "Sorted native stacks",
+      "Accounted onward cargo manifests and delivery orders"
+    ],
+    "staff": [
+      "storekeeper",
+      "courier",
+      "trader"
+    ],
+    "equipment": [
+      "Accessible receiving and dispatch stores",
+      "Registered route junction"
+    ],
+    "steps": [
+      "Register destination lanes and actual receiving stores.",
+      "Unload incoming native items with custody and component metadata intact.",
+      "Merge compatible stacks and split cargo only against explicit destination manifests.",
+      "Dispatch actual couriers or caravans and retain partial-delivery receipts."
+    ],
+    "acceptance": [
+      "Sorting cannot merge incompatible native components or overfill stacks.",
+      "Full destinations, simultaneous arrivals and interrupted transfers preserve every cargo item exactly once."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:storekeeper",
+      "profession:courier",
+      "profession:trader"
+    ]
+  },
+  {
+    "key": "building:mega_brandenburg",
+    "title": "[Building] Six passage ceremonial gate: Caravan check-in and unloading routes",
+    "group": "landmarks",
+    "summary": "Check in real caravans and route them to available unloading positions. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Tracked arriving convoy and manifest",
+      "Available unloading positions and assigned reception crew"
+    ],
+    "outputs": [
+      "Ordered unloading queues",
+      "Arrival and departure records"
+    ],
+    "staff": [
+      "clerk",
+      "trader",
+      "storekeeper",
+      "caravan_guard"
+    ],
+    "equipment": [
+      "Usable gate passages",
+      "Registered waiting and unloading positions"
+    ],
+    "steps": [
+      "Map safe usable gate passages and waiting positions in each layout.",
+      "Check in actual arriving convoy identities and their manifests.",
+      "Reserve a reachable unloading position and schedule available crew.",
+      "Record unloading receipt and release the position on departure or cancellation."
+    ],
+    "acceptance": [
+      "A convoy cannot unload through a blocked passage or before arriving.",
+      "Two convoys do not reserve the same bay; lost or unloaded convoys retain cargo and a recoverable queue state."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:trader",
+      "profession:storekeeper",
+      "profession:caravan_guard"
+    ]
+  },
+  {
+    "key": "building:mega_arc",
+    "title": "[Building] Grand triumphal arch: Achievements and prestigious commissions",
+    "group": "landmarks",
+    "summary": "Record actual settlement achievements and offer explicit funded commemorative commissions. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Verified achievement events",
+      "Player-funded or real buyer-funded materials and payment"
+    ],
+    "outputs": [
+      "Persistent achievement records",
+      "Crafted or installed commissioned memorial goods"
+    ],
+    "staff": [
+      "clerk",
+      "carpenter",
+      "tailor"
+    ],
+    "equipment": [
+      "Intact records and commission station",
+      "Material and completed-work stores"
+    ],
+    "steps": [
+      "Define achievements using existing verifiable world or settlement records.",
+      "Record each qualifying event once with stable identity and provenance.",
+      "Offer optional commemorative designs with explicit actual input costs.",
+      "Produce or install the chosen work only at a safe approved location."
+    ],
+    "acceptance": [
+      "An achievement cannot mint free reward currency or duplicate a monument on reload.",
+      "Blocked placement and multiplayer completion preserve a single recoverable commissioning receipt."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:carpenter",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "building:mega_bridge",
+    "title": "[Building] Twin tower raised viaduct: Functional route connection and maintenance",
+    "group": "landmarks",
+    "summary": "Connect real road endpoints across a safe raised route and maintain commissioned bridge damage. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Surveyed compatible route endpoints",
+      "Actual construction or maintenance materials and tools"
+    ],
+    "outputs": [
+      "Traversable road connection",
+      "Inspection and maintenance work orders"
+    ],
+    "staff": [
+      "road_builder",
+      "engineer"
+    ],
+    "equipment": [
+      "Usable deck, approaches and guardrails",
+      "Maintenance supply store"
+    ],
+    "steps": [
+      "Validate actual supported endpoint elevations and walkable bridge approaches.",
+      "Register the complete traversable route with local road and caravan routing.",
+      "Inspect loaded deck and approach cells and request real maintenance supplies.",
+      "Repair only explicitly commissioned authored damage while preserving player changes."
+    ],
+    "acceptance": [
+      "Registering the landmark cannot teleport a road across unsupported terrain or water.",
+      "Broken approaches, player edits and unloaded segments block routing until revalidated without silently rebuilding edits."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:road_builder",
+      "profession:engineer"
+    ]
+  },
+  {
+    "key": "building:mega_opera",
+    "title": "[Building] Great sail opera house: Performances and event demand",
+    "group": "landmarks",
+    "summary": "Run supported performances with actual participants and supplied visitor services. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Existing performers and audience with route or lodging records",
+      "Actual food, banners, event equipment and buyer budgets"
+    ],
+    "outputs": [
+      "Scheduled performance and attendance",
+      "Funded food, lodging and craft orders"
+    ],
+    "staff": [
+      "clerk",
+      "innkeeper",
+      "cook",
+      "tailor"
+    ],
+    "equipment": [
+      "Accessible stage and audience positions",
+      "Event supply and serving stores"
+    ],
+    "steps": [
+      "Define a concrete supported performance behavior and bounded schedule.",
+      "Book actual performers and visitors and itemize event supply requests.",
+      "Run the performance only with available participants and safe accessible positions.",
+      "Fulfill actual visitor purchases and record attendance and unused supplies."
+    ],
+    "acceptance": [
+      "An audience does not create free payment or unlimited demand rewards.",
+      "Unavailable performers, blocked access and interrupted events pause or cancel without repeatedly charging supplies."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:clerk",
+      "profession:innkeeper",
+      "profession:cook",
+      "profession:tailor"
+    ]
+  },
+  {
+    "key": "building:mega_spiral",
+    "title": "[Building] Spiral gallery museum: Artifact, painting and display commissions",
+    "group": "landmarks",
+    "summary": "Curate real exhibition objects and commission supplied display materials. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Owner-approved actual artifacts or paintings",
+      "Real books, labels, frames and display materials",
+      "Funded craft commissions"
+    ],
+    "outputs": [
+      "Provenance-labelled exhibits",
+      "Completed painting or display orders"
+    ],
+    "staff": [
+      "archivist",
+      "carpenter",
+      "tailor",
+      "clerk"
+    ],
+    "equipment": [
+      "Safe display locations",
+      "Metadata-preserving exhibit custody and material stores"
+    ],
+    "steps": [
+      "Register original exhibit items and owner consent without duplicating them.",
+      "Commission supported paintings, labels or frames using explicit recipes.",
+      "Install displays only at approved safe positions and keep item custody reversible.",
+      "Host bounded visits and record funded demand for copies or new work."
+    ],
+    "acceptance": [
+      "Original named or component-bearing objects survive removal and return unchanged.",
+      "Destroyed displays, cancelled loans and reloads cannot clone or erase the exhibit object."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:archivist",
+      "profession:carpenter",
+      "profession:tailor",
+      "profession:clerk"
+    ]
+  },
+  {
+    "key": "building:mega_crystal",
+    "title": "[Building] Great glass exhibition hall: Agricultural and industrial fairs",
+    "group": "landmarks",
+    "summary": "Run real seed exchanges, product demonstrations and funded agricultural or industrial orders. This is a proposed runtime extension to the existing building layout; furnishing, trade tables or initial container loot alone do not fulfill it.",
+    "inputs": [
+      "Actual seed, crop or machine-product stock",
+      "Qualified demonstrators and buyer-held budgets"
+    ],
+    "outputs": [
+      "Accounted seed exchanges",
+      "Completed fair orders and sourced demonstration records"
+    ],
+    "staff": [
+      "farmer",
+      "gardener",
+      "engineer",
+      "trader",
+      "clerk"
+    ],
+    "equipment": [
+      "Accessible exhibition and demonstration plots",
+      "Registered fair and output stores"
+    ],
+    "steps": [
+      "Register actual exhibitors and their unreserved product stock.",
+      "Offer seed exchanges with explicit native species and quantities.",
+      "Demonstrate only supported supplied agricultural or machine behavior in bounded approved areas.",
+      "Record purchases, demonstration results and onward delivery orders."
+    ],
+    "acceptance": [
+      "A demonstration cannot generate free harvests, fuel or industrial output.",
+      "Incompatible seeds, full receiving stores and interrupted exchanges preserve actual stock and prevent duplicate payment."
+    ],
+    "dependsOn": [
+      "foundation:service-transactions",
+      "foundation:supply-tree",
+      "profession:farmer",
+      "profession:gardener",
+      "profession:engineer",
+      "profession:trader",
+      "profession:clerk"
+    ]
+  }
+]
