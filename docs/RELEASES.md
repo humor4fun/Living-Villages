@@ -1,13 +1,15 @@
 # Verified GitHub Releases
 
-GitHub Actions builds the Bedrock add-on, native Java mod/Mac kit and illustrated guide. GitHub Releases is the publication destination for the add-on and downloadable guide. The offline guide ZIP opens locally without a Sites account or hosting credentials.
+Normal GitHub verification runs source and native code checks without rendering the guide or producing release assets. Guide/PDF rendering, release packaging and publication are deferred to coordinator-authorized batches after 25 additional closed issues, at most once per hour. Artifact availability is not required for a source PR. Authored guide instructions remain part of source review.
+
+The opt-in artifact path builds the Bedrock add-on, native Java mod/Mac kit and illustrated guide for GitHub Releases. The offline guide ZIP opens locally without a Sites account or hosting credentials. Do not dispatch this path while artifact work is paused.
 
 The workflow is `.github/workflows/release.yml`. It accepts a pushed numeric version tag (`v0.30.0`, for example) or a manual dispatch naming an existing tag. All releases from this workflow are **prototype prereleases**. Creating a tag does not bypass the tests.
 
 ## Coordinator steps
 
-1. Complete the scoped feature, its illustrated instructions and the `AGENTS.md` checks. Update `package.json`, both pack manifests/modules and their dependency versions together; keep pack UUIDs stable. Update the native Java version when its release changes. Commit and push the complete source and refreshed guide.
-2. Choose the matching numeric `vX.Y.Z` tag on that commit. Use an annotated tag and push it. Do not move an already published version tag.
+1. Complete and review source PRs with full npm tests, `npm run check:source` and applicable native compile/unit/GameTests. Preserve authored guide source updates; defer rendered guide/PDF freshness and release outputs. The source-only check is supplied by #183 and does not waive code, catalog, manifest/version/UUID or save-contract checks.
+2. Only at an authorized artifact milestone, after the batch/cadence gate, prepare the combined source and refreshed tracked guide once. Update `package.json`, both pack manifests/modules and dependency versions together; keep UUIDs stable. Update the native Java version when needed. Commit the combined versions/generated documentation, then choose the matching numeric `vX.Y.Z` tag on that commit. Use an annotated tag and do not move a published tag. Generated `dist/` archives are not committed.
 3. Inspect the **Publish verified release** run. Publication waits for Bedrock tests/checks/package, native Java Linux **and macOS** builds/unit/server tests, and a freshly rendered and verified guide/PDF.
 4. Inspect the seven release assets, source provenance and checksums after the publication job succeeds. Link that run and release as evidence in the completed feature issue.
 
@@ -21,6 +23,10 @@ Replace the example with the actual committed package version. The workflow reso
 
 ## Build and artifact contract
 
+`verify.yml` has a boolean `full_artifacts` input for reusable and manual calls, **defaulting to false**. Pushes, pull requests and default manual runs execute `npm test`, `npm run check:source`, release-tool fixtures and native `gradle check` (compilation, unit tests and GameTests). They do not build the guide, restore rendered output, run add-on packaging, capture release binaries or run Gradle `build`/assemble tasks. Diagnostic test reports may still be uploaded. A deliberately skipped optional guide does not skip source validation.
+
+An explicit `full_artifacts: true` opt-in is reserved for a future authorized artifact batch. `release.yml` supplies this opt-in at the resolved tag commit. That mode requires the guide, full freshness checks, add-on packaging/capture and Linux/macOS Gradle builds/capture. A failed, skipped or canceled required guide cannot be treated as a successful full-artifact run; release preparation and publication still require successful complete verification. Source-only success cannot publish a release.
+
 | Artifact | Producer | Required evidence |
 | --- | --- | --- |
 | `bedrock-import` | Reusable `verify.yml`, Ubuntu | `npm test`, `npm run check`, import packaging and release-tool fixtures pass |
@@ -30,7 +36,7 @@ Replace the example with the actual committed package version. The workflow reso
 
 Each successful artifact has `artifact-manifest.json` with the actual checked-out `commit`, package `version` and a `files` inventory containing relative `path`/`sha256` pairs. Bedrock/Java manifests also identify their kind and runner platform. Guide metadata includes its `sourceDigest`; its `guidebook/manifest.json`, `print-proof.json` and PDF must agree. All downloads come from the current workflow run. Failed native test reports can still be uploaded separately as `java-test-reports-*`; failed binaries are not release inputs.
 
-Edition verification builds the guide once, then gates the Bedrock job on its success. A fresh Bedrock checkout downloads that same-run guide artifact and runs `prepare.py restore-guide` before `npm test` and `npm run check`. Restoration verifies the checkout commit, package version, complete file inventory and PDF proof, replaces generated output (including obsolete illustrations), and requires artifact CSS/JavaScript to match source without changing those files. Python bytecode caches stay under `.build-cache`, outside the source directories fingerprinted by the guide; fixture packagers are imported from temporary fixture copies. The full freshness check still compares restored HTML, source fingerprints and illustration hashes against the checkout. Release assembly consumes the same guide artifact; it does not launch a second render. A missing, corrupt or wrong-commit guide blocks Bedrock packaging and publication.
+Full-artifact verification builds the guide once, then gates the Bedrock job on its success. A fresh Bedrock checkout downloads that same-run guide artifact and runs `prepare.py restore-guide` before `npm test` and `npm run check`. Restoration verifies the checkout commit, package version, complete file inventory and PDF proof, replaces generated output (including obsolete illustrations), and requires artifact CSS/JavaScript to match source without changing those files. Python bytecode caches stay under `.build-cache`, outside the source directories fingerprinted by the guide; fixture packagers are imported from temporary fixture copies. The full freshness check still compares restored HTML, source fingerprints and illustration hashes against the checkout. Release assembly consumes the same guide artifact; it does not launch a second render. A missing, corrupt or wrong-commit guide blocks full-artifact packaging and publication. Default source runs defer these rendered-output checks explicitly.
 
 Assembly checks the Bedrock archive against the exact source pack contents, including explicitly pinned existing pack/module UUIDs. Both Java JARs must have the selected mod/Minecraft version and an exported catalog from the same Bedrock package version. Their uncompressed bytecode/resources must match; outer ZIP timestamps do not affect that comparison. A native-host mismatch blocks release rather than selecting an unchecked platform build.
 

@@ -36,6 +36,7 @@ jobs:
     uses: ./.github/workflows/verify.yml
     with:
       ref: ${{ needs.resolve.outputs.commit }}
+      full_artifacts: true
   prepare:
     needs: [resolve, verify]
     runs-on: ubuntu-latest
