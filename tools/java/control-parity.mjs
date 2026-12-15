@@ -1,4 +1,4 @@
-import {siteBlockAllowed} from '../../packs/living_villages_bp/scripts/blueprints.js';
+import {siteBlockAllowed,overlaps} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {suitableTool} from '../../packs/living_villages_bp/scripts/worker-catalog.js';
 import {javaBlock} from './block-map.mjs';
 
@@ -12,5 +12,7 @@ export function controlFixtures(){
   return {state:javaBlock(typeId),terrain,entry,y,z,expected:!!siteBlockAllowed({typeId,getComponent:()=>block==='chest'?{}:null},plan,{x:0,y,z})};
  });
  const tools=[['stone','wooden_pickaxe'],['iron_ore','wooden_pickaxe'],['iron_ore','stone_pickaxe'],['diamond_ore','stone_pickaxe'],['diamond_ore','iron_pickaxe'],['obsidian','iron_pickaxe'],['obsidian','diamond_pickaxe'],['dirt','wooden_shovel'],['dirt','wooden_pickaxe']].map(([block,item])=>({block:'minecraft:'+block,item:'minecraft:'+item,kind:block==='dirt'?'shovel':'pickaxe',expected:suitableTool('minecraft:'+block,{typeId:'minecraft:'+item})}));
- return {plots,tools};
+ const spacing=[{x:6,z:0,y:200},{x:7,z:0,y:0},{x:-6,z:0,y:0},{x:0,z:6,y:0},{x:0,z:7,y:0}].map(other=>({origin:{x:0,y:0,z:0},plan:{width:4,depth:4},other,otherPlan:{width:4,depth:4},expected:overlaps({x:0,y:0,z:0},{width:4,depth:4},other,{width:4,depth:4})}));
+ const heights=[[-65,1],[-64,1],[319,1],[320,1],[318,2],[319,2]].map(([y,height])=>({y,height,bottom:-64,top:320,expected:y>=-64&&y+height<=320}));
+ return {plots,tools,spacing,heights};
 }

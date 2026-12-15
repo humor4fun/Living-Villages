@@ -58,6 +58,18 @@ final class NativePlots {
                 || terrain.equals("hillside") && z >= 2);
   }
 
+  static boolean heightAllowed(BlockPos origin, JsonObject template, int bottom, int top) {
+    return origin.getY() >= bottom
+        && (long) origin.getY() + template.get("height").getAsInt() <= top;
+  }
+
+  static boolean collidesWithCompleted(JsonArray towns, BlockPos origin, JsonObject template) {
+    for (JsonElement t : towns)
+      for (JsonElement b : t.getAsJsonObject().getAsJsonArray("completed"))
+        if (overlaps(origin, template, b.getAsJsonObject())) return true;
+    return false;
+  }
+
   static boolean overlaps(BlockPos origin, JsonObject template, JsonObject building) {
     return origin.getX() < building.get("x").getAsInt() + building.get("w").getAsInt() + 3
         && origin.getX() + template.get("width").getAsInt() + 3 > building.get("x").getAsInt()

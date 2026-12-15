@@ -165,6 +165,43 @@ public class SettlementGameTests implements FabricGameTest {
           f.get("expected").getAsBoolean(),
           "Shared survey fixture " + f);
     }
+    for (JsonElement e : fixtures.getAsJsonArray("spacing")) {
+      var f = e.getAsJsonObject();
+      var a = f.getAsJsonObject("origin");
+      var other = f.getAsJsonObject("other");
+      var origin =
+          new BlockPos(a.get("x").getAsInt(), a.get("y").getAsInt(), a.get("z").getAsInt());
+      JsonObject building = new JsonObject();
+      building.add("x", other.get("x"));
+      building.add("y", other.get("y"));
+      building.add("z", other.get("z"));
+      building.add("w", f.getAsJsonObject("otherPlan").get("width"));
+      building.add("d", f.getAsJsonObject("otherPlan").get("depth"));
+      JsonArray towns = new JsonArray(), empty = new JsonArray(), foreign = new JsonArray();
+      foreign.add(building);
+      JsonObject ownTown = new JsonObject(), otherTown = new JsonObject();
+      ownTown.add("completed", empty);
+      otherTown.add("completed", foreign);
+      towns.add(ownTown);
+      towns.add(otherTown);
+      context.assertEquals(
+          NativePlots.collidesWithCompleted(towns, origin, f.getAsJsonObject("plan")),
+          f.get("expected").getAsBoolean(),
+          "Shared spacing includes foreign settlements and ignores vertical separation " + f);
+    }
+    for (JsonElement e : fixtures.getAsJsonArray("heights")) {
+      var f = e.getAsJsonObject();
+      JsonObject template = new JsonObject();
+      template.add("height", f.get("height"));
+      context.assertEquals(
+          NativePlots.heightAllowed(
+              new BlockPos(0, f.get("y").getAsInt(), 0),
+              template,
+              f.get("bottom").getAsInt(),
+              f.get("top").getAsInt()),
+          f.get("expected").getAsBoolean(),
+          "Shared exclusive world-top fixture " + f);
+    }
     var worker = VillageEntities.WORKER.create(context.getWorld());
     for (JsonElement e : fixtures.getAsJsonArray("tools")) {
       var f = e.getAsJsonObject();

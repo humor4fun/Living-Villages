@@ -461,32 +461,39 @@ public final class SettlementRuntime {
       }
       if (!template.has("nativeSnapshot") && !job.has("palette"))
         job.add("palette", NativePalette.sample(w, o, template));
-      if (o.getY() < w.getBottomY()
-          || o.getY() + template.get("height").getAsInt() >= w.getTopY()) {
+      if (template.has("nativeSnapshot")
+          ? !NativePlots.heightAllowed(o, template, w.getBottomY(), w.getTopY())
+          : o.getY() < w.getBottomY()
+              || o.getY() + template.get("height").getAsInt() >= w.getTopY()) {
         reject(job);
         return;
       }
-      for (JsonElement other : t.getAsJsonArray("completed")) {
-        JsonObject b = other.getAsJsonObject();
-        if (template.has("nativeSnapshot")
-            ? NativePlots.overlaps(o, template, b)
-            : new Box(
-                    o.getX(),
-                    o.getY(),
-                    o.getZ(),
-                    o.getX() + template.get("width").getAsInt(),
-                    o.getY() + template.get("height").getAsInt(),
-                    o.getZ() + template.get("depth").getAsInt())
-                .intersects(
-                    new Box(
-                        b.get("x").getAsInt() - 2,
-                        b.get("y").getAsInt(),
-                        b.get("z").getAsInt() - 2,
-                        b.get("x").getAsInt() + b.get("w").getAsInt() + 2,
-                        b.get("y").getAsInt() + b.get("h").getAsInt(),
-                        b.get("z").getAsInt() + b.get("d").getAsInt() + 2))) {
+      if (template.has("nativeSnapshot")) {
+        if (NativePlots.collidesWithCompleted(SettlementState.get(w).towns, o, template)) {
           reject(job);
           return;
+        }
+      } else {
+        for (JsonElement other : t.getAsJsonArray("completed")) {
+          JsonObject b = other.getAsJsonObject();
+          if (new Box(
+                  o.getX(),
+                  o.getY(),
+                  o.getZ(),
+                  o.getX() + template.get("width").getAsInt(),
+                  o.getY() + template.get("height").getAsInt(),
+                  o.getZ() + template.get("depth").getAsInt())
+              .intersects(
+                  new Box(
+                      b.get("x").getAsInt() - 2,
+                      b.get("y").getAsInt(),
+                      b.get("z").getAsInt() - 2,
+                      b.get("x").getAsInt() + b.get("w").getAsInt() + 2,
+                      b.get("y").getAsInt() + b.get("h").getAsInt(),
+                      b.get("z").getAsInt() + b.get("d").getAsInt() + 2))) {
+            reject(job);
+            return;
+          }
         }
       }
       int cursor = job.get("cursor").getAsInt();
@@ -600,6 +607,11 @@ public final class SettlementRuntime {
         return;
       }
       if (template.has("nativeSnapshot")) {
+        if (NativePlots.collidesWithCompleted(SettlementState.get(w).towns, o, template)) {
+          job.addProperty(
+              "status", "A neighboring building now reserves this plot; resurvey before payment");
+          return;
+        }
         int verify = job.has("verificationCursor") ? job.get("verificationCursor").getAsInt() : 0;
         JsonArray before = job.getAsJsonArray("before"),
             originals = job.getAsJsonArray("beforePalette");
