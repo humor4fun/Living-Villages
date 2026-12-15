@@ -1,3 +1,4 @@
+import {ROLE_CATALOG,SPECIAL_ROLES} from '../../packs/living_villages_bp/scripts/role-catalog.js';
 import {showcaseModels} from './render-scenes.mjs';
 import {themeFor,themePalette,RENDER_THEMES} from './render-themes.mjs';
 import fs from 'node:fs';
@@ -8,7 +9,6 @@ import {blueprint,CATALOG_VARIANTS} from '../../packs/living_villages_bp/scripts
 import {PROJECTS,projectFor,MAX_BUILDINGS,MAX_VILLAGES} from '../../packs/living_villages_bp/scripts/domain.js';
 import {DESIGN_LABELS,HOUSE_STYLES,COMMUNITY_TYPES} from '../../packs/living_villages_bp/scripts/architecture-catalog.js';
 import {MEGAS,MEGA_TIERS} from '../../packs/living_villages_bp/scripts/mega-catalog.js';
-import {ROLE_CATALOG,SPECIAL_ROLES} from '../../packs/living_villages_bp/scripts/role-catalog.js';
 import {JOBS,SPECIALISTS,workplacesFor,POPULATION} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {PALETTES} from '../../packs/living_villages_bp/scripts/palettes.js';
 import {paletteForFaction} from '../../packs/living_villages_bp/scripts/pillager-style.js';
@@ -21,15 +21,16 @@ import {REINFORCEMENT_RATE} from '../../packs/living_villages_bp/scripts/reinfor
 import {designMetadata} from '../../packs/living_villages_bp/scripts/design-metadata.js';
 import {STREET_DESIGNS} from '../../packs/living_villages_bp/scripts/streetscape.js';
 import {LIGHT_TARGET} from '../../packs/living_villages_bp/scripts/lighting.js';
+export function facts(){return {...baseFacts(),roleCatalog:ROLE_CATALOG,specialRoles:SPECIAL_ROLES};}
 export const CRAFT_INGREDIENTS={iron_ingot:'iron_ingot',iron_nugget:'iron_nugget',stick:'stick',redstone:'redstone_dust',diamond_pickaxe:'diamond_pickaxe'};
 export const ROOT=fileURLToPath(new URL('../..',import.meta.url));
 export const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 export function files(root){return fs.readdirSync(root,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(root,e.name)):[path.join(root,e.name)]).sort();}
 export function packState(){return files(path.join(ROOT,'packs')).map(file=>({path:path.relative(ROOT,file),hash:sha(fs.readFileSync(file))}));}
-export function facts(){const buildings=Object.entries(CATALOG_VARIANTS).map(([id,variants],index)=>{
+function baseFacts(){const buildings=Object.entries(CATALOG_VARIANTS).map(([id,variants],index)=>{
  const def=PROJECTS.find(p=>p.id===id);const category=MEGAS[id]?'landmarks':HOUSE_STYLES[id]||['cottage','apartment','mini_mansion','mansion','hut'].includes(id)?'homes':['guard_station','lookout','wall','armory','castle','spire','bunker','survival_vault','moated_fortress'].includes(id)?'defences':COMMUNITY_TYPES[id]?'community':['market','trader','blacksmith','repair','fletcher','tailor','enchanter','pet_store','kennel','doctor'].includes(id)?'workplaces':'civic';
  return {id,name:def.name,category,exampleTheme:themeFor(id,index),mega:MEGAS[id]??null,variants:variants.map(variant=>{const p=projectFor(id,variant,null,0,3),m=designMetadata(id,variant,null,0,3);return {id:variant,name:p.designName??DESIGN_LABELS[variant]??variant,width:m.width,depth:m.depth,height:m.height,rooms:p.rooms,floors:p.floors,beds:p.beds,needs:p.needs,workplaces:p.workplaces,terrainMode:p.terrainMode,underground:m.underground??null,jobs:[...new Set(workplacesFor({id,variant,decorVersion:3,layoutSeed:0}).map(j=>j.role))]};}),jobs:[...new Set(variants.flatMap(variant=>workplacesFor({id,variant,decorVersion:3,layoutSeed:0}).map(j=>j.role)))]};});
- return {roleCatalog:ROLE_CATALOG,specialRoles:SPECIAL_ROLES,streetDesigns:STREET_DESIGNS,lightTarget:LIGHT_TARGET,renderThemes:RENDER_THEMES,version:JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'))).version,buildings,jobs:Object.entries(JOBS).map(([id,j])=>({id,...j,specialist:Object.hasOwn(SPECIALISTS,id)})),rooms:Object.values(ROOM_TYPES),roomLayouts:ROOM_LAYOUTS.map(({id,name})=>({id,name})),palettes:PALETTES,megaTiers:MEGA_TIERS,fuels:FUELS,limits:LIMITS,caravans:CARAVAN,roster:ROSTER,autonomy:AUTONOMY,population:POPULATION,contributionRate:CONTRIBUTION_RATE,reinforcementRate:REINFORCEMENT_RATE,maxBuildings:MAX_BUILDINGS,maxVillages:MAX_VILLAGES};}
+ return {streetDesigns:STREET_DESIGNS,lightTarget:LIGHT_TARGET,renderThemes:RENDER_THEMES,version:JSON.parse(fs.readFileSync(path.join(ROOT,'package.json'))).version,buildings,jobs:Object.entries(JOBS).map(([id,j])=>({id,...j,specialist:Object.hasOwn(SPECIALISTS,id)})),rooms:Object.values(ROOM_TYPES),roomLayouts:ROOM_LAYOUTS.map(({id,name})=>({id,name})),palettes:PALETTES,megaTiers:MEGA_TIERS,fuels:FUELS,limits:LIMITS,caravans:CARAVAN,roster:ROSTER,autonomy:AUTONOMY,population:POPULATION,contributionRate:CONTRIBUTION_RATE,reinforcementRate:REINFORCEMENT_RATE,maxBuildings:MAX_BUILDINGS,maxVillages:MAX_VILLAGES};}
 export function renderSourcePaths(){return ['packs/living_villages_bp/scripts/streetscape.js','packs/living_villages_bp/scripts/infrastructure.js','packs/living_villages_bp/scripts/road-materials.js','tools/guidebook/illustrate.py','tools/guidebook/render_geometry.py','tools/guidebook/render_materials.py','tools/guidebook/render_raster.py','tools/guidebook/render-assets.lock.json','tools/guidebook/render-themes.mjs','tools/guidebook/render-scenes.mjs',...['packs/living_villages_bp/blocks','packs/living_villages_rp/models','packs/living_villages_rp/entity','packs/living_villages_rp/render_controllers','packs/living_villages_rp/textures'].flatMap(p=>files(path.join(ROOT,p)).map(f=>path.relative(ROOT,f)))].sort();}
 export function renderSourceBytes(){return Buffer.concat(renderSourcePaths().map(p=>Buffer.concat([Buffer.from(p+'\0'),fs.readFileSync(path.join(ROOT,p))])));}
 export function* illustrationModels(data=facts()){
