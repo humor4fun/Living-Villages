@@ -36,13 +36,8 @@ jobs:
     uses: ./.github/workflows/verify.yml
     with:
       ref: ${{ needs.resolve.outputs.commit }}
-  guide:
-    needs: resolve
-    uses: ./.github/workflows/guidebook.yml
-    with:
-      ref: ${{ needs.resolve.outputs.commit }}
   prepare:
-    needs: [resolve, verify, guide]
+    needs: [resolve, verify]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -66,7 +61,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
   publish:
-    needs: [resolve, verify, guide, prepare]
+    needs: [resolve, verify, prepare]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

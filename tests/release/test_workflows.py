@@ -16,11 +16,13 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertEqual(release['on']['push']['tags'], ['v*'])
         self.assertEqual(release['on']['workflow_dispatch']['inputs']['tag']['required'], 'true')
         self.assertEqual(release['concurrency']['cancel-in-progress'], 'false')
-        self.assertEqual(set(jobs['prepare']['needs']), {'resolve', 'verify', 'guide'})
-        self.assertEqual(set(jobs['publish']['needs']), {'resolve', 'verify', 'guide', 'prepare'})
-        for key in ('verify', 'guide'):
-            self.assertEqual(jobs[key]['needs'], 'resolve')
-            self.assertEqual(jobs[key]['with']['ref'], '${{ needs.resolve.outputs.commit }}')
+        self.assertEqual(set(jobs['prepare']['needs']), {'resolve', 'verify'})
+        self.assertEqual(set(jobs['publish']['needs']), {'resolve', 'verify', 'prepare'})
+        self.assertEqual(jobs['verify']['needs'], 'resolve')
+        self.assertEqual(jobs['verify']['with']['ref'], '${{ needs.resolve.outputs.commit }}')
+        # Verification includes the guide success gate; do not render a second
+        # guide in parallel in the release workflow.
+        self.assertNotIn('guide', jobs)
         for name, job in jobs.items():
             self.assertNotIn('if', job, 'Do not override success-only dependency gates')
             if name == 'publish': self.assertEqual(job['permissions'], {'contents': 'write'})
@@ -36,7 +38,7 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertEqual(verify['on']['workflow_call']['inputs']['ref']['type'], 'string')
         self.assertEqual(verify['jobs']['java']['strategy']['matrix']['os'], ['ubuntu-latest', 'macos-latest'])
         for job in verify['jobs'].values():
-            for step in job['steps']:
+            for step in job.get('steps', []):
                 if step.get('uses', '').startswith('actions/checkout@'):
                     self.assertEqual(step['with']['ref'], '${{ inputs.ref || github.sha }}')
                 if step.get('uses', '').startswith('actions/upload-artifact@'):
@@ -47,5 +49,29 @@ class WorkflowGraphTests(unittest.TestCase):
                     else:
                         self.assertNotIn('if', step)
                         self.assertEqual(step['with']['if-no-files-found'], 'error')
+
+    def test_fresh_checkout_restores_verified_same_run_guide_before_full_checks(self):
+        verify = workflow('verify.yml')
+        guide = verify['jobs']['guide']
+        self.assertEqual(guide['uses'], './.github/workflows/guidebook.yml')
+        self.assertEqual(guide['with'], {'ref': '${{ inputs.ref || github.sha }}'})
+        self.assertNotIn('if', guide)
+        bedrock = verify['jobs']['bedrock']
+        self.assertEqual(bedrock['needs'], 'guide')
+        self.assertNotIn('if', bedrock)
+        steps = bedrock['steps']
+        downloads = [(i, s) for i, s in enumerate(steps) if s.get('uses', '').startswith('actions/download-artifact@')]
+        self.assertEqual(len(downloads), 1)
+        download_index, download = downloads[0]
+        self.assertEqual(download['with'], {'name': 'living-villages-guide', 'path': '.build-cache/ci/guide'})
+        restore_index = next(i for i, s in enumerate(steps) if s.get('run') == 'python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide')
+        for command in ('npm test', 'npm run check', 'npm run package'):
+            index = next(i for i, s in enumerate(steps) if s.get('run') == command)
+            self.assertLess(download_index, restore_index)
+            self.assertLess(restore_index, index)
+        for step in steps[download_index:]:
+            self.assertNotIn('if', step)
+            self.assertNotIn('continue-on-error', step)
+        self.assertFalse(any('npm run guidebook' in s.get('run', '') for s in steps))
 
 if __name__ == '__main__': unittest.main()

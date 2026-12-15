@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import shutil
 import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 
@@ -179,6 +180,29 @@ def validate_guide(folder, commit, metadata):
         require(relative.split("#")[0] in public, "Offline guide link is missing: " + relative)
     return manifest, guide, public
 
+def restore_guide(root, folder, commit):
+    """Restore verified generated output, preserving the checkout's guide sources."""
+    _, _, public = validate_guide(folder, commit, source_metadata(root))
+    guide = root / "guidebook"
+    # Styles and scripts are source, not generated output. An artifact must not
+    # change code that the subsequent freshness gate would otherwise inspect.
+    for name, data in public.items():
+        if "/" not in name and PurePosixPath(name).suffix in {".css", ".js"}:
+            require((guide / name).is_file() and (guide / name).read_bytes() == data,
+                    "Guide artifact source differs from checkout: " + name)
+    generated = {"index.html", "manifest.json", "print-proof.json", "Living-Villages-Field-Guide.pdf"}
+    require(not guide.is_symlink() and not (guide / "assets").is_symlink(), "Guide output must not be symlinks")
+    for name in generated:
+        require(not (guide / name).is_symlink(), "Guide output must not be symlinks")
+    # An overlay alone can retain stale illustrations that change the inventory.
+    if (guide / "assets").exists():
+        shutil.rmtree(guide / "assets")
+    for name, data in public.items():
+        if name in generated or name.startswith("assets/"):
+            target = guide / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+
 def prepare(root, tag, commit, artifacts, output):
     require(bool(SHA.fullmatch(commit)), "Invalid release commit")
     metadata = source_metadata(root, tag)
@@ -225,6 +249,8 @@ def main():
     capture_args.add_argument("--kind", choices=["bedrock", "java"], required=True)
     capture_args.add_argument("--platform", required=True)
     capture_args.add_argument("--output", type=Path, required=True)
+    restore_args = commands.add_parser("restore-guide")
+    restore_args.add_argument("--artifact", type=Path, required=True)
     prepare_args = commands.add_parser("assemble")
     prepare_args.add_argument("--tag", required=True)
     prepare_args.add_argument("--commit", required=True)
@@ -239,6 +265,8 @@ def main():
         print(json.dumps(result))
     elif args.command == "capture":
         capture(args.root, args.kind, args.platform, args.output)
+    elif args.command == "restore-guide":
+        restore_guide(args.root, args.artifact, git(args.root, "rev-parse", "HEAD"))
     else:
         require(git(args.root, "rev-parse", "HEAD") == args.commit, "Checkout does not match resolved tag")
         require(resolve(args.root, args.tag)["commit"] == args.commit, "Tag changed after resolution")

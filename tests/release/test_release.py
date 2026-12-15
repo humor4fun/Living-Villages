@@ -343,12 +343,64 @@ class GitHubLookupTests(unittest.TestCase):
             self.assertIsNone(client.release(TAG))
         self.assertEqual(request.call_count, 1)
 
+class RestoreGuideTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.fixture = Fixture(Path(self.tmp.name))
+        self.artifact = self.fixture.inputs / 'living-villages-guide'
+        for name in ('guide.css', 'showcase.css', 'guide.js'):
+            self.fixture.write('guidebook/' + name, (self.artifact / 'guidebook' / name).read_text())
+        self.fixture.write('guidebook/content.mjs', '// checkout source')
+        self.fixture.write('guidebook/index.html', 'stale tracked generated HTML')
+        self.fixture.write('guidebook/assets/obsolete.png', 'stale tracked illustration')
+
+    def snapshot(self):
+        guide = self.fixture.root / 'guidebook'
+        return {p.relative_to(guide).as_posix(): p.read_bytes() for p in guide.rglob('*') if p.is_file()}
+
+    def test_fresh_checkout_restored_from_verified_artifact_without_rendering(self):
+        f = self.fixture
+        release.restore_guide(f.root, self.artifact, COMMIT)
+        restored = self.snapshot()
+        self.assertNotIn('assets/obsolete.png', restored)
+        self.assertEqual(restored['Living-Villages-Field-Guide.pdf'], f.pdf)
+        self.assertEqual(restored['index.html'], (self.artifact / 'guidebook/index.html').read_bytes())
+        self.assertEqual(restored['content.mjs'], b'// checkout source')
+        self.assertNotIn('qa/layout.json', restored)
+        self.assertEqual(restored['assets/test.png'], b'fixture image')
+
+    def test_wrong_commit_or_version_rejected_before_changing_checkout(self):
+        before = self.snapshot()
+        for field, value in [('commit', OTHER), ('version', '0.0.0')]:
+            with self.subTest(field=field):
+                path = self.artifact / 'artifact-manifest.json'
+                original = path.read_bytes(); manifest = json.loads(original); manifest[field] = value
+                path.write_bytes(release.json_bytes(manifest))
+                with self.assertRaises(ValueError): release.restore_guide(self.fixture.root, self.artifact, COMMIT)
+                self.assertEqual(before, self.snapshot())
+                path.write_bytes(original)
+
+    def test_corrupt_or_unverified_pdf_rejected_before_changing_checkout(self):
+        before = self.snapshot()
+        f = self.fixture
+        f.mutate('living-villages-guide', 'guidebook/Living-Villages-Field-Guide.pdf', lambda data: data + b'changed')
+        with self.assertRaisesRegex(ValueError, 'verified proof'):
+            release.restore_guide(f.root, self.artifact, COMMIT)
+        self.assertEqual(before, self.snapshot())
+
+    def test_artifact_cannot_overwrite_checkout_scripts_or_styles(self):
+        before = self.snapshot()
+        self.fixture.mutate('living-villages-guide', 'guidebook/guide.js', lambda data: b'// unexpected source code')
+        with self.assertRaisesRegex(ValueError, 'source differs'):
+            release.restore_guide(self.fixture.root, self.artifact, COMMIT)
+        self.assertEqual(before, self.snapshot())
+
 class WorkflowTests(unittest.TestCase):
     def test_only_gated_publish_job_has_write_permission(self):
         source = (ROOT / '.github/workflows/release.yml').read_text()
         self.assertEqual(source.count('contents: write'), 1)
-        self.assertIn('needs: [resolve, verify, guide, prepare]', source)
-        self.assertIn('needs: [resolve, verify, guide]', source)
+        self.assertIn('needs: [resolve, verify, prepare]', source)
+        self.assertIn('needs: [resolve, verify]', source)
         self.assertNotIn('if: always()', source)
         self.assertNotIn('self-hosted', source)
         self.assertIn('cancel-in-progress: false', source)

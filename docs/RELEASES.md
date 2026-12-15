@@ -17,7 +17,7 @@ For an existing tag, manual dispatch can be started from the Actions page or wit
 gh workflow run release.yml --repo humor4fun/Living-Villages --ref main -f tag=v0.30.0
 ```
 
-Replace the example with the actual committed package version. The workflow resolves the existing tag to a commit and validates the **tagged** `package.json`. It passes that exact commit to both reusable build workflows, even when dispatch was started from `main`. A mismatch or missing tag fails before publication. Tags predating these build helpers cannot be rebuilt by this workflow; leave their existing manual releases alone.
+Replace the example with the actual committed package version. The workflow resolves the existing tag to a commit and validates the **tagged** `package.json`. It passes that exact commit to reusable edition verification, which calls the reusable guide workflow at the same commit, even when dispatch was started from `main`. A mismatch or missing tag fails before publication. Tags predating these build helpers cannot be rebuilt by this workflow; leave their existing manual releases alone.
 
 ## Build and artifact contract
 
@@ -29,6 +29,8 @@ Replace the example with the actual committed package version. The workflow reso
 | `living-villages-guide` | Reusable `guidebook.yml`, Ubuntu | Canonical guide generation, image/coverage freshness, browser layout/search and Letter PDF verification pass |
 
 Each successful artifact has `artifact-manifest.json` with the actual checked-out `commit`, package `version` and a `files` inventory containing relative `path`/`sha256` pairs. Bedrock/Java manifests also identify their kind and runner platform. Guide metadata includes its `sourceDigest`; its `guidebook/manifest.json`, `print-proof.json` and PDF must agree. All downloads come from the current workflow run. Failed native test reports can still be uploaded separately as `java-test-reports-*`; failed binaries are not release inputs.
+
+Edition verification builds the guide once, then gates the Bedrock job on its success. A fresh Bedrock checkout downloads that same-run guide artifact and runs `prepare.py restore-guide` before `npm test` and `npm run check`. Restoration verifies the checkout commit, package version, complete file inventory and PDF proof, replaces generated output (including obsolete illustrations), and requires artifact CSS/JavaScript to match source without changing those files. The full freshness check still compares restored HTML, source fingerprints and illustration hashes against the checkout. Release assembly consumes the same guide artifact; it does not launch a second render. A missing, corrupt or wrong-commit guide blocks Bedrock packaging and publication.
 
 Assembly checks the Bedrock archive against the exact source pack contents, including explicitly pinned existing pack/module UUIDs. Both Java JARs must have the selected mod/Minecraft version and an exported catalog from the same Bedrock package version. Their uncompressed bytecode/resources must match; outer ZIP timestamps do not affect that comparison. A native-host mismatch blocks release rather than selecting an unchecked platform build.
 

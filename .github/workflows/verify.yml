@@ -17,7 +17,12 @@ concurrency:
   group: verify-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 jobs:
+  guide:
+    uses: ./.github/workflows/guidebook.yml
+    with:
+      ref: ${{ inputs.ref || github.sha }}
   bedrock:
+    needs: guide
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -35,6 +40,13 @@ jobs:
         run: python3 -m pip install -r tools/release/requirements-test.txt
       - name: Release tooling fixture tests
         run: python3 -m unittest discover -s tests/release -p 'test_*.py'
+      - name: Download the same-commit verified guide
+        uses: actions/download-artifact@v4
+        with:
+          name: living-villages-guide
+          path: .build-cache/ci/guide
+      - name: Validate and restore generated guide files before freshness checks
+        run: python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide
       - run: npm test
       - run: npm run check
       - run: npm run package
