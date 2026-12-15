@@ -211,17 +211,6 @@ public final class SettlementRuntime {
     for (JsonElement e : t.getAsJsonArray("completed"))
       if (e.getAsJsonObject().get("file").getAsString().equals(p.get("file").getAsString()))
         throw new IllegalArgumentException("That exact layout is already built here.");
-    if (p.has("unlock") && !p.get("unlock").isJsonNull()) {
-      JsonObject unlock = p.getAsJsonObject("unlock");
-      if (t.getAsJsonArray("completed").size() < unlock.get("buildings").getAsInt()
-          || t.getAsJsonArray("residents").size() < unlock.get("residents").getAsInt())
-        throw new IllegalArgumentException(
-            "Requires "
-                + unlock.get("buildings")
-                + " completed additions and "
-                + unlock.get("residents")
-                + " housed managed residents.");
-    }
     t.remove("job");
     t.addProperty("project", p.get("file").getAsString());
     t.addProperty("age", 0L);
@@ -728,16 +717,13 @@ public final class SettlementRuntime {
     t.getAsJsonArray("completed").add(b);
     t.remove("job");
     t.addProperty("age", 0L);
-    // Choose a different affordable family; explicit player choices still override this plan.
+    // Every unbuilt layout can be planned, including landmarks in a new settlement.
     Set<String> done = new HashSet<>();
     for (JsonElement e : t.getAsJsonArray("completed"))
       done.add(e.getAsJsonObject().get("file").getAsString());
     List<JsonObject> next =
         NativeCatalog.layouts().stream()
-            .filter(
-                e ->
-                    !done.contains(e.get("file").getAsString())
-                        && !e.get("id").getAsString().startsWith("mega_"))
+            .filter(e -> !done.contains(e.get("file").getAsString()))
             .toList();
     if (!next.isEmpty())
       t.addProperty(

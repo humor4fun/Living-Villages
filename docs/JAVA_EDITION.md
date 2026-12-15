@@ -19,7 +19,7 @@ For multiplayer, every Java client and the Java server need this mod, matching M
 
 | System | Native Java behavior |
 | --- | --- |
-| Buildings | All 89 families / 273 layouts exported into the JAR, including 35 landmark families. Original geometry is retained; material/state names are translated to Java. One creation-time interior seed is currently exported per layout. |
+| Buildings | All 89 families / 273 layouts exported into the JAR, including 35 landmark families. Every family is selectable from the start without building or resident milestones; actual materials, a suitable plot and project recovery rules still apply. Original geometry is retained; material/state names are translated to Java. One creation-time interior seed is currently exported per layout. |
 | Biomes and costs | One saved source biome per plot. Observed local resources select shell/landscaping; crafted fixtures are allowed. Actual remapped geometry is priced before payment at 25% recipe-equivalent material cost. Unknown biomes without supported local timber or stone wait instead of inventing materials. |
 | Builder and growth | Real walking, incremental placement and a persistent recovery journal. Minimum self-funding times: 20 world minutes for ordinary projects, two hours for landmarks; player deliveries accelerate work. Up to eight world-running hours bank while away; physical construction waits for a nearby player and loaded terrain. Closed worlds earn nothing. |
 | Residents and jobs | Up to 64 housed added residents; all 41 professions have distinct original outfits and real trade offers. Completed workplaces assign jobs. Manual assignments override automatic assignment. Native trade restocking requires an intact assigned station. |

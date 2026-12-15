@@ -12,6 +12,40 @@ import net.minecraft.world.GameMode;
 
 public class VillageGameTests implements FabricGameTest {
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void newSettlementCanChooseGrandLandmarkWithoutBuildingsOrResidents(TestContext context) {
+    var town = new com.google.gson.JsonObject();
+    town.add("completed", new com.google.gson.JsonArray());
+    town.add("residents", new com.google.gson.JsonArray());
+    town.add("credit", new com.google.gson.JsonObject());
+    town.getAsJsonObject("credit").addProperty("minecraft:oak_log", 17);
+    town.addProperty("project", NativeCatalog.find("cottage", null).get("file").getAsString());
+    // This was a highest-tier layout. An empty settlement must be allowed to commission it.
+    SettlementRuntime.choose(context.getWorld(), town, "mega_empire", "mega_empire_grand");
+    context.assertEquals(
+        SettlementRuntime.project(town).get("variant").getAsString(),
+        "mega_empire_grand",
+        "A grand landmark must not require prior additions or housed residents");
+    context.assertEquals(
+        SettlementRuntime.credit(town, "minecraft:oak_log"),
+        17,
+        "Selecting a landmark keeps existing village material credit");
+    var selected = town.get("project").getAsString();
+    var job = new com.google.gson.JsonObject();
+    job.addProperty("phase", "building");
+    town.add("job", job);
+    boolean blocked = false;
+    try {
+      SettlementRuntime.choose(context.getWorld(), town, "cottage", null);
+    } catch (IllegalArgumentException expected) {
+      blocked = true;
+    }
+    context.assertTrue(blocked, "An active construction journal must still block replacement");
+    context.assertEquals(
+        town.get("project").getAsString(), selected, "Active project stays selected");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void paverEmitsNativeLight(TestContext context) {
     var at = new BlockPos(1, 2, 1);
     context.setBlockState(at, VillageBlocks.LIGHT_PAVER);

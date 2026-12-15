@@ -71,9 +71,7 @@ export function createAutonomy({save,getSupport=()=>[]}) {
       const p=nextProject(v);if(!p){a.awayTicks=0;save();return false;}
       const key=buildingKey(p);
       if(a.key!==key){a.key=key;a.elapsed=0;a.pulse=0;a.blockedTicks=0;a.cycle=0;a.returnWork=0;}
-      // Ineligible commissions keep their supplies and budget until population
-      // recovers. A blocked plot needs actual nearby retry time or player help.
-      if(p.megaRequirement && !readyPopulation(v,p)){save();return false;}
+      // A blocked plot needs actual nearby retry time or player help.
       if(v.blocked){a.blockedTicks=Math.min(AUTONOMY.retry,a.blockedTicks+live);if(a.blockedTicks>=AUTONOMY.retry){a.blockedTicks=0;v.blocked=false;}save();return live>0;}
       a.blockedTicks=0;
       if(a.awayTicks>0) {
@@ -94,7 +92,6 @@ export function createAutonomy({save,getSupport=()=>[]}) {
   const completed=(v,now)=>{if(v.autonomy)Object.assign(v.autonomy,{key:"",elapsed:0,pulse:0,cycle:0,blockedTicks:0,returnWork:0,lastTick:now});};
   return {step,catchUpDue,completed};
 }
-function readyPopulation(v,p){return v.completed.length>=p.megaRequirement.buildings && v.residents.filter(r=>r.home).length>=p.megaRequirement.residents;}
 export function validateAutonomy(a) {
   if(a===undefined)return;
   if(a?.supportReceived!==undefined){const r=a.supportReceived;if(!r || typeof r!=="object" || Array.isArray(r) || Object.keys(r).length>MAX_VILLAGES || Object.entries(r).some(([id,n])=>!/^[-\d]+_[-\d]+$/.test(id) || !Number.isSafeInteger(n) || n<0))throw new Error("Invalid village supply receipts");}

@@ -6,7 +6,7 @@ import {createNetworks} from "./networks.js";
 import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
 import {createAutonomy} from "./autonomy.js";
-import {MEGAS,megaEligibility} from "./mega-catalog.js";
+import {MEGAS} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
@@ -318,7 +318,7 @@ async function catalog(player,v,expected) {
   const types=PROJECTS.filter(type=>options.some(p=>p.id===type.id));let page=0;
   const valid=()=>player.isValid && player.dimension.id==="minecraft:overworld" && distance2(player.location,v.center)<=96**2 && !v.pending && (nextProject(v) ? buildingKey(nextProject(v)) : "")===expected;
   while(valid()) {
-    const shown=types.slice(page*12,page*12+12),form=new ActionFormData().title("Building catalog").body(`Choose a structure type. Page ${page+1}/${Math.ceil(types.length/12)}. Each type offers distinct designs; local biome materials apply to all of them. Mega-structures unlock at 6 buildings / 12 housed residents, 10 / 24, or 14 / 40. This village has ${v.completed.length} completed buildings and ${v.residents.filter(r=>r.home).length} housed added residents.`);
+    const shown=types.slice(page*12,page*12+12),form=new ActionFormData().title("Building catalog").body(`Choose a structure type. Page ${page+1}/${Math.ceil(types.length/12)}. Each type offers distinct designs; local biome materials apply to all of them. Every building family is available from the start, including landmarks. Supply the materials and a suitable plot for your chosen design. This village has ${v.completed.length} completed buildings and ${v.residents.filter(r=>r.home).length} housed added residents.`);
     for(const type of shown)form.button(`${type.name}\n${options.filter(p=>p.id===type.id).length} designs available`);
     const next=page*12+12<types.length ? shown.length : -1;if(next>=0)form.button("Next page");
     const previous=page>0 ? shown.length+(next>=0 ? 1 : 0) : -1;if(previous>=0)form.button("Previous page");
@@ -396,7 +396,6 @@ async function build(v, player, initial=false, catchUp=false) {
   if(catchUp && !autonomy.catchUpDue(v))return;
   prepareStyle(v);
   let project=nextProject(v);
-  if(project && !v.pending && !megaEligibility(v,project.id)){say(player,"This mega-structure needs a larger village. Build more homes and attract residents first.");return;}
   if(!project || (!initial && !ready(v))) {say(player,"Contribute the remaining materials first."); return;}
   let builder;
   try {builder=initial || catchUp ? undefined : ensureBuilder(v);} catch(error) {console.warn(`[Living Villages] Builder: ${error}`);say(player,"Couldn't find the village builder. Try again shortly.");return;}
@@ -585,7 +584,7 @@ async function reinforcementsMenu(player,v) {
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their monuments follow the same population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Close").show(player);}finally{forms.delete(player.id);}return;
+    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Close").show(player);}finally{forms.delete(player.id);}return;
   }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);

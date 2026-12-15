@@ -16,7 +16,7 @@ A candidate requires a flat 7-by-7 pocket, two continuous layers of eligible gro
 
 Small batches use normal block construction ordering: supports first, attached fixtures afterward, water last. A failed batch attempts to restore only its own still-matching writes. No inventory transfers, loot containers, saved village fields or schema migrations are added. World blocks provide persistence; fixed candidate coordinates and occupied-pocket checks prevent duplicate or vertically stacked furnishings after reload. Partial damage is left alone. If players completely clear a candidate, it can eventually be furnished again. A hard engine interruption or conflicting add-on may leave a partial composition that needs manual clearing.
 
-All pieces are mineable normal blocks. New building and road surveys retain their normal terrain rules; clear a furnishing if it occupies a desired expansion site. Noticeboards and carts are decorative, with no quest menu or inventory. Benches have no added sitting interaction. Troughs do not create a new animal-feeding mechanic. These compositions do not count toward building/population/mega-structure gates or receive a building identity, reinforcement budget or plaque.
+All pieces are mineable normal blocks. New building and road surveys retain their normal terrain rules; clear a furnishing if it occupies a desired expansion site. Noticeboards and carts are decorative, with no quest menu or inventory. Benches have no added sitting interaction. Troughs do not create a new animal-feeding mechanic. These compositions do not count as completed buildings or resident housing or receive a building identity, reinforcement budget or plaque.
 
 ## Guide and acceptance
 

@@ -1,4 +1,4 @@
-// Editorial descriptions complement live placement, job, trade and unlock facts.
+// Editorial descriptions complement live placement, job and trade facts.
 // New families and professions require a deliberate reader-facing explanation.
 const building=(use,rule)=>({use,rule});
 export const BUILDING_NOTES={
