@@ -1,7 +1,7 @@
 import {designMetadata} from "./design-metadata.js";
 import {roomLoot} from "./room-loot.js";
 export function* stockBuilding({village,building,dimension,ItemStack,save}) {
-  if(![1,2].includes(building.decorVersion))return;
+  if(![1,2,3].includes(building.decorVersion))return;
   const plan=designMetadata(building.id,building.variant,building.palette,building.layoutSeed ?? 0,building.decorVersion);
   building.stocked ??= [];
   for(const chest of plan.containers) {

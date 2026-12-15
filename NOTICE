@@ -1,0 +1,12 @@
+Living Villages is an independent Minecraft project by Humor4Fun.
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
+Minecraft is a trademark of Mojang AB / Microsoft.
+
+Project code and original artwork: copyright Humor4Fun. No general redistribution
+license is granted by making this source repository public. Dependencies retain
+their own licenses. The Gradle wrapper, when generated, is Apache-2.0 licensed.
+
+Documentation renders use pinned Minecraft Bedrock sample textures and meshes.
+See tools/guidebook/render-assets.lock.json, guidebook/assets/render-provenance.json
+and docs/RENDERING.md for source attribution and rendering limitations. Raw
+Minecraft client/server binaries and downloaded dependencies are not distributed.

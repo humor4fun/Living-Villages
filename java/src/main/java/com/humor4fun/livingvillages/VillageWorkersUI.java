@@ -1,0 +1,140 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.util.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.screen.*;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.*;
+import net.minecraft.util.*;
+import net.minecraft.util.hit.*;
+import net.minecraft.util.math.*;
+import net.minecraft.world.RaycastContext;
+
+public final class VillageWorkersUI {
+  private static void link(ServerPlayerEntity p, String label, String command) {
+    p.sendMessage(
+        Text.literal(label)
+            .formatted(Formatting.AQUA)
+            .styled(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))),
+        false);
+  }
+
+  public static WorkerEntity worker(ServerPlayerEntity p, JsonObject t, int index) {
+    if (index < 1 || index > t.getAsJsonArray("residents").size())
+      throw new IllegalArgumentException("Unknown resident number");
+    String id =
+        t.getAsJsonArray("residents").get(index - 1).getAsJsonObject().get("uuid").getAsString();
+    Entity e = p.getServerWorld().getEntity(UUID.fromString(id));
+    if (!(e instanceof WorkerEntity w))
+      throw new IllegalArgumentException("Worker is unloaded or unavailable");
+    return w;
+  }
+
+  public static void show(ServerPlayerEntity p, JsonObject t) {
+    p.sendMessage(
+        Text.literal(t.get("name").getAsString() + " · Workers").formatted(Formatting.GOLD), false);
+    int i = 0;
+    for (JsonElement e : t.getAsJsonArray("residents")) {
+      i++;
+      try {
+        var w = worker(p, t, i);
+        link(
+            p,
+            i + ". " + w.getName().getString() + " · " + w.work.getString("status"),
+            "/livingvillages roles " + i + " 1");
+      } catch (IllegalArgumentException ex) {
+        p.sendMessage(Text.literal(i + ". Resident is unloaded; assignment preserved."), false);
+      }
+    }
+    link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
+    link(p, "[Pause/resume working professions]", "/livingvillages workpause");
+    p.sendMessage(
+        Text.literal(
+            "Use /livingvillages pack <number> near a worker, or /livingvillages storage <number>"
+                + " to link personal storage. Crops: wheat, carrot, potato, beetroot. Patterns:"
+                + " branch, gallery, straight."),
+        false);
+  }
+
+  public static void roles(ServerPlayerEntity p, JsonObject t, int index, int page) {
+    var w = worker(p, t, index);
+    var jobs = NativeCatalog.index().getAsJsonArray("professions");
+    int start = (page - 1) * 10;
+    p.sendMessage(
+        Text.literal(w.getName().getString() + " · Choose profession").formatted(Formatting.GOLD),
+        false);
+    link(p, "Resident / no work role", "/livingvillages assign " + index + " citizen");
+    for (int i = start; i < Math.min(start + 10, jobs.size()); i++) {
+      var j = jobs.get(i).getAsJsonObject();
+      link(
+          p,
+          j.get("name").getAsString(),
+          "/livingvillages assign " + index + " " + j.get("id").getAsString());
+    }
+    if (start + 10 < jobs.size())
+      link(p, "[Next professions]", "/livingvillages roles " + index + " " + (page + 1));
+  }
+
+  public static void assign(ServerPlayerEntity p, JsonObject t, int index, String role) {
+    var worker = worker(p, t, index);
+    worker.role(role);
+    var record = t.getAsJsonArray("residents").get(index - 1).getAsJsonObject();
+    record.remove("slot");
+    record.addProperty("manual", true);
+    record.addProperty("role", role);
+    SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
+    WorkerEngine.inspect(p, worker);
+  }
+
+  public static void pack(ServerPlayerEntity p, WorkerEntity worker) {
+    if (p.squaredDistanceTo(worker) > 36)
+      throw new IllegalArgumentException("Walk within six blocks of this worker to open the pack");
+    p.openHandledScreen(
+        new SimpleNamedScreenHandlerFactory(
+            (sync, inventory, player) ->
+                new GenericContainerScreenHandler(
+                    ScreenHandlerType.GENERIC_9X2, sync, inventory, worker.pack(), 2) {
+                  @Override
+                  public boolean canUse(net.minecraft.entity.player.PlayerEntity user) {
+                    return worker.isAlive() && user.squaredDistanceTo(worker) <= 36;
+                  }
+                },
+            worker.getName()));
+  }
+
+  public static void storage(ServerPlayerEntity p, JsonObject town, Integer index) {
+    Vec3d start = p.getEyePos(), end = start.add(p.getRotationVec(1).multiply(6));
+    var hit =
+        p.getServerWorld()
+            .raycast(
+                new RaycastContext(
+                    start,
+                    end,
+                    RaycastContext.ShapeType.OUTLINE,
+                    RaycastContext.FluidHandling.NONE,
+                    p));
+    if (hit.getType() != HitResult.Type.BLOCK
+        || NativeInventories.at(p.getServerWorld(), hit.getBlockPos()) == null)
+      throw new IllegalArgumentException("Look at a loaded chest or barrel within six blocks");
+    BlockPos at = hit.getBlockPos();
+    if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
+      throw new IllegalArgumentException("Choose storage near this settlement");
+    if (index != null) worker(p, town, index).work.putLong("store", at.asLong());
+    else {
+      if (!town.has("stores")) town.add("stores", new JsonArray());
+      var list = town.getAsJsonArray("stores");
+      if (list.size() >= 8) throw new IllegalArgumentException("At most eight communal stores");
+      if (!list.contains(new JsonPrimitive(at.asLong()))) list.add(at.asLong());
+    }
+    SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
+    p.sendMessage(
+        Text.literal(
+            "Linked real storage at "
+                + at.toShortString()
+                + ". Players may freely contribute or take supplies."),
+        false);
+  }
+
+  private VillageWorkersUI() {}
+}

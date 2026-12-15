@@ -1,0 +1,24 @@
+// Edition-specific instructions. Keep the main chapters scoped to Bedrock.
+export function javaPages(F,U){
+ const {fig,person,building,steps,callout,table}=U;
+ return [
+ {id:'editions',topic:'editions',title:'Choose your way to play',subtitle:'One building catalog. Two editions. Pick the right download for your device.',body:`
+ <div class="edition-banner">${fig(building('windmill'),'A windmill from the shared building catalog')}<div><span class="edition-tag">START HERE</span><h3>Bring a village to life</h3><p>The main chapters teach the Bedrock add-on. The Java preview has its own controls and a smaller set of working systems.</p></div></div>
+ <div class="edition-cards"><section><b>01 / FAMILY WORLDS</b><h3>Bedrock</h3><p>Android tablets and Windows Bedrock use the <strong>.mcaddon</strong>. Activate both behavior and resource packs in a copied test world.</p><p>Pack target: Bedrock 26.40+ / stable Script API 2.9.0. Android, retail Bedrock and Xbox split-screen playtesting remains pending.</p><small>Xbox Marketplace publication is still pending. A GitHub download is not an Xbox store listing.</small></section><section><b>02 / MAC WORLDS</b><h3>Java + Fabric</h3><p>Use the <strong>Java JAR</strong> or Mac test kit with Minecraft <strong>1.21.1</strong>, Fabric Loader <strong>0.16.14</strong> and Fabric API <strong>0.116.1+1.21.1</strong>.</p><p>Use a separate Fabric profile and disposable world. Copy our JAR and matching Fabric API into that profile's mods folder.</p><small>The Mac helper copies our JAR and backs up older copies. It does not install Fabric or download dependencies.</small></section></div>
+ ${steps([['Get the matching release','Public downloads include the Bedrock import, Java mod, Mac kit and this printable guide. Follow the Java setup notes included in the kit.'],['Meet a builder','Find at least three villagers together. In Java, /livingvillages opens project controls; wait for the plot survey before delivering supplies.']])}
+ <div class="edition-links"><a href="https://github.com/Humor4Fun/MyWorld/releases">Public downloads and setup notes ↗</a><a href="https://fabricmc.net/use/installer/">Official Fabric installer ↗</a></div>
+ ${callout('Playing together','Java and Bedrock worlds and multiplayer are separate. The Mac Java preview does not connect to Android or Xbox Bedrock. This kit includes no cross-edition bridge or world converter.')}`},
+ {id:'java-preview',topic:'editions',title:'Your first Java village',subtitle:'Native Minecraft systems, with preview limits made clear.',body:`
+ <div class="java-crew">${person('farmer','Plant & harvest')}${person('miner','Mine & light')}${person('lumberjack','Cut timber')}${person('arborist','Regrow forests')}</div>
+ ${table(['Try this in Java','What happens'],[
+ ['Build from the catalog','89 families / 273 layouts. One saved source biome; local shell and landscaping. Surveyed bills ask for 25% recipe-equivalent materials. One interior seed is exported per layout.'],
+ ['Let a settlement grow','Real builder walking and staged construction. Up to 64 housed added residents. Slow world-time credits bank while away; placement waits for a nearby player.'],
+ ['Assign your workers','All 41 outfits and trade tables. Native farming, ranching, lit mining, forestry and local armed defense. Workers carry real supplies and share through linked chests/barrels.'],
+ ['Power a quarry','Closed 5–32-block outer frame; adjacent output chest/barrel. Put furnace fuel in the controller. Coal or charcoal mines eight blocks. Full or unloaded work pauses.'],
+ ['Connect a pump','Source chest behind the arrow; pipes and destination in front. Sneak-click a side to set direction. Native item components survive transfers; at most 64 pipe segments.'],
+ ['Harvest and recover','Survival axes take 3× log break time for recognized natural trees. Eight woods have ¾-height stumps that drop two planks. With keepInventory off, deaths create inventory graves. Break a stone to recover items.']])}
+ <div class="java-controls"><b>WORKER CONTROLS</b><p><code>/livingvillages workers</code> assigns jobs. Sneak with a held stack to give supplies; sneak with an empty hand to open a nearby worker's pack. Look at a chest and use <code>/livingvillages storage</code> to share supplies.</p></div>
+ ${callout('Still Bedrock-only','Roads, bridges, exploration trails, expeditions, caravans, pillager development, reinforcement/plaque controls, public decoration, existing-building lighting retrofits and infrastructure upgrades have not been ported. Explorer, Road Builder, Pioneer and Quarry Operator currently offer Java trade/supply roles only. Raiders perform local defense.')}
+ <p class="edition-test-note">The Java build runs tests in a real headless Minecraft server. Graphical Mac, retail Bedrock, Android and Xbox acceptance are separate and remain pending. Read the kit's JAVA_EDITION.md for commands, installation and exact differences.</p>`}
+ ];
+}

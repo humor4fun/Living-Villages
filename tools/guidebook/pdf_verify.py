@@ -46,7 +46,7 @@ for page in writer.pages:
    mask=DecodedStreamObject();mask.set_data(alpha.tobytes())
    mask.update({NameObject('/Type'):NameObject('/XObject'),NameObject('/Subtype'):NameObject('/Image'),NameObject('/Width'):NumberObject(art.width),NameObject('/Height'):NumberObject(art.height),NameObject('/BitsPerComponent'):NumberObject(8),NameObject('/ColorSpace'):NameObject('/DeviceGray')})
    image.indirect_reference.get_object()[NameObject('/SMask')]=writer._add_object(mask.flate_encode())
-writer.add_metadata({'/Title':'Living Villages - The Field Guide','/Author':'Humor4Fun','/Creator':'Living Villages HTML Field Guide','/Producer':'Living Villages print workflow','/Subject':manifest['sourceDigest'],'/CreationDate':'D:20261214000000Z','/ModDate':'D:20261214000000Z'})
+writer.add_metadata({'/Title':'Living Villages - The Field Guide','/Author':'Humor4Fun','/Creator':'Living Villages HTML Field Guide','/Producer':'Living Villages print workflow','/Subject':manifest['sourceDigest'],'/CreationDate':'D:20261215000000Z','/ModDate':'D:20261215000000Z'})
 identity=bytes.fromhex(manifest['sourceDigest'][:32]);writer._ID=ArrayObject([ByteStringObject(identity),ByteStringObject(identity)])
 page_by_id={p['id']:p['number']-1 for p in manifest['pages']}
 page_by_id.update({'building-'+b['id']:b['page']-1 for b in manifest['buildings']})
@@ -68,8 +68,23 @@ if links:
   annotation=DictionaryObject({NameObject('/Type'):NameObject('/Annot'),NameObject('/Subtype'):NameObject('/Link'),NameObject('/Rect'):ArrayObject([FloatObject(float(n)) for n in rect]),NameObject('/Border'):ArrayObject([NumberObject(0)]*3),NameObject('/A'):DictionaryObject({NameObject('/S'):NameObject('/GoTo'),NameObject('/D'):ArrayObject([writer.pages[page_by_id[target]].indirect_reference,NameObject('/Fit')])})})
   writer.pages[index]['/Annots'].append(writer._add_object(annotation))
  assert len(links)>=len(manifest['buildings']), 'Missing book navigation links'
+ # Chapter/category branches and named entries are easier to browse than
+ # a flat list of repeated atlas and profession headings.
+ labels={'welcome':'Welcome','editions':'Edition setup','villages':'Start a settlement','people':'People and professions','buildings':'Building atlas','rooms':'Room directory','index':'Alphabetical index'}
+ parents={};categories={}
  for p in manifest['pages']:
-  if p['id']!='contents':writer.add_outline_item(p['title'],p['number']-1)
+  topic=p['topic']
+  if p['id'] in ('cover','contents','edition-notes'):
+   writer.add_outline_item(p['title'],p['number']-1);continue
+  if topic not in parents:parents[topic]=writer.add_outline_item(labels.get(topic,topic.replace('_',' ').title()),p['number']-1)
+  parent=parents[topic]
+  if p.get('category'):
+   key=p['category']
+   if key not in categories:categories[key]=writer.add_outline_item(p['title'],p['number']-1,parent=parent)
+   parent=categories[key]
+   for b in manifest['buildings']:
+    if b['page']==p['number']:writer.add_outline_item(b.get('name',b['id'].replace('_',' ').title()),p['number']-1,parent=parent)
+  else:writer.add_outline_item(p.get('bookmarkTitle') or p['title'],p['number']-1,parent=parent)
 # Printing small views repeats font/image objects. Deduplicate them without
 # changing text, coordinates, masks or page links.
 writer.compress_identical_objects()

@@ -1,0 +1,40 @@
+# Java Edition preview and Mac setup
+
+Living Villages now has a native Fabric mod, not a renamed Bedrock archive. The two editions share the authored building catalog, room definitions, original worker outfits and recipes; each has its own engine integration and saved worlds. Java is an early preview with the differences below.
+
+## Install on a Mac
+
+Use **Minecraft Java 1.21.1**, **Fabric Loader 0.16.14** and **Fabric API 0.116.1+1.21.1**. Select these exact versions, rather than the latest game release. Java 21 is required; a current official Launcher installation supplies the game runtime. Intel and Apple Silicon are build targets; graphical Mac playtesting remains pending.
+
+1. Download the Java JAR or the Mac test kit from the [public releases](https://github.com/Humor4Fun/MyWorld/releases).
+2. Install Fabric for 1.21.1 using the [official Fabric installer](https://fabricmc.net/use/installer/). Choose a separate test profile/game directory in the Launcher.
+3. Download the matching [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1). Put that dependency and `living-villages-java-0.1.0-preview.1.jar` in the test profile's `mods` directory. The Mac kit's `Install Living Villages.command` can copy our JAR and back up earlier copies; it does not install Fabric or download dependencies.
+4. Launch the Fabric profile and create a disposable world. Find three ordinary villagers close together, then use `/livingvillages discover` or wait nearby. Interact with the **Village Builder** for clickable project controls. These normal mod commands do not require cheats.
+5. Wait for the plot survey, collect the displayed supplies, and choose **Deliver supplies**. The builder walks to the plot, constructs the building, joins fences and stocks room containers once. `/livingvillages retry` resumes a blocked project after you clear its approach or supply a suitable plot.
+6. Use `/livingvillages workers` to assign roles. Sneak with a held stack to give a worker supplies; sneak with an empty hand to open their carried pack. Look at a chest/barrel and use `/livingvillages storage` for shared storage or `/livingvillages storage <resident number>` for personal storage. Items in linked storage remain available to players.
+
+For multiplayer, every Java client and the Java server need this mod, matching Minecraft/Fabric versions and Fabric API. Java does not directly join Bedrock worlds, Android clients or Xbox split-screen. This project does not provide an edition bridge or a world converter.
+
+## What the preview implements
+
+| System | Native Java behavior |
+| --- | --- |
+| Buildings | All 89 families / 273 layouts exported into the JAR, including 35 landmark families. Original geometry is retained; material/state names are translated to Java. One creation-time interior seed is currently exported per layout. |
+| Biomes and costs | One saved source biome per plot. Observed local resources select shell/landscaping; crafted fixtures are allowed. Actual remapped geometry is priced before payment at 25% recipe-equivalent material cost. Unknown biomes without supported local timber or stone wait instead of inventing materials. |
+| Builder and growth | Real walking, incremental placement and a persistent recovery journal. Minimum self-funding times: 20 world minutes for ordinary projects, two hours for landmarks; player deliveries accelerate work. Up to eight world-running hours bank while away; physical construction waits for a nearby player and loaded terrain. Closed worlds earn nothing. |
+| Residents and jobs | Up to 64 housed added residents; all 41 professions have distinct original outfits and real trade offers. Completed workplaces assign jobs. Manual assignments override automatic assignment. Native trade restocking requires an intact assigned station. |
+| Physical workers | Crop-specific 5×5 fields; real seeds, hoe wear and water buckets. Animal feeding/breeding; connected lit mining patterns with appropriate real tools; lumberjacks; arborists; local armed guards/rangers. Real carried and linked inventories, supplies and surplus sharing. |
+| Quarry and transport | Craftable controller, frame, pipes and directional pump. A closed 5–32-block outer frame digs below its controller, with adjacent chest/barrel output. Supply furnace fuel in the controller. One excavated block costs 200 burn ticks; coal/charcoal supplies eight blocks. Pump output faces the clicked side; sneak-click a side to change it. Networks are bounded to 64 pipes. Full/unloaded/blocked work pauses. |
+| Tree harvesting | Survival axes take three times native log break time on recognized natural trees. A bounded connected tree harvest leaves custom ¾-height stumps; breaking a stump gives two planks. Eight 1.21.1 Overworld woods are supported; pale oak uses birch as the catalog fallback. Bare-hand whole-tree harvesting and the Bedrock leaf-block reward are not in this preview. |
+| Gravestones | With `keepInventory` off, native inventory, armor and offhand move into a persistent custom stone. Breaking it releases contents; the stone never drops and hoppers cannot drain it. Inventory components are preserved. A durable capture journal handles restart recovery. With `keepInventory` on, vanilla keeps the items and no grave is needed. |
+| Lighting and safety | New templates include their designed lights, windows, guardrails, gates and exits. Native block-state finalization joins adjacent fences. The paver emits light level 15 and crafts in batches of 16. |
+
+The following Bedrock systems are **not yet ported to Java**: pillager settlement development/style, trade roads and bridges, exploration trails, settlement expeditions, caravans and roadside cargo, stackable explosion reinforcement/plaque controls, public street decoration, retrofitting existing buildings, and autonomous infrastructure upgrades. Explorer, Road Builder, Pioneer and Quarry Operator can be assigned as trade/supply roles, but their Java field services are not implemented. Raiders currently defend against local hostile mobs, rather than attack another settlement. No feature in the main Bedrock chapters should be assumed to work in Java unless included above.
+
+## Build and verify
+
+Install Node 22 and a Java 21 JDK. Run `bash tools/java/gradle.sh build`. The pinned Gradle wrapper downloads Gradle 8.12.1; dependencies come from Mojang, Fabric and Maven Central. `node tools/java/export.mjs` regenerates ignored catalog/resources from shared source. Never hand-edit generated files.
+
+The build compiles the mod, validates every exported native block state and bed pair, and launches a real headless Minecraft 1.21.1 server for GameTests. Test-only chunk tickets keep the construction fixture ticking; production code does not force chunks. Results are in `java/build/reports/`. These checks establish engine behavior on their host OS, not controller/touch acceptance or a graphical client playtest. The separate Bedrock suite uses a mock engine.
+
+Run `npm run java:package` after a successful build to create the Mac kit under ignored `dist/`. The kit contains only project files, checksums and instructions; it does not redistribute Minecraft or Fabric API.

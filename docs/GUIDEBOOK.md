@@ -31,3 +31,5 @@ Run `npm run guidebook:preview` and open `http://127.0.0.1:8765/index.html`. Sea
 Native Minecraft, Android and Xbox acceptance is separate from guidebook/browser/PDF validation. Publishing the guide does not establish Marketplace approval or native gameplay acceptance.
 
 Version 0.27 includes a rendered infrastructure progression page, compact worker-built lightposts and the updated Road Builder supply profile. Basic safety torches and resource-backed improvements are described separately.
+
+Version 0.28 adds two edition setup pages, native ingredient artwork in recipes, footprint/floor/room facts in the building atlas, field/defense/shop worker badges, a two-page alphabetical index and nested PDF bookmarks. All main gameplay chapters are labeled Bedrock; the Java preview pages and its included setup notes describe the supported subset explicitly. A former eight-layout bedroom gallery was removed so the room directory has exactly one rendering page. Java runtime/setup source fingerprints participate in guide freshness. Successful renders checkpoint their cache records so interrupted builds can resume without rerendering completed images with unchanged inputs.

@@ -3,9 +3,9 @@
   "not_game_screenshots": true,
   "repository": "Mojang/bedrock-samples",
   "commit": "8f675ac1018d3c170a8cc1027421275c7867ad2b",
-  "asset_count": 253,
-  "source_sha256": "72fb2e9be87304f5ca30a45fcd8426d770871fab3fbafc8c4f39e02dc85069ee",
-  "render_count": 261,
+  "asset_count": 265,
+  "source_sha256": "933300b7da1bd16bdfc4a9ffdbe4b25b7c7363a9d460fb817172e15b8f1417b3",
+  "render_count": 271,
   "native_assets_notice": "Minecraft textures and base entity meshes \u00a9 Mojang AB. Source files remain in an external cache; not bundled in the add-on.",
   "limits": [
     "Orthographic studio lighting, not the Bedrock runtime renderer.",

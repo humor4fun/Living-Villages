@@ -1,8 +1,22 @@
 # Living Villages
 
-A Minecraft Bedrock add-on prototype: discover villages at different stages of development, then help them grow together.
+A Minecraft settlement project for Bedrock and a native Java/Fabric preview for Mac: discover villages, contribute supplies and help them grow together.
 
 The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 41 professions, working field crews and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
+
+## Downloads and editions
+
+The [public releases](https://github.com/Humor4Fun/MyWorld/releases) contain the Bedrock import, Java mod, Mac test kit, illustrated guide and checksums. The source repository is public. Neither edition is a Marketplace-approved release.
+
+| Device / edition | Download and status |
+| --- | --- |
+| Android / Windows Bedrock | `.mcaddon`; both packs required. Full prototype described below; retail/device acceptance pending. |
+| Mac / Java | Native Fabric JAR or Mac kit. Minecraft 1.21.1, Loader 0.16.14, Fabric API 0.116.1+1.21.1. See [installation and exact preview differences](docs/JAVA_EDITION.md). |
+| Xbox Bedrock | Marketplace publishing and Xbox split-screen acceptance remain pending. Public GitHub downloads are not an Xbox Marketplace listing. |
+
+Version **0.28.0** adds the native Java preview and an edition-aware, more visual guide: ingredient artwork, building footprint/floor/room facts, differentiated worker profiles, a shorter alphabetical index and hierarchical PDF bookmarks. It also fixes one-time stocking for current decorated Bedrock rooms without refilling player-owned containers. The Java preview supports the shared 273-layout catalog, builders, native workers, quarries/pipes, stumps and graves; roads, caravans, pillager settlement development and several other Bedrock services still await a Java port.
+
+Automated Bedrock checks use a mock engine. Java checks additionally launch a real headless Minecraft 1.21.1 server; graphical Mac playtesting is separate. The [publisher handoff](docs/PUBLISHING.md) identifies two relevant publishers and includes a draft inquiry. No application or contract has been submitted.
 
 ## Buildings with character
 
@@ -22,7 +36,7 @@ Version 0.23 adds Mayors, Explorers, Road Builders, Pioneers, Ranchers, Lumberja
 
 ## Illustrated field guide
 
-Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [111-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with textured 3D renders from actual geometry, UVs and Minecraft materials. The atlas rotates through twelve source-biome themes, with larger structure showcases, colorful chapter panels and selectable enlarged renders in the web edition. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [illustrated HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with textured 3D renders from actual geometry, UVs and Minecraft materials. The atlas rotates through twelve source-biome themes, with larger structure showcases, colorful chapter panels and selectable enlarged renders in the web edition. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
 
 Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
 
@@ -46,7 +60,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.27.1.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.28.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

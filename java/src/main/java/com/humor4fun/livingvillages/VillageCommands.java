@@ -1,0 +1,332 @@
+package com.humor4fun.livingvillages;
+
+import static net.minecraft.server.command.CommandManager.*;
+
+import com.google.gson.*;
+import com.mojang.brigadier.arguments.*;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import java.util.*;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.server.command.*;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.*;
+import net.minecraft.util.Formatting;
+
+public final class VillageCommands {
+  private static int run(
+      ServerCommandSource source, java.util.function.Consumer<ServerPlayerEntity> work)
+      throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+    ServerPlayerEntity p = source.getPlayerOrThrow();
+    try {
+      work.accept(p);
+      return 1;
+    } catch (IllegalArgumentException e) {
+      source.sendError(Text.literal(e.getMessage()));
+      return 0;
+    }
+  }
+
+  private static JsonObject town(ServerPlayerEntity p) {
+    JsonObject t = SettlementRuntime.nearest(p.getServerWorld(), p.getBlockPos(), 128);
+    if (t == null)
+      throw new IllegalArgumentException("Find a village, then use /livingvillages discover.");
+    return t;
+  }
+
+  private static int number(CommandContext<ServerCommandSource> c) {
+    return IntegerArgumentType.getInteger(c, "worker");
+  }
+
+  public static void initialize() {
+    CommandRegistrationCallback.EVENT.register(
+        (dispatcher, access, environment) -> {
+          var root =
+              literal("livingvillages")
+                  .executes(c -> run(c.getSource(), p -> SettlementRuntime.show(p, town(p))));
+          root.then(
+              literal("discover")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p ->
+                                  SettlementRuntime.show(
+                                      p,
+                                      SettlementRuntime.discover(
+                                          p.getServerWorld(), p.getBlockPos())))));
+          root.then(
+              literal("deliver")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> {
+                                int n = SettlementRuntime.deliver(p, town(p));
+                                p.sendMessage(
+                                    Text.literal(
+                                        "Delivered "
+                                            + n
+                                            + " ordinary items. Named and enchanted keepsakes stay"
+                                            + " with you."),
+                                    false);
+                                SettlementRuntime.show(p, town(p));
+                              })));
+          root.then(
+              literal("pause")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> {
+                                var t = town(p);
+                                t.addProperty("paused", !t.get("paused").getAsBoolean());
+                                SettlementState.get(p.getServerWorld())
+                                    .checkpoint(p.getServerWorld());
+                                SettlementRuntime.show(p, t);
+                              })));
+          root.then(
+              literal("retry")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> {
+                                var t = town(p);
+                                t.addProperty("blocked", false);
+                                if (t.has("job"))
+                                  t.getAsJsonObject("job")
+                                      .addProperty("since", p.getServerWorld().getTime());
+                                SettlementRuntime.show(p, t);
+                              })));
+          root.then(
+              literal("workers")
+                  .executes(c -> run(c.getSource(), p -> VillageWorkersUI.show(p, town(p)))));
+          root.then(
+              literal("workpause")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> {
+                                var t = town(p);
+                                t.addProperty(
+                                    "workersPaused",
+                                    !t.has("workersPaused")
+                                        || !t.get("workersPaused").getAsBoolean());
+                                SettlementState.get(p.getServerWorld())
+                                    .checkpoint(p.getServerWorld());
+                                VillageWorkersUI.show(p, t);
+                              })));
+          root.then(
+              literal("roles")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .then(
+                              argument("page", IntegerArgumentType.integer(1, 5))
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p ->
+                                                  VillageWorkersUI.roles(
+                                                      p,
+                                                      town(p),
+                                                      number(c),
+                                                      IntegerArgumentType.getInteger(
+                                                          c, "page")))))));
+          root.then(
+              literal("assign")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .then(
+                              argument("role", StringArgumentType.word())
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p ->
+                                                  VillageWorkersUI.assign(
+                                                      p,
+                                                      town(p),
+                                                      number(c),
+                                                      StringArgumentType.getString(c, "role")))))));
+          root.then(
+              literal("pack")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p ->
+                                          VillageWorkersUI.pack(
+                                              p,
+                                              VillageWorkersUI.worker(p, town(p), number(c)))))));
+          root.then(
+              literal("storage")
+                  .executes(
+                      c -> run(c.getSource(), p -> VillageWorkersUI.storage(p, town(p), null)))
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> VillageWorkersUI.storage(p, town(p), number(c))))));
+          root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
+          root.then(order("pattern", Set.of("branch", "gallery", "straight")));
+          root.then(
+              literal("clear")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        var worker = VillageWorkersUI.worker(p, town(p), number(c));
+                                        var previous = worker.work;
+                                        worker.work = new net.minecraft.nbt.NbtCompound();
+                                        for (String key : List.of("store", "station"))
+                                          if (previous.contains(key))
+                                            worker.work.putLong(key, previous.getLong(key));
+                                        if (previous.contains("stationType"))
+                                          worker.work.putString(
+                                              "stationType", previous.getString("stationType"));
+                                        p.sendMessage(
+                                            Text.literal(
+                                                "Work order cleared. Existing crops, tunnels,"
+                                                    + " forests and carried items remain."),
+                                            false);
+                                      }))));
+          root.then(
+              literal("catalog")
+                  .executes(c -> run(c.getSource(), p -> catalog(p, 1)))
+                  .then(
+                      argument("page", IntegerArgumentType.integer(1, 28))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p ->
+                                          catalog(p, IntegerArgumentType.getInteger(c, "page"))))));
+          root.then(
+              literal("choose")
+                  .then(
+                      argument("type", StringArgumentType.word())
+                          .suggests(
+                              (c, b) ->
+                                  net.minecraft.command.CommandSource.suggestMatching(
+                                      NativeCatalog.layouts().stream()
+                                          .map(e -> e.get("id").getAsString())
+                                          .distinct(),
+                                      b))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        SettlementRuntime.choose(
+                                            p.getServerWorld(),
+                                            town(p),
+                                            StringArgumentType.getString(c, "type"),
+                                            null);
+                                        SettlementRuntime.show(p, town(p));
+                                      }))
+                          .then(
+                              argument("layout", StringArgumentType.word())
+                                  .suggests(
+                                      (c, b) ->
+                                          net.minecraft.command.CommandSource.suggestMatching(
+                                              NativeCatalog.layouts().stream()
+                                                  .filter(
+                                                      e ->
+                                                          e.get("id")
+                                                              .getAsString()
+                                                              .equals(
+                                                                  StringArgumentType.getString(
+                                                                      c, "type")))
+                                                  .map(e -> e.get("variant").getAsString()),
+                                              b))
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p -> {
+                                                SettlementRuntime.choose(
+                                                    p.getServerWorld(),
+                                                    town(p),
+                                                    StringArgumentType.getString(c, "type"),
+                                                    StringArgumentType.getString(c, "layout"));
+                                                SettlementRuntime.show(p, town(p));
+                                              })))));
+          dispatcher.register(root);
+          dispatcher.register(
+              literal("lv").redirect(dispatcher.getRoot().getChild("livingvillages")));
+        });
+  }
+
+  private static LiteralArgumentBuilder<ServerCommandSource> order(
+      String field, Set<String> allowed) {
+    return literal(field)
+        .then(
+            argument("worker", IntegerArgumentType.integer(1, 64))
+                .then(
+                    argument("value", StringArgumentType.word())
+                        .suggests(
+                            (c, b) ->
+                                net.minecraft.command.CommandSource.suggestMatching(allowed, b))
+                        .executes(
+                            c ->
+                                run(
+                                    c.getSource(),
+                                    p -> {
+                                      var worker = VillageWorkersUI.worker(p, town(p), number(c));
+                                      String value = StringArgumentType.getString(c, "value");
+                                      if (!allowed.contains(value))
+                                        throw new IllegalArgumentException(
+                                            "Choose one of " + allowed);
+                                      if (worker.work.contains("site"))
+                                        throw new IllegalArgumentException(
+                                            "Clear the work order before changing it");
+                                      worker.work.putString(field, value);
+                                    }))));
+  }
+
+  private static void catalog(ServerPlayerEntity player, int page) {
+    var rows = NativeCatalog.layouts();
+    int start = (page - 1) * 10;
+    player.sendMessage(
+        Text.literal(
+                "Living Villages · Building catalog " + page + " / " + ((rows.size() + 9) / 10))
+            .formatted(Formatting.GOLD),
+        false);
+    for (int i = start; i < Math.min(start + 10, rows.size()); i++) {
+      var e = rows.get(i);
+      String cmd =
+          "/livingvillages choose "
+              + e.get("id").getAsString()
+              + " "
+              + e.get("variant").getAsString();
+      player.sendMessage(
+          Text.literal(e.get("name").getAsString() + " · " + e.get("design").getAsString())
+              .formatted(Formatting.AQUA)
+              .styled(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, cmd))),
+          false);
+    }
+    if (start + 10 < rows.size())
+      player.sendMessage(
+          Text.literal("[Next page]")
+              .formatted(Formatting.YELLOW)
+              .styled(
+                  s ->
+                      s.withClickEvent(
+                          new ClickEvent(
+                              ClickEvent.Action.RUN_COMMAND,
+                              "/livingvillages catalog " + (page + 1)))),
+          false);
+  }
+
+  private VillageCommands() {}
+}

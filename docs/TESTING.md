@@ -301,3 +301,7 @@ Record device/version, steps, observed behavior, screenshots or video, and any C
 - Build all six worker post styles in friendly/pillager settlements. Verify whole crafting offcuts, coal/charcoal, native lantern/fence/roof attachments and loaded daytime scheduling. Add pavers, observe enhancements, and compare nighttime source light before/after floor-torch conversion. Inspect roofs, paths and gaps under real game lighting; mock coverage is not native spawn proof.
 - Remove supplies, pause upgrades at the Mayor, block approaches and unload work faces. Interrupt native inventory/world writes and grade/post receipt publication, then reload. No duplicated outputs, repeated charges or downgraded repair. Pending paid journals finish before reassignment.
 - Repeat native navigation, performance and night checks on Android and Xbox split-screen. **All retail/device acceptance above remains pending.**
+
+## Java native checks (0.1.0 preview)
+
+`bash tools/java/gradle.sh build` validates the exported catalog and launches a real headless Minecraft 1.21.1 server. Reports live under `java/build/reports/`. The GitHub workflow runs these checks on Linux and macOS; consult the actual run before claiming a host passed. A server test on macOS is not a graphical Mac client or controller acceptance test. See [setup and the preview matrix](JAVA_EDITION.md). Bedrock tests above remain mock-engine tests.

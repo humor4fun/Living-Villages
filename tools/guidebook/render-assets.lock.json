@@ -423,6 +423,21 @@
       "sha256": "85fa5e4921f05131a75501fa6b729b4abfccae8683bd6fde11ca848dcbcf824b"
     },
     {
+      "path": "resource_pack/textures/blocks/furnace_front_off.png",
+      "blob": "a38d68eebfe4253ce9416e965b88ed6dd6a13528",
+      "sha256": "8e49adb96ab8d06d757a019c9eced2cac3e45c29c25e7a4ce2065b41079689f1"
+    },
+    {
+      "path": "resource_pack/textures/blocks/furnace_side.png",
+      "blob": "5f3ed87c749201e68dcc530fa9c76566bc1c5cab",
+      "sha256": "d7b8507b1c69b7b2fab2f0c8bfd8e3bd775f1c25102b9679f3536715333b5a8c"
+    },
+    {
+      "path": "resource_pack/textures/blocks/furnace_top.png",
+      "blob": "b23be46edbcc1341df5f1db9bbfa7476ce9852e8",
+      "sha256": "90ce4c50980fa9c845c5861c9c22bb229fa54d59d8beb6698c35e5f3470bc7eb"
+    },
+    {
       "path": "resource_pack/textures/blocks/glass_pane_top.png",
       "blob": "a6b35ba20f36e47d9d937c89e2fb2c8894ec6a97",
       "sha256": "19f4a78333edb9779279b45576722a28d0d38211e5fec4738a9915b33a1c5a17"
@@ -766,6 +781,26 @@
       "path": "resource_pack/textures/blocks/pale_oak_planks.png",
       "blob": "111d1979853f157e15bc1bdb37ab245b398b7b80",
       "sha256": "a70638818fddb4cd06d6ac8f5d231523cd4a9019bdc1c4ace374b803dae52868"
+    },
+    {
+      "path": "resource_pack/textures/blocks/piston_bottom.png",
+      "blob": "646debaf86719d9217999c3cf3e10a84dbc79c2a",
+      "sha256": "306842ef44fcb5eaefbc5dd8b7dd595928bd334b05df870f8329ba79d8036d38"
+    },
+    {
+      "path": "resource_pack/textures/blocks/piston_inner.png",
+      "blob": "a7e81915beabb15c74bb5e9adf8b463687447619",
+      "sha256": "1308b12d0eaba7c8a5bf7bcf2a7bc18cd00e219bded5c6830d396688b6ee3480"
+    },
+    {
+      "path": "resource_pack/textures/blocks/piston_side.png",
+      "blob": "08fa48666082f7331b03c372dfd8322912bbd942",
+      "sha256": "db6de24097a5ef445330836fa702868aada3da4411d4f34a7176c2a0c7cbe6fe"
+    },
+    {
+      "path": "resource_pack/textures/blocks/piston_top_normal.png",
+      "blob": "21d797949cbf1c2319750b36a057c7f24762500e",
+      "sha256": "0371c5f701b3bea5d9fdd3ba1842c27476ab88f75e4014dc2bac063d7226547b"
     },
     {
       "path": "resource_pack/textures/blocks/planks_acacia.png",
@@ -1261,6 +1296,31 @@
       "path": "resource_pack/textures/entity/wandering_trader.png",
       "blob": "339b8b837aa9cdfdcde3228036b5a81d97d08604",
       "sha256": "d2cf93c139a650055247d63360dda78ac5b80d3c62c18a90732a34868950513b"
+    },
+    {
+      "path": "resource_pack/textures/items/diamond_pickaxe.png",
+      "blob": "7181c989ddb76c8a1da2f95a4f14dbcd7173a1a3",
+      "sha256": "33937596b8e6c77af014757802ff58583c46b5975757fb48a6bac3b013f604e6"
+    },
+    {
+      "path": "resource_pack/textures/items/iron_ingot.png",
+      "blob": "73e16e4745ea525abc1f556e182715d893916803",
+      "sha256": "247f59e08365383582ca519c378cf2d7d966a021bd929a686f62f7cc622cd6d0"
+    },
+    {
+      "path": "resource_pack/textures/items/iron_nugget.png",
+      "blob": "7cd1393beffb5fccbd6587f0f6e0dc272dc712ef",
+      "sha256": "1442104640b7233814831f7d8070d0296b89acad278398ba63072299a9052f4f"
+    },
+    {
+      "path": "resource_pack/textures/items/redstone_dust.png",
+      "blob": "3ddb4fab705726396b990103dbcd3357c57bdd02",
+      "sha256": "ddbc3019cd89c9740c460a2b135c69496ad01f1dd5dea70f3526203b95e033a6"
+    },
+    {
+      "path": "resource_pack/textures/items/stick.png",
+      "blob": "78434e314b29bcfb0538e79bfb14ac6f817fb4ec",
+      "sha256": "ed1fa033e9f46514cf2bdfce1cef503027614de6875d5fe3e117cd9d754acb8a"
     },
     {
       "path": "resource_pack/textures/terrain_texture.json",

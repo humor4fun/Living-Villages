@@ -20,6 +20,7 @@ import {REINFORCEMENT_RATE} from '../../packs/living_villages_bp/scripts/reinfor
 import {designMetadata} from '../../packs/living_villages_bp/scripts/design-metadata.js';
 import {STREET_DESIGNS} from '../../packs/living_villages_bp/scripts/streetscape.js';
 import {LIGHT_TARGET} from '../../packs/living_villages_bp/scripts/lighting.js';
+export const CRAFT_INGREDIENTS={iron_ingot:'iron_ingot',iron_nugget:'iron_nugget',stick:'stick',redstone:'redstone_dust',diamond_pickaxe:'diamond_pickaxe'};
 export const ROOT=fileURLToPath(new URL('../..',import.meta.url));
 export const sha=data=>crypto.createHash('sha256').update(data).digest('hex');
 export function files(root){return fs.readdirSync(root,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(root,e.name)):[path.join(root,e.name)]).sort();}
@@ -42,6 +43,8 @@ export function* illustrationModels(data=facts()){
  const extras={citizen:{kind:'resident'},builder:{kind:'builder'},worker:{kind:'caravan_crew',role:'worker'},guard:{kind:'caravan_crew',role:'guard'},foreman:{kind:'pillager_builder'},settler:{kind:'pillager_resident'},charter_trader:{kind:'caravan_crew',role:'trader',raider:true},caravan_trader:{kind:'caravan_crew',role:'trader'},caravan_farmer:{kind:'caravan_crew',role:'farmer'},caravan_blacksmith:{kind:'caravan_crew',role:'blacksmith'}};
  for(const [name,parameters] of Object.entries(extras))yield {key:'person--'+name,type:'entity',parameters};
  for(const raider of [false,true])yield {key:raider?'llama--pillager':'llama',type:'entity',parameters:{kind:'caravan_llama',raider,cargo:3}};
+ for(const [id,texture] of Object.entries(CRAFT_INGREDIENTS))yield {key:'ingredient--'+id,type:'item',source:'resource_pack/textures/items/'+texture+'.png'};
+ for(const id of ['furnace','piston','glass','stone_bricks','glowstone'])yield model('ingredient--'+id,{width:1,height:1,depth:1,blocks:[{x:0,y:0,z:0,type:'minecraft:'+id}]});
  for(const name of ['quarry','quarry_frame','item_pipe','item_pump','oak_stump','gravestone','pillager_standard','construction_site','light_paver'])yield {key:'block--'+name,type:'custom-block',identifier:'living_villages:'+name};
 }
 if(process.argv.includes('--export')){

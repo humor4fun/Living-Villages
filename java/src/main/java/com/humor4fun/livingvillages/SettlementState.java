@@ -1,0 +1,61 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryWrapper;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.world.PersistentState;
+
+public final class SettlementState extends PersistentState {
+  private static final Type<SettlementState> TYPE =
+      new Type<>(SettlementState::new, SettlementState::read, null);
+  public JsonArray towns = new JsonArray();
+  public JsonArray placedLogs = new JsonArray();
+  public net.minecraft.nbt.NbtList machineZones = new net.minecraft.nbt.NbtList();
+  public net.minecraft.nbt.NbtList pendingGraves = new net.minecraft.nbt.NbtList();
+
+  public static SettlementState get(ServerWorld world) {
+    return world.getPersistentStateManager().getOrCreate(TYPE, "living_villages");
+  }
+
+  static SettlementState read(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
+    SettlementState result = new SettlementState();
+    if (nbt.contains("machineZones")) result.machineZones = nbt.getList("machineZones", 10);
+    if (nbt.contains("pendingGraves")) result.pendingGraves = nbt.getList("pendingGraves", 10);
+    if (nbt.contains("townsData") || nbt.contains("towns")) {
+      String text =
+          nbt.contains("townsData")
+              ? new String(nbt.getByteArray("townsData"), java.nio.charset.StandardCharsets.UTF_8)
+              : nbt.getString("towns");
+      JsonObject root = JsonParser.parseString(text).getAsJsonObject();
+      if (root.get("schema").getAsInt() != 1)
+        throw new IllegalStateException(
+            "Unknown Living Villages save version; world data preserved");
+      result.towns = root.getAsJsonArray("towns");
+      if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
+    }
+    return result;
+  }
+
+  @Override
+  public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
+    JsonObject root = new JsonObject();
+    nbt.put("pendingGraves", pendingGraves.copy());
+    nbt.put("machineZones", machineZones.copy());
+    root.addProperty("schema", 1);
+    root.add("towns", towns);
+    root.add("placedLogs", placedLogs);
+    // NBT strings use a 65,535-byte modified UTF limit. Large construction
+    // journals must be byte arrays; the native persistent-state file compresses them.
+    nbt.remove("towns");
+    nbt.putByteArray(
+        "townsData",
+        NativeCatalog.JSON.toJson(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    return nbt;
+  }
+
+  public void checkpoint(ServerWorld world) {
+    markDirty();
+    world.getPersistentStateManager().save();
+  }
+}

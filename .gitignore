@@ -11,3 +11,12 @@ __pycache__/
 *.key
 .DS_Store
 output/pdf/
+
+# Local cross-edition build tooling and native game runs
+.build-cache/
+java/.gradle/
+java/build/
+java/run/
+java/src/generated/
+java/logs/
+java/crash-reports/

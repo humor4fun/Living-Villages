@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "living_villages",
+  "version": "${version}",
+  "name": "Living Villages",
+  "description": "Grow a village together. Java preview for Minecraft 1.21.1.",
+  "authors": ["Humor4Fun"],
+  "contact": {"sources": "https://github.com/Humor4Fun/MyWorld", "issues": "https://github.com/Humor4Fun/MyWorld/issues"},
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {"main": ["com.humor4fun.livingvillages.LivingVillages"], "client": ["com.humor4fun.livingvillages.client.VillageClient"]},
+  "mixins": ["living_villages.mixins.json"],
+  "depends": {"fabricloader": ">=0.16.14", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*"}
+}

@@ -1,0 +1,368 @@
+package com.humor4fun.livingvillages;
+
+import java.util.*;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.item.*;
+import net.minecraft.recipe.*;
+import net.minecraft.recipe.input.CraftingRecipeInput;
+import net.minecraft.test.*;
+import net.minecraft.util.math.*;
+import net.minecraft.world.GameMode;
+
+public class VillageGameTests implements FabricGameTest {
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void paverEmitsNativeLight(TestContext context) {
+    var at = new BlockPos(1, 2, 1);
+    context.setBlockState(at, VillageBlocks.LIGHT_PAVER);
+    context.assertEquals(
+        context.getWorld().getBlockState(context.getAbsolutePos(at)).getLuminance(),
+        15,
+        "Paver must emit level 15");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void stumpDropsPlanksWithoutDroppingALogOrStump(TestContext context) {
+    var at = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    var state = VillageBlocks.STUMPS.get("oak").getDefaultState();
+    context.getWorld().setBlockState(at, state);
+    var drops =
+        Block.getDroppedStacks(
+            state,
+            context.getWorld(),
+            at,
+            null,
+            context.createMockPlayer(GameMode.SURVIVAL),
+            new ItemStack(Items.DIAMOND_AXE));
+    context.assertEquals(drops.size(), 1, "One native drop stack");
+    context.assertTrue(
+        drops.getFirst().isOf(Items.OAK_PLANKS) && drops.getFirst().getCount() == 2,
+        "Stump drops exactly two planks");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeCraftingProducesSixteenPavers(TestContext context) {
+    List<ItemStack> items = new ArrayList<>();
+    for (int i = 0; i < 9; i++) items.add(ItemStack.EMPTY);
+    for (int i : new int[] {1, 3, 5, 7}) items.set(i, new ItemStack(Items.STONE_BRICKS));
+    items.set(4, new ItemStack(Items.GLOWSTONE));
+    var input = CraftingRecipeInput.create(3, 3, items);
+    var recipe =
+        context
+            .getWorld()
+            .getRecipeManager()
+            .getFirstMatch(RecipeType.CRAFTING, input, context.getWorld());
+    context.assertTrue(recipe.isPresent(), "Paver recipe must load in the real server");
+    var result = recipe.orElseThrow().value().craft(input, context.getWorld().getRegistryManager());
+    context.assertTrue(
+        result.isOf(VillageBlocks.LIGHT_PAVER.asItem()) && result.getCount() == 16,
+        "Native result must be sixteen pavers");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void placedLogsStayProtectedFromTreeFelling(TestContext context) {
+    var at = new BlockPos(3, 2, 3);
+    context.setBlockState(at, Blocks.OAK_LOG);
+    context.setBlockState(at.up(), Blocks.OAK_LOG);
+    context.setBlockState(
+        at.up(2), Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false));
+    var absolute = context.getAbsolutePos(at);
+    context.assertTrue(
+        TreeFelling.natural(context.getWorld(), absolute),
+        "Natural log with canopy is a candidate");
+    TreeFelling.placed(
+        context.getWorld(),
+        absolute,
+        context.createMockPlayer(GameMode.SURVIVAL),
+        Blocks.OAK_LOG.getDefaultState());
+    context.assertFalse(
+        TreeFelling.natural(context.getWorld(), absolute), "Player-placed log is preserved");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void gravePreservesNativeItemsAndCannotDropItself(TestContext context) {
+    var w = context.getWorld();
+    w.getGameRules().get(net.minecraft.world.GameRules.KEEP_INVENTORY).set(false, w.getServer());
+    var player = context.createMockCreativeServerPlayerInWorld();
+    var at = context.getAbsolutePos(new BlockPos(3, 3, 3));
+    player.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+    player.getInventory().clear();
+    var precious = new ItemStack(Items.DIAMOND_SWORD);
+    precious.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Family sword"));
+    player.getInventory().setStack(0, precious.copy());
+    player.getInventory().setStack(40, new ItemStack(Items.SHIELD));
+    context.assertTrue(
+        GraveService.capture(player), "Death capture must reserve the native inventory");
+    context.assertTrue(
+        player.getInventory().isEmpty(), "Original inventory clears after durable custody");
+    GraveBlockEntity grave = null;
+    for (int x = -4; x <= 4; x++)
+      for (int y = 0; y <= 3; y++)
+        for (int z = -4; z <= 4; z++) {
+          var e = w.getBlockEntity(at.add(x, y, z));
+          if (e instanceof GraveBlockEntity g && g.owner.equals(player.getName().getString()))
+            grave = g;
+        }
+    context.assertTrue(grave != null && grave.ready, "Ready gravestone must exist");
+    context.assertTrue(
+        ItemStack.areEqual(precious, grave.getStack(0)),
+        "Names and native components survive capture");
+    context.assertTrue(grave.getStack(40).isOf(Items.SHIELD), "Offhand survives capture");
+    context.assertEquals(
+        grave.getAvailableSlots(Direction.DOWN).length, 0, "Hoppers cannot access grave contents");
+    context.assertFalse(
+        grave.canExtract(0, grave.getStack(0), Direction.DOWN),
+        "Grave items require breaking the stone");
+    context.assertTrue(
+        Block.getDroppedStacks(
+                VillageBlocks.GRAVE.getDefaultState(),
+                w,
+                grave.getPos(),
+                grave,
+                player,
+                new ItemStack(Items.NETHERITE_PICKAXE))
+            .isEmpty(),
+        "The stone itself is never collectible");
+    context.assertTrue(
+        SettlementState.get(w).pendingGraves.isEmpty(),
+        "Durable outbox clears after the grave chunk flush");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void quarryChargesFuelOnlyWhenOutputFits(TestContext context) {
+    var w = context.getWorld();
+    var corner = context.getAbsolutePos(new BlockPos(1, 3, 1));
+    for (int x = 0; x < 5; x++)
+      for (int z = 0; z < 5; z++)
+        if (x == 0 || x == 4 || z == 0 || z == 4)
+          w.setBlockState(corner.add(x, 0, z), VillageBlocks.FRAME.getDefaultState());
+    w.setBlockState(corner, VillageBlocks.QUARRY.getDefaultState());
+    var chestPos = corner.west();
+    w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
+    var output = NativeInventories.at(w, chestPos);
+    var machine = (MachineBlockEntity) w.getBlockEntity(corner);
+    machine.setStack(0, new ItemStack(Items.CHARCOAL));
+    var target = corner.add(1, -1, 1);
+    w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
+    machine.cycle(w);
+    context.assertTrue(w.getBlockState(target).isAir(), "Proper drill mines the ore");
+    context.assertEquals(
+        NativeInventories.count(output, Items.DIAMOND), 1, "Correct native ore drop is preserved");
+    context.assertEquals(machine.energy, 1400, "Charcoal powers eight blocks, with one used");
+    var next = corner.add(2, -1, 1);
+    w.setBlockState(next, Blocks.STONE.getDefaultState());
+    for (int slot = 0; slot < output.size(); slot++)
+      output.setStack(slot, new ItemStack(Items.DIRT, 64));
+    int before = machine.energy, progress = machine.cursor;
+    machine.cycle(w);
+    context.assertEquals(machine.energy, before, "Full storage takes no fuel");
+    context.assertEquals(machine.cursor, progress, "Full storage does not advance");
+    context.assertTrue(
+        w.getBlockState(next).isOf(Blocks.STONE), "Full storage preserves the block");
+    w.setBlockState(corner.east(), Blocks.AIR.getDefaultState());
+    machine.cycle(w);
+    context.assertEquals(machine.energy, before, "Broken frame takes no fuel");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void pumpPreservesMetadataAndOnlyMovesInItsOutputDirection(TestContext context) {
+    var w = context.getWorld();
+    var source = context.getAbsolutePos(new BlockPos(1, 2, 2));
+    var pump = source.east();
+    var destination = source.east(3);
+    w.setBlockState(source, Blocks.CHEST.getDefaultState());
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    w.setBlockState(source.east(2), VillageBlocks.PIPE.getDefaultState());
+    w.setBlockState(destination, Blocks.CHEST.getDefaultState());
+    var item = new ItemStack(Items.DIAMOND_SWORD);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Family sword"));
+    item.setDamage(7);
+    NativeInventories.at(w, source).setStack(0, item.copy());
+    var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+    machine.cycle(w);
+    context.assertTrue(
+        NativeInventories.at(w, source).isEmpty(), "Source loses exactly the moved stack");
+    context.assertTrue(
+        ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
+        "Name, damage and native components survive");
+    w.setBlockState(pump, w.getBlockState(pump).with(MachineBlock.FACING, Direction.WEST));
+    machine.cycle(w);
+    context.assertTrue(
+        NativeInventories.at(w, source).isEmpty(), "Pump never pulls from its output side");
+    context.assertTrue(
+        ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
+        "Reverse attempt leaves destination unchanged");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void farmerUsesRealSeedsWaterAndHoe(TestContext context) {
+    var w = context.getWorld();
+    var site = context.getAbsolutePos(new BlockPos(3, 2, 3));
+    for (int x = -2; x <= 2; x++)
+      for (int z = -2; z <= 2; z++) {
+        w.setBlockState(site.add(x, -1, z), Blocks.DIRT.getDefaultState());
+        w.setBlockState(site.add(x, 0, z), Blocks.AIR.getDefaultState());
+      }
+    var worker = VillageEntities.WORKER.create(w);
+    worker.refreshPositionAndAngles(site.getX() + .5, site.getY(), site.getZ() + .5, 0, 0);
+    worker.role("farmer");
+    worker.work.putLong("site", site.asLong());
+    worker.pack().setStack(0, new ItemStack(Items.IRON_HOE));
+    worker.pack().setStack(1, new ItemStack(Items.WATER_BUCKET));
+    worker.pack().setStack(2, new ItemStack(Items.WHEAT_SEEDS, 32));
+    var town = new com.google.gson.JsonObject();
+    town.addProperty("x", site.getX());
+    town.addProperty("y", site.getY());
+    town.addProperty("z", site.getZ());
+    for (int i = 0; i < 64; i++) WorkerFarming.crop(w, town, worker);
+    int planted = 0;
+    for (int x = -2; x <= 2; x++)
+      for (int z = -2; z <= 2; z++)
+        if (w.getBlockState(site.add(x, 0, z)).isOf(Blocks.WHEAT)) planted++;
+    context.assertEquals(planted, 24, "One dedicated crop fills the field");
+    context.assertEquals(
+        NativeInventories.count(worker.pack(), Items.WHEAT_SEEDS),
+        8,
+        "Exactly one seed is used per crop");
+    context.assertEquals(
+        NativeInventories.count(worker.pack(), Items.BUCKET),
+        1,
+        "Water bucket returns its empty bucket");
+    context.assertEquals(
+        worker.pack().getStack(0).getDamage(), 24, "Tilling consumes real hoe durability");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void allProfessionsHaveRealTradeItemsAndOutfits(TestContext context) {
+    var worker = VillageEntities.WORKER.create(context.getWorld());
+    for (var e : NativeCatalog.index().getAsJsonArray("professions")) {
+      var job = e.getAsJsonObject();
+      String id = job.get("id").getAsString();
+      worker.role(id);
+      context.assertEquals(
+          worker.getOffers().size(), job.getAsJsonArray("offers").size(), "Trade count for " + id);
+      context.assertTrue(
+          VillageGameTests.class.getResource(
+                  "/assets/living_villages/textures/entity/workers/" + id + ".png")
+              != null,
+          "Original outfit for " + id);
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void naturalTreeMiningTakesThreeTimesAsLong(TestContext context) {
+    var at = context.getAbsolutePos(new BlockPos(2, 2, 2));
+    var w = context.getWorld();
+    w.setBlockState(at, Blocks.OAK_LOG.getDefaultState());
+    w.setBlockState(at.up(2), Blocks.OAK_LEAVES.getDefaultState());
+    var player = context.createMockPlayer(GameMode.SURVIVAL);
+    player.getInventory().setStack(0, new ItemStack(Items.DIAMOND_AXE));
+    float tree = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
+    TreeFelling.placed(w, at, player, w.getBlockState(at));
+    float log = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
+    context.assertTrue(
+        Math.abs(log - tree * 3F) < .0001,
+        "Native breaking progress is exactly one third for a whole tree");
+    context.complete();
+  }
+
+  @GameTest(
+      templateName = FabricGameTest.EMPTY_STRUCTURE,
+      tickLimit = 1200,
+      batchId = "construction")
+  public void builderCollectsWalksAndCompletesARealCottage(TestContext context) {
+    var w = context.getWorld();
+    var center = context.getAbsolutePos(new BlockPos(4, 2, 4));
+    for (int cx = -64; cx <= 64; cx += 16)
+      for (int cz = -64; cz <= 64; cz += 16)
+        w.setChunkForced((center.getX() + cx) >> 4, (center.getZ() + cz) >> 4, true);
+    for (int x = -55; x <= 55; x++)
+      for (int z = -55; z <= 55; z++) {
+        var at = center.add(x, -1, z);
+        w.setBlockState(at.down(), Blocks.DIRT.getDefaultState(), Block.FORCE_STATE);
+        w.setBlockState(at, Blocks.GRASS_BLOCK.getDefaultState(), Block.FORCE_STATE);
+        for (int y = 0; y < 12; y++)
+          w.setBlockState(center.add(x, y, z), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+      }
+    for (int i = 0; i < 3; i++) {
+      var v = net.minecraft.entity.EntityType.VILLAGER.create(w);
+      v.refreshPositionAndAngles(center.getX() + i + .5, center.getY(), center.getZ() + .5, 0, 0);
+      w.spawnEntity(v);
+    }
+    var p = context.createMockCreativeServerPlayerInWorld();
+    p.refreshPositionAndAngles(center.getX() + .5, center.getY(), center.getZ() + .5, 0, 0);
+    p.getInventory().clear();
+    var t = SettlementRuntime.discover(w, center);
+    SettlementRuntime.choose(w, t, "cottage", "parlor");
+    boolean[] delivered = {false};
+    context.runAtEveryTick(
+        () -> {
+          if (delivered[0]
+              || !t.has("job")
+              || !t.getAsJsonObject("job").get("phase").getAsString().equals("funding")) return;
+          int slot = 0;
+          for (var need : SettlementRuntime.project(t).getAsJsonObject("needs").entrySet()) {
+            int left = need.getValue().getAsInt();
+            var item =
+                net.minecraft.registry.Registries.ITEM.get(
+                    net.minecraft.util.Identifier.of(need.getKey()));
+            while (left > 0) {
+              int count = Math.min(64, left);
+              p.getInventory().setStack(slot++, new ItemStack(item, count));
+              left -= count;
+            }
+          }
+          context.assertTrue(
+              SettlementRuntime.deliver(p, t) > 0,
+              "Real inventory delivery funds the surveyed cottage");
+          delivered[0] = true;
+        });
+    context.addInstantFinalTask(
+        () -> {
+          context.assertTrue(
+              t.getAsJsonArray("completed").size() == 1,
+              "Waiting for native builder walking and construction: "
+                  + SettlementRuntime.status(t)
+                  + " · builder "
+                  + (w.getEntity(java.util.UUID.fromString(t.get("builder").getAsString())) == null
+                      ? "missing"
+                      : w.getEntity(java.util.UUID.fromString(t.get("builder").getAsString()))
+                          .getBlockPos()));
+          var b = t.getAsJsonArray("completed").get(0).getAsJsonObject();
+          context.assertTrue(
+              t.getAsJsonArray("residents").size() > 0,
+              "Housing must fill even while the next project awaits supplies");
+          context.assertTrue(
+              b.has("beds") && b.has("workplaces"),
+              "Completed room/work metadata is pinned across catalog updates");
+          context.assertTrue(b.has("palette"), "One local source palette is saved");
+        });
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeFencesJoinAtFinalization(TestContext context) {
+    var a = context.getAbsolutePos(new BlockPos(2, 2, 2));
+    var b = a.east();
+    var w = context.getWorld();
+    w.setBlockState(a, Blocks.OAK_FENCE.getDefaultState(), Block.FORCE_STATE);
+    w.setBlockState(b, Blocks.OAK_FENCE.getDefaultState(), Block.FORCE_STATE);
+    w.setBlockState(a, Block.postProcessState(w.getBlockState(a), w, a), Block.NOTIFY_ALL);
+    context.assertTrue(
+        w.getBlockState(a).get(FenceBlock.EAST), "Completed rail joins its next fence");
+    context.complete();
+  }
+}

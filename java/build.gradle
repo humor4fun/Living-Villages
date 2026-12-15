@@ -1,0 +1,66 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+    id 'maven-publish'
+}
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+repositories { mavenCentral() }
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand 'version': project.version }
+}
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
+java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+test { useJUnitPlatform() }
+jar { from('../NOTICE') { rename { 'NOTICE_LivingVillages' } } }
+
+sourceSets.main.resources.srcDir 'src/generated/resources'
+tasks.register('exportCatalog', Exec) {
+    workingDir '..'
+    commandLine 'node', 'tools/java/export.mjs'
+    inputs.files fileTree('../packs/living_villages_bp/scripts'), fileTree('../tools/java'), file('../package.json'), fileTree('../packs/living_villages_rp/textures/entity/workers')
+    outputs.dir 'src/generated/resources/data/living_villages/catalog'
+}
+processResources.dependsOn exportCatalog
+
+tasks.named('sourcesJar') { dependsOn exportCatalog }
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+loom {
+    mods {
+        living_villages { sourceSet sourceSets.main }
+        living_villages_test { sourceSet sourceSets.gametest }
+    }
+    runs {
+        gameTest {
+            server()
+            name 'Living Villages native game tests'
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('reports/gametest.xml').get().asFile}"
+            runDir 'build/gametest'
+            source sourceSets.gametest
+        }
+    }
+}
+
+// Native server checks run after unit tests and are not part of the release jar.
+tasks.named('check') { dependsOn tasks.named('runGameTest') }
+
+// Verify the pinned distribution before any wrapper bootstrap.
+tasks.named('wrapper') { distributionSha256Sum = '8d97a97984f6cbd2b85fe4c60a743440a347544bf18818048e611f5288d46c94' }

@@ -20,10 +20,19 @@ def draw(key,description,faces,size=(1200,900),camera=(1,.85,-1.35)):
  if entry.get('input')!=digest or not file.is_file() or entry.get('output')!=hashlib.sha256(file.read_bytes()).hexdigest():
   started=time.time();num=render(faces(),file,size=size,camera=camera);print(f'Rendered {key}: {num} faces in {time.time()-started:.2f}s',flush=True)
  cache[key]={'input':digest,'output':hashlib.sha256(file.read_bytes()).hexdigest()};count+=1
+ # Retain successful images across a later asset/render failure. Final writing
+ # below prunes entries no longer in the model catalog.
+ old[key]=cache[key];cache_file.write_text(json.dumps(old,sort_keys=True,indent=2)+'\n')
 
 for line in Path('/tmp/living-villages-guide/models.ndjson').open():
  model=json.loads(line)
- if model.get('type')=='entity':
+ if model.get('type')=='item':
+  key=model['key'];file=OUT/(key+'.png');digest=hashlib.sha256(SOURCE+line.encode()).hexdigest();entry=old.get(key,{})
+  if entry.get('input')!=digest or not file.is_file() or entry.get('output')!=hashlib.sha256(file.read_bytes()).hexdigest():
+   assert any(a['path']==model['source'] for a in LOCK['assets']), 'Unpinned ingredient texture'
+   image=Image.open(CACHE/model['source']).convert('RGBA');image.resize((256,256),Image.Resampling.NEAREST).save(file)
+  cache[key]={'input':digest,'output':hashlib.sha256(file.read_bytes()).hexdigest()};count+=1
+ elif model.get('type')=='entity':
   draw(model['key'],line.encode(),lambda p=model['parameters']:entity_faces(**p),size=(650,720) if model['key'].startswith('llama') else (500,700),camera=(.8,.45,-2.5))
  elif model.get('type')=='custom-block':draw(model['key'],line.encode(),lambda name=model['identifier']:custom_block(name,(0,0,0)),size=(650,580))
  else:

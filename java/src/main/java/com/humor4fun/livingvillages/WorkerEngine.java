@@ -1,0 +1,380 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.util.*;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.block.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.brain.MemoryModuleType;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.item.*;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.*;
+import net.minecraft.util.math.*;
+
+public final class WorkerEngine {
+  public static final Set<String> FIELD =
+      Set.of(
+          "farmer",
+          "miner",
+          "lumberjack",
+          "arborist",
+          "rancher",
+          "quarry_operator",
+          "explorer",
+          "road_builder",
+          "pioneer",
+          "town_guard",
+          "ranger",
+          "raider",
+          "caravan_guard");
+
+  public static void initialize() {
+    ServerTickEvents.END_WORLD_TICK.register(WorkerEngine::tick);
+    ServerLivingEntityEvents.AFTER_DEATH.register(
+        (entity, damage) -> {
+          if (!(entity.getWorld() instanceof ServerWorld w)) return;
+          for (JsonElement e : SettlementState.get(w).towns) {
+            var t = e.getAsJsonObject();
+            boolean changed =
+                t.getAsJsonArray("residents")
+                    .asList()
+                    .removeIf(
+                        r ->
+                            r.getAsJsonObject()
+                                .get("uuid")
+                                .getAsString()
+                                .equals(entity.getUuidAsString()));
+            if (t.get("builder").getAsString().equals(entity.getUuidAsString())) {
+              t.addProperty("builder", "");
+              changed = true;
+            }
+            if (changed) SettlementState.get(w).markDirty();
+          }
+        });
+    UseEntityCallback.EVENT.register(
+        (player, world, hand, target, hit) -> {
+          if (world.isClient
+              || !(target instanceof WorkerEntity worker)
+              || worker.role().equals("builder")
+              || !(player instanceof ServerPlayerEntity p)) return ActionResult.PASS;
+          if (player.isSneaking()) {
+            ItemStack held = player.getStackInHand(hand);
+            if (!held.isEmpty()) {
+              int available = held.getCount();
+              if (!NativeInventories.add(worker.pack(), List.of(held.copy()))) {
+                player.sendMessage(Text.literal("That worker's carried pack is full."), false);
+                return ActionResult.SUCCESS;
+              }
+              held.decrement(available);
+              player.getInventory().markDirty();
+              player.sendMessage(
+                  Text.literal("Gave " + available + " items to " + worker.getName().getString()),
+                  false);
+            } else VillageWorkersUI.pack(p, worker);
+            return ActionResult.SUCCESS;
+          }
+          var info = worker.roleInfo();
+          if (info == null || info.getAsJsonArray("offers").isEmpty()) {
+            inspect(p, worker);
+            return ActionResult.SUCCESS;
+          }
+          return ActionResult.PASS;
+        });
+  }
+
+  private static void tick(ServerWorld w) {
+    if (w.getTime() % 20 != 0) return;
+    var tasks = new ArrayList<Map.Entry<JsonObject, WorkerEntity>>();
+    for (JsonElement e : SettlementState.get(w).towns) {
+      var t = e.getAsJsonObject();
+      for (JsonElement r : t.getAsJsonArray("residents")) {
+        Entity entity = w.getEntity(UUID.fromString(r.getAsJsonObject().get("uuid").getAsString()));
+        if (entity instanceof WorkerEntity worker
+            && w.getPlayers().stream()
+                .anyMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96)))
+          tasks.add(Map.entry(t, worker));
+      }
+    }
+    for (int n = 0; n < Math.min(8, tasks.size()); n++) {
+      var job = tasks.get(Math.floorMod((int) (w.getTime() / 20) * 8 + n, tasks.size()));
+      var t = job.getKey();
+      var worker = job.getValue();
+      try {
+        if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        if (!FIELD.contains(worker.role())) {
+          restock(w, worker);
+          continue;
+        }
+        if (w.getTimeOfDay() % 24000 >= 12000) {
+          if (worker.getBrain().getOptionalRegisteredMemory(MemoryModuleType.HOME).isPresent())
+            go(
+                worker,
+                worker.getBrain().getOptionalRegisteredMemory(MemoryModuleType.HOME).get().pos());
+          status(worker, "Returning home for the night");
+          continue;
+        }
+        if (t.has("workersPaused") && t.get("workersPaused").getAsBoolean()) {
+          status(worker, "Working professions paused");
+          continue;
+        }
+        if (logistics(w, t, worker)) continue;
+        switch (worker.role()) {
+          case "farmer" -> WorkerFarming.crop(w, t, worker);
+          case "rancher" -> WorkerFarming.animals(w, t, worker);
+          case "miner" -> WorkerMining.step(w, t, worker);
+          case "arborist" -> WorkerForestry.plant(w, t, worker);
+          case "lumberjack" -> WorkerForestry.cut(w, t, worker);
+          case "town_guard", "ranger", "raider", "caravan_guard" -> WorkerCombat.step(w, t, worker);
+          default ->
+              status(worker, "Supply role assigned; its Java field service is not yet available");
+        }
+      } catch (Exception ex) {
+        status(worker, "Waiting: " + ex.getMessage());
+        LivingVillages.LOGGER.debug("Worker waits", ex);
+      }
+    }
+  }
+
+  public static void status(WorkerEntity worker, String message) {
+    worker.work.putString("status", message);
+  }
+
+  public static boolean go(WorkerEntity worker, BlockPos at) {
+    if (!worker.getWorld().isChunkLoaded(at))
+      throw new IllegalArgumentException("Work area is unloaded");
+    if (worker.squaredDistanceTo(Vec3d.ofBottomCenter(at)) < 12.25) {
+      worker.getNavigation().stop();
+      return true;
+    }
+    worker.getNavigation().startMovingTo(at.getX() + .5, at.getY(), at.getZ() + .5, .65);
+    status(worker, "Walking to " + at.toShortString());
+    return false;
+  }
+
+  public static boolean blocked(ServerWorld w, BlockPos at, WorkerEntity except) {
+    return SettlementRuntime.protectedAt(w, at)
+        || MachineBlockEntity.protectedAt(w, at)
+        || sites(w, at, except);
+  }
+
+  public static boolean sites(ServerWorld w, BlockPos at, WorkerEntity except) {
+    for (JsonElement e : SettlementState.get(w).towns)
+      for (JsonElement r : e.getAsJsonObject().getAsJsonArray("residents")) {
+        Entity entity = w.getEntity(UUID.fromString(r.getAsJsonObject().get("uuid").getAsString()));
+        if (entity instanceof WorkerEntity worker
+            && worker != except
+            && worker.work.contains("site")) {
+          BlockPos p = BlockPos.fromLong(worker.work.getLong("site"));
+          if (Math.abs(at.getX() - p.getX()) <= 3
+              && Math.abs(at.getZ() - p.getZ()) <= 3
+              && at.getY() >= p.getY() - 12
+              && at.getY() <= p.getY() + 4) return true;
+        }
+      }
+    return false;
+  }
+
+  public static BlockPos surface(ServerWorld w, BlockPos target) {
+    for (int dy = 5; dy >= -5; dy--) {
+      BlockPos p = target.add(0, dy, 0);
+      if (!w.isChunkLoaded(p)) continue;
+      var a = w.getBlockState(p);
+      var ground = w.getBlockState(p.down());
+      if ((a.isAir() || a.isReplaceable())
+          && w.getBlockState(p.up()).isAir()
+          && ground.isSolidBlock(w, p.down())
+          && ground.getFluidState().isEmpty()
+          && w.getBlockEntity(p.down()) == null) return p;
+    }
+    return null;
+  }
+
+  public static BlockPos site(ServerWorld w, JsonObject town, WorkerEntity worker) {
+    if (worker.work.contains("site")) return BlockPos.fromLong(worker.work.getLong("site"));
+    int search = worker.work.getInt("search");
+    BlockPos center = SettlementRuntime.pos(town);
+    for (int i = 0; i < 8; i++) {
+      int n = search + i;
+      double angle = n * Math.PI / 8;
+      BlockPos p =
+          surface(
+              w,
+              center.add(
+                  (int) Math.round(Math.cos(angle) * (24 + n / 16 * 8)),
+                  0,
+                  (int) Math.round(Math.sin(angle) * (24 + n / 16 * 8))));
+      if (p != null && !blocked(w, p, worker)) {
+        worker.work.putLong("site", p.asLong());
+        return p;
+      }
+    }
+    worker.work.putInt("search", search + 8);
+    throw new IllegalArgumentException("No safe loaded workplace found");
+  }
+
+  public static ItemStack tool(WorkerEntity w, Class<? extends Item> type, BlockState state) {
+    ItemStack best = ItemStack.EMPTY;
+    for (int i = 0; i < w.pack().size(); i++) {
+      var s = w.pack().getStack(i);
+      if (type.isInstance(s.getItem())
+          && NativeInventories.ordinary(s)
+          && (!state.isToolRequired() || s.isSuitableFor(state))
+          && (best.isEmpty()
+              || s.getMiningSpeedMultiplier(state) > best.getMiningSpeedMultiplier(state)))
+        best = s;
+    }
+    return best;
+  }
+
+  public static boolean harvest(ServerWorld w, WorkerEntity worker, BlockPos p, ItemStack tool) {
+    var state = w.getBlockState(p);
+    if (state.isAir()) return true;
+    if (blocked(w, p, worker) || w.getBlockEntity(p) != null || !state.getFluidState().isEmpty())
+      throw new IllegalArgumentException("Protected or wet work face");
+    if (state.isToolRequired() && !tool.isSuitableFor(state))
+      throw new IllegalArgumentException("A stronger mining tool is needed");
+    var drops = Block.getDroppedStacks(state, w, p, null, worker, tool);
+    if (!NativeInventories.fits(worker.pack(), drops))
+      throw new IllegalArgumentException("Carried pack is full");
+    if (!w.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL))
+      throw new IllegalArgumentException("Block resisted harvesting; inventory preserved");
+    NativeInventories.add(worker.pack(), drops);
+    if (tool.isDamageable()) tool.damage(1, worker, net.minecraft.entity.EquipmentSlot.MAINHAND);
+    worker.swingHand(Hand.MAIN_HAND);
+    return true;
+  }
+
+  public static List<BlockPos> stores(JsonObject town, WorkerEntity worker) {
+    List<BlockPos> positions = new ArrayList<>();
+    if (worker.work.contains("store"))
+      positions.add(BlockPos.fromLong(worker.work.getLong("store")));
+    if (town.has("stores"))
+      for (JsonElement e : town.getAsJsonArray("stores"))
+        positions.add(BlockPos.fromLong(e.getAsLong()));
+    return positions.stream().distinct().toList();
+  }
+
+  private static Map<Item, Integer> keep(WorkerEntity worker) {
+    Map<Item, Integer> out = new LinkedHashMap<>();
+    String role = worker.role();
+    if (role.equals("farmer")) {
+      String crop = worker.work.getString("crop");
+      out.put(WorkerFarming.seed(crop), 24);
+      out.put(Items.WATER_BUCKET, 1);
+    }
+    if (role.equals("miner")) out.put(Items.TORCH, 24);
+    if (role.equals("rancher")) {
+      out.put(Items.WHEAT, 24);
+      out.put(Items.CARROT, 24);
+      out.put(Items.WHEAT_SEEDS, 24);
+    }
+    if (role.equals("arborist"))
+      for (String wood : VillageBlocks.STUMPS.keySet())
+        out.put(
+            Registries.ITEM.get(
+                Identifier.ofVanilla(
+                    wood.equals("mangrove") ? "mangrove_propagule" : wood + "_sapling")),
+            8);
+    if (role.equals("ranger")) out.put(Items.ARROW, 32);
+    return out;
+  }
+
+  private static boolean usefulTool(WorkerEntity worker, ItemStack item) {
+    return switch (worker.role()) {
+      case "farmer" -> item.getItem() instanceof HoeItem;
+      case "miner" -> item.getItem() instanceof PickaxeItem || item.getItem() instanceof ShovelItem;
+      case "lumberjack" -> item.getItem() instanceof AxeItem;
+      case "town_guard", "raider", "caravan_guard" -> item.getItem() instanceof SwordItem;
+      case "ranger" -> item.isOf(Items.BOW);
+      default -> false;
+    };
+  }
+
+  private static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
+    var wanted = keep(worker);
+    for (BlockPos p : stores(town, worker)) {
+      Inventory chest = NativeInventories.at(w, p);
+      if (chest == null) continue;
+      for (int slot = 0; slot < worker.pack().size(); slot++) {
+        ItemStack item = worker.pack().getStack(slot);
+        if (item.isEmpty()) continue;
+        int extra =
+            NativeInventories.count(worker.pack(), item.getItem())
+                - wanted.getOrDefault(item.getItem(), 0);
+        if (usefulTool(worker, item)) continue;
+        if (extra > 0
+            && NativeInventories.fits(
+                chest, List.of(item.copyWithCount(Math.min(extra, item.getCount()))))) {
+          if (!go(worker, p)) return true;
+          NativeInventories.move(worker.pack(), chest, slot, Math.min(extra, item.getCount()));
+          status(worker, "Sharing surplus with the settlement");
+          return true;
+        }
+      }
+      for (int slot = 0; slot < chest.size(); slot++) {
+        ItemStack item = chest.getStack(slot);
+        if (!NativeInventories.ordinary(item)) continue;
+        int needed =
+            wanted.getOrDefault(item.getItem(), 0)
+                - NativeInventories.count(worker.pack(), item.getItem());
+        if (usefulTool(worker, item)) {
+          boolean have = false;
+          for (int i = 0; i < worker.pack().size(); i++)
+            if (worker.pack().getStack(i).getItem().getClass() == item.getItem().getClass()
+                && NativeInventories.ordinary(worker.pack().getStack(i))) have = true;
+          if (!have) needed = 1;
+        }
+        if (needed > 0
+            && NativeInventories.fits(
+                worker.pack(), List.of(item.copyWithCount(Math.min(needed, item.getCount()))))) {
+          if (!go(worker, p)) return true;
+          NativeInventories.move(chest, worker.pack(), slot, Math.min(needed, item.getCount()));
+          status(worker, "Collecting real work supplies");
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private static void restock(ServerWorld w, WorkerEntity worker) {
+    long day = w.getTimeOfDay() / 24000;
+    if (worker.work.getLong("restockDay") >= day
+        || worker.getOffers().isEmpty()
+        || !worker.work.contains("station")) return;
+    BlockPos station = BlockPos.fromLong(worker.work.getLong("station"));
+    if (!w.isChunkLoaded(station)
+        || !Registries.BLOCK
+            .getId(w.getBlockState(station).getBlock())
+            .toString()
+            .equals(worker.work.getString("stationType"))) return;
+    for (var trade : worker.getOffers()) trade.resetUses();
+    worker.work.putLong("restockDay", day);
+  }
+
+  public static void inspect(ServerPlayerEntity p, WorkerEntity worker) {
+    p.sendMessage(
+        Text.literal(worker.getName().getString() + "\n" + worker.work.getString("status")), false);
+    for (int i = 0; i < worker.pack().size(); i++)
+      if (!worker.pack().getStack(i).isEmpty())
+        p.sendMessage(
+            Text.literal(
+                worker.pack().getStack(i).getCount()
+                    + " "
+                    + worker.pack().getStack(i).getName().getString()),
+            false);
+    p.sendMessage(
+        Text.literal(
+            "Sneak with a held item to give supplies. Link storage or reassign roles through"
+                + " /livingvillages workers."),
+        false);
+  }
+
+  private WorkerEngine() {}
+}

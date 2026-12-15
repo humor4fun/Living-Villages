@@ -6,8 +6,8 @@ import {roomLoot,lootProfile} from "../packs/living_villages_bp/scripts/room-loo
 import {stockBuilding} from "../packs/living_villages_bp/scripts/loot-runtime.js";
 import {resetRuntime,ItemStack,permutation} from "./fixtures.mjs";
 const finish=job=>{let s;do{s=job.next();}while(!s.done);return s.value;};
-function setup(id="school",variant="schoolhouse",palette=PALETTES.plains) {
-  const r=resetRuntime(),building={id,variant,palette,decorVersion:1,layoutSeed:0,origin:{x:0,y:63,z:0}},village={id:"test_village",completed:[building]},p=blueprint(id,variant,palette,0,1);
+function setup(id="school",variant="schoolhouse",palette=PALETTES.plains,decorVersion=1) {
+  const r=resetRuntime(),building={id,variant,palette,decorVersion,layoutSeed:0,origin:{x:0,y:63,z:0}},village={id:"test_village",completed:[building]},p=blueprint(id,variant,palette,0,decorVersion);
   for(const b of p.blocks)r.blocks.set(`${b.x},${b.y+63},${b.z}`,permutation(b.type,b.states));
   const save=()=>r.props.set("building",JSON.stringify(building));
   const options={village,building,dimension:r.dimension,ItemStack,save};
@@ -64,4 +64,8 @@ test("A failed claim save cannot insert items, and historical buildings are not 
   assert.throws(()=>finish(stockBuilding({...options,save(){throw new Error("Save failed");}})),/Save failed/);
   assert.equal(inventory(p.containers[0]).getItem(0),undefined);assert.deepEqual(building.stocked,[]);
   building.decorVersion=0;finish(stockBuilding(options));assert.equal(r.containerWrites,0);
+});
+
+test("Current revision-3 buildings receive room supplies once and retain player inventories",()=>{
+ const {building,p,options,inventory,r}=setup('school','schoolhouse',PALETTES.plains,3);const own=inventory(p.containers[0]);own.setItem(0,new ItemStack('minecraft:diamond',3));finish(stockBuilding(options));assert.equal(building.stocked.length,p.containers.length);assert.equal(own.getItem(0).amount,3);assert(inventory(p.containers[1]).getItem(0));const writes=r.containerWrites;finish(stockBuilding(options));assert.equal(r.containerWrites,writes);
 });

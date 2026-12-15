@@ -1,6 +1,6 @@
 {
   "name": "living-villages",
-  "version": "0.27.1",
+  "version": "0.28.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -21,6 +21,8 @@
     "gravestones": "node tools/generate_gravestones.mjs",
     "pillager-style": "node tools/generate_pillager_style.mjs",
     "guidebook:assets": "node tools/guidebook/fetch-assets.mjs",
-    "guidebook:render:test": "node tools/guidebook/test-render.mjs"
+    "guidebook:render:test": "node tools/guidebook/test-render.mjs",
+    "java:build": "bash tools/java/gradle.sh build",
+    "java:package": "python3 tools/java/package.py"
   }
 }

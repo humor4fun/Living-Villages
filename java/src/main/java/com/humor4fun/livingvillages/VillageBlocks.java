@@ -1,0 +1,98 @@
+package com.humor4fun.livingvillages;
+
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.util.Identifier;
+
+public final class VillageBlocks {
+  public static final Block LIGHT_PAVER =
+      register(
+          "light_paver",
+          new Block(
+              AbstractBlock.Settings.copy(Blocks.STONE_BRICKS)
+                  .luminance(s -> 15)
+                  .strength(1.5F, 3F)));
+
+  private static Block register(String id, Block block) {
+    Identifier key = Identifier.of(LivingVillages.ID, id);
+    Registry.register(Registries.BLOCK, key, block);
+    Registry.register(Registries.ITEM, key, new BlockItem(block, new Item.Settings()));
+    return block;
+  }
+
+  public static final java.util.Map<String, Block> STUMPS = new java.util.LinkedHashMap<>();
+  public static final Block STANDARD =
+      register(
+          "pillager_standard",
+          new Block(AbstractBlock.Settings.copy(Blocks.GRAY_WOOL).noCollision()));
+  public static final Block FRAME =
+      register(
+          "quarry_frame",
+          new Block(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).nonOpaque().strength(2F, 6F)));
+  public static final Block PIPE =
+      register(
+          "item_pipe",
+          new PipeBlock(
+              AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).nonOpaque().strength(1.5F, 6F)));
+  public static final Block PUMP =
+      register(
+          "item_pump",
+          new MachineBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(3F, 6F)));
+  public static final Block QUARRY =
+      register(
+          "quarry",
+          new MachineBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(4F, 6F)));
+  public static final net.minecraft.block.entity.BlockEntityType<MachineBlockEntity>
+      MACHINE_ENTITY =
+          Registry.register(
+              Registries.BLOCK_ENTITY_TYPE,
+              Identifier.of(LivingVillages.ID, "machine"),
+              net.minecraft.block.entity.BlockEntityType.Builder.create(
+                      MachineBlockEntity::new, QUARRY, PUMP)
+                  .build(null));
+  public static final Block GRAVE =
+      register(
+          "gravestone",
+          new GraveBlock(
+              AbstractBlock.Settings.copy(Blocks.STONE)
+                  .strength(1.5F, 3600000F)
+                  .nonOpaque()
+                  .pistonBehavior(net.minecraft.block.piston.PistonBehavior.BLOCK)));
+  public static final net.minecraft.block.entity.BlockEntityType<GraveBlockEntity> GRAVE_ENTITY =
+      Registry.register(
+          Registries.BLOCK_ENTITY_TYPE,
+          Identifier.of(LivingVillages.ID, "gravestone"),
+          net.minecraft.block.entity.BlockEntityType.Builder.create(GraveBlockEntity::new, GRAVE)
+              .build(null));
+
+  public static void initialize() {
+    for (String wood :
+        new String[] {
+          "oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry"
+        })
+      STUMPS.put(
+          wood,
+          register(
+              wood + "_stump",
+              new StumpBlock(AbstractBlock.Settings.copy(Blocks.OAK_PLANKS).strength(1.5F))));
+    net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(
+            net.minecraft.item.ItemGroups.BUILDING_BLOCKS)
+        .register(
+            entries -> {
+              entries.add(LIGHT_PAVER);
+              entries.add(FRAME);
+              entries.add(PIPE);
+              entries.add(PUMP);
+              entries.add(QUARRY);
+              STUMPS.values().forEach(entries::add);
+              entries.add(STANDARD);
+            });
+  }
+
+  private VillageBlocks() {}
+}

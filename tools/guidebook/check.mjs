@@ -34,6 +34,8 @@ for(const b of F.buildings){
 }
 for(const j of F.jobs){assert(html.includes(`data-profession="${j.id}"`),'Missing profession '+j.id);assert(PROFESSION_NOTES[j.id]?.task&&PROFESSION_NOTES[j.id]?.machines,'Explain worker tasks and machines '+j.id);for(const field of ['task','machines'])assert(html.includes(`data-worker-${field}="${j.id}"`),'Missing visible worker '+field+' for '+j.id);}
 for(const r of F.rooms)assert(html.includes(`data-room="${r.id}"`),'Missing room '+r.id);
+assert.equal(manifest.pages.filter(p=>p.id.startsWith('rooms-')).length,1,'Keep room renderings to one page');
+assert(!html.includes('src="assets/layout--'),'Do not add a second gallery of room layout renderings');
 assert.deepEqual(manifest.roomShowcase,ROOM_SHOWCASE);assert.equal(ROOM_SHOWCASE.length,Math.min(4,F.rooms.length));
 for(const r of F.rooms){assert(roomDescription(r)&&roomDescription(r)!=='Established room function','Describe room '+r.id);assert.equal(html.includes(`data-room-showcase="${r.id}"`),ROOM_SHOWCASE.includes(r.id));}
 const cache=JSON.parse(fs.readFileSync(path.join(dir,'assets/render-index.json'))),renderer=renderSourceBytes();
