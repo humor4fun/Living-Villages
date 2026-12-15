@@ -9,6 +9,57 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 
 class TemplateGeneratorTest {
+  private static boolean request(String token, String input) {
+    return NativeBlueprints.request(token, input, () -> {});
+  }
+
+  @Test
+  void failedPersistenceCannotAdmitWorkAndRetryCheckpointsTheSameSavedIntent() {
+    var checkpoints = new java.util.concurrent.atomic.AtomicInteger();
+    var fail = new java.util.concurrent.atomic.AtomicBoolean(true);
+    JsonObject town = new JsonObject(), job = new JsonObject(), project = new JsonObject();
+    town.addProperty("id", "durable-town");
+    job.addProperty("layoutSeed", 4294967295L);
+    project.addProperty("id", "cottage");
+    project.addProperty("variant", "parlor");
+    SeededConstruction.begin(town, job, project, null);
+    town.add("job", job);
+    JsonObject savedIntent = town.deepCopy();
+    String token = job.get("request").getAsString(),
+        input = new Gson().toJson(job.get("generationInput"));
+    Runnable checkpoint =
+        () -> {
+          checkpoints.incrementAndGet();
+          assertEquals(
+              savedIntent,
+              town,
+              "The chosen seed and request are stable at every persistence attempt");
+          if (fail.get()) throw new IllegalStateException("Injected intent persistence failure");
+        };
+    NativeBlueprints.initialize();
+    try {
+      assertThrows(
+          IllegalStateException.class, () -> NativeBlueprints.request(token, input, checkpoint));
+      assertNull(
+          NativeBlueprints.take(token, input),
+          "Failed checkpoint cannot leave a queued or completed result");
+      fail.set(false);
+      assertTrue(
+          NativeBlueprints.request(token, input, checkpoint),
+          "The same saved intent can retry after persistence recovers");
+      assertEquals(2, checkpoints.get(), "Retry performs its own checkpoint before admission");
+      assertTrue(NativeBlueprints.request(token, input, checkpoint));
+      assertEquals(2, checkpoints.get(), "Polling admitted work does not create another request");
+      NativeBlueprints.unload(town);
+      assertTrue(NativeBlueprints.request(token, input, checkpoint));
+      assertEquals(
+          3, checkpoints.get(), "Reload admission checkpoints the unchanged saved intent again");
+      assertEquals(savedIntent, town);
+    } finally {
+      NativeBlueprints.shutdown();
+    }
+  }
+
   @Test
   void realJava21InterpreterMatchesSharedNodeFixtures() throws Exception {
     JsonArray fixtures;
@@ -83,18 +134,16 @@ class TemplateGeneratorTest {
     try {
       for (int i = 0; i < 9; i++)
         assertTrue(
-            NativeBlueprints.request(
-                "test-" + i, "{\"id\":\"cottage\",\"variant\":\"parlor\",\"layoutSeed\":42}"));
-      assertFalse(NativeBlueprints.request("overflow", "{}"));
+            request("test-" + i, "{\"id\":\"cottage\",\"variant\":\"parlor\",\"layoutSeed\":42}"));
+      assertFalse(request("overflow", "{}"));
       assertFalse(
-          NativeBlueprints.request("test-0", "{\"layoutSeed\":43}"),
-          "A token cannot adopt a different seed");
+          request("test-0", "{\"layoutSeed\":43}"), "A token cannot adopt a different seed");
       NativeBlueprints.cancel("test-0");
       assertNull(NativeBlueprints.take("test-0", "{}"), "Cancelled results cannot be admitted");
     } finally {
       NativeBlueprints.shutdown();
     }
-    assertFalse(NativeBlueprints.request("after-shutdown", "{}"));
+    assertFalse(request("after-shutdown", "{}"));
   }
 
   @Test
@@ -109,10 +158,8 @@ class TemplateGeneratorTest {
     NativeBlueprints.initialize();
     try {
       for (int i = 0; i < 3; i++) {
-        assertTrue(NativeBlueprints.request("saved-request", input));
-        assertTrue(
-            NativeBlueprints.request("saved-request", input),
-            "Repeated polling reuses one request");
+        assertTrue(request("saved-request", input));
+        assertTrue(request("saved-request", input), "Repeated polling reuses one request");
         NativeBlueprints.unload(town);
         assertEquals(
             original, town, "Unloading changes no persisted intent, request identity or seed");
@@ -125,9 +172,7 @@ class TemplateGeneratorTest {
     }
     NativeBlueprints.initialize();
     try {
-      assertTrue(
-          NativeBlueprints.request("saved-request", input),
-          "Restart queues the identical saved intent");
+      assertTrue(request("saved-request", input), "Restart queues the identical saved intent");
       NativeBlueprints.unload(town);
     } finally {
       NativeBlueprints.shutdown();

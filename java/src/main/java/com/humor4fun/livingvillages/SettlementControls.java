@@ -4,7 +4,7 @@ import static net.minecraft.server.command.CommandManager.*;
 
 import com.google.gson.*;
 import com.mojang.brigadier.arguments.*;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import java.util.*;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -28,6 +28,7 @@ public final class SettlementControls {
   public static ActionResult interact(ServerPlayerEntity player, Entity entity, Hand hand) {
     if (hand != Hand.MAIN_HAND || !(entity instanceof VillagerEntity)) return ActionResult.PASS;
     boolean builder = entity.getCommandTags().contains("living_villages.builder");
+    boolean mayor = entity instanceof WorkerEntity worker && worker.role().equals("mayor");
     JsonObject town = null;
     if (builder) {
       for (JsonElement e : SettlementState.get(player.getServerWorld()).towns) {
@@ -37,13 +38,13 @@ public final class SettlementControls {
           break;
         }
       }
-    } else if (player.isSneaking()
-        && (!(entity instanceof WorkerEntity w) || w.role().equals("mayor")))
+    } else if (mayor || player.isSneaking() && !(entity instanceof WorkerEntity))
       town = SettlementRuntime.nearest(player.getServerWorld(), entity.getBlockPos(), 96);
     if (town == null) return ActionResult.PASS;
     // Idle builder sneak interaction remains available to its native trade path.
     if (builder && player.isSneaking() && !town.has("job")) return ActionResult.PASS;
     if (builder) SettlementRuntime.show(player, town);
+    else if (mayor && !player.isSneaking()) VillageWorkersUI.show(player, town);
     else show(player, town);
     return ActionResult.SUCCESS;
   }
@@ -169,12 +170,7 @@ public final class SettlementControls {
     }
   }
 
-  public static void register(LiteralArgumentBuilder<ServerCommandSource> root) {
-    root.then(literal("controls").executes(c -> run(c.getSource(), SettlementControls::show)));
-    root.then(
-        literal("resurvey")
-            .executes(c -> run(c.getSource(), (p, t) -> resurvey(p.getServerWorld(), t))));
-    root.then(literal("roster").executes(c -> run(c.getSource(), SettlementControls::roster)));
+  public static RequiredArgumentBuilder<ServerCommandSource, String> residentCommands() {
     var resident = argument("resident", StringArgumentType.word());
     resident.then(
         literal("roles")
@@ -238,7 +234,7 @@ public final class SettlementControls {
                           SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
                           roster(p, t);
                         })));
-    root.then(literal("resident").then(resident));
+    return resident;
   }
 
   private SettlementControls() {}

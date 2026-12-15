@@ -130,8 +130,8 @@ public class SettlementGameTests implements FabricGameTest {
     player.setSneaking(false);
     context.assertEquals(
         SettlementControls.interact(player, mayor, Hand.MAIN_HAND),
-        net.minecraft.util.ActionResult.PASS,
-        "Mayor normal interaction preserves trades");
+        net.minecraft.util.ActionResult.SUCCESS,
+        "Mayor normal interaction opens workforce controls");
     SettlementState.get(world).towns.remove(t);
     builder.discard();
     player.discard();

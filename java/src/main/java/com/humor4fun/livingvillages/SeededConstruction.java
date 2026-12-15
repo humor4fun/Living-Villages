@@ -30,7 +30,8 @@ final class SeededConstruction {
     if (job.has("generationError")) return false;
     String token = job.get("request").getAsString(),
         input = NativeCatalog.JSON.toJson(job.get("generationInput"));
-    if (!NativeBlueprints.request(token, input)) {
+    if (!NativeBlueprints.request(
+        token, input, () -> SettlementState.get(world).checkpoint(world))) {
       job.addProperty("status", "Blueprint queue busy; the saved layout seed is waiting");
       return false;
     }

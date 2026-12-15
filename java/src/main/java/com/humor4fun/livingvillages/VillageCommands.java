@@ -338,7 +338,20 @@ public final class VillageCommands {
                                                     StringArgumentType.getString(c, "layout"));
                                                 SettlementRuntime.show(p, town(p));
                                               })))));
-          SettlementControls.register(root);
+          root.then(
+              literal("controls")
+                  .executes(c -> run(c.getSource(), p -> SettlementControls.show(p, town(p)))));
+          root.then(
+              literal("roster")
+                  .executes(c -> run(c.getSource(), p -> SettlementControls.roster(p, town(p)))));
+          root.then(
+              literal("resurvey")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> SettlementControls.resurvey(p.getServerWorld(), town(p)))));
+          root.then(literal("resident").then(SettlementControls.residentCommands()));
           dispatcher.register(root);
           dispatcher.register(
               literal("lv").redirect(dispatcher.getRoot().getChild("livingvillages")));

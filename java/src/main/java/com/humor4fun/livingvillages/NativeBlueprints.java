@@ -44,10 +44,13 @@ final class NativeBlueprints {
             });
   }
 
-  static synchronized boolean request(String token, String input) {
+  static synchronized boolean request(String token, String input, Runnable checkpoint) {
     if (executor == null || executor.isShutdown()) return false;
     if (WORK.containsKey(token)) return WORK.get(token).input.equals(input);
     if (WORK.size() >= 9) return false;
+    // The callback runs on the calling server thread, before any transient work exists.
+    // Failed persistence leaves no admission behind; a retry must checkpoint again.
+    checkpoint.run();
     Work work = new Work(input);
     try {
       ScheduledExecutorService clock = deadlines;
