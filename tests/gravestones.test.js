@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {GRAVE,GRAVE_STORAGE,installGravestones} from "../packs/living_villages_bp/scripts/gravestones-runtime.js";
+import {GRAVE,GRAVE_STORAGE,graveNameLines,installGravestones} from "../packs/living_villages_bp/scripts/gravestones-runtime.js";
 const META="living_villages:grave_record",PREFIX="living_villages:grave_";
 const key=p=>`${p.x},${p.y},${p.z}`;
 const item=(type="minecraft:diamond_sword",amount=1)=>({typeId:type,amount,nameTag:"Family heirloom",data:{damage:73,enchantments:[{id:"sharpness",level:4}],lore:["Original"],dynamic:{owner:"kid"},packed:{contents:[{id:"diamond",count:7}]}},clone(){return {...this,data:structuredClone(this.data)};}});
@@ -17,7 +17,7 @@ function setup(){
     const d=this;return {dimension:d,location:{...p},get typeId(){return blocks.get(key(p)) ?? (p.y<64 ? "minecraft:stone" : "minecraft:air");},get isAir(){return this.typeId==="minecraft:air";},get isSolid(){return !["minecraft:air","minecraft:lava","minecraft:water","minecraft:fire"].includes(this.typeId);},setPermutation(v){if(r.failBlock)throw Error("Injected block failure");blocks.set(key(p),v.typeId);}};
   },getEntities(q){return r.entities.filter(e=>e.isValid && !r.unloadAll && e.dimension===this && e.typeId===q.type && (!q.location || Math.hypot(e.location.x-q.location.x,e.location.y-q.location.y,e.location.z-q.location.z)<=q.maxDistance));},spawnEntity(typeId,location){
     if(r.failSpawn)throw Error("Injected spawn failure");
-    const inv=inventory(54),e=props({id:"e"+r.serial++,typeId,location:{...location},dimension:this,isValid:true,guarded:true,getComponent(){return {container:inv};},inventory:inv,teleport(p,{dimension}){this.location={...p};this.dimension=dimension;},triggerEvent(event){this.guarded=event!=="living_villages:release";},kill(){
+    const inv=inventory(54),e=props({id:"e"+r.serial++,typeId,location:{...location},dimension:this,isValid:true,guarded:true,get nameTag(){return this.label ?? "";},set nameTag(v){if(r.failLabel)throw Error("Injected label failure");this.label=v;},getComponent(){return {container:inv};},inventory:inv,teleport(p,{dimension}){this.location={...p};this.dimension=dimension;},triggerEvent(event){this.guarded=event!=="living_villages:release";},kill(){
       if(r.failKill)throw Error("Injected native kill failure");if(r.refuseKill)return false;
       assert(!this.guarded);assert.equal(world.gameRules.doMobLoot,true);assert.equal(world.gameRules.doEntityDrops,true);
       for(let i=0;i<inv.size;i++){const it=inv.getItem(i);if(it)r.drops.push({item:it,location:{...this.location},dimension:this.dimension.id});}
@@ -54,7 +54,7 @@ test("Gravestones: totems/ordinary damage create no grave, and empty deaths stil
 });
 test("Gravestones: two players at the same location get separate graves; either player can recover them",()=>{
   const r=setup(),a=r.player("Alex"),b=r.player("Steve");a.inventory.setItem(0,item("minecraft:apple",7));b.inventory.setItem(0,item("minecraft:diamond",3));r.die(a);r.die(b);
-  const [g,h]=r.records();assert.notDeepEqual(g.at,h.at);r.break(g,b);r.break(h,a);assert.deepEqual(r.drops.map(d=>[d.item.typeId,d.item.amount]),[["minecraft:apple",7],["minecraft:diamond",3]]);
+  const [g,h]=r.records();assert.notDeepEqual(g.at,h.at);assert.deepEqual(r.entities.map(e=>e.nameTag),["Alex","Steve"]);r.break(g,b);assert.equal(r.entities[0].isValid,false);assert.equal(r.entities[1].nameTag,"Steve");r.break(h,a);assert.deepEqual(r.drops.map(d=>[d.item.typeId,d.item.amount]),[["minecraft:apple",7],["minecraft:diamond",3]]);
 });
 for(const dim of ["minecraft:overworld","minecraft:nether","minecraft:the_end"])test(`Gravestones: death and release work in ${dim}`,()=>{
   const r=setup(),p=r.player();p.dimension=r.dims.get(dim);p.inventory.setItem(12,item());r.die(p);const [g]=r.records();assert.equal(g.dimension,dim);r.break(g,p);assert.equal(r.drops[0].dimension,dim);
@@ -119,6 +119,7 @@ test("Gravestones: assets seal native storage, protect against quarries, and def
   const b=json("packs/living_villages_bp/blocks/gravestone.json")["minecraft:block"],e=json("packs/living_villages_bp/entities/grave_inventory.json")["minecraft:entity"];
   assert.equal(b.description.menu_category,undefined);assert.equal(b.components["minecraft:destructible_by_explosion"],false);assert.deepEqual(b.components["tag:living_villages:quarry_protected"],{});assert.deepEqual(json("packs/living_villages_bp/"+b.components["minecraft:loot"]).pools,[]);
   assert.equal(e.components["minecraft:inventory"].inventory_size,54);assert.equal(e.components["minecraft:inventory"].private,false);assert.equal(e.components["minecraft:inventory"].can_be_siphoned_from,false);assert(!e.components["minecraft:interact"]);assert(!e.components["minecraft:behavior.player_ride_tamed"]);assert(e.components["minecraft:persistent"]);assert.equal(e.description.is_spawnable,false);assert.equal(e.description.is_summonable,false);assert(!e.components["minecraft:physics"].has_gravity);assert(e.component_groups["living_villages:guarded"]["minecraft:damage_sensor"]);
+  assert.deepEqual(e.components["minecraft:nameable"],{always_show:true,allow_name_tag_renaming:false});assert.equal(e.components["minecraft:collision_box"].width,0);assert.equal(e.components["minecraft:physics"].has_collision,false);
   const client=json("packs/living_villages_rp/entity/grave_inventory.entity.json")["minecraft:client_entity"].description;assert.equal(client.identifier,GRAVE_STORAGE);const model=json("packs/living_villages_rp/models/entity/grave_inventory.geo.json")["minecraft:geometry"][0];assert(model.bones.every(b=>!b.cubes?.length));
 });
 test("Gravestones: dead-player components can be unavailable until respawn",()=>{
@@ -144,4 +145,31 @@ for(const unloaded of [false,true])test(`Gravestones: native world-spawn height 
   const r=setup(),p=r.player();r.world.getDefaultSpawnLocation=()=>({x:11,y:32767,z:12});const d=r.dims.get("minecraft:overworld");d.getTopmostBlock=({x,z})=>r.unloadAll ? undefined : d.getBlock({x,y:63,z});p.location.y=-100;p.inventory.setItem(0,item());r.unloadAll=unloaded;r.die(p);
   if(unloaded){assert.equal(r.records()[0].phase,"capturing");assert(p.inventory.getItem(0));assert.equal(r.entities.length,0);r.unloadAll=false;r.install();r.respawn(p);}
   const [g]=r.records();assert.equal(g.phase,"ready");assert.deepEqual(g.at,{x:11,y:64,z:12});r.break(g,p);assert.equal(r.drops.length,1);
+});
+test("Gravestones: visible names are plain, bounded Unicode lines without changing the recorded owner",()=>{
+  for(const [name,lines] of [["§aAlex§r",["Alex"]],["1234567890123456",["12345678","90123456"]],["12345678901234567",["12345678","9012345…"]],["§k\n\u202e\u0000",["Player"]],["😀".repeat(17),["😀".repeat(8),"😀".repeat(7)+"…"]]]){
+    assert.deepEqual(graveNameLines(name),lines);
+    const r=setup(),p=r.player(name);r.die(p);assert.equal(r.records()[0].name,name);assert.equal(r.entities[0].nameTag,lines.join("\n"));assert.equal(r.messages.filter(m=>m.includes("'s grave")).length,0);
+  }
+});
+test("Gravestones: old schema-1 carrier and registry migrate labels after unload/restart without new custody",()=>{
+  const r=setup(),p=r.player("§bRecordedOwner");p.inventory.setItem(0,item());r.die(p);const e=r.entities[0],g=r.records()[0];e.nameTag="";p.name="RenamedNow";
+  r.unloadAll=true;r.install();r.service.tick();assert.equal(r.entities.length,1);assert.equal(e.nameTag,"");r.unloadAll=false;r.service.tick();assert.equal(e.nameTag,"Recorded\nOwner");assert.equal(r.records()[0].name,"§bRecordedOwner");
+  // Recover from the existing carrier journal too, with no new label entity.
+  r.worldProps.delete(PREFIX+g.id);e.nameTag="";r.install();r.service.tick();assert.equal(e.nameTag,"Recorded\nOwner");assert.equal(r.entities.length,1);r.break(r.records()[0],p);assert.equal(r.drops.length,1);assert.equal(e.isValid,false);
+});
+test("Gravestones: interrupted native nameTag writes retry independently without orphan helpers or duplicate items",()=>{
+  const r=setup(),p=r.player();p.inventory.setItem(0,item());r.failLabel=true;r.die(p);const g=r.records()[0],e=r.entities[0];assert.equal(g.phase,"ready");assert.equal(e.nameTag,"");assert.equal(p.inventory.getItem(0),undefined);
+  r.failLabel=false;r.install();r.service.tick();assert.equal(e.nameTag,"Alex");assert.equal(r.entities.length,1);r.break(r.records()[0],p);assert.equal(r.drops.length,1);assert.deepEqual(r.drops[0].item.data,item().data);assert.equal(r.entities.filter(e=>e.isValid).length,0);
+});
+test("Gravestones: missing/obstructed marker hides its label, restored marker and explosion retain identity",()=>{
+  const r=setup(),p=r.player();p.inventory.setItem(0,item());r.die(p);const g=r.records()[0],e=r.entities[0];p.dimension.blocks.set(key(g.at),"minecraft:chest");r.service.tick();assert.equal(e.nameTag,"");assert(e.inventory.getItem(0));
+  p.dimension.blocks.set(key(g.at),"minecraft:air");r.service.tick();assert.equal(e.nameTag,"Alex");const blast={blocks:[p.dimension.getBlock(g.at)],getImpactedBlocks(){return this.blocks;},setImpactedBlocks(a){this.blocks=a;}};r.emit("blast",blast);assert.equal(blast.blocks.length,0);assert.equal(e.nameTag,"Alex");r.break(g,p);r.service.tick();assert.equal(r.drops.length,1);assert.equal(r.entities.filter(e=>e.isValid).length,0);assert(!r.drops.some(d=>d.item.typeId===GRAVE));
+});
+test("Gravestones: native corpse label is cleared even when cleanup is interrupted",()=>{
+  const r=setup(),p=r.player();p.inventory.setItem(0,item());r.die(p);const e=r.entities[0],kill=e.kill.bind(e);e.kill=()=>{const out=kill();e.isValid=true;return out;};r.failLabel=true;r.break(r.records()[0],p);assert.equal(r.drops.length,1);r.failLabel=false;r.install();r.service.tick();assert.equal(e.nameTag,"");assert.equal(r.drops.length,1);assert.equal(r.entities.length,1);
+});
+test("Gravestones: displaced carrier is anchored to its own marker without touching adjacent custody",()=>{
+  const r=setup(),a=r.player("Alex"),b=r.player("Steve");a.inventory.setItem(0,item());b.inventory.setItem(0,item("minecraft:apple",3));r.die(a);r.die(b);const [g,h]=r.records(),[e,f]=r.entities;
+  e.teleport({x:h.at.x+.5,y:h.at.y+.1,z:h.at.z+.5},{dimension:f.dimension});r.service.tick();assert.deepEqual(e.location,{x:g.at.x+.5,y:g.at.y+.1,z:g.at.z+.5});assert.equal(e.nameTag,"Alex");assert.equal(f.nameTag,"Steve");r.break(g,a);r.break(h,b);assert.equal(r.drops.length,2);assert.equal(r.entities.length,2);
 });

@@ -11,6 +11,15 @@ const container=e=>e.getComponent("minecraft:inventory")?.container;
 const read=(o,k)=>{const raw=o.getDynamicProperty(k);return typeof raw==="string" ? JSON.parse(raw) : undefined;};
 const write=(o,k,v)=>o.setDynamicProperty(k,v===undefined ? undefined : JSON.stringify(v));
 
+// Presentation only: keep the recorded name and all inventory journals intact.
+// Two short lines bound adjacent native nameplates; never allow formatting or
+// control characters to hide/reorder another player's label.
+export function graveNameLines(name) {
+  const plain=String(name ?? "").replace(/§[\s\S]?/gu,"").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu,"").replace(/\s+/gu," ").trim() || "Player";
+  const chars=Array.from(plain),bounded=chars.length>16 ? [...chars.slice(0,15),"…"] : chars;
+  return [bounded.slice(0,8).join(""),bounded.slice(8).join("")].filter(Boolean);
+}
+
 export function installGravestones({world,system,BlockPermutation}) {
   let records=new Map(),loaded=false,ready=false,serial=0;
   const notice=(p,m)=>p?.sendMessage("§7[Gravestones] §r"+m);
@@ -54,6 +63,17 @@ export function installGravestones({world,system,BlockPermutation}) {
     if(e?.isValid && e.typeId===GRAVE_STORAGE && read(e,META)?.id===r.id)return e;
     e=dimension(r).getEntities({type:GRAVE_STORAGE,location:center(r.at),maxDistance:10}).find(e=>read(e,META)?.id===r.id);
     if(e){r.entity=e.id;save(r,e);}return e;
+  }
+  function label(r,e){
+    const b=block(dimension(r),r.at);
+    // Reuse the native carrier: no spawn/identify window for a second helper,
+    // and no extra entity that could survive the one native inventory release.
+    const text=r.phase!=="released" && b?.typeId===GRAVE ? graveNameLines(r.name).join("\n") : "";
+    if(text && r.phase!=="releasing"){
+      const at=center(r.at);
+      if(e.dimension.id!==r.dimension || Math.hypot(e.location.x-at.x,e.location.y-at.y,e.location.z-at.z)>.01)e.teleport(at,{dimension:dimension(r)});
+    }
+    if(e.nameTag!==text)e.nameTag=text;
   }
   function snapshot(r,p){
     const inv=container(p),eq=p.getComponent("minecraft:equippable");
@@ -115,6 +135,7 @@ export function installGravestones({world,system,BlockPermutation}) {
     }
     const b=block(d,r.at);if(!b)return;
     if(b.typeId!==GRAVE){if(!replaceable.has(b.typeId))return;b.setPermutation(BlockPermutation.resolve(GRAVE));}
+    attempt(()=>label(r,e));
     const target=container(e),inv=container(p),eq=p.getComponent("minecraft:equippable");
     if(!target || target.size<54 || !inv)throw new Error("Inventory container unavailable");
     for(const slot of r.slots){
@@ -164,6 +185,7 @@ export function installGravestones({world,system,BlockPermutation}) {
     // No scripted ItemStack copies/spawn loops on release: the native container
     // drops its inventory once, even if record/block cleanup has to be retried.
     r.phase="released";save(r);
+    if(e.isValid)attempt(()=>label(r,e));
     // Native death may leave an addressable corpse until a later tick. Keep its
     // released journal so the loaded-carrier recovery scan cannot reopen it.
     if(e.isValid)write(e,META,r);
@@ -214,6 +236,7 @@ export function installGravestones({world,system,BlockPermutation}) {
       }
       for(const r of [...records.values()]){
         if(r.phase==="released"){
+          const e=storage(r);if(e)attempt(()=>label(r,e));
           const b=block(dimension(r),r.at);if(!b)continue;
           if(b.typeId===GRAVE)b.setPermutation(BlockPermutation.resolve("minecraft:air"));
           if(storage(r))continue;
@@ -225,6 +248,7 @@ export function installGravestones({world,system,BlockPermutation}) {
         // A command or another add-on may remove the block. Restore its marker;
         // never destroy the hidden inventory or spill it into unsafe terrain.
         if(b && b.typeId!==GRAVE && replaceable.has(b.typeId))b.setPermutation(BlockPermutation.resolve(GRAVE));
+        attempt(()=>label(r,e));
       }
     });
   }
