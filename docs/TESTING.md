@@ -270,3 +270,14 @@ Record device/version, steps, observed behavior, screenshots or video, and any C
 
 - Native acceptance remains pending: verify the construction marker uses oak planks without a missing-texture pattern, and the builder, merchant, managed residents and caravan crew use their folded-arm general idle pose while standing. Confirm walking, trading and worker navigation still look correct on Minecraft, Android and Xbox split-screen.
 - The illustrated guide uses textured model renders, not game screenshots. Verify biome labels against the source palette, the enlarged image dialog by pointer and keyboard, chapter/index links and the Print PDF link. Print at Actual size / 100% and inspect all Letter page boundaries. Renderer unit checks cover depth, UV orientation, transparency and the authored stump height.
+
+## Version 0.24 architectural details
+
+- In copied native worlds, commission cottages, multi-floor houses, workshops, markets, temples, castles and landmarks in wooded, arid and registered unknown biomes. Check roof stair orientation/corners, slab halves, pane connections, horizontal log grain, fence-to-canopy connections and appropriate local masonry. Compare the textured guide with actual game rendering.
+- Verify every entrance, gate, stair, ladder, bed, chest lid and workstation remains usable. Check raised terraces and multiple large-building exits, including pillager barred windows. Check the builder’s bill, exact reinforcement cost and all native block states for missing/invalid blocks.
+- Reload completed revision-2 buildings and interrupted construction alongside revision-3 commissions. Confirm old blocks, inventories, one-time supply claims, seeds, paid credit and pending recovery remain intact. Run the same checks on Android and Xbox split-screen; no device acceptance is established by the mock tests or rendered guide.
+
+## Version 0.24 lighting
+
+- At midnight, inspect modeled surfaces on new roofs, awnings, glass roofs, rooms, basements, compounds and water features. Verify paver emission 15, normal collision/loot/crafting, lantern support and unobstructed movement. Observe ordinary hostile spawning for several nights; raids and incoming mobs should remain possible.
+- Let the public-ground audit run across new plots and height bands, then unload/reload areas. Remove public lights, edit ground during work, start construction, and place protected cargo/storage/farm blocks. Confirm writes pause or defer safely, no inventory is consumed or overwritten, old building shells stay intact, and builders can construct over public pavers. Test Android and Xbox split-screen performance separately. Native playtests remain pending.

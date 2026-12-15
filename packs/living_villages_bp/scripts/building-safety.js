@@ -1,7 +1,7 @@
 // Version 2 is applied to new commissions only; versions 0/1 remain immutable.
 import {directionalStates} from "./block-states.js";
 export const SAFETY_VERSION=2;
-export const decorationSuffix=v=>v===2 ? ":guarded" : v===1 ? ":decorated" : "";
+export const decorationSuffix=v=>v===3 ? ":crafted" : v===2 ? ":guarded" : v===1 ? ":decorated" : "";
 const dirs=[[1,0],[-1,0],[0,1],[0,-1]],key=(x,y,z)=>`${x},${y},${z}`;
 const bare=t=>t?.replace("minecraft:","");
 const fence=t=>t?.endsWith("_fence"),gate=t=>t==="minecraft:fence_gate" || t?.endsWith("_fence_gate");

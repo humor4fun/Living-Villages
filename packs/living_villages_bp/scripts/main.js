@@ -29,6 +29,7 @@ import {createBiomeStyles} from "./biome-runtime.js";
 import {createWorkforce} from "./workforce-runtime.js";
 import {createWorkforceUI} from "./workforce-ui.js";
 import {createWorkerColonies} from "./worker-colonies.js";
+import {createSettlementLighting} from "./settlement-lighting.js";
 
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
@@ -726,7 +727,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
     try {
       const p=projectFor(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),r=reinforcementInfo(b),o=b.origin;
       const needs=Object.entries(remainingReinforcement(b)).map(([id,n])=>`${resourceName(id)}: ${n} still needed (${r.donations[id] ?? 0}/${r.needs[id]} delivered)`).join("\n");
-      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nAppearance: ${b.palette?.theme==="pillager_v1" ? "Pillager" : "Original village style"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} functional rooms · ${p.floors} floors\n${p.beds} bed spaces${p.decorVersion===2 ? " · "+p.exits.length+" exits · "+p.suites.length+" master suites" : ""}\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
+      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nAppearance: ${b.palette?.theme==="pillager_v1" ? "Pillager" : "Original village style"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} functional rooms · ${p.floors} floors\n${p.beds} bed spaces${p.decorVersion>=2 ? " · "+p.exits.length+" exits · "+p.suites.length+" master suites" : ""}\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
     } catch(error){console.warn("[Living Villages] Building information: "+error);}
     finally{forms.delete(player.id);}
   });
@@ -801,6 +802,8 @@ workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getV
 workforce.api.colonies=createWorkerColonies(workforce.api);
 workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
+createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+ reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
 
 // Defer writes out of restricted before-event execution. Conservative audits
 // are harmless if another add-on cancels the corresponding world change.

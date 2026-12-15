@@ -1,5 +1,7 @@
 import {furnishRooms} from "./room-interiors.js";
 import {addBuildingSafety} from "./building-safety.js";
+import {addArchitecturalDetails} from "./architectural-details.js";
+import {addBuildingLighting,LIGHT_PAVER} from "./lighting.js";
 import {pillagerStyle,pillagerDetails} from "./pillager-style.js";
 import {MEGAS} from "./mega-catalog.js";
 import {megaBlueprint} from "./mega-structures.js";
@@ -19,12 +21,13 @@ function trim(cache,budget,entries) {
 }
 export function blueprint(id,variant="legacy",palette,layoutSeed=0,decorVersion=0) {
   const style=pillagerStyle(palette);
-  const key=`${id}:${variant}:${id==="castle" || decorVersion===2 ? layoutSeed : 0}:${decorVersion}:${style ? "pillager_v1" : "neutral"}`;
+  const key=`${id}:${variant}:${id==="castle" || decorVersion>=2 ? layoutSeed : 0}:${decorVersion}:${style ? "pillager_v1" : "neutral"}`;
   if(!plans.has(key)) {
     if(plans.size>=24)plans.delete(plans.keys().next().value);
     let plan=MEGAS[id] ? megaBlueprint(id,variant) : EXPANSION_VARIANTS[id]?.includes(variant) ? architectureBlueprint(id,variant,layoutSeed) : buildBlueprint(id,variant);
     if(decorVersion>=1)plan=decorateBlueprint(plan);
-    if(decorVersion===2)plan=addBuildingSafety(furnishRooms(plan,layoutSeed));
+    if(decorVersion>=2)plan=addBuildingSafety(furnishRooms(plan,layoutSeed));
+    if(decorVersion>=3)plan=addBuildingLighting(addArchitecturalDetails(plan));
     if(style)plan=pillagerDetails(plan);
     plans.set(key,plan);trim(plans,120000,24);
   }
@@ -203,7 +206,7 @@ export function catalogBlueprint(id,requested) {
   }
   return {id,variant,width,depth,height,beds,workplaces,arrivals,blocks:[...blocks.values()]};
 }
-export const NATURAL_GROUND = new Set(["minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone","minecraft:mud","minecraft:snow_block","minecraft:moss_block","minecraft:mycelium","minecraft:terracotta"]);
+export const NATURAL_GROUND = new Set([LIGHT_PAVER,"minecraft:grass_block","minecraft:dirt","minecraft:coarse_dirt","minecraft:podzol","minecraft:sand","minecraft:red_sand","minecraft:stone","minecraft:mud","minecraft:snow_block","minecraft:moss_block","minecraft:mycelium","minecraft:terracotta"]);
 export const EXCAVATABLE=new Set([...NATURAL_GROUND,"minecraft:granite","minecraft:diorite","minecraft:andesite","minecraft:deepslate","minecraft:tuff","minecraft:calcite","minecraft:sandstone","minecraft:red_sandstone","minecraft:rooted_dirt"]);
 export const REPLACEABLE = new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:large_fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 

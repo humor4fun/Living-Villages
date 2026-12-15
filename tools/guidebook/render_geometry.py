@@ -7,7 +7,7 @@ from PIL import Image
 from render_materials import ROOT,CACHE,jsonc,block_texture,native_texture,load_image
 NORMALS={'north':(0,0,-1),'south':(0,0,1),'east':(1,0,0),'west':(-1,0,0),'up':(0,1,0),'down':(0,-1,0)}
 FULL_EXCEPT={'bed','chest','anvil','lantern','torch','bell','lectern','brewing_stand','cauldron','grindstone','ladder','iron_bars','web','poppy','dandelion','deadbush','fern','stone_button','stone_pressure_plate','enchanting_table','composter'}
-def full(name):return name.startswith('minecraft:') and name.split(':')[1] not in FULL_EXCEPT and not any(s in name for s in ['_fence','_door','_carpet','_leaves','glass','water'])
+def full(name):return name.startswith('minecraft:') and name.split(':')[1] not in FULL_EXCEPT and not any(s in name for s in ['_fence','_door','_carpet','_leaves','_stairs','_slab','_wall','glass','water'])
 def matrix(rotation=(0,0,0),pivot=(0,0,0)):
  x,y,z=np.radians([-rotation[0],-rotation[1],rotation[2]]);cx,sx=math.cos(x),math.sin(x);cy,sy=math.cos(y),math.sin(y);cz,sz=math.cos(z),math.sin(z)
  r=np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])
@@ -59,6 +59,17 @@ def custom_block(type_id,position,states=None):
 
 def _shape(name,states,neighbours):
  n=name.removeprefix('minecraft:');unit=1/16
+ if n.endswith('_slab'):return [([0,.5 if states.get('minecraft:vertical_half')=='top' else 0,0],[1,.5,1])]
+ if n.endswith('_stairs'):
+  direction=states.get('weirdo_direction',0);upper=states.get('upside_down_bit',False)
+  origin=[.5 if direction==0 else 0,0 if upper else .5,.5 if direction==2 else 0];size=[.5 if direction in [0,1] else 1,.5,.5 if direction in [2,3] else 1]
+  return [([0,.5 if upper else 0,0],[1,.5,1]),(origin,size)]
+ if n.endswith('_wall') or n=='glass_pane':
+  wall=n.endswith('_wall');width=8*unit if wall else 2*unit;edge=(1-width)/2;shapes=[([edge,0,edge],[width,1,width])]
+  for dx,dz in [(1,0),(-1,0),(0,1),(0,-1)]:
+   other=neighbours.get((dx,0,dz),'')
+   if full(other) or other.endswith(('_wall','_pane')) or other=='minecraft:iron_bars':shapes.append(([.5 if dx>0 else 0 if dx<0 else edge,0,.5 if dz>0 else 0 if dz<0 else edge],[.5 if dx else width,.875 if wall else 1,.5 if dz else width]))
+  return shapes
  if n.endswith('_carpet'):return [([0,0,0],[1,unit,1])]
  if n.endswith('_pressure_plate'):return [([unit,0,unit],[14*unit,unit,14*unit])]
  if n.endswith('_button'):
@@ -109,7 +120,15 @@ def block_faces(block,world,theme='plains'):
  neighbours={delta:world.get((x+delta[0],y+delta[1],z+delta[2]),'') for delta in NORMALS.values()}
  skip=[f for f,delta in NORMALS.items() if full(name) and full(neighbours[delta])]
  def texture(face,mat):return block_texture(name,face,states,theme)
- for origin,size in _shape(name,states,neighbours):yield from cuboid(p+origin,size,texture,skip=skip if origin==[0,0,0] and size==[1,1,1] else ())
+ for origin,size in _shape(name,states,neighbours):
+  uv=None
+  if n.endswith(('_stairs','_slab','_wall')) or n=='glass_pane':
+   ox,oy,oz=origin;w,h,d=size
+   uv={}
+   for face in NORMALS:
+    im=texture(face,'*');a,b,c,e=(ox,1-oy-h,w,h) if face in ['north','south'] else (oz,1-oy-h,d,h) if face in ['east','west'] else (ox,oz,w,d)
+    uv[face]={'uv':[a*im.width,b*im.height],'uv_size':[c*im.width,e*im.height]}
+  yield from cuboid(p+origin,size,texture,uv=uv,skip=skip if origin==[0,0,0] and size==[1,1,1] else ())
 
 @lru_cache(None)
 def entity_geometry(kind):

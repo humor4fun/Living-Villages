@@ -47,5 +47,8 @@
   },
   "living_villages:gravestone": {
     "sound": "stone"
+  },
+  "living_villages:light_paver": {
+    "sound": "stone"
   }
 }

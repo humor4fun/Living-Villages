@@ -27,94 +27,94 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 
 | Type | Layouts | Standards per layout | Barred window cells | Upper-corner cobwebs |
 | --- | ---: | --- | --- | --- |
-| Family cottage | 3 | 2 | 11–23 | 2–4 |
+| Family cottage | 3 | 2 | 18–40 | 2–4 |
 | Market | 3 | 2 | 0 | 0 |
-| Inn | 3 | 2 | 4–27 | 0–8 |
-| Enchanter | 3 | 2 | 4–27 | 0–8 |
-| Trader | 4 | 2 | 0–13 | 0–4 |
-| Blacksmith | 3 | 2 | 4–13 | 0–4 |
-| Repair shop | 3 | 2 | 4–13 | 0–4 |
-| Fletcher | 3 | 2 | 4–13 | 0–4 |
-| Tailor | 3 | 2 | 4–13 | 0–4 |
+| Inn | 3 | 2 | 16–58 | 0–8 |
+| Enchanter | 3 | 2 | 14–58 | 0–8 |
+| Trader | 4 | 2 | 0–28 | 0–4 |
+| Blacksmith | 3 | 2 | 14–28 | 0–4 |
+| Repair shop | 3 | 2 | 14–28 | 0–4 |
+| Fletcher | 3 | 2 | 14–28 | 0–4 |
+| Tailor | 3 | 2 | 14–28 | 0–4 |
 | Well | 3 | 2 | 0 | 0 |
-| Guard station | 3 | 2 | 0–13 | 0–4 |
-| Lookout | 4 | 2 | 0–14 | 0–4 |
+| Guard station | 3 | 2 | 10–28 | 0–4 |
+| Lookout | 4 | 2 | 0–54 | 0–4 |
 | Defensive wall | 4 | 2 | 0 | 0 |
-| Armory | 3 | 2 | 0–13 | 0–4 |
+| Armory | 3 | 2 | 10–28 | 0–4 |
 | Town square | 3 | 2 | 0 | 0 |
-| Underground bunker | 3 | 2 | 0 | 9–13 |
-| Survival vault | 3 | 2 | 0 | 13–25 |
-| Moated fortress | 3 | 2 | 0 | 4 |
-| Bakery | 3 | 2 | 11–27 | 2–8 |
-| Granary | 3 | 2 | 3–23 | 3–4 |
-| Windmill | 3 | 2 | 0–13 | 2–4 |
-| Sawmill | 3 | 2 | 11–27 | 2–8 |
-| Greenhouse | 3 | 2 | 190–1076 | 2–8 |
-| Bathhouse | 3 | 2 | 15–41 | 4–8 |
-| Town hall | 3 | 2 | 13–31 | 4–12 |
-| Post office | 3 | 2 | 11–27 | 2–8 |
-| Animal stable | 3 | 2 | 0 | 4–8 |
-| Observatory | 3 | 2 | 2–14 | 2–3 |
-| Sky lattice monument | 3 | 2 | 0 | 2 |
-| Great guardian sphinx | 3 | 2 | 0 | 2 |
-| Grand bell clock tower | 3 | 2 | 571 | 2 |
-| Empire skyline tower | 3 | 2 | 491–515 | 2 |
-| Grand football stadium | 3 | 2 | 0 | 2 |
-| Great pyramid monument | 3 | 2 | 0 | 2 |
-| Grand ring amphitheatre | 3 | 2 | 0 | 2 |
-| High column temple | 3 | 2 | 0 | 2 |
-| Grand oculus rotunda | 3 | 2 | 0 | 2 |
-| Moon garden mausoleum | 3 | 2 | 0 | 2 |
-| Great pendentive hall | 3 | 2 | 0 | 2 |
-| Twin bell cathedral | 3 | 2 | 49 | 2 |
-| Many domes cathedral | 3 | 2 | 0 | 2 |
-| Temple mountain complex | 3 | 2 | 0 | 2 |
-| Terraced stupa sanctuary | 3 | 2 | 0 | 2 |
-| Four stair step temple | 3 | 2 | 0 | 2 |
-| Carved treasury monument | 3 | 2 | 0 | 2 |
-| White tiered mountain keep | 3 | 2 | 376 | 2 |
-| Imperial axial palace | 3 | 2 | 0 | 2 |
-| Grand garden palace | 3 | 2 | 428 | 2 |
-| Fairytale ridge castle | 3 | 2 | 368 | 2 |
-| Court of arches palace | 3 | 2 | 0 | 2 |
-| Terraced abbey citadel | 3 | 2 | 0 | 2 |
-| Leaning arcade tower | 3 | 2 | 0 | 2 |
-| Needle observation tower | 3 | 2 | 184 | 2 |
-| Saucer observation tower | 3 | 2 | 184 | 2 |
-| Stepped desert supertower | 3 | 2 | 512 | 2 |
-| Radiant crown skyscraper | 3 | 2 | 554 | 2 |
-| Triangular city tower | 3 | 2 | 1726 | 2 |
-| Six passage ceremonial gate | 3 | 2 | 0 | 2 |
-| Grand triumphal arch | 3 | 2 | 0 | 2 |
-| Twin tower raised viaduct | 3 | 2 | 0 | 2 |
-| Great sail opera house | 3 | 2 | 792 | 2 |
-| Spiral gallery museum | 3 | 2 | 388 | 2 |
-| Great glass exhibition hall | 3 | 2 | 9383–9415 | 2 |
-| Church | 3 | 2 | 12–14 | 2–3 |
-| Cathedral | 3 | 2 | 16–20 | 3–5 |
-| Castle | 5 | 2 | 0 | 12 |
-| Spire | 4 | 2 | 4–14 | 2–6 |
-| Apartment building | 3 | 2 | 41–69 | 12–24 |
-| School | 3 | 2 | 11–27 | 2–8 |
-| Tavern | 3 | 2 | 11–27 | 2–8 |
-| Restaurant | 3 | 2 | 11–27 | 2–8 |
-| Library | 3 | 2 | 11–27 | 2–8 |
-| Pet store | 3 | 2 | 11–27 | 2–8 |
-| Kennel | 3 | 2 | 11–27 | 2–8 |
-| Doctor's clinic | 3 | 2 | 11–27 | 2–8 |
-| Hut | 3 | 2 | 11–23 | 2–4 |
-| Shed | 3 | 2 | 11–27 | 2–8 |
-| Timber-frame house | 3 | 2 | 11–35 | 2–6 |
-| Stone house | 3 | 2 | 13–41 | 4–12 |
-| Townhouse | 3 | 2 | 23–59 | 4–10 |
-| Courtyard house | 3 | 2 | 13–41 | 4–12 |
-| Chalet | 3 | 2 | 13–41 | 4–12 |
-| Farmhouse | 3 | 2 | 15–47 | 6–18 |
-| Garden house | 3 | 2 | 14–44 | 2–6 |
-| Tower house | 3 | 2 | 35–71 | 6–12 |
-| Hillside house | 3 | 2 | 13–41 | 4–12 |
-| Modern house | 3 | 2 | 36–116 | 8–24 |
-| Mini-mansion | 3 | 2 | 41–111 | 12–42 |
-| Mansion | 3 | 2 | 95–159 | 56–60 |
+| Underground bunker | 3 | 2 | 26 | 9–13 |
+| Survival vault | 3 | 2 | 26 | 13–25 |
+| Moated fortress | 3 | 2 | 44–48 | 4 |
+| Bakery | 3 | 2 | 20–54 | 2–8 |
+| Granary | 3 | 2 | 24–42 | 3–4 |
+| Windmill | 3 | 2 | 30–60 | 2–4 |
+| Sawmill | 3 | 2 | 18–54 | 2–8 |
+| Greenhouse | 3 | 2 | 181–1068 | 2–8 |
+| Bathhouse | 3 | 2 | 36–68 | 4–8 |
+| Town hall | 3 | 2 | 28–70 | 4–12 |
+| Post office | 3 | 2 | 20–54 | 2–8 |
+| Animal stable | 3 | 2 | 32–56 | 4–8 |
+| Observatory | 3 | 2 | 26–40 | 2–3 |
+| Sky lattice monument | 3 | 2 | 24 | 2 |
+| Great guardian sphinx | 3 | 2 | 14 | 2 |
+| Grand bell clock tower | 3 | 2 | 595 | 2 |
+| Empire skyline tower | 3 | 2 | 507–529 | 2 |
+| Grand football stadium | 3 | 2 | 22 | 2 |
+| Great pyramid monument | 3 | 2 | 16 | 2 |
+| Grand ring amphitheatre | 3 | 2 | 22 | 2 |
+| High column temple | 3 | 2 | 8 | 2 |
+| Grand oculus rotunda | 3 | 2 | 24 | 2 |
+| Moon garden mausoleum | 3 | 2 | 24 | 2 |
+| Great pendentive hall | 3 | 2 | 24 | 2 |
+| Twin bell cathedral | 3 | 2 | 57 | 2 |
+| Many domes cathedral | 3 | 2 | 8 | 2 |
+| Temple mountain complex | 3 | 2 | 16 | 2 |
+| Terraced stupa sanctuary | 3 | 2 | 16 | 2 |
+| Four stair step temple | 3 | 2 | 16 | 2 |
+| Carved treasury monument | 3 | 2 | 12 | 2 |
+| White tiered mountain keep | 3 | 2 | 384 | 2 |
+| Imperial axial palace | 3 | 2 | 24 | 2 |
+| Grand garden palace | 3 | 2 | 452 | 2 |
+| Fairytale ridge castle | 3 | 2 | 376 | 2 |
+| Court of arches palace | 3 | 2 | 24 | 2 |
+| Terraced abbey citadel | 3 | 2 | 16 | 2 |
+| Leaning arcade tower | 3 | 2 | 22 | 2 |
+| Needle observation tower | 3 | 2 | 196 | 2 |
+| Saucer observation tower | 3 | 2 | 196 | 2 |
+| Stepped desert supertower | 3 | 2 | 516 | 2 |
+| Radiant crown skyscraper | 3 | 2 | 558 | 2 |
+| Triangular city tower | 3 | 2 | 1744 | 2 |
+| Six passage ceremonial gate | 3 | 2 | 12 | 2 |
+| Grand triumphal arch | 3 | 2 | 8 | 2 |
+| Twin tower raised viaduct | 3 | 2 | 24 | 2 |
+| Great sail opera house | 3 | 2 | 805 | 2 |
+| Spiral gallery museum | 3 | 2 | 401 | 2 |
+| Great glass exhibition hall | 3 | 2 | 9317–9349 | 2 |
+| Church | 3 | 2 | 34–42 | 2–3 |
+| Cathedral | 3 | 2 | 50–58 | 3–5 |
+| Castle | 5 | 2 | 46–150 | 12 |
+| Spire | 4 | 2 | 34–78 | 2–6 |
+| Apartment building | 3 | 2 | 86–148 | 12–24 |
+| School | 3 | 2 | 18–56 | 2–8 |
+| Tavern | 3 | 2 | 18–56 | 2–8 |
+| Restaurant | 3 | 2 | 18–56 | 2–8 |
+| Library | 3 | 2 | 18–56 | 2–8 |
+| Pet store | 3 | 2 | 18–56 | 2–8 |
+| Kennel | 3 | 2 | 18–56 | 2–8 |
+| Doctor's clinic | 3 | 2 | 18–56 | 2–8 |
+| Hut | 3 | 2 | 18–40 | 2–4 |
+| Shed | 3 | 2 | 18–56 | 2–8 |
+| Timber-frame house | 3 | 2 | 18–62 | 2–6 |
+| Stone house | 3 | 2 | 24–84 | 4–12 |
+| Townhouse | 3 | 2 | 40–106 | 4–10 |
+| Courtyard house | 3 | 2 | 28–88 | 4–12 |
+| Chalet | 3 | 2 | 24–84 | 4–12 |
+| Farmhouse | 3 | 2 | 34–110 | 6–18 |
+| Garden house | 3 | 2 | 23–71 | 2–6 |
+| Tower house | 3 | 2 | 60–126 | 6–12 |
+| Hillside house | 3 | 2 | 26–86 | 4–12 |
+| Modern house | 3 | 2 | 62–198 | 8–24 |
+| Mini-mansion | 3 | 2 | 88–264 | 12–42 |
+| Mansion | 3 | 2 | 278–378 | 56–60 |
 
 Reference checks: [Mojang's outpost supply table](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/loot_tables/chests/pillager_outpost.json), [native terrain material names](https://github.com/Mojang/bedrock-samples/blob/main/resource_pack/textures/terrain_texture.json), and [collision-box component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/minecraftblock_collision_box?view=minecraft-bedrock-stable). The standard geometry and supply tables here are original. Actual rendering, placement, native collisions and device performance remain pending [Minecraft, Android and Xbox acceptance](TESTING.md).

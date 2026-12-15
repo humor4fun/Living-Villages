@@ -1,4 +1,5 @@
 import {WOODS} from "./palettes.js";
+import {LIGHT_PAVER} from "./lighting.js";
 
 const ROCK=new Set(["stone","cobblestone","sandstone","red_sandstone","granite","diorite","andesite","deepslate","cobbled_deepslate","tuff","calcite","blackstone","basalt","terracotta"].map(t=>"minecraft:"+t));
 const SOIL=new Set(["grass_block","dirt","coarse_dirt","podzol","sand","red_sand","stone","mud","snow_block","moss_block","mycelium","terracotta"].map(t=>"minecraft:"+t));
@@ -27,7 +28,7 @@ export function localPalette(selected,{biomeId,at,samples,registered=false,groun
   if(registered){wall=selected.wall;roof=selected.roof;base=selected.base;stone=selected.stone;}
   else if(native && selected.id==="desert"){wall="minecraft:smooth_sandstone";roof="minecraft:cut_sandstone";}
   else if(native && selected.id==="badlands"){wall="minecraft:smooth_red_sandstone";roof="minecraft:cut_red_sandstone";}
-  const ground=common(samples.filter(s=>s.surface && s.isSolid && !s.hasInventory && (SOIL.has(s.typeId) || s.tags?.includes("living_villages:buildable_ground") || groundTypes.includes(s.typeId))).map(s=>s.typeId)) ?? base;
+  const ground=common(samples.filter(s=>s.typeId!==LIGHT_PAVER && s.surface && s.isSolid && !s.hasInventory && (SOIL.has(s.typeId) || s.tags?.includes("living_villages:buildable_ground") || groundTypes.includes(s.typeId))).map(s=>s.typeId)) ?? base;
   const foliage=common(samples.filter(s=>s.typeId.endsWith("_leaves") || s.tags?.includes("living_villages:local_foliage")).map(s=>s.typeId)) ?? (wood && native ? "minecraft:"+wood+"_leaves" : null);
   const flower=common(samples.filter(s=>FLOWERS.has(s.typeId) || s.tags?.includes("living_villages:local_flower")).map(s=>s.typeId)) ?? null;
   const palette={...selected,wood:wood ?? selected.wood,wall,roof,base,stone,source:{biomeId,at:{...at}},local:{version:1,timber,ground,foliage,flower,water:samples.some(s=>["minecraft:water","minecraft:flowing_water"].includes(s.typeId))}};

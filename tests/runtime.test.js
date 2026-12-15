@@ -31,7 +31,7 @@ async function loadEntry(r) {
     .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
     .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
   source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks","gravestones-runtime","caravans-runtime","workforce-runtime","workforce-ui","worker-colonies"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks","gravestones-runtime","caravans-runtime","workforce-runtime","workforce-ui","worker-colonies","settlement-lighting"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }
@@ -119,13 +119,14 @@ test("Runtime: multiplayer contributions never overcharge a completed material g
   await choose(r,first,1);await r.drain();
   const second=r.player("second",[["minecraft:spruce_log",64],["minecraft:white_wool",64],["minecraft:cobblestone",64]]);
   await choose(r,first,0);
+  const request=nextProject(parseState(r.saved).villages[0]);
   await choose(r,second,0);
-  assert.equal(first.inventory.getItem(0).amount,64-PROJECTS[1].needs.logs);
-  assert.equal(first.inventory.getItem(1).amount,64-PROJECTS[1].needs.wool);
+  assert.equal(first.inventory.getItem(0).amount,64-request.needs.logs);
+  assert.equal(first.inventory.getItem(1).amount,64-request.needs.wool);
   assert.equal(second.inventory.getItem(0).amount,64);
   assert.equal(second.inventory.getItem(1).amount,64);
   const village=parseState(r.saved).villages[0];
-  assert.deepEqual(village.donations,PROJECTS[1].needs);
+  assert.deepEqual(village.donations,request.needs);
   await r.drain();
 });
 test("Runtime: villagers are discovered without commands and initialized at a bounded stage",async()=>{
@@ -203,7 +204,7 @@ test("Runtime: attached trader shop creates a housed merchant and does not dupli
 });
 test("Runtime: standalone store gains a shopkeeper after a separate house is built",async()=>{
   const r=await setup({project:{id:"trader",variant:"store"}});
-  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:white_wool",64],["minecraft:sand",64],["minecraft:birch_log",64]]);
+  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:white_wool",64],["minecraft:sand",64],["minecraft:birch_log",64],["minecraft:oak_log",64]]);
   await choose(r,p,1);await r.drain();
   let v=parseState(r.saved).villages[0];assert.equal(v.residents.length,0);
   r.formResponses.push({canceled:false,selection:3},{canceled:false,selection:0},{canceled:false,selection:1});
@@ -212,7 +213,7 @@ test("Runtime: standalone store gains a shopkeeper after a separate house is bui
   await choose(r,p,0);await r.drain();
   v=parseState(r.saved).villages[0];
   const merchant=v.residents.find(r=>r.role==="trader");
-  assert(merchant);assert.equal(merchant.home.building,"cottage:gable");
+  assert(merchant,JSON.stringify({project:v.project,donations:v.donations,messages:r.messages.slice(-5)}));assert.equal(merchant.home.building,"cottage:gable");
   assert.equal(merchant.work.building,"trader:store");
 });
 test("Runtime: native blacksmith starts with an armorer profession and attached housing",async()=>{
@@ -251,7 +252,7 @@ for(const variant of ["bell","fountain"]) {
 }
 test("Runtime: an armory recruits an armorer housed in the barracks",async()=>{
   const r=await setup({project:{id:"guard_station",variant:"barracks"}});
-  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:iron_block",4]]);
+  const p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64],["minecraft:iron_block",4],["minecraft:cobblestone",64],["minecraft:sand",64]]);
   await choose(r,p,1);await r.drain();
   let v=parseState(r.saved).villages[0];assert.equal(v.residents.length,0);
   r.formResponses.push({canceled:false,selection:3},{canceled:false,selection:12},{canceled:false,selection:1},{canceled:false,selection:1});
@@ -259,7 +260,7 @@ test("Runtime: an armory recruits an armorer housed in the barracks",async()=>{
   await choose(r,p,0);await r.drain();
   v=parseState(r.saved).villages[0];
   const armorer=v.residents.find(r=>r.role==="armorer");
-  assert(armorer);assert.equal(armorer.home.building,"guard_station:barracks");
+  assert(armorer,JSON.stringify({project:v.project,donations:v.donations,messages:r.messages.slice(-5)}));assert.equal(armorer.home.building,"guard_station:barracks");
   assert.equal(armorer.work.building,"armory:reinforced");
   assert.equal(p.inventory.getItem(2).amount,3);
 });
@@ -422,7 +423,7 @@ test("Runtime: the new catalog pages through structure types and selects a decor
   r.formResponses.push({canceled:false,selection:3});for(let i=0;i<page;i++)r.formResponses.push({canceled:false,selection:12});
   r.formResponses.push({canceled:false,selection:index%12},{canceled:false,selection:designs.findIndex(p=>p.variant==="herb_clinic")});
   r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();await r.flush();
-  const v=parseState(r.saved).villages[0];assert.equal(v.project.id,"doctor");assert.equal(v.project.variant,"herb_clinic");assert.equal(v.project.decorVersion,2);
+  const v=parseState(r.saved).villages[0];assert.equal(v.project.id,"doctor");assert.equal(v.project.variant,"herb_clinic");assert.equal(v.project.decorVersion,3);
   assert(r.forms.filter(f=>f.title==="Building catalog").every(f=>f.buttons.length<=15));
 });
 test("Runtime: a fifty-plus-room mansion builds in stages, stocks rooms once and keeps reinforcement compatible",async()=>{

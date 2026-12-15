@@ -1,4 +1,4 @@
-import {SAFETY_VERSION} from "./building-safety.js";
+import {EXTERIOR_VERSION} from "./architectural-details.js";
 import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
 import {validateAutonomy} from "./autonomy.js";
@@ -47,13 +47,13 @@ export function projectFor(id,variant=DEFAULT_VARIANT[id],palette=null,layoutSee
 export function availableProjects(village) {
   if(village.completed.length>=MAX_BUILDINGS || village.pending) return [];
   const built=new Set(village.completed.map(buildingKey));
-  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,paletteForFaction(village.palette,village.faction),0,SAFETY_VERSION))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
+  return PROJECTS.flatMap(p=>p.variants.map(variant=>projectFor(p.id,variant,paletteForFaction(village.palette,village.faction),0,EXTERIOR_VERSION))).filter(p=>!built.has(buildingKey(p)) && megaEligibility(village,p.id));
 }
 export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
-  if(village.project?.id===id && village.project?.variant===variant && village.project?.decorVersion===SAFETY_VERSION)return true;
-  village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:Math.floor(Math.random()*0x100000000),decorVersion:SAFETY_VERSION};village.blocked=false;
+  if(village.project?.id===id && village.project?.variant===variant && village.project?.decorVersion===EXTERIOR_VERSION)return true;
+  village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:Math.floor(Math.random()*0x100000000),decorVersion:EXTERIOR_VERSION};village.blocked=false;
   return true;
 }
 export const STAGES = ["Hamlet", "Growing village", "Established village", "Thriving village"];
@@ -81,7 +81,7 @@ export function createVillage(center) {
 export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
   if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site};
-  if(!village.initialized&&village.founding){const p=village.founding.queue[village.completed.length];if(p)return projectFor(p.id,p.variant,paletteForFaction(village.palette,village.faction),0,SAFETY_VERSION);}
+  if(!village.initialized&&village.founding){const p=village.founding.queue[village.completed.length];if(p)return projectFor(p.id,p.variant,paletteForFaction(village.palette,village.faction),0,EXTERIOR_VERSION);}
   const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id) && megaEligibility(village,p.id));
   return definition ? projectFor(definition.id,definition.variant,paletteForFaction(village.palette,village.faction),0,1) : undefined;
 }
@@ -181,7 +181,7 @@ export function parseState(raw) {
       if(p.x<a.x || p.x>=a.x+m.width || p.y<a.y || p.y>=a.y+m.height || p.z<a.z || p.z>=a.z+m.depth)throw new Error("Source biome point is outside building footprint");
     }
     if(!Array.isArray(v.groundTypes) || v.groundTypes.some(id=>typeof id!=="string" || id.length>160))throw new Error("Invalid local ground types");
-    for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1,2].includes(b.decorVersion))throw new Error("Invalid decoration version");
+    for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1,2,3].includes(b.decorVersion))throw new Error("Invalid decoration version");
     for(const b of v.completed)if(b.stocked!==undefined && (!Array.isArray(b.stocked) || b.stocked.length>100 || new Set(b.stocked).size!==b.stocked.length || b.stocked.some(id=>typeof id!=="string" || !/^\d+_\d+_\d+$/.test(id))))throw new Error("Invalid stocked chest record");
     if(v.project?.site && ![v.project.site.x,v.project.site.y,v.project.site.z].every(Number.isInteger))throw new Error("Invalid prepared plot");
     if(v.pending && (v.pending.variant ?? DEFAULT_VARIANT[v.pending.id])!==nextProject(v)?.variant) throw new Error("Invalid pending variant");

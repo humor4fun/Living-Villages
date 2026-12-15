@@ -5,6 +5,10 @@ export const CONTRIBUTION_RATE = 0.25;
 export const LOGS = ["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"].map(wood=>`minecraft:${wood}_log`);
 export const WOOL = ["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"].map(color=>`minecraft:${color}_wool`);
 const RECIPES = {
+  "living_villages:light_paver":{"minecraft:cobblestone":1,"minecraft:glowstone_dust":1},
+  glass_pane:{"minecraft:sand":6/16},smooth_stone:{"minecraft:cobblestone":1},
+  spruce_stairs:{logs:3/8},spruce_slab:{logs:1/8},oak_stairs:{logs:3/8},oak_slab:{logs:1/8},stripped_oak_log:{logs:1},
+  stone_brick_stairs:{"minecraft:cobblestone":1.5},stone_brick_slab:{"minecraft:cobblestone":.5},
   "living_villages:pillager_standard":{logs:1/16,wool:.5},web:{"minecraft:web":1},
   cobblestone:{"minecraft:cobblestone":1}, oak_log:{logs:1},
   oak_planks:{logs:0.25},spruce_planks:{logs:0.25},oak_fence:{logs:5/12},
@@ -39,6 +43,7 @@ for(const wood of ["spruce","birch","jungle","acacia","dark_oak","mangrove","che
   RECIPES[wood+"_fence"]={logs:5/12};RECIPES[wood+"_door"]={logs:0.25};RECIPES[wood+"_fence_gate"]={logs:1};
 }
 export const MASONRY=["granite","diorite","andesite","deepslate","tuff","basalt","terracotta","cobblestone","stone","stone_bricks","mossy_cobblestone","mossy_stone_bricks","sandstone","cut_sandstone","smooth_sandstone","red_sandstone","cut_red_sandstone","smooth_red_sandstone","mud_bricks","cobbled_deepslate","deepslate_bricks","deepslate_tiles","blackstone","polished_blackstone_bricks","calcite"].map(id=>"minecraft:"+id);
+MASONRY.push(...["smooth_stone","polished_granite","polished_diorite","polished_andesite","polished_basalt","polished_deepslate","polished_blackstone","polished_tuff","tuff_bricks"].map(id=>"minecraft:"+id));
 for(const id of MASONRY)if(!RECIPES[id.replace("minecraft:","")])RECIPES[id.replace("minecraft:","")]={"minecraft:cobblestone":1};
 for(const color of ["magenta","light_blue","lime","cyan","pink","purple","gray","light_gray","brown","black"])RECIPES[color+"_wool"]={wool:1,["minecraft:"+color+"_dye"]:1};
 Object.assign(RECIPES,{chest:{logs:2},red_carpet:{wool:2/3},green_carpet:{wool:2/3},white_carpet:{wool:2/3},grass_block:{},dirt:{},poppy:{},oak_leaves:{},hay_block:{"minecraft:wheat":9},cauldron:{"minecraft:iron_ingot":7},brewing_stand:{"minecraft:cobblestone":3,"minecraft:blaze_rod":1},gold_block:{"minecraft:gold_block":1}});

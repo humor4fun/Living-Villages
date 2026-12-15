@@ -36,10 +36,10 @@ test("Building safety: old v0.17 geometry, faction appearances and saved castle 
  const baseline=JSON.parse(fs.readFileSync(new URL("./historical-layouts-v017.json",import.meta.url),"utf8"));assert.equal(baseline.commit,"3b1220aeda4be7f6ea502f482e88167a270caf95");
  for(const [key,hash] of Object.entries(baseline.hashes)){const [id,v,seed,decor,faction]=key.split(":"),palette=faction==="pillager" ? paletteForFaction(PALETTES.plains,"pillager") : null;assert.equal(createHash("sha256").update(JSON.stringify(blueprint(id,v,palette,Number(seed),Number(decor)))).digest("hex"),hash,key);}
 });
-test("Building safety: new selections use version 2 while old requests and saves retain their version",()=>{
- const v=createVillage({x:0,y:64,z:0});v.initialized=true;assert(chooseProject(v,"mansion","grand_estate"));assert.equal(nextProject(v).decorVersion,2);let saved=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];assert.equal(nextProject(saved).decorVersion,2);
- for(const decorVersion of [0,1]){saved.project.decorVersion=decorVersion;const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[saved]})).villages[0];assert.equal(nextProject(restored).decorVersion,decorVersion);}
- saved.project.decorVersion=3;assert.throws(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[saved]})));
+test("Building safety: new selections use version 3 while old requests and saves retain their version",()=>{
+ const v=createVillage({x:0,y:64,z:0});v.initialized=true;assert(chooseProject(v,"mansion","grand_estate"));assert.equal(nextProject(v).decorVersion,3);let saved=parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0];assert.equal(nextProject(saved).decorVersion,3);
+ for(const decorVersion of [0,1,2]){saved.project.decorVersion=decorVersion;const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[saved]})).villages[0];assert.equal(nextProject(restored).decorVersion,decorVersion);}
+ saved.project.decorVersion=4;assert.throws(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[saved]})));
 });
 test("Building safety: all biome fences and gates match, including pillager and seeded castle layouts",()=>{
  for(const palette of Object.values(PALETTES))for(const faction of ["friendly","pillager"])for(const [id,v,seed] of [["house_modern","cellar",0],["castle","spiral_citadel",917],["mega_eiffel","mega_eiffel_grand",0]]){

@@ -1,4 +1,5 @@
 import {PILLAGER_THEME} from "./pillager-style.js";
+import {architecturalMaterial} from "./architectural-materials.js";
 // Persist complete material snapshots; registry changes affect future work only.
 export const WOODS=["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"];
 const profile=(id,wood,wall,roof,base,stone,accent="green")=>({id,wood,wall:"minecraft:"+wall,roof:"minecraft:"+roof,base:"minecraft:"+base,stone:"minecraft:"+stone,accent,trim:"white"});
@@ -51,6 +52,7 @@ export function transformPalette(plan,palette) {
   // actually sampled within that same biome. Existing water features are fixed.
   if(plan.id==="moated_fortress" && palette.local && palette.local.water!==true)replacements["minecraft:water"]="minecraft:air";
   return {...plan,palette,blocks:plan.blocks.map(block=>{
+    if(plan.exteriorRevision){const detail=architecturalMaterial(block.type,palette,block.states);if(detail)return {...block,...detail,canonicalType:block.type};}
     let type=replacements[block.type] ?? block.type;
     if(block.type.endsWith("_wool"))type="minecraft:"+(block.type==="minecraft:white_wool" ? palette.trim : palette.accent)+"_wool";
     if(block.type.endsWith("_carpet"))type="minecraft:"+(block.type==="minecraft:white_carpet" ? palette.trim : palette.accent)+"_carpet";
@@ -62,7 +64,7 @@ export function transformPalette(plan,palette) {
         if(type!==block.type)states=type.startsWith("minecraft:") && type.endsWith("_leaves") ? {persistent_bit:true,update_bit:false} : {};
       }
     }
-    return {...block,type,states,recipe};
+    return {...block,type,states,recipe,...(plan.exteriorRevision?{canonicalType:block.canonicalType??block.type}:{})};
   })};
 }
 const words=id=>String(id ?? "").toLowerCase().split(":").at(-1).split(/[^a-z0-9]+/).filter(Boolean);

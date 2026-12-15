@@ -76,6 +76,8 @@ def face_alias(name,face,states=None):
  if not record:raise KeyError('No native block texture definition for '+name)
  texture=record.get('textures',record.get('carried_textures'))
  if isinstance(texture,dict):
+  if name.endswith('_log'):
+   axis=states.get('pillar_axis','y');face='up' if face in {'x':['east','west'],'y':['up','down'],'z':['north','south']}[axis] else 'side'
   if name=='chest':texture=texture.get('south' if face==states.get('minecraft:cardinal_direction','north') else 'north' if face in ['north','south','east','west'] else face)
   elif name=='barrel':texture=texture.get('north' if face=='up' else 'south' if face=='down' else 'east')
   else:texture=texture.get(face,texture.get('side',texture.get('up')))
@@ -86,4 +88,7 @@ def face_alias(name,face,states=None):
  return texture
 
 def block_texture(name,face,states=None,theme='plains'):
- return native_texture(face_alias(name,face,states),name.removeprefix('minecraft:'),theme)
+ im=native_texture(face_alias(name,face,states),name.removeprefix('minecraft:'),theme)
+ axis=(states or {}).get('pillar_axis','y')
+ if name.endswith('_log') and (axis=='x' and face in ['north','south','up','down'] or axis=='z' and face in ['east','west']):im=im.rotate(90)
+ return im

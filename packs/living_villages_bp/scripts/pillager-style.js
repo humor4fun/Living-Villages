@@ -30,7 +30,7 @@ export function pillagerDetails(plan) {
   // Only vertical windows become bars; keep glass floors and skylights intact.
   for(const b of plan.blocks) {
     if(b.type==="minecraft:poppy")set(b.x,b.y,b.z,"minecraft:air");
-    if(b.type!=="minecraft:glass" || protectedCells.has(key(b.x,b.y,b.z)))continue;
+    if(!["minecraft:glass","minecraft:glass_pane"].includes(b.type) || protectedCells.has(key(b.x,b.y,b.z)))continue;
     const up=plan.blocks[indices.get(key(b.x,b.y+1,b.z))]?.type,down=plan.blocks[indices.get(key(b.x,b.y-1,b.z))]?.type;
     const vertical=up==="minecraft:glass" || down==="minecraft:glass" || up && down && !empty(up) && !empty(down);
     if(vertical){set(b.x,b.y,b.z,"minecraft:iron_bars");barred++;}

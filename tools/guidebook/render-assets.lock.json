@@ -423,9 +423,19 @@
       "sha256": "85fa5e4921f05131a75501fa6b729b4abfccae8683bd6fde11ca848dcbcf824b"
     },
     {
+      "path": "resource_pack/textures/blocks/glass_pane_top.png",
+      "blob": "a6b35ba20f36e47d9d937c89e2fb2c8894ec6a97",
+      "sha256": "19f4a78333edb9779279b45576722a28d0d38211e5fec4738a9915b33a1c5a17"
+    },
+    {
       "path": "resource_pack/textures/blocks/glass.png",
       "blob": "a1a88255306626e622815b9e7e7bce1f1f52a08f",
       "sha256": "d05046fbbde177285eda910568cf2522001addd956d8eded476df6b4c2f09e2a"
+    },
+    {
+      "path": "resource_pack/textures/blocks/glowstone.png",
+      "blob": "3ff68e28b78345e62fd56fa9dfaa403bcb65226b",
+      "sha256": "d3ba8bcae6a3b6e45374527ae5f3a5cd8d59288d209c892d0347ede78ab8474d"
     },
     {
       "path": "resource_pack/textures/blocks/gold_block.png",
@@ -773,6 +783,16 @@
       "sha256": "e44d460fec59bdf259656209869ebf1ca784604e42390fd4748dd62c3d1db62e"
     },
     {
+      "path": "resource_pack/textures/blocks/red_sandstone_bottom.png",
+      "blob": "6441b4c6236e4798c6540c9776eacb09c1da0508",
+      "sha256": "313ef64bb15b0f428d363fb8f0a3fbd02f4e8790c8b53afa765a6b1cf2ea0198"
+    },
+    {
+      "path": "resource_pack/textures/blocks/red_sandstone_normal.png",
+      "blob": "642970d98a640833b39db4915bc027b8ecaf1311",
+      "sha256": "f39b1ea31ac2217396f9681a816b9b4e8a3c9ad5e826fdf4938b1ccb43a73783"
+    },
+    {
       "path": "resource_pack/textures/blocks/red_sandstone_smooth.png",
       "blob": "be950f16c3c8143a1a3938ffe28083ad405eda92",
       "sha256": "50c51821d22aab5ea0fc9ee474c567e10cd466da55891e5d63373e0015dd6c08"
@@ -791,6 +811,16 @@
       "path": "resource_pack/textures/blocks/sand.png",
       "blob": "c93e4a31eaa62c9fe7891bd9d3d772e16c927ffb",
       "sha256": "2161047aaf5ab95819bc2419aeb08064e4c6208e2d0cdc026561ea72e97d3527"
+    },
+    {
+      "path": "resource_pack/textures/blocks/sandstone_bottom.png",
+      "blob": "f7896f345be6a21995a742ad762d4a06cfa1f949",
+      "sha256": "705a1c7a51d6c9764bfb45be45fbb5c03c63b0a4344f6f3fe28d91a0b8177605"
+    },
+    {
+      "path": "resource_pack/textures/blocks/sandstone_normal.png",
+      "blob": "aa6a9225840d4fbd48dff16a9b399d5e7688b063",
+      "sha256": "c40d84715f3c699773facdf82c5e8305cb23b3bd612b232dd613f3db661e59a7"
     },
     {
       "path": "resource_pack/textures/blocks/sandstone_smooth.png",
@@ -878,6 +908,11 @@
       "sha256": "69297e3f820c2f7655bb132d901663b3f338b35b493d7af071823f04ed8d1533"
     },
     {
+      "path": "resource_pack/textures/blocks/stone_slab_top.png",
+      "blob": "d927562dd246afab1631decea3ffbc1ea4145681",
+      "sha256": "21e8706e4d5bccec99ce64f87519d1a607d5fc87b213e915aa4b2920061e473c"
+    },
+    {
       "path": "resource_pack/textures/blocks/stone.png",
       "blob": "618435ebc3088094d3e764f7a5fd13023fc372ea",
       "sha256": "12f1c99206df13e951a68b9e5e294c5e0e15c252c3bb141632c8c969a909d1a8"
@@ -886,6 +921,96 @@
       "path": "resource_pack/textures/blocks/stonebrick.png",
       "blob": "3f2c93f821f460866cf47fc2ca623fe69c5a4bb1",
       "sha256": "10014eab68cbae15fd5c473845e703274b23576f906f32d2a3a4a652f9bdf596"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_acacia_log_top.png",
+      "blob": "31c1b2eca3898698e7c9c7b45c4a5879ce3b39bd",
+      "sha256": "0edfc490cb3ec7c748f6e51e58ee37b08dce8ee90cf5c4c91d8b96865b6c00d7"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_acacia_log.png",
+      "blob": "7d5eca2197e3b86ef857b487660258f7e2b81acc",
+      "sha256": "8e4fe3ce2e83e6fa3a9328490bccbdab33b220a0553daffdb7c52531e9e3f655"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_birch_log_top.png",
+      "blob": "2035f3d222e8663da88f5c3e0c5b2c4f18d24ee5",
+      "sha256": "46216feaaa1568eb0c830144f9dc3286422c75ae13753b379cab87634438c225"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_birch_log.png",
+      "blob": "3ea650232bdac1f9e1ec603d838c27d6ad7356be",
+      "sha256": "91ae863568d309d305211b4a0c390158ae5777fdbcde31e5bb38fa148993db90"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_cherry_log_side.png",
+      "blob": "fed982507f57a94d6d3636dd6e6082341be7ae3f",
+      "sha256": "6ce94264762b8a2f72e65b0ff32e1f86dc65e3965da0582c55e442e27b18263d"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_cherry_log_top.png",
+      "blob": "53b9ee8d1e8d39d75eb282fb3c95dcb86821e2c5",
+      "sha256": "a6e16c4d1472290f68197e91a79184a94ebf876e1b6ee4724e3aeeaf59ce7b4a"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_dark_oak_log_top.png",
+      "blob": "4393c96a63d381f1dd342b661333fa7558c8428b",
+      "sha256": "75ea3070b34a16fb033610cdda667dc4359ce798cb15670ae2302399629d9f34"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_dark_oak_log.png",
+      "blob": "4173b323d9fbf72d554305cef6a4caa758f56f52",
+      "sha256": "5039cce4508a7a22628ed76149cf2341ce0bb72e819dbb162c620037a8b343b5"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_jungle_log_top.png",
+      "blob": "0248cf6f59ec055ab87e59bd0c539b3c07d6a4d9",
+      "sha256": "5888332fb0819c0ab59ea6593f102bf8f989e30213bebd29c54a37e9938ac830"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_jungle_log.png",
+      "blob": "77ef6d75cd49be178ebe05f45bb0007f6cfcce1f",
+      "sha256": "abf479eb8acb966f8e05bf66eae88778eedd6141771a615d9e97f5b11aae4eda"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_mangrove_log_side.png",
+      "blob": "7ff5669996ecacb6d726d7801b45ec653f41732e",
+      "sha256": "eb273c4fbec5561cd471f2df75daa979729d57bb6fed84cb5cf740653c678bac"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_mangrove_log_top.png",
+      "blob": "9d05e81ca3037e2ca52095359a3b0c08dd64958d",
+      "sha256": "3b2e7b148def9363d875e54389066a4299644360abefab986eee9289bea7da2e"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_oak_log_top.png",
+      "blob": "94178ee5555e3677802e1969ad817995ea326bfa",
+      "sha256": "34badfcddaab6a54fb298d5fed9939dc568ad30cc8113ce8402e91335b776fca"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_oak_log.png",
+      "blob": "26144e669d83d01733bf07a458ffbbec9ae413d8",
+      "sha256": "fa382e26be0f30f92206760b00affc600d188e80853196deaadcf8a3e8e78784"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_pale_oak_log_side.png",
+      "blob": "ddfff87b1967af2b4eaeb3bbfc4c268b4086d756",
+      "sha256": "2c9707d43f70423767c2965d7b0a99f360e497dad097cfeaf62c0a659d6ffaaf"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_pale_oak_log_top.png",
+      "blob": "1953a0a8542286ccdbea68b4b66774c0df694875",
+      "sha256": "98da751ab565233534c8eb0905c9456d4f96e0f02bc09f477bdf07266354271e"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_spruce_log_top.png",
+      "blob": "a8578703a3c450270018d944c1696d8764c8e967",
+      "sha256": "5e82d8d7dbabba73e12fee61e07d1371862c813a1743cd1fca2a7607bf4f334b"
+    },
+    {
+      "path": "resource_pack/textures/blocks/stripped_spruce_log.png",
+      "blob": "d5737013c4bcbe6fff728ac18aaa8ae5550ca0c8",
+      "sha256": "fa53e3b555ca3a17da2e0e9ffd46cff2d0bc3cd3a5cf10a65a864a16bc7bd509"
     },
     {
       "path": "resource_pack/textures/blocks/torch_on.png",

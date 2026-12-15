@@ -1,8 +1,8 @@
 // Every gameplay module needs a reader-facing topic, or an explicit support mapping.
 // New modules/entities/recipes fail guidebook checks until they are documented.
 export const TOPIC_SOURCES={
- villages:['main','domain','economy','storage','journal','block-states'],
- buildings:['blueprints','architecture','architecture-catalog','civic','design-index','design-metadata','mega-structures','mega-catalog'],
+ villages:['main','domain','economy','storage','journal','block-states','lighting','settlement-lighting'],
+ buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
  people:['housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies'],
@@ -15,6 +15,6 @@ export const TOPIC_SOURCES={
  supplies:['networks'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people'};
-export const BLOCK_TOPICS={construction_site:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
-export const RECIPE_TOPICS={quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions'};
+export const BLOCK_TOPICS={construction_site:'villages',light_paver:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
+export const RECIPE_TOPICS={light_paver:'villages',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions'};
 export const ENTITY_ART={builder:'person--builder.png',merchant:'person--trader.png',resident:'person--citizen.png',pillager_builder:'person--foreman.png',pillager_resident:'person--settler.png',grave_inventory:null,caravan_crew:'person--trader.png',caravan_llama:'scene--caravan.png',caravan_guide:null,worker_guide:null};

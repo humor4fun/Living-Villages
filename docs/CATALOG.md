@@ -2,7 +2,7 @@
 
 Generated from the build geometry. There are **89 structure types and 273 selectable designs**, with three to five per type. All new commissions receive biome materials, decoration and one-time room-appropriate chest supplies. Each layout also has a saved pillager appearance; see [faction styling](PILLAGER_STYLE.md).
 
-Room counts are enclosed functional areas, not bedroom counts; corridors, stairs, yards and suite labels are not counted. New version-2 interiors choose from [seeded room layouts](ROOMS.md) and include [guardrails, access gates and multiple large-building exits](BUILDING_SAFETY.md). Castle modules vary with the saved village seed, so their counts below are examples. Floor totals include a basement where present.
+Room counts are enclosed functional areas, not bedroom counts; corridors, stairs, yards and suite labels are not counted. New commissions use crafted version-3 exteriors with framed walls, stair roofs, masonry trim and wider windows. Their version-2 interiors choose from [seeded room layouts](ROOMS.md) and include [guardrails, access gates and multiple large-building exits](BUILDING_SAFETY.md). Castle modules vary with the saved village seed, so their counts below are examples. Floor totals include a basement where present.
 
 | Structure | Selectable designs — rooms / floors |
 | --- | --- |
@@ -96,7 +96,7 @@ Room counts are enclosed functional areas, not bedroom counts; corridors, stairs
 | Mini-mansion | Garden villa (12 / 3); Courtyard manor (30 / 5); Roof-garden manor (42 / 7, basement) |
 | Mansion | Grand estate (56 / 4); Courtyard palace (56 / 7); Sky estate (60 / 10, basement) |
 
-The original one-room cottage, longhouse and five original castle families remain available to save recovery, but are retired from new commissions. Older saved layouts keep their exact geometry; new commissions use version-2 room interiors, guardrails, gates, exits and supplies. Older completed buildings are not retroactively altered or refilled.
+The original one-room cottage, longhouse and five original castle families remain available to save recovery, but are retired from new commissions. Older saved layouts keep their exact geometry; new commissions use version-3 architectural details with seeded room interiors, guardrails, gates, exits and supplies. Older completed buildings are not retroactively altered or refilled.
 
 Mansions have 56, 56 and 60 rooms over 4, 7 and 10 floors. Mini-mansions have 12, 30 and 42 rooms over 3, 5 and 7 floors. Each includes a landscaped front yard or courtyard and paths. The flat-roof estate variants also include accessible roof gardens.
 

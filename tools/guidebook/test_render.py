@@ -22,6 +22,20 @@ class RasterTests(unittest.TestCase):
  def test_waterlike_alpha_blends_with_the_model_behind(self):
   image=self.image([self.plane(0,self.solid([0,0,255,255])),self.plane(1,self.solid([255,0,0,128]))]);self.assertGreater(image[40,40,0],60);self.assertGreater(image[40,40,2],60);self.assertEqual(image[40,40,3],255)
 class AssetGeometryTests(unittest.TestCase):
+ def test_roof_stairs_follow_all_four_rise_directions(self):
+  from render_geometry import _shape
+  for direction,expected in [(0,[.5,.5,0]),(1,[0,.5,0]),(2,[0,.5,.5]),(3,[0,.5,0])]:
+   shapes=_shape('minecraft:oak_stairs',{'weirdo_direction':direction},{})
+   self.assertEqual(shapes[1][0],expected);self.assertAlmostEqual(sum(np.prod(size) for _,size in shapes),.75)
+ def test_slabs_and_panes_keep_their_real_dimensions(self):
+  from render_geometry import _shape
+  self.assertEqual(_shape('minecraft:oak_slab',{'minecraft:vertical_half':'top'},{})[0],([0,.5,0],[1,.5,1]))
+  pane=_shape('minecraft:glass_pane',{}, {(1,0,0):'minecraft:stone_bricks',(-1,0,0):'minecraft:glass_pane'})
+  self.assertEqual(len(pane),3);self.assertEqual(pane[0][1],[.125,1,.125])
+ def test_horizontal_logs_use_end_grain_on_the_beam_ends(self):
+  from render_materials import face_alias
+  self.assertEqual(face_alias('minecraft:oak_log','east',{'pillar_axis':'x'}),face_alias('minecraft:oak_log','up',{'pillar_axis':'y'}))
+  self.assertEqual(face_alias('minecraft:oak_log','up',{'pillar_axis':'x'}),face_alias('minecraft:oak_log','north',{'pillar_axis':'y'}))
  def test_stump_uses_the_authored_three_quarter_height(self):
   from render_geometry import custom_block
   faces=list(custom_block('living_villages:oak_stump',(0,0,0)));v=np.concatenate([f['v'] for f in faces]);self.assertAlmostEqual(v[:,1].max(),.75);self.assertAlmostEqual(v[:,0].max()-v[:,0].min(),1);self.assertGreater(len(np.unique(np.asarray(faces[0]['texture']).reshape(-1,4),axis=0)),4)

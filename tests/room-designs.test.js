@@ -21,7 +21,7 @@ for(const type of ADDITIONAL_ROOMS)for(const [i,layout] of ROOM_LAYOUTS.entries(
 });
 test("Room creation: saved seeds choose different interiors without changing room totals or rerolling on reload",()=>{
  const a=createVillage({x:0,y:64,z:0}),b=createVillage({x:300,y:64,z:0});assert(chooseProject(a,"mansion","grand_estate"));assert(chooseProject(b,"mansion","grand_estate"));const seed=a.project.layoutSeed;
- assert.equal(a.project.decorVersion,2);assert(chooseProject(a,"mansion","grand_estate"));assert.equal(a.project.layoutSeed,seed,"Re-selecting the current request cannot reroll it");
+ assert.equal(a.project.decorVersion,3);assert(chooseProject(a,"mansion","grand_estate"));assert.equal(a.project.layoutSeed,seed,"Re-selecting the current request cannot reroll it");
  const restored=parseState(JSON.stringify({schema:SCHEMA,villages:[a]})).villages[0];assert.equal(restored.project.layoutSeed,seed);assert.deepEqual(nextProject(restored).needs,nextProject(a).needs);
  const first=blueprint("mansion","grand_estate",null,17,2),second=blueprint("mansion","grand_estate",null,917,2);assert.equal(first.rooms.length,56);assert.equal(first.rooms.length,second.rooms.length);assert.notDeepEqual(first.roomDesigns,second.roomDesigns);assert.deepEqual(blueprint("mansion","grand_estate",null,17,2).blocks,first.blocks);
 });

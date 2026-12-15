@@ -17,6 +17,7 @@ for(const file of all) {
     for(const [,relative] of source.matchAll(/from\s+["'](\.[^"']+)["']/g)) assert(fs.existsSync(path.resolve(path.dirname(file),relative)),`Missing import ${relative}`);
   }
 }
+execFileSync(process.execPath,["tools/generate_lighting.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});

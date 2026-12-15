@@ -1,6 +1,6 @@
 {
   "name": "living-villages",
-  "version": "0.23.1",
+  "version": "0.24.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,6 +14,7 @@
     "catalog": "node tools/generate_catalog.mjs",
     "rooms": "node tools/generate_rooms.mjs",
     "stumps": "node tools/generate_stumps.mjs",
+    "lighting": "node tools/generate_lighting.mjs",
     "machinery": "node tools/generate_machinery.mjs",
     "jobs": "node tools/generate_jobs.mjs",
     "caravans": "node tools/generate_caravans.mjs",
