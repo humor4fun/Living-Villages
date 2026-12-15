@@ -1,4 +1,5 @@
 // Run in one process so sandboxed environments don't need worker subprocesses.
+await import("./guidebook-ci.test.js");
 await import("./villages.test.js");
 await import("./runtime.test.js");
 await import("./catalog.test.js");

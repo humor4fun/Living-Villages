@@ -1,26 +1,20 @@
 // The PDF is printed from the same HTML/CSS readers see; no parallel layout engine.
 import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 import http from 'node:http';
-import {createRequire} from 'node:module';
 import {spawnSync} from 'node:child_process';
 import {ROOT,sha} from './data.mjs';
-const require=createRequire(import.meta.url),dir=path.join(ROOT,'guidebook'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+import {guideEnvironment,playwrightRuntime,pythonExecutable,chromiumExecutable} from './environment.mjs';
+Object.assign(process.env,guideEnvironment());
+const dir=path.join(ROOT,'guidebook'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
 const tempDir=path.resolve(process.env.GUIDEBOOK_PRINT_TMP??'/tmp/living-villages-guide'),qaDir=path.join(tempDir,'qa');
 const layoutOnly=process.argv.includes('--layout-only');
-let modulePath=process.env.GUIDEBOOK_PLAYWRIGHT;
-if(!modulePath){try{modulePath=require.resolve('playwright');}catch{modulePath=path.join(os.homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright/index.mjs');}}
-if(!fs.existsSync(modulePath))throw Error('Install Playwright, or set GUIDEBOOK_PLAYWRIGHT to its module entry point.');
-const {chromium}=await import(modulePath);
+const {chromium}=await playwrightRuntime();
 const printViews=new Map();
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.ttf':'font/ttf','.pdf':'application/pdf','.json':'application/json'};
 const server=http.createServer((req,res)=>{const url=new URL(req.url,'http://localhost');if(printViews.has(url.pathname)){res.setHeader('Content-Type','text/html');return res.end(printViews.get(url.pathname));}const target=path.resolve(dir,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(!target.startsWith(dir+path.sep)&&target!==dir){res.writeHead(403);return res.end();}const file=target===dir?path.join(dir,'index.html'):target;try{res.setHeader('Content-Type',mime[path.extname(file)]??'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const cache=path.join(os.homedir(),'.cache/ms-playwright');
-const fallback=fs.existsSync(cache)?fs.readdirSync(cache).filter(x=>/^chromium-\d+$/.test(x)).sort((a,b)=>Number(b.split('-')[1])-Number(a.split('-')[1])).flatMap(x=>['chrome-linux64/chrome','chrome-linux/chrome'].map(p=>path.join(cache,x,p))).find(p=>fs.existsSync(p)):undefined;
-const executablePath=process.env.GUIDEBOOK_CHROMIUM??(fs.existsSync(chromium.executablePath())?chromium.executablePath():fallback);
-if(!executablePath)throw Error('Install Chromium with Playwright, or set GUIDEBOOK_CHROMIUM.');
+const executablePath=chromiumExecutable(chromium);
 const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']});
 try{
  const page=await browser.newPage({viewport:{width:1100,height:1200},deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -78,8 +72,8 @@ try{
   await printPage.emulateMedia({media:'screen'});await printPage.evaluate(()=>document.documentElement.style.scrollBehavior='auto');for(const id of screenshots)if(await printPage.locator('#'+id).count())await printPage.locator('#'+id).screenshot({path:path.join(qaDir,id+'.png'),timeout:30000});
   await printContext.close();
  }
- const py=process.env.GUIDEBOOK_PYTHON??path.join(os.homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/python/bin/python');
- const result=spawnSync(fs.existsSync(py)?py:'python3',[path.join(ROOT,'tools/guidebook/pdf_verify.py'),pdf,'--links='+linkFile,...parts],{encoding:'utf8'});if(result.status!==0)throw Error(result.stderr||result.stdout);process.stdout.write(result.stdout);
+ const py=pythonExecutable();
+ const result=spawnSync(py,[path.join(ROOT,'tools/guidebook/pdf_verify.py'),pdf,'--links='+linkFile,...parts],{encoding:'utf8'});if(result.status!==0)throw Error(result.stderr||result.stdout);process.stdout.write(result.stdout);
  const proof={sourceDigest:manifest.sourceDigest,pdfSha256:sha(fs.readFileSync(pdf)),pageCount:manifest.pageCount,paperPoints:[612,792],layoutChecked:true,searchChecked:true,renderInspectionChecked:true};fs.writeFileSync(path.join(dir,'print-proof.json'),JSON.stringify(proof,null,2)+'\n');
  fs.mkdirSync(path.join(ROOT,'output/pdf'),{recursive:true});fs.copyFileSync(pdf,path.join(ROOT,'output/pdf/Living-Villages-Field-Guide.pdf'));
  console.log('Verified every HTML page, browser search, Letter PDF dimensions and extracted PDF text.');

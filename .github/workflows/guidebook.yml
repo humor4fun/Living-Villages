@@ -1,0 +1,99 @@
+name: Illustrated guide
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Exact source ref, resolved and validated by the release caller
+        required: false
+        default: ''
+        type: string
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/guidebook.yml'
+      - 'guidebook/**'
+      - 'packs/**'
+      - 'java/**'
+      - 'tools/guidebook/**'
+      - 'tools/java/**'
+      - 'docs/JAVA_EDITION.md'
+      - 'docs/GUIDEBOOK.md'
+      - 'package.json'
+      - 'tests/guidebook-ci.test.js'
+  pull_request:
+    paths:
+      - '.github/workflows/guidebook.yml'
+      - 'guidebook/**'
+      - 'packs/**'
+      - 'java/**'
+      - 'tools/guidebook/**'
+      - 'tools/java/**'
+      - 'docs/JAVA_EDITION.md'
+      - 'docs/GUIDEBOOK.md'
+      - 'package.json'
+      - 'tests/guidebook-ci.test.js'
+permissions:
+  contents: read
+concurrency:
+  group: guide-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  guide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GUIDEBOOK_ASSET_CACHE: ${{ github.workspace }}/.build-cache/guidebook/official-assets
+      GUIDEBOOK_WORK_DIR: ${{ github.workspace }}/.build-cache/guidebook/work
+      GUIDEBOOK_PRINT_TMP: ${{ github.workspace }}/.build-cache/guidebook/work
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.build-cache/guidebook/browsers
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: tools/guidebook/node-version
+          cache: npm
+          cache-dependency-path: tools/guidebook/package-lock.json
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version-file: tools/guidebook/python-version
+          cache: pip
+          cache-dependency-path: tools/guidebook/requirements.lock
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .build-cache/guidebook/official-assets
+          key: guide-official-assets-${{ runner.os }}-${{ hashFiles('tools/guidebook/render-assets.lock.json') }}
+      - name: Install locked rendering and browser dependencies
+        run: node tools/guidebook/setup.mjs --with-deps
+      - name: Test guide artifact and cold-cache safeguards
+        run: node --test tests/guidebook-ci.test.js
+      - name: Fetch and verify official assets before renderer imports
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run guidebook:assets
+      - name: Verify the renderer with native texture fixtures
+        run: npm run guidebook:render:test
+      - name: Build and verify the canonical illustrated guide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm run guidebook
+      - name: Stage verified web, PDF and provenance artifacts
+        run: node tools/guidebook/artifact.mjs
+      - name: Upload the verified guide
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: living-villages-guide
+          path: dist/guidebook/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload layout diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: living-villages-guide-failure
+          path: .build-cache/guidebook/work/qa/
+          if-no-files-found: ignore
+          retention-days: 7

@@ -1,4 +1,12 @@
-Pillow>=10.4,<13
-numpy>=1.26,<3
-pypdf>=6,<7
-pdfplumber>=0.11,<1
+# Direct and transitive versions used by the verified local renderer/PDF pipeline.
+# Install requirements.lock for the same versions with PyPI SHA-256 verification.
+Pillow==13.0.0
+numpy==2.3.5
+pypdf==6.21.4
+pdfplumber==0.11.9
+pdfminer.six==20251230
+pypdfium2==5.13.0
+charset-normalizer==3.5.3
+cryptography==50.0.2
+cffi==2.1.1
+pycparser==3.12
