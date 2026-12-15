@@ -50,12 +50,83 @@ public final class VillageWorkersUI {
     link(p, "[Read role catalog]", "/livingvillages rolecatalog");
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
+    services(p, t);
     p.sendMessage(
         Text.literal(
             "Use /livingvillages pack <number> near a worker, or /livingvillages storage <number>"
                 + " to link personal storage. Crops: wheat, carrot, potato, beetroot. Patterns:"
                 + " branch, gallery, straight."),
         false);
+  }
+
+  public static void services(ServerPlayerEntity p, JsonObject town) {
+    if (SettlementState.get(p.getServerWorld()).serviceOrders.asList().stream()
+        .anyMatch(o -> !ServiceEngine.supported(o)))
+      p.sendMessage(
+          Text.literal(
+              "Unsupported saved service records are paused and preserved. No original items will"
+                  + " be recreated or moved."),
+          false);
+    p.sendMessage(
+        Text.literal("Service orders · Depot delivery moves one whole native stack."), false);
+    int n = 0;
+    for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
+      n++;
+      p.sendMessage(
+          Text.literal(
+              n
+                  + ". "
+                  + o.get("id").getAsString()
+                  + " · "
+                  + o.get("state").getAsString()
+                  + " "
+                  + o.get("progress").getAsInt()
+                  + "/2 · "
+                  + o.get("reason").getAsString()),
+          false);
+      p.sendMessage(
+          Text.literal(
+              "Staff "
+                  + o.get("staff").getAsString()
+                  + " · "
+                  + BlockPos.fromLong(o.get("source").getAsLong()).toShortString()
+                  + " slot "
+                  + (o.get("slot").getAsInt() + 1)
+                  + " → "
+                  + BlockPos.fromLong(o.get("destination").getAsLong()).toShortString()),
+          false);
+      link(
+          p,
+          "[Cancel before handoff]",
+          "/livingvillages servicecancel " + o.get("id").getAsString());
+      if (Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
+        link(p, "[Archive]", "/livingvillages servicearchive " + o.get("id").getAsString());
+    }
+    p.sendMessage(
+        Text.literal(
+            "Use /livingvillages serviceorder <worker> <slot 1–54>. Moves that personal-store slot"
+                + " to the first communal store; staff must remain within eight blocks of both"
+                + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
+                + " care stay separate. An uncertain handoff pauses permanently for inspection; it"
+                + " never invents replacement items."),
+        false);
+  }
+
+  public static void serviceAction(
+      ServerPlayerEntity p, JsonObject town, String id, boolean archive) {
+    var list = ServiceEngine.orders(p.getServerWorld(), town);
+    var o =
+        list.stream()
+            .filter(order -> order.get("id").getAsString().equals(id))
+            .findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Unknown service order"));
+    if (archive) {
+      if (!Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
+        throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
+      SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
+      SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
+    } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    services(p, town);
   }
 
   public static void roles(ServerPlayerEntity p, JsonObject t, int index, int page) {

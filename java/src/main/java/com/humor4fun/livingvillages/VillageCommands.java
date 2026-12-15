@@ -187,6 +187,43 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> VillageWorkersUI.storage(p, town(p), number(c))))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
+          root.then(
+              literal("services")
+                  .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
+          root.then(
+              literal("serviceorder")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, 64))
+                          .then(
+                              argument("slot", IntegerArgumentType.integer(1, 54))
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p -> {
+                                                var t = town(p);
+                                                ServiceEngine.enqueue(
+                                                    p.getServerWorld(),
+                                                    t,
+                                                    VillageWorkersUI.worker(p, t, number(c)),
+                                                    IntegerArgumentType.getInteger(c, "slot") - 1);
+                                                VillageWorkersUI.services(p, t);
+                                              })))));
+          for (String action : List.of("servicecancel", "servicearchive"))
+            root.then(
+                literal(action)
+                    .then(
+                        argument("order", StringArgumentType.word())
+                            .executes(
+                                c ->
+                                    run(
+                                        c.getSource(),
+                                        p ->
+                                            VillageWorkersUI.serviceAction(
+                                                p,
+                                                town(p),
+                                                StringArgumentType.getString(c, "order"),
+                                                action.equals("servicearchive"))))));
           root.then(order("pattern", Set.of("branch", "gallery", "straight")));
           root.then(
               literal("clear")

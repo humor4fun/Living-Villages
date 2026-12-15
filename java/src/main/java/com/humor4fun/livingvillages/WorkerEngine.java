@@ -99,6 +99,7 @@ public final class WorkerEngine {
 
   private static void tick(ServerWorld w) {
     if (w.getTime() % 20 != 0) return;
+    ServiceEngine.tick(w);
     var tasks = new ArrayList<Map.Entry<JsonObject, WorkerEntity>>();
     for (JsonElement e : SettlementState.get(w).towns) {
       var t = e.getAsJsonObject();
@@ -116,6 +117,10 @@ public final class WorkerEngine {
       var worker = job.getValue();
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        if (ServiceEngine.assigned(w, worker)) {
+          status(worker, "Assigned to a depot delivery; see Service orders");
+          continue;
+        }
         if (!FIELD.contains(worker.role())) {
           restock(w, worker);
           continue;
