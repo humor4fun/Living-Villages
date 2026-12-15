@@ -12,12 +12,12 @@ The master keeps independent issue workers supplied and manages review, builds, 
 ## Worker lifecycle
 
 1. Claim an issue, create its isolated worktree and fetch/rebase current `origin/main` before starting. Preserve the issue's acceptance criteria and dependencies.
-2. Implement only that issue. Run focused checks and review player instructions. Commit/push coherent source work and open a PR identifying its issue, owner, dependencies, exact head and evidence. Full combined checks happen at the batch gate.
-3. Declare when code is ready for batching. A draft can enter testing when its owner declares source complete and both managers accept its dependencies/conflict state; it must be ready for review before merge.
+2. Implement only that issue. Run the applicable worktree suite and review player instructions before declaring the PR ready: npm tests/checks, affected guide/catalog generation and native checks. Record the exact source head, prerequisite heads, commands/results and generated-output hashes. Heavy rendering/native tests require a scheduled slot. Commit/push coherent source work and identify its issue, owner, dependencies and evidence. Existing drafts remain unready until this preflight passes; combined checks are an additional batch gate.
+3. Declare when code is ready for batching. A draft can enter testing when its owner declares source complete with passing worktree preflight and both managers accept its dependencies/conflict state; it must be ready for review before merge.
 4. Fix the owned PR when either manager reports a conflict or failed test. Failed-build fixes go ahead of new issues. Do not alter another worker's branch. Push the correction and supply its new head SHA; previous build evidence is now stale.
 5. Wait for merge confirmation, then clean the owned branch and archive the managed worktree. Rebase on the newly advanced main before the next assigned issue.
 
-Workers normally update authored guide content rather than competing to regenerate the entire book or change shared release versions. The integration preparation owns the final combined generated outputs and version. Geometry-specific source facts must be declared for catalog regeneration before validation. Do not omit player documentation or pass off a proposed service as implemented.
+Workers update authored guide content and may regenerate their local book for worktree preflight, but they do not compete to commit whole-book outputs or change shared release versions. Local generated artifacts can remain preflight evidence outside the source PR; the build manager must reproduce and commit the combined outputs before sealing. The integration preparation owns the final combined generated outputs and version. Geometry-specific source facts must be declared for catalog regeneration before validation. Do not omit player documentation or pass off a proposed service as implemented.
 
 ## One build slot
 

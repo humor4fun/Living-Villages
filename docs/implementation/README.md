@@ -18,7 +18,7 @@ The order is dependency-driven, not an in-game progression gate. Construction ma
 
 Implementation runs in separate Codex worktree chats, one issue and PR per worker. This master thread manages the queue, conflict review, one build slot, integration and releases. Read [the batch protocol](PR_BATCHES.md) before taking work.
 
-- Fetch and rebase current main before each new issue. Workers own focused validation, authored guide instructions, their PR's conflicts/failures and post-merge branch/worktree cleanup.
+- Fetch and rebase current main before each new issue. Workers own passing worktree test suites before PR readiness, authored guide instructions, their PR's conflicts/failures and post-merge branch/worktree cleanup.
 - Report code readiness and exact head SHA. Declare dependencies; the managers may select them together in a valid compatible batch or hold the PR until prerequisites merge.
 - The conflict manager reviews individual, pairwise and cumulative compatibility. The build manager selects up to ten compatible PRs when the slot is free, queues the rest, and binds evidence to the exact final candidate.
 - Regenerate shared catalog/guide outputs and choose the release version once for the combined candidate. Full tests and builds gate merging; failed PR fixes take priority and invalidate previous head approval.
