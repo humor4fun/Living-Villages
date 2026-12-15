@@ -1,0 +1,167 @@
+"""Inspect source-only defaults, opt-in artifact gates and publication dependencies."""
+import ast
+from pathlib import Path
+import re
+import unittest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def workflow(name):
+    return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)
+
+
+def enabled(condition=None, *, full=False, guide='skipped', cancelled=False):
+    """Evaluate the small boolean/comparison subset used by the workflow gates."""
+    if condition is None:
+        return True  # Previous steps succeeded in these structural scenarios.
+    source = condition.strip().removeprefix('${{').removesuffix('}}').strip()
+    for original, name in [('inputs.full_artifacts', 'full'), ('needs.guide.result', 'guide'),
+                           ('cancelled()', 'cancelled'), ('always()', 'true')]:
+        source = source.replace(original, name)
+    source = re.sub(r'!(?!=)', 'not ', source.replace('&&', ' and ').replace('||', ' or ')).strip()
+    values = {'full': full, 'guide': guide, 'cancelled': cancelled, 'true': True, 'false': False}
+
+    def read(node):
+        if isinstance(node, ast.Constant): return node.value
+        if isinstance(node, ast.Name): return values[node.id]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not): return not read(node.operand)
+        if isinstance(node, ast.BoolOp):
+            return (all if isinstance(node.op, ast.And) else any)(read(n) for n in node.values)
+        if isinstance(node, ast.Compare) and len(node.ops) == 1:
+            left, right = read(node.left), read(node.comparators[0])
+            if isinstance(node.ops[0], ast.Eq): return left == right
+            if isinstance(node.ops[0], ast.NotEq): return left != right
+        raise AssertionError('Unexpected gate expression: ' + ast.dump(node))
+    return read(ast.parse(source, mode='eval').body)
+
+
+def active_steps(job, *, full=False):
+    return [s for s in job['steps'] if enabled(s.get('if'), full=full,
+                                             guide='success' if full else 'skipped')]
+
+
+class WorkflowGraphTests(unittest.TestCase):
+    def test_every_publish_dependency_requires_success_at_same_commit(self):
+        release = workflow('release.yml'); jobs = release['jobs']
+        self.assertEqual(release['permissions'], {'contents': 'read'})
+        self.assertEqual(release['on']['push']['tags'], ['v*'])
+        self.assertEqual(release['on']['workflow_dispatch']['inputs']['tag']['required'], 'true')
+        self.assertEqual(release['concurrency']['cancel-in-progress'], 'false')
+        self.assertEqual(set(jobs['prepare']['needs']), {'resolve', 'verify'})
+        self.assertEqual(set(jobs['publish']['needs']), {'resolve', 'verify', 'prepare'})
+        self.assertEqual(jobs['verify']['needs'], 'resolve')
+        self.assertEqual(jobs['verify']['with'], {'ref': '${{ needs.resolve.outputs.commit }}',
+                                                 'full_artifacts': 'true'})
+        self.assertNotIn('guide', jobs, 'The release must reuse the verification guide, not render twice')
+        for name, job in jobs.items():
+            self.assertNotIn('if', job, 'Do not override success-only publication dependencies')
+            if name == 'publish': self.assertEqual(job['permissions'], {'contents': 'write'})
+            else: self.assertNotIn('permissions', job)
+            for step in job.get('steps', []):
+                if step.get('uses', '').startswith('actions/checkout@'):
+                    self.assertEqual(step['with']['persist-credentials'], 'false')
+                    if name != 'resolve':
+                        self.assertEqual(step['with']['ref'], '${{ needs.resolve.outputs.commit }}')
+
+    def test_source_defaults_run_all_checks_without_guide_or_release_artifacts(self):
+        verify = workflow('verify.yml'); jobs = verify['jobs']
+        for event in ('workflow_call', 'workflow_dispatch'):
+            option = verify['on'][event]['inputs']['full_artifacts']
+            self.assertEqual(option['type'], 'boolean')
+            self.assertEqual(option['default'], 'false')
+            self.assertEqual(option['required'], 'false')
+        self.assertIn('pull_request', verify['on'])
+        self.assertEqual(verify['on']['push']['branches'], ['main'])
+        self.assertFalse(enabled(jobs['guide']['if']))
+        self.assertTrue(enabled(jobs['bedrock']['if']), 'A skipped optional guide must not skip source checks')
+        bedrock = active_steps(jobs['bedrock'])
+        commands = [s['run'] for s in bedrock if 'run' in s]
+        self.assertIn('npm test', commands)
+        self.assertIn('npm run check:source', commands)
+        self.assertTrue(any('unittest discover' in run for run in commands))
+        self.assertFalse(any('guidebook' in run or 'restore-guide' in run or 'capture --kind' in run
+                             or run in ('npm run check', 'npm run package') for run in commands))
+        self.assertFalse(any('artifact@' in s.get('uses', '') for s in bedrock))
+        native = active_steps(jobs['java'])
+        self.assertIn('bash tools/java/gradle.sh check', [s.get('run') for s in native])
+        self.assertFalse(any('gradle.sh build' in s.get('run', '') or 'capture --kind' in s.get('run', '')
+                             for s in native))
+        uploads = [s for s in native if s.get('uses', '').startswith('actions/upload-artifact@')]
+        self.assertEqual(len(uploads), 1)
+        self.assertTrue(uploads[0]['with']['name'].startswith('java-test-reports-'))
+        self.assertNotIn('.jar', uploads[0]['with']['path'])
+
+    def test_optional_guide_skip_failure_and_cancellation_propagate_correctly(self):
+        jobs = workflow('verify.yml')['jobs']
+        self.assertEqual(jobs['bedrock']['needs'], 'guide')
+        for full in (False, True):
+            self.assertEqual(enabled(jobs['guide']['if'], full=full), full)
+            for result in ('skipped', 'success', 'failure', 'cancelled'):
+                for cancelled in (False, True):
+                    with self.subTest(full=full, result=result, cancelled=cancelled):
+                        expected = not cancelled and result == ('success' if full else 'skipped')
+                        self.assertEqual(enabled(jobs['bedrock']['if'], full=full, guide=result,
+                                                 cancelled=cancelled), expected)
+
+    def test_full_mode_restores_same_run_guide_before_freshness_and_artifact_capture(self):
+        jobs = workflow('verify.yml')['jobs']; guide = jobs['guide']
+        self.assertEqual(guide['uses'], './.github/workflows/guidebook.yml')
+        self.assertEqual(guide['with'], {'ref': '${{ inputs.ref || github.sha }}'})
+        steps = active_steps(jobs['bedrock'], full=True)
+        self.assertNotIn('npm run check:source', [s.get('run') for s in steps])
+        downloads = [(i, s) for i, s in enumerate(steps)
+                     if s.get('uses', '').startswith('actions/download-artifact@')]
+        self.assertEqual(len(downloads), 1)
+        download_index, download = downloads[0]
+        self.assertEqual(download['with'], {'name': 'living-villages-guide', 'path': '.build-cache/ci/guide'})
+        restore_index = next(i for i, s in enumerate(steps) if s.get('run') ==
+                             'python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide')
+        for command in ('npm test', 'npm run check', 'npm run package'):
+            index = next(i for i, s in enumerate(steps) if s.get('run') == command)
+            self.assertLess(download_index, restore_index)
+            self.assertLess(restore_index, index)
+        for step in steps[download_index:]: self.assertNotIn('continue-on-error', step)
+        for job in (jobs['bedrock'], jobs['java']):
+            for step in job['steps']:
+                run = step.get('run', ''); name = step.get('with', {}).get('name', '')
+                artifact = ('restore-guide' in run or 'capture --kind' in run or
+                            run in ('npm run check', 'npm run package', 'bash tools/java/gradle.sh build') or
+                            step.get('uses', '').startswith('actions/download-artifact@') or
+                            name in ('bedrock-import', 'java-${{ matrix.os }}'))
+                if artifact:
+                    self.assertFalse(enabled(step.get('if'), full=False))
+                    self.assertTrue(enabled(step.get('if'), full=True, guide='success'))
+        native = active_steps(jobs['java'], full=True)
+        self.assertIn('bash tools/java/gradle.sh build', [s.get('run') for s in native])
+        self.assertNotIn('bash tools/java/gradle.sh check', [s.get('run') for s in native])
+
+    def test_only_successful_same_commit_java_binaries_are_release_inputs(self):
+        verify = workflow('verify.yml')
+        self.assertEqual(verify['permissions'], {'contents': 'read'})
+        self.assertEqual(verify['on']['workflow_call']['inputs']['ref']['type'], 'string')
+        self.assertEqual(verify['jobs']['java']['strategy']['matrix']['os'], ['ubuntu-latest', 'macos-latest'])
+        for job in verify['jobs'].values():
+            self.assertNotIn('continue-on-error', job)
+            for step in job.get('steps', []):
+                self.assertNotIn('continue-on-error', step)
+                if step.get('uses', '').startswith('actions/checkout@'):
+                    self.assertEqual(step['with']['ref'], '${{ inputs.ref || github.sha }}')
+                    self.assertEqual(step['with']['persist-credentials'], 'false')
+                if step.get('uses', '').startswith('actions/upload-artifact@'):
+                    if step['with']['name'].startswith('java-test-reports-'):
+                        self.assertEqual(step['if'], 'always()')
+                        self.assertNotIn('.jar', step['with']['path'])
+                    else:
+                        self.assertEqual(step['if'], '${{ inputs.full_artifacts == true }}')
+                        self.assertEqual(step['with']['if-no-files-found'], 'error')
+
+    def test_python_fixture_cache_cannot_pollute_guide_source_fingerprints(self):
+        bedrock = workflow('verify.yml')['jobs']['bedrock']
+        self.assertEqual(bedrock['env']['PYTHONPYCACHEPREFIX'], '${{ github.workspace }}/.build-cache/ci/python')
+        for step in bedrock['steps']:
+            self.assertNotIn('PYTHONPYCACHEPREFIX', step.get('env', {}))
+
+
+if __name__ == '__main__': unittest.main()
