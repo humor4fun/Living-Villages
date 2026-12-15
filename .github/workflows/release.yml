@@ -1,0 +1,86 @@
+name: Publish verified release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag, for example v0.29.1'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.source.outputs.tag }}
+      commit: ${{ steps.source.outputs.commit }}
+      version: ${{ steps.source.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate the existing tag and source version
+        id: source
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: python3 tools/release/prepare.py resolve --tag "$RELEASE_TAG" --github-output "$GITHUB_OUTPUT"
+  verify:
+    needs: resolve
+    uses: ./.github/workflows/verify.yml
+    with:
+      ref: ${{ needs.resolve.outputs.commit }}
+  guide:
+    needs: resolve
+    uses: ./.github/workflows/guidebook.yml
+    with:
+      ref: ${{ needs.resolve.outputs.commit }}
+  prepare:
+    needs: [resolve, verify, guide]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: .build-cache/release-inputs
+      - name: Validate provenance and prepare the complete release
+        env:
+          RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
+          RELEASE_COMMIT: ${{ needs.resolve.outputs.commit }}
+        run: python3 tools/release/prepare.py assemble --tag "$RELEASE_TAG" --commit "$RELEASE_COMMIT" --artifacts .build-cache/release-inputs --output .build-cache/release-assets
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-release-assets
+          path: .build-cache/release-assets/*
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: [resolve, verify, guide, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-release-assets
+          path: .build-cache/release-assets
+      - name: Publish or verify the same prototype prerelease
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 tools/release/publish.py --assets .build-cache/release-assets

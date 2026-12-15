@@ -4,10 +4,17 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'Exact source commit selected by the release coordinator'
+        required: false
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.event_name }}-${{ inputs.ref || github.ref }}
   cancel-in-progress: true
 jobs:
   bedrock:
@@ -15,16 +22,29 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install workflow test parser
+        run: python3 -m pip install -r tools/release/requirements-test.txt
+      - name: Release tooling fixture tests
+        run: python3 -m unittest discover -s tests/release -p 'test_*.py'
       - run: npm test
       - run: npm run check
       - run: npm run package
+      - name: Record the verified Bedrock artifact
+        run: python3 tools/release/prepare.py capture --kind bedrock --platform ubuntu-latest --output .build-cache/ci/bedrock
       - uses: actions/upload-artifact@v4
         with:
           name: bedrock-import
-          path: dist/*.mcaddon
+          path: .build-cache/ci/bedrock/*
+          if-no-files-found: error
   java:
     strategy:
       fail-fast: false
@@ -34,6 +54,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -44,11 +67,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile and test in native Minecraft server
         run: bash tools/java/gradle.sh build
+      - name: Record the verified native Java artifact
+        env:
+          BUILD_PLATFORM: ${{ matrix.os }}
+        run: python3 tools/release/prepare.py capture --kind java --platform "$BUILD_PLATFORM" --output .build-cache/ci/java
+      - uses: actions/upload-artifact@v4
+        with:
+          name: java-${{ matrix.os }}
+          path: .build-cache/ci/java/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: java-${{ matrix.os }}
+          name: java-test-reports-${{ matrix.os }}
           path: |
-            java/build/libs/*.jar
             java/build/reports/tests/
             java/build/reports/gametest.xml

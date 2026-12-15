@@ -1,0 +1,2 @@
+# YAML parser for structural workflow gate tests; release helpers use only stdlib.
+PyYAML==6.0.2
