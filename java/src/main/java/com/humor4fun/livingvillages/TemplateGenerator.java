@@ -25,6 +25,11 @@ final class TemplateGenerator implements AutoCloseable {
         .allowCreateProcess(false)
         .allowEnvironmentAccess(EnvironmentAccess.NONE)
         .allowPolyglotAccess(PolyglotAccess.NONE)
+        // GraalJS 24.2.2's polymorphic property cache corrupts coordinates in
+        // array literals after room shapes change. Generic reads preserve exact
+        // shared Node output; the castle UINT_MAX fixture exercises this path.
+        .allowExperimentalOptions(true)
+        .option("js.property-cache-limit", "0")
         .option("engine.WarnInterpreterOnly", "false")
         .option("js.ecmascript-version", "2024")
         .option("js.load", "false")

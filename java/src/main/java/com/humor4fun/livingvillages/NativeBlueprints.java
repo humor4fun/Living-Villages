@@ -34,7 +34,7 @@ final class NativeBlueprints {
     timeoutMillis = deadlineMillis;
     executor =
         new ThreadPoolExecutor(
-            0,
+            1,
             1,
             30,
             TimeUnit.SECONDS,
@@ -44,6 +44,7 @@ final class NativeBlueprints {
               t.setDaemon(true);
               return t;
             });
+    executor.allowCoreThreadTimeOut(true);
     deadlines =
         Executors.newSingleThreadScheduledExecutor(
             r -> {

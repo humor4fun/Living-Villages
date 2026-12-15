@@ -38,6 +38,13 @@ and 88,837 cells, below the 8 MiB/90,000-cell guards. A matching native fixture
 checks this large layout as well as the cottage, housing, clinic, castle and
 stadium examples.
 
+The embedded GraalJS 24.2.2 context disables its polymorphic property cache:
+with the cache enabled, the maximum-seed castle fixture reads incorrect room
+coordinates while constructing chest candidates. Generic property reads preserve
+the exact shared layout and loot without changing saved plans or shared sources.
+The single generator thread starts on first admission and may expire after
+30 seconds idle; its eight waiting slots remain available during startup.
+
 ## Evidence boundaries
 
 Node parity fixtures execute the shared source and the linked generator for
