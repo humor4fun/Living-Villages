@@ -9,7 +9,7 @@ export function lightingBounds(v){
  for(const b of v.completed){let m=cachedBounds.get(b);if(!m){const p=designMetadata(b.id,b.variant,null,b.layoutSeed??0,b.decorVersion??0);m={width:p.width,depth:p.depth};cachedBounds.set(b,m);}x0=Math.min(x0,b.origin.x-LIGHTING.apron);z0=Math.min(z0,b.origin.z-LIGHTING.apron);x1=Math.max(x1,b.origin.x+m.width-1+LIGHTING.apron);z1=Math.max(z1,b.origin.z+m.depth-1+LIGHTING.apron);}
  return {x0,z0,x1,z1};
 }
-export function createSettlementLighting({world,system,BlockPermutation,getVillages,canWork=()=>true,reserved=()=>false}){
+export function createSettlementLighting({world,system,BlockPermutation,getVillages,canWork=()=>true,reserved=()=>false,basicTorches=false}){
  const cursors=new Map(),bands=new Map();let busy=false,villageCursor=0;
  const dimension=()=>world.getDimension('overworld');
  const read=p=>{try{return dimension().getBlock(p);}catch{return undefined;}};
@@ -45,7 +45,8 @@ export function createSettlementLighting({world,system,BlockPermutation,getVilla
    // Only a clear surface gets an inset fixture. Crops and other non-air
    // blocks stay intact; nearby public fixtures can light those areas.
    if(feet.typeId!=='minecraft:air')continue;
-   b.setPermutation(BlockPermutation.resolve(LIGHT_PAVER));field.add({...p,y:p.y-1},LIGHT_PAVER);writes++;yield;
+   if(basicTorches){feet.setPermutation(BlockPermutation.resolve('minecraft:torch',{torch_facing_direction:'top'}));field.add(p,'minecraft:torch');}
+   else{b.setPermutation(BlockPermutation.resolve(LIGHT_PAVER));field.add({...p,y:p.y-1},LIGHT_PAVER);}writes++;yield;
   }
   if(!dark){bands.set(id,(number+1)%groupList.length);if(bands.size>1024)bands.delete(bands.keys().next().value);}
   return {retry:dark||!dark&&number%groupList.length+1<groupList.length,writes};

@@ -12,7 +12,7 @@ const drain=it=>{let yields=0;for(;;){const n=it.next();if(n.done)return n.value
 const flat=p=>p.y===63 ? "minecraft:grass_block" : p.y<63 ? "minecraft:dirt" : "minecraft:air";
 function setup({water=true,depth=30,start=10,end=45,to=90,faction="friendly",palette=PALETTES.plains,reserved=()=>false,terrain,target,canWork=()=>true}={}){
  const r=resetRuntime();r.terrain=terrain ?? (p=>p.x>=start && p.x<=end ? p.y>=64 ? "minecraft:air" : p.y>=depth ? water ? "minecraft:water" : "minecraft:air" : "minecraft:stone" : flat(p));
- const sources=[],build=()=>createRoads({world,BlockPermutation,reserved,canWork,sourcePalette:p=>{sources.push({...p});return {palette:{...palette,source:{biomeId:`custom:${p.x<start ? "bank" : "water"}`,at:{...p}},local:{version:1,timber:"minecraft:oak_log",ground:"minecraft:grass_block",foliage:null,flower:null}}};}});
+ const sources=[],build=()=>createRoads({world,BlockPermutation,reserved,canWork,progressive:false,sourcePalette:p=>{sources.push({...p});return {palette:{...palette,source:{biomeId:`custom:${p.x<start ? "bank" : "water"}`,at:{...p}},local:{version:1,timber:"minecraft:oak_log",ground:"minecraft:grass_block",foliage:null,flower:null}}};}});
  const roads=build();roads.init();const town=x=>({id:`${x}_0`,center:{x,y:64,z:0},faction}),road=roads.ensure(town(0),target ? {id:`${target.x}_${target.z}`,center:{y:64,...target},faction} : town(to),0);let time=0;
  return {r,roads,road,build,sources,get current(){return roads.get(road.id);},pass(count=1){for(let i=0;i<count;i++){time+=100;drain(roads.work(time,[road.id]));}},until(predicate,limit=2000){for(let i=0;i<limit;i++){if(predicate())return;this.pass();}throw new Error("Bridge did not progress: "+roads.status(road.id));}};
 }

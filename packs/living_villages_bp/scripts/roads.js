@@ -1,4 +1,5 @@
 // Compact, engine-independent road geometry and bounded route search.
+import {validatePaving} from './road-materials.js';
 export const ROAD={maxSteps:8192,nodes:256,lookahead:8,tileTicks:40,maxBank:576000,maxRoutes:276,readBudget:4096,tilesPerPass:4};
 export const DIRECTIONS=[[0,-1],[1,0],[0,1],[-1,0]],CODES="ABCDEFGHIJKL";
 export const positionKey=p=>`${p.x},${p.y},${p.z}`;
@@ -25,6 +26,9 @@ export function validateRoad(r){
   else if(!r.started){if(t.code || positionKey(t.point)!==positionKey(r.start))throw new Error("Invalid initial road point");}
   else if(stepCode(roadEnd(r),t.point)!==t.code)throw new Error("Invalid journal position");
  }
+ if(r.repairSerial!==undefined&&(!Number.isSafeInteger(r.repairSerial)||r.repairSerial<0))throw Error("Invalid repair receipt counter");
+ validatePaving(r);
+ if(r.pending?.material!==undefined&&(!r.paving?.materials.includes(r.pending.material)||!Number.isInteger(r.pending.level)||r.pending.material!==r.paving.materials[r.pending.level]))throw Error('Invalid road surface journal');
  return r;
 }
 export function* planRoadSegment(start,goal,inspect,used=new Set()) {

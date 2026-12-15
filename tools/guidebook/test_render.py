@@ -36,6 +36,9 @@ class AssetGeometryTests(unittest.TestCase):
   from render_materials import face_alias
   self.assertEqual(face_alias('minecraft:oak_log','east',{'pillar_axis':'x'}),face_alias('minecraft:oak_log','up',{'pillar_axis':'y'}))
   self.assertEqual(face_alias('minecraft:oak_log','up',{'pillar_axis':'x'}),face_alias('minecraft:oak_log','north',{'pillar_axis':'y'}))
+ def test_earth_paths_have_their_lowered_walking_surface(self):
+  from render_geometry import _shape
+  self.assertEqual(_shape('minecraft:grass_path',{},{}),[([0,0,0],[1,15/16,1])])
  def test_stump_uses_the_authored_three_quarter_height(self):
   from render_geometry import custom_block
   faces=list(custom_block('living_villages:oak_stump',(0,0,0)));v=np.concatenate([f['v'] for f in faces]);self.assertAlmostEqual(v[:,1].max(),.75);self.assertAlmostEqual(v[:,0].max()-v[:,0].min(),1);self.assertGreater(len(np.unique(np.asarray(faces[0]['texture']).reshape(-1,4),axis=0)),4)

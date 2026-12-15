@@ -29,3 +29,5 @@ Run `npm run guidebook:preview` and open `http://127.0.0.1:8765/index.html`. Sea
 `guidebook/.openai/hosting.json` records the private Sites project identity without credentials. Prepare a separate temporary Site checkout, copy the web assets and PDF into its `dist/`, and use the Sites source/deployment workflow. Never change the MyWorld GitHub origin or put Site write credentials in files, command arguments or commits. Preserve the existing audience when updating.
 
 Native Minecraft, Android and Xbox acceptance is separate from guidebook/browser/PDF validation. Publishing the guide does not establish Marketplace approval or native gameplay acceptance.
+
+Version 0.27 includes a rendered infrastructure progression page, compact worker-built lightposts and the updated Road Builder supply profile. Basic safety torches and resource-backed improvements are described separately.

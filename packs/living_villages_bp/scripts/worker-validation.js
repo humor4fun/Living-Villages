@@ -2,6 +2,7 @@ import {JOBS} from "./jobs.js";
 import {WORKER,CROP,LIVESTOCK} from "./worker-catalog.js";
 import {validatePalette} from "./palettes.js";
 import {decodeTreeJob} from "./trees.js";
+import {validateInfrastructure} from './infrastructure.js';
 const fail=()=>{throw Error("Invalid workforce save; saved contents preserved");};
 const text=s=>typeof s==="string"&&s.length>0&&s.length<=200;
 const integer=(n,max=0x7fffffff)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
@@ -30,8 +31,8 @@ export function validateWorker(r){
  if(r.signs&&(!Array.isArray(r.signs)||r.signs.length>128||r.signs.some(s=>!text(s))))fail();
  if(r.birth&&(!LIVESTOCK[r.birth.kind]||!workerPosition(r.birth.at)||!text(r.birth.token)||!["reserved","spawning"].includes(r.birth.phase)||!Array.isArray(r.birth.parents)||r.birth.parents.length!==2||r.birth.parents.some(s=>!text(s))))fail();
  if(r.colony){const c=r.colony;if(!text(c.site)||!text(c.token)||!text(c.wood)||!["forming","travelling","founding"].includes(c.stage)||!integer(c.cursor,WORKER.trailLength)||!Array.isArray(c.members)||c.members.length>4||new Set(c.members).size!==c.members.length||c.members.some(s=>!text(s))||c.depot&&!workerPosition(c.depot))fail();}
- return r;
+ validateInfrastructure(r);return r;
 }
-export function validateWorkforce(s){if(!s||s.version!==1||!text(s.village)||typeof s.enabled!=="boolean"||typeof s.automatic!=="boolean"||typeof s.quarryLicense!=="boolean"||!Array.isArray(s.public)||s.public.length>8||s.public.some(p=>!workerPosition(p))||s.nextAssignment!==undefined&&!integer(s.nextAssignment))fail();return s;}
+export function validateWorkforce(s){if(s?.upgrades!==undefined&&typeof s.upgrades!=="boolean")fail();if(!s||s.version!==1||!text(s.village)||typeof s.enabled!=="boolean"||typeof s.automatic!=="boolean"||typeof s.quarryLicense!=="boolean"||!Array.isArray(s.public)||s.public.length>8||s.public.some(p=>!workerPosition(p))||s.nextAssignment!==undefined&&!integer(s.nextAssignment))fail();return s;}
 export function validateTrail(t){if(!t||t.version!==1||!text(t.id)||!text(t.from)||t.to!==null&&!text(t.to)||!integer(t.direction,3)||!coords(t.goal)||typeof t.complete!=="boolean"||!Array.isArray(t.points)||!t.points.length||t.points.length>WORKER.trailLength||t.points.some(p=>!coords(p))||t.road!==null&&!text(t.road))fail();for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i];if(Math.abs(a[0]-b[0])+Math.abs(a[2]-b[2])!==1||Math.abs(a[1]-b[1])>1)fail();}return t;}
 export function validateFoundingSite(s){if(!s||s.version!==1||!text(s.id)||!text(s.from)||!coords(s.at)||!text(s.trail)||typeof s.marked!=="boolean"||s.claimed!==null&&!text(s.claimed)||s.marker&&!workerPosition(s.marker))fail();validatePalette(s.palette);return s;}

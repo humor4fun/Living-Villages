@@ -443,6 +443,26 @@
       "sha256": "d0ab8fa32d1dc295d5cf2ad3e4768e2c44971d605d4cbc18189bb652236175ec"
     },
     {
+      "path": "resource_pack/textures/blocks/grass_path_side.png",
+      "blob": "c354996f9e7a9ae3710fa6e750cfd70081d0700e",
+      "sha256": "e49ab7eb622892aa3c9419f12a12f68a33db9f043fcd2a8b2d11ac8d27bd5f5d"
+    },
+    {
+      "path": "resource_pack/textures/blocks/grass_path_side.texture_set.json",
+      "blob": "c4b95ac87a343c50df4744a6c338d959e5f0dcf8",
+      "sha256": "ca62aa1a07d1b79d4f72f0dba44b490939b9705e3909d4e2d5910815a95fecd5"
+    },
+    {
+      "path": "resource_pack/textures/blocks/grass_path_top.png",
+      "blob": "6d5a74a31ef331d1a78269b9d5255ffec452b861",
+      "sha256": "4b4ff8a891c707fcdb01129b844b7c87b4d0fe0141da08351be650ee37fac34d"
+    },
+    {
+      "path": "resource_pack/textures/blocks/grass_path_top.texture_set.json",
+      "blob": "ce9be2d1ca7eef2481a8d277b275af9dfc15a70d",
+      "sha256": "2941eab0fc8d5edc419722e047ec4cb3532ad273e457a1510ec3f1f914bf17b7"
+    },
+    {
       "path": "resource_pack/textures/blocks/grass_side.tga",
       "blob": "e736735fbdd887e5443ba2e11d035b7d2f6b2191",
       "sha256": "a99ffa54bb739a112d3abb870cfa0db580dd43a8dffcc05a0da0604777939cfb"

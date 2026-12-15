@@ -40,3 +40,4 @@ await import("./architectural-details.test.js");
 await import("./lighting.test.js");
 await import("./building-lighting.test.js");
 await import("./streetscape.test.js");
+await import("./infrastructure.test.js");

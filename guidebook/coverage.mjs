@@ -5,13 +5,13 @@ export const TOPIC_SOURCES={
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
- people:['housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies'],
+ people:['housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
  forestry:['trees','tree-runtime','stumps'],
  machinery:['machinery','machinery-runtime'],
- roads:['roads','roads-runtime','bridge-geometry','bridges-runtime'],
+ roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
  supplies:['networks'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people'};

@@ -62,6 +62,7 @@ const roads=createRoads({world,BlockPermutation,
   sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),
   canWork:()=>!disabled && !constructing,
   crewAt:(r,p)=>!workforce||workforce.crewAt(r,p),
+  surfaceLocked:id=>!!workforce?.upgrades?.surfaceLocked(id),
   surveyGoal:r=>workforce?.exploration.goal(r)??r.goal,
   reserved:p=>settlementReserved(p)||!!workforce?.protectedAt(p)
 });
@@ -804,11 +805,11 @@ workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getV
 workforce.api.colonies=createWorkerColonies(workforce.api);
 workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
-createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,basicTorches:true,
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
 createBuildingLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
  reserved:p=>roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
-createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,allowLamps:false,
  sourcePalette:(origin,plan)=>styles.samplePlot(dim(),origin,plan),roadAt:p=>roads.protectedAt(p),
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
 

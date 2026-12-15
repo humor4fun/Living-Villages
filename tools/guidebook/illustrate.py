@@ -6,7 +6,7 @@ from render_materials import ROOT,LOCK,CACHE
 from render_geometry import block_faces,entity_faces,custom_block
 from render_raster import render
 OUT=ROOT/'guidebook/assets';OUT.mkdir(parents=True,exist_ok=True)
-SOURCE_NAMES=['packs/living_villages_bp/scripts/streetscape.js']+['tools/guidebook/'+n for n in ['illustrate.py','render_geometry.py','render_materials.py','render_raster.py','render-assets.lock.json','render-themes.mjs','render-scenes.mjs']]
+SOURCE_NAMES=['packs/living_villages_bp/scripts/streetscape.js','packs/living_villages_bp/scripts/infrastructure.js','packs/living_villages_bp/scripts/road-materials.js']+['tools/guidebook/'+n for n in ['illustrate.py','render_geometry.py','render_materials.py','render_raster.py','render-assets.lock.json','render-themes.mjs','render-scenes.mjs']]
 for directory in ['packs/living_villages_bp/blocks','packs/living_villages_rp/models','packs/living_villages_rp/entity','packs/living_villages_rp/render_controllers','packs/living_villages_rp/textures']:SOURCE_NAMES.extend(str(p.relative_to(ROOT)) for p in (ROOT/directory).rglob('*') if p.is_file())
 SOURCE=b''.join(n.encode()+b'\0'+(ROOT/n).read_bytes() for n in sorted(SOURCE_NAMES))
 for entry in LOCK['assets']:

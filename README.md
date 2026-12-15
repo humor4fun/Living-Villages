@@ -6,11 +6,13 @@ The prototype includes 273 selectable designs across 89 building types, with 3�
 
 ## Buildings with character
 
+Version 0.27 lets Road Builders improve completed roads as better supplies arrive: local earthwork can become cobblestone, smooth stone or bricks, while supplied lantern posts and light pavers enhance basic torch lighting. Workers carry real supplies from linked stores and preserve upgraded paving during repairs. The Mayor can pause automatic upgrades. See [materials, progression and recovery](docs/INFRASTRUCTURE_UPGRADES.md).
+
 Version 0.26 automatically lights **existing buildings**, including saved older add-on layouts and recognized original village buildings. A gradual, loaded-area audit checks rooms, roofs and saved basements, adding ordinary wall or floor torches in empty space. Existing blocks, carpets, containers, inventories, layout revisions and pending construction remain intact. See [retrofit scope and safety](docs/LIGHTING.md).
 
 Version 0.25 adds six varied lightposts and six public decorations: benches, planter carts, noticeboards, troughs, meeting cairns and trellises. They gradually fill clear loaded public pockets, use one local source biome, and adopt villager or pillager styling. Normal mining clears them for future expansion. See [street furnishing rules and previews](docs/STREETSCAPES.md). The cover now highlights **273 building layouts, 520 room arrangements and 41 professions**, with the 89 building families and 35 landmark families labeled separately.
 
-Version 0.24 gives new commissions shaped stair-and-slab roofs, exposed bark/stripped timber framing, horizontal beams, dressed stone and smooth trim, wider glass/pane windows and supported entrance canopies where the yard is clear. Lanterns and full-height light pavers target block light 8 on modeled roofs, rooms, yards and water features. A loaded-area lighting audit adds recessed fixtures to eligible public ground across the settlement boundary. All finishes follow the saved source biome; unknown custom materials keep safe full-block shapes. Existing buildings and pending builds retain their exact revision, furniture and inventories. See [architectural details and compatibility](docs/ARCHITECTURAL_DETAILS.md) and [lighting coverage and limits](docs/LIGHTING.md).
+Version 0.24 gives new commissions shaped stair-and-slab roofs, exposed bark/stripped timber framing, horizontal beams, dressed stone and smooth trim, wider glass/pane windows and supported entrance canopies where the yard is clear. Lanterns and full-height light pavers target block light 8 on modeled roofs, rooms, yards and water features. A loaded-area lighting audit adds basic torches to eligible public ground across the settlement boundary. All finishes follow the saved source biome; unknown custom materials keep safe full-block shapes. Existing buildings and pending builds retain their exact revision, furniture and inventories. See [architectural details and compatibility](docs/ARCHITECTURAL_DETAILS.md) and [lighting coverage and limits](docs/LIGHTING.md).
 
 ## Working villagers and settlement expeditions
 
@@ -18,7 +20,7 @@ Version 0.23 adds Mayors, Explorers, Road Builders, Pioneers, Ranchers, Lumberja
 
 ## Illustrated field guide
 
-Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [110-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with textured 3D renders from actual geometry, UVs and Minecraft materials. The atlas rotates through twelve source-biome themes, with larger structure showcases, colorful chapter panels and selectable enlarged renders in the web edition. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
+Read the [private online field guide](https://living-villages-field-guide.cheeryopossum32.chatgpt.site), browse its [111-page HTML source](guidebook/index.html), or download the [printable PDF](guidebook/Living-Villages-Field-Guide.pdf). It explains all 89 building families with one representative example each, grouped across shared pages. Profiles cover placement, usefulness, rules and supported professions. Expanded worker profiles describe tasks, trade goods, supporting buildings and equipment. The guide also covers 65 room functions and current gameplay systems, with textured 3D renders from actual geometry, UVs and Minecraft materials. The atlas rotates through twelve source-biome themes, with larger structure showcases, colorful chapter panels and selectable enlarged renders in the web edition. Pages are exactly US Letter, 8.5 × 11 inches; print at 100% with browser headers and footers disabled.
 
 Every future player-facing feature or content change must update these guidebook materials. `npm run check` verifies coverage, source freshness, illustration hashes and the matching PDF. See the [guidebook maintenance workflow](docs/GUIDEBOOK.md).
 
@@ -42,7 +44,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.26.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.27.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

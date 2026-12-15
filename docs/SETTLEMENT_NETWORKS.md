@@ -18,7 +18,9 @@ Each donor banks up to eight hours of production allowance; each donor/recipient
 
 ## Road construction and terrain
 
-Roads are locally sourced masonry or timber paths: the road's first safe tile selects one source biome that it touches, and saves the full biome/material snapshot. The same material is used throughout that road, even across biome borders. Existing biome extension registrations and local-material inference apply; an unsupported source waits for a usable local palette. Pillager roads pin the pillager theme and source snapshot too. The road itself has a plain paved surface, without banners or a separate set of decorative roadside structures.
+From 0.27, new roads start as local earthwork and supplied crews can improve their paving. Older roads keep their baseline; [worker upgrades](INFRASTRUCTURE_UPGRADES.md) describes local finish choices and graded repairs.
+
+Roads were originally locally sourced masonry or timber paths: the road's first safe tile selects one source biome that it touches, and saves the full biome/material snapshot. The saved source family applies throughout that road, even across biome borders; upgraded strips can have different finish grades. Existing biome extension registrations and local-material inference apply; an unsupported source waits for a usable local palette. Pillager roads pin the pillager theme and source snapshot too. The road itself has a plain paved surface, without banners or a separate set of decorative roadside structures.
 
 The bounded surface planner uses cardinal steps with at most one block of rise or fall. It prefers three-block-wide paving with safe shoulders and can narrow to a one-block center path. It connects within 12 horizontal blocks and six vertical blocks of the recipient center, using a clear approach in the settlement. It can search for an origin entrance up to 96 blocks from the donor center. It routes around nearby obstructions but is not a global landscape solver.
 

@@ -18,7 +18,7 @@ export function streetCandidates(v){
  for(let x=start(bounds.x0,v.center.x);x<bounds.x1-4;x+=STREET.spacing)for(let z=start(bounds.z0,v.center.z);z<bounds.z1-4;z+=STREET.spacing)add(x,z,'lamp',true);
  return result;
 }
-export function createStreetscape({world,system,BlockPermutation,getVillages,sourcePalette,reserved=()=>false,canWork=()=>true,roadAt=()=>false}){
+export function createStreetscape({world,system,BlockPermutation,getVillages,sourcePalette,reserved=()=>false,canWork=()=>true,roadAt=()=>false,allowLamps=true}){
  const cursors=new Map();let busy=false,villageCursor=0;
  const dimension=()=>world.getDimension('overworld'),read=p=>{try{return dimension().getBlock(p);}catch{return undefined;}};
  const protectedAt=p=>reserved(p)||(getVillages()??[]).some(v=>{
@@ -60,7 +60,7 @@ export function createStreetscape({world,system,BlockPermutation,getVillages,sou
   const candidates=streetCandidates(v);if(!candidates.length)return;
   let n=(cursors.get(v.id)??0)%candidates.length;
   for(let tries=0;tries<Math.min(STREET.triesPerJob,candidates.length);tries++){
-   const c=candidates[n];n=(n+1)%candidates.length;cursors.set(v.id,n);
+   const c=candidates[n];n=(n+1)%candidates.length;cursors.set(v.id,n);if(c.kind==='lamp'&&!allowLamps)continue;
    if(world.getAllPlayers().some(p=>p.dimension.id==='minecraft:overworld'&&Math.abs(p.location.x-c.x)<64&&Math.abs(p.location.z-c.z)<64)&& (yield* place(v,c)))return;
    yield;
   }

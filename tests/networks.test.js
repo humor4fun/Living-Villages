@@ -14,7 +14,7 @@ function networkSetup(villages){const runtime=resetRuntime(),routes=new Map();le
  const build=()=>createNetworks({world,getVillages:()=>villages,roads});const n=build();n.init();return {n,build,runtime,routes,roads,setConnected:x=>{connected=x;}};
 }
 function roadSetup({reserved=()=>false,palette=PALETTES.plains,canWork=()=>true}={}){const runtime=resetRuntime();
- const build=()=>createRoads({world,BlockPermutation,reserved,canWork,sourcePalette:p=>({palette:{...palette,source:{biomeId:"custom:test",at:{...p}},local:{version:1,timber:"minecraft:oak_log",ground:"minecraft:grass_block",foliage:null,flower:null}}})});
+ const build=()=>createRoads({world,BlockPermutation,reserved,canWork,progressive:false,sourcePalette:p=>({palette:{...palette,source:{biomeId:"custom:test",at:{...p}},local:{version:1,timber:"minecraft:oak_log",ground:"minecraft:grass_block",foliage:null,flower:null}}})});
  const roads=build();roads.init();const road=roads.ensure(village(0,true),village(40),0);let now=0;
  return {runtime,roads,road,build,pass(count=1){for(let i=0;i<count;i++){now+=100;drain(roads.work(now,[road.id]));}},get current(){return roads.get(road.id);}};
 }

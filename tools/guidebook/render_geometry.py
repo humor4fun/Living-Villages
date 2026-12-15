@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from render_materials import ROOT,CACHE,jsonc,block_texture,native_texture,load_image
 NORMALS={'north':(0,0,-1),'south':(0,0,1),'east':(1,0,0),'west':(-1,0,0),'up':(0,1,0),'down':(0,-1,0)}
-FULL_EXCEPT={'bed','chest','anvil','lantern','torch','bell','lectern','brewing_stand','cauldron','grindstone','ladder','iron_bars','web','poppy','dandelion','deadbush','fern','stone_button','stone_pressure_plate','enchanting_table','composter'}
+FULL_EXCEPT={'grass_path','bed','chest','anvil','lantern','torch','bell','lectern','brewing_stand','cauldron','grindstone','ladder','iron_bars','web','poppy','dandelion','deadbush','fern','stone_button','stone_pressure_plate','enchanting_table','composter'}
 def full(name):return name.startswith('minecraft:') and name.split(':')[1] not in FULL_EXCEPT and not any(s in name for s in ['_fence','_door','_carpet','_leaves','_stairs','_slab','_wall','glass','water'])
 def matrix(rotation=(0,0,0),pivot=(0,0,0)):
  x,y,z=np.radians([-rotation[0],-rotation[1],rotation[2]]);cx,sx=math.cos(x),math.sin(x);cy,sy=math.cos(y),math.sin(y);cz,sz=math.cos(z),math.sin(z)
@@ -59,6 +59,7 @@ def custom_block(type_id,position,states=None):
 
 def _shape(name,states,neighbours):
  n=name.removeprefix('minecraft:');unit=1/16
+ if n=='grass_path':return [([0,0,0],[1,15*unit,1])]
  if n.endswith('_slab'):return [([0,.5 if states.get('minecraft:vertical_half')=='top' else 0,0],[1,.5,1])]
  if n.endswith('_stairs'):
   direction=states.get('weirdo_direction',0);upper=states.get('upside_down_bit',False)

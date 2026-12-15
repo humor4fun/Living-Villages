@@ -52,3 +52,7 @@ Native AI determines actual pathfinding, target selection and combat. No tactica
 ## API evidence
 
 The implementation uses Microsoft’s stable [native inventory rules](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entityinventorycomponent?view=minecraft-bedrock-stable), [tool-aware loot generation](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/loottablemanager?view=minecraft-bedrock-stable) and [follow-mob navigation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_follow_mob?view=minecraft-bedrock-stable). Baby creation uses the native `minecraft:entity_born` event in the [Mojang sample cow definition](https://github.com/Mojang/bedrock-samples/blob/main/behavior_pack/entities/cow.json). Mock tests verify orchestration and conservation; native acceptance remains separate.
+
+## Infrastructure upgrades (0.27)
+
+Road Builders use linked real stock to improve finished local paving and construct/enhance public lantern posts and light pavers. New earthwork needs labor, finished roads consume actual paving blocks, and repairs preserve their saved grade. The Mayor can pause automatic upgrades; a worker profile lists its current upgrade supplies. See [progression, crafting and recovery](INFRASTRUCTURE_UPGRADES.md).

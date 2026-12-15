@@ -1,6 +1,8 @@
-# Settlement street furnishings (0.25)
+# Settlement street furnishings (0.25–0.27)
 
-Settlements gradually furnish loaded public space with **six lightpost styles** and **six other decorative arrangements**. These are small village-supplied native-block compositions, separate from the 89 commissioned building families and 273 selectable building layouts. They do not consume contributed building resources or introduce another profession.
+From 0.27, Road Builders construct and enhance the six lightpost styles using real supplies; see [worker upgrades](INFRASTRUCTURE_UPGRADES.md). The six other decorative arrangements retain their village-supplied placement below. Older version-1 posts remain intact.
+
+The original 0.25 system gradually furnished loaded public space with **six lightpost styles** and **six other decorative arrangements**. These original designs were small village-supplied native-block compositions, separate from the 89 commissioned building families and 273 selectable building layouts. They do not consume contributed building resources or introduce another profession.
 
 Lightposts include a shepherd's crook, twin hanging lanterns, a canopied lamp, a stone-and-glass beacon, a pennant post and a garden lamp. Public decorations include a lantern bench, planter handcart, roofed noticeboard, wayside trough, meeting cairn and walk-through trellis. Lanterns and inset light pavers illuminate the compositions, including their roof surfaces. Existing public-ground lighting still fills the gaps between them.
 

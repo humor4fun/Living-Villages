@@ -1,6 +1,7 @@
 import {WORKER,workerDistance,workerKey} from "./worker-catalog.js";
 export const WORKER_GUIDE="living_villages:worker_guide";
 export const guideFamily=n=>"living_villages_worker_guide_"+n;
+const supported=b=>!!b&&(b.isSolid||b.typeId==="minecraft:grass_path");
 const center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
 export function createWorkerNavigation({world,put,read}){
  const guides=new Map();
@@ -8,7 +9,7 @@ export function createWorkerNavigation({world,put,read}){
  function go(job,actor,target,now,followers=[]){
   if(!actor?.isValid)throw Error("Worker unloaded");
   let waypoint=target;const distance=workerDistance(actor.location,center(target));
-  if(distance>32){const ratio=24/distance,p={x:Math.floor(actor.location.x+(target.x-actor.location.x)*ratio),y:Math.floor(actor.location.y+(target.y-actor.location.y)*ratio),z:Math.floor(actor.location.z+(target.z-actor.location.z)*ratio)};let found=false;for(const dy of [0,1,-1,2,-2]){const at={...p,y:p.y+dy};if(read(at)?.isAir&&read({...at,y:at.y+1})?.isAir&&read({...at,y:at.y-1})?.isSolid){waypoint=at;found=true;break;}}if(!found)throw Error("Travel needs a safe loaded waypoint ahead");}
+  if(distance>32){const ratio=24/distance,p={x:Math.floor(actor.location.x+(target.x-actor.location.x)*ratio),y:Math.floor(actor.location.y+(target.y-actor.location.y)*ratio),z:Math.floor(actor.location.z+(target.z-actor.location.z)*ratio)};let found=false;for(const dy of [0,1,-1,2,-2]){const at={...p,y:p.y+dy};if(read(at)?.isAir&&read({...at,y:at.y+1})?.isAir&&supported(read({...at,y:at.y-1}))){waypoint=at;found=true;break;}}if(!found)throw Error("Travel needs a safe loaded waypoint ahead");}
   if(!read(waypoint))throw Error("Worker destination unloaded");
   if(workerDistance(actor.location,center(target))<=WORKER.arrival&&followers.every(e=>e?.isValid&&workerDistance(e.location,center(target))<6)){release(job.id);actor.triggerEvent("living_villages:worker_stop");return true;}
   let current=guides.get(job.id);
