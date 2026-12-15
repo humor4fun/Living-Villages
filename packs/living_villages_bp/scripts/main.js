@@ -30,6 +30,7 @@ import {createWorkforce} from "./workforce-runtime.js";
 import {createWorkforceUI} from "./workforce-ui.js";
 import {createWorkerColonies} from "./worker-colonies.js";
 import {createSettlementLighting} from "./settlement-lighting.js";
+import {createBuildingLighting} from "./building-lighting.js";
 import {createStreetscape} from "./streetscape-runtime.js";
 
 const resolve=createBlockResolver(BlockPermutation);
@@ -805,6 +806,8 @@ workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages
 installGravestones({world,system,BlockPermutation});
 createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
+createBuildingLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
+ reserved:p=>roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
 createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,
  sourcePalette:(origin,plan)=>styles.samplePlot(dim(),origin,plan),roadAt:p=>roads.protectedAt(p),
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});

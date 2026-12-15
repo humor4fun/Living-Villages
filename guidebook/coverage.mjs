@@ -1,7 +1,7 @@
 // Every gameplay module needs a reader-facing topic, or an explicit support mapping.
 // New modules/entities/recipes fail guidebook checks until they are documented.
 export const TOPIC_SOURCES={
- villages:['main','domain','economy','storage','journal','block-states','lighting','settlement-lighting','streetscape','streetscape-runtime'],
+ villages:['main','domain','economy','storage','journal','block-states','lighting','building-lighting','settlement-lighting','streetscape','streetscape-runtime'],
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],

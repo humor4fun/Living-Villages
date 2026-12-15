@@ -18,7 +18,7 @@ Bills use the actual final geometry and recipe-equivalent quantities, including 
 
 ## Saves and access
 
-Versions 0, 1 and 2 retain their exact geometry, ordering, supply keys, beds, jobs and inventories. No completed building is retrofitted. Existing requests, prepared sites and interrupted construction retain their saved revision, seed, costs, credit and recovery journal. New commissions save revision 3; unknown future revisions fail validation. Pack UUIDs and the world schema stay stable.
+Versions 0, 1 and 2 retain their exact geometry, ordering, supply keys, beds, jobs and inventories. Completed buildings do not receive new architectural finishes. The separate [lighting retrofit](LIGHTING.md) can add torches in their empty space without replacing old blocks. Existing requests, prepared sites and interrupted construction retain their saved revision, seed, costs, credit and recovery journal. New commissions save revision 3; unknown future revisions fail validation. Pack UUIDs and the world schema stay stable.
 
 The finish pass protects existing circulation floors/headroom, stair/ladder positions, furniture, chest lids, work positions, guardrails, gates and exits. Porch posts also avoid the saved required routes. Mock geometry checks cover all selectable layouts and compare native fixture positions with revision 2; they do not establish native pathfinding or collisions.
 

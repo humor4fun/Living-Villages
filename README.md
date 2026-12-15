@@ -6,6 +6,8 @@ The prototype includes 273 selectable designs across 89 building types, with 3�
 
 ## Buildings with character
 
+Version 0.26 automatically lights **existing buildings**, including saved older add-on layouts and recognized original village buildings. A gradual, loaded-area audit checks rooms, roofs and saved basements, adding ordinary wall or floor torches in empty space. Existing blocks, carpets, containers, inventories, layout revisions and pending construction remain intact. See [retrofit scope and safety](docs/LIGHTING.md).
+
 Version 0.25 adds six varied lightposts and six public decorations: benches, planter carts, noticeboards, troughs, meeting cairns and trellises. They gradually fill clear loaded public pockets, use one local source biome, and adopt villager or pillager styling. Normal mining clears them for future expansion. See [street furnishing rules and previews](docs/STREETSCAPES.md). The cover now highlights **273 building layouts, 520 room arrangements and 41 professions**, with the 89 building families and 35 landmark families labeled separately.
 
 Version 0.24 gives new commissions shaped stair-and-slab roofs, exposed bark/stripped timber framing, horizontal beams, dressed stone and smooth trim, wider glass/pane windows and supported entrance canopies where the yard is clear. Lanterns and full-height light pavers target block light 8 on modeled roofs, rooms, yards and water features. A loaded-area lighting audit adds recessed fixtures to eligible public ground across the settlement boundary. All finishes follow the saved source biome; unknown custom materials keep safe full-block shapes. Existing buildings and pending builds retain their exact revision, furniture and inventories. See [architectural details and compatibility](docs/ARCHITECTURAL_DETAILS.md) and [lighting coverage and limits](docs/LIGHTING.md).
@@ -40,7 +42,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.25.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.26.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.

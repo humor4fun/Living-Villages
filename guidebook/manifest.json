@@ -23,8 +23,8 @@
   ],
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
-  "version": "0.25.0",
-  "sourceDigest": "fe33728a5cf3adf6c0305febaf596e1b5bda48cf12abe7f0bcd87d47fd94536b",
+  "version": "0.26.0",
+  "sourceDigest": "87a28040cd877fe189b2ae2aade93d127b2959bc3d01bdfdb30cad293b334f6b",
   "pageCount": 110,
   "buildings": [
     {
@@ -2040,7 +2040,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "e2dec2dd0a60cea2d2939e4600727d2e521c9dbef6f7c68cf816c39777a965ef"
+      "hash": "bef57eef3efaa3fbe46774b9dca996cfba45997858e44d66849c11293c94828f"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -2111,6 +2111,10 @@
       "hash": "4aed711acccee35823adf16b27ba455595ff72fc1e4175adb03b5a66cb485eb0"
     },
     {
+      "path": "packs/living_villages_bp/scripts/building-lighting.js",
+      "hash": "99c054c18e0d2faa9ec0cae2cf423c688209710b07aface3985e48bf82e55e7f"
+    },
+    {
       "path": "packs/living_villages_bp/scripts/building-plaques.js",
       "hash": "e59cbdf64232f1007029427982b5e7526e7db9c80619e3299d18e8c3538fb296"
     },
@@ -2176,7 +2180,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/lighting.js",
-      "hash": "1937ed4cc7d1e8c657956bcd8d04fe5eddab5f3476464053f02dc28e29e86fb5"
+      "hash": "4ee7cfed15bd0a0f054761e37c8ecefb9ba268b38e280aeaeb57d2143a9ee0a0"
     },
     {
       "path": "packs/living_villages_bp/scripts/local-materials.js",
@@ -2196,7 +2200,7 @@
     },
     {
       "path": "packs/living_villages_bp/scripts/main.js",
-      "hash": "b05ab621834829f138bff7ee816a02d20a40ccf59b501d661fcd3f9115e68a99"
+      "hash": "c376c8de497eae0510d38647297cf6a7d59c50a40260778768476ddb549cdedd"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-catalog.js",
@@ -2540,7 +2544,7 @@
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "538defdf57066de9decd2df6fcdc3e44a2a37baf6f0c3f9fac3f8359ecba602a"
+      "hash": "670562c941b98acea939e8e72bf19f6416d0e00b4b495688b5a854e69bf325e1"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -2942,7 +2946,7 @@
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "d079ff905cd4d42c2c38b2b0245ccf53f4130c19691a932ad46793954b660ea3"
+      "hash": "63544948a09dc8b107ae0cc769cf44384fea6d68e136c51ffbc8a10c852ef51b"
     },
     {
       "path": "guidebook/rooms.mjs",
@@ -2954,7 +2958,7 @@
     },
     {
       "path": "guidebook/coverage.mjs",
-      "hash": "2384dd26c6fbeda82c3dd80d5786323e88ca58e7cbe50d3eb554e1c4238966c7"
+      "hash": "9f03860f9d47ae5207885be429f22bc5c8cdf2f11bede1fcb7517f2a3f70b09c"
     },
     {
       "path": "guidebook/guide.css",

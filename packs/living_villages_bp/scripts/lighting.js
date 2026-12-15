@@ -19,7 +19,15 @@ export function lightField(plan){
  const neighbours=(i,fn)=>{const x=Math.floor(i/stride),y=Math.floor(i/depth)%height,z=i%depth;if(x)fn(i-stride);if(x+1<width)fn(i+stride);if(y)fn(i-depth);if(y+1<height)fn(i+depth);if(z)fn(i-1);if(z+1<depth)fn(i+1);};
  function flood(seeds){const queue=[];for(const [i,n] of seeds)if(n>levels[i]){levels[i]=n;queue.push(i);}for(let head=0;head<queue.length;head++){const i=queue[head];if(levels[i]<=1)continue;neighbours(i,j=>{const n=levels[i]-damping[j];if(pass[j]&&levels[j]<n){levels[j]=n;queue.push(j);}});}}
  flood(plan.blocks.filter(b=>emission(b.type)).map(b=>[index(b.x,b.y,b.z),emission(b.type)]));
- return {at:p=>inside(p.x,p.y,p.z)?levels[index(p.x,p.y,p.z)]:0,add(p,type){const i=index(p.x,p.y,p.z);pass[i]=1;flood([[i,emission(type)]]);},cells,inside};
+ // Test an additional fixture against the same opaque barriers without
+ // changing the field. Used to avoid placing a light in the wrong room.
+ function reaches(source,target,type,minimum=LIGHT_TARGET){
+  if(!inside(source.x,source.y,source.z)||!inside(target.x,target.y,target.z))return false;
+  const start=index(source.x,source.y,source.z),goal=index(target.x,target.y,target.z),seen=new Map([[start,emission(type)]]),queue=[start];
+  for(let h=0;h<queue.length;h++){const i=queue[h],level=seen.get(i);if(i===goal&&level>=minimum)return true;if(level<=minimum)continue;neighbours(i,j=>{const n=level-damping[j];if(pass[j]&&n>=minimum&&n>(seen.get(j)??0)){seen.set(j,n);queue.push(j);}});}
+  return false;
+ }
+ return {at:p=>inside(p.x,p.y,p.z)?levels[index(p.x,p.y,p.z)]:0,add(p,type){const i=index(p.x,p.y,p.z);pass[i]=1;flood([[i,emission(type)]]);},reaches,cells,inside};
 }
 export function spawnSurfaces(plan){
  const cells=new Map(plan.blocks.map(b=>[key(b),b])),clear=(x,y,z)=>y>=plan.height||softLightCell(cells.get(`${x},${y},${z}`)?.type);
