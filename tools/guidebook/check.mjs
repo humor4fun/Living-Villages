@@ -1,15 +1,26 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {pathToFileURL,fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {ROOT,facts,files,sha,illustrationModels,renderSourceBytes} from './data.mjs';
-import {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART} from '../../guidebook/coverage.mjs';
-import {BUILDING_NOTES,PROFESSION_NOTES} from '../../guidebook/reference.mjs';
-import {ROOM_SHOWCASE,roomDescription} from '../../guidebook/rooms.mjs';
-import {verifyCommandReference} from './commands.mjs';
-// Regeneration must be checked, never silently written by the validation gate.
-if(!process.argv.includes('--check'))process.argv.push('--check');
-await import('./generate.mjs');
-const dir=path.join(ROOT,'guidebook'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'))),html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+import {execFileSync} from 'node:child_process';
+const args=process.argv.slice(2);
+assert(args.length===0 || (args.length===1 && args[0]==='--source-only'),'Usage: node tools/guidebook/check.mjs [--source-only]');
+const sourceOnly=args.includes('--source-only');
+// Source-only checks bind authored inputs to the target checkout's working directory.
+const sourceRoot=sourceOnly?process.cwd():fileURLToPath(new URL('../..',import.meta.url));
+const sourceModule=relative=>import(pathToFileURL(path.join(sourceRoot,relative)).href);
+const {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART}=await sourceModule('guidebook/coverage.mjs');
+const {BUILDING_NOTES,PROFESSION_NOTES}=await sourceModule('guidebook/reference.mjs');
+const {ROOM_SHOWCASE,roomDescription}=await sourceModule('guidebook/rooms.mjs');
+const {verifyCommandReference}=await sourceModule('tools/guidebook/commands.mjs');
+const {ROOT,files,sha,illustrationModels,renderSourceBytes}=await sourceModule('tools/guidebook/data.mjs');
+for(const folder of ['guidebook','tools/guidebook'])for(const file of files(path.join(ROOT,folder)).filter(f=>/\.(mjs|js)$/.test(f)))execFileSync(process.execPath,['--check',file],{stdio:'pipe'});
+// Always validate the current templates in memory; only the full gate compares artifacts.
+if(!sourceOnly)process.argv.push('--check');
+const generated=await import('./generate.mjs');
+const dir=path.join(ROOT,'guidebook');
+const manifest=sourceOnly?generated.manifest:JSON.parse(fs.readFileSync(path.join(dir,'manifest.json')));
+const html=sourceOnly?generated.html:fs.readFileSync(path.join(dir,'index.html'),'utf8');
 verifyCommandReference(ROOT,html);
 const appendixStart=manifest.pages.find(p=>p.id==='editions')?.number;
 assert(appendixStart>Math.max(...manifest.pages.filter(p=>['buildings','rooms'].includes(p.topic)).map(p=>p.number)),'Keep installation after the main guide and atlas.');
@@ -32,14 +43,14 @@ for(const file of files(path.join(ROOT,'packs/living_villages_bp/scripts')).filt
 const topic=id=>assert(manifest.topics.includes(id),'Missing reader-facing topic '+id);
 for(const [folder,key,map] of [['entities','minecraft:entity',ENTITY_TOPICS],['blocks','minecraft:block',BLOCK_TOPICS]])for(const file of files(path.join(ROOT,'packs/living_villages_bp',folder))){const def=JSON.parse(fs.readFileSync(file))[key],id=def.description.identifier.replace('living_villages:','');assert(Object.hasOwn(map,id),`Document the new ${folder} content ${id}`);topic(map[id]);if(folder==='entities'){assert(Object.hasOwn(ENTITY_ART,id),'Provide guidebook artwork or explicitly mark an internal entity '+id);if(ENTITY_ART[id])assert(html.includes('assets/'+ENTITY_ART[id]),'Missing visible entity artwork '+id);}}
 for(const file of files(path.join(ROOT,'packs/living_villages_bp/recipes'))){const recipe=Object.values(JSON.parse(fs.readFileSync(file))).find(v=>v?.description?.identifier);const id=recipe.description.identifier.replace('living_villages:','');assert(RECIPE_TOPICS[id],'Document new recipe '+id);topic(RECIPE_TOPICS[id]);assert(html.includes('data-recipe="living_villages:'+id+'"'),'Missing visible crafting instruction '+id);}
-const F=facts();assert.equal(manifest.buildings.length,F.buildings.length);assert.equal(manifest.jobs.length,F.jobs.length);assert.equal(manifest.rooms.length,F.rooms.length);
+const F=generated.F;assert.equal(manifest.buildings.length,F.buildings.length);assert.equal(manifest.jobs.length,F.jobs.length);assert.equal(manifest.rooms.length,F.rooms.length);
 const coverStats={buildingFamilies:F.buildings.length,buildingLayouts:F.buildings.reduce((n,b)=>n+b.variants.length,0),roomLayouts:F.rooms.length*F.roomLayouts.length,professions:F.jobs.length,megaFamilies:F.buildings.filter(b=>b.mega).length,biomeThemes:F.renderThemes.length};
 assert.deepEqual(manifest.coverStats,coverStats,'Cover statistics must be generated from the actual catalog');
 for(const [id,n] of Object.entries(coverStats))assert(new RegExp(`data-cover-stat="${id}">${n}<`).test(html),'Show the correct cover count for '+id);
 assert.deepEqual(manifest.streetDesigns,F.streetDesigns.map(d=>d.id));for(const d of F.streetDesigns)assert(html.includes(`data-street-design="${d.id}"`),'Document street furnishing '+d.id);
 assert.equal(manifest.format,'field-guide-profiles');
 assert.equal(manifest.artStyle,'textured-3d');
-const provenance=JSON.parse(fs.readFileSync(path.join(dir,'assets/render-provenance.json')));assert.equal(provenance.source_sha256,sha(renderSourceBytes()));
+if(!sourceOnly){const provenance=JSON.parse(fs.readFileSync(path.join(dir,'assets/render-provenance.json')));assert.equal(provenance.source_sha256,sha(renderSourceBytes()));}
 for(const b of F.buildings){
  const entry=manifest.buildings.find(e=>e.id===b.id);assert.deepEqual(entry.variants,b.variants.map(v=>v.id),'Stale design inventory for '+b.id);
  assert(html.includes(`data-building="${b.id}"`),'Missing structure profile '+b.id);assert(entry.theme===b.exampleTheme.id,'Wrong source-biome example '+b.id);assert(html.includes(`data-biome="${b.exampleTheme.id}"`),'Label the example biome '+b.id);
@@ -55,8 +66,12 @@ assert.equal(manifest.pages.filter(p=>p.id.startsWith('rooms-')).length,1,'Keep 
 assert(!html.includes('src="assets/layout--'),'Do not add a second gallery of room layout renderings');
 assert.deepEqual(manifest.roomShowcase,ROOM_SHOWCASE);assert.equal(ROOM_SHOWCASE.length,Math.min(4,F.rooms.length));
 for(const r of F.rooms){assert(roomDescription(r)&&roomDescription(r)!=='Established room function','Describe room '+r.id);assert.equal(html.includes(`data-room-showcase="${r.id}"`),ROOM_SHOWCASE.includes(r.id));}
+if(sourceOnly){
+ console.log(`Authored guide coverage: ${manifest.pageCount} pages; gameplay modules, entities, blocks, recipes, buildings, jobs and rooms validated without writing or rendering artifacts.`);
+}else{
 const cache=JSON.parse(fs.readFileSync(path.join(dir,'assets/render-index.json'))),renderer=renderSourceBytes();
 let images=0;for(const model of illustrationModels(F)){const entry=cache[model.key],image=path.join(dir,'assets',model.key+'.png'),expected=sha(Buffer.concat([renderer,Buffer.from(JSON.stringify(model)+'\n')]));assert(entry?.input===expected,'Re-render changed geometry '+model.key);assert(fs.existsSync(image)&&entry.output===sha(fs.readFileSync(image)),'Re-render missing or edited illustration '+model.key);images++;}
 for(const [,relative] of html.matchAll(/(?:src|href)="(assets\/[^"#]+)"/g))assert(fs.existsSync(path.join(dir,relative)),'Missing guide asset '+relative);
 const proof=JSON.parse(fs.readFileSync(path.join(dir,'print-proof.json'))),pdf=path.join(dir,'Living-Villages-Field-Guide.pdf');assert.equal(proof.sourceDigest,manifest.sourceDigest,'Re-export and verify the PDF after guide or pack changes');assert.equal(proof.pdfSha256,sha(fs.readFileSync(pdf)),'PDF changed after verification');assert.equal(proof.pageCount,manifest.pageCount);assert.deepEqual(proof.paperPoints,[612,792]);assert(proof.layoutChecked&&proof.searchChecked&&proof.renderInspectionChecked);
 console.log(`Guidebook coverage: ${manifest.pageCount} pages, ${images} checked textured model images; all current content and the verified PDF are synchronized.`);
+}

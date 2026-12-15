@@ -257,9 +257,10 @@ No dependency installation is needed for tests, checking or packaging. Optional 
 
 ```sh
 npm test
-npm run check
-npm run package
+npm run check:source
 ```
+
+While guide/PDF and release artifacts are deferred, this source gate preserves runtime, generator/catalog, manifest and reference validation plus authored guide syntax/coverage without rendering or writing artifacts. Default `npm run check` retains full guide/PDF freshness enforcement for the future artifact batch. See [the source PR workflow](docs/GUIDEBOOK.md#source-prs-while-artifacts-are-deferred). Do not run guide rendering or packaging during the pause.
 
 After changing build geometry, run `npm run catalog` to regenerate compact catalog facts and the catalog document. `npm run check` verifies they match the source. After changing the stump model or block settings, run `npm run stumps`; checks verify generated definitions and loot tables. After changing machinery definitions/models, run `npm run machinery`; checks verify the four blocks, six pump orientations, loot and recipes. Optional machinery preview: `python3 tools/preview_machinery.py`. Optional stump preview: `python3 tools/preview_stump.py`. Optional structure previews: `node tools/preview_catalog.mjs` then `python3 tools/render_catalog.py`.
 

@@ -1,7 +1,12 @@
 import fs from "node:fs";
 import path from "node:path";
+import {fileURLToPath} from "node:url";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+
+const args=process.argv.slice(2);
+assert(args.length===0 || (args.length===1 && args[0]==="--source-only"),"Usage: node tools/check.mjs [--source-only]");
+const sourceOnly=args.includes("--source-only");
 
 function files(root) {
   return fs.readdirSync(root,{withFileTypes:true}).flatMap(e => e.isDirectory() ? files(path.join(root,e.name)) : [path.join(root,e.name)]);
@@ -17,16 +22,6 @@ for(const file of all) {
     for(const [,relative] of source.matchAll(/from\s+["'](\.[^"']+)["']/g)) assert(fs.existsSync(path.resolve(path.dirname(file),relative)),`Missing import ${relative}`);
   }
 }
-execFileSync(process.execPath,["tools/generate_lighting.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_machinery.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_jobs.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_pillager_style.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_gravestones.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/generate_caravans.mjs","--check"],{stdio:"pipe"});
-execFileSync(process.execPath,["tools/guidebook/check.mjs"],{stdio:"pipe"});
 const geometryIds=new Set([...json].filter(([file])=>file.startsWith("packs/living_villages_rp/models/")).flatMap(([,value])=>(value["minecraft:geometry"] ?? []).map(g=>g.description.identifier)));
 for(const [file,value] of json)if(file.startsWith("packs/living_villages_bp/blocks/")){
   const block=value["minecraft:block"],c=block.components,geometry=c["minecraft:geometry"];
@@ -64,4 +59,17 @@ const merchant=json.get("packs/living_villages_bp/entities/merchant.json")["mine
 assert.equal(merchant.description.identifier,json.get("packs/living_villages_rp/entity/merchant.entity.json")["minecraft:client_entity"].description.identifier);
 assert(json.has(path.join("packs/living_villages_bp",merchant.components["minecraft:economy_trade_table"].table)));
 assert(!all.some(p=>p.includes("/biomes/") || p.includes("/worldgen/")),"Prototype must not override vanilla world generation");
+execFileSync(process.execPath,["tools/generate_lighting.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_machinery.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_jobs.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_pillager_style.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_gravestones.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_caravans.mjs","--check"],{stdio:"pipe"});
 console.log(`Checked ${json.size} JSON files, script syntax/imports, manifests, UUIDs and resident references.`);
+
+const guideChecker=sourceOnly?fileURLToPath(new URL("./guidebook/check.mjs",import.meta.url)):"tools/guidebook/check.mjs";
+execFileSync(process.execPath,[guideChecker,...args],{stdio:"inherit"});
+if(sourceOnly)console.log("DEFERRED: generated guide HTML/manifest, illustration assets/hashes and verified PDF freshness. No guide or release artifacts were written; run npm run check for the full artifact gate.");

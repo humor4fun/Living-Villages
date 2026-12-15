@@ -18,6 +18,16 @@ Profession profiles explain what each worker does, the goods supplied through tr
 
 `npm run check` also validates all module/content registrations, every family profile and representative example, the complete machine-readable layout inventory, profession task/equipment explanations, room entries, construction-image input/output hashes, generated HTML/manifest freshness and the matching verified PDF hash. These checks detect omissions and stale artifacts; they do not replace reviewing prose for a semantic behavior change. Do not update fingerprints by hand to bypass the workflow.
 
+## Source PRs while artifacts are deferred
+
+When guide/PDF rendering and release packaging are paused, continue updating the authored guide modules alongside player-visible changes. Run `npm test` and `npm run check:source` against the final source before committing. The equivalent direct command is `node tools/check.mjs --source-only`. This mode writes no guide or release artifacts and needs no renderer, browser, PDF tools or cached artwork. It validates JavaScript syntax in authored guide/tool modules and evaluates current guide templates in memory, checking gameplay module registrations, topics, entities, blocks, recipes, building purpose/rules, profession tasks/equipment, room descriptions, command references, appendices and internal navigation against current pack facts. Review the prose manually for semantic accuracy.
+
+The source gate retains all runtime syntax/import, JSON, generator/catalog freshness, manifest/version/UUID, geometry/loot and resident-reference checks. `npm test` continues to enforce save and recovery contracts. Only regenerated guide HTML/manifest freshness, illustration assets/hashes and the verified PDF are deferred, with an explicit `DEFERRED` message. Unknown or combined options fail instead of selecting a weaker gate.
+
+For a frozen checkout that predates this mode, run `node /absolute/path/to/bound/tools/check.mjs --source-only` from the target checkout root. Keep the bound `tools/check.mjs`, `tools/guidebook/check.mjs` and `tools/guidebook/generate.mjs` together and unchanged, recording their hashes with the target source commit/tree. Runtime checks, generator subprocesses, pack facts and authored guide imports resolve from the target working directory; the in-memory page templates come from the explicitly bound generator tool. This does not modify the target checkout. The final integrated candidate must include and validate the actual tool version.
+
+Default `npm run check` and `npm run guidebook:check` still enforce the complete generated guide and PDF checks for the future artifact batch. A passing source gate does not establish rendered guide/PDF freshness or release readiness. Do not regenerate guides, print PDFs or package/publish releases while that work is paused. The verification workflow runs source validation without creating an import archive; release/artifact automation must retain its full gate when resumed.
+
 ## Tools and preview
 
 The portable Ubuntu toolchain pins Node and Python in `tools/guidebook/node-version` and `python-version`. Install those versions, Python's `venv` support and the GitHub CLI (`gh`, needed for asset downloads and included on hosted Ubuntu runners), then run:
