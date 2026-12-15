@@ -5,10 +5,25 @@ import {ROOT,facts,files,sha,illustrationModels,renderSourceBytes} from './data.
 import {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART} from '../../guidebook/coverage.mjs';
 import {BUILDING_NOTES,PROFESSION_NOTES} from '../../guidebook/reference.mjs';
 import {ROOM_SHOWCASE,roomDescription} from '../../guidebook/rooms.mjs';
+import {verifyCommandReference} from './commands.mjs';
 // Regeneration must be checked, never silently written by the validation gate.
 if(!process.argv.includes('--check'))process.argv.push('--check');
 await import('./generate.mjs');
 const dir=path.join(ROOT,'guidebook'),manifest=JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'))),html=fs.readFileSync(path.join(dir,'index.html'),'utf8');
+verifyCommandReference(ROOT,html);
+const appendixStart=manifest.pages.find(p=>p.id==='editions')?.number;
+assert(appendixStart>Math.max(...manifest.pages.filter(p=>['buildings','rooms'].includes(p.topic)).map(p=>p.number)),'Keep installation after the main guide and atlas.');
+for(const id of ['bedrock-install','java-install','java-macos','commands-bedrock','commands-bedrock-biomes','commands-java-build','commands-java-workers','commands-java-orders','profession-index','block-index'])assert(manifest.pages.some(p=>p.id===id&&p.appendix),'Missing appendix '+id);
+assert(!html.includes('${'),'Do not print unevaluated template expressions.');
+assert(html.includes('Playing together?'),'Use the multiplayer question heading.');
+assert(!/Read the kit.s JAVA_EDITION/.test(html),'Installation must be self-contained.');
+const anchors=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+for(const [,target] of html.matchAll(/href="#([^"]+)"/g))assert(anchors.has(target),'Broken internal guide link '+target);
+const anchorPages=new Map([...html.matchAll(/<article\b[^>]*data-page="(\d+)"[^>]*>[\s\S]*?<\/article>/g)].flatMap(([markup,number])=>[...markup.matchAll(/\bid="([^"]+)"/g)].map(([,id])=>[id,Number(number)])));
+for(const [kind,entries] of Object.entries(manifest.lookups))for(const entry of entries){assert.equal(anchorPages.get(entry.target),entry.page,'Wrong '+kind+' lookup page '+entry.target);assert(anchors.has(entry.target),'Missing '+kind+' lookup target '+entry.target);const page=manifest.pages.find(p=>p.number===entry.page);assert(page,'Invalid index page '+entry.target);}
+assert.deepEqual(manifest.lookups.buildings.map(e=>e.id).sort(),manifest.buildings.map(b=>b.id).sort(),'Index every building.');
+assert.deepEqual(manifest.lookups.professions.map(e=>e.id).sort(),[...manifest.jobs,'builder','foreman','citizen','caravan_crew'].sort(),'Index every profession and special role.');
+assert.deepEqual(manifest.lookups.blocks.map(e=>e.id).sort(),Object.keys(BLOCK_TOPICS).sort(),'Index every new block.');
 const contents=[...html.matchAll(/<a class="toc-card" data-contents-topic="([^"]+)" href="#([^"]+)"[^>]*>[\s\S]*?<b>(\d+)<\/b><\/a>/g)];
 let previousPage=0;for(const [,topic,id,number] of contents){const target=manifest.pages.find(p=>p.id===id);assert(target&&target.topic===topic,'Wrong contents destination '+id);assert.equal(Number(number),target.number,'Wrong contents page '+id);assert(target.number>previousPage,'Contents must follow page order');previousPage=target.number;}
 assert.deepEqual([...new Set(contents.map(c=>c[1]))].sort(),manifest.topics.filter(t=>!['welcome','index'].includes(t)).sort(),'Contents must include every chapter');
