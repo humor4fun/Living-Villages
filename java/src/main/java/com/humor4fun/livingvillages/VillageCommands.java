@@ -119,6 +119,18 @@ public final class VillageCommands {
                                 VillageWorkersUI.show(p, t);
                               })));
           root.then(
+              literal("rolecatalog")
+                  .executes(c -> run(c.getSource(), p -> VillageWorkersUI.catalog(p, 1)))
+                  .then(
+                      argument("page", IntegerArgumentType.integer(1, 5))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p ->
+                                          VillageWorkersUI.catalog(
+                                              p, IntegerArgumentType.getInteger(c, "page"))))));
+          root.then(
               literal("roles")
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, 64))

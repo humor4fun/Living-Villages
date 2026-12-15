@@ -17,6 +17,31 @@ class CatalogTest {
   }
 
   @Test
+  void roleCatalogKeepsSpecialIdentitiesOutOfResidentProfessionIds() {
+    var roles = NativeCatalog.roleCatalog();
+    assertEquals(1, roles.get("version").getAsInt());
+    assertEquals(45, roles.getAsJsonArray("roles").size());
+    assertEquals(41, NativeCatalog.index().getAsJsonArray("professions").size());
+    java.util.Set<String> ids = new java.util.HashSet<>();
+    int professions = 0, specials = 0;
+    for (JsonElement e : roles.getAsJsonArray("roles")) {
+      var role = e.getAsJsonObject();
+      String id = role.get("id").getAsString();
+      assertTrue(ids.add(id));
+      if (role.get("kind").getAsString().equals("profession")) {
+        professions++;
+        assertTrue(NativeCatalog.mayorAssignable(id));
+        assertEquals(professions, role.get("residentVariant").getAsInt());
+      } else specials++;
+    }
+    assertEquals(41, professions);
+    assertEquals(4, specials);
+    assertTrue(NativeCatalog.mayorAssignable("citizen"));
+    for (String id : java.util.List.of("builder", "foreman", "caravan_crew", "unknown"))
+      assertFalse(NativeCatalog.mayorAssignable(id));
+  }
+
+  @Test
   void allExportedNativeStatesExistAndRoundTrip() throws Exception {
     try (Reader r =
         new InputStreamReader(

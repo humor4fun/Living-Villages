@@ -20,6 +20,19 @@ public final class NativeCatalog {
     return index;
   }
 
+  public static JsonObject roleCatalog() {
+    return index().getAsJsonObject("roleCatalog");
+  }
+
+  public static boolean mayorAssignable(String id) {
+    return roleCatalog().getAsJsonArray("roles").asList().stream()
+        .map(JsonElement::getAsJsonObject)
+        .anyMatch(
+            role ->
+                role.get("id").getAsString().equals(id)
+                    && role.get("mayorAssignable").getAsBoolean());
+  }
+
   public static List<JsonObject> layouts() {
     List<JsonObject> result = new ArrayList<>();
     index().getAsJsonArray("layouts").forEach(e -> result.add(e.getAsJsonObject()));
