@@ -6,7 +6,7 @@ Living Villages now has a native Fabric mod, not a renamed Bedrock archive. The 
 
 Use **Minecraft Java 1.21.1**, **Fabric Loader 0.16.14** and **Fabric API 0.116.1+1.21.1**. Select these exact versions, rather than the latest game release. Java 21 is required; a current official Launcher installation supplies the game runtime. Intel and Apple Silicon are build targets; graphical Mac playtesting remains pending.
 
-1. Download the Java JAR or the Mac test kit from the [public releases](https://github.com/Humor4Fun/MyWorld/releases).
+1. Download the Java JAR or the Mac test kit from the [public releases](https://github.com/humor4fun/Living-Villages/releases).
 2. Install Fabric for 1.21.1 using the [official Fabric installer](https://fabricmc.net/use/installer/). Choose a separate test profile/game directory in the Launcher.
 3. Download the matching [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1). Put that dependency and `living-villages-java-0.1.0-preview.2.jar` in the test profile's `mods` directory. The Mac kit's `Install Living Villages.command` can copy our JAR and back up earlier copies; it does not install Fabric or download dependencies.
 4. Launch the Fabric profile and create a disposable world. Find three ordinary villagers close together, then use `/livingvillages discover` or wait nearby. Interact with the **Village Builder** for clickable project controls. These normal mod commands do not require cheats.

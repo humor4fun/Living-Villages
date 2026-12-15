@@ -23,7 +23,7 @@ Hello Waypoint team,
 
 Humor4Fun is developing Living Villages, a cooperative settlement add-on for Minecraft Bedrock. Players contribute a modest part of the materials to a resident builder, then watch villages grow through furnished homes, workplaces and landmark projects. The current catalog contains 89 building families and 273 layouts, with 41 professions, local-biome material rules, whole-tree harvesting, framed quarries, item pipes and a richly illustrated printable guide.
 
-The source and prototype downloads are public at https://github.com/Humor4Fun/MyWorld/releases. The guide demonstrates the actual authored geometry using textured renders; these images are not retail gameplay captures. A separate early Fabric preview supports Mac/Java testing, with its differences documented.
+The source and prototype downloads are public at https://github.com/humor4fun/Living-Villages/releases. The guide demonstrates the actual authored geometry using textured renders; these images are not retail gameplay captures. A separate early Fabric preview supports Mac/Java testing, with its differences documented.
 
 We are seeking a publisher's assessment of standalone add-on fit, console/mobile performance and QA requirements, Marketplace submission support, and the commercial terms for publishing. Automated Bedrock tests use a mock engine; Java has additional native headless server tests. Android, Xbox split-screen and retail Bedrock acceptance are still pending. We would welcome an initial technical review before setting a launch date.
 
@@ -31,7 +31,7 @@ Thank you.
 
 ## Technical review packet
 
-- [Public repository](https://github.com/Humor4Fun/MyWorld), [release downloads](https://github.com/Humor4Fun/MyWorld/releases), [printable guide](../guidebook/Living-Villages-Field-Guide.pdf).
+- [Public repository](https://github.com/humor4fun/Living-Villages), [release downloads](https://github.com/humor4fun/Living-Villages/releases), [printable guide](../guidebook/Living-Villages-Field-Guide.pdf).
 - [Bedrock acceptance checklist](TESTING.md), [Java implementation and differences](JAVA_EDITION.md), [architecture](DESIGN.md), [provenance](RENDERING.md) and root [NOTICE](../NOTICE).
 - Review current Bedrock engine/API targets and native runtime behavior on a copied world. Assess tick/memory budgets with large settlements and Xbox split-screen, suspended/unloaded areas, interrupted construction, death capture, mixed add-on inventories, tree recognition and cargo recovery.
 - Confirm rights to original worker textures, generated source, monument-inspired designs, fonts and any proposed marketing assets. Documentation includes pinned Mojang sample textures/base meshes with attribution; the guide art should not be assumed cleared for commercial store marketing. Public source visibility does not change third-party rights. AI-assisted development should be disclosed when a publisher asks about process or provenance.

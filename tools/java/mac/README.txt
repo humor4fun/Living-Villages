@@ -24,6 +24,6 @@ or accept any game EULA. This is an unsigned local test helper, not a signed
 Mac application. You can always install the JAR manually instead.
 
 No graphical Mac, Android or Xbox acceptance is implied by automated tests.
-Source, reports and releases: https://github.com/Humor4Fun/MyWorld
+Source, reports and releases: https://github.com/humor4fun/Living-Villages
 
 Not an official Minecraft product. Not associated with Mojang or Microsoft.

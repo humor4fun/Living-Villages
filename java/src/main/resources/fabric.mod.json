@@ -5,7 +5,7 @@
   "name": "Living Villages",
   "description": "Grow a village together. Java preview for Minecraft 1.21.1.",
   "authors": ["Humor4Fun"],
-  "contact": {"sources": "https://github.com/Humor4Fun/MyWorld", "issues": "https://github.com/Humor4Fun/MyWorld/issues"},
+  "contact": {"sources": "https://github.com/humor4fun/Living-Villages", "issues": "https://github.com/humor4fun/Living-Villages/issues"},
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {"main": ["com.humor4fun.livingvillages.LivingVillages"], "client": ["com.humor4fun.livingvillages.client.VillageClient"]},

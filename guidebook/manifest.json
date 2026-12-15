@@ -23,8 +23,8 @@
   ],
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
-  "version": "0.29.0",
-  "sourceDigest": "7bc3772faa78f8d6f773ae138c33ae0083411e618b7b1298a7f4a2edcd3d862f",
+  "version": "0.29.1",
+  "sourceDigest": "9c3371154ee63fd49ae86695679b282d9d89467144d2304a49dc84a2683656aa",
   "pageCount": 112,
   "buildings": [
     {
@@ -2156,7 +2156,7 @@
     },
     {
       "path": "packs/living_villages_bp/manifest.json",
-      "hash": "56bf6500abb92b9fbf7b64aa292463ce694273214f641f26e5ef93f88e49d5fa"
+      "hash": "5513fd971db546ed58c628abaf21f361409ce282656715f88a7e3e29702328d0"
     },
     {
       "path": "packs/living_villages_bp/recipes/frame.json",
@@ -2676,7 +2676,7 @@
     },
     {
       "path": "packs/living_villages_rp/manifest.json",
-      "hash": "b9eb149eb45cccf20c2e30cf2fd2aff32894a1ea920170686fb30c6ac463393f"
+      "hash": "9437c3340ae99e3559df23b1113b5916dfe772cf320c81ea89807bdac0c3603d"
     },
     {
       "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
@@ -3078,19 +3078,19 @@
   "sources": [
     {
       "path": "guidebook/content.mjs",
-      "hash": "2e143f70b18b1c9d02d4e5c3a65d300d08856ec3e5b5ba7472f9eebb69cdfde7"
+      "hash": "3eb0bb4383c0b4f2838965e36023b4d1124177ee02002ff18673206e1a82d0b9"
     },
     {
       "path": "guidebook/java.mjs",
-      "hash": "d7451b7fa00fda2e1cda063dd6de5a7817a8e98e64b9389e4c83fb210a63c141"
+      "hash": "e8559e38d90faf3a065d03e03d8b3532e906e3c694eb118fdf718951c0354757"
     },
     {
       "path": "docs/JAVA_EDITION.md",
-      "hash": "3f7616493e9ce23080f10083d393b53566285ee674e98acc1216d51719c08880"
+      "hash": "b921f1a6fb4f7efa9bfe1e97d8f25cf89e7514c1990a8827eab9c9b349984474"
     },
     {
       "path": "java/gradle.properties",
-      "hash": "20995869aba865eb2e2959d2a8a821107eb5f8e7115f0070c3c89c54c926ce6a"
+      "hash": "e1efb41dc035c5f7f27027fdcaa509dc31dd5a407ea1252d239974d020e6e4b8"
     },
     {
       "path": "java/src/main/java/com/humor4fun/livingvillages/ClinicService.java",
@@ -3218,7 +3218,7 @@
     },
     {
       "path": "java/src/main/resources/fabric.mod.json",
-      "hash": "234d8b95c33459d244dbdb434a0f45f1491ea1ca91943d4c2c243b5968831be8"
+      "hash": "a0518d1c709cedf1632397b716c6a3f2a2c58ba5df47e0c547df475623435322"
     },
     {
       "path": "java/src/main/resources/living_villages.mixins.json",
@@ -3246,7 +3246,7 @@
     },
     {
       "path": "tools/java/mac/README.txt",
-      "hash": "3c0090b3acc5a4fb9a590f999c267081b472a3cce1cbb27c6c7506ebc99581ff"
+      "hash": "bfc1d13ff7c33c3020712e9ca772133dd0ef7474559e29e4cabe41e8b6ed1b56"
     },
     {
       "path": "tools/java/package.py",
@@ -3270,7 +3270,7 @@
     },
     {
       "path": "guidebook/showcase.css",
-      "hash": "afb482a949191a1fce1166b440aa6d3c87af126a36129ab87f6c621c891c63e4"
+      "hash": "65b76205f0d5ee729cd03b1e93d3929d4c4c39ce372240f25c64e2b94fef9291"
     },
     {
       "path": "guidebook/guide.js",
@@ -3290,7 +3290,7 @@
     },
     {
       "path": "tools/guidebook/print.mjs",
-      "hash": "919ac401e44a780d4a586e60ae40a91dbac273f5d37ddc745dbe202e8e6f619c"
+      "hash": "4c71d60a310c0ee69fae8ddd803ad0e3fd401aa9c83d9a596a2bef675721fa98"
     },
     {
       "path": "tools/guidebook/pdf_verify.py",

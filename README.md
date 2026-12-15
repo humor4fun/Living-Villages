@@ -4,11 +4,13 @@ A Minecraft settlement project for Bedrock and a native Java/Fabric preview for 
 
 The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 41 professions, working field crews and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
+Version **0.29.1** fixes the reinforcement page footer overlap in the guide. Layout checks now wait for the artwork to decode and verify print plus desktop, tablet and narrow browser widths. Reinforcement still protects original building blocks from explosions and leaves ordinary mining unchanged.
+
 Version **0.29.0** adds real clinic treatment in both editions: a resident Healer restores up to four hearts, free, with a 30-second patient cooldown at an intact attended clinic station. Juice houses, orchard juice gardens and juice cellars replace the previous drink-themed labels; new refreshment supplies contain fruit, honey and bottles. Existing layout identifiers, buildings, recovery journals and inventories remain compatible. See [clinic controls and rules](docs/CLINICS.md).
 
 ## Downloads and editions
 
-The [public releases](https://github.com/Humor4Fun/MyWorld/releases) contain the Bedrock import, Java mod, Mac test kit, illustrated guide and checksums. The source repository is public. Neither edition is a Marketplace-approved release.
+The [public releases](https://github.com/humor4fun/Living-Villages/releases) contain the Bedrock import, Java mod, Mac test kit, illustrated guide and checksums. The source repository is public. Neither edition is a Marketplace-approved release.
 
 | Device / edition | Download and status |
 | --- | --- |
@@ -62,7 +64,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.29.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.29.1.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -261,7 +263,7 @@ After changing build geometry, run `npm run catalog` to regenerate compact catal
 
 Tests exercise the generated catalog, three-dimensional room/floor/chest access, estate sizes, modular seeds, excavation safety, sharded terrain recovery, one-time room loot, progression, contribution budgets, shared donations, save migration, plot safety, visitor scheduling, and the actual script entry point against a mock Minecraft API. They also cover tree recognition, three-cycle timing, cancellation, placed-timber protection, multiplayer locking, loot grouping, failed drops, two-plank custom stump rewards and legacy conversion, interrupted harvest recovery, biome fallback/registration, themed budgets, material snapshots, shared reinforcement deliveries, stacking and blast-durability spending, source-biome filtering and immutable material snapshots, all thirty community layouts, persistent unique building names, safe plaque placement, sign details and live statistics, framed quarry bounds, fuels, storage backpressure, pipe routing/metadata, chunk pauses, machine controls and interrupted-operation recovery. The adapter simulates movement, block events and loot; it does not execute Minecraft's pathfinder, client mining controls or real loot tables. The validator checks JSON parsing, JavaScript syntax, pack references, minimum API version and UUIDs. The packager verifies ZIP integrity and manifest placement.
 
-**Validation status:** automated checks pass; no Minecraft engine, Android, Xbox, Realm, or split-screen playtest has been performed. These checks do not establish Minecraft schema acceptance, appearance, trade UI behavior, navigation or performance. See [the device test plan](docs/TESTING.md).
+**Validation status:** Bedrock automated tests use a mock engine. The Java preview also has native headless server tests. Graphical Minecraft, Android, Xbox, Realm and split-screen playtests remain pending; automated checks do not establish those device results. See [the device test plan](docs/TESTING.md).
 
 ## Prototype boundaries
 
@@ -279,3 +281,5 @@ Target Android and Xbox Bedrock with touch/controller-friendly forms and bounded
 macOS does not have an official native Bedrock release. Any existing Mac Bedrock setup needs its own compatibility test; the Mac Java Edition cannot run this add-on.
 
 See [design decisions and primary sources](docs/DESIGN.md) for the direction and current constraints.
+
+Planned economy, profession, building, parity and guide work is tracked in the [master issue](https://github.com/humor4fun/Living-Villages/issues/1) and [implementation queue](docs/implementation/README.md).
