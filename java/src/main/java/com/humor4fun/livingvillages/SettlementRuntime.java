@@ -202,8 +202,8 @@ public final class SettlementRuntime {
     for (JsonElement e : t.getAsJsonArray("completed"))
       if (e.getAsJsonObject().get("file").getAsString().equals(p.get("file").getAsString()))
         throw new IllegalArgumentException("That exact layout is already built here.");
-    if (t.get("project").getAsString().equals(p.get("file").getAsString()) && t.has("layoutSeed"))
-      return;
+    // Same-layout selection is idempotent even for old seed-zero intentions and snapshots.
+    if (t.get("project").getAsString().equals(p.get("file").getAsString())) return;
     if (t.has("job") && t.getAsJsonObject("job").has("request"))
       NativeBlueprints.cancel(t.getAsJsonObject("job").get("request").getAsString());
     t.remove("job");

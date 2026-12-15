@@ -8,6 +8,27 @@ import org.junit.jupiter.api.Test;
 
 class SettlementControlsTest {
   @Test
+  void reselectingALegacyProjectCannotRerollItsUnseededSnapshotOrQueuedIntent() {
+    JsonObject town = new JsonObject(), job = new JsonObject(), credit = new JsonObject();
+    town.addProperty("project", NativeCatalog.find("cottage", "parlor").get("file").getAsString());
+    town.add("completed", new JsonArray());
+    credit.addProperty("minecraft:oak_log", 17);
+    town.add("credit", credit);
+    job.addProperty("phase", "funding");
+    job.add("template", JsonParser.parseString("{\"historicGeometry\":[[7,2,9,0]]}"));
+    town.add("job", job);
+    JsonObject original = town.deepCopy();
+    // A no-op must not even need a world, a new random seed or a persistence write.
+    assertDoesNotThrow(() -> SettlementRuntime.choose(null, town, "cottage", "parlor"));
+    assertEquals(
+        original, town, "Old pending geometry, credit and implicit seed zero are unchanged");
+    town.remove("job");
+    original = town.deepCopy();
+    assertDoesNotThrow(() -> SettlementRuntime.choose(null, town, "cottage", "parlor"));
+    assertEquals(original, town, "An old unstarted intention also keeps its implicit seed zero");
+  }
+
+  @Test
   void savedWorkerUuidSurvivesRosterRemovalWithoutRedirectingAnAssignment() {
     JsonObject town = new JsonObject();
     JsonArray residents = new JsonArray();
