@@ -54,6 +54,66 @@ class CatalogTest {
   }
 
   @Test
+  void paversReloadNativeNbtAndLegacyStatesWithTheSameInset() throws Exception {
+    var registry = net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper();
+    for (var direction : net.minecraft.util.math.Direction.values()) {
+      var state =
+          VillageBlocks.LIGHT_PAVER.getDefaultState().with(LightPaverBlock.FACING, direction);
+      var bytes = new ByteArrayOutputStream();
+      net.minecraft.nbt.NbtIo.write(
+          net.minecraft.nbt.NbtHelper.fromBlockState(state), new DataOutputStream(bytes));
+      var stored =
+          net.minecraft.nbt.NbtIo.readCompound(
+              new DataInputStream(new ByteArrayInputStream(bytes.toByteArray())),
+              net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes());
+      assertEquals(state, net.minecraft.nbt.NbtHelper.toBlockState(registry, stored));
+      assertEquals(state, NativeCatalog.state(NativeCatalog.encode(state)));
+      assertEquals(15, state.getLuminance());
+    }
+    var old = new net.minecraft.nbt.NbtCompound();
+    old.putString("Name", "living_villages:light_paver");
+    assertEquals(
+        net.minecraft.util.math.Direction.UP,
+        net.minecraft.nbt.NbtHelper.toBlockState(registry, old).get(LightPaverBlock.FACING));
+    assertEquals(
+        net.minecraft.util.math.Direction.UP,
+        NativeCatalog.state("living_villages:light_paver").get(LightPaverBlock.FACING));
+    assertEquals(6, VillageBlocks.LIGHT_PAVER.getStateManager().getStates().size());
+  }
+
+  @Test
+  void paverAssetVariantsRotateTheActualTopInsetInAllSixDirections() throws Exception {
+    try (Reader source =
+        new InputStreamReader(
+            CatalogTest.class.getResourceAsStream(
+                "/assets/living_villages/blockstates/light_paver.json"))) {
+      var variants = JsonParser.parseReader(source).getAsJsonObject().getAsJsonObject("variants");
+      assertEquals(6, variants.size());
+      for (var direction : net.minecraft.util.math.Direction.values()) {
+        var model = variants.getAsJsonObject("facing=" + direction.getName());
+        assertEquals("living_villages:block/light_paver", model.get("model").getAsString());
+        double x = -Math.toRadians(model.get("x").getAsDouble());
+        double y = -Math.toRadians(model.get("y").getAsDouble());
+        assertEquals(direction.getOffsetX(), Math.sin(x) * Math.sin(y), 1e-9);
+        assertEquals(direction.getOffsetY(), Math.cos(x), 1e-9);
+        assertEquals(direction.getOffsetZ(), Math.sin(x) * Math.cos(y), 1e-9);
+      }
+    }
+    try (Reader source =
+        new InputStreamReader(
+            CatalogTest.class.getResourceAsStream(
+                "/assets/living_villages/models/block/light_paver.json"))) {
+      var elements = JsonParser.parseReader(source).getAsJsonObject().getAsJsonArray("elements");
+      var inset = elements.get(5).getAsJsonObject();
+      assertEquals(JsonParser.parseString("[2,15,2]"), inset.getAsJsonArray("from"));
+      assertEquals(JsonParser.parseString("[14,16,14]"), inset.getAsJsonArray("to"));
+      assertEquals(
+          "#light",
+          inset.getAsJsonObject("faces").getAsJsonObject("up").get("texture").getAsString());
+    }
+  }
+
+  @Test
   void furniturePairsKeepTheCorrectNativeDirection() {
     for (JsonObject row : NativeCatalog.layouts()) {
       var t = NativeCatalog.template(row);

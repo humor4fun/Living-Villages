@@ -52,10 +52,21 @@ def model_faces(geometry,textures,position=(0,0,0),scale=1,hidden=(),rotation=(0
    if cube.get('rotation'):m=m@matrix(cube['rotation'],cube.get('pivot',(0,0,0)))
    yield from cuboid(cube['origin'],cube['size'],textures,cube.get('uv'),m,cube.get('inflate',bone.get('inflate',0)),cube.get('mirror',bone.get('mirror',False)))
 def custom_block(type_id,position,states=None):
- c=BLOCK_DEFS[type_id]['components'];materials=c['minecraft:material_instances'];g=CUSTOM.get(c['minecraft:geometry'])
+ definition=BLOCK_DEFS[type_id];c=dict(definition['components'])
+ # Resolve the paver's authored state permutation; missing states use the first
+ # declared value, matching native legacy/default placement.
+ if type_id=='living_villages:light_paver':
+  face=(states or {}).get('living_villages:light_face',definition['description']['states']['living_villages:light_face'][0])
+  for permutation in definition.get('permutations',[]):
+   if permutation['condition']=="q.block_state('living_villages:light_face') == '"+face+"'":c.update(permutation['components'])
+ materials=c['minecraft:material_instances'];g=CUSTOM.get(c['minecraft:geometry'])
  def texture(face,material):return native_texture(materials.get(material,materials['*'])['texture'])
  if c['minecraft:geometry']=='minecraft:geometry.full_block':yield from cuboid(position,[1,1,1],texture);return
- p=np.array(position)+[.5,0,.5];yield from model_faces(g,texture,p,1/16)
+ p=np.array(position)+[.5,0,.5]
+ if 'minecraft:transformation' not in c:yield from model_faces(g,texture,p,1/16);return
+ transform=matrix(c.get('minecraft:transformation',{}).get('rotation',(0,0,0)),np.array(position)+[.5,.5,.5])
+ for face in model_faces(g,texture,p,1/16):
+  face['v']=(np.c_[face['v'],np.ones(4)]@transform.T)[:,:3];face['n']=transform[:3,:3]@face['n'];yield face
 
 def _shape(name,states,neighbours):
  n=name.removeprefix('minecraft:');unit=1/16

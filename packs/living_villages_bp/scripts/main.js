@@ -1,4 +1,5 @@
 import {createClinic} from './clinic.js';
+import {installLightPaver} from './light-paver.js';
 import {createCaravans} from "./caravans-runtime.js";
 import {createRoads} from "./roads-runtime.js";
 import {installGravestones} from "./gravestones-runtime.js";
@@ -34,6 +35,7 @@ import {createSettlementLighting} from "./settlement-lighting.js";
 import {createBuildingLighting} from "./building-lighting.js";
 import {createStreetscape} from "./streetscape-runtime.js";
 
+installLightPaver({system,world});
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
 let state;

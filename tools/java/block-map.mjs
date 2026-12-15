@@ -1,9 +1,11 @@
+import {PAVER_FACE} from '../../packs/living_villages_bp/scripts/light-paver.js';
 // Explicit edition translation. Unknown states are rejected by native Java validation.
 const aliases={wooden_door:'oak_door',standing_sign:'oak_sign',wall_sign:'oak_wall_sign',fence_gate:'oak_fence_gate',fence:'oak_fence',web:'cobweb',bed:'white_bed',deadbush:'dead_bush',snow_layer:'snow',grass_path:'dirt_path',stone_stairs:'cobblestone_stairs',stonebrick:'stone_bricks',tallgrass:'short_grass',lit_pumpkin:'jack_o_lantern',noteblock:'note_block',silver_carpet:'light_gray_carpet',silver_wool:'light_gray_wool'};
 const facing=['down','up','north','south','west','east'],cardinal=['south','west','north','east'];
 export function javaBlock(type,states={}){
  let [namespace,id]=type.split(':'),p={};
  if(namespace==='minecraft')id=(aliases[id]??id).replaceAll('pale_oak','birch');
+ if(type==='living_villages:light_paver')p.facing=states[PAVER_FACE]??'up';
  if(states.pillar_axis)p.axis=states.pillar_axis;
  if(states['minecraft:cardinal_direction'])p.facing=states['minecraft:cardinal_direction'];
  if(states.facing_direction!==undefined)p.facing=facing[states.facing_direction];

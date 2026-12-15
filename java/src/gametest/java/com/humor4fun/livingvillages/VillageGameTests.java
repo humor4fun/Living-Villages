@@ -46,6 +46,94 @@ public class VillageGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void paverNativePlacementAndBreakOnEverySupportFace(TestContext context) {
+    var world = context.getWorld();
+    var player = context.createMockPlayer(GameMode.SURVIVAL);
+    var target = context.getAbsolutePos(new BlockPos(3, 3, 3));
+    player.refreshPositionAndAngles(target.getX() + 4, target.getY(), target.getZ() + 4, 0, 0);
+    for (var face : Direction.values()) {
+      var support = target.offset(face.getOpposite());
+      world.setBlockState(target, Blocks.AIR.getDefaultState());
+      world.setBlockState(support, Blocks.STONE.getDefaultState());
+      var stack = new ItemStack(VillageBlocks.LIGHT_PAVER, 2);
+      player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, stack);
+      var hit =
+          new net.minecraft.util.hit.BlockHitResult(
+              Vec3d.ofCenter(support).add(Vec3d.of(face.getVector()).multiply(.5)),
+              face,
+              support,
+              false);
+      var result =
+          stack.useOnBlock(new ItemUsageContext(player, net.minecraft.util.Hand.MAIN_HAND, hit));
+      context.assertTrue(result.isAccepted(), "Native item placement accepts " + face);
+      var placed = world.getBlockState(target);
+      context.assertTrue(
+          placed.isOf(VillageBlocks.LIGHT_PAVER), "Paver placed outside support " + face);
+      context.assertEquals(placed.get(LightPaverBlock.FACING), face, "Inset follows support face");
+      context.assertEquals(stack.getCount(), 1, "Native survival placement consumes one item");
+      context.assertEquals(placed.getLuminance(), 15, "Every orientation emits level 15");
+      context.assertTrue(placed.isFullCube(world, target), "Every orientation remains full height");
+      world.breakBlock(target, true, player);
+      var drops =
+          world.getEntitiesByClass(
+              net.minecraft.entity.ItemEntity.class,
+              new Box(target).expand(1),
+              e -> e.getStack().isOf(VillageBlocks.LIGHT_PAVER.asItem()));
+      context.assertEquals(
+          drops.stream().mapToInt(e -> e.getStack().getCount()).sum(),
+          1,
+          "Ordinary breaking drops exactly one paver " + face);
+      drops.forEach(net.minecraft.entity.Entity::discard);
+      world.setBlockState(support, Blocks.AIR.getDefaultState());
+    }
+    world.setBlockState(target.down(), Blocks.STONE.getDefaultState());
+    world.setBlockState(target, Blocks.OBSIDIAN.getDefaultState());
+    var blockedStack = new ItemStack(VillageBlocks.LIGHT_PAVER, 2);
+    player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, blockedStack);
+    var blockedHit =
+        new net.minecraft.util.hit.BlockHitResult(
+            Vec3d.ofCenter(target.down()).add(0, .5, 0), Direction.UP, target.down(), false);
+    var blockedResult =
+        blockedStack.useOnBlock(
+            new ItemUsageContext(player, net.minecraft.util.Hand.MAIN_HAND, blockedHit));
+    context.assertFalse(blockedResult.isAccepted(), "Occupied placement is rejected");
+    context.assertEquals(blockedStack.getCount(), 2, "Failed placement consumes no paver");
+    context.assertTrue(
+        world.getBlockState(target).isOf(Blocks.OBSIDIAN), "Foreign block preserved");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void paverSneakUseSelectsTheClickedFaceAndPreservesItems(TestContext context) {
+    var world = context.getWorld();
+    var player = context.createMockPlayer(GameMode.SURVIVAL);
+    var target = context.getAbsolutePos(new BlockPos(3, 3, 3));
+    world.setBlockState(target, VillageBlocks.LIGHT_PAVER.getDefaultState());
+    player.setSneaking(true);
+    player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, ItemStack.EMPTY);
+    for (var face : Direction.values()) {
+      var hit =
+          new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(target), face, target, false);
+      world.getBlockState(target).onUse(world, player, hit);
+      context.assertEquals(
+          world.getBlockState(target).get(LightPaverBlock.FACING),
+          face,
+          "Empty-hand sneak-use selects " + face);
+      context.assertTrue(player.getMainHandStack().isEmpty(), "Reorientation creates no item");
+    }
+    var before = world.getBlockState(target);
+    player.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.STICK, 3));
+    before.onUse(
+        world,
+        player,
+        new net.minecraft.util.hit.BlockHitResult(
+            Vec3d.ofCenter(target), Direction.DOWN, target, false));
+    context.assertEquals(world.getBlockState(target), before, "Held items do not reorient pavers");
+    context.assertEquals(player.getMainHandStack().getCount(), 3, "Held items remain intact");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void paverEmitsNativeLight(TestContext context) {
     var at = new BlockPos(1, 2, 1);
     context.setBlockState(at, VillageBlocks.LIGHT_PAVER);

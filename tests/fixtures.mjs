@@ -145,6 +145,7 @@ export const world={
   }
 };
 export const system={
+  beforeEvents:{startup:{subscribe(fn){subscribe('startup',fn);}}},
   get currentTick(){return runtime.tick;},runTimeout(fn,ticks){runtime.timers.push({fn,at:runtime.tick+ticks});},
   run(fn){runtime.deferred.push(fn);},runJob(job){runtime.jobs.push(job);},runInterval(fn){if(!runtime.scan)runtime.scan=fn;else runtime.extraIntervals.push(fn);},
   afterEvents:{scriptEventReceive:{subscribe(fn){runtime.scriptHandlers.push(fn);runtime.scriptEvent=event=>runtime.scriptHandlers.forEach(handler=>handler(event));}}}
