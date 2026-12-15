@@ -7,6 +7,7 @@ The field guide now presents the add-on through textured 3D model renders and co
 ## What the pictures use
 
 - Structure images use real `blueprint()` blocks **and block states**. Source-biome palettes come through the same `localPalette()` and `paletteForFaction()` code as the add-on. These are illustrative saved palette snapshots, not sampled terrain from a live world.
+- Street cards show all six lightposts and six decorations with centered Title Case names and matching source-biome badges. Their portraits contain the complete furnishing and its native footing, without an added lawn plate; the same rasterizer fits every face without clipping the object. Placement, supplies and decoration limits remain shared player instructions below the galleries.
 - Custom blocks use their authored Bedrock cuboids, face UV rectangles and material-instance mappings. The stump therefore has its real 12/16 height and flared lower cuboids.
 - Workers use the actual resource-pack texture layers on the pinned native villager/pillager mesh. Portraits apply the native general idle pose referenced by their client definition. No invented helmets, tools or weapons are added to a portrait.
 - Pack llamas use their native mesh and the add-on's actual cargo mesh/texture. Caravan scenes arrange real crew/animal models on a representative road.
