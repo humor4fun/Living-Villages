@@ -2,7 +2,7 @@
 
 This is the implementation plan for the requested settlement economy, all 89 building families, 41 resident professions, four special roles, Java/Bedrock parity, and guidebook comments 1–64. These are plans, not implemented features. The starting release is Bedrock v0.29.0 / Java v0.1.0-preview.2 (commit `65a95f4`).
 
-The [master GitHub issue](https://github.com/humor4fun/MyWorld/issues/1) links the working queue. The JSON files retain the initial scope and acceptance criteria so the plans can be reviewed with the source. `issues.json` maps stable plan keys to published issue numbers; issue state and labels are authoritative for current work.
+The [master GitHub issue](https://github.com/humor4fun/Living-Villages/issues/1) links the working queue. The JSON files retain the initial scope and acceptance criteria so the plans can be reviewed with the source. `issues.json` maps stable plan keys to published issue numbers; issue state and labels are authoritative for current work.
 
 ## Delivery order
 
@@ -23,7 +23,7 @@ The order is dependency-driven, not an in-game progression gate. Construction ma
 - Submit evidence to the coordinator. The coordinator reviews the diff, merges only the complete coherent change, pushes it, deploys its applicable artifacts and closes the issue only after its acceptance criteria pass. Then promote newly unblocked issues to `lv:ready`.
 - No unattended worker daemon or recurring automation is installed by this plan. Workers pull from this queue during the authorized development sessions.
 
-The ready queue can be inspected with `gh issue list --repo humor4fun/MyWorld --label lv:ready`. Read the full issue with `gh issue view <number> --repo humor4fun/MyWorld`. The coordinator verifies dependencies against current issue state before claiming; labels are a useful queue view, not a substitute for reading the plan. Claiming means updating the issue with the worker/branch, removing `lv:ready`, and adding `lv:in-progress` before editing source.
+The ready queue can be inspected with `gh issue list --repo humor4fun/Living-Villages --label lv:ready`. Read the full issue with `gh issue view <number> --repo humor4fun/Living-Villages`. The coordinator verifies dependencies against current issue state before claiming; labels are a useful queue view, not a substitute for reading the plan. Claiming means updating the issue with the worker/branch, removing `lv:ready`, and adding `lv:in-progress` before editing source.
 
 ## Shared acceptance gate
 

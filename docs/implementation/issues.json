@@ -1,702 +1,710 @@
 {
-  "repository": "humor4fun/MyWorld",
+  "repository": "humor4fun/Living-Villages",
   "baseline": "65a95f4",
   "master": {
     "number": 1,
-    "url": "https://github.com/humor4fun/MyWorld/issues/1"
+    "url": "https://github.com/humor4fun/Living-Villages/issues/1"
   },
   "issues": {
     "foundation:service-transactions": {
       "number": 2,
-      "url": "https://github.com/humor4fun/MyWorld/issues/2"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/2"
     },
     "foundation:role-catalog": {
       "number": 3,
-      "url": "https://github.com/humor4fun/MyWorld/issues/3"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/3"
     },
     "foundation:building-choice": {
       "number": 4,
-      "url": "https://github.com/humor4fun/MyWorld/issues/4"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/4"
     },
     "foundation:supply-tree": {
       "number": 5,
-      "url": "https://github.com/humor4fun/MyWorld/issues/5"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/5"
     },
     "system:java-settlement-parity": {
       "number": 6,
-      "url": "https://github.com/humor4fun/MyWorld/issues/6"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/6"
     },
     "system:java-route-parity": {
       "number": 7,
-      "url": "https://github.com/humor4fun/MyWorld/issues/7"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/7"
     },
     "system:java-caravan-parity": {
       "number": 8,
-      "url": "https://github.com/humor4fun/MyWorld/issues/8"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/8"
     },
     "system:java-faction-parity": {
       "number": 9,
-      "url": "https://github.com/humor4fun/MyWorld/issues/9"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/9"
     },
     "system:java-public-space-parity": {
       "number": 10,
-      "url": "https://github.com/humor4fun/MyWorld/issues/10"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/10"
     },
     "system:java-harvest-recovery-parity": {
       "number": 11,
-      "url": "https://github.com/humor4fun/MyWorld/issues/11"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/11"
     },
     "foundation:edition-parity": {
       "number": 12,
-      "url": "https://github.com/humor4fun/MyWorld/issues/12"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/12"
     },
     "guide:setup-appendix": {
       "number": 13,
-      "url": "https://github.com/humor4fun/MyWorld/issues/13"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/13"
     },
     "guide:player-language": {
       "number": 14,
-      "url": "https://github.com/humor4fun/MyWorld/issues/14"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/14"
     },
     "guide:growth-and-time": {
       "number": 15,
-      "url": "https://github.com/humor4fun/MyWorld/issues/15"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/15"
     },
     "system:plot-preview": {
       "number": 16,
-      "url": "https://github.com/humor4fun/MyWorld/issues/16"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/16"
     },
     "guide:supply-flow-art": {
       "number": 17,
-      "url": "https://github.com/humor4fun/MyWorld/issues/17"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/17"
     },
     "guide:building-character-art": {
       "number": 18,
-      "url": "https://github.com/humor4fun/MyWorld/issues/18"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/18"
     },
     "guide:paver-recipe": {
       "number": 19,
-      "url": "https://github.com/humor4fun/MyWorld/issues/19"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/19"
     },
     "system:orientable-light-paver": {
       "number": 20,
-      "url": "https://github.com/humor4fun/MyWorld/issues/20"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/20"
     },
     "guide:street-object-cards": {
       "number": 21,
-      "url": "https://github.com/humor4fun/MyWorld/issues/21"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/21"
     },
     "system:plaque-labels": {
       "number": 22,
-      "url": "https://github.com/humor4fun/MyWorld/issues/22"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/22"
     },
     "guide:reinforcement-layout": {
       "number": 23,
-      "url": "https://github.com/humor4fun/MyWorld/issues/23"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/23"
     },
     "system:construction-clearing": {
       "number": 24,
-      "url": "https://github.com/humor4fun/MyWorld/issues/24"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/24"
     },
     "guide:moat-bridge-art": {
       "number": 25,
-      "url": "https://github.com/humor4fun/MyWorld/issues/25"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/25"
     },
     "system:moat-fill-controls": {
       "number": 26,
-      "url": "https://github.com/humor4fun/MyWorld/issues/26"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/26"
     },
     "guide:biome-showcase": {
       "number": 27,
-      "url": "https://github.com/humor4fun/MyWorld/issues/27"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/27"
     },
     "system:profession-back-icons": {
       "number": 28,
-      "url": "https://github.com/humor4fun/MyWorld/issues/28"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/28"
     },
     "system:population-per-settlement": {
       "number": 29,
-      "url": "https://github.com/humor4fun/MyWorld/issues/29"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/29"
     },
     "system:pillager-spawns-and-defeat": {
       "number": 30,
-      "url": "https://github.com/humor4fun/MyWorld/issues/30"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/30"
     },
     "guide:workshop-directory": {
       "number": 31,
-      "url": "https://github.com/humor4fun/MyWorld/issues/31"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/31"
     },
     "system:straight-item-pipes": {
       "number": 32,
-      "url": "https://github.com/humor4fun/MyWorld/issues/32"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/32"
     },
     "system:pump-native-inventory": {
       "number": 33,
-      "url": "https://github.com/humor4fun/MyWorld/issues/33"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/33"
     },
     "system:pump-animation": {
       "number": 34,
-      "url": "https://github.com/humor4fun/MyWorld/issues/34"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/34"
     },
     "system:quarry-gantry-and-drill-bits": {
       "number": 35,
-      "url": "https://github.com/humor4fun/MyWorld/issues/35"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/35"
     },
     "system:pump-tiers": {
       "number": 36,
-      "url": "https://github.com/humor4fun/MyWorld/issues/36"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/36"
     },
     "guide:caravan-farmer-pose": {
       "number": 37,
-      "url": "https://github.com/humor4fun/MyWorld/issues/37"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/37"
     },
     "system:gravestone-player-name": {
       "number": 38,
-      "url": "https://github.com/humor4fun/MyWorld/issues/38"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/38"
     },
     "guide:trail-and-road-comparison": {
       "number": 39,
-      "url": "https://github.com/humor4fun/MyWorld/issues/39"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/39"
     },
     "system:fairytale-castle-roof": {
       "number": 40,
-      "url": "https://github.com/humor4fun/MyWorld/issues/40"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/40"
     },
     "profession:baker": {
       "number": 41,
-      "url": "https://github.com/humor4fun/MyWorld/issues/41"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/41"
     },
     "profession:farmer": {
       "number": 42,
-      "url": "https://github.com/humor4fun/MyWorld/issues/42"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/42"
     },
     "profession:miller": {
       "number": 43,
-      "url": "https://github.com/humor4fun/MyWorld/issues/43"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/43"
     },
     "profession:lumberjack": {
       "number": 44,
-      "url": "https://github.com/humor4fun/MyWorld/issues/44"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/44"
     },
     "profession:carpenter": {
       "number": 45,
-      "url": "https://github.com/humor4fun/MyWorld/issues/45"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/45"
     },
     "profession:gardener": {
       "number": 46,
-      "url": "https://github.com/humor4fun/MyWorld/issues/46"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/46"
     },
     "profession:herbalist": {
       "number": 47,
-      "url": "https://github.com/humor4fun/MyWorld/issues/47"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/47"
     },
     "profession:tailor": {
       "number": 48,
-      "url": "https://github.com/humor4fun/MyWorld/issues/48"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/48"
     },
     "profession:healer": {
       "number": 49,
-      "url": "https://github.com/humor4fun/MyWorld/issues/49"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/49"
     },
     "profession:rancher": {
       "number": 50,
-      "url": "https://github.com/humor4fun/MyWorld/issues/50"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/50"
     },
     "profession:cook": {
       "number": 51,
-      "url": "https://github.com/humor4fun/MyWorld/issues/51"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/51"
     },
     "profession:storekeeper": {
       "number": 52,
-      "url": "https://github.com/humor4fun/MyWorld/issues/52"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/52"
     },
     "profession:innkeeper": {
       "number": 53,
-      "url": "https://github.com/humor4fun/MyWorld/issues/53"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/53"
     },
     "profession:explorer": {
       "number": 54,
-      "url": "https://github.com/humor4fun/MyWorld/issues/54"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/54"
     },
     "profession:archivist": {
       "number": 55,
-      "url": "https://github.com/humor4fun/MyWorld/issues/55"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/55"
     },
     "profession:librarian": {
       "number": 56,
-      "url": "https://github.com/humor4fun/MyWorld/issues/56"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/56"
     },
     "profession:teacher": {
       "number": 57,
-      "url": "https://github.com/humor4fun/MyWorld/issues/57"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/57"
     },
     "profession:courier": {
       "number": 58,
-      "url": "https://github.com/humor4fun/MyWorld/issues/58"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/58"
     },
     "profession:stablehand": {
       "number": 59,
-      "url": "https://github.com/humor4fun/MyWorld/issues/59"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/59"
     },
     "profession:astronomer": {
       "number": 60,
-      "url": "https://github.com/humor4fun/MyWorld/issues/60"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/60"
     },
     "profession:miner": {
       "number": 61,
-      "url": "https://github.com/humor4fun/MyWorld/issues/61"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/61"
     },
     "profession:blacksmith": {
       "number": 62,
-      "url": "https://github.com/humor4fun/MyWorld/issues/62"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/62"
     },
     "profession:engineer": {
       "number": 63,
-      "url": "https://github.com/humor4fun/MyWorld/issues/63"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/63"
     },
     "profession:clerk": {
       "number": 64,
-      "url": "https://github.com/humor4fun/MyWorld/issues/64"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/64"
     },
     "profession:petkeeper": {
       "number": 65,
-      "url": "https://github.com/humor4fun/MyWorld/issues/65"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/65"
     },
     "profession:bath_attendant": {
       "number": 66,
-      "url": "https://github.com/humor4fun/MyWorld/issues/66"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/66"
     },
     "profession:armorer": {
       "number": 67,
-      "url": "https://github.com/humor4fun/MyWorld/issues/67"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/67"
     },
     "profession:fletcher": {
       "number": 68,
-      "url": "https://github.com/humor4fun/MyWorld/issues/68"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/68"
     },
     "profession:quartermaster": {
       "number": 69,
-      "url": "https://github.com/humor4fun/MyWorld/issues/69"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/69"
     },
     "profession:repairer": {
       "number": 70,
-      "url": "https://github.com/humor4fun/MyWorld/issues/70"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/70"
     },
     "profession:cleric": {
       "number": 71,
-      "url": "https://github.com/humor4fun/MyWorld/issues/71"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/71"
     },
     "profession:trader": {
       "number": 72,
-      "url": "https://github.com/humor4fun/MyWorld/issues/72"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/72"
     },
     "profession:mayor": {
       "number": 73,
-      "url": "https://github.com/humor4fun/MyWorld/issues/73"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/73"
     },
     "profession:road_builder": {
       "number": 74,
-      "url": "https://github.com/humor4fun/MyWorld/issues/74"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/74"
     },
     "profession:pioneer": {
       "number": 75,
-      "url": "https://github.com/humor4fun/MyWorld/issues/75"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/75"
     },
     "profession:arborist": {
       "number": 76,
-      "url": "https://github.com/humor4fun/MyWorld/issues/76"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/76"
     },
     "profession:quarry_operator": {
       "number": 77,
-      "url": "https://github.com/humor4fun/MyWorld/issues/77"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/77"
     },
     "profession:town_guard": {
       "number": 78,
-      "url": "https://github.com/humor4fun/MyWorld/issues/78"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/78"
     },
     "profession:caravan_guard": {
       "number": 79,
-      "url": "https://github.com/humor4fun/MyWorld/issues/79"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/79"
     },
     "profession:ranger": {
       "number": 80,
-      "url": "https://github.com/humor4fun/MyWorld/issues/80"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/80"
     },
     "profession:raider": {
       "number": 81,
-      "url": "https://github.com/humor4fun/MyWorld/issues/81"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/81"
     },
     "profession:builder": {
       "number": 82,
-      "url": "https://github.com/humor4fun/MyWorld/issues/82"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/82"
     },
     "profession:foreman": {
       "number": 83,
-      "url": "https://github.com/humor4fun/MyWorld/issues/83"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/83"
     },
     "profession:citizen": {
       "number": 84,
-      "url": "https://github.com/humor4fun/MyWorld/issues/84"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/84"
     },
     "profession:caravan_crew": {
       "number": 85,
-      "url": "https://github.com/humor4fun/MyWorld/issues/85"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/85"
     },
     "building:cottage": {
       "number": 86,
-      "url": "https://github.com/humor4fun/MyWorld/issues/86"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/86"
     },
     "building:market": {
       "number": 87,
-      "url": "https://github.com/humor4fun/MyWorld/issues/87"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/87"
     },
     "building:inn": {
       "number": 88,
-      "url": "https://github.com/humor4fun/MyWorld/issues/88"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/88"
     },
     "building:enchanter": {
       "number": 89,
-      "url": "https://github.com/humor4fun/MyWorld/issues/89"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/89"
     },
     "building:trader": {
       "number": 90,
-      "url": "https://github.com/humor4fun/MyWorld/issues/90"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/90"
     },
     "building:blacksmith": {
       "number": 91,
-      "url": "https://github.com/humor4fun/MyWorld/issues/91"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/91"
     },
     "building:repair": {
       "number": 92,
-      "url": "https://github.com/humor4fun/MyWorld/issues/92"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/92"
     },
     "building:fletcher": {
       "number": 93,
-      "url": "https://github.com/humor4fun/MyWorld/issues/93"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/93"
     },
     "building:tailor": {
       "number": 94,
-      "url": "https://github.com/humor4fun/MyWorld/issues/94"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/94"
     },
     "building:well": {
       "number": 95,
-      "url": "https://github.com/humor4fun/MyWorld/issues/95"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/95"
     },
     "building:guard_station": {
       "number": 96,
-      "url": "https://github.com/humor4fun/MyWorld/issues/96"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/96"
     },
     "building:lookout": {
       "number": 97,
-      "url": "https://github.com/humor4fun/MyWorld/issues/97"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/97"
     },
     "building:wall": {
       "number": 98,
-      "url": "https://github.com/humor4fun/MyWorld/issues/98"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/98"
     },
     "building:armory": {
       "number": 99,
-      "url": "https://github.com/humor4fun/MyWorld/issues/99"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/99"
     },
     "building:town_square": {
       "number": 100,
-      "url": "https://github.com/humor4fun/MyWorld/issues/100"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/100"
     },
     "building:bunker": {
       "number": 101,
-      "url": "https://github.com/humor4fun/MyWorld/issues/101"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/101"
     },
     "building:survival_vault": {
       "number": 102,
-      "url": "https://github.com/humor4fun/MyWorld/issues/102"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/102"
     },
     "building:moated_fortress": {
       "number": 103,
-      "url": "https://github.com/humor4fun/MyWorld/issues/103"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/103"
     },
     "building:church": {
       "number": 104,
-      "url": "https://github.com/humor4fun/MyWorld/issues/104"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/104"
     },
     "building:cathedral": {
       "number": 105,
-      "url": "https://github.com/humor4fun/MyWorld/issues/105"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/105"
     },
     "building:castle": {
       "number": 106,
-      "url": "https://github.com/humor4fun/MyWorld/issues/106"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/106"
     },
     "building:spire": {
       "number": 107,
-      "url": "https://github.com/humor4fun/MyWorld/issues/107"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/107"
     },
     "building:apartment": {
       "number": 108,
-      "url": "https://github.com/humor4fun/MyWorld/issues/108"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/108"
     },
     "building:school": {
       "number": 109,
-      "url": "https://github.com/humor4fun/MyWorld/issues/109"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/109"
     },
     "building:tavern": {
       "number": 110,
-      "url": "https://github.com/humor4fun/MyWorld/issues/110"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/110"
     },
     "building:restaurant": {
       "number": 111,
-      "url": "https://github.com/humor4fun/MyWorld/issues/111"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/111"
     },
     "building:library": {
       "number": 112,
-      "url": "https://github.com/humor4fun/MyWorld/issues/112"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/112"
     },
     "building:pet_store": {
       "number": 113,
-      "url": "https://github.com/humor4fun/MyWorld/issues/113"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/113"
     },
     "building:kennel": {
       "number": 114,
-      "url": "https://github.com/humor4fun/MyWorld/issues/114"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/114"
     },
     "building:doctor": {
       "number": 115,
-      "url": "https://github.com/humor4fun/MyWorld/issues/115"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/115"
     },
     "building:hut": {
       "number": 116,
-      "url": "https://github.com/humor4fun/MyWorld/issues/116"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/116"
     },
     "building:shed": {
       "number": 117,
-      "url": "https://github.com/humor4fun/MyWorld/issues/117"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/117"
     },
     "building:house_timber": {
       "number": 118,
-      "url": "https://github.com/humor4fun/MyWorld/issues/118"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/118"
     },
     "building:house_stone": {
       "number": 119,
-      "url": "https://github.com/humor4fun/MyWorld/issues/119"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/119"
     },
     "building:house_townhouse": {
       "number": 120,
-      "url": "https://github.com/humor4fun/MyWorld/issues/120"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/120"
     },
     "building:house_courtyard": {
       "number": 121,
-      "url": "https://github.com/humor4fun/MyWorld/issues/121"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/121"
     },
     "building:house_chalet": {
       "number": 122,
-      "url": "https://github.com/humor4fun/MyWorld/issues/122"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/122"
     },
     "building:house_farmhouse": {
       "number": 123,
-      "url": "https://github.com/humor4fun/MyWorld/issues/123"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/123"
     },
     "building:house_garden": {
       "number": 124,
-      "url": "https://github.com/humor4fun/MyWorld/issues/124"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/124"
     },
     "building:house_tower": {
       "number": 125,
-      "url": "https://github.com/humor4fun/MyWorld/issues/125"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/125"
     },
     "building:house_hillside": {
       "number": 126,
-      "url": "https://github.com/humor4fun/MyWorld/issues/126"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/126"
     },
     "building:house_modern": {
       "number": 127,
-      "url": "https://github.com/humor4fun/MyWorld/issues/127"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/127"
     },
     "building:mini_mansion": {
       "number": 128,
-      "url": "https://github.com/humor4fun/MyWorld/issues/128"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/128"
     },
     "building:mansion": {
       "number": 129,
-      "url": "https://github.com/humor4fun/MyWorld/issues/129"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/129"
     },
     "building:bakery": {
       "number": 130,
-      "url": "https://github.com/humor4fun/MyWorld/issues/130"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/130"
     },
     "building:granary": {
       "number": 131,
-      "url": "https://github.com/humor4fun/MyWorld/issues/131"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/131"
     },
     "building:windmill": {
       "number": 132,
-      "url": "https://github.com/humor4fun/MyWorld/issues/132"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/132"
     },
     "building:sawmill": {
       "number": 133,
-      "url": "https://github.com/humor4fun/MyWorld/issues/133"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/133"
     },
     "building:greenhouse": {
       "number": 134,
-      "url": "https://github.com/humor4fun/MyWorld/issues/134"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/134"
     },
     "building:bathhouse": {
       "number": 135,
-      "url": "https://github.com/humor4fun/MyWorld/issues/135"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/135"
     },
     "building:town_hall": {
       "number": 136,
-      "url": "https://github.com/humor4fun/MyWorld/issues/136"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/136"
     },
     "building:post_office": {
       "number": 137,
-      "url": "https://github.com/humor4fun/MyWorld/issues/137"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/137"
     },
     "building:stable": {
       "number": 138,
-      "url": "https://github.com/humor4fun/MyWorld/issues/138"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/138"
     },
     "building:observatory": {
       "number": 139,
-      "url": "https://github.com/humor4fun/MyWorld/issues/139"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/139"
     },
     "building:mega_eiffel": {
       "number": 140,
-      "url": "https://github.com/humor4fun/MyWorld/issues/140"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/140"
     },
     "building:mega_sphinx": {
       "number": 141,
-      "url": "https://github.com/humor4fun/MyWorld/issues/141"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/141"
     },
     "building:mega_clock": {
       "number": 142,
-      "url": "https://github.com/humor4fun/MyWorld/issues/142"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/142"
     },
     "building:mega_empire": {
       "number": 143,
-      "url": "https://github.com/humor4fun/MyWorld/issues/143"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/143"
     },
     "building:mega_stadium": {
       "number": 144,
-      "url": "https://github.com/humor4fun/MyWorld/issues/144"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/144"
     },
     "building:mega_pyramid": {
       "number": 145,
-      "url": "https://github.com/humor4fun/MyWorld/issues/145"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/145"
     },
     "building:mega_colosseum": {
       "number": 146,
-      "url": "https://github.com/humor4fun/MyWorld/issues/146"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/146"
     },
     "building:mega_parthenon": {
       "number": 147,
-      "url": "https://github.com/humor4fun/MyWorld/issues/147"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/147"
     },
     "building:mega_pantheon": {
       "number": 148,
-      "url": "https://github.com/humor4fun/MyWorld/issues/148"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/148"
     },
     "building:mega_taj": {
       "number": 149,
-      "url": "https://github.com/humor4fun/MyWorld/issues/149"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/149"
     },
     "building:mega_hagia": {
       "number": 150,
-      "url": "https://github.com/humor4fun/MyWorld/issues/150"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/150"
     },
     "building:mega_notre": {
       "number": 151,
-      "url": "https://github.com/humor4fun/MyWorld/issues/151"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/151"
     },
     "building:mega_basil": {
       "number": 152,
-      "url": "https://github.com/humor4fun/MyWorld/issues/152"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/152"
     },
     "building:mega_angkor": {
       "number": 153,
-      "url": "https://github.com/humor4fun/MyWorld/issues/153"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/153"
     },
     "building:mega_borobudur": {
       "number": 154,
-      "url": "https://github.com/humor4fun/MyWorld/issues/154"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/154"
     },
     "building:mega_chichen": {
       "number": 155,
-      "url": "https://github.com/humor4fun/MyWorld/issues/155"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/155"
     },
     "building:mega_petra": {
       "number": 156,
-      "url": "https://github.com/humor4fun/MyWorld/issues/156"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/156"
     },
     "building:mega_himeji": {
       "number": 157,
-      "url": "https://github.com/humor4fun/MyWorld/issues/157"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/157"
     },
     "building:mega_forbidden": {
       "number": 158,
-      "url": "https://github.com/humor4fun/MyWorld/issues/158"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/158"
     },
     "building:mega_versailles": {
       "number": 159,
-      "url": "https://github.com/humor4fun/MyWorld/issues/159"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/159"
     },
     "building:mega_neuschwanstein": {
       "number": 160,
-      "url": "https://github.com/humor4fun/MyWorld/issues/160"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/160"
     },
     "building:mega_alhambra": {
       "number": 161,
-      "url": "https://github.com/humor4fun/MyWorld/issues/161"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/161"
     },
     "building:mega_mont": {
       "number": 162,
-      "url": "https://github.com/humor4fun/MyWorld/issues/162"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/162"
     },
     "building:mega_pisa": {
       "number": 163,
-      "url": "https://github.com/humor4fun/MyWorld/issues/163"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/163"
     },
     "building:mega_cn": {
       "number": 164,
-      "url": "https://github.com/humor4fun/MyWorld/issues/164"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/164"
     },
     "building:mega_space": {
       "number": 165,
-      "url": "https://github.com/humor4fun/MyWorld/issues/165"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/165"
     },
     "building:mega_burj": {
       "number": 166,
-      "url": "https://github.com/humor4fun/MyWorld/issues/166"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/166"
     },
     "building:mega_chrysler": {
       "number": 167,
-      "url": "https://github.com/humor4fun/MyWorld/issues/167"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/167"
     },
     "building:mega_flatiron": {
       "number": 168,
-      "url": "https://github.com/humor4fun/MyWorld/issues/168"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/168"
     },
     "building:mega_brandenburg": {
       "number": 169,
-      "url": "https://github.com/humor4fun/MyWorld/issues/169"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/169"
     },
     "building:mega_arc": {
       "number": 170,
-      "url": "https://github.com/humor4fun/MyWorld/issues/170"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/170"
     },
     "building:mega_bridge": {
       "number": 171,
-      "url": "https://github.com/humor4fun/MyWorld/issues/171"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/171"
     },
     "building:mega_opera": {
       "number": 172,
-      "url": "https://github.com/humor4fun/MyWorld/issues/172"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/172"
     },
     "building:mega_spiral": {
       "number": 173,
-      "url": "https://github.com/humor4fun/MyWorld/issues/173"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/173"
     },
     "building:mega_crystal": {
       "number": 174,
-      "url": "https://github.com/humor4fun/MyWorld/issues/174"
+      "url": "https://github.com/humor4fun/Living-Villages/issues/174"
+    },
+    "system:guide-ci": {
+      "number": 175,
+      "url": "https://github.com/humor4fun/Living-Villages/issues/175"
+    },
+    "system:release-ci": {
+      "number": 176,
+      "url": "https://github.com/humor4fun/Living-Villages/issues/176"
     }
   }
 }

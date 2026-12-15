@@ -864,5 +864,51 @@
     "dependsOn": [
       "foundation:service-transactions"
     ]
+  },
+  {
+    "key": "system:guide-ci",
+    "title": "[System] Build and verify the illustrated guide and PDF in GitHub Actions",
+    "group": "tooling",
+    "summary": "Make the existing guidebook pipeline reproducible on a clean GitHub-hosted Linux runner, with a portable setup/build command and downloadable verified web, PDF and QA artifacts. Use repository scripts as the canonical pipeline; no local Codex runtime should be required.",
+    "comments": [],
+    "steps": [
+      "Audit the existing npm run guidebook pipeline and pin its Node, Python, Playwright/Chromium, font and rendering dependencies in reproducible repository configuration.",
+      "Provide portable setup and build scripts that preserve local fallback behavior and run the same asset provenance, rendering, HTML, decoded-image responsive and Letter PDF checks.",
+      "Add a dedicated pull-request/push/manual Actions job with safe dependency/official-asset caching and uploaded guide/PDF/manifest/QA outputs; keep publishing credentials out of the build.",
+      "Test the entrypoint locally with explicit portable dependencies and validate workflow syntax and artifact contents; use hosted evidence when runners are available, reporting billing or capacity failures separately.",
+      "Document local and Actions invocation, cache locations, output artifacts and how to reproduce a failed layout or PDF audit."
+    ],
+    "acceptance": [
+      "A clean standard Linux runner can build the guide without Codex-owned filesystem paths or preinstalled personal caches.",
+      "The same pipeline verifies every image and page in print and responsive widths, creates a searchable linked Letter PDF, and uploads all required web/PDF/provenance/QA artifacts.",
+      "Missing dependencies or failed artwork/layout/PDF checks fail the job without publishing incomplete artifacts as a successful guide.",
+      "Caches are keyed to pinned dependencies and assets; stale cache contents cannot bypass source/image/guide freshness checks.",
+      "Hosted runner unavailability is reported honestly; workflow setup does not change account billing or install a self-hosted runner."
+    ],
+    "dependsOn": []
+  },
+  {
+    "key": "system:release-ci",
+    "title": "[System] Build add-ons and publish verified GitHub Release assets",
+    "group": "tooling",
+    "summary": "Use GitHub-hosted builds and GitHub Releases for verified add-on, Java/Mac and illustrated guide updates. Prepare reusable build jobs and a deliberate version-tag/manual release workflow that publishes only after all required checks pass.",
+    "comments": [],
+    "steps": [
+      "Agree on a reusable workflow/artifact contract with the portable guide/PDF job; retain Bedrock npm tests/check/package and native Java Linux/macOS build and server tests.",
+      "Add a version-tag/manual release workflow using standard hosted runners and job-scoped GitHub permissions, with publication dependent on successful build and guide verification jobs.",
+      "Create a reproducible release preparation script that validates tag/package versions and matching Java artifact metadata, packages a downloadable offline web guide and Mac kit, and emits SHA-256 checksums for all published files.",
+      "Publish add-on, native Java JAR, Mac kit, guide PDF, offline web guide and checksums through GitHub Releases; use prototype prereleases and safe idempotent retries, with no Sites credentials.",
+      "Document coordinator tagging/dispatch, artifact provenance, failure recovery and separate local, hosted and device evidence; report runner/billing blockers without changing account billing."
+    ],
+    "acceptance": [
+      "A version mismatch, failed test/layout/PDF check, missing artifact or corrupt archive prevents publication.",
+      "A successful run publishes exactly the intended version assets with matching SHA-256 checksums and source tag/commit provenance.",
+      "Repeated dispatch for the same tag cannot create duplicate releases or mix artifacts from another commit/version.",
+      "Build jobs use standard hosted runners and read-only permissions; only the gated publication job can write releases.",
+      "Scripts can be exercised locally with fixture artifacts; actual hosted build/release evidence is reported separately from static workflow validation."
+    ],
+    "dependsOn": [
+      "system:guide-ci"
+    ]
   }
 ]
