@@ -3,13 +3,39 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {RENDER_THEMES,themeFor,themePalette} from '../tools/guidebook/render-themes.mjs';
 import {CATALOG_VARIANTS,blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
-import {renderSourcePaths} from '../tools/guidebook/data.mjs';
+import {facts,renderSourcePaths} from '../tools/guidebook/data.mjs';
+import {showcaseModels} from '../tools/guidebook/render-scenes.mjs';
+import {STREET_DESIGNS,streetDecoration} from '../packs/living_villages_bp/scripts/streetscape.js';
+import {postBlocks} from '../packs/living_villages_bp/scripts/infrastructure.js';
+import {mechanics} from '../guidebook/content.mjs';
 import {ROOM_TYPES} from '../packs/living_villages_bp/scripts/room-catalog.js';
 import {ROOM_SHOWCASE,roomDescription} from '../guidebook/rooms.mjs';
 test('Guidebook rooms: one page of four examples is pictured, with useful descriptions for every room',()=>{
  assert.equal(ROOM_SHOWCASE.length,Math.min(4,Object.keys(ROOM_TYPES).length));assert.equal(new Set(ROOM_SHOWCASE).size,ROOM_SHOWCASE.length);
  for(const id of ROOM_SHOWCASE)assert(ROOM_TYPES[id]);
  for(const r of Object.values(ROOM_TYPES)){assert(roomDescription(r)?.length>15);assert.notEqual(roomDescription(r),'Established room function');}
+});
+test('Street portraits retain every native furnishing block and state without a surrounding lawn',()=>{
+ const models=new Map();for(const model of showcaseModels()){if(model.key==='streetscape--pillager')break;if(model.key.startsWith('streetscape--'))models.set(model.key,model);}
+ assert.equal(models.size,STREET_DESIGNS.length);
+ for(const [i,d] of STREET_DESIGNS.entries()){
+  const theme=RENDER_THEMES[i%RENDER_THEMES.length],palette=themePalette(theme),model=models.get('streetscape--'+d.id);
+  const blocks=d.group==='lamp'?postBlocks({design:d.id,palette,origin:{x:0,y:0,z:0},rotation:0,level:2}).map(b=>({...b.at,type:b.type,states:b.states})):streetDecoration(d.id,palette).blocks;
+  assert.equal(model.theme,theme.id);
+  assert.deepEqual(model.blocks,blocks.map(b=>[b.x,b.y,b.z,b.type,b.states??{}]),d.id+': preserve complete native geometry, with no presentation ground');
+ }
+});
+test('Street cards show all designs once, with matching biome badges, Title Case names and shared instructions',()=>{
+ const F=facts(),h=s=>String(s),U=new Proxy({h,fig:(file,alt)=>`<figure><img src="${file}" alt="${alt}"></figure>`,callout:(title,text)=>`<aside><h3>${title}</h3><p>${text}</p></aside>`},{get:(target,key)=>target[key]??(()=>'')});
+ const pages=mechanics(F,U).filter(p=>['streetlights','street-decorations'].includes(p.id)),html=pages.map(p=>p.body).join('');
+ for(const [i,d] of STREET_DESIGNS.entries()){
+  const theme=RENDER_THEMES[i%RENDER_THEMES.length],title=d.name.replace(/(^|\s)[a-z]/g,c=>c.toUpperCase());
+  const cards=[...html.matchAll(new RegExp(`<section data-street-design="${d.id}"[^>]*>[\\s\\S]*?</section>`,'g'))];assert.equal(cards.length,1,d.id);
+  assert(cards[0][0].includes(`data-biome="${theme.id}"`));assert(cards[0][0].includes(`<span class="biome-badge">${theme.name}</span>`));assert(cards[0][0].includes(`<h3>${title}</h3>`));assert(!cards[0][0].includes('<p>'));
+ }
+ assert(html.includes('they do not add jobs, storage, quests or a sitting mechanic'));
+ assert(html.includes('Workers spend stocked materials on lantern posts and light pavers; free basic torches fill dark gaps'));
+ assert(html.includes('They leave the center, paths, prepared plots, storage, crops and protected work areas clear'));
 });
 test('Textured guide: twelve distinct source-biome palettes are used throughout the atlas',()=>{
  assert.equal(RENDER_THEMES.length,12);const ids=Object.keys(CATALOG_VARIANTS),used=new Set(ids.map((id,i)=>themeFor(id,i).id));assert.equal(used.size,12);

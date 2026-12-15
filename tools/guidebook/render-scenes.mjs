@@ -8,7 +8,9 @@ function scene(key,w,d,theme){const blocks=new Map(),entities=[],set=(x,y,z,type
 function lamp(id,palette,level=2){return {blocks:postBlocks({design:id,palette,origin:{x:0,y:0,z:0},rotation:0,level}).map(b=>({...b.at,type:b.type,states:b.states}))};}
 export function* showcaseModels(){
  for(const t of RENDER_THEMES){const p=blueprint('cottage','parlor',themePalette(t),0,3);yield {key:'biome--'+t.id,width:p.width,depth:p.depth,height:p.height,theme:t.id,blocks:p.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};}
- for(const [i,d] of STREET_DESIGNS.entries()){const t=RENDER_THEMES[i%RENDER_THEMES.length],p=themePalette(t),s=scene('streetscape--'+d.id,9,9,t);for(let x=0;x<9;x++)for(let z=0;z<9;z++)s.set(x,0,z,p.local.ground);s.add(d.group==='lamp'?lamp(d.id,p):streetDecoration(d.id,p),1,1);yield s.finish();}
+ // Fit the complete furnishing, including its native footing, rather than a
+ // surrounding presentation lawn. The rasterizer frames all emitted faces.
+ for(const [i,d] of STREET_DESIGNS.entries()){const t=RENDER_THEMES[i%RENDER_THEMES.length],p=themePalette(t),s=scene('streetscape--'+d.id,7,7,t);s.add(d.group==='lamp'?lamp(d.id,p):streetDecoration(d.id,p),0,0);yield s.finish();}
  const hostileTheme=RENDER_THEMES[10],hostilePalette=paletteForFaction(themePalette(hostileTheme),'pillager'),hostile=scene('streetscape--pillager',24,10,hostileTheme);for(let x=0;x<24;x++)for(let z=0;z<10;z++)hostile.set(x,0,z,hostilePalette.local.ground);for(const [i,id] of ['pennant','beacon','noticeboard'].entries())hostile.add(id==='noticeboard'?streetDecoration(id,hostilePalette):lamp(id,hostilePalette),i*8,1);yield hostile.finish();
  const t=RENDER_THEMES[0],palette=themePalette(t),v=scene('scene--village',47,38,t);
  for(let x=0;x<47;x++)for(let z=0;z<38;z++)if(((x-23)/24)**2+((z-18)/20)**2<1.05){v.set(x,-1,z,'dirt');v.set(x,0,z,'grass_block');if(x>=19&&x<=24||z>=22&&z<=25)v.set(x,0,z,'cobblestone');}
