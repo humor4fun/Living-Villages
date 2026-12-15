@@ -75,7 +75,7 @@ Room counts are enclosed functional areas, not bedroom counts; corridors, stairs
 | Spire | Wizard's spire (4 / 4); Astronomer's spire (5 / 5); Stepped spire (6 / 6); Sky-stair spire — 23-block open shaft (2 / 2) |
 | Apartment building | Walk-up apartments (12 / 3); Gallery apartments (24 / 4); Courtyard apartments (20 / 5) |
 | School | Village schoolhouse (2 / 1); Two-story academy (8 / 2); Garden school (4 / 1) |
-| Tavern | Timber taproom (2 / 1); Beer-garden tavern (8 / 2); Roadside tavern (4 / 1) |
+| Juice house | Timber refreshment hall (2 / 1); Orchard juice garden (8 / 2); Roadside juice house (4 / 1) |
 | Restaurant | Village bistro (2 / 1); Grand dining hall (8 / 2); Terrace restaurant (4 / 1) |
 | Library | Reading hall (2 / 1); Stacked archive (8 / 2); Cloister library (4 / 1) |
 | Pet store | Pet gallery (2 / 1); Pet courtyard (8 / 2); Boarding shop (4 / 1) |
@@ -100,4 +100,4 @@ The original one-room cottage, longhouse and five original castle families remai
 
 Mansions have 56, 56 and 60 rooms over 4, 7 and 10 floors. Mini-mansions have 12, 30 and 42 rooms over 3, 5 and 7 floors. Each includes a landscaped front yard or courtyard and paths. The flat-roof estate variants also include accessible roof gardens.
 
-Special-purpose buildings currently provide their physical rooms, workstations, furnishings and supplies. Automated milling/log processing, postal delivery, clinic healing, pet sales/breeding, school schedules, restaurant ordering, castle guards and animal population management are not scripted services yet.
+Special-purpose buildings provide physical rooms, workstations, furnishings and supplies. Staffed clinics also provide requested treatment: up to four hearts, free, with a 30-second patient cooldown. See CLINICS.md. Automated milling/log processing, postal delivery, pet sales/breeding, school schedules, restaurant ordering, castle guards and animal population management are not scripted services yet.

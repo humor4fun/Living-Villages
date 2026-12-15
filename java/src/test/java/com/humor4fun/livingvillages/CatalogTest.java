@@ -80,6 +80,7 @@ class CatalogTest {
   @Test
   void largeConstructionJournalsRoundTripThroughNativeNbt() throws Exception {
     SettlementState state = new SettlementState();
+    state.clinicCooldowns.addProperty("patient", 1234L);
     JsonObject town = new JsonObject();
     // A realistic mega-project before-image exceeds NBT's UTF string ceiling.
     String journal = "original-cell,".repeat(20000);
@@ -95,8 +96,18 @@ class CatalogTest {
     var loaded = SettlementState.read(decoded, null);
     assertEquals(journal, loaded.towns.get(0).getAsJsonObject().get("journal").getAsString());
     assertFalse(encoded.contains("towns"));
+    assertEquals(1234L, loaded.clinicCooldowns.get("patient").getAsLong());
     var legacy = new net.minecraft.nbt.NbtCompound();
     legacy.putString("towns", "{\"schema\":1,\"towns\":[],\"placedLogs\":[42]}");
     assertEquals(42, SettlementState.read(legacy, null).placedLogs.get(0).getAsLong());
+  }
+
+  @Test
+  void refreshmentCommandsHideOldLabelsButKeepOldSaveKeys() {
+    assertEquals(
+        NativeCatalog.find("tavern", "beer_garden"),
+        NativeCatalog.find("juice_house", "juice_garden"));
+    assertEquals("refreshment_hall", NativeCatalog.publicLayout("taproom"));
+    assertEquals("juice_house", NativeCatalog.publicType("tavern"));
   }
 }

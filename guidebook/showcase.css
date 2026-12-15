@@ -53,3 +53,5 @@ body{background:#16394c;background-image:linear-gradient(135deg,#1e5360 0%,#1639
 .worker-profile[data-work-kind="field"]{--accent:#398068;--wash:#eef7ed}.worker-profile[data-work-kind="defence"]{--accent:#71558e;--wash:#f3eff8}.worker-profile[data-work-kind="shop"]{--accent:#a86925;--wash:#fcf5e9}
 
 #interiors .wide-cutaway img{height:280px}
+
+.clinic-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.clinic-stats>div{background:#edf6f1;border-top:4px solid #398068;padding:13px}.clinic-stats b{display:block;font:700 24px FieldDisplay;color:#28765e}.clinic-stats span{display:block;font-size:12px;margin-top:5px}#clinic-treatment .hero-pair img{height:175px}

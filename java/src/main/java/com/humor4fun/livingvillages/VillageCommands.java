@@ -219,7 +219,10 @@ public final class VillageCommands {
                               (c, b) ->
                                   net.minecraft.command.CommandSource.suggestMatching(
                                       NativeCatalog.layouts().stream()
-                                          .map(e -> e.get("id").getAsString())
+                                          .map(
+                                              e ->
+                                                  NativeCatalog.publicType(
+                                                      e.get("id").getAsString()))
                                           .distinct(),
                                       b))
                           .executes(
@@ -245,9 +248,13 @@ public final class VillageCommands {
                                                           e.get("id")
                                                               .getAsString()
                                                               .equals(
-                                                                  StringArgumentType.getString(
-                                                                      c, "type")))
-                                                  .map(e -> e.get("variant").getAsString()),
+                                                                  NativeCatalog.canonicalType(
+                                                                      StringArgumentType.getString(
+                                                                          c, "type"))))
+                                                  .map(
+                                                      e ->
+                                                          NativeCatalog.publicLayout(
+                                                              e.get("variant").getAsString())),
                                               b))
                                   .executes(
                                       c ->
@@ -306,9 +313,9 @@ public final class VillageCommands {
       var e = rows.get(i);
       String cmd =
           "/livingvillages choose "
-              + e.get("id").getAsString()
+              + NativeCatalog.publicType(e.get("id").getAsString())
               + " "
-              + e.get("variant").getAsString();
+              + NativeCatalog.publicLayout(e.get("variant").getAsString());
       player.sendMessage(
           Text.literal(e.get("name").getAsString() + " · " + e.get("design").getAsString())
               .formatted(Formatting.AQUA)

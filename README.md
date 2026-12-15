@@ -4,6 +4,8 @@ A Minecraft settlement project for Bedrock and a native Java/Fabric preview for 
 
 The prototype includes 273 selectable designs across 89 building types, with 3–5 designs per type, 41 professions, working field crews and gradual population growth, plus whole-tree harvesting and craftable quarries/pipes to help gather and move resources. Every village has a resident builder who collects a small share of the materials, walks to the site, and builds in stages. Development and contributions belong to each village and are shared by all players in the world.
 
+Version **0.29.0** adds real clinic treatment in both editions: a resident Healer restores up to four hearts, free, with a 30-second patient cooldown at an intact attended clinic station. Juice houses, orchard juice gardens and juice cellars replace the previous drink-themed labels; new refreshment supplies contain fruit, honey and bottles. Existing layout identifiers, buildings, recovery journals and inventories remain compatible. See [clinic controls and rules](docs/CLINICS.md).
+
 ## Downloads and editions
 
 The [public releases](https://github.com/Humor4Fun/MyWorld/releases) contain the Bedrock import, Java mod, Mac test kit, illustrated guide and checksums. The source repository is public. Neither edition is a Marketplace-approved release.
@@ -60,7 +62,7 @@ Choose **Roads and supplies** at the builder to inspect progress. New supplies t
 
 ## Try the prototype
 
-The built import file is `dist/LivingVillages-0.28.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
+The built import file is `dist/LivingVillages-0.29.0.mcaddon`. Rebuild it with `npm run package`. The newer pack keeps the original UUIDs, preserves existing building footprints and migrates earlier contributions to village credit.
 
 1. On Android or Windows Bedrock, open the `.mcaddon` file with Minecraft.
 2. Create a **copy of a test world**, activate **Living Villages — Prototype** in Behavior Packs, and verify **Living Villages — Resources** is active in Resource Packs.
@@ -161,11 +163,11 @@ The builder menu groups structures by type, with paged type selection and a sepa
 - **Homes:** three new multiroom cottage designs, huts, apartment buildings, and ten house styles: timber-frame, stone, townhouse, courtyard, chalet, farmhouse, garden, tower, hillside and modern. New houses have at least two connected rooms and range from one to six floors across their designs. A basement counts as one floor. Rooms, stairs, balconies, roof terraces and supported ladders are built geometry.
 - **Estates:** mini-mansions have 12, 30 or 42 rooms across 3, 5 or 7 floors. Mansions have 56, 56 or 60 rooms across 4, 7 or 10 floors. Each has a landscaped courtyard/front yard and pathways; the flat-roof variants also have accessible roof gardens. Corridors and stair bays do not count toward the room totals.
 - **Religious and defensive:** churches, cathedrals, spires, modular castles, guard stations, lookout towers, armories, wall sections and town squares. Every castle has a throne room or Viking great room and a treasury/storehouse. Its saved seed selects towers/spires and optional kitchens, stables, barracks, libraries or basement jail cells. Five castle families and village-specific module selection provide variation.
-- **Village life and businesses:** schools, taverns, inns, restaurants, libraries, pet stores, kennels, clinics, sheds, trader stores/stalls, blacksmiths, repair shops, fletchers, tailors, enchanters, wells and markets. Layouts vary in footprint, number of floors, roof shape, room arrangement and outdoor space; palettes adapt to the biome.
+- **Village life and businesses:** schools, juice houses, inns, restaurants, libraries, pet stores, kennels, clinics, sheds, trader stores/stalls, blacksmiths, repair shops, fletchers, tailors, enchanters, wells and markets. Layouts vary in footprint, number of floors, roof shape, room arrangement and outdoor space; palettes adapt to the biome.
 
 The historical one-room cottage and longhouse remain readable for old saves, but are retired from new commissions. Previously completed structures and unfinished jobs retain their exact geometry and decoration version. New copies of other historical designs receive the new decoration/supplies pass.
 
-These are physical structures and planning/workplace assignments. Clinics do not yet script healing, pet stores do not sell or manage animals, schools do not schedule children, and restaurants do not offer an ordering system. Shops retain the prototype's existing trading behavior. Guard combat/patrols and automatic town-wall connections are still pending. The castle stables and kennel pens are furnished but do not generate managed animal populations.
+These are physical structures and planning/workplace assignments. Staffed clinics provide requested healing (see [clinic care](docs/CLINICS.md)); pet stores do not sell or manage animals, schools do not schedule children, and restaurants do not offer an ordering system. Shops retain the prototype's existing trading behavior. Guard combat/patrols and automatic town-wall connections are still pending. The castle stables and kennel pens are furnished but do not generate managed animal populations.
 
 ## Ten community structure additions
 

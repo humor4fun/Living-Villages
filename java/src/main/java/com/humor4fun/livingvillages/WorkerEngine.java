@@ -20,6 +20,7 @@ import net.minecraft.util.math.*;
 public final class WorkerEngine {
   public static final Set<String> FIELD =
       Set.of(
+          "healer",
           "farmer",
           "miner",
           "lumberjack",
@@ -65,6 +66,14 @@ public final class WorkerEngine {
               || !(player instanceof ServerPlayerEntity p)) return ActionResult.PASS;
           if (player.isSneaking()) {
             ItemStack held = player.getStackInHand(hand);
+            if (held.isEmpty() && worker.role().equals("healer")) {
+              try {
+                ClinicService.treat(p, worker);
+              } catch (IllegalArgumentException ex) {
+                p.sendMessage(Text.literal(ex.getMessage()), false);
+              }
+              return ActionResult.SUCCESS;
+            }
             if (!held.isEmpty()) {
               int available = held.getCount();
               if (!NativeInventories.add(worker.pack(), List.of(held.copy()))) {
@@ -121,6 +130,11 @@ public final class WorkerEngine {
         }
         if (t.has("workersPaused") && t.get("workersPaused").getAsBoolean()) {
           status(worker, "Working professions paused");
+          continue;
+        }
+        if (worker.role().equals("healer")) {
+          ClinicService.attend(w, t, worker);
+          restock(w, worker);
           continue;
         }
         if (logistics(w, t, worker)) continue;

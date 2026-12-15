@@ -27,13 +27,34 @@ public final class NativeCatalog {
   }
 
   public static JsonObject find(String id, String variant) {
+    String type = canonicalType(id), layout = variant == null ? null : canonicalLayout(variant);
     return layouts().stream()
         .filter(
             e ->
-                e.get("id").getAsString().equals(id)
-                    && (variant == null || e.get("variant").getAsString().equals(variant)))
+                e.get("id").getAsString().equals(type)
+                    && (layout == null || e.get("variant").getAsString().equals(layout)))
         .findFirst()
         .orElseThrow(() -> new IllegalArgumentException("Unknown building/layout: " + id));
+  }
+
+  public static String publicType(String id) {
+    return id.equals("tavern") ? "juice_house" : id;
+  }
+
+  public static String canonicalType(String id) {
+    return id.equals("juice_house") ? "tavern" : id;
+  }
+
+  public static String publicLayout(String id) {
+    return id.equals("beer_garden")
+        ? "juice_garden"
+        : id.equals("taproom") ? "refreshment_hall" : id;
+  }
+
+  public static String canonicalLayout(String id) {
+    return id.equals("juice_garden")
+        ? "beer_garden"
+        : id.equals("refreshment_hall") ? "taproom" : id;
   }
 
   public static JsonObject template(JsonObject layout) {

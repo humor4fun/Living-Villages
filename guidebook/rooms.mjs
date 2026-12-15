@@ -13,7 +13,7 @@ const coreDescriptions={
  study:'A private reading and writing space with book storage.',
  foyer:'An entrance area for arrivals, belongings and a first welcome.',
  storage_room:'Barrels and a worktable for household supplies.',
- wine_cellar:'Barrels, bottles and brewing fittings for cellar provisions.',
+ wine_cellar:'Fruit, honey, bottles and bottling fittings for juice provisions.',
  utility_closet:'A compact service space for tools and cleaning supplies.',
  private_sitting_room:'A secluded retreat with seating, books and personal storage.'
 };

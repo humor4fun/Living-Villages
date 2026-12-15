@@ -4,6 +4,7 @@ import {pillagerStyle,PILLAGER_STANDARD} from "./pillager-style.js";
 // the saved building palette contributes local materials and food.
 const e=(id,min=1,max=min,weight=1)=>({id:"minecraft:"+id,min,max,weight});
 const TABLES={
+  refreshments:[e("apple",2,5,4),e("melon_slice",3,7,4),e("sweet_berries",2,5,3),e("honey_bottle",1,2,3),e("glass_bottle",2,5,4)],
   grain:[e("wheat",6,16,5),e("wheat_seeds",4,12,4),e("bread",2,5,3),e("hay_block",1,3,3),e("potato",2,6)],
   mail:[e("paper",4,12,5),e("feather",1,4,3),e("ink_sac",1,3,3),e("book",1,3,2),e("string",2,5)],
   garden:[e("wheat_seeds",3,8,4),e("melon_seeds",1,4,3),e("pumpkin_seeds",1,4,3),e("bone_meal",2,6,4),e("flower_pot",1,3)],
@@ -41,6 +42,7 @@ const BIOMES={
   volcanic:[e("blackstone",2,6),e("flint",1,3)],pale:[e("pale_oak_sapling",1,2),e("resin_clump",1,3)]
 };
 export function lootProfile(id,room) {
+  if(room==="wine_cellar"||room==="taproom")return "refreshments";
   if(ROOM_TYPES[room])return ROOM_TYPES[room].profile;
   if(["mail_room","sorting_room","records_room","council_room","meeting_room"].includes(room))return "mail";
   if(["plant_nursery","potting_room","seed_room"].includes(room) || id==="greenhouse")return "garden";

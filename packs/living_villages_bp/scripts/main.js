@@ -1,3 +1,4 @@
+import {createClinic} from './clinic.js';
 import {createCaravans} from "./caravans-runtime.js";
 import {createRoads} from "./roads-runtime.js";
 import {installGravestones} from "./gravestones-runtime.js";
@@ -39,7 +40,7 @@ let state;
 let disabled = false;
 let constructing = false;
 let constructingVillage=null;
-let workforce,workforceUI;
+let workforce,workforceUI,clinic;
 const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
@@ -737,6 +738,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
+  if(clinic?.entityInteraction(event))return;
   if(workforceUI?.entityInteraction(event))return;
   if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT,PILLAGER_BUILDER,PILLAGER_RESIDENT].includes(event.target.typeId))) return;
   if(event.player.dimension.id!=="minecraft:overworld") return;
@@ -824,3 +826,5 @@ world.beforeEvents.explosion.subscribe(event=>{
   const affected=event.getImpactedBlocks().map(b=>({...b.location}));
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
+
+clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});

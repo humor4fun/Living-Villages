@@ -53,7 +53,7 @@ export const ADDITIONAL_ROOMS=[
  row("guard_break_room","Guard break room","armory","castle civic","oak_planks barrel crafting_table","Off-duty guards' seating and equipment"),
  row("dispatch_room","Dispatch room","mail","castle civic trade","cartography_table lectern barrel","Messages, route plans and supply records")
 ];
-const core=(id,profile,fixtures,bed=false)=>row(id,id.replaceAll("_"," "),profile,"",fixtures,"Established room function",bed);
+const core=(id,profile,fixtures,bed=false)=>row(id,id==="wine_cellar"?"Juice cellar":id.replaceAll("_"," "),profile,"",fixtures,"Established room function",bed);
 export const CORE_ROOMS=[core("bedroom","bedroom","bed barrel bookshelf",true),core("master_bedroom","bedroom","bed barrel loom",true),core("guest_bedroom","bedroom","bed barrel lectern",true),core("living_room","bedroom","oak_planks bookshelf barrel"),core("living_kitchen","kitchen","smoker oak_planks barrel"),core("kitchen","kitchen","smoker cauldron crafting_table"),core("sitting_room","bedroom","oak_planks bookshelf barrel"),core("dining_room","kitchen","oak_planks barrel crafting_table"),core("library","library","bookshelf lectern barrel"),core("study","library","lectern bookshelf barrel"),core("foyer","bedroom","oak_planks barrel bookshelf"),core("storage_room","storehouse","barrel crafting_table oak_planks"),core("wine_cellar","kitchen","barrel brewing_stand cauldron"),core("utility_closet","workshop","crafting_table barrel cauldron"),core("private_sitting_room","bedroom","oak_planks bookshelf barrel")];
 export const ROOM_TYPES=Object.fromEntries([...CORE_ROOMS,...ADDITIONAL_ROOMS].map(r=>[r.id,r]));
 // Different fixture relationships, not palette swaps or rotations of one plan.

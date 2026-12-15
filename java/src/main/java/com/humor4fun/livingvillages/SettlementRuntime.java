@@ -147,6 +147,11 @@ public final class SettlementRuntime {
     }
     if (t.has("job") && t.getAsJsonObject("job").has("needs"))
       result.add("needs", t.getAsJsonObject("job").get("needs").deepCopy());
+    if (result.get("id").getAsString().equals("tavern")) {
+      var current = NativeCatalog.find("tavern", result.get("variant").getAsString());
+      result.add("name", current.get("name"));
+      result.add("design", current.get("design"));
+    }
     return result;
   }
 
@@ -750,7 +755,7 @@ public final class SettlementRuntime {
             false);
   }
 
-  private static void employ(ServerWorld w, JsonObject town) {
+  static void employ(ServerWorld w, JsonObject town) {
     Set<String> occupied = new HashSet<>();
     for (JsonElement e : town.getAsJsonArray("residents")) {
       var r = e.getAsJsonObject();
@@ -781,12 +786,17 @@ public final class SettlementRuntime {
           var job = slot.getAsJsonObject();
           String key = building.get("file").getAsString() + ":" + job.get("slot");
           if (occupied.contains(key)) continue;
+          JsonObject station = job.getAsJsonObject("station");
           BlockPos at =
               new BlockPos(
-                  building.get("x").getAsInt() + job.get("x").getAsInt(),
-                  building.get("y").getAsInt() + job.get("y").getAsInt(),
-                  building.get("z").getAsInt() + job.get("z").getAsInt());
-          if (!w.isChunkLoaded(at) || w.getBlockState(at).isAir()) continue;
+                  building.get("x").getAsInt() + station.get("x").getAsInt(),
+                  building.get("y").getAsInt() + station.get("y").getAsInt(),
+                  building.get("z").getAsInt() + station.get("z").getAsInt());
+          if (!w.isChunkLoaded(at)
+              || !Registries.BLOCK
+                  .getId(w.getBlockState(at).getBlock())
+                  .toString()
+                  .equals(job.get("stationType").getAsString())) continue;
           String role = job.get("role").getAsString();
           worker.role(role);
           worker.work.putLong("station", at.asLong());

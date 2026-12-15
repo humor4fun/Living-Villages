@@ -96,7 +96,7 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | Spire | 4 | 2 | 34–78 | 2–6 |
 | Apartment building | 3 | 2 | 86–148 | 12–24 |
 | School | 3 | 2 | 18–56 | 2–8 |
-| Tavern | 3 | 2 | 18–56 | 2–8 |
+| Juice house | 3 | 2 | 18–56 | 2–8 |
 | Restaurant | 3 | 2 | 18–56 | 2–8 |
 | Library | 3 | 2 | 18–56 | 2–8 |
 | Pet store | 3 | 2 | 18–56 | 2–8 |

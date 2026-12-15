@@ -16,7 +16,7 @@ export const COMMUNITY_VARIANTS={
 export const NEW_TYPES={
   bunker:"Underground bunker",survival_vault:"Survival vault",moated_fortress:"Moated fortress",
   church:"Church",cathedral:"Cathedral",castle:"Castle",spire:"Spire",apartment:"Apartment building",
-  school:"School",tavern:"Tavern",restaurant:"Restaurant",library:"Library",pet_store:"Pet store",kennel:"Kennel",
+  school:"School",tavern:"Juice house",restaurant:"Restaurant",library:"Library",pet_store:"Pet store",kennel:"Kennel",
   doctor:"Doctor's clinic",hut:"Hut",shed:"Shed",...HOUSE_STYLES,mini_mansion:"Mini-mansion",mansion:"Mansion",...COMMUNITY_TYPES,...MEGA_TYPES
 };
 export const RETIRED_CASTLES=["courtyard_keep","citadel","viking_hold","border_castle","palace_fort"];
@@ -58,7 +58,7 @@ export const DESIGN_LABELS={
   citadel:"Layered citadel",viking_hold:"Viking great-hall hold",border_castle:"Border castle",palace_fort:"Palace fortress",
   wizard:"Wizard's spire",astronomer:"Astronomer's spire",stepped:"Stepped spire",walkup:"Walk-up apartments",
   gallery:"Gallery apartments",courtyard_block:"Courtyard apartments",schoolhouse:"Village schoolhouse",academy:"Two-story academy",
-  garden_school:"Garden school",taproom:"Timber taproom",beer_garden:"Beer-garden tavern",roadside:"Roadside tavern",
+  garden_school:"Garden school",taproom:"Timber refreshment hall",beer_garden:"Orchard juice garden",roadside:"Roadside juice house",
   bistro:"Village bistro",dining_hall:"Grand dining hall",roof_terrace:"Terrace restaurant",reading_hall:"Reading hall",
   stacked_archive:"Stacked archive",cloister_library:"Cloister library",pet_gallery:"Pet gallery",pet_courtyard:"Pet courtyard",
   boarding_shop:"Boarding shop",kennel_row:"Kennel row",exercise_yard:"Exercise-yard kennel",boarding_house:"Boarding house",

@@ -24,14 +24,10 @@ async function setup({funded=true,project,biomeId}={}) {
 }
 async function loadEntry(r) {
   r.scan=null;r.extraIntervals=[];r.scriptHandlers=[];r.handlers={};
-  let source=fs.readFileSync(new URL("../packs/living_villages_bp/scripts/main.js",import.meta.url),"utf8");
-  source=source.replaceAll('"@minecraft/server"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
-    .replaceAll('"@minecraft/server-ui"',JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
-    .replaceAll('"./domain.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/domain.js",import.meta.url).href))
-    .replaceAll('"./blueprints.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/blueprints.js",import.meta.url).href))
-    .replaceAll('"./economy.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/economy.js",import.meta.url).href));
-  source=source.replaceAll('"./journal.js"',JSON.stringify(new URL("../packs/living_villages_bp/scripts/journal.js",import.meta.url).href));
-  for(const name of ["housing","storage","tree-runtime","biome-runtime","reinforcement","reinforcement-runtime","design-metadata","loot-runtime","block-states","building-info","building-plaques","machinery-runtime","jobs","residents-runtime","mega-catalog","autonomy","factions","pillager-style","roads-runtime","networks","gravestones-runtime","caravans-runtime","workforce-runtime","workforce-ui","worker-colonies","building-lighting","settlement-lighting","streetscape-runtime"]) source=source.replaceAll(`"./${name}.js"`,JSON.stringify(new URL(`../packs/living_villages_bp/scripts/${name}.js`,import.meta.url).href));
+  const entry=new URL("../packs/living_villages_bp/scripts/main.js",import.meta.url);
+  let source=fs.readFileSync(entry,"utf8");
+  source=source.replace(/(["'])@minecraft\/server(?:-ui)?\1/g,JSON.stringify(new URL("./fixtures.mjs",import.meta.url).href))
+    .replace(/from\s+(["'])(\.[^"']+)\1/g,(_match,_quote,relative)=>"from "+JSON.stringify(new URL(relative,entry).href));
   await import(`data:text/javascript;base64,${Buffer.from(source+`\n// instance ${instance++}`).toString("base64")}`);
   await r.flush();
 }

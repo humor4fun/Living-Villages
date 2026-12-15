@@ -365,4 +365,82 @@ public class VillageGameTests implements FabricGameTest {
         w.getBlockState(a).get(FenceBlock.EAST), "Completed rail joins its next fence");
     context.complete();
   }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "clinic")
+  public void clinicAssignsHealerAtRealStationAndTreatsWithoutTakingItems(TestContext context) {
+    var w = context.getWorld();
+    var origin = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    var template = NativeCatalog.template(NativeCatalog.find("doctor", "clinic"));
+    var slots = template.getAsJsonArray("workplaces").deepCopy();
+    var slot =
+        slots.asList().stream()
+            .map(com.google.gson.JsonElement::getAsJsonObject)
+            .filter(e -> e.get("role").getAsString().equals("healer"))
+            .findFirst()
+            .orElseThrow();
+    var local = slot.getAsJsonObject("station");
+    var at =
+        origin.add(local.get("x").getAsInt(), local.get("y").getAsInt(), local.get("z").getAsInt());
+    w.setBlockState(at, Blocks.BARREL.getDefaultState());
+    var chest = NativeInventories.at(w, at);
+    chest.setStack(0, new ItemStack(Items.DIAMOND, 3));
+    var worker = VillageEntities.WORKER.create(w);
+    worker.refreshPositionAndAngles(at.getX() + 1.5, at.getY(), at.getZ() + .5, 0, 0);
+    w.spawnEntity(worker);
+    var town = new com.google.gson.JsonObject();
+    town.add("residents", new com.google.gson.JsonArray());
+    town.add("completed", new com.google.gson.JsonArray());
+    var resident = new com.google.gson.JsonObject();
+    resident.addProperty("uuid", worker.getUuidAsString());
+    town.getAsJsonArray("residents").add(resident);
+    var b = new com.google.gson.JsonObject();
+    b.addProperty("file", "doctor--clinic.json.gz");
+    b.addProperty("x", origin.getX());
+    b.addProperty("y", origin.getY());
+    b.addProperty("z", origin.getZ());
+    b.add("workplaces", slots);
+    town.getAsJsonArray("completed").add(b);
+    var state = SettlementState.get(w);
+    state.towns.add(town);
+    SettlementRuntime.employ(w, town);
+    context.assertEquals(
+        worker.role(),
+        "healer",
+        "Auto assignment must inspect the actual station, not the empty standing square");
+    context.assertEquals(
+        worker.work.getLong("station"), at.asLong(), "Station address is the real barrel");
+    var p = context.createMockCreativeServerPlayerInWorld();
+    p.refreshPositionAndAngles(at.getX() + 2.5, at.getY(), at.getZ() + .5, 0, 0);
+    p.setHealth(9);
+    ClinicService.treat(p, worker);
+    context.assertEquals(p.getHealth(), 17F, "Treatment restores four hearts");
+    context.assertEquals(
+        chest.getStack(0).getCount(), 3, "Free care does not touch clinic inventory");
+    boolean blocked = false;
+    try {
+      ClinicService.treat(p, worker);
+    } catch (IllegalArgumentException e) {
+      blocked = true;
+    }
+    context.assertTrue(blocked, "Cooldown prevents repeated care");
+    state.clinicCooldowns.addProperty(p.getUuidAsString(), w.getTime() - 1);
+    p.setHealth(19);
+    ClinicService.treat(p, worker);
+    context.assertEquals(p.getHealth(), 20F, "Treatment clamps at native maximum health");
+    state.clinicCooldowns.remove(p.getUuidAsString());
+    p.setHealth(9);
+    w.setBlockState(at, Blocks.AIR.getDefaultState());
+    blocked = false;
+    try {
+      ClinicService.treat(p, worker);
+    } catch (IllegalArgumentException e) {
+      blocked = true;
+    }
+    context.assertTrue(blocked, "Broken station suspends treatment");
+    context.assertEquals(p.getHealth(), 9F, "No healing at an invalid clinic");
+    state.towns.remove(town);
+    worker.discard();
+    state.markDirty();
+    context.complete();
+  }
 }

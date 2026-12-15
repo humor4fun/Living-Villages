@@ -5,7 +5,7 @@ export const TOPIC_SOURCES={
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
- people:['housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ people:['clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],

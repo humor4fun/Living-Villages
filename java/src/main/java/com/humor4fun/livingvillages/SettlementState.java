@@ -9,6 +9,7 @@ import net.minecraft.world.PersistentState;
 public final class SettlementState extends PersistentState {
   private static final Type<SettlementState> TYPE =
       new Type<>(SettlementState::new, SettlementState::read, null);
+  public JsonObject clinicCooldowns = new JsonObject();
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
   public net.minecraft.nbt.NbtList machineZones = new net.minecraft.nbt.NbtList();
@@ -32,6 +33,8 @@ public final class SettlementState extends PersistentState {
         throw new IllegalStateException(
             "Unknown Living Villages save version; world data preserved");
       result.towns = root.getAsJsonArray("towns");
+      if (root.has("clinicCooldowns"))
+        result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
     }
     return result;
@@ -44,6 +47,7 @@ public final class SettlementState extends PersistentState {
     nbt.put("machineZones", machineZones.copy());
     root.addProperty("schema", 1);
     root.add("towns", towns);
+    root.add("clinicCooldowns", clinicCooldowns);
     root.add("placedLogs", placedLogs);
     // NBT strings use a 65,535-byte modified UTF limit. Large construction
     // journals must be byte arrays; the native persistent-state file compresses them.
