@@ -41,8 +41,12 @@ public final class SettlementControls {
     } else if (mayor || player.isSneaking() && !(entity instanceof WorkerEntity))
       town = SettlementRuntime.nearest(player.getServerWorld(), entity.getBlockPos(), 96);
     if (town == null) return ActionResult.PASS;
-    // Idle builder sneak interaction remains available to its native trade path.
-    if (builder && player.isSneaking() && !town.has("job")) return ActionResult.PASS;
+    // Surveying/funding is idle for the Builder, as in the shared pending-build path.
+    boolean building =
+        town.has("job")
+            && Set.of("walking", "building", "finishing", "stocking")
+                .contains(town.getAsJsonObject("job").get("phase").getAsString());
+    if (builder && player.isSneaking() && !building) return ActionResult.PASS;
     if (builder) SettlementRuntime.show(player, town);
     else if (mayor && !player.isSneaking()) VillageWorkersUI.show(player, town);
     else show(player, town);

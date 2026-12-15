@@ -114,6 +114,27 @@ public class SettlementGameTests implements FabricGameTest {
         SettlementControls.interact(player, builder, Hand.MAIN_HAND),
         net.minecraft.util.ActionResult.PASS,
         "Idle builder sneak leaves native interaction available");
+    JsonObject pending = new JsonObject();
+    pending.addProperty("status", "Fixture project status");
+    t.add("job", pending);
+    for (String phase :
+        List.of(
+            "generating",
+            "survey",
+            "pricing",
+            "funding",
+            "walking",
+            "building",
+            "finishing",
+            "stocking")) {
+      pending.addProperty("phase", phase);
+      boolean active = Set.of("walking", "building", "finishing", "stocking").contains(phase);
+      context.assertEquals(
+          SettlementControls.interact(player, builder, Hand.MAIN_HAND),
+          active ? net.minecraft.util.ActionResult.SUCCESS : net.minecraft.util.ActionResult.PASS,
+          "Builder sneak path follows physical pending phase " + phase);
+    }
+    t.remove("job");
     var mayor = VillageEntities.WORKER.create(world);
     mayor.role("mayor");
     mayor.refreshPositionAndAngles(at.getX(), at.getY(), at.getZ(), 0, 0);

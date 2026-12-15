@@ -6,7 +6,7 @@ Bedrock; the Java page and JAVA_EDITION.md describe native Java behavior.
 
 | Control or shared rule | Native Java path / behavior |
 | --- | --- |
-| Builder project menu | Normal main-hand interaction; `/livingvillages` or `/lv`. Idle sneak interaction passes through to native interaction; a busy builder shows saved work status. |
+| Builder project menu | Normal main-hand interaction; `/livingvillages` or `/lv`. Sneaking during idle preparation/survey/funding passes through to native interaction; sneaking during walking/building/finishing/stocking shows saved work status. |
 | Mayor / village administration | Sneak-interact with a Mayor or ordinary vanilla villager; `/lv controls`. Normal Mayor interaction opens workforce controls. Other managed workers retain their supply/pack/clinic sneak paths. |
 | Choose family and design | `/lv catalog [page]`, clickable layout rows, `/lv choose <type> [layout]`. Current catalog choices remain separate from retired snapshot/save keys. |
 | Project status / shortages | `/lv` lists shared credit against the current bill. Before a survey the listing is provisional; delivery is accepted only after local pricing. |
