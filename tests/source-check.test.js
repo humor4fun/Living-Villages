@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+// Exercise the real entry point with actual pack/guide source and no rendered guide.
+// Generator subprocess fixtures keep this focused test cheap; check:source separately
+// runs the real catalog and asset generators against the final authored source.
+test('Source gate defers only guide artifacts and retains source, manifest and coverage checks',()=>{
+ const externalChecker=path.resolve('tools/check.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-source-check-'));
+ const run=(entry='tools/check.mjs',args=['--source-only'])=>{
+  const result=spawnSync(process.execPath,[entry,...args],{cwd:root,encoding:'utf8',timeout:180000});
+  assert.ifError(result.error);
+  return {status:result.status,output:result.stdout+result.stderr};
+ };
+ const rejects=(pattern,entry,args)=>{const result=run(entry,args);assert.notEqual(result.status,0,result.output);assert.match(result.output,pattern);};
+ const edit=(file,change,check)=>{const dest=path.join(root,file),original=fs.readFileSync(dest,'utf8');try{fs.writeFileSync(dest,change(original));check();}finally{fs.writeFileSync(dest,original);}};
+ try{
+  for(const item of ['package.json','packs','tools','docs','java','guidebook'])fs.cpSync(item,path.join(root,item),{recursive:true,filter:source=>!/(?:^|\/)(?:assets|build|\.gradle)(?:\/|$)/.test(source)&&!/^guidebook\/(?:index\.html|manifest\.json|print-proof\.json|.*\.pdf)$/.test(source)});
+  for(const file of fs.readdirSync(path.join(root,'tools')).filter(f=>/^generate_.*\.mjs$/.test(f)))fs.writeFileSync(path.join(root,'tools',file),`import assert from 'node:assert/strict';\nassert.deepEqual(process.argv.slice(2),['--check']);\n`);
+  const valid=run();assert.equal(valid.status,0,valid.output);assert.match(valid.output,/Authored guide coverage/);assert.match(valid.output,/DEFERRED:.*verified PDF/);
+  for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf','assets'])assert(!fs.existsSync(path.join(root,'guidebook',file)),`Source validation wrote ${file}`);
+  // An absolute checker path must use target cwd source and generators, even when
+  // the older target checkout has no compatible source-mode guide helper.
+  edit('tools/guidebook/check.mjs',()=> 'throw Error("Wrong target checker executed");\n',()=>{
+   edit('tools/guidebook/generate.mjs',()=> 'throw Error("Wrong target generator executed");\n',()=>{
+    const external=run(externalChecker);assert.equal(external.status,0,external.output);assert.match(external.output,/Authored guide coverage/);
+    edit('guidebook/coverage.mjs',s=>s.replace("'main'","'unregistered_main'"),()=>rejects(/Document the new gameplay module main.js/,externalChecker,['--source-only']));
+    edit('tools/generate_catalog.mjs',s=>s+'\nthrow Error("Target catalog fixture failed");\n',()=>rejects(/Target catalog fixture failed/,externalChecker,['--source-only']));
+   });
+  });
+  fs.mkdirSync(path.join(root,'guidebook/assets'));
+  // Default validation still refuses absent/stale artifacts; it never regenerates them.
+  rejects(/Guidebook is stale: index.html/,'tools/check.mjs',[]);
+  for(const entry of ['tools/check.mjs','tools/guidebook/check.mjs','tools/guidebook/generate.mjs']){
+   rejects(/Usage:/,entry,['--source-onyl']);
+   rejects(/Usage:/,entry,['--source-only','--check']);
+   rejects(/Usage:/,entry,['--source-only','--export']);
+  }
+  const runtime='packs/living_villages_bp/scripts/main.js';
+  edit(runtime,s=>s+'\nconst invalid = ;\n',()=>rejects(/SyntaxError/));
+  edit(runtime,s=>s+'\nimport {missing} from "./missing-source-check.js";\n',()=>rejects(/Missing import/));
+  edit('packs/living_villages_bp/blocks/quarry.json',s=>{const block=JSON.parse(s);block['minecraft:block'].components['minecraft:geometry']='geometry.missing_source_check';return JSON.stringify(block);},()=>rejects(/Missing custom block geometry/));
+  const manifest='packs/living_villages_bp/manifest.json';
+  edit(manifest,s=>{const m=JSON.parse(s);m.header.version=[999,0,0];return JSON.stringify(m);},()=>rejects(/deepStrictEqual/));
+  edit(manifest,s=>{const m=JSON.parse(s);m.modules[0].uuid=m.header.uuid;return JSON.stringify(m);},()=>rejects(/Duplicate pack\/module UUID/));
+  edit('tools/generate_catalog.mjs',s=>s+'\nthrow Error("Catalog facts are stale");\n',()=>rejects(/Catalog facts are stale/));
+  edit('guidebook/coverage.mjs',s=>s.replace("'main'","'unregistered_main'"),()=>rejects(/Document the new gameplay module main.js/,'tools/guidebook/check.mjs',['--source-only']));
+  edit('guidebook/content.mjs',s=>s+'\nconst invalid = ;\n',()=>rejects(/SyntaxError/,'tools/guidebook/check.mjs',['--source-only']));
+  edit('java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java',s=>s.replace('literal("discover")','literal("sourcecheck")'),()=>rejects(/Document every public Java command/,'tools/guidebook/check.mjs',['--source-only']));
+  edit('guidebook/java.mjs',s=>s.replace("id:'commands-java-build'","id:'missing-command-page'"),()=>rejects(/Missing appendix commands-java-build/,'tools/guidebook/check.mjs',['--source-only']));
+  edit('guidebook/java.mjs',s=>s.replace('href="#java-preview"','href="#missing-source-check-anchor"'),()=>rejects(/Broken internal guide link missing-source-check-anchor/,'tools/guidebook/check.mjs',['--source-only']));
+
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});

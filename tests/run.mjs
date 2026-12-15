@@ -1,4 +1,4 @@
-// Run in one process so sandboxed environments don't need worker subprocesses.
+// Load tests in one process; the focused CLI regression also launches validators.
 await import("./guidebook-ci.test.js");
 await import("./villages.test.js");
 await import("./runtime.test.js");
@@ -46,3 +46,4 @@ await import("./infrastructure.test.js");
 await import("./clinic.test.js");
 
 await import("./role-catalog.test.js");
+await import("./source-check.test.js");

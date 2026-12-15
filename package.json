@@ -10,6 +10,7 @@
     "guidebook:preview": "python3 -m http.server 8765 --bind 127.0.0.1 --directory guidebook",
     "test": "node tests/run.mjs",
     "check": "node tools/check.mjs",
+    "check:source": "node tools/check.mjs --source-only",
     "package": "python3 tools/package_addon.py",
     "catalog": "node tools/generate_catalog.mjs",
     "rooms": "node tools/generate_rooms.mjs",
