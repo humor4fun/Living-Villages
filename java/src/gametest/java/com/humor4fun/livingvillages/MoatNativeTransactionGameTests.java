@@ -21,6 +21,59 @@ import net.minecraft.world.storage.StorageKey;
 
 /** Authored actual native IO tests. Must run in fresh server world after manager admission. */
 public class MoatNativeTransactionGameTests implements FabricGameTest {
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=300,batchId="moat-native")
+  public void moatPaletteResizeSixteenToThirtyTwoAndThirtyTwoToSixtyFourFailedIoNeverMutatesLiveSection(TestContext c)throws Exception{
+    var states=List.of(Blocks.AIR,Blocks.STONE_BRICKS,Blocks.STONE,Blocks.DIRT,Blocks.GRANITE,
+      Blocks.DIORITE,Blocks.ANDESITE,Blocks.COBBLESTONE,Blocks.MOSSY_COBBLESTONE,Blocks.BRICKS,
+      Blocks.SANDSTONE,Blocks.RED_SANDSTONE,Blocks.END_STONE,Blocks.END_STONE_BRICKS,
+      Blocks.OBSIDIAN,Blocks.CRYING_OBSIDIAN,Blocks.OAK_PLANKS,Blocks.SPRUCE_PLANKS,
+      Blocks.BIRCH_PLANKS,Blocks.JUNGLE_PLANKS,Blocks.ACACIA_PLANKS,Blocks.DARK_OAK_PLANKS,
+      Blocks.MANGROVE_PLANKS,Blocks.CHERRY_PLANKS,Blocks.BAMBOO_PLANKS,Blocks.CRIMSON_PLANKS,
+      Blocks.WARPED_PLANKS,Blocks.NETHERRACK,Blocks.NETHER_BRICKS,Blocks.RED_NETHER_BRICKS,
+      Blocks.BLACKSTONE,Blocks.POLISHED_BLACKSTONE);
+    var codec=net.minecraft.world.chunk.PalettedContainer.createPalettedContainerCodec(
+      Block.STATE_IDS,BlockState.CODEC,net.minecraft.world.chunk.PalettedContainer.PaletteProvider.BLOCK_STATE,Blocks.AIR.getDefaultState());
+    var w=c.getWorld();int offset=280000;
+    for(int initial:List.of(16,32))for(boolean failAfterWrite:List.of(false,true)){
+      var seed=c.getAbsolutePos(new BlockPos(1,20,1)).east(offset);offset+=64;w.getChunk(seed);
+      var chunk=w.getWorldChunk(seed);int index=chunk.getSectionIndex(seed.getY());
+      var old=chunk.getSection(index);
+      var live=new net.minecraft.world.chunk.PalettedContainer<>(Block.STATE_IDS,Blocks.AIR.getDefaultState(),net.minecraft.world.chunk.PalettedContainer.PaletteProvider.BLOCK_STATE);
+      for(int i=0;i<4096;i++)live.set(i&15,(i>>8)&15,(i>>4)&15,states.get(i%initial).getDefaultState());
+      var anchor=new BlockPos((seed.getX()&~15)+8,(seed.getY()&~15)+8,(seed.getZ()&~15)+8);
+      live.set(8,8,8,Blocks.AIR.getDefaultState());
+      for(var d:List.of(Direction.DOWN,Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST)){
+        var p=anchor.offset(d);live.set(p.getX()&15,p.getY()&15,p.getZ()&15,Blocks.STONE_BRICKS.getDefaultState());
+      }
+      var section=new net.minecraft.world.chunk.ChunkSection(live,old.getBiomeContainer());section.calculateCounts();
+      chunk.getSectionArray()[index]=section;
+      var before=(NbtCompound)codec.encodeStart(NbtOps.INSTANCE,live).getOrThrow().copy();
+      c.assertEquals(before.getList("palette",10).size(),initial,"Fixture must begin exactly at the resize threshold");
+      var expected=new BlockState[4096];for(int i=0;i<4096;i++)expected[i]=live.get(i&15,(i>>8)&15,(i>>4)&15);
+      var priorLedger=((AttachmentTarget)chunk).getAttached(MoatWorld.LEDGER);
+      var claim=new MoatClaims.Claim("moat:palette:"+initial,anchor.down(),List.of(anchor),"commissioned-dry",0);
+      var fired=new java.util.concurrent.atomic.AtomicBoolean();
+      try{
+        try{
+          MoatWorld.apply(w,"moat:palette",claim,MoatClaims.Mode.LAVA,false,(name,after)->{
+            c.assertEquals(codec.encodeStart(NbtOps.INSTANCE,live).getOrThrow(),before,"No live palette/storage/listener mutation at any proof boundary");
+            for(int i=0;i<4096;i++)c.assertEquals(live.get(i&15,(i>>8)&15,(i>>4)&15),expected[i],"Every live cell remains unchanged before proof");
+            if(name.equals("write")&&after==failAfterWrite&&fired.compareAndSet(false,true))throw new java.io.IOException("palette growth proof fault");
+          });throw new AssertionError("Expected forced world write failure");
+        }catch(java.io.IOException expectedFault){c.assertTrue(fired.get(),"Failed before/after actual native world write");}
+        c.assertEquals(codec.encodeStart(NbtOps.INSTANCE,live).getOrThrow(),before,"Failed proof retains exact live native palette");
+        c.assertTrue(Objects.equals(((AttachmentTarget)chunk).getAttached(MoatWorld.LEDGER),priorLedger),"Failed proof publishes no ownership receipt");
+        for(int i=0;i<4096;i++){
+          var p=new BlockPos((seed.getX()&~15)+(i&15),(seed.getY()&~15)+((i>>8)&15),(seed.getZ()&~15)+((i>>4)&15));
+          c.assertEquals(w.getBlockState(p),expected[i],"All 4096 actual live-world cells unchanged after palette resize and failed IO");
+        }
+      }finally{
+        chunk.getSectionArray()[index]=old;
+        NativeStoreCustody.persist(w,seed); // retire any private staged test snapshot
+      }
+    }
+    c.complete();
+  }
   record Fixture(ServerWorld world,MoatClaims.Claim claim,BlockPos source,BlockPos collector) {}
   private static Fixture fixture(TestContext c,int offset){
     var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(1,20,1)).east(offset);
@@ -62,6 +115,36 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
     var fresh=(BlockEntity)inventory(w,p,saved);w.removeBlockEntity(p);w.addBlockEntity(fresh);
     ((AttachmentTarget)w.getWorldChunk(p)).setAttached(NativeStoreCustody.MOAT_RECEIPTS,
       saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(NativeStoreCustody.MOAT_RECEIPTS_ID).copy());
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=300,batchId="moat-native")
+  public void moatNativeOneTwentyTwentyOneFortyCellPricesRetainAndRefundOnlyExactRequiredFilledVessels(TestContext c)throws Exception{
+    int offset=300000;
+    for(var mode:List.of(MoatClaims.Mode.WATER,MoatClaims.Mode.LAVA))for(int cells:List.of(1,20,21,40)){
+      var f=fixture(c,offset);offset+=160;var w=f.world();
+      for(int i=0;i<2;i++){
+        var vessel=new ItemStack(mode==MoatClaims.Mode.WATER?Items.WATER_BUCKET:Items.LAVA_BUCKET);
+        vessel.set(DataComponentTypes.CUSTOM_NAME,Text.literal(mode+" original "+cells+":"+i));
+        var data=new NbtCompound();data.putInt("foreign:opaque",cells*100+i);
+        vessel.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(data));NativeInventories.at(w,f.source()).setStack(i,vessel);
+      }
+      var original=inventory(w,f.source(),NativeStoreCustody.persist(w,f.source()));
+      var journal=new CustodyJournal(Files.createTempDirectory("moat-price-boundary-").resolve("buckets.nbt"));
+      var custody=new MoatBucketCustody(w,journal);
+      int expected=mode==MoatClaims.Mode.WATER?2:cells<=20?1:2;
+      var escrow=custody.prepare(f.source(),f.collector(),mode,cells);
+      c.assertEquals(escrow.size(),expected,"Real native extraction uses the exact boundary cost");
+      custody.begin(escrow);c.assertTrue(custody.owned(escrow),"Actual native debit receipts proved");
+      var supply=inventory(w,f.source(),NativeStoreCustody.persist(w,f.source()));
+      for(int i=0;i<expected;i++)c.assertTrue(supply.getStack(i).isEmpty(),"Charged filled vessels leave no empty-bucket duplicates");
+      for(int i=expected;i<2;i++)c.assertTrue(ItemStack.areEqual(supply.getStack(i),original.getStack(i)),"Uncharged exact source items remain freely accessible");
+      for(int n=0;n<8&&!custody.refund(escrow,false);n++){}
+      var output=inventory(w,f.collector(),NativeStoreCustody.persist(w,f.collector()));
+      for(int i=0;i<expected;i++)c.assertTrue(ItemStack.areEqual(output.getStack(i),original.getStack(i)),"Each refund is its original native metadata-bearing filled vessel");
+      for(int i=expected;i<output.size();i++)c.assertTrue(output.getStack(i).isEmpty(),"No extra filled or empty vessels admitted");
+      custody.retire(escrow);
+    }
+    c.complete();
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=300,batchId="moat-native")

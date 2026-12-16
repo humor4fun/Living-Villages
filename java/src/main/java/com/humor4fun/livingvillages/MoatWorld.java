@@ -19,8 +19,7 @@ public final class MoatWorld {
       Identifier.of(LEDGER_ID), NbtCompound.CODEC);
   private static final ThreadLocal<Integer> INTERNAL = ThreadLocal.withInitial(() -> 0);
   private static final com.mojang.serialization.Codec<PalettedContainer<BlockState>> BLOCKS =
-      PalettedContainer.createPalettedContainerCodec(Block.STATE_IDS, BlockState.CODEC,
-          PalettedContainer.PaletteProvider.BLOCK_STATE, Blocks.AIR.getDefaultState());
+      MoatPaletteCopy.CODEC;
 
   static void initialize() {}
   private static String key(BlockPos p) { return Long.toString(p.asLong()); }
@@ -156,7 +155,7 @@ public final class MoatWorld {
       var palettes=new HashMap<Integer,PalettedContainer<BlockState>>();
       for(var change:changes.entrySet()){
         var p=change.getKey();int section=ChunkSectionPos.getSectionCoord(p.getY());
-        var palette=palettes.computeIfAbsent(section,y->chunk.getSection(chunk.getSectionIndex(p.getY())).getBlockStateContainer().copy());
+        var palette=palettes.computeIfAbsent(section,y->MoatPaletteCopy.independent(chunk.getSection(chunk.getSectionIndex(p.getY())).getBlockStateContainer()));
         palette.set(p.getX()&15,p.getY()&15,p.getZ()&15,change.getValue());
       }
       for(var palette:palettes.entrySet()){

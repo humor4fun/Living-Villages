@@ -1,0 +1,289 @@
+{
+  "package": "@minecraft/server",
+  "version": "2.9.0",
+  "archive_sha256": "38ae341eec6b0547a32e1fd6786da10749dab3a487b254fb1b81fa7328360b45",
+  "declarations_sha256": "21abb5fe1b5d8a74e83c50267aa5eae4574699458c63114ca8be7a6c396ab9d2",
+  "archive_integrity": "sha512-tzPwJbcXs4H3daAy5v0KldOMUwgSr4cc5x6TpEvsr3Jto9XtvsBcNUVLVdni5NEZCizQ0mzBwnLCXgxyYpR91A==",
+  "before_events": [
+    "effectAdd",
+    "entityHeal",
+    "entityHurt",
+    "entityItemPickup",
+    "entityRemove",
+    "explosion",
+    "itemUse",
+    "playerBreakBlock",
+    "playerGameModeChange",
+    "playerInteractWithBlock",
+    "playerInteractWithEntity",
+    "playerLeave",
+    "weatherChange"
+  ],
+  "after_events": [
+    "blockContainerClosed",
+    "blockContainerOpened",
+    "blockExplode",
+    "buttonPush",
+    "dataDrivenEntityTrigger",
+    "effectAdd",
+    "entityContainerClosed",
+    "entityContainerOpened",
+    "entityDie",
+    "entityHeal",
+    "entityHealthChanged",
+    "entityHitBlock",
+    "entityHitEntity",
+    "entityHurt",
+    "entityItemDrop",
+    "entityItemPickup",
+    "entityLoad",
+    "entityRemove",
+    "entitySpawn",
+    "entityUpgrade",
+    "explosion",
+    "gameRuleChange",
+    "itemCompleteUse",
+    "itemReleaseUse",
+    "itemStartUse",
+    "itemStartUseOn",
+    "itemStopUse",
+    "itemStopUseOn",
+    "itemUse",
+    "leverAction",
+    "pistonActivate",
+    "playerBreakBlock",
+    "playerButtonInput",
+    "playerCancelBreakingBlock",
+    "playerDimensionChange",
+    "playerEmote",
+    "playerGameModeChange",
+    "playerHotbarSelectedSlotChange",
+    "playerInputModeChange",
+    "playerInputPermissionCategoryChange",
+    "playerInteractWithBlock",
+    "playerInteractWithEntity",
+    "playerInventoryItemChange",
+    "playerJoin",
+    "playerLeave",
+    "playerPlaceBlock",
+    "playerSpawn",
+    "playerStartBreakingBlock",
+    "playerSwingStart",
+    "pressurePlatePop",
+    "pressurePlatePush",
+    "projectileHitBlock",
+    "projectileHitEntity",
+    "targetBlockHit",
+    "tripWireTrip",
+    "weatherChange",
+    "worldLoad"
+  ],
+  "event_and_component_matrix": {
+    "ItemInventoryComponent": {
+      "declaration": {
+        "first_line": 14432,
+        "last_line": 14446
+      },
+      "extends": "ItemComponent",
+      "fields": {
+        "container": "Container"
+      },
+      "methods": []
+    },
+    "BlockEvent": {
+      "declaration": {
+        "first_line": 4827,
+        "last_line": 4848
+      },
+      "extends": null,
+      "fields": {
+        "block": "Block",
+        "dimension": "Dimension"
+      },
+      "methods": []
+    },
+    "PlayerInteractWithBlockBeforeEvent": {
+      "declaration": {
+        "first_line": 17873,
+        "last_line": 17926
+      },
+      "extends": null,
+      "fields": {
+        "block": "Block",
+        "blockFace": "Direction",
+        "cancel": "boolean",
+        "faceLocation": "Vector3",
+        "isFirstEvent": "boolean",
+        "itemStack?": "ItemStack",
+        "player": "Player"
+      },
+      "methods": []
+    },
+    "PlayerInteractWithBlockAfterEvent": {
+      "declaration": {
+        "first_line": 17786,
+        "last_line": 17840
+      },
+      "extends": null,
+      "fields": {
+        "beforeItemStack?": "ItemStack",
+        "block": "Block",
+        "blockFace": "Direction",
+        "faceLocation": "Vector3",
+        "isFirstEvent": "boolean",
+        "itemStack?": "ItemStack",
+        "player": "Player"
+      },
+      "methods": []
+    },
+    "PlayerInventoryItemChangeAfterEvent": {
+      "declaration": {
+        "first_line": 18102,
+        "last_line": 18139
+      },
+      "extends": null,
+      "fields": {
+        "beforeItemStack?": "ItemStack",
+        "inventoryType": "PlayerInventoryType",
+        "itemStack?": "ItemStack",
+        "player": "Player",
+        "slot": "number"
+      },
+      "methods": []
+    },
+    "PlayerBreakBlockBeforeEvent": {
+      "declaration": {
+        "first_line": 17129,
+        "last_line": 17155
+      },
+      "extends": "BlockEvent",
+      "fields": {
+        "cancel": "boolean",
+        "itemStack?": "ItemStack",
+        "player": "Player"
+      },
+      "methods": []
+    },
+    "PlayerBreakBlockAfterEvent": {
+      "declaration": {
+        "first_line": 17060,
+        "last_line": 17094
+      },
+      "extends": "BlockEvent",
+      "fields": {
+        "brokenBlockPermutation": "BlockPermutation",
+        "itemStackAfterBreak?": "ItemStack",
+        "itemStackBeforeBreak?": "ItemStack",
+        "player": "Player"
+      },
+      "methods": []
+    },
+    "PlayerPlaceBlockAfterEvent": {
+      "declaration": {
+        "first_line": 18331,
+        "last_line": 18344
+      },
+      "extends": "BlockEvent",
+      "fields": {
+        "player": "Player"
+      },
+      "methods": []
+    },
+    "ExplosionBeforeEvent": {
+      "declaration": {
+        "first_line": 12998,
+        "last_line": 13020
+      },
+      "extends": "ExplosionAfterEvent",
+      "fields": {
+        "cancel": "boolean"
+      },
+      "methods": [
+        "setImpactedBlocks"
+      ]
+    },
+    "ExplosionAfterEvent": {
+      "declaration": {
+        "first_line": 12941,
+        "last_line": 12966
+      },
+      "extends": null,
+      "fields": {
+        "dimension": "Dimension",
+        "source?": "Entity"
+      },
+      "methods": [
+        "getImpactedBlocks"
+      ]
+    },
+    "PistonActivateAfterEvent": {
+      "declaration": {
+        "first_line": 16356,
+        "last_line": 16374
+      },
+      "extends": "BlockEvent",
+      "fields": {
+        "isExpanding": "boolean",
+        "piston": "BlockPistonComponent"
+      },
+      "methods": []
+    },
+    "BlockPistonComponent": {
+      "declaration": {
+        "first_line": 5346,
+        "last_line": 5386
+      },
+      "extends": "BlockComponent",
+      "fields": {
+        "isMoving": "boolean",
+        "state": "BlockPistonState"
+      },
+      "methods": [
+        "getAttachedBlocks",
+        "getAttachedBlocksLocations"
+      ]
+    },
+    "BlockFluidContainerComponent": {
+      "declaration": {
+        "first_line": 4900,
+        "last_line": 4994
+      },
+      "extends": "BlockComponent",
+      "fields": {
+        "fillLevel": "number",
+        "fluidColor": "RGBA"
+      },
+      "methods": [
+        "addDye",
+        "getFluidType",
+        "setFluidType",
+        "setPotion"
+      ]
+    }
+  },
+  "native_vessel_capabilities": {
+    "exact_clone": "ItemStack.clone():ItemStack; exact-copy semantics documented in pinned declaration comments",
+    "handoff": "Container.moveItem; actual operation can reject container rules",
+    "capacity_observations": [
+      "Container.size",
+      "Container.weight",
+      "Container.containerRules.weightLimit",
+      "ContainerRules.allowedItems",
+      "ContainerRules.bannedItems",
+      "ItemStack.weight",
+      "ItemStack.maxAmount"
+    ],
+    "item_inventory": "ItemInventoryComponent.container; presence/capacity must be observed for each actual storage item",
+    "two_filled_buckets_fit_one_bundle": "NOT_ESTABLISHED; native capacity probe NOT_RUN",
+    "independent_per_vessel_storage": "Probe separately; native clones/private scratch items are not source/world ownership proof"
+  },
+  "save_to_world_return": "void",
+  "container_move_return": "void",
+  "contracts_not_established_by_declarations": [
+    "Checked source inventory mutation+receipt commit before public fluid admission",
+    "Private native refund+receipt write/sync/read before players/hoppers can collect",
+    "Universal block mutation generation or callback, including scripts/commands/flow ABA",
+    "Pre-mutation native fluid containment callback for all managed source/flow cells"
+  ],
+  "scope": "Pinned declaration observations only. No claim that manually mixed backups are supported native crash prefixes, or that Bedrock paid controls are impossible. Native capacity/event/save probes NOT_RUN."
+}

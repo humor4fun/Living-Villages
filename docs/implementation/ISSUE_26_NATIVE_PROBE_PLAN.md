@@ -1,0 +1,87 @@
+# Issue 26 native admission plan
+
+Status: **prepared, NOT_RUN**. Root admission is required for physical/disposable
+Bedrock execution and full native Java checks. This plan does not grant a slot.
+No guide/PDF/release packaging or production-world mutation is part of it.
+
+## Java palette regression and transaction gates
+
+Use the exact committed head/tree and current dependencies in `handoff.json`.
+Run the source-first command plan in `ISSUE_26_TEST_PLAN.json` after manager grants,
+using the tracked workflow helper and fresh server reports. Never use the previous
+failed ad hoc javac classpath as a native compile result. Existing custody, clinic,
+Pump/outfit and canonical inventory cases remain required.
+
+New required unit case:
+`MoatPaletteCopyTest.writableNativeDecodeGrowthNeverChangesOriginalContainerOrItsResizeListener`.
+It checks an independently decoded native graph across both palette thresholds
+and verifies growth in either graph cannot mutate the other.
+
+New required server case:
+`moatPaletteResizeSixteenToThirtyTwoAndThirtyTwoToSixtyFourFailedIoNeverMutatesLiveSection`.
+It installs a real 16/32-state native chunk-section fixture, admits a new unique
+lava state privately, fails before/after native write, and checks all 4,096 live
+cells, original encoded palette/storage and ownership receipt. Saved scratch
+stages are retired by restoring and checked-saving the original section. A pass
+must come from an actual fresh native server; source/static checks do not count.
+
+Also require the price-boundary native vessel case for N=1/20/21/40, plus all
+previous moat native flow/ABA/collision, source/world/collector/save-prefix,
+multiplayer, replacement-store and repeat-refund cases. No source edits while
+the admitted exact-source job is frozen/running.
+
+## Bedrock disposable-world observations
+
+Use a separate disposable world with the pinned `@minecraft/server` 2.9.0 API and
+record actual engine/version/platform. Root may load the opt-in
+`tests/bedrock/moat-native-probe.js` with its sibling fixture in a disposable test
+pack; the shipped production entry point must not import it. Native observations
+are JSON console records prefixed `[moat-native-probe]`; record the full log,
+head/tree, engine/API versions, actions and reload steps. Probe errors, truncation
+or missing observations do not count as passing evidence.
+
+The probe does not enable a paid backend, credit inventory from JSON, force a
+world save, crash the engine, or claim universal flow ownership. Its automatic
+ABA action briefly uses the originally empty cell two blocks east of the player,
+restores that cell, and retains event subscriptions for four ticks so queued
+after-events can be observed. Manual watches sample that cell and its six direct
+neighbors, with player interaction/inventory, break/place, explosion and piston
+events. The sample is not every world cell or a global mutation history.
+
+| Case | Manager/operator action | Evidence to retain |
+| --- | --- | --- |
+| Native storage capacity | Bring two actual named/custom-property filled water buckets; run `capacity water`, then repeat for lava | Actual item maxAmount/weight; storage size/rules/limit; native acceptance/remainder/error in one scratch bundle versus one independent scratch bundle per vessel |
+| Player bucket paths | Run `watch 80`; use filled/empty buckets at each relevant face and replace same water | Clicked block/face; before/after native item and inventory slots; selected cell snapshots; no inference that clicked block always equals affected fluid cell |
+| Command ABA | Run `aba command` | Immediate water→air→water observations plus queued native event delivery through four ticks |
+| Script ABA | Run `aba permutation` | Same for native `Block.setPermutation`; distinguish setup/restore observations from the ABA |
+| Flow and lining | Prepare a tiny lined source basin in the sampled cells, run `watch 200`, remove a lining block; repeat with two sources | Actual native flow, source/target cell snapshots and emitted events, including cases without a relevant declared event |
+| Lava/water collision | In disposable sampled cells, watch native interaction | Which cell changes, states/events, whether an outside fluid converts before generic flow observation |
+| Piston/explosion | Watch a controlled displacement/explosion in the sample | Declared event fields and impacted/attached locations versus actual changed cell snapshots |
+| Ordinary save/reload | Put source/collector barrels in sampled cells, optionally place one filled original vessel per real storage item manually; run `checkpoint before-save`; use the normal native save/quit/reload path; return to the same position/dimension, then run `checkpoint compare` | Actual ordinary reload observations of native items, per-vessel storage contents and cells, with engine logs; not manually mixed backup files |
+
+All commands use `/scriptevent living_villages:moat_probe <action>`; `stop` ends
+a manual watch early. Capacity probes only add exact native clones to new private
+scratch items and publish none; the original player supplies remain untouched.
+The observed 64/64 rule in the mocked fixture is an artificial fixture value,
+not a claimed native bucket/bundle default. Actual capacity may reject either
+one or two samples; read the native result before designing custody allocation.
+Successful native per-vessel capacity alone does not establish world authority.
+
+Checkpoint data is diagnostic JSON, never inventory ownership or a recovery
+payload. Observable name/lore/custom properties and container contents do not
+exhaust all opaque native metadata. Preserve the actual native originals; do not
+rebuild them from these records. The checkpoint setter acknowledges live property
+state only; native persistence/order is an experimental result to be recorded.
+
+Controlled crash/failure injection is a separate manager admission and must use
+an ordinary supported engine lifecycle. Do not manufacture independent backups
+and call the resulting file combination an observed Bedrock crash prefix. No
+globally atomic all-world-file save cut or permanent player-store lock is a
+completion substitute. After observations, implement/verify the narrow actual
+source/world/refund authority and mutation-generation capabilities. If a required
+capability remains unavailable, report the exact observed event/state history,
+scope and missing primitive for root review; do not declare a platform cut.
+
+Minecraft graphical, physical Bedrock, Android and Xbox results are separate.
+Every case above is currently NOT_RUN; this document and the conditional mocks
+are not device acceptance.

@@ -3,8 +3,9 @@
 PR236 remains **draft, incomplete and not merge ready**. This followup rebases on
 `391fc4b7bdf865ef190f43beb921ab6159cb0526`. The authoring hold is released; full
 npm, Gradle and server checks still need an explicit manager slot. Full Bedrock
-behavior lacks required exposed engine contracts, with reproducible witnesses
-below. Java code is authored; native compilation/server acceptance is **not passed**.
+behavior still requires native capability validation. The declaration matrix
+and conditional models below are not a platform impossibility proof. Java code
+is authored; native compilation/server acceptance is **not passed**.
 
 ## Java candidate implementation
 
@@ -55,7 +56,7 @@ source with no fill.
 
 Native phases: payment → fill → paid → drain → refund → done; interrupted payment
 uses cancel. Every source debit is proved before public fluid. Each world chunk
-uses copied native block palettes in a detached serialization with ownership,
+uses native-codec-decoded, independent block palettes in a detached serialization with ownership,
 prior states and receipts. It requires checked region write/sync/directory-force/
 readback equality before live publication. Failed proof exposes no new live
 fluid. A loaded saved-stage receipt prevents re-admission; an absent receipt can
@@ -72,7 +73,17 @@ history; unloaded original participants wait without force-loading or locking
 public stores.
 
 These are candidate code contracts. Actual Mixin sites, deserialization, world
-publication, flow and recovery require the native gate. Selective external file
+publication, flow and recovery require the native gate.
+
+The manager identified a writable `PalettedContainer.copy()` resize-listener alias
+in the earlier review head. `MoatPaletteCopy` now uses native codec encode/decode
+to build an independent container/palette/storage/listener graph before any write.
+There is no dependency on a pending route helper. New unit and actual server
+regressions force 16→32 and 32→64 growth, fail native writes before/after IO,
+and compare all 4,096 live cells, native palette data and ownership receipts.
+These native regressions are authored and **NOT_RUN** pending admission.
+
+Selective external file
 rollback/corruption is not ordinary restart: missing/mismatched authority requires
 coherent backup restoration, never guessed item creation/deletion.
 
@@ -90,15 +101,17 @@ python3 tools/workflow/inspect_moat_bedrock_api.py /path/to/server-2.9.0.tgz
 ```
 
 Observed public contracts include synchronous `Container.moveItem():void`, dynamic
-property setters/readback and `Structure.saveToWorld():void`. None supplies a
-checked source mutation+receipt commit or private collector credit+receipt
-write/sync/read before public item access. No universal mutation generation/flow
-callback covers script/command/native-flow ABA. Saving a structure alone cannot
-atomically debit a separately saved source inventory. Same-tick movement and
-property readback do not prove independent inventory/world persistence order.
+property setters/readback and `Structure.saveToWorld():void`. These declarations
+do not establish checked source mutation+receipt or private collector-credit
+write/sync/read semantics. The stable event surface does not document a universal
+mutation-generation/flow callback covering command/script/native-flow ABA. A
+native storage item containing the original vessels is a custody building block,
+not automatically world-authority evidence. Native ordinary save/reload and
+interaction observations must establish the supported coupling; return types or
+property readback alone do not settle those semantics.
 
 `tests/moat-barriers.test.js` supplies three executable counterexamples to these
-API-only shortcuts:
+API-only shortcuts under explicitly assumed observations/backup selection:
 
 1. Live refund and receipt/property readback succeed. An independent player/hopper
    recipient saves the original two exact vessels. Older collector/journal files
@@ -111,20 +124,56 @@ API-only shortcuts:
    polling/property/player-event observations. Equality-only clearing treats both
    alike although foreign water must be preserved.
 
-These are **API-contract/independent-save model counterexamples**, not observed
-Bedrock disk/device traces. The exposed contract cannot exclude those save orders
-or provide the missing observations; this does not prove hidden engine internals.
-Root must review this primitive boundary instead of treating mocks as native
-certification. `tests/bedrock/moat-native-probe.js` is an opt-in disposable-world
-command-ABA probe, restoring the original empty cell. It is not shipped/imported
-and is **NOT_RUN in a native engine**. Actual disk-crash probes need Bedrock access.
+These are **conditional backup-selection/observation models**, not supported
+Bedrock crash-prefix evidence. Deliberately mixing saved participant versions does
+not establish that the engine produces that combination in an ordinary save,
+reload or crash. Absence of an explicit API acknowledgement also does not prove
+that every native operation is nondurable. No globally atomic all-world-file cut
+is required or claimed. Native ordinary save/reload and admitted crash probes
+must establish actual ordering. The ABA model assumes the chosen observers see
+no external writes; the expanded native probe measures actual declared events,
+keeps subscribers for delayed delivery, and samples concrete cells. Neither the
+models nor declarations alone certify complete native fluid ownership. Root must
+review the narrower ownership/capability boundary; no platform cut is proposed.
 
-Missing contracts requiring engine support or a separately verified extension:
+`tests/bedrock/moat-native-probe.js` is an opt-in disposable-world
+probe for command/setPermutation ABA, player bucket interaction before/after and
+inventory changes, placement/break/explosion/piston observations, sampled native
+flow/liner/mixing and ordinary checkpoint save/reload. It restores its automatic
+ABA cell and never publishes scratch capacity items. Native event/capacity/reload
+probes remain **NOT_RUN** until manager admission. No arbitrary backup mixing is
+part of the proposed native experiment.
+
+Contracts still needing native capability evidence or verified support:
 
 - checked source inventory mutation+receipt durable acknowledgement;
 - private native refund+receipt commitment before players/hoppers see it;
 - complete mutation generations/callbacks covering commands, scripts and flow;
 - pre-mutation containment hooks for all managed source/flow cells.
+
+| Native observation | Available in pinned 2.9.0 | Limit / admitted probe |
+| --- | --- | --- |
+| Player bucket interaction before | Clicked block/face, item, player, cancel | Measure actual clicked versus fluid cell; not every block write |
+| Player interaction after | Before/after item, clicked block/face | Measure full/empty bucket and same-water replacement paths |
+| Player inventory change | Before/after native item, slot/type | Not an inventory/world persistence acknowledgement |
+| Player break/place | Broken permutation and break items; placed block | Command/script/native-flow coverage not established |
+| Explosion | Impacted blocks, before cancel/update | Explosion-specific, not a general mutation generation |
+| Piston | Activation, attached block locations | Observe displaced fluid in selected cells; not universal flow ownership |
+| Fluid container component | Container fill/type and color methods | Does not declare vanilla flowing-water/lava lifecycle callbacks |
+| Native item/container | Exact clone; native move; weight/rules/item inventory | Measure each filled vessel's actual capacity; then ordinary save/reload |
+
+The exact pinned field/method matrix is tracked in
+`ISSUE_26_BEDROCK_API_MATRIX.json`, generated by the pinned-archive inspector.
+`ItemStack.clone` documents exact native copying; `Container.moveItem`, native
+item inventories, observed item weight/maxAmount, and container rules are usable
+custody building blocks. The new capacity fixture tests one shared scratch
+storage item against one independent scratch storage item per actual filled
+vessel. It reads actual native weight/allowed/banned rules and catches native
+rejections; it never assumes that two unstackable filled buckets fit one bundle.
+The fixture adds exact native clones to unpublished scratch items only and leaves
+original supplies untouched. JSON observations are diagnostics, never a refund
+payload. Actual bundle capacity/opaque metadata custody persistence is NOT_RUN;
+even a successful per-vessel capacity result would not prove world authority.
 
 Bedrock keeps accurate cost/problem previews and uncredited legacy claims; no
 unsafe paid path, dry-only completion or permanent-lock substitute is enabled.
