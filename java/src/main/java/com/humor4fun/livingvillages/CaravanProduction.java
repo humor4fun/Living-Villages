@@ -97,7 +97,11 @@ final class CaravanProduction {
   }
 
   static JsonObject road(ServerWorld w, String from, String to) {
-    for (var e : WorkerRoutes.rows(w, "roads")) {
+    return road(WorkerRoutes.rows(w, "roads"), from, to);
+  }
+
+  static JsonObject road(JsonArray roads, String from, String to) {
+    for (var e : roads) {
       var r = e.getAsJsonObject();
       if (CaravanItinerary.verified(r)
           && (r.get("from").getAsString().equals(from) && r.get("to").getAsString().equals(to)
@@ -105,6 +109,94 @@ final class CaravanProduction {
         return r;
     }
     return null;
+  }
+
+  record SupportPath(List<String> legs, List<String> towns) {}
+
+  /**
+   * Discover a reachable growing recipient without requiring any saved next links. Only full towns
+   * relay. BFS visits each saved town once and never exceeds 24 legs. Like Bedrock's target
+   * selection, prefer the nearest qualifying growing recipient; among paths to that recipient, use
+   * a shortest, deterministically ordered verified path.
+   */
+  static SupportPath discover(JsonArray towns, JsonArray roads, JsonObject origin) {
+    if (!active(origin) || !full(origin)) return null;
+    record Visit(String town, List<String> legs, List<String> towns) {}
+    String start = origin.get("id").getAsString();
+    var byId = new HashMap<String, JsonObject>();
+    for (var e : towns) {
+      var t = e.getAsJsonObject();
+      byId.put(t.get("id").getAsString(), t);
+    }
+    var orderedRoads =
+        roads.asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .filter(CaravanItinerary::verified)
+            .sorted(Comparator.comparing(r -> r.get("id").getAsString()))
+            .toList();
+    var queue = new ArrayDeque<Visit>();
+    var seen = new HashSet<String>();
+    var recipients = new ArrayList<Visit>();
+    queue.add(new Visit(start, List.of(), List.of(start)));
+    seen.add(start);
+    while (!queue.isEmpty()) {
+      var visit = queue.removeFirst();
+      if (visit.legs().size() >= 24) continue;
+      for (var r : orderedRoads) {
+        String from = r.get("from").getAsString(), to = r.get("to").getAsString();
+        String next = visit.town().equals(from) ? to : visit.town().equals(to) ? from : null;
+        var target = next == null ? null : byId.get(next);
+        if (!active(target) || !NativeFactions.compatible(origin, target) || !seen.add(next))
+          continue;
+        var legs = new ArrayList<>(visit.legs());
+        legs.add(r.get("id").getAsString());
+        var path = new ArrayList<>(visit.towns());
+        path.add(next);
+        var reached = new Visit(next, List.copyOf(legs), List.copyOf(path));
+        if (full(target)) queue.addLast(reached);
+        else recipients.add(reached);
+      }
+    }
+    return recipients.stream()
+        .min(
+            Comparator.comparingDouble(
+                    (Visit v) ->
+                        SettlementRuntime.pos(origin)
+                            .getSquaredDistance(SettlementRuntime.pos(byId.get(v.town()))))
+                .thenComparing(Visit::town))
+        .map(v -> new SupportPath(v.legs(), v.towns()))
+        .orElse(null);
+  }
+
+  /**
+   * Keep an existing valid Bedrock-style onward chain; rediscover if it is stale/cyclic. A
+   * discovered source itinerary stands on its own: two donors' different preferred recipients must
+   * not turn individually cycle-free searches into a cyclic shared next-link chain.
+   */
+  static SupportPath route(
+      JsonArray towns, JsonArray roads, NbtCompound sources, JsonObject origin) {
+    if (!active(origin) || !full(origin)) return null;
+    String at = origin.get("id").getAsString();
+    var seen = new HashSet<String>();
+    var legs = new ArrayList<String>();
+    var path = new ArrayList<String>();
+    path.add(at);
+    while (seen.add(at) && legs.size() < 24) {
+      var link = sources.getCompound(at);
+      if (!link.contains("next")) break;
+      String next = link.getString("next");
+      var target = WorkerRoutes.find(towns, next);
+      var r = road(roads, at, next);
+      if (!active(target)
+          || !NativeFactions.compatible(origin, target)
+          || r == null
+          || seen.contains(next)) break;
+      legs.add(r.get("id").getAsString());
+      path.add(next);
+      if (!full(target)) return new SupportPath(List.copyOf(legs), List.copyOf(path));
+      at = next;
+    }
+    return discover(towns, roads, origin);
   }
 
   static void tick(ServerWorld w) throws IOException {
@@ -128,24 +220,9 @@ final class CaravanProduction {
       s.putLong("last", now);
       var target = s.contains("next") ? Caravans.town(w, s.getString("next")) : null;
       if (target == null || !active(target) || !NativeFactions.compatible(t, target)) {
-        final var origin = t;
-        target =
-            SettlementState.get(w).towns.asList().stream()
-                .map(JsonElement::getAsJsonObject)
-                .filter(
-                    other ->
-                        active(other)
-                            && !full(other)
-                            && other != origin
-                            && NativeFactions.compatible(origin, other)
-                            && road(w, id, other.get("id").getAsString()) != null)
-                .min(
-                    Comparator.comparingDouble(
-                        other ->
-                            SettlementRuntime.pos(origin)
-                                .getSquaredDistance(SettlementRuntime.pos(other))))
-                .orElse(null);
-        if (target != null) s.putString("next", target.get("id").getAsString());
+        var discovered = discover(SettlementState.get(w).towns, WorkerRoutes.rows(w, "roads"), t);
+        if (discovered != null) s.putString("next", discovered.towns().get(1));
+        else s.remove("next");
       }
       sources.put(id, s);
     }
@@ -177,34 +254,26 @@ final class CaravanProduction {
         continue;
       }
       if (!full(origin) || s.getLong("bank") < MIN_SHIPMENT) continue;
-      var legs = new ArrayList<String>();
-      var seen = new HashSet<String>();
-      String at = source;
-      while (seen.add(at) && legs.size() < 24) {
-        var link = r.getCompound("sources").getCompound(at);
-        if (!link.contains("next")) break;
-        String next = link.getString("next");
-        var target = Caravans.town(w, next);
-        var road = road(w, at, next);
-        if (!active(target) || !NativeFactions.compatible(origin, target) || road == null) break;
-        legs.add(road.get("id").getAsString());
-        if (!full(target)) {
-          var pending = new NbtCompound();
-          pending.putUuid("id", UUID.randomUUID());
-          int amount = (int) Math.min(MAX_SHIPMENT, s.getLong("bank"));
-          pending.putInt("amount", amount);
-          var itinerary = new NbtList();
-          legs.forEach(id -> itinerary.add(NbtString.of(id)));
-          pending.put("legs", itinerary);
-          s.putLong("bank", s.getLong("bank") - amount);
-          s.put("pending", pending);
-          write(w, r);
-          // The checked reservation is now durable. A later failure retries this same UUID.
-          Caravans.dispatch(w, source, legs, pending.getUuid("id"), true, amount);
-          break;
-        }
-        at = next;
-      }
+      var itinerary =
+          route(
+              SettlementState.get(w).towns,
+              WorkerRoutes.rows(w, "roads"),
+              r.getCompound("sources"),
+              origin);
+      if (itinerary == null) continue;
+      var pending = new NbtCompound();
+      pending.putUuid("id", UUID.randomUUID());
+      int amount = (int) Math.min(MAX_SHIPMENT, s.getLong("bank"));
+      pending.putInt("amount", amount);
+      var legs = new NbtList();
+      itinerary.legs().forEach(id -> legs.add(NbtString.of(id)));
+      pending.put("legs", legs);
+      s.putString("next", itinerary.towns().get(1));
+      s.putLong("bank", s.getLong("bank") - amount);
+      s.put("pending", pending);
+      write(w, r);
+      // Reserve once, including the complete discovered itinerary, before any physical dispatch.
+      Caravans.dispatch(w, source, itinerary.legs(), pending.getUuid("id"), true, amount);
     }
   }
 
