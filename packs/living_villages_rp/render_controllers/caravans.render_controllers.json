@@ -28,6 +28,13 @@
             "Texture.farmer",
             "Texture.blacksmith"
           ],
+          "Array.raider_jobs": [
+            "Texture.raider_worker",
+            "Texture.raider_trader",
+            "Texture.raider_guard",
+            "Texture.raider_farmer",
+            "Texture.raider_blacksmith"
+          ],
           "Array.clothes": [
             "Texture.clothes",
             "Texture.raider"
@@ -36,7 +43,7 @@
       },
       "textures": [
         "Array.clothes[q.property('living_villages:raider')]",
-        "Array.jobs[q.variant]"
+        "q.property('living_villages:raider') ? Array.raider_jobs[q.variant] : Array.jobs[q.variant]"
       ]
     },
     "controller.render.living_villages.caravan_cloak": {
@@ -46,8 +53,19 @@
           "*": "Material.cloak"
         }
       ],
+      "arrays": {
+        "textures": {
+          "Array.cloaks": [
+            "Texture.cloak_worker",
+            "Texture.cloak_trader",
+            "Texture.cloak_guard",
+            "Texture.cloak_farmer",
+            "Texture.cloak_blacksmith"
+          ]
+        }
+      },
       "textures": [
-        "Texture.cloak"
+        "Array.cloaks[q.variant]"
       ],
       "part_visibility": [
         {
