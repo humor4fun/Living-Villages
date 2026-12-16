@@ -307,7 +307,7 @@ def resume_for_start(args, target, ws, receipt, save):
 
 
 @contextmanager
-def ledger(target, operation):
+def ledger(target, operation, *, releasable=False):
     """One shared repo ledger, nonblocking worker lock, private durable receipts."""
     directory = Path(target['primary']) / '.build-cache/management/worker-control'
     owners.plain_path(directory)
@@ -341,7 +341,7 @@ def ledger(target, operation):
         out = os.open(receipt_path.name, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory_fd)
         os.close(out)
         def save(receipt):
-            # Lock held throughout; replacement is atomic, fsynced, no message contents.
+            # Operation remains exclusive even if creation lock was released; no message contents.
             temp = operation + '.tmp'
             temp_fd = os.open(temp, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=directory_fd)
             try:
@@ -357,7 +357,13 @@ def ledger(target, operation):
                     os.unlink(temp, dir_fd=directory_fd)
                 except FileNotFoundError:
                     pass
-        yield save, str(receipt_path)
+        def release():
+            # Keep the private receipt directory open for this operation's collector.
+            nonlocal fd
+            if fd is not None:
+                os.close(fd)
+                fd = None
+        yield (save, str(receipt_path), release) if releasable else (save, str(receipt_path))
     finally:
         if fd is not None:
             os.close(fd)

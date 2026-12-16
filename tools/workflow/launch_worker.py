@@ -70,7 +70,37 @@ def verified(root, before, thread):
             'new worktree identity is ambiguous or mismatched')
     row = comparison['candidates'][0]
     require(row['path'] != after['primary_worktree'], 'primary checkout cannot be a worker')
-    return {'thread_id': thread, 'cwd': row['path'], 'head': row['head'], 'branch': row['branch']}
+    identity = pinned_identity(row['path'], after['common_git_dir'], thread)
+    require(identity['git_dir'] == row['git_dir'], 'administrative identity changed')
+    return {**identity, 'head': row['head'], 'branch': row['branch']}
+
+
+def pinned_identity(cwd, common, thread, expected=None):
+    """Verify only this reconciled worker, without reinterpreting the before snapshot."""
+    path, common = owners.plain_path(cwd), owners.plain_path(common)
+    require(os.fsdecode(owners.git(path, 'rev-parse', '--show-toplevel')).rstrip('\n') == str(path),
+            'worker CWD changed')
+    actual_common = os.fsdecode(owners.git(path, 'rev-parse', '--path-format=absolute', '--git-common-dir')).rstrip('\n')
+    admin = owners.plain_path(os.fsdecode(owners.git(path, 'rev-parse', '--absolute-git-dir')).rstrip('\n'))
+    require(actual_common == str(common) and admin.parent == common / 'worktrees', 'foreign worker Git directory')
+    require(owners.read_bytes(path / '.git') == ('gitdir: ' + str(admin) + '\n').encode(), 'worker Git pointer changed')
+    require(owners.read_bytes(admin / 'gitdir') == (str(path / '.git') + '\n').encode(), 'worker backreference changed')
+    marker = owners.read_json(admin / 'codex-thread.json')
+    require(marker == {'version': 1, 'ownerThreadId': thread} and type(marker['version']) is int,
+            'worker owner changed')
+    # Pin object identity as well as content: replacement with matching text fails closed.
+    objects = [path, path / '.git', admin, admin / 'gitdir', admin / 'codex-thread.json']
+    pins = []
+    for obj in objects:
+        info = owners.plain_path(obj).lstat()
+        require(stat.S_ISDIR(info.st_mode) if obj in (path, admin) else stat.S_ISREG(info.st_mode),
+                'invalid worker identity object')
+        pins.append([info.st_dev, info.st_ino])
+    result = {'thread_id': thread, 'cwd': str(path), 'git_dir': str(admin),
+              'common_git_dir': str(common), 'objects': pins}
+    require(expected is None or all(expected.get(key) == value for key, value in result.items()),
+            'pinned worker identity replaced')
+    return result
 
 
 def event(raw, state):
@@ -118,7 +148,7 @@ def reserve_task(directory, issue, operation):
         os.close(fd)
 
 
-def collect(process, receipt, save, log, root, before):
+def collect(process, receipt, save, log, root, before, release_creation):
     """Foreground supervisor: keep draining until exit, even on interrupt/ack timeout.
 
     No stored PID control and no child signals. Use nohup/the manager's existing
@@ -134,11 +164,21 @@ def collect(process, receipt, save, log, root, before):
     def interrupt(_signum, _frame):
         nonlocal interrupted
         interrupted = True
+    def acknowledge():
+        if state['thread_id'] and 'identity' not in receipt and not bad:
+            try:
+                identity = verified(root, before, state['thread_id'])
+            except (ValueError, OSError, subprocess.SubprocessError):
+                return  # Marker can lag the event; retain creation exclusion.
+            receipt['identity'] = identity
+            save(receipt)
+            release_creation()
     previous = {s: signal.signal(s, interrupt) for s in (signal.SIGINT, signal.SIGTERM)}
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     try:
         while selector.get_map():
+            acknowledge()
             if interrupted or (not timed_out and not state['thread_id'] and time.monotonic() > deadline):
                 timed_out = True
                 receipt['observation'] = 'interrupted' if interrupted else 'ack-timeout'
@@ -167,11 +207,7 @@ def collect(process, receipt, save, log, root, before):
                             os.fsync(log.fileno())
                         receipt['thread_id'] = state['thread_id']
                         receipt['start_acknowledged'] = bool(state['thread_id'])
-                        if state['thread_id'] and 'identity' not in receipt:
-                            try:
-                                receipt['identity'] = verified(root, before, state['thread_id'])
-                            except (ValueError, OSError, subprocess.SubprocessError):
-                                pass  # Marker can appear later; final verification is mandatory.
+                        acknowledge()
                         save(receipt)
                     except (ValueError, TypeError, RecursionError):
                         bad = True
@@ -183,7 +219,13 @@ def collect(process, receipt, save, log, root, before):
         receipt['protocol_valid'] = not bad and not buffer
         if state['thread_id']:
             try:
-                receipt['identity'] = verified(root, before, state['thread_id'])
+                if 'identity' in receipt:
+                    pinned_identity(receipt['identity']['cwd'], before['common_git_dir'],
+                                    state['thread_id'], receipt['identity'])
+                elif receipt['protocol_valid']:
+                    receipt['identity'] = verified(root, before, state['thread_id'])
+                    save(receipt)
+                    release_creation()
             except (ValueError, OSError, subprocess.SubprocessError):
                 receipt.pop('identity', None)
         if not receipt['protocol_valid'] or 'identity' not in receipt:
@@ -215,12 +257,16 @@ def launch(args):
     require(str(args.registry).startswith(before['primary_worktree'] + '/'), 'registry must be repository-local')
     # Reuse the canonical private ledger and lock semantics; no registry writes.
     target = {'primary': before['primary_worktree'], 'thread_id': 'launch'}
-    with ledger(target, operation) as (save, path):
+    with ledger(target, operation, releasable=True) as (save, path, release):
         receipt = {'version': 1, 'action': 'launch', 'operation': operation, 'issue': args.issue,
                    'authorization': args.authorization, 'message_sha256': hashlib.sha256(message.encode()).hexdigest(),
                    'outcome': 'not-sent', 'start_acknowledged': False, 'task_completion_verified': False}
         save(receipt)
         directory = Path(path).parent
+        # A crashed/unverified creation remains exclusive after flock ownership ends.
+        barrier = directory / 'launch-creation.json'
+        require(not barrier.exists(), 'unresolved creation requires manager inspection')
+        before = repository(args.root, args.registry)  # Fresh snapshot INSIDE creation exclusion.
         reserve_task(directory, args.issue, operation)
         # Snapshot is immutable, private and recorded before any CLI delivery.
         snapshot = directory / (operation + '.before.json')
@@ -229,6 +275,10 @@ def launch(args):
             stream.flush()
             os.fsync(stream.fileno())
         receipt['snapshot_sha256'] = hashlib.sha256(owners.read_bytes(snapshot)).hexdigest()
+        with os.fdopen(os.open(barrier, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600), 'w') as stream:
+            json.dump({'operation': operation, 'issue': args.issue}, stream)
+            stream.flush()
+            os.fsync(stream.fileno())
         receipt['outcome'] = 'ambiguous'
         save(receipt)  # Durable write-ahead evidence; even Popen errors must never retry.
         events = directory / (operation + '.events.jsonl')
@@ -238,7 +288,13 @@ def launch(args):
                                        cwd=args.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                        stderr=subprocess.DEVNULL, start_new_session=True,
                                        env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')})
-            collect(process, receipt, save, log, args.root, before)
+            def release_creation():
+                barrier.unlink()
+                # save fsyncs the same ledger directory after the barrier removal.
+                receipt['creation_verified'] = True
+                save(receipt)
+                release()
+            collect(process, receipt, save, log, args.root, before, release_creation)
         return {**receipt, 'receipt_path': path}
 
 
