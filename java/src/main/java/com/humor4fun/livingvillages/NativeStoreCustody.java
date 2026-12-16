@@ -25,6 +25,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
       AttachmentRegistry.createPersistent(Identifier.of(MOAT_RECEIPTS_ID), NbtCompound.CODEC);
   private final AttachmentType<NbtCompound> receiptType;
   private final String receiptId;
+  private BlockPos moatRecoveryStore;
   static final AttachmentType<NbtCompound> IDENTITY =
       AttachmentRegistry.createPersistent(
           Identifier.of("living_villages:custody_store"), NbtCompound.CODEC);
@@ -54,6 +55,12 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   public static void initialize() {
     /* Eager attachment registration before world deserialization. */
+  }
+
+  NativeStoreCustody moatRecoveryStore(BlockPos at) {
+    if (receiptType != MOAT_RECEIPTS) throw new IllegalStateException("Only moat escrow can redirect recovery");
+    moatRecoveryStore = at == null ? null : at.toImmutable();
+    return this;
   }
 
   record Slot(Inventory inventory, BlockEntity entity, int index) {}
@@ -284,7 +291,23 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   @Override
-  public NbtCompound admission(NbtCompound r, boolean returning) {
+  public NbtCompound admission(NbtCompound r, boolean returning) throws IOException {
+    if (moatRecoveryStore != null) {
+      // The caller checked-saves this explicit player destination before using
+      // it. This runs ONLY from owned, after any previous admission was reconciled
+      // against its original chunk receipt. It never replays a committed credit.
+      for (var candidate : slots(world, moatRecoveryStore)) {
+        var item = payload(world, r);
+        if (!FactionCustody.reserved(candidate.inventory(), candidate.index())
+            && candidate.inventory().getStack(candidate.index()).isEmpty()
+            && item.getCount() <= candidate.inventory().getMaxCount(item)) {
+          var target = address(candidate);
+          persist(world, candidate.entity().getPos()); // pin new physical incarnation
+          return target;
+        }
+      }
+      throw new IllegalArgumentException("Recovery store full; clear capacity for retained original vessels");
+    }
     var original = r.getCompound(returning ? "source" : "destination");
     var pinned = slot(original);
     var item = credit(r);

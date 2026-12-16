@@ -171,4 +171,61 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
     }
     c.complete();
   }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=300,batchId="moat-native")
+  public void moatMultiplayerSinglePaymentAndDeadBuilderBrokenStoreRecoverToExplicitNewNativeStore(TestContext c)throws Exception{
+    var f=fixture(c,260000);var w=f.world();var at=f.claim().cells().getFirst();
+    var collector=at.east(80);var recovery=at.north(16);
+    for(var p:List.of(f.source(),collector,recovery)){
+      w.getChunk(p);w.setBlockState(p,Blocks.BARREL.getDefaultState());
+      w.setBlockState(p.north(),Blocks.AIR.getDefaultState());w.setBlockState(p.north().up(),Blocks.AIR.getDefaultState());
+      w.setBlockState(p.north().down(),Blocks.STONE_BRICKS.getDefaultState());
+    }
+    // Refill after fixture source barrel replacement, using real opaque native data.
+    for(int i=0;i<2;i++){
+      var vessel=new ItemStack(Items.LAVA_BUCKET);vessel.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Concurrent original "+i));
+      var n=new NbtCompound();n.putInt("foreign",200+i);vessel.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(n));
+      NativeInventories.at(w,f.source()).setStack(i,vessel);
+    }
+    var original=inventory(w,f.source(),NativeStoreCustody.persist(w,f.source()));
+    var builder=net.minecraft.entity.EntityType.VILLAGER.create(w);
+    if(builder==null)throw new AssertionError("Native builder unavailable");
+    builder.refreshPositionAndAngles(at.getX(),at.getY()+1,at.getZ()+4,0,0);w.spawnEntity(builder);
+    var town=new com.google.gson.JsonObject();town.addProperty("id","moat-multiplayer-native");town.addProperty("faction","friendly");
+    town.addProperty("builder",builder.getUuidAsString());var buildings=new com.google.gson.JsonArray();var b=new com.google.gson.JsonObject();
+    var origin=f.claim().origin();b.addProperty("x",origin.getX());b.addProperty("y",origin.getY());b.addProperty("z",origin.getZ());
+    var basin=new com.google.gson.JsonObject();basin.addProperty("version",1);basin.addProperty("migration","commissioned-dry");basin.addProperty("fillableCount",40);
+    var cells=new com.google.gson.JsonArray();for(var p:f.claim().cells()){
+      var row=new com.google.gson.JsonArray();row.add(p.getX()-origin.getX());row.add(p.getY()-origin.getY());row.add(p.getZ()-origin.getZ());cells.add(row);
+    }basin.add("cells",cells);b.add("moatBasin",basin);buildings.add(b);town.add("completed",buildings);
+    SettlementState.get(w).towns.add(town);
+    var first=c.createMockCreativeServerPlayerInWorld();var second=c.createMockCreativeServerPlayerInWorld();
+    try{
+      NativeMoats.request(first,town,1,MoatClaims.Mode.LAVA,f.source(),collector);
+      boolean refused=false;try{NativeMoats.request(second,town,1,MoatClaims.Mode.LAVA,f.source(),collector);}
+      catch(IllegalArgumentException expected){refused=true;}
+      c.assertTrue(refused,"Second native player request cannot double-charge same claim");
+      c.assertTrue(NativeInventories.at(w,f.source()).isEmpty(),"Only two actual filled vessels debited; no empty vessels issued");
+      builder.discard();w.setBlockState(f.source(),Blocks.AIR.getDefaultState());
+      NativeMoats.request(second,town,1,MoatClaims.Mode.DRY,BlockPos.ORIGIN,BlockPos.ORIGIN);
+      NativeMoats.recoveryStore(second,town,1,recovery);
+      var s=NativeMoats.state(w);var claim=MoatControls.fromBuilding(b);
+      for(int i=0;i<10;i++){
+        var o=NativeMoats.current(s,claim.id());
+        if(o!=null)NativeMoats.advance(w,s,o);
+      }
+      for(var key:new ArrayList<>(s.root.getCompound("operations").getKeys())){
+        var terminal=s.root.getCompound("operations").getCompound(key);
+        if(terminal.getString("phase").equals("done")&&MoatClaims.decode(terminal.getCompound("claim")).id().equals(claim.id()))NativeMoats.advance(w,s,terminal.copy());
+      }
+      var saved=inventory(w,recovery,NativeStoreCustody.persist(w,recovery));
+      for(int i=0;i<2;i++)c.assertTrue(ItemStack.areEqual(saved.getStack(i),original.getStack(i)),"Dead builder/broken source recovers exact original vessel into chosen physical store");
+      c.assertTrue(w.getBlockState(f.source()).isAir(),"Missing source equipment is not rebuilt or locked");
+      for(var p:f.claim().cells())c.assertTrue(w.getBlockState(p).isAir(),"Cancelled payment admits no uncharged fill");
+      c.assertTrue(NativeInventories.at(w,collector).isEmpty(),"Unadmitted original collector receives no duplicate refund");
+    }finally{
+      SettlementState.get(w).towns.remove(town);first.discard();second.discard();builder.discard();
+    }
+    c.complete();
+  }
 }
