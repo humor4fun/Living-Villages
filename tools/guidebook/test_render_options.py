@@ -1,4 +1,8 @@
 """Source-only framing tests: no assets, images, rendering or third-party imports."""
+import ast
+import json
+from pathlib import Path
+import subprocess
 import unittest
 from render_options import model_render_options
 
@@ -25,6 +29,30 @@ class RenderOptionsTests(unittest.TestCase):
         self.assertFalse(model_render_options(model)['crop'])
         with self.assertRaises(ValueError):
             model_render_options(dict(key='scene--supply-flow', size=[0, 760]))
+
+    def test_actual_supply_producer_uses_wide_canvas_and_scene_adapter(self):
+        root = Path(__file__).resolve().parents[2]
+        recipe = subprocess.check_output(['node', '--input-type=module', '-e',
+            "import {supplyFlowModel} from './tools/guidebook/supply-flow.mjs';"
+            "console.log(JSON.stringify(supplyFlowModel({key:'scene--supply-flow',theme:'plains'})))"],
+            cwd=root, text=True)
+        model = json.loads(recipe)
+        options = model_render_options(model)
+        self.assertEqual(options['size'], (1800, 760))
+        self.assertEqual(options['camera'], tuple(model['camera']))
+        self.assertTrue(options['crop'])
+        model['render'] = dict(size=[900, 500], padding=.1, crop=False)
+        self.assertEqual(model_render_options(model),
+                         dict(size=(900, 500), camera=tuple(model['camera']), padding=.1, crop=False))
+        # Inspect the real driver without importing its render/write entrypoint.
+        tree = ast.parse((root / 'tools/guidebook/illustrate.py').read_text())
+        calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+                 and isinstance(n.func, ast.Name) and n.func.id == 'draw']
+        scene = next(n for n in calls if any(k.arg is None and isinstance(k.value, ast.Call)
+                     and isinstance(k.value.func, ast.Name) and k.value.func.id == 'model_render_options'
+                     for k in n.keywords))
+        self.assertIsInstance(scene.args[2], ast.Lambda)
+        self.assertEqual(ast.unparse(scene.args[2].body), 'scene_faces(model)')
 
     def test_invalid_framing_fails_before_render(self):
         for override in [dict(camera=[0, 1, 0]), dict(camera=[1, float('nan'), 1]),
