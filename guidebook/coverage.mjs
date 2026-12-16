@@ -9,14 +9,14 @@ export const TOPIC_SOURCES={
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
- // Farmer plans and internal native harvest ownership: #field-and-forest,
- // #farmer-crop-plans, #farmer-seed-reserves and #farmer-harvest-recovery.
+ // Farmer plans/reserves and native pending ownership: #field-and-forest,
+ // #farmer-crop-plans, #farmer-seed-reserves, #farmer-harvest-recovery.
  forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody'],
- machinery:['machinery','machinery-runtime','pump-packets'],
+ machinery:['machinery','machinery-runtime','pump-packets','quarry-cargo','quarry-visuals'],
  roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
  supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
-export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',pump_packet:'machinery',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people',farmer_custody:'forestry'};
+export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',pump_packet:'machinery',quarry_arm:'machinery',quarry_beam:'machinery',quarry_drill:'machinery',quarry_load:'machinery',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people',farmer_custody:'forestry'};
 export const BLOCK_TOPICS={construction_site:'villages',light_paver:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
-export const RECIPE_TOPICS={light_paver:'villages',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions'};
-export const ENTITY_ART={builder:'person--builder.png',merchant:'person--trader.png',resident:'person--citizen.png',pillager_builder:'person--foreman.png',pillager_resident:'person--settler.png',grave_inventory:null,pump_packet:null,caravan_crew:'person--trader.png',caravan_llama:'scene--caravan.png',caravan_guide:null,worker_guide:null,farmer_custody:null};
+export const RECIPE_TOPICS={light_paver:'villages',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',upgrade_drill_bit:'machinery',pillager_standard:'factions'};
+export const ENTITY_ART={builder:'person--builder.png',merchant:'person--trader.png',resident:'person--citizen.png',pillager_builder:'person--foreman.png',pillager_resident:'person--settler.png',grave_inventory:null,pump_packet:null,quarry_arm:null,quarry_beam:null,quarry_drill:null,quarry_load:null,caravan_crew:'person--trader.png',caravan_llama:'scene--caravan.png',caravan_guide:null,worker_guide:null,farmer_custody:null};

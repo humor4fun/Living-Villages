@@ -1,0 +1,66 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:quarry_load",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/blocks/stone",
+        "cargo_0": "textures/blocks/stone",
+        "cargo_1": "textures/blocks/cobblestone",
+        "cargo_2": "textures/blocks/deepslate/deepslate",
+        "cargo_3": "textures/blocks/deepslate/cobbled_deepslate",
+        "cargo_4": "textures/blocks/tuff",
+        "cargo_5": "textures/blocks/calcite",
+        "cargo_6": "textures/blocks/stone_granite",
+        "cargo_7": "textures/blocks/stone_diorite",
+        "cargo_8": "textures/blocks/stone_andesite",
+        "cargo_9": "textures/blocks/dirt",
+        "cargo_10": "textures/blocks/grass_side",
+        "cargo_11": "textures/blocks/coarse_dirt",
+        "cargo_12": "textures/blocks/stone",
+        "cargo_13": "textures/blocks/dirt_podzol_side",
+        "cargo_14": "textures/blocks/mycelium_side",
+        "cargo_15": "textures/blocks/mud",
+        "cargo_16": "textures/blocks/clay",
+        "cargo_17": "textures/blocks/sand",
+        "cargo_18": "textures/blocks/red_sand",
+        "cargo_19": "textures/blocks/gravel",
+        "cargo_20": "textures/blocks/sandstone_normal",
+        "cargo_21": "textures/blocks/red_sandstone_normal",
+        "cargo_22": "textures/blocks/hardened_clay",
+        "cargo_23": "textures/blocks/snow",
+        "cargo_24": "textures/blocks/snow",
+        "cargo_25": "textures/blocks/snow",
+        "cargo_26": "textures/blocks/moss_block",
+        "cargo_27": "textures/blocks/dripstone_block",
+        "cargo_28": "textures/blocks/coal_ore",
+        "cargo_29": "textures/blocks/iron_ore",
+        "cargo_30": "textures/blocks/gold_ore",
+        "cargo_31": "textures/blocks/diamond_ore",
+        "cargo_32": "textures/blocks/emerald_ore",
+        "cargo_33": "textures/blocks/lapis_ore",
+        "cargo_34": "textures/blocks/redstone_ore",
+        "cargo_35": "textures/blocks/copper_ore",
+        "cargo_36": "textures/blocks/deepslate/deepslate_coal_ore",
+        "cargo_37": "textures/blocks/deepslate/deepslate_iron_ore",
+        "cargo_38": "textures/blocks/deepslate/deepslate_gold_ore",
+        "cargo_39": "textures/blocks/deepslate/deepslate_diamond_ore",
+        "cargo_40": "textures/blocks/deepslate/deepslate_emerald_ore",
+        "cargo_41": "textures/blocks/deepslate/deepslate_lapis_ore",
+        "cargo_42": "textures/blocks/deepslate/deepslate_redstone_ore",
+        "cargo_43": "textures/blocks/deepslate/deepslate_copper_ore",
+        "cargo_44": "textures/blocks/nether_gold_ore",
+        "cargo_45": "textures/blocks/stone"
+      },
+      "geometry": {
+        "default": "geometry.living_villages.quarry_load"
+      },
+      "render_controllers": [
+        "controller.render.living_villages.quarry_load"
+      ]
+    }
+  }
+}
