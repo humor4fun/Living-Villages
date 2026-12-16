@@ -33,6 +33,8 @@ def cases(path):
 unit_cases = [case for path in units for case in cases(path)]
 server_cases = cases(server)
 required_units = [
+    "thirdRecipientCannotCollectBeforeDurableAdmissionEvenWhenTargetProofFails",
+    "legacyUnprovenAdmissionVersionIsPreservedAndNeverUpgraded",
     "independentPartialSavesEveryJournalAndPhysicalBoundaryBothSaveOrdersRepeatedRestart",
     "actualWalWriteReadForceRenameAndDirectoryFailuresNeverAuthorizeDebit",
     "missingCorruptUnknownAndExternallyChangedJournalsPreserveRawFiles",
@@ -40,6 +42,7 @@ required_units = [
     "everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays",
 ]
 required_server = [
+    "custodyPlayerAndHopperCannotEscapeStagedCreditOnAnyProofFailureOrReplayAfterPickup",
     "custodyActualChunkIoFailuresReconstructNewParticipantsAndJournalAtEveryBoundary",
     "custodyPhysicalChunkDiskReconstructionAcrossBorderPreservesExactComponents",
     "custodyDoubleChestPhysicalHalvesAliasesAndReplacementFailClosed",

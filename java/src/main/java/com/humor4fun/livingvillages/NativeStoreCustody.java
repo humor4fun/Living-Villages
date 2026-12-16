@@ -177,12 +177,49 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   @Override
-  public void admit(NbtCompound r) {
+  public void admit(NbtCompound r) throws IOException {
+    if (!world.getServer().isOnThread())
+      throw new IOException("Native credit requires synchronous server-thread ownership");
     var output = slot(r.getCompound("admission"));
     var item = payload(world, r);
     if (!output.inventory().getStack(output.index()).isEmpty()
         || item.getCount() > output.inventory().getMaxCount(item))
       throw new IllegalArgumentException("Output changed or full; exact native custody retained");
+    var at = output.entity().getPos();
+    // Never put an unproven item in a live inventory, even temporarily. The checked
+    // serializer snapshot is private; all existing block/entity/component NBT stays intact.
+    var snapshot = ChunkSerializer.serialize(world, world.getWorldChunk(at));
+    NbtCompound physical = null;
+    for (var e : snapshot.getList("block_entities", 10)) {
+      var n = (NbtCompound) e;
+      if (n.getInt("x") == at.getX() && n.getInt("y") == at.getY() && n.getInt("z") == at.getZ()) {
+        if (physical != null)
+          throw new IOException("Duplicate physical output NBT; retain private custody");
+        physical = n;
+      }
+    }
+    if (physical == null || physical.contains("LootTable"))
+      throw new IOException("Unsupported physical output snapshot; retain private custody");
+    var items = physical.getList("Items", 10).copy();
+    for (var e : items)
+      if (((NbtCompound) e).getByte("Slot") == output.index())
+        throw new IOException("Output snapshot slot occupied; retain private custody");
+    var encoded = (NbtCompound) item.encode(world.getRegistryManager());
+    encoded.putByte("Slot", (byte) output.index());
+    items.add(encoded);
+    physical.put("Items", items);
+    var attachments = snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
+    var credits = attachments.getCompound(RECEIPTS_ID).copy();
+    credits.put(key("admission"), r.getCompound("admission").copy());
+    if (credits.getSize() > 2 * CustodyJournal.LIMIT)
+      throw new IOException("Custody receipt limit reached");
+    attachments.put(RECEIPTS_ID, credits);
+    snapshot.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
+    var saved = persistSnapshot(world, at, snapshot, hook);
+    if (!saved.equals(snapshot))
+      throw new IOException("Physical credit snapshot readback differs; retain private custody");
+    // IO/proof hooks have all completed. No game tick, player/hopper callback or IO
+    // boundary exists between durable proof and this synchronous native publication.
     output.inventory().setStack(output.index(), item);
     receipt(r, "admission", output);
   }
@@ -214,12 +251,19 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   static NbtCompound persist(ServerWorld world, BlockPos at, CustodyJournal.IOHook hook)
       throws IOException {
     if (!world.isChunkLoaded(at)) throw new IOException("Custody chunk unloaded");
+    return persistSnapshot(
+        world, at, ChunkSerializer.serialize(world, world.getWorldChunk(at)), hook);
+  }
+
+  private static NbtCompound persistSnapshot(
+      ServerWorld world, BlockPos at, NbtCompound snapshot, CustodyJournal.IOHook hook)
+      throws IOException {
+    if (!world.isChunkLoaded(at)) throw new IOException("Custody chunk unloaded");
     var rawWorker = world.getChunkManager().getChunkIoWorker();
     if (!(rawWorker instanceof net.minecraft.world.storage.StorageIoWorker worker))
       throw new IOException("Unsupported native chunk IO worker");
     var pos = new ChunkPos(at);
     try {
-      var snapshot = ChunkSerializer.serialize(world, world.getWorldChunk(at));
       hook.boundary("write", false);
       worker.setResult(pos, snapshot).join();
       hook.boundary("write", true);

@@ -60,6 +60,155 @@ public class CustodyGameTests implements FabricGameTest {
     ((AttachmentTarget) world.getWorldChunk(at)).setAttached(NativeStoreCustody.RECEIPTS, receipts);
   }
 
+  @GameTest(
+      templateName = FabricGameTest.EMPTY_STRUCTURE,
+      batchId = "custody-escape",
+      tickLimit = 400)
+  public void custodyPlayerAndHopperCannotEscapeStagedCreditOnAnyProofFailureOrReplayAfterPickup(
+      TestContext c) throws Exception {
+    var world = c.getWorld();
+    var a = c.getAbsolutePos(new BlockPos(1, 3, 1)).east(50000);
+    var b = a.east(32);
+    var recipientAt = b.east(32);
+    var hopperAt = b.down();
+    for (var at : List.of(a, b, recipientAt)) {
+      world.getChunk(at);
+      world.setBlockState(at, Blocks.BARREL.getDefaultState());
+    }
+    world.setBlockState(hopperAt, Blocks.HOPPER.getDefaultState());
+    var journal = journal();
+    for (String stage : List.of("write", "sync", "directory-force", "read", "success"))
+      for (boolean after : List.of(false, true)) {
+        var source = NativeInventories.at(world, a);
+        var output = NativeInventories.at(world, b);
+        var recipient = NativeInventories.at(world, recipientAt);
+        var hopper = (net.minecraft.block.entity.HopperBlockEntity) world.getBlockEntity(hopperAt);
+        source.clear();
+        output.clear();
+        recipient.clear();
+        hopper.clear();
+        var player = c.createMockCreativeServerPlayerInWorld();
+        player.getInventory().clear();
+        var expected = keepsake(world);
+        source.setStack(0, expected.copy());
+        String id = UUID.randomUUID().toString();
+        var normal = new NativeStoreCustody(world, id, journal);
+        NativeCustody.begin(id, normal.prepare(a, 0, b, 0), journal::put, normal);
+        NativeCustody.recover(id, journal.get(id), false, journal::put, normal);
+        var playerFile =
+            Files.createTempDirectory("custody-third-player-").resolve("inventory.nbt");
+        var fired = new java.util.concurrent.atomic.AtomicBoolean();
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        var guarded =
+            new NativeStoreCustody(
+                world,
+                id,
+                journal,
+                (name, post) -> {
+                  attempts.incrementAndGet();
+                  // Deliberately force actual native collection reentrantly at every IO boundary.
+                  // Production performs this whole call on the server thread without yielding.
+                  var taken = output.removeStack(0);
+                  player.getInventory().insertStack(taken);
+                  net.minecraft.block.entity.HopperBlockEntity.extract(world, hopper);
+                  for (int slot = 0; slot < hopper.size(); slot++) {
+                    var stack = hopper.removeStack(slot);
+                    if (!stack.isEmpty()) recipient.setStack(slot, stack);
+                  }
+                  var savedPlayer = new NbtCompound();
+                  savedPlayer.put("Inventory", player.getInventory().writeNbt(new NbtList()));
+                  CustodyJournal.write(playerFile, savedPlayer);
+                  NativeStoreCustody.persist(world, recipientAt);
+                  c.assertTrue(
+                      player.getInventory().isEmpty() && recipient.isEmpty() && hopper.isEmpty(),
+                      "Player/hopper cannot acquire unproven native credit, even on failure");
+                  c.assertTrue(
+                      output.isEmpty(), "Proof boundaries contain no live/public admission stack");
+                  if (name.equals(stage) && post == after && fired.compareAndSet(false, true))
+                    throw new java.io.IOException("Injected target proof " + name);
+                });
+        boolean failed = false;
+        try {
+          NativeCustody.recover(id, journal.get(id), false, journal::put, guarded);
+        } catch (java.io.IOException expectedFailure) {
+          failed = true;
+        }
+        c.assertTrue(
+            attempts.get() > 0, "Collection was attempted BETWEEN admission intent and proof");
+        c.assertEquals(failed, !stage.equals("success"), "Requested target IO outcome exercised");
+        if (failed)
+          c.assertTrue(
+              output.isEmpty(), "IO failure leaves private custody; never an unproven public item");
+        else {
+          c.assertTrue(
+              ItemStack.areEqual(expected, output.getStack(0)),
+              "Successful proof publishes exact native payload");
+          // Ordinary real hopper pickup is allowed after durable proof, before WAL done.
+          c.assertTrue(
+              net.minecraft.block.entity.HopperBlockEntity.extract(world, hopper),
+              "Post-proof normal native pickup stays accessible");
+          recipient.setStack(0, hopper.removeStack(0));
+          recipient.markDirty();
+          NativeStoreCustody.persist(world, b);
+          NativeStoreCustody.persist(world, recipientAt);
+        }
+        var sourceDisk = NativeStoreCustody.persist(world, a);
+        // Read independently saved target; do NOT save its empty live state over a staged credit.
+        var raw = world.getChunkManager().getChunkIoWorker();
+        if (!(raw instanceof net.minecraft.world.storage.StorageIoWorker worker))
+          throw new AssertionError("Unsupported native worker");
+        worker.completeAll(true).join();
+        var outputDisk = worker.readChunkData(new ChunkPos(b)).join().orElseThrow();
+        var recipientDisk = NativeStoreCustody.persist(world, recipientAt);
+        reloadParticipant(world, a, sourceDisk);
+        reloadParticipant(world, b, outputDisk);
+        reloadParticipant(world, recipientAt, recipientDisk);
+        // Fresh independent player inventory NBT and journal objects, not live store reuse.
+        var freshPlayer = c.createMockCreativeServerPlayerInWorld();
+        freshPlayer.getInventory().clear();
+        freshPlayer
+            .getInventory()
+            .readNbt(CustodyJournal.read(playerFile).getList("Inventory", 10));
+        try {
+          for (int restart = 0; restart < 6; restart++) {
+            var fresh = new CustodyJournal(journal.path());
+            NativeCustody.recover(
+                id, fresh.get(id), false, fresh::put, new NativeStoreCustody(world, id, fresh));
+            journal = fresh;
+          }
+          int count = 0;
+          for (var inv :
+              List.of(
+                  NativeInventories.at(world, a),
+                  NativeInventories.at(world, b),
+                  NativeInventories.at(world, recipientAt),
+                  freshPlayer.getInventory()))
+            for (int slot = 0; slot < inv.size(); slot++) {
+              var stack = inv.getStack(slot);
+              if (!stack.isEmpty()) {
+                c.assertTrue(
+                    ItemStack.areEqual(expected, stack),
+                    "Every surviving native component remains exact");
+                count += stack.getCount();
+              }
+            }
+          c.assertEquals(
+              count,
+              1,
+              "Source/target/third/player conservation after independent saves and repeated fresh"
+                  + " recovery");
+          c.assertEquals(
+              journal.get(id).getString("phase"),
+              "done",
+              "One durable admission, no replayed completed output");
+        } finally {
+          freshPlayer.discard();
+          player.discard();
+        }
+      }
+    c.complete();
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "custody-io", tickLimit = 400)
   public void custodyActualChunkIoFailuresReconstructNewParticipantsAndJournalAtEveryBoundary(
       TestContext c) throws Exception {
@@ -85,7 +234,6 @@ public class CustodyGameTests implements FabricGameTest {
           var record = normal.prepare(a, 0, b, 0);
           NativeCustody.begin(id, record, journal::put, normal);
           if (side.equals("admission")) {
-            NativeCustody.recover(id, journal.get(id), false, journal::put, normal);
             NativeCustody.recover(id, journal.get(id), false, journal::put, normal);
           }
           var fired = new java.util.concurrent.atomic.AtomicBoolean();

@@ -79,6 +79,7 @@ class NativeCustodyTest {
     final Path sourceFile, outputFile;
     NbtCompound source, output;
     final Fault fault;
+    CustodyJournal.IOHook observer = (name, after) -> {};
 
     DiskAdapter(Path dir, Fault fault) throws IOException {
       sourceFile = dir.resolve("source.nbt");
@@ -101,10 +102,13 @@ class NativeCustodyTest {
     }
 
     @Override
-    public void admit(NbtCompound r) {
+    public void admit(NbtCompound r) throws IOException {
       assertFalse(output.contains("item"));
-      output.put("item", r.getCompound("payload").copy());
-      output.putBoolean("receipt", true);
+      var staged = output.copy();
+      staged.put("item", r.getCompound("payload").copy());
+      staged.putBoolean("receipt", true);
+      proveSnapshot("admission", staged); // Private until EVERY checked proof boundary succeeds.
+      output = staged;
     }
 
     @Override
@@ -114,13 +118,18 @@ class NativeCustodyTest {
 
     @Override
     public void prove(NbtCompound r, String side) throws IOException {
+      proveSnapshot(side, side.equals("source") ? source : output);
+    }
+
+    void proveSnapshot(String side, NbtCompound live) throws IOException {
       Path file = side.equals("source") ? sourceFile : outputFile;
-      var live = side.equals("source") ? source : output;
       for (String boundary : new String[] {"write", "sync", "read"}) {
         String name = side + ":" + boundary;
+        observer.boundary(name, false);
         fault.at(name, false);
         if (boundary.equals("write")) CustodyJournal.write(file, live);
         if (boundary.equals("read")) assertTrue(CustodyJournal.read(file).getBoolean("receipt"));
+        observer.boundary(name, true);
         fault.at(name, true);
       }
     }
@@ -200,6 +209,89 @@ class NativeCustodyTest {
             }
           }
         }
+  }
+
+  @Test
+  void thirdRecipientCannotCollectBeforeDurableAdmissionEvenWhenTargetProofFails()
+      throws Exception {
+    int scenario = 0;
+    for (String boundary :
+        List.of("admission:write", "admission:sync", "admission:read", "success"))
+      for (boolean after : List.of(false, true)) {
+        var dir = Files.createDirectory(directory.resolve("third" + scenario++));
+        CustodyJournal.write(dir.resolve("source.nbt"), chunk(true));
+        CustodyJournal.write(dir.resolve("output.nbt"), chunk(false));
+        Path thirdFile = dir.resolve("third-recipient.nbt");
+        var third = chunk(false);
+        CustodyJournal.write(thirdFile, third);
+        var j = new CustodyJournal(dir.resolve("wal.nbt"));
+        var adapter = new DiskAdapter(dir, new Fault(boundary, after));
+        NativeCustody.begin(
+            ID, NativeCustody.prepared(address(1), address(2), payload()), j::put, adapter);
+        NativeCustody.recover(ID, j.get(ID), false, j::put, adapter);
+        var attempts = new java.util.concurrent.atomic.AtomicInteger();
+        adapter.observer =
+            (name, post) -> {
+              if (!name.startsWith("admission:")) return;
+              attempts.incrementAndGet();
+              // Ordinary collection would immediately save a third recipient independently.
+              if (adapter.output.contains("item")) {
+                third.put("item", adapter.output.getCompound("item").copy());
+                adapter.output.remove("item");
+              }
+              CustodyJournal.write(thirdFile, third);
+              assertFalse(third.contains("item"), "UNPROVEN item escaped during " + name);
+            };
+        boolean failed = false;
+        try {
+          NativeCustody.recover(ID, j.get(ID), false, j::put, adapter);
+        } catch (IOException expected) {
+          failed = true;
+        }
+        assertTrue(attempts.get() > 0);
+        assertEquals(!boundary.equals("success"), failed);
+        if (failed)
+          assertFalse(adapter.output.contains("item"), "Failure cannot expose a staged credit");
+        else {
+          assertEquals(payload(), adapter.output.getCompound("item"));
+          third.put("item", adapter.output.getCompound("item").copy());
+          adapter.output.remove("item");
+          adapter.save("output");
+          CustodyJournal.write(thirdFile, third); // Normal post-proof pickup.
+        }
+        // Fresh independent WAL/source/target/third objects, including target old-empty/no-receipt.
+        for (int restart = 0; restart < 5; restart++) {
+          var fresh = new CustodyJournal(dir.resolve("wal.nbt"));
+          var stores = new DiskAdapter(dir, new Fault("never", false));
+          for (int n = 0; n < 6; n++)
+            NativeCustody.recover(ID, fresh.get(ID), false, fresh::put, stores);
+          var recipient = CustodyJournal.read(thirdFile);
+          assertEquals(
+              1,
+              (stores.source.contains("item") ? 1 : 0)
+                  + (stores.output.contains("item") ? 1 : 0)
+                  + (recipient.contains("item") ? 1 : 0));
+          assertTrue(NativeCustody.terminal(fresh.get(ID)));
+          for (var owner : List.of(stores.source, stores.output, recipient))
+            if (owner.contains("item")) assertEquals(payload(), owner.getCompound("item"));
+        }
+      }
+  }
+
+  @Test
+  void legacyUnprovenAdmissionVersionIsPreservedAndNeverUpgraded() throws Exception {
+    var file = directory.resolve("legacy.nbt");
+    new CustodyJournal(file);
+    var raw = CustodyJournal.read(file);
+    var old = NativeCustody.prepared(address(1), address(2), payload());
+    old.putInt("version", 1);
+    old.putString("phase", "admit");
+    old.put("admission", address(2));
+    raw.getCompound("operations").put(ID, old);
+    CustodyJournal.write(file, raw);
+    var before = Files.readAllBytes(file);
+    assertThrows(IOException.class, () -> new CustodyJournal(file));
+    assertArrayEquals(before, Files.readAllBytes(file));
   }
 
   @Test

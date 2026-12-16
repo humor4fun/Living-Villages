@@ -13,6 +13,10 @@ public final class NativeCustody {
     /** Inventory mutation AND matching chunk receipt, synchronously, without yielding. */
     void debit(NbtCompound record) throws IOException;
 
+    /**
+     * Must prove detached credit+receipt durable BEFORE publishing any live/public stack. On every
+     * failure no unproven item may be exposed. No yielding/reentrant game actions.
+     */
     void admit(NbtCompound record) throws IOException;
 
     /** Checked inventory+receipt write, sync and saved receipt verification. */
@@ -28,7 +32,7 @@ public final class NativeCustody {
 
   public static void require(NbtCompound r) {
     if (!r.contains("version", 3)
-        || r.getInt("version") != 1
+        || r.getInt("version") != 2
         || !r.contains("phase", 8)
         || !Set.of("extract", "owned", "admit", "done", "aborted").contains(r.getString("phase"))
         || !r.contains("source", 10)
@@ -53,7 +57,7 @@ public final class NativeCustody {
   public static NbtCompound prepared(
       NbtCompound source, NbtCompound destination, NbtCompound payload) {
     var r = new NbtCompound();
-    r.putInt("version", 1);
+    r.putInt("version", 2);
     r.putString("phase", "extract");
     r.put("source", source.copy());
     r.put("destination", destination.copy());
