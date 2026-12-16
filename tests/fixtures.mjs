@@ -79,7 +79,7 @@ export function resetRuntime(saved) {
   r.player=(id="parent",items=[])=>{
     const slots=items.map(e=>e ? stack(...e) : undefined);
     const inventory={size:slots.length,getItem(i){return slots[i]?.clone();},setItem(i,s){slots[i]=s?.clone();}};
-    const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
+    const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,name:id,getViewDirection(){return {x:0,y:0,z:1};},isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
     const tags=new Set();player.addTag=t=>tags.add(t);player.removeTag=t=>tags.delete(t);
     const props=new Map();player.getDynamicProperty=k=>props.get(k);player.setDynamicProperty=(k,v)=>props.set(k,v);
     r.players.push(player); return player;
@@ -136,7 +136,7 @@ export const world={
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
-  afterEvents:{entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+  afterEvents:{playerBreakBlock:{subscribe(fn){subscribe("playerBreakBlock",fn);}},entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
     playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},
@@ -152,7 +152,7 @@ export const system={
   afterEvents:{scriptEventReceive:{subscribe(fn){runtime.scriptHandlers.push(fn);runtime.scriptEvent=event=>runtime.scriptHandlers.forEach(handler=>handler(event));}}}
 };
 export function permutation(typeId,states={}) {
-  return {typeId,states,type:{id:typeId},getAllStates(){return states;},matches(type,wanted){return typeId===type && JSON.stringify(states)===JSON.stringify(wanted);}};
+  return {typeId,states,type:{id:typeId},getState(key){return states[key];},getAllStates(){return states;},matches(type,wanted){return typeId===type && JSON.stringify(states)===JSON.stringify(wanted);}};
 }
 export const BlockPermutation={resolve:permutation};
 export class ItemStack {

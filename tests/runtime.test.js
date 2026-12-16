@@ -565,10 +565,13 @@ test("Runtime: patrols do not become towns; anchored outposts discover persisten
 });
 test("Runtime: pillagers construct housing, keep hostile residents on reload, and stop rebuilding after defeat",async()=>{
  const r=await setup(),p=r.player();let s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);
- r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].project.palette.theme,"pillager_v1");await fundRequotedProject(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);assert.equal(v.residents.length,2);const foreman=v.builderId;
+ r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].project.palette.theme,"pillager_v1");await fundRequotedProject(r);r.scan();await r.drain();v=parseState(r.saved).villages[0];assert.equal(v.completed.length,1);
+ for(let n=0;n<3;n++){r.absoluteTime=world.getAbsoluteTime()+400;r.scan();await r.drain();}v=parseState(r.saved).villages[0];assert.equal(v.residents.length,2);const foreman=v.builderId;
  for(const person of v.residents){assert.equal(person.kind,"custom");assert.equal(r.entities.find(e=>e.id===person.id).typeId,"living_villages:pillager_resident");}
  assert(!r.entities.some(e=>e.isValid && e.typeId==="minecraft:villager_v2"));await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages[0].residents.length,2);
  for(const id of [...v.residents.map(r=>r.id),foreman]){const e=r.entities.find(e=>e.id===id);e.isValid=false;r.entityDie({deadEntity:e});}
+ v=parseState(r.saved).villages[0];assert(!v.defeated,"Intact spawn site still prevents permanent defeat");
+ for(const site of v.hostileSites.sites){r.dimension.getBlock(site.at).setType("minecraft:air");r.playerBreakBlock({block:r.dimension.getBlock(site.at),dimension:r.dimension,player:p});}
  v=parseState(r.saved).villages[0];assert(v.defeated);const count=r.entities.length;r.absoluteTime=world.getAbsoluteTime()+24000;r.scan();await r.drain();assert.equal(r.entities.length,count);assert.equal(parseState(r.saved).villages[0].completed.length,1);
 });
 for(const faction of ["friendly","pillager"])test(`Runtime: a new ${faction} settlement builds, stocks, and reloads a mega monument without population milestones`,async()=>{

@@ -1,0 +1,316 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.io.*;
+import java.nio.channels.FileChannel;
+import java.nio.file.*;
+import java.util.*;
+import net.fabricmc.fabric.api.attachment.v1.*;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.minecraft.block.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.nbt.*;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.*;
+import net.minecraft.world.storage.StorageIoWorker;
+
+/** Dedicated hostile lifecycle. No item snapshots, pack access or custody receipt collection. */
+public final class NativeHostileSites {
+  static final String ATTACHMENT_ID = "living_villages:hostile_sites";
+  static final AttachmentType<NbtCompound> RECEIPTS =
+      AttachmentRegistry.createPersistent(Identifier.of(ATTACHMENT_ID), NbtCompound.CODEC);
+  static final long INTERVAL = 400;
+  @FunctionalInterface interface Fault { void at(String boundary) throws IOException; }
+  static final ThreadLocal<Fault> FAULT = ThreadLocal.withInitial(() -> boundary -> {});
+
+  public static void initialize() {
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, w) -> {
+      for (var e : SettlementState.get(w).towns) {
+        var t = e.getAsJsonObject(); if (!t.has("hostileSites")) continue;
+        var j = journal(t);
+        if (j.has("dead") && j.getAsJsonArray("dead").contains(new JsonPrimitive(entity.getUuidAsString()))) { entity.discard(); return; }
+        if (entity instanceof WorkerEntity actor && NativeFactions.hostile(t) && members(t).contains(entity.getUuidAsString())
+            && (!j.has("spawn") || !j.getAsJsonObject("spawn").get("uuid").getAsString().equals(entity.getUuidAsString()))) actor.setAiDisabled(false);
+      }
+    });
+    PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {
+      if (world instanceof ServerWorld w) broken(w, pos, player instanceof ServerPlayerEntity p ? p : null);
+    });
+  }
+
+  static JsonObject journal(JsonObject t) { return t.getAsJsonObject("hostileSites"); }
+  static JsonArray sites(JsonObject t) { return journal(t).getAsJsonArray("sites"); }
+
+  static Set<String> members(JsonObject t) {
+    Set<String> result = new HashSet<>();
+    if (t.has("builder") && !t.get("builder").getAsString().isEmpty()) result.add(t.get("builder").getAsString());
+    if (t.has("founders")) for (var f : t.getAsJsonArray("founders")) result.add(f.getAsString());
+    if (t.has("residents")) for (var r : t.getAsJsonArray("residents")) result.add(r.getAsJsonObject().get("uuid").getAsString());
+    return result;
+  }
+
+  static void validate(JsonObject t) {
+    if (!t.has("hostileSites")) return;
+    var j = journal(t);
+    if (!NativeFactions.hostile(t) || j.get("version").getAsInt() != 1 || sites(t).size() > 128)
+      throw new IllegalArgumentException("Invalid hostile lifecycle journal");
+    Set<String> ids = new HashSet<>();
+    for (var e : sites(t)) {
+      var s = e.getAsJsonObject();
+      if (!ids.add(s.get("id").getAsString())
+          || !Set.of("planned", "intact", "destroyed").contains(s.get("phase").getAsString()))
+        throw new IllegalArgumentException("Invalid hostile spawn site");
+      BlockPos.fromLong(s.get("pos").getAsLong());
+    }
+    if (j.has("reward") && !Set.of("pending", "placing", "placed").contains(j.getAsJsonObject("reward").get("phase").getAsString()))
+      throw new IllegalArgumentException("Invalid hostile reward");
+  }
+
+  /** A checked settlement file is a barrier; PersistentState.save() alone swallows errors. */
+  static void checkpoint(ServerWorld w) throws IOException {
+    var file = GraveDisk.dimension(w).resolve("data/living_villages.dat");
+    var state = SettlementState.get(w);
+    state.markDirty();
+    FAULT.get().at("before-state-write");
+    state.saveChecked(file.toFile(), w.getRegistryManager());
+    try (var out = FileChannel.open(file, StandardOpenOption.WRITE)) { out.force(true); }
+    GraveJournal.forceDirectory(file.getParent());
+    FAULT.get().at("after-state-write");
+  }
+
+  static boolean safe(ServerWorld w, BlockPos at) {
+    if (!w.isChunkLoaded(at) || !w.isChunkLoaded(at.up()) || !w.isChunkLoaded(at.down())
+        || !w.getBlockState(at).isAir() || !w.getBlockState(at.up()).isAir()
+        || w.getBlockEntity(at) != null || !w.getFluidState(at.down()).isEmpty()) return false;
+    var ground = w.getBlockState(at.down());
+    if (!ground.isSolidBlock(w, at.down()) || ground.isOf(Blocks.MAGMA_BLOCK)
+        || ground.isOf(Blocks.CACTUS) || ground.isOf(Blocks.CAMPFIRE)
+        || ground.isOf(Blocks.SOUL_CAMPFIRE)) return false;
+    return w.getOtherEntities(null, new Box(at).stretch(0, 1, 0), Entity::isAlive).isEmpty();
+  }
+
+  static JsonObject init(ServerWorld w, JsonObject t) throws IOException {
+    if (!NativeFactions.hostile(t) || NativeFactions.defeated(t)) return null;
+    if (!t.has("hostileSites")) {
+      var j = new JsonObject(); j.addProperty("version", 1); j.addProperty("nextSpawn", 0L);
+      j.add("sites", new JsonArray()); j.add("dead", new JsonArray()); j.add("vacancies", new JsonArray()); t.add("hostileSites", j); checkpoint(w);
+    }
+    if (sites(t).isEmpty()) {
+      var center = SettlementRuntime.pos(t);
+      search: for (int radius = 3; radius <= 10; radius++)
+        for (var at : List.of(center.east(radius), center.west(radius), center.north(radius), center.south(radius))) {
+          if (!safe(w, at)) continue;
+          var s = new JsonObject(); s.addProperty("id", t.get("id").getAsString() + ":camp");
+          s.addProperty("pos", at.asLong()); s.addProperty("phase", "planned");
+          sites(t).add(s); checkpoint(w); break search;
+        }
+    }
+    return journal(t);
+  }
+
+  static NbtCompound receipts(ServerWorld w, BlockPos at) {
+    var r = ((AttachmentTarget) w.getWorldChunk(at)).getAttached(RECEIPTS);
+    return r == null ? new NbtCompound() : r.copy();
+  }
+  static void receipt(ServerWorld w, BlockPos at, String key) {
+    var chunk = w.getWorldChunk(at); var r = receipts(w, at); r.putBoolean(key, true);
+    ((AttachmentTarget) chunk).setAttached(RECEIPTS, r); chunk.setNeedsSaving(true);
+  }
+  static boolean diskReceipt(ServerWorld w, BlockPos at, String key) throws IOException {
+    var saved = GraveDisk.chunk(w, new ChunkPos(at), false);
+    return saved.getCompound("fabric:attachments").getCompound(ATTACHMENT_ID).getBoolean(key);
+  }
+  static void flushReceipt(ServerWorld w, BlockPos at, String key) throws IOException {
+    FAULT.get().at("before-marker-flush");
+    w.getChunkManager().save(true);
+    var io = w.getChunkManager().getChunkIoWorker();
+    if (!(io instanceof StorageIoWorker storage)) throw new IOException("Unsupported native chunk storage");
+    storage.completeAll(true).join();
+    if (!diskReceipt(w, at, key)) throw new IOException("Hostile marker receipt not persisted; retry retained journal");
+    FAULT.get().at("after-marker-flush");
+  }
+
+  static void inspect(ServerWorld w, JsonObject t) throws IOException {
+    var j = init(w, t); if (j == null) return;
+    for (var entry : sites(t)) {
+      var s = entry.getAsJsonObject(); String phase = s.get("phase").getAsString();
+      if (phase.equals("destroyed")) continue;
+      var at = BlockPos.fromLong(s.get("pos").getAsLong()); if (!w.isChunkLoaded(at)) continue;
+      String key = "site:" + s.get("id").getAsString();
+      if (phase.equals("planned")) {
+        checkpoint(w); // retry a failed reservation write before native mutation
+        if (!receipts(w, at).getBoolean(key)) {
+          if (!safe(w, at)) { s.addProperty("phase", "destroyed"); checkpoint(w); continue; }
+          if (!w.setBlockState(at, VillageBlocks.SPAWN_SITE.getDefaultState(), Block.NOTIFY_ALL)) continue;
+          receipt(w, at, key);
+        }
+        flushReceipt(w, at, key); s.addProperty("phase", "intact"); checkpoint(w);
+      }
+      if (!w.getBlockState(at).isOf(VillageBlocks.SPAWN_SITE)) {
+        s.addProperty("phase", "destroyed"); checkpoint(w);
+      }
+    }
+    transition(w, t);
+  }
+
+  static BlockPos point(ServerWorld w, JsonObject t, long now) throws IOException {
+    inspect(w, t);
+    if (NativeFactions.defeated(t) || !t.has("hostileSites") || now < journal(t).get("nextSpawn").getAsLong()) return null;
+    for (var e : sites(t)) {
+      var s = e.getAsJsonObject(); if (!s.get("phase").getAsString().equals("intact")) continue;
+      var at = BlockPos.fromLong(s.get("pos").getAsLong());
+      if (!w.isChunkLoaded(at) || !w.getBlockState(at).isOf(VillageBlocks.SPAWN_SITE)) continue;
+      for (var p : List.of(at.east(), at.west(), at.north(), at.south())) if (safe(w, p)) return p;
+    }
+    return null;
+  }
+
+  static void credit(JsonObject t, ServerPlayerEntity p) {
+    if (p == null || !t.has("hostileSites")) return;
+    var c = new JsonObject(); c.addProperty("id", p.getUuidAsString());
+    c.addProperty("name", p.getName().getString()); journal(t).add("credit", c);
+  }
+  static boolean transition(ServerWorld w, JsonObject t) throws IOException {
+    if (!NativeFactions.hostile(t) || NativeFactions.defeated(t) || !t.has("hostileSites")
+        || !members(t).isEmpty()
+        || sites(t).asList().stream().anyMatch(s -> !s.getAsJsonObject().get("phase").getAsString().equals("destroyed"))) return false;
+    t.addProperty("defeated", true);
+    var r = new JsonObject(); r.addProperty("id", t.get("id").getAsString()); r.addProperty("phase", "pending");
+    r.addProperty("message", false);
+    if (journal(t).has("credit")) r.add("credit", journal(t).get("credit").deepCopy());
+    journal(t).add("reward", r); checkpoint(w); return true;
+  }
+  static void broken(ServerWorld w, BlockPos at, ServerPlayerEntity p) {
+    for (var e : SettlementState.get(w).towns) {
+      var t = e.getAsJsonObject(); if (!t.has("hostileSites") || NativeFactions.defeated(t)) continue;
+      for (var se : sites(t)) {
+        var s = se.getAsJsonObject();
+        if (s.get("pos").getAsLong() != at.asLong() || s.get("phase").getAsString().equals("destroyed")) continue;
+        s.addProperty("phase", "destroyed"); credit(t, p);
+        try { checkpoint(w); transition(w, t); } catch (IOException ex) { status(t, ex); }
+      }
+    }
+  }
+
+  /** Resume the same reserved physical footprint. Receipts survive block collection/removal. */
+  static void reward(ServerWorld w, JsonObject t) throws IOException {
+    if (!t.has("hostileSites") || !journal(t).has("reward")) return;
+    var r = journal(t).getAsJsonObject("reward");
+    ServerPlayerEntity p = r.has("credit") ? w.getServer().getPlayerManager().getPlayer(UUID.fromString(r.getAsJsonObject("credit").get("id").getAsString())) : null;
+    if (p == null && r.has("credit")) {
+      var owner = UUID.fromString(r.getAsJsonObject("credit").get("id").getAsString());
+      var loaded = w.getEntity(owner); if (loaded instanceof ServerPlayerEntity present) p = present;
+    }
+    String key = "reward:" + r.get("id").getAsString();
+    if (r.get("phase").getAsString().equals("pending") && p != null && p.getServerWorld() == w) {
+      Vec3d facing = p.getRotationVec(1); double length = Math.hypot(facing.x, facing.z);
+      if (length < .01) return;
+      for (int distance = 3; distance <= 8; distance++) {
+        var at = BlockPos.ofFloored(p.getX() + facing.x / length * distance, p.getY(), p.getZ() + facing.z / length * distance);
+        if (!safe(w, at)) continue;
+        r.addProperty("pos", at.asLong()); r.addProperty("phase", "placing"); checkpoint(w); break;
+      }
+    }
+    if (r.get("phase").getAsString().equals("placing")) {
+      checkpoint(w); // reservation must be durable even after a previous write failure
+      var at = BlockPos.fromLong(r.get("pos").getAsLong()); if (!w.isChunkLoaded(at)) return;
+      if (!receipts(w, at).getBoolean(key)) {
+        if (!safe(w, at)) { r.remove("pos"); r.addProperty("phase", "pending"); checkpoint(w); return; }
+        if (!w.setBlockState(at, VillageBlocks.VICTORY.getDefaultState(), Block.NOTIFY_ALL)) return;
+        receipt(w, at, key);
+      }
+      flushReceipt(w, at, key); r.addProperty("phase", "placed"); checkpoint(w);
+    }
+    if (r.get("phase").getAsString().equals("placed") && !r.get("message").getAsBoolean() && p != null) {
+      r.addProperty("message", true);
+      try { checkpoint(w); } catch (IOException ex) { r.addProperty("message", false); throw ex; }
+      p.sendMessage(Text.literal("Permanent victory! " + t.get("name").getAsString() + " has no surviving people or spawn sites. Achievement monument: " + BlockPos.fromLong(r.get("pos").getAsLong()).toShortString()), false);
+    }
+  }
+
+  static boolean staged(JsonObject t, String id) {
+    return t.has("hostileSites") && journal(t).has("spawn") && journal(t).getAsJsonObject("spawn").get("uuid").getAsString().equals(id);
+  }
+  static WorkerEntity foreman(ServerWorld w, JsonObject t) {
+    try { var actor = spawn(w, t, null, w.getTime()); return actor != null && actor.role().equals("builder") ? actor : null; } catch (IOException ex) { status(t, ex); return null; }
+  }
+
+  /** New native actors start empty. Existing packs are never reconstructed from JSON. */
+  static WorkerEntity spawn(ServerWorld w, JsonObject t, JsonObject resident, long now) throws IOException {
+    if (journal(t) != null && journal(t).has("spawn")) return recoverSpawn(w, t);
+    var at = point(w, t, now); if (at == null) return null;
+    var actor = (resident == null ? VillageEntities.PILLAGER_BUILDER : VillageEntities.PILLAGER_RESIDENT).create(w);
+    if (actor == null) return null;
+    if (resident != null && journal(t).has("vacancies")) {
+      for (var ve : journal(t).getAsJsonArray("vacancies")) {
+        var vacancy = ve.getAsJsonObject();
+        if (vacancy.get("bed").getAsLong() == resident.get("bed").getAsLong()) {
+          for (var field : vacancy.entrySet()) if (!field.getKey().equals("uuid")) resident.add(field.getKey(), field.getValue().deepCopy());
+          // Re-employment restores the native station only after its intact equipment check.
+          resident.remove("slot"); resident.addProperty("replacement", true); break;
+        }
+      }
+    }
+    actor.membership(t); actor.role(resident == null ? "builder" : resident.has("role") ? resident.get("role").getAsString() : "citizen"); actor.setPersistent(); actor.setAiDisabled(true);
+    actor.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+    actor.setCustomName(Text.literal(resident == null ? "Pillager Foreman" : "Pillager Settler"));
+    var op = new JsonObject(); op.addProperty("uuid", actor.getUuidAsString()); op.addProperty("pos", at.asLong()); op.addProperty("builder", resident == null); op.addProperty("role", actor.role());
+    journal(t).add("spawn", op); journal(t).addProperty("nextSpawn", now + INTERVAL);
+    if (resident == null) { actor.addCommandTag("living_villages.builder"); t.addProperty("builder", actor.getUuidAsString()); }
+    else { actor.addCommandTag("living_villages.resident");
+      actor.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.HOME, GlobalPos.create(w.getRegistryKey(), BlockPos.fromLong(resident.get("bed").getAsLong())));
+      resident.addProperty("uuid", actor.getUuidAsString()); t.getAsJsonArray("residents").add(resident); t.addProperty("lastResidentArrival", now); }
+    checkpoint(w); // reserve identity BEFORE it can exist in a separate native entity file
+    if (!w.spawnEntity(actor)) return null;
+    return recoverSpawn(w, t);
+  }
+
+  static WorkerEntity recoverSpawn(ServerWorld w, JsonObject t) throws IOException {
+    var j = journal(t); if (j == null || !j.has("spawn")) return null;
+    var op = j.getAsJsonObject("spawn"); var id = UUID.fromString(op.get("uuid").getAsString());
+    var at = BlockPos.fromLong(op.get("pos").getAsLong()); if (!w.isChunkLoaded(at)) return null;
+    var entity = w.getEntity(id);
+    if (entity == null) {
+      checkpoint(w); // do not act on an in-memory reservation whose first write failed
+      // Independent disk evidence is consulted before retrying a prepared spawn.
+      var disk = GraveDisk.chunk(w, new ChunkPos(at), true);
+      for (var e : disk.getList("Entities", 10)) if (((NbtCompound)e).containsUuid("UUID") && ((NbtCompound)e).getUuid("UUID").equals(id)) return null;
+      if (!safe(w, at)) return null;
+      var actor = (op.get("builder").getAsBoolean() ? VillageEntities.PILLAGER_BUILDER : VillageEntities.PILLAGER_RESIDENT).create(w);
+      if (actor == null) return null;
+      actor.setUuid(id); actor.membership(t); actor.role(op.get("role").getAsString());
+      actor.setPersistent(); actor.setAiDisabled(true); actor.refreshPositionAndAngles(at.getX()+.5, at.getY(), at.getZ()+.5, 0, 0);
+      if (op.get("builder").getAsBoolean()) actor.addCommandTag("living_villages.builder");
+      else {
+        actor.addCommandTag("living_villages.resident");
+        for (var e : t.getAsJsonArray("residents")) { var r = e.getAsJsonObject();
+          if (r.get("uuid").getAsString().equals(id.toString())) actor.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.HOME, GlobalPos.create(w.getRegistryKey(), BlockPos.fromLong(r.get("bed").getAsLong())));
+        }
+      }
+      if (!w.spawnEntity(actor)) return null; entity = actor;
+    }
+    if (!(entity instanceof WorkerEntity actor) || !actor.hostile()
+        || !actor.settlement().equals(t.get("id").getAsString())) throw new IOException("Foreign reserved spawn identity");
+    // Flush physical entity, then independently read and force its region bytes.
+    FAULT.get().at("before-entity-flush");
+    w.save(null, true, false);
+    var saved = GraveDisk.chunk(w, actor.getChunkPos(), true); boolean found = false;
+    for (var e : saved.getList("Entities", 10)) if (((NbtCompound)e).containsUuid("UUID") && ((NbtCompound)e).getUuid("UUID").equals(id)) found = true;
+    if (!found) throw new IOException("Spawn receipt not durable; retry same reserved actor");
+    FAULT.get().at("after-entity-flush");
+    if (j.has("vacancies")) {
+      var record = t.getAsJsonArray("residents").asList().stream().map(JsonElement::getAsJsonObject).filter(r -> r.get("uuid").getAsString().equals(id.toString())).findFirst().orElse(null);
+      if (record != null) j.getAsJsonArray("vacancies").asList().removeIf(r -> r.getAsJsonObject().get("bed").getAsLong() == record.get("bed").getAsLong());
+    }
+    // Entity-load recovery releases the persisted staging flag after this checked commit.
+    j.remove("spawn");
+    try { checkpoint(w); } catch (IOException ex) { j.add("spawn", op); throw ex; }
+    actor.setAiDisabled(false); return actor;
+  }
+
+  static void status(JsonObject t, Exception ex) { t.addProperty("hostileStatus", "Hostile lifecycle waiting: " + ex.getMessage()); }
+  private NativeHostileSites() {}
+}

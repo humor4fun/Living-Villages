@@ -50,5 +50,11 @@
   },
   "living_villages:light_paver": {
     "sound": "stone"
+  },
+  "living_villages:hostile_spawn_site": {
+    "sound": "stone"
+  },
+  "living_villages:victory_monument": {
+    "sound": "metal"
   }
 }

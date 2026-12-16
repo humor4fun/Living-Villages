@@ -30,6 +30,8 @@ public final class VillageBlocks {
       register(
           "pillager_standard",
           new Block(AbstractBlock.Settings.copy(Blocks.GRAY_WOOL).noCollision()));
+  public static final Block SPAWN_SITE = register("hostile_spawn_site", new Block(AbstractBlock.Settings.copy(Blocks.CRYING_OBSIDIAN).strength(1.5F, 3F).luminance(s -> 8)));
+  public static final Block VICTORY = register("victory_monument", new Block(AbstractBlock.Settings.copy(Blocks.GOLD_BLOCK).strength(1.5F, 3F).luminance(s -> 10)));
   public static final Block FRAME =
       register(
           "quarry_frame",

@@ -5,7 +5,7 @@ import {housingSlots,assignHomes,planStaffing} from "./housing.js";
 import {JOBS,POPULATION,populationLimit,roleLabel,workplacesFor,residentPhase,biomeMark} from "./jobs.js";
 const key=b=>`${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;
 const address=(a,field)=>a ? `${a.building}:${a[field]}` : "";
-export function createResidents({world,save,getState}) {
+export function createResidents({world,save,getState,hostileSites}) {
   let settlementTurn=0;const activityTurns=new Map();
   const dim=()=>world.getDimension("overworld");
   const entity=id=>{try{return world.getEntity(id);}catch{return undefined;}};
@@ -92,6 +92,10 @@ export function createResidents({world,save,getState}) {
       const building=v.completed.find(b=>key(b)===a.work.building),job=workplacesFor(building).find(j=>String(j.slot)===String(a.work.slot)),station=block({x:building.origin.x+job.station.x,y:building.origin.y+job.station.y,z:building.origin.z+job.station.z});
       if(!station || station.isAir || job.stationType && station.typeId!==job.stationType)continue;
       const isNew=!a.id;if(isNew && !canAdd(v))continue;
+      if(isNew&&hostile(v)){
+        e=hostileSites?.admit(v,{type:residentType(v),record:{role:a.role,home:a.home,work:a.work}});
+        if(e){const r=v.residents.find(r=>r.id===e.id);setIdentity(e,v,r.role,r.home,r.work);style(e,v,r.home,r.work);save();hires++;}continue;
+      }
       const custom=customResident(e) || a.custom || hostile(v);
       const old=v.residents,oldArrival=v.lastResidentArrival;let spawned=false,committed=false;
       try {
@@ -112,6 +116,10 @@ export function createResidents({world,save,getState}) {
     const occupied=new Set(v.residents.map(r=>address(r.home,"bed")));
     for(const home of housingSlots(v.completed)) {
       if(occupied.has(address(home,"bed")) || !validHome(v,home))continue;
+      if(hostile(v)){
+        const e=hostileSites?.admit(v,{type:residentType(v),record:{role:'citizen',home:{building:home.building,bed:home.bed},work:null}});
+        if(e){const r=v.residents.find(r=>r.id===e.id);setIdentity(e,v,r.role,r.home,r.work);style(e,v,r.home,r.work);save();return true;}continue;
+      }
       const at=safePoint(home.location);if(!at)continue;
       let e;const before=v.residents,previous=v.lastResidentArrival;
       try {

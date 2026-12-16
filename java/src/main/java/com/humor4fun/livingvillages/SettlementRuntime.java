@@ -108,10 +108,12 @@ public final class SettlementRuntime {
   static VillagerEntity builder(ServerWorld world, JsonObject t) {
     String id = t.get("builder").getAsString();
     if (!id.isEmpty()) {
+      if (NativeHostileSites.staged(t, id)) return null;
       Entity e = world.getEntity(UUID.fromString(id));
       if (e instanceof VillagerEntity v) return v;
       return null;
     }
+    if (NativeFactions.hostile(t) && !NativeFactions.defeated(t)) return NativeHostileSites.foreman(world, t);
     if (!world.isChunkLoaded(pos(t))) return null;
     if (NativeFactions.defeated(t)) return null;
     WorkerEntity v =
@@ -357,6 +359,11 @@ public final class SettlementRuntime {
                       .contains(t.getAsJsonObject("job").get("phase").getAsString())))
             t.addProperty("bank", Math.min(576000, t.get("bank").getAsLong() + elapsed));
           state.markDirty();
+        }
+        if (NativeFactions.hostile(t) && now % 100 == 0) {
+          NativeHostileSites.inspect(w, t);
+          NativeHostileSites.recoverSpawn(w, t);
+          NativeHostileSites.reward(w, t);
         }
         if (NativeFactions.defeated(t)) continue;
         if (!nearby(w, t)) {
@@ -965,9 +972,9 @@ public final class SettlementRuntime {
     }
     for (JsonElement e : town.getAsJsonArray("residents")) {
       var r = e.getAsJsonObject();
-      if (r.has("slot") || r.has("manual") && r.get("manual").getAsBoolean()) continue;
+      if (r.has("slot") || r.has("manual") && r.get("manual").getAsBoolean() && !r.has("replacement")) continue;
       Entity entity = w.getEntity(UUID.fromString(r.get("uuid").getAsString()));
-      if (!(entity instanceof WorkerEntity worker) || FactionCustody.busy(worker)) continue;
+      if (!(entity instanceof WorkerEntity worker) || FactionCustody.busy(worker) || NativeHostileSites.staged(town, worker.getUuidAsString())) continue;
       boolean assigned = false;
       for (JsonElement b : town.getAsJsonArray("completed")) {
         var building = b.getAsJsonObject();
@@ -992,12 +999,14 @@ public final class SettlementRuntime {
                   .toString()
                   .equals(job.get("stationType").getAsString())) continue;
           String role = job.get("role").getAsString();
+          if (NativeFactions.hostile(town) && r.has("role") && !r.get("role").getAsString().equals("citizen") && !r.get("role").getAsString().equals(role)) continue;
           worker.role(role);
           worker.work.putLong("station", at.asLong());
           worker.work.putString(
               "stationType", Registries.BLOCK.getId(w.getBlockState(at).getBlock()).toString());
           r.addProperty("slot", key);
           r.addProperty("role", role);
+          r.remove("replacement");
           occupied.add(key);
           SettlementState.get(w).markDirty();
           assigned = true;

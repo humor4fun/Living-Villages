@@ -1,0 +1,141 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.io.*;
+import java.util.*;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.nbt.*;
+import net.minecraft.test.*;
+import net.minecraft.util.math.*;
+
+/** Native file barriers and physical collector checks; not a JSON-only prototype. */
+public class HostileSitesGameTests implements FabricGameTest {
+  private JsonObject camp(TestContext c) {
+    var at = c.getAbsolutePos(new BlockPos(2, 2, 2)); var w = c.getWorld();
+    for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++) {
+      w.setBlockState(at.add(x,-1,z),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
+      w.setBlockState(at.add(x,0,z),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+      w.setBlockState(at.add(x,1,z),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+    }
+    var t= new JsonObject(); t.addProperty("id",UUID.randomUUID().toString());t.addProperty("name","Hostile lifecycle test");
+    t.addProperty("faction","pillager");t.addProperty("defeated",false);t.addProperty("builder","");
+    t.addProperty("x",at.getX());t.addProperty("y",at.getY());t.addProperty("z",at.getZ());
+    t.addProperty("last",w.getTime());t.addProperty("paused",true);t.addProperty("bank",0);t.addProperty("age",0);
+    t.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());
+    for(String key:List.of("founders","residents","completed","stores"))t.add(key,new JsonArray());
+    t.add("credit",new JsonObject());t.getAsJsonArray("founders").add(UUID.randomUUID().toString());
+    SettlementState.get(w).towns.add(t);return t;
+  }
+  private JsonObject diskTown(TestContext c,JsonObject t)throws Exception{
+    var w=c.getWorld();var n=NbtIo.readCompressed(GraveDisk.dimension(w).resolve("data/living_villages.dat"),NbtSizeTracker.ofUnlimitedBytes());
+    var state=SettlementState.read(n.getCompound("data"),w.getRegistryManager());
+    return state.towns.asList().stream().map(JsonElement::getAsJsonObject).filter(x->x.get("id").equals(t.get("id"))).findFirst().orElseThrow();
+  }
+  private void cleanup(TestContext c,JsonObject t){
+    var w=c.getWorld();if(t.has("hostileSites")){
+      for(var s:NativeHostileSites.sites(t))w.setBlockState(BlockPos.fromLong(s.getAsJsonObject().get("pos").getAsLong()),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+      var j=NativeHostileSites.journal(t);if(j.has("reward")&&j.getAsJsonObject("reward").has("pos"))w.setBlockState(BlockPos.fromLong(j.getAsJsonObject("reward").get("pos").getAsLong()),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+    }
+    for(String id:NativeHostileSites.members(t)){var e=w.getEntity(UUID.fromString(id));if(e!=null)e.discard();}
+    SettlementState.get(w).towns.remove(t);NativeHostileSites.FAULT.remove();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeSitesCountUnloadedSurvivorsAndBothFinalOrders(TestContext c)throws Exception{
+    var w=c.getWorld();
+    for(boolean siteFirst:List.of(false,true)){
+      var t=camp(c);NativeHostileSites.inspect(w,t);var site=NativeHostileSites.sites(t).get(0).getAsJsonObject();
+      var at=BlockPos.fromLong(site.get("pos").getAsLong());String founder=t.getAsJsonArray("founders").get(0).getAsString();
+      c.assertTrue(w.getBlockState(at).isOf(VillageBlocks.SPAWN_SITE),"Actual visibly marked native site");
+      if(siteFirst){w.setBlockState(at,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,at,null);c.assertTrue(!NativeFactions.defeated(t),"Unloaded founder remains alive");}
+      NativeFactions.death(w,founder);if(!siteFirst){c.assertTrue(!NativeFactions.defeated(t),"Intact site prevents kill-only defeat");w.setBlockState(at,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,at,null);}
+      c.assertTrue(NativeFactions.defeated(t),"Both conditions produce permanent defeat");
+      var copy=diskTown(c,t);
+      c.assertTrue(NativeHostileSites.sites(copy).get(0).getAsJsonObject().get("phase").getAsString().equals("destroyed"),"Tombstone survives native NBT read");cleanup(c,t);
+    }c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeForemanAndProfessionReplenishThroughIntactSiteWithRealEntitySave(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);
+    var foreman=NativeHostileSites.foreman(w,t);c.assertTrue(foreman!=null&&foreman.hostile(),"Real hostile foreman");
+    var before=t.getAsJsonObject("credit").deepCopy();String old=foreman.getUuidAsString();
+    NativeFactions.death(w,old);foreman.discard();
+    c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Shared 400 tick bound");
+    var record=new JsonObject();record.addProperty("bed",SettlementRuntime.pos(t).asLong());record.addProperty("role","farmer");
+    var worker=NativeHostileSites.spawn(w,t,record,w.getTime()+400);
+    c.assertTrue(worker!=null&&worker.role().equals("farmer")&&worker.hostile(),"Profession and faction retained");
+    var saved=GraveDisk.chunk(w,worker.getChunkPos(),true);boolean present=false;
+    for(var e:saved.getList("Entities",10))if(((NbtCompound)e).containsUuid("UUID")&&((NbtCompound)e).getUuid("UUID").equals(worker.getUuid()))present=true;
+    c.assertTrue(present,"Independent physical entity file contains reserved identity");
+    c.assertTrue(before.equals(t.getAsJsonObject("credit")),"Replenishment neither mints nor debits supplies");
+    cleanup(c,t);c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeRewardIndependentChunkReceiptCollectorAndStaleTownNeverDuplicate(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);var player=c.createMockCreativeServerPlayerInWorld();
+    var center=SettlementRuntime.pos(t);player.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+    NativeHostileSites.credit(t,player);NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString(),player);
+    var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
+    // Fail AFTER physical file force/readback and BEFORE advancing town phase.
+    NativeHostileSites.FAULT.set(boundary->{if(boundary.equals("after-marker-flush"))throw new IOException("Injected post-physical-save interruption");});
+    try{NativeHostileSites.reward(w,t);throw new AssertionError("Expected injected IO failure");}catch(IOException expected){}
+    NativeHostileSites.FAULT.remove();var old=diskTown(c,t);
+    SettlementState.get(w).towns.remove(t);SettlementState.get(w).towns.add(old);t=old;
+    var r=NativeHostileSites.journal(t).getAsJsonObject("reward");var at=BlockPos.fromLong(r.get("pos").getAsLong());
+    c.assertTrue(w.getBlockState(at).isOf(VillageBlocks.VICTORY),"Real physical achievement monument");
+    String key="reward:"+t.get("id").getAsString();c.assertTrue(NativeHostileSites.diskReceipt(w,at,key),"Independent forced region bytes contain receipt");
+    // Collector removes physical output while the independently saved town is still placing.
+    w.breakBlock(at,true,player);w.getChunkManager().save(true);
+    NativeHostileSites.reward(w,t);NativeHostileSites.reward(w,t);
+    c.assertTrue(!w.getBlockState(at).isOf(VillageBlocks.VICTORY),"Collected reward never regenerates");
+    c.assertTrue(r.get("phase").getAsString().equals("placed"),"Receipt reconciles old town without replay");cleanup(c,t);c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeRewardPreservesForeignInventoryAndRetriesPlacementFailure(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);var player=c.createMockCreativeServerPlayerInWorld();var center=SettlementRuntime.pos(t);
+    player.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+    for(int n=3;n<=8;n++)w.setBlockState(center.south(n),Blocks.CHEST.getDefaultState(),Block.FORCE_STATE);
+    var inv=NativeInventories.at(w,center.south(3));var item=new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND);
+    item.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Preserve exact inventory"));inv.setStack(0,item);
+    NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString(),player);
+    var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
+    NativeHostileSites.reward(w,t);var r=NativeHostileSites.journal(t).getAsJsonObject("reward");
+    c.assertTrue(r.get("phase").getAsString().equals("pending"),"Blocked footprint defers");
+    c.assertTrue(net.minecraft.item.ItemStack.areEqual(item,inv.getStack(0)),"Named native item and foreign chest unchanged");
+    w.setBlockState(center.south(4),Blocks.AIR.getDefaultState());NativeHostileSites.reward(w,t);
+    c.assertTrue(r.get("phase").getAsString().equals("placed"),"Cleared forward position retries successfully");cleanup(c,t);c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeSpawnReservationAndPhysicalEntitySaveRetryWithoutDuplicatingIdentity(TestContext c)throws Exception{
+    var w=c.getWorld();
+    for(String boundary:List.of("before-state-write","after-entity-flush")){
+      var t=camp(c);NativeHostileSites.inspect(w,t);
+      NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
+      c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Injected native boundary defers operation");
+      NativeHostileSites.FAULT.remove();var op=NativeHostileSites.journal(t).getAsJsonObject("spawn");String reserved=op.get("uuid").getAsString();
+      var actor=NativeHostileSites.recoverSpawn(w,t);
+      c.assertTrue(actor!=null&&actor.getUuidAsString().equals(reserved),"Retry retains reserved identity");
+      var fromDisk=diskTown(c,t);c.assertTrue(fromDisk.get("builder").getAsString().equals(reserved),"Checked independent state file owns exact actor");
+      c.assertTrue(!NativeHostileSites.journal(fromDisk).has("spawn"),"Native actor receipt allows retirement");
+      var entities=w.getEntitiesByClass(WorkerEntity.class,new Box(SettlementRuntime.pos(t)).expand(16),e->e.getUuidAsString().equals(reserved));
+      c.assertEquals(entities.size(),1,"Physical native UUID exists once");cleanup(c,t);
+    }c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeObservedDeathEventCreditsPlayerAndUnloadedUuidStillCounts(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);var player=c.createMockCreativeServerPlayerInWorld();
+    var at=SettlementRuntime.pos(t);var founder=net.minecraft.entity.EntityType.PILLAGER.create(w);
+    founder.refreshPositionAndAngles(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);founder.setPersistent();w.spawnEntity(founder);
+    t.getAsJsonArray("founders").remove(0);t.getAsJsonArray("founders").add(founder.getUuidAsString());
+    String unloaded=UUID.randomUUID().toString();t.getAsJsonArray("founders").add(unloaded);
+    NativeHostileSites.inspect(w,t);var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());
+    w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
+    founder.damage(w.getDamageSources().playerAttack(player),Float.MAX_VALUE);
+    c.assertTrue(!NativeHostileSites.members(t).contains(founder.getUuidAsString()),"Actual registered native death event releases founder");
+    c.assertTrue(!NativeFactions.defeated(t),"Unloaded saved UUID still prevents defeat");
+    NativeFactions.death(w,unloaded);c.assertTrue(NativeFactions.defeated(t),"Final observed identity releases last survivor");
+    c.assertTrue(NativeHostileSites.journal(t).getAsJsonObject("reward").getAsJsonObject("credit").get("id").getAsString().equals(player.getUuidAsString()),"Non-player final action retains participating player credit");cleanup(c,t);c.complete();
+  }
+
+}
