@@ -133,6 +133,7 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
   // tombstone. Never adopt an appearance-only block or another town's marker.
   const physical=markers.find('reward',r.id,v.id);
   if(physical.length){
+   missing.delete(r.id);
    const e=physical[0],proof=markers.read(e);
    for(const duplicate of physical.slice(1))markers.retire(duplicate);
    markers.show(e);r.at=proof.at;r.entity=e.id;r.owner=proof.owner;r.name=proof.name;r.phase='placed';r.message=true;save();return;
