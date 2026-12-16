@@ -58,3 +58,6 @@ await import("./java-settlement.test.js");
 await import("./supply-graph.test.js");
 await import("./supply-bedrock.test.js");
 await import("./supply-guide.test.js");
+
+
+await import("./survey-preview.test.js");

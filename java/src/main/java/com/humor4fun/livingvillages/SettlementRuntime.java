@@ -150,7 +150,13 @@ public final class SettlementRuntime {
         false);
     player.sendMessage(
         Text.literal(
-            p.get("name").getAsString() + " · " + p.get("design").getAsString() + "\n" + status(t)),
+            p.get("name").getAsString()
+                + " · "
+                + p.get("design").getAsString()
+                + "\n"
+                + status(t)
+                + "\n"
+                + SurveyPreview.describe(t)),
         false);
     for (var e : p.getAsJsonObject("needs").entrySet())
       player.sendMessage(
@@ -160,6 +166,7 @@ public final class SettlementRuntime {
     MutableText buttons = Text.empty();
     button(buttons, "Choose a building", "/livingvillages catalog 1");
     button(buttons, "Deliver supplies", "/livingvillages deliver");
+    button(buttons, "Survey plot / hide", "/livingvillages survey");
     button(buttons, "Workers", "/livingvillages workers");
     button(buttons, "Population", "/livingvillages population");
     button(buttons, "Settlement controls", "/livingvillages controls");

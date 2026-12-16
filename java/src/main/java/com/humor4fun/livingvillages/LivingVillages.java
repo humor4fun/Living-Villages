@@ -13,6 +13,7 @@ public final class LivingVillages implements ModInitializer {
     VillageBlocks.initialize();
     VillageEntities.initialize();
     SettlementRuntime.initialize();
+    SurveyPreview.initialize();
     VillageCommands.initialize();
     TreeFelling.initialize();
     GraveService.initialize();

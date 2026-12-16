@@ -1,3 +1,4 @@
+import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
 import {installLightPaver} from './light-paver.js';
 import {createCaravans} from "./caravans-runtime.js";
@@ -163,6 +164,32 @@ function survey(v,plan,builder,preferred) {
   return new Promise((resolve,reject)=>system.runJob((function*(){
     try {resolve(yield* findSite(v,plan,builder,preferred));} catch(error) {reject(error);}
   })()));
+}
+
+const previewBusy=new Set();
+const previews=createSurveyPreviews({tick:()=>system.currentTick,current:id=>{const v=state?.villages.find(v=>v.id===id);return !disabled&&v&&!v.pending&&!v.defeated?v.project:undefined;},loaded:p=>!!blockAt({x:Math.floor(p.x),y:Math.max(-64,Math.min(319,Math.floor(p.y))),z:Math.floor(p.z)}),viewers:id=>{const v=state?.villages.find(v=>v.id===id);return v&&nearby(v).length>0;},emit:p=>dim().spawnParticle("living_villages:survey_point",p)});
+async function previewPlot(player,v){
+ if(previews.has(v.id)){previews.hide(v.id);say(player,"Survey frame hidden. The frozen plot and all delivered supplies are kept.");return;}
+ if(previewBusy.has(v.id)||v.pending||constructing||!v.project)return;
+ const selected=v.project;previewBusy.add(v.id);
+ try{
+  let project=nextProject(v),plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+  const origin=project.site??await survey(v,plan,undefined);
+  if(v.project!==selected||v.pending||constructing||!player.isValid||!nearby(v).some(p=>p.id===player.id))return;
+  if(!origin){say(player,"No loaded, safe plot could be surveyed. Clear a level area and walkable approaches manually, keeping buildings, containers and equipment intact; then try Survey plot again.");return;}
+  if(!project.site){
+   const context=styles.samplePlot(dim(),origin,plan),old=v.project,oldGround=v.groundTypes;
+   v.groundTypes=[...new Set([...v.groundTypes,...context.groundTypes])];
+   v.project={...old,palette:paletteForFaction(context.palette,v.faction),site:{...origin}};
+   try{save();}catch(error){v.project=old;v.groundTypes=oldGround;throw error;}
+   project=nextProject(v);plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+  }
+  let obstacle;
+  const clear=await work(inspectSite(p=>{const b=blockAt(p);obstacle={...p,type:b?.typeId??"unloaded terrain"};return b;},origin,plan,v.groundTypes));
+  if(v.project?.site!==project.site||v.pending||constructing)return;
+  previews.show(v.id,v.project,plan,origin);
+  say(player,surveyText(plan,origin)+"\n"+(clear?"Terrain and approaches currently clear; other reservations are rechecked before building.":`Check ${obstacle?.type??"terrain"} at ${obstacle?.x}, ${obstacle?.y}, ${obstacle?.z}. The frozen plot is obstructed or unloaded; construction will wait. Clear the approach/obstruction manually without removing belongings.`)+"\n"+SURVEY_HELP);
+ }finally{previewBusy.delete(v.id);}
 }
 
 function work(iterator) {
@@ -602,15 +629,19 @@ async function menu(player,v) {
     const project=nextProject(v);
     const expected=project ? buildingKey(project) : "";
     const progress=project ? Object.entries(project.needs).map(([id,n]) => `${resourceName(id)}: ${Math.min(v.donations[id] ?? 0,n)}/${n}`).join("\n") : "Choose an available design from the building catalog.";
-    const body=`${stage(v)}\nAutonomous growth: ${v.autonomy?.enabled===false ? "paused" : "on"} · ${Math.floor((v.autonomy?.awayTicks ?? 0)/1200)} min unspent development time\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : v.completed.length>=MAX_BUILDINGS ? "Building capacity reached — open Roads and supplies." : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
+    const bounds=project?designMetadata(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0):null;
+    const dimensions=bounds?`Required envelope: ${bounds.width} × ${bounds.depth} × ${bounds.height} blocks; two-block walk-out approaches. Use Survey plot for the frozen location and buried levels.\n`:"";
+    const body=`${dimensions}${stage(v)}\nAutonomous growth: ${v.autonomy?.enabled===false ? "paused" : "on"} · ${Math.floor((v.autonomy?.awayTicks ?? 0)/1200)} min unspent development time\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : v.completed.length>=MAX_BUILDINGS ? "Building capacity reached — open Roads and supplies." : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
     form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Supply graph (read only)").button("Close");
+    if(project)form.button(previews.has(v.id)?"Hide survey frame":"Survey plot / dimensions");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
     if((nextProject(v) ? buildingKey(nextProject(v)) : "")!==expected || v.pending) {say(player,"The project changed or the builder is busy. Open the menu again."); return;}
-    if(project && result.selection===0) contribute(player,v);
+    if(project && result.selection===11)await previewPlot(player,v);
+    else if(project && result.selection===0) contribute(player,v);
     else if(project && result.selection===1) {
       if(ready(v)) {v.blocked=false; void build(v,player);}
       else say(player,"Finish the material goal first. A clear, flat plot is needed 24–48 blocks from the center.");
@@ -782,6 +813,7 @@ system.run(()=>{
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
 system.runInterval(scan,100);
+system.runInterval(()=>previews.step(),20);
 caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
 
