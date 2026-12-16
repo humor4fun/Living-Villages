@@ -174,7 +174,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   }
   function tick(includePumps=true) {
     if(halted || !loaded)return;
-    for(const m of records.values())if(m.kind==="pump")pumpVisual(m,m.packet||m.running?"waiting":"idle");
+    if(includePumps)for(const m of records.values())if(m.kind==="pump")pumpVisual(m,m.packet||m.running?"waiting":"idle");
     for(const m of records.values())if(m.kind==="quarry"&&(!active(m)||!m.running&&!m.pending)){resetClock(m);visuals.clear(key(m));}
     for(const m of records.values())if(!m.pending && !m.packet && active(m)) {
       const b=read(m.at);
@@ -296,6 +296,6 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     for(const m of records.values())if(m.kind==="quarry"&&m.pending?.animate&&flights.has(key(m))&&active(m))
       visuals.draw(key(m),m,m.pending.at,Math.min(1,(system.currentTick-flights.get(key(m)))/5));
   },1);
-  system.runInterval(()=>tick(system.currentTick%10===0),5);
+  system.runInterval(()=>tick(system.currentTick%20===0),5);
   return {tick,records,status,get,put,menu,detect:ensureFrame,recover,packets,bits,isHalted:()=>halted};
 }

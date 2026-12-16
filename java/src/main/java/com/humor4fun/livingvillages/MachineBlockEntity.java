@@ -105,6 +105,7 @@ public final class MachineBlockEntity extends BlockEntity
     fuel.clear(); Inventories.readNbt(nbt, fuel, lookup);
     freshExtraction = false;
     strokeUntil = 0;
+    stroke = 0;
     pumpPaused = nbt.getBoolean("pumpPaused");
     quarryPaused = nbt.getBoolean("quarryPaused");
     energy = nbt.getInt("energy");

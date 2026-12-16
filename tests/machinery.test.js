@@ -416,3 +416,30 @@ test('Quarry unresolved removal intent after restart never re-mines identical re
  assert.equal(q.cursor,0);assert.equal(q.fuelCredit,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
  assert.match([...api.status.values()].join(' '),/Uncertain quarry removal/);
 });
+
+test('Pump/quarry scheduled union: five-tick quarry lift preserves twenty-tick committed pump pulses',async()=>{
+ const s=await setup(),intervals=[];
+ const scheduler=Object.create(system);scheduler.runInterval=(fn,period)=>intervals.push({fn,period});
+ s.r.handlers={};s.r.extraIntervals=[];
+ const api=installMachinery({world,system:scheduler,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
+ assert.deepEqual(intervals.map(i=>i.period),[1,5]);
+ const update=intervals.find(i=>i.period===5).fn;
+ const p={x:-4,y:64,z:0},source={x:-5,y:64,z:0},pipe={x:-3,y:64,z:0},output={x:-2,y:64,z:0};
+ make(s.r,p,MACHINE.pump,{'living_villages:direction':'east'});make(s.r,source,'minecraft:chest');
+ make(s.r,pipe,MACHINE.pipe,{'minecraft:block_face':'east'});make(s.r,output,'minecraft:chest');
+ const pump=api.get('pump',p,true);api.put(pump,{running:true,direction:'east'},true);
+ inventory(s.r,source).setItem(0,stack('minecraft:iron_ingot',3,'Parcel'));
+ const pose=()=>s.r.dimension.getBlock(p).permutation.getAllStates()['living_villages:motion'];
+ for(const tick of [5,10,15]){s.r.tick=tick;update();assert.equal(pump.packet,undefined);assert.equal(inventory(s.r,source).getItem(0).amount,3);}
+ s.r.tick=20;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);
+ for(const tick of [25,30,35]){s.r.tick=tick;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);}
+ const q=api.get('quarry',at);assert(q.pending);assert.equal(q.pending.phase,'harvested');
+ assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,'minecraft:air');assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
+ s.r.tick=40;update();assert.equal(q.cursor,1);assert.equal(q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');assert.equal(inventory(s.r,output).getItem(0),undefined);
+ for(const tick of [45,50,55]){s.r.tick=tick;update();assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');}
+ s.r.tick=60;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);assert.equal(pose(),'waiting');
+ for(const tick of [65,70,75]){s.r.tick=tick;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);}
+ s.r.tick=80;update();assert.equal(pump.packet,null);assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(pose(),'pushing');
+ s.r.tick=85;update();assert.equal(pose(),'pushing');assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(inventory(s.r,source).getItem(0).amount,2);
+});
