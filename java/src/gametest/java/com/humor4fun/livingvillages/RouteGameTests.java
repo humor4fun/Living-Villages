@@ -45,14 +45,16 @@ public class RouteGameTests implements FabricGameTest {
             bed,
             Blocks.WHITE_BED
                 .getDefaultState()
-                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.FOOT).with(BedBlock.FACING,Direction.SOUTH),
+                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.FOOT)
+                .with(BedBlock.FACING, Direction.SOUTH),
             Block.FORCE_STATE);
     c.getWorld()
         .setBlockState(
             bed.south(),
             Blocks.WHITE_BED
                 .getDefaultState()
-                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD).with(BedBlock.FACING,Direction.SOUTH),
+                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD)
+                .with(BedBlock.FACING, Direction.SOUTH),
             Block.FORCE_STATE);
     r.addProperty("bed", bed.asLong());
     town.getAsJsonArray("residents").add(r);
@@ -95,6 +97,276 @@ public class RouteGameTests implements FabricGameTest {
     } catch (IllegalArgumentException ex) {
       c.assertTrue(ex.getMessage().contains(reason), ex.getMessage());
     }
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeTerrainIoFaultsReplayOnlyFromActualSavedChunkReceipts(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    var town = town(c, p);
+    for (String boundary : List.of("write", "sync", "directory-force", "read"))
+      for (boolean after : new boolean[] {false, true}) {
+        ground(c, p, 3);
+        var actor = person(c, town, p, "road_builder");
+        actor.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 3));
+        var road = road(c, town, actor, p);
+        try {
+          NativeStoreCustody.persist(w, p); // Actual before-image saved independently of route WAL.
+          var before = RoutePersistence.capture(SettlementState.get(w));
+          road.addProperty("cursor", 1);
+          var next = RoutePersistence.capture(SettlementState.get(w));
+          RoutePersistence.restore(SettlementState.get(w), before);
+          var edits = new JsonArray();
+          edits.add(WorkerRoutes.edit(w, p.down(), Blocks.DIRT_PATH));
+          var record =
+              RouteJournal.prepare(
+                  RoutePersistence.disk(w), edits, before, next, road.get("id").getAsString());
+          RoutePersistence.record(w, record);
+          var id = record.get("id").getAsString();
+          var inventory =
+              RouteInventoryPlan.plan(w, actor, Map.of("cobblestone", 3), true, null, null, -1);
+          RouteJournal.commit(
+              RoutePersistence.disk(w),
+              record,
+              () -> new RouteNativeCustody().commit(w, id, inventory));
+          try {
+            RoutePersistence.terrain(
+                w,
+                record,
+                (name, atAfter) -> {
+                  if (name.equals(boundary) && atAfter == after)
+                    throw new java.io.IOException("injected terrain " + boundary);
+                });
+            throw new AssertionError("Expected terrain IO failure");
+          } catch (IllegalArgumentException expected) {
+            c.assertTrue(
+                expected.getCause() instanceof java.io.IOException,
+                "Actual terrain IO fault reached");
+          }
+          c.assertEquals(
+              road.get("cursor").getAsInt(),
+              0,
+              "Failed terrain proof cannot advance cached route state");
+          var raw = w.getChunkManager().getChunkIoWorker();
+          c.assertTrue(
+              raw instanceof net.minecraft.world.storage.StorageIoWorker,
+              "Pinned native terrain worker");
+          var saved =
+              ((net.minecraft.world.storage.StorageIoWorker) raw)
+                  .readChunkData(new ChunkPos(p))
+                  .join()
+                  .orElseThrow();
+          var recreated =
+              net.minecraft.world.ChunkSerializer.deserialize(
+                  w,
+                  w.getPointOfInterestStorage(),
+                  new net.minecraft.world.storage.StorageKey(
+                      "route-restart", w.getRegistryKey(), "chunk"),
+                  new ChunkPos(p),
+                  saved.copy());
+          // Reconstruct ONLY this fixture's cell and receipt from the real file, with the
+          // entity/WAL left independent.
+          var live = w.getWorldChunk(p);
+          RouteChunkReceipts.of(live).clear();
+          RouteChunkReceipts.of(live).addAll(RouteChunkReceipts.of(recreated));
+          RouteChunkReceipts.unproven(live).clear();
+          if (RouteChunkReceipts.of(live).contains(id)) RouteChunkReceipts.unproven(live).add(id);
+          w.setBlockState(p.down(), recreated.getBlockState(p.down()), Block.FORCE_STATE);
+          RoutePersistence.recover(w, record);
+          RoutePersistence.recover(w, record);
+          c.assertEquals(
+              road.get("cursor").getAsInt(),
+              1,
+              "Restart repairs missing terrain or adopts its co-saved receipt exactly once");
+          c.assertEquals(
+              NativeInventories.count(actor.pack(), Items.COBBLESTONE),
+              0,
+              "Independent terrain recovery never recharges native payment");
+          c.assertTrue(
+              w.getBlockState(p.down()).isOf(Blocks.DIRT_PATH),
+              "Native terrain and route state converge");
+        } catch (java.io.IOException ex) {
+          throw new AssertionError(ex);
+        }
+      }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeEntityIoFaultsReconstructIndependentPackAndWalStates(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 3);
+    var town = town(c, p);
+    for (String boundary :
+        List.of("entity-write", "entity-sync", "entity-directory-force", "entity-read"))
+      for (boolean after : new boolean[] {false, true}) {
+        var actor = person(c, town, p, "road_builder");
+        actor.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 4));
+        var tool = new ItemStack(Items.IRON_SHOVEL);
+        tool.setDamage(13);
+        var opaque = new net.minecraft.nbt.NbtCompound();
+        opaque.putString("origin", "original route tool");
+        tool.set(
+            net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+            net.minecraft.component.type.NbtComponent.of(opaque));
+        actor.pack().setStack(1, tool);
+        try {
+          RouteEntityIO.persist(
+              w, actor, (name, atAfter) -> {}); // Real independently saved source BEFORE intent.
+          var before = RoutePersistence.capture(SettlementState.get(w));
+          var route =
+              RouteJournal.prepare(RoutePersistence.disk(w), new JsonArray(), before, before);
+          RoutePersistence.record(w, route);
+          String id = route.get("id").getAsString();
+          var source = new net.minecraft.nbt.NbtCompound();
+          source.putLong("pos", p.asLong());
+          source.putUuid("store", actor.getUuid());
+          source.putInt("slot", 0);
+          source.putString("kind", "worker-pack");
+          var sink = source.copy();
+          sink.putString("kind", "route-payment");
+          var change =
+              RouteInventoryPlan.plan(w, actor, Map.of("cobblestone", 3), true, null, null, -1)
+                  .getFirst();
+          var payload = new net.minecraft.nbt.NbtCompound();
+          payload.put("before", change.before());
+          payload.put("after", change.after());
+          var journal = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var intent = NativeCustody.prepared(source, sink, payload);
+          var adapter =
+              new RouteNativeCustody.Adapter(
+                  w,
+                  id,
+                  journal,
+                  (name, atAfter) -> {
+                    if (name.equals(boundary) && atAfter == after)
+                      throw new java.io.IOException("injected " + boundary);
+                  });
+          NativeCustody.begin(id, intent, journal::put, adapter);
+          try {
+            NativeCustody.recover(id, journal.get(id), false, journal::put, adapter);
+            throw new AssertionError("Expected IO failure");
+          } catch (java.io.IOException expected) {
+            c.assertTrue(
+                expected.getMessage().contains("injected"), "Actual entity IO fault reached");
+          }
+          var manager =
+              ((com.humor4fun.livingvillages.mixin.RouteWorldEntityAccessor) w)
+                  .livingVillages$routeEntityManager();
+          var access =
+              ((com.humor4fun.livingvillages.mixin.RouteEntityManagerAccessor) manager)
+                  .livingVillages$routeDataAccess();
+          var storage =
+              ((com.humor4fun.livingvillages.mixin.RouteEntityStorageAccessor) access)
+                  .livingVillages$routeEntityStorage();
+          var saved = storage.read(new ChunkPos(actor.getBlockPos())).join().orElseThrow();
+          var uuid = actor.getUuid();
+          var savedActor =
+              saved.getList("Entities", 10).stream()
+                  .map(e -> (net.minecraft.nbt.NbtCompound) e)
+                  .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(uuid))
+                  .findFirst()
+                  .orElseThrow();
+          actor.discard();
+          var reconstructed = VillageEntities.WORKER.create(w);
+          reconstructed.readNbt(savedActor.copy());
+          c.assertTrue(
+              w.spawnEntity(reconstructed),
+              "A fresh worker object reconstructs the actual entity-region file without another"
+                  + " UUID");
+          var restarted = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var clean = new RouteNativeCustody.Adapter(w, id, restarted, (name, atAfter) -> {});
+          for (int phase = 0; phase < 4; phase++)
+            NativeCustody.recover(id, restarted.get(id), false, restarted::put, clean);
+          boolean paid = restarted.get(id).getString("phase").equals("done");
+          c.assertEquals(
+              NativeInventories.count(reconstructed.pack(), Items.COBBLESTONE),
+              paid ? 1 : 4,
+              "Source payment follows the independent native receipt, never a second debit");
+          var actualTool = reconstructed.pack().getStack(1);
+          var expectedTool = tool.copy();
+          expectedTool.setDamage(paid ? 14 : 13);
+          c.assertTrue(
+              ItemStack.areEqual(actualTool, expectedTool),
+              "Original opaque components and tool wear survive the same physical entity receipt");
+          RoutePersistence.recover(w, route);
+          RoutePersistence.recover(w, route);
+          c.assertEquals(
+              NativeInventories.count(reconstructed.pack(), Items.COBBLESTONE),
+              paid ? 1 : 4,
+              "Repeated route recovery cannot duplicate or replay payment");
+        } catch (java.io.IOException ex) {
+          throw new AssertionError(ex);
+        }
+      }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void kitOutputAndWorkerPackReconstructFromSeparateActualNativeFiles(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 4);
+    var town = town(c, p);
+    var actor = person(c, town, p, "pioneer");
+    var keepsake = new ItemStack(Items.IRON_AXE);
+    keepsake.setDamage(21);
+    keepsake.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Founder's original axe"));
+    keepsake.addEnchantment(
+        w.getRegistryManager()
+            .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+            .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+        2);
+    actor.pack().setStack(0, keepsake.copy());
+    var depot = p.west(3);
+    w.setBlockState(depot, Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
+    var output = NativeInventories.at(w, depot);
+    var order = road(c, town, actor, p);
+    WorkerRoutes.action(w, order, actor, Map.of(), new JsonArray(), () -> {}, output, depot, 0);
+    try {
+      var source = RouteEntityIO.persist(w, actor, (name, after) -> {});
+      var newActor = VillageEntities.WORKER.create(w);
+      newActor.readNbt(source.copy());
+      c.assertTrue(
+          newActor.pack().isEmpty(),
+          "The actual independent entity region proves original kit removal");
+      var chunk = NativeStoreCustody.persist(w, depot);
+      var block =
+          chunk.getList("block_entities", 10).stream()
+              .map(e -> (net.minecraft.nbt.NbtCompound) e)
+              .filter(
+                  e ->
+                      e.getInt("x") == depot.getX()
+                          && e.getInt("y") == depot.getY()
+                          && e.getInt("z") == depot.getZ())
+              .findFirst()
+              .orElseThrow();
+      var recreated =
+          net.minecraft.block.entity.BlockEntity.createFromNbt(
+              depot, w.getBlockState(depot), block.copy(), w.getRegistryManager());
+      c.assertTrue(
+          recreated instanceof net.minecraft.inventory.Inventory,
+          "Real independent chunk inventory reconstructs");
+      var admitted = (net.minecraft.inventory.Inventory) recreated;
+      c.assertTrue(
+          ItemStack.areEqual(keepsake, admitted.getStack(0)),
+          "Named enchanted damaged kit is byte-equivalent after independent container"
+              + " reconstruction");
+      // Taking or breaking the output after durable admission must not recreate the kit.
+      output.clear();
+      w.setBlockState(depot, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+      RoutePersistence.recover(w);
+      RoutePersistence.recover(w);
+      c.assertTrue(
+          actor.pack().isEmpty() && w.getBlockState(depot).isAir(),
+          "Completed output consumption/destruction cannot replay a delivery");
+    } catch (java.io.IOException ex) {
+      throw new AssertionError(ex);
+    }
+    c.complete();
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)

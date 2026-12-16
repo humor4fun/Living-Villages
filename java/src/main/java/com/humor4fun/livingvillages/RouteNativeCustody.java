@@ -1,0 +1,262 @@
+package com.humor4fun.livingvillages;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import net.minecraft.inventory.*;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.*;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * Explicit #217 adapter: exact pack transformation, then optional whole-stack starter-store
+ * delivery.
+ */
+final class RouteNativeCustody implements RoutePersistence.Physical {
+  static final String RECEIPTS = "living_villages:route_pack_receipts";
+  private static final Map<ServerWorld, Map<String, CustodyJournal>> journals = new WeakHashMap<>();
+
+  static Path path(ServerWorld w, String id) {
+    UUID.fromString(id);
+    return w.getServer()
+        .getSavePath(WorldSavePath.ROOT)
+        .resolve("living_villages/route-custody")
+        .resolve(w.getRegistryKey().getValue().getNamespace())
+        .resolve(w.getRegistryKey().getValue().getPath())
+        .resolve(id + ".nbt");
+  }
+
+  static CustodyJournal journal(ServerWorld w, String id, boolean create) throws IOException {
+    var file = path(w, id);
+    if (!create
+        && (!Files.isRegularFile(file)
+            || !Files.isRegularFile(file.resolveSibling(file.getFileName() + ".initialized"))))
+      throw new IOException(
+          "Route native custody WAL missing; restore coherent journal/entity/chunk backup");
+    var all = journals.computeIfAbsent(w, k -> new HashMap<>());
+    if (!all.containsKey(id)) all.put(id, new CustodyJournal(file));
+    return all.get(id);
+  }
+
+  static void initialize() {
+    RouteStoreCustody.initialize();
+    RoutePersistence.physical = new RouteNativeCustody();
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents.CHUNK_LOAD.register(
+        (w, chunk) -> {
+          try {
+            RoutePersistence.loaded(w, chunk.getPos());
+          } catch (RuntimeException ex) {
+            LivingVillages.LOGGER.debug("Route WAL loading waits", ex);
+          }
+        });
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.START_WORLD_TICK.register(
+        w -> {
+          try {
+            RoutePersistence.recover(w);
+          } catch (RuntimeException ex) {
+            LivingVillages.LOGGER.debug("Route recovery waits", ex);
+          }
+        });
+  }
+
+  @Override
+  public boolean committed(ServerWorld w, String id) {
+    try {
+      var file = path(w, id);
+      if (!Files.exists(file)
+          && !Files.exists(file.resolveSibling(file.getFileName() + ".initialized"))) return false;
+      var journal = journal(w, id, false);
+      var r = journal.get(id);
+      if (r == null) return false;
+      var adapter = new Adapter(w, id, journal, (name, after) -> {});
+      for (int phase = 0; phase < 4 && !NativeCustody.terminal(r); phase++) {
+        NativeCustody.recover(id, r, false, journal::put, adapter);
+        r = journal.get(id);
+      }
+      return r.getString("phase").equals("done");
+    } catch (IOException ex) {
+      throw new IllegalArgumentException("Native route custody waits: " + ex.getMessage(), ex);
+    }
+  }
+
+  @Override
+  public boolean aborted(ServerWorld w, String id) {
+    try {
+      var file = path(w, id);
+      if (!Files.exists(file)
+          && !Files.exists(file.resolveSibling(file.getFileName() + ".initialized"))) return true;
+      var r = journal(w, id, false).get(id);
+      return r == null || r.getString("phase").equals("aborted");
+    } catch (IOException ex) {
+      throw new IllegalArgumentException("Native route journal unavailable", ex);
+    }
+  }
+
+  @Override
+  public void commit(ServerWorld w, String id, List<RouteInventoryPlan.Change> changes) {
+    try {
+      var workerChange = changes.getFirst();
+      var uuid = UUID.fromString(workerChange.address().substring("worker:".length()));
+      var worker = WorkerRoutes.worker(w, uuid.toString());
+      var journal = journal(w, id, true);
+      var previous = journal.get(id);
+      if (previous != null)
+        throw new IOException("Native route intent already exists; recover its original identity");
+      var source = new NbtCompound();
+      source.putLong("pos", worker.getBlockPos().asLong());
+      source.putUuid("store", uuid);
+      source.putInt("slot", 0);
+      source.putString("kind", "worker-pack");
+      var destination = source.copy();
+      destination.putString("kind", "route-payment");
+      var payload = new NbtCompound();
+      payload.put("before", workerChange.before().copy());
+      payload.put("after", workerChange.after().copy());
+      if (changes.size() > 1) {
+        var output = changes.get(1);
+        var at = BlockPos.fromLong(Long.parseLong(output.address().substring("store:".length())));
+        var before = decode(w, workerChange.before());
+        var after = decode(w, workerChange.after());
+        ItemStack moving = ItemStack.EMPTY;
+        for (int slot = 0; slot < before.size(); slot++)
+          if (!ItemStack.areEqual(before.getStack(slot), after.getStack(slot))) {
+            if (!moving.isEmpty()
+                || before.getStack(slot).isEmpty()
+                || !after.getStack(slot).isEmpty())
+              throw new IOException("Unsupported mixed payment and depot output");
+            moving = before.getStack(slot).copy();
+          }
+        if (moving.isEmpty()) throw new IOException("Depot admission has no original native stack");
+        var nativeStore = new RouteStoreCustody(w, id, (name, boundaryAfter) -> {});
+        NativeStoreCustody.Slot chosen = null;
+        for (var candidate : NativeStoreCustody.slots(w, at))
+          if (candidate.inventory().getStack(candidate.index()).isEmpty()
+              && moving.getCount() <= candidate.inventory().getMaxCount(moving)) {
+            chosen = candidate;
+            break;
+          }
+        if (chosen == null)
+          throw new IllegalArgumentException(
+              "Starter store needs one empty native slot; kit remains preserved");
+        destination = nativeStore.address(chosen);
+        payload.put("moving", moving.encode(w.getRegistryManager()));
+        NativeStoreCustody.persist(
+            w, chosen.entity().getPos()); // Pin the actual physical half/incarnation before intent.
+      }
+      var record = NativeCustody.prepared(source, destination, payload);
+      NativeCustody.begin(
+          id, record, journal::put, new Adapter(w, id, journal, (name, after) -> {}));
+      if (!committed(w, id))
+        throw new IOException("Native route custody aborted before durable payment");
+    } catch (IOException ex) {
+      throw new IllegalArgumentException(
+          "Checked native route intent failed: " + ex.getMessage(), ex);
+    }
+  }
+
+  static SimpleInventory decode(ServerWorld w, NbtCompound nbt) {
+    int size = nbt.getInt("size");
+    if (size < 1 || size > 54)
+      throw new IllegalArgumentException("Unsupported native route inventory size");
+    var items = DefaultedList.ofSize(size, ItemStack.EMPTY);
+    Inventories.readNbt(nbt, items, w.getRegistryManager());
+    var out = new SimpleInventory(size);
+    for (int i = 0; i < size; i++) out.setStack(i, items.get(i));
+    if (!RouteInventoryPlan.snapshot(w, out).equals(nbt))
+      throw new IllegalArgumentException(
+          "Unsupported native route inventory components; preserve raw WAL");
+    return out;
+  }
+
+  static final class Adapter implements NativeCustody.Adapter {
+    final ServerWorld w;
+    final String id;
+    final RouteStoreCustody stores;
+    final CustodyJournal.IOHook hook;
+
+    Adapter(ServerWorld w, String id, CustodyJournal journal, CustodyJournal.IOHook hook) {
+      this.w = w;
+      this.id = id;
+      this.hook = hook;
+      stores = new RouteStoreCustody(w, id, hook);
+    }
+
+    WorkerEntity worker(NbtCompound r) {
+      return WorkerRoutes.worker(w, r.getCompound("source").getUuid("store").toString());
+    }
+
+    boolean output(NbtCompound r) {
+      return !r.getCompound("destination").getString("kind").equals("route-payment");
+    }
+
+    NbtCompound delivery(NbtCompound r) {
+      var copy = r.copy();
+      copy.put("payload", r.getCompound("payload").getCompound("moving").copy());
+      return copy;
+    }
+
+    @Override
+    public boolean receipt(NbtCompound r, String side) throws IOException {
+      if (side.equals("source")) {
+        var receipts = worker(r).routePackReceipts;
+        var key = id + "/debit";
+        if (!receipts.contains(key)) return false;
+        if (!receipts.getCompound(key).equals(r.getCompound("source")))
+          throw new IOException("Worker pack receipt identity mismatch");
+        return true;
+      }
+      return !output(r) || stores.receipt(r, side);
+    }
+
+    @Override
+    public void debit(NbtCompound r) throws IOException {
+      var worker = worker(r);
+      if (worker.routePackReceipts.getSize() >= 4096)
+        throw new IOException("Worker route receipt budget reached");
+      if (!RouteInventoryPlan.snapshot(w, worker.pack())
+          .equals(r.getCompound("payload").getCompound("before")))
+        throw new IOException("Worker native components/count changed before payment");
+      for (String key : worker.routePackReceipts.getKeys()) {
+        String old = key.substring(0, key.lastIndexOf('/'));
+        if (!Files.isRegularFile(path(w, old)))
+          throw new IOException("Orphan worker payment receipt; restore matching native WAL");
+      }
+      var after = decode(w, r.getCompound("payload").getCompound("after"));
+      for (int i = 0; i < after.size(); i++) worker.pack().setStack(i, after.getStack(i).copy());
+      worker.routePackReceipts.put(id + "/debit", r.getCompound("source").copy());
+      worker.pack().markDirty();
+    }
+
+    @Override
+    public void prove(NbtCompound r, String side) throws IOException {
+      if (!side.equals("source")) {
+        if (output(r)) stores.prove(r, side);
+        return;
+      }
+      if (!receipt(r, side))
+        throw new IOException("Worker pack receipt absent; keep exact native payload");
+      var saved = RouteEntityIO.persist(w, worker(r), hook);
+      if (!saved.getCompound(RECEIPTS).getCompound(id + "/debit").equals(r.getCompound("source")))
+        throw new IOException("Saved worker pack receipt not proven");
+      // Receipt and entire actual pack are in the same independently checked entity NBT.
+    }
+
+    @Override
+    public NbtCompound admission(NbtCompound r, boolean returning) throws IOException {
+      if (returning)
+        throw new IOException(
+            "Route refund requires explicit native plan; no guessed compensation");
+      return output(r) ? stores.admission(r) : r.getCompound("destination").copy();
+    }
+
+    @Override
+    public void admit(NbtCompound r) throws IOException {
+      if (output(r)) stores.admit(r);
+    }
+  }
+
+  RouteNativeCustody() {}
+}

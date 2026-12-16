@@ -57,10 +57,17 @@ final class RouteInventoryPlan {
     if (output != null) {
       var target = copy(output);
       var moving = pack.getStack(slot);
-      if (moving.isEmpty() || !NativeInventories.fits(target, List.of(moving.copy())))
+      int empty = -1;
+      for (int i = 0; i < target.size(); i++)
+        if (target.getStack(i).isEmpty() && moving.getCount() <= target.getMaxCount(moving)) {
+          empty = i;
+          break;
+        }
+      if (moving.isEmpty() || empty < 0)
         throw new IllegalArgumentException(
-            "Starter chest capacity changed; original kit remains in custody");
-      NativeInventories.move(pack, target, slot, moving.getCount());
+            "Starter chest needs an empty native slot; original kit remains in custody");
+      target.setStack(empty, moving.copy());
+      pack.setStack(slot, ItemStack.EMPTY);
       changes.add(
           new Change(
               "store:" + outputAt.asLong(), output, snapshot(w, output), snapshot(w, target)));

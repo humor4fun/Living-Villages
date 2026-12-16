@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const manifest=JSON.parse(fs.readFileSync('java/src/gametest/resources/fabric.mod.json','utf8'));
 const registered=manifest.entrypoints['fabric-gametest'];
-for(const name of ['VillageGameTests','SettlementGameTests','SupplyGraphGameTests','SurveyPreviewGameTests','RouteGameTests'])
+for(const name of ['VillageGameTests','SettlementGameTests','SupplyGraphGameTests','SurveyPreviewGameTests','CustodyGameTests','RouteGameTests'])
  assert(registered.includes('com.humor4fun.livingvillages.'+name),'Missing GameTest entrypoint '+name);
 const source=fs.readFileSync('java/src/gametest/java/com/humor4fun/livingvillages/RouteGameTests.java','utf8');
 const names=[...source.matchAll(/@GameTest\([^)]*\)\s+public void (\w+)\(/g)].map(m=>'routegametests.'+m[1].toLowerCase());

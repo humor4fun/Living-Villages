@@ -10,6 +10,13 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class RouteChunkMixin implements RouteChunkReceipts {
   @Unique private final Set<String> livingVillages$routeReceipts = new LinkedHashSet<>();
 
+  @Unique private final Set<String> livingVillages$routeUnprovenReceipts = new LinkedHashSet<>();
+
+  @Override
+  public Set<String> livingVillages$routeUnprovenReceipts() {
+    return livingVillages$routeUnprovenReceipts;
+  }
+
   @Override
   public Set<String> livingVillages$routeReceipts() {
     return livingVillages$routeReceipts;

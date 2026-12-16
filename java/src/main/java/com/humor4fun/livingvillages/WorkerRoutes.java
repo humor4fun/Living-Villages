@@ -198,6 +198,7 @@ public final class WorkerRoutes {
     try {
       var record =
           RouteJournal.prepare(RoutePersistence.disk(w), edits, before, after, text(order, "id"));
+      RoutePersistence.record(w, record);
       RouteJournal.commit(
           RoutePersistence.disk(w),
           record,

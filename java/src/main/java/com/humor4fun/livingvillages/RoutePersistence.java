@@ -13,6 +13,10 @@ final class RoutePersistence {
   interface Physical {
     boolean committed(ServerWorld world, String token);
 
+    default boolean aborted(ServerWorld world, String token) {
+      return false;
+    }
+
     void commit(ServerWorld world, String token, java.util.List<RouteInventoryPlan.Change> changes);
   }
 
@@ -127,6 +131,10 @@ final class RoutePersistence {
   }
 
   static void terrain(ServerWorld w, JsonObject record) {
+    terrain(w, record, (name, after) -> {});
+  }
+
+  static void terrain(ServerWorld w, JsonObject record, CustodyJournal.IOHook hook) {
     String id = record.get("id").getAsString();
     var groups = new LinkedHashMap<ChunkPos, List<JsonObject>>();
     for (var e : record.getAsJsonArray("edits")) {
@@ -138,7 +146,11 @@ final class RoutePersistence {
     for (var group : groups.entrySet()) {
       var chunk = w.getChunk(group.getKey().x, group.getKey().z);
       var receipts = RouteChunkReceipts.of(chunk);
-      if (receipts.contains(id)) continue;
+      if (receipts.contains(id)) {
+        if (RouteChunkReceipts.unproven(chunk).contains(id))
+          proveTerrain(w, group.getValue().getFirst(), id, hook);
+        continue;
+      }
       if (receipts.size() >= 4096)
         throw new IllegalArgumentException(
             "Route chunk receipt budget reached; keep WAL for review");
@@ -171,10 +183,14 @@ final class RoutePersistence {
         }
         // Same native serialized chunk contains edits, sign/container NBT and this receipt.
         receipts.add(id);
+        RouteChunkReceipts.unproven(chunk).add(id);
         chunk.setNeedsSaving(true);
+        proveTerrain(w, group.getValue().getFirst(), id, hook);
+
       } catch (RuntimeException ex) {
         // No receipt has escaped. Roll back only this invocation's cells before returning to
         // players.
+        if (receipts.contains(id)) throw ex;
         Collections.reverse(applied);
         for (var edit : applied)
           w.setBlockState(
@@ -183,6 +199,20 @@ final class RoutePersistence {
               Block.NOTIFY_ALL);
         throw ex;
       }
+    }
+  }
+
+  private static void proveTerrain(
+      ServerWorld w, JsonObject edit, String id, CustodyJournal.IOHook hook) {
+    var at = WorkerRoutes.point(edit, "at");
+    try {
+      var saved = NativeStoreCustody.persist(w, at, hook);
+      if (!saved.getList("living_villages:route_receipts", 8).stream()
+          .anyMatch(receipt -> receipt.asString().equals(id)))
+        throw new java.io.IOException("Checked native terrain receipt readback missing");
+      RouteChunkReceipts.unproven(w.getWorldChunk(at)).remove(id);
+    } catch (java.io.IOException ex) {
+      throw new IllegalArgumentException("Native terrain IO failed; retain WAL and receipt", ex);
     }
   }
 
@@ -197,6 +227,10 @@ final class RoutePersistence {
             return physical.committed(w, token);
           }
 
+          public boolean physicalAborted(String token) {
+            return physical.aborted(w, token);
+          }
+
           public void terrain(JsonObject r) {
             RoutePersistence.terrain(w, r);
           }
@@ -207,29 +241,87 @@ final class RoutePersistence {
         });
   }
 
-  static void before(ServerWorld w, String order) {
+  private static final class Recovery {
+    final Map<String, JsonObject> records = new LinkedHashMap<>();
+    final Map<String, List<String>> orders = new HashMap<>();
+    final Map<ChunkPos, List<String>> chunks = new HashMap<>();
+    final LinkedHashSet<String> queue = new LinkedHashSet<>();
+
+    void add(JsonObject record) {
+      String id = record.get("id").getAsString();
+      if (records.putIfAbsent(id, record) != null) return;
+      String order = record.has("order") ? record.get("order").getAsString() : "";
+      orders.computeIfAbsent(order, k -> new ArrayList<>()).add(id);
+      var columns = new HashSet<ChunkPos>();
+      for (var e : record.getAsJsonArray("edits"))
+        columns.add(new ChunkPos(WorkerRoutes.point(e.getAsJsonObject(), "at")));
+      for (var chunk : columns) chunks.computeIfAbsent(chunk, k -> new ArrayList<>()).add(id);
+    }
+  }
+
+  private static final Map<ServerWorld, Recovery> recoveries = new WeakHashMap<>();
+
+  private static Recovery recovery(ServerWorld w) {
+    if (recoveries.containsKey(w)) return recoveries.get(w);
+    var recovery = new Recovery();
     try {
       for (var record : disk(w).read()) {
-        if (!record.has("order")
-            || !record.get("order").getAsString().equals(order)
-            || SettlementState.get(w).routeReceipts.has(record.get("id").getAsString())) continue;
+        recovery.add(record);
+        if (!SettlementState.get(w).routeReceipts.has(record.get("id").getAsString()))
+          recovery.queue.add(record.get("id").getAsString());
+      }
+    } catch (IOException ex) {
+      throw new IllegalArgumentException("Route WAL unreadable; stop new payments", ex);
+    }
+    recoveries.put(w, recovery);
+    return recovery;
+  }
+
+  static void record(ServerWorld w, JsonObject record) {
+    var recovery = recovery(w);
+    recovery.add(record);
+    recovery.queue.add(record.get("id").getAsString());
+  }
+
+  static void loaded(ServerWorld w, ChunkPos chunk) {
+    var recovery = recovery(w);
+    recovery.queue.addAll(recovery.chunks.getOrDefault(chunk, List.of()));
+  }
+
+  static void before(ServerWorld w, String order) {
+    var recovery = recovery(w);
+    for (var id : recovery.orders.getOrDefault(order, List.of())) {
+      var record = recovery.records.get(id);
+      if (record.get("phase").getAsString().equals("aborted")
+          || SettlementState.get(w).routeReceipts.has(id)) continue;
+      try {
         if (recover(w, record))
           throw new IllegalArgumentException(
               "Prior route action recovered; inspect its updated cursor before continuing");
+        if (record.get("phase").getAsString().equals("aborted")) continue;
         throw new IllegalArgumentException(
-            "Checked route custody remains pending; original WAL must be resolved before another"
+            "Checked route custody remains pending; resolve the original WAL before another"
                 + " payment");
+      } catch (IOException ex) {
+        throw new IllegalArgumentException("Checked route WAL failed; stop new payments", ex);
       }
-    } catch (IOException ex) {
-      throw new IllegalArgumentException("Route WAL is unreadable; no new payment allowed", ex);
     }
   }
 
   static void recover(ServerWorld w) {
-    try {
-      for (var record : disk(w).read()) recover(w, record);
-    } catch (IOException | RuntimeException ex) {
-      throw new IllegalArgumentException("Route recovery waits: " + ex.getMessage(), ex);
+    var recovery = recovery(w);
+    int visits = Math.min(8, recovery.queue.size());
+    for (int n = 0; n < visits; n++) {
+      String id = recovery.queue.iterator().next();
+      recovery.queue.remove(id);
+      try {
+        if (!recover(w, recovery.records.get(id))
+            && !recovery.records.get(id).get("phase").getAsString().equals("aborted"))
+          recovery.queue.add(id);
+      } catch (IOException | RuntimeException ex) {
+        recovery.queue.add(id);
+        LivingVillages.LOGGER.debug("Route receipt recovery waits", ex);
+      }
     }
   }
 }

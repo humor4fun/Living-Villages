@@ -110,6 +110,97 @@ class RouteJournalTest {
     assertEquals(6, interference.get("members").getAsInt());
   }
 
+  @Test
+  void checkedPreparationFaultsAtEveryRecordAndIndexBoundaryNeverSpend() throws Exception {
+    int sequence = 0;
+    for (String kind : List.of("route-record-", "route-index-"))
+      for (String stage :
+          List.of("pending-write", "file-force", "rename", "directory-force", "readback"))
+        for (boolean after : new boolean[] {false, true}) {
+          var path = directory.resolve("prepare-" + (sequence++));
+          var disk =
+              new RouteJournal.Files(
+                  path,
+                  (name, atAfter) -> {
+                    if (name.equals(kind + stage) && atAfter == after)
+                      throw new IOException("injected preparation");
+                  });
+          int[] nativeCalls = {0};
+          assertThrows(
+              IOException.class,
+              () -> {
+                var r = RouteJournal.prepare(disk, new JsonArray(), root(0), root(128));
+                RouteJournal.commit(disk, r, () -> nativeCalls[0]++);
+              });
+          assertEquals(0, nativeCalls[0]);
+        }
+  }
+
+  @Test
+  void checkedPhaseWriteFaultsReconstructIndependentWalTerrainAndCampReceipts() throws Exception {
+    int sequence = 0;
+    for (String stage :
+        List.of("pending-write", "file-force", "rename", "directory-force", "readback"))
+      for (boolean after : new boolean[] {false, true}) {
+        var path = directory.resolve("phase-" + (sequence++));
+        var first = new RouteJournal.Files(path);
+        var r = RouteJournal.prepare(first, new JsonArray(), root(0), root(128));
+        var failing =
+            new RouteJournal.Files(
+                path,
+                (name, atAfter) -> {
+                  if (name.equals("route-record-" + stage) && atAfter == after)
+                    throw new IOException("injected phase");
+                });
+        boolean[] nativePaid = {false};
+        assertThrows(
+            IOException.class, () -> RouteJournal.commit(failing, r, () -> nativePaid[0] = true));
+        assertEquals(
+            "prepared", r.get("phase").getAsString(), "Unproven in-memory phase cannot escape");
+        assertThrows(
+            IOException.class, failing::read, "Uncertain writers stay poisoned until restart");
+        var restarted = new RouteJournal.Files(path);
+        var loaded = restarted.read().getFirst();
+        var cache = root(0);
+        boolean[] terrainReceipt = {false};
+        int[] placements = {0};
+        var independent =
+            new RouteJournal.Effects() {
+              public boolean physicalCommitted(String token) {
+                return nativePaid[0];
+              }
+
+              public void terrain(JsonObject record) {
+                if (!terrainReceipt[0]) {
+                  terrainReceipt[0] = true;
+                  placements[0]++;
+                }
+              }
+
+              public void state(JsonObject record) {
+                RouteJournal.apply(cache, record.getAsJsonArray("patches"));
+              }
+            };
+        assertTrue(RouteJournal.recover(restarted, loaded, independent));
+        assertTrue(RouteJournal.recover(restarted, loaded, independent));
+        assertEquals(1, placements[0]);
+        assertEquals(128, cache.get("credit").getAsInt());
+      }
+  }
+
+  @Test
+  void missingCommittedRecordOrIndexNeverBecomesAnEmptyWorld() throws Exception {
+    var path = directory.resolve("missing-record");
+    var disk = new RouteJournal.Files(path);
+    var r = RouteJournal.prepare(disk, new JsonArray(), root(0), root(128));
+    java.nio.file.Files.delete(path.resolve(r.get("id").getAsString() + ".json"));
+    assertThrows(IOException.class, () -> new RouteJournal.Files(path).read());
+    var second = directory.resolve("missing-index");
+    RouteJournal.prepare(new RouteJournal.Files(second), new JsonArray(), root(0), root(1));
+    java.nio.file.Files.delete(second.resolve("index.json"));
+    assertThrows(IOException.class, () -> new RouteJournal.Files(second).read());
+  }
+
   @TempDir Path directory;
 
   @Test
