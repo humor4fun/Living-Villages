@@ -91,7 +91,7 @@ public final class MachineBlockEntity extends BlockEntity
     nbt.putInt("cursor", cursor);
     nbt.put("bounds", bounds.copy());
     nbt.putString("status", status);
-    var cargo = new NbtCompound(); Inventories.writeNbt(cargo, harvest, lookup); nbt.put("quarryHarvest", hasLegacyHarvest()?originalNbt.getCompound("quarryHarvest").copy():cargo);
+    var cargo = new NbtCompound(); Inventories.writeNbt(cargo, harvest, lookup); nbt.put("quarryHarvest", hasLegacyHarvest()?originalNbt.get("quarryHarvest").copy():cargo);
     nbt.putInt("liftTicks", liftTicks);
     if (outputAt != null) nbt.putLong("harvestOutput", outputAt.asLong());
     if (drillAt != null) nbt.putLong("drillAt", drillAt.asLong());
@@ -111,7 +111,7 @@ public final class MachineBlockEntity extends BlockEntity
     cursor = nbt.getInt("cursor");
     bounds = nbt.getCompound("bounds");
     status = nbt.getString("status");
-    harvest.clear(); Inventories.readNbt(nbt.getCompound("quarryHarvest"), harvest, lookup);
+    harvest.clear(); if(nbt.get("quarryHarvest") instanceof NbtCompound cargo)Inventories.readNbt(cargo, harvest, lookup);
     liftTicks = nbt.contains("liftTicks") ? nbt.getInt("liftTicks") : -1;
     outputAt = nbt.contains("harvestOutput") ? BlockPos.fromLong(nbt.getLong("harvestOutput")) : null;
     previousDrill = drillAt;
@@ -380,8 +380,10 @@ public final class MachineBlockEntity extends BlockEntity
   }
 
   boolean hasLegacyHarvest() {
-    var raw=originalNbt.getCompound("quarryHarvest");
-    return !raw.isEmpty()&&(!raw.contains("Items",9)||!raw.getList("Items",10).isEmpty()||raw.getKeys().stream().anyMatch(k->!k.equals("Items")));
+    var element=originalNbt.get("quarryHarvest");
+    if(element==null)return false;
+    if(!(element instanceof NbtCompound raw))return true;
+    return !raw.isEmpty()&&(!(raw.get("Items") instanceof NbtList items)||!items.isEmpty()||raw.getKeys().stream().anyMatch(k->!k.equals("Items")));
   }
   boolean quarryFrameReady(ServerWorld w) {return !bounds.isEmpty()&&loadedFrame(w,bounds.getInt("x0"),bounds.getInt("x1"),bounds.getInt("z0"),bounds.getInt("z1"));}
   public BlockPos harvestOutput() { return outputAt; }
