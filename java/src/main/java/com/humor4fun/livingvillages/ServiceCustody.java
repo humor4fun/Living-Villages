@@ -46,6 +46,25 @@ final class ServiceCustody {
     return new IllegalArgumentException(reason, ex);
   }
 
+  static void reportFailure(ServerWorld world, RuntimeException failure) {
+    String reason =
+        FAILED.getOrDefault(
+            world,
+            "Native custody unavailable: "
+                + failure.getMessage()
+                + "; preserve journals and matching chunks for administrator repair");
+    for (var element :
+        SettlementState.get(world)
+            .serviceOrders
+            .asList()
+            .toArray(com.google.gson.JsonElement[]::new)) {
+      if (!ServiceEngine.supported(element)) continue;
+      var order = element.getAsJsonObject();
+      if (!Set.of("completed", "cancelled").contains(order.get("state").getAsString()))
+        status(world, order, "paused", reason);
+    }
+  }
+
   static void begin(ServerWorld w, JsonObject order, int output) {
     var journal = journal(w);
     String id = order.get("id").getAsString();

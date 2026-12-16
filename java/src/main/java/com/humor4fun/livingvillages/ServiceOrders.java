@@ -106,6 +106,14 @@ public final class ServiceOrders {
     try {
       plan.commit().run();
     } catch (RuntimeException ex) {
+      if (plan.durable())
+        return write(
+            next,
+            save,
+            "prepared",
+            "Native custody pending: "
+                + ex.getMessage()
+                + "; preserve journal and original stores");
       return write(next, save, "paused", RECOVERY);
     }
     if (plan.durable()) return next; // Checked custody reconciles completion independently.

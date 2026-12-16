@@ -50,6 +50,8 @@ public final class ServiceEngine {
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
+    ServiceCustody.journal(
+        w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
       throw new IllegalArgumentException(
           "World service history full (256); archive finished orders first");
@@ -186,6 +188,7 @@ public final class ServiceEngine {
     try {
       ServiceCustody.reconcile(w);
     } catch (RuntimeException ex) {
+      ServiceCustody.reportFailure(w, ex);
       return;
     } // Fail closed: never start a new debit with unavailable WAL.
     var journal = ServiceCustody.journal(w);
