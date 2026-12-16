@@ -54,7 +54,7 @@ export function createSupplyGraph(){
  for(const p of SUPPLY_PLANS){
   const [kind,key]=p.key.split(':'),building=kind==='building',owner=(building?'building:':'role:')+key,group=byId.get(owner).group;
   const implemented=p.key==='profession:storekeeper';
-  const service=add({id:implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:"storekeeping",role:"storekeeper",description:"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
+  const service=add({id:implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:"storekeeping",role:"storekeeper",description:"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits. Shortage and surplus orders reflect current native contents, and players can freely open linked stores."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
   byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs',implemented?'implemented':'planned');
   if(building)for(const r of SUPPLY_HOSTS[key]??[])link(owner,'role:'+r,'layout-dependent workplace','implemented');
   const roles=building?p.staff:[key];
