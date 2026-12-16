@@ -174,7 +174,7 @@ public final class FactionCustody {
           && (!a.contains("count", 3)
               || a.getInt("count") <= 0
               || a.getInt("count") > 65536
-              || !Identifier.isValid(a.getString("resource"))))
+              || Identifier.tryParse(a.getString("resource")) == null))
         throw new IOException("Invalid native funding bill");
       if (kind.equals("surface") && (!a.contains("pos", 4) || !a.contains("before", 8)))
         throw new IOException("Invalid road surface receipt");
@@ -579,6 +579,13 @@ public final class FactionCustody {
     }
   }
 
+  private static StorageIoWorker chunkIo(ServerWorld w) throws IOException {
+    var rawWorker = w.getChunkManager().getChunkIoWorker();
+    if (!(rawWorker instanceof StorageIoWorker worker))
+      throw new IOException("Unsupported native chunk IO worker");
+    return worker;
+  }
+
   private static NbtCompound savedEntity(ServerWorld w, WorkerEntity person) throws IOException {
     var root =
         entityStorage(w)
@@ -614,8 +621,7 @@ public final class FactionCustody {
     if (!(block instanceof Inventory inventory))
       throw new IOException("Original source container missing");
     var root =
-        w.getChunkManager()
-            .getChunkIoWorker()
+        chunkIo(w)
             .readChunkData(new ChunkPos(at))
             .join()
             .orElseThrow(() -> new IOException("Native source chunk missing"));
@@ -782,8 +788,7 @@ public final class FactionCustody {
             throw new IOException("Saved native town missing");
           }
           var root =
-              w.getChunkManager()
-                  .getChunkIoWorker()
+              chunkIo(w)
                   .readChunkData(new ChunkPos(at))
                   .join()
                   .orElseThrow(() -> new IOException("Native inventory chunk missing"));
@@ -892,7 +897,7 @@ public final class FactionCustody {
                 w.getChunkManager().save(true);
                 return null;
               });
-          w.getChunkManager().getChunkIoWorker().completeAll(true).join();
+          chunkIo(w).completeAll(true).join();
         }
         ioBoundary(w, "after-flush", key, kind);
       }
