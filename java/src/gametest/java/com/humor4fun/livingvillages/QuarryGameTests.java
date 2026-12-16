@@ -223,7 +223,25 @@ public class QuarryGameTests implements FabricGameTest {
     c.assertTrue(paused,"Unproven legacy bytes cannot authorize native output");
     c.assertTrue(NativeInventories.at(w,at.west()).isEmpty(),"No guessed legacy replay/refund");
     c.assertEquals(fresh.getStack(0).getCount(),2,"Native public inventory reads remain usable");
-    c.assertTrue(fresh.createNbtWithIdentifyingData(w.getRegistryManager()).getCompound("quarryHarvest").equals(raw),"Every unknown legacy byte preserved");c.complete();
+    c.assertTrue(fresh.createNbtWithIdentifyingData(w.getRegistryManager()).getCompound("quarryHarvest").equals(raw),"Every unknown legacy byte preserved");
+    w.setBlockState(at,Blocks.AIR.getDefaultState());
+    var list=new NbtList();list.add(net.minecraft.nbt.NbtString.of("future-list-payload"));var nested=new NbtCompound();nested.put("Items",list.copy());
+    for(net.minecraft.nbt.NbtElement wrong:List.of(net.minecraft.nbt.NbtString.of("future-string-payload"),list,new NbtList(),new net.minecraft.nbt.NbtByteArray(new byte[]{9,2,6,5}),net.minecraft.nbt.NbtInt.of(314),nested)) {
+      var original=site(c,at);var input=original.createNbtWithIdentifyingData(w.getRegistryManager());input.put("quarryHarvest",wrong.copy());
+      var unsupported=(MachineBlockEntity)BlockEntity.createFromNbt(at,w.getBlockState(at),input,w.getRegistryManager());w.removeBlockEntity(at);w.addBlockEntity(unsupported);
+      boolean stopped=false;try{unsupported.cycle(w);}catch(IllegalStateException expected){stopped=true;}
+      c.assertTrue(stopped,"Every present unsupported legacy tag fails closed, including an empty list and unknown nested list type");
+      var output=unsupported.createNbtWithIdentifyingData(w.getRegistryManager());
+      c.assertTrue(output.get("quarryHarvest").getType()==wrong.getType()&&output.get("quarryHarvest").equals(wrong),"Ordinary native serialization preserves the exact unknown raw tag/type");
+      c.assertTrue(w.getBlockState(at.add(1,-1,1)).isOf(Blocks.STONE)&&NativeInventories.at(w,at.west()).isEmpty(),"Unsupported legacy type cannot mine or credit loot");
+      c.assertEquals(unsupported.getStack(0).getCount(),2,"Fuel remains usable and unchanged while mining is paused");
+      var archive=w.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve("living_villages/quarry-legacy").resolve(QuarryCustody.identity(unsupported)+".nbt");
+      w.setBlockState(at,Blocks.AIR.getDefaultState()); // Actual production removal path preserves raw reconciliation bytes.
+      try {var retained=CustodyJournal.read(archive).get("quarryHarvest");c.assertTrue(retained.getType()==wrong.getType()&&retained.equals(wrong),"Actual removal preserves the unknown tag/type without native replay");}
+      catch(java.io.IOException failure){throw new AssertionError(failure);}
+      c.assertTrue(NativeInventories.at(w,at.west()).isEmpty(),"Removal never guesses legacy output");
+    }
+    c.complete();
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
   public void quarryRetirementFaultsAfterSavedPickupNeverReplayAndRenewIssuance(TestContext c) throws Exception {
@@ -273,5 +291,48 @@ public class QuarryGameTests implements FabricGameTest {
     c.assertEquals(m.getStack(0).getCount(),1,"Only one block fuel debit for split output");
     var disk=disk(c,out);restore(c,out,disk,false);restore(c,other,disk,false);settle(c,site,path);
     c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Co-saved receipt group never replays either half");c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
+  public void quarrySameLiveRetryAfterDetachedCommitPreservesPublicEditsAndOneHarvest(TestContext c) throws Exception {
+    var w=c.getWorld();var site=diskSite(c,400);var m=(MachineBlockEntity)w.getBlockEntity(site.corner());m.setStack(9,bits(6));
+    var path=java.nio.file.Files.createTempDirectory("quarry-same-live-proof-").resolve("wal.nbt");var journal=new CustodyJournal(path);
+    var normal=new QuarryCustody(w,journal,(name,post)->{});QuarryCustody.installForTest(w,site.corner(),normal);
+    var expected=Block.getDroppedStacks(w.getBlockState(site.face()),w,site.face(),null,null,new ItemStack(Items.DIAMOND_PICKAXE)).getFirst();
+    expected.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Same-live retained harvest"));var opaque=new NbtCompound();opaque.putByteArray("foreign:payload",new byte[]{7,1,8,2});expected.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(opaque));
+    var fuel=net.minecraft.util.collection.DefaultedList.ofSize(9,ItemStack.EMPTY);fuel.set(0,new ItemStack(Items.COAL));var planned=new NbtCompound();net.minecraft.inventory.Inventories.writeNbt(planned,fuel,w.getRegistryManager());
+    normal.begin(m,site.face(),w.getBlockState(site.face()),List.of(expected),site.out(),planned,1400);var oldController=NativeStoreCustody.persist(w,site.corner());
+    var liveOutput=NativeInventories.at(w,site.out());var fired=new java.util.concurrent.atomic.AtomicBoolean();
+    var guarded=new QuarryCustody(w,journal,(name,post)->{
+      if(name.startsWith("admission/"))c.assertEquals(NativeInventories.count(liveOutput,expected.getItem()),0,"No unproved harvest in live output at any detached-proof boundary");
+      if(name.equals("admission/read")&&post&&fired.compareAndSet(false,true))throw new java.io.IOException("After detached disk commit/readback, before publication");
+    });QuarryCustody.installForTest(w,site.corner(),guarded);String id=guarded.active(m);
+    boolean failed=false;try{guarded.resume(m);}catch(java.io.IOException expectedFailure){failed=true;}
+    c.assertTrue(failed&&fired.get()&&liveOutput.isEmpty(),"Actual commit-before-publication failure leaves the same live inventory empty");
+    c.assertEquals(journal.get(id).getString("phase"),"admit","Failed detached proof retains actual admission intent");
+    var foreign=new ItemStack(Items.EMERALD,2);foreign.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Player store edit"));foreign.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(opaque.copy()));liveOutput.setStack(3,foreign.copy());
+    var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(site.hopper());c.assertTrue(net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper),"Public native stores/hoppers remain usable after failed proof");
+    NativeInventories.add(NativeInventories.at(w,site.third()),List.of(hopper.removeStack(0)));
+    // Ordinary native queued chunk save, without custody sync/readback proof, erases
+    // the unpublished disk-only credit. No participant, journal or adapter is replaced.
+    var worker=(net.minecraft.world.storage.StorageIoWorker)w.getChunkManager().getChunkIoWorker();worker.setResult(new net.minecraft.util.math.ChunkPos(site.out()),net.minecraft.world.ChunkSerializer.serialize(w,w.getWorldChunk(site.out()))).join();
+    guarded.resume(m);
+    c.assertTrue(w.getBlockEntity(site.corner())==m&&NativeInventories.at(w,site.out())==liveOutput,"First retry really uses the same live controller and native store objects");
+    c.assertEquals(journal.get(id).getString("phase"),"owned","Disk-only admission is not live authority; exact WAL custody resumes");
+    c.assertEquals(NativeInventories.count(liveOutput,expected.getItem()),0,"Retry phase transition itself publishes no harvest");
+    guarded.resume(m);guarded.resume(m);guarded.resume(m);
+    c.assertTrue(w.getBlockEntity(site.corner())==m&&NativeInventories.at(w,site.out())==liveOutput,"Successful retries still use the original live objects");
+    c.assertTrue(ItemStack.areEqual(liveOutput.getStack(0),expected),"Same-live retry publishes exactly one unchanged native harvest");
+    c.assertTrue(ItemStack.areEqual(liveOutput.getStack(3),foreign.copyWithCount(1)),"Intervening public-store edit and all native components survive retry");
+    c.assertTrue(ItemStack.areEqual(NativeInventories.at(w,site.third()).getStack(0),foreign.copyWithCount(1)),"The independently collected public item remains intact");
+    c.assertEquals(m.getStack(0).getCount(),1,"Same-live retries never debit coal again");c.assertEquals(m.energy,1400,"Same-live fuel credit conserved");c.assertEquals(m.cursor,1,"Same-live cursor advances once");c.assertEquals(m.getStack(9).getCount(),6,"Same live bit stack stays reusable");
+    c.assertTrue(net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper),"Proved harvest can be collected normally after retry");NativeInventories.add(NativeInventories.at(w,site.third()),List.of(hopper.removeStack(0)));
+    var outputDisk=NativeStoreCustody.persist(w,site.out());var thirdDisk=NativeStoreCustody.persist(w,site.third());var faceDisk=disk(c,site.face());
+    restore(c,site.face(),faceDisk,true);restore(c,site.corner(),oldController,false);restore(c,site.out(),outputDisk,false);restore(c,site.third(),thirdDisk,false);settle(c,site,path);
+    int count=0,foreignCount=0;for(var inventory:List.of(NativeInventories.at(w,site.out()),NativeInventories.at(w,site.third())))for(int slot=0;slot<inventory.size();slot++){
+      var item=inventory.getStack(slot);if(item.isEmpty())continue;
+      if(item.isOf(expected.getItem())){c.assertTrue(ItemStack.areEqual(item,expected),"Exact native harvest components survive later restart");count+=item.getCount();}
+      else {c.assertTrue(ItemStack.areEqual(item,foreign.copyWithCount(item.getCount())),"Every intervening public item preserves native metadata");foreignCount+=item.getCount();}
+    }
+    c.assertEquals(count,1,"Same-live retry then independent restart conserves exactly one harvest without replay");c.assertEquals(foreignCount,2,"Intervening public items are neither lost nor duplicated");c.complete();
   }
 }
