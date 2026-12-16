@@ -14,7 +14,7 @@ Bedrock; the Java page and JAVA_EDITION.md describe native Java behavior.
 | Growth and work switches | `/lv pause` controls autonomous funding; `/lv workpause` controls physical worker orders. Neither deletes residents or their inventories. |
 | Retry / changed site | `/lv retry` checkpoints the saved request and refreshes walking timeout. `/lv resurvey` restarts an unpaid survey, retaining seed and credit. Paid construction cannot be replaced or resurveyed. |
 | Homes / workplaces / roles | `/lv roster` lists saved homes, work reservations, manual roles and unloaded residents. `/lv workers` assigns professions. Clickable role actions use resident UUIDs; numeric command equivalents remain available. Automatic-workplace actions release a manual override without replacing the entity or pack. |
-| Population target | `/lv population [target]` is owned by issue #29's SettlementPopulation helper. Its preserved targets/capacity rules are integrated before this control port is admitted. Lowering a target never removes existing residents. |
+| Population target | `/lv population [target]` uses issue #29's SettlementPopulation helper for 16/32/48/64/128 managed residents per settlement. Fair bounded visits, lower saved targets and unloaded home reservations remain intact; lowering a target never removes residents. |
 | Storage / equipment | Existing `/lv storage [worker]`, `/lv pack <worker>`, crop/pattern/clear commands and worker supply paths remain. Native packs and linked storage preserve item components and remain accessible to players. This port does not invent profession processing services. |
 | Creation variation | New intent saves a uint32 seed before generation. Shared blueprint/furnishing functions generate exact seed-specific geometry, beds, workplaces, room loot and bills; full native snapshots pin pending geometry. Castle modules and room layouts vary. No finite exported-seed pool is substituted. |
 | Survey parity | Shared candidate radii, terrain/carving rules, inclusive final build layer and exits; three-block spacing covers every settlement’s completed buildings; one source biome with source-filtered native observations; shared local-material and contribution formulas. The survey records before-images by coordinates, then remaps their order when local material changes reorder construction. |
@@ -32,11 +32,12 @@ menu or assigning an outfit does not implement them:
 - Explorer, Road Builder, Pioneer and Quarry Operator field services: their profession/system issues, including [#74](https://github.com/humor4fun/Living-Villages/issues/74), [#75](https://github.com/humor4fun/Living-Villages/issues/75) and [#77](https://github.com/humor4fun/Living-Villages/issues/77).
 - Builder maintenance beyond this construction/recovery port: [#82](https://github.com/humor4fun/Living-Villages/issues/82).
 
-The output-bound audit at uint32 maximum seed covers all 273 active layouts.
+The historical output-bound audit at uint32 maximum seed covered all 273
+layouts before the roof2 revisions.
 The largest snapshot was `mega_chichen/mega_chichen_terraces`: 1,097,671 bytes
-and 88,837 cells, below the 8 MiB/90,000-cell guards. A matching native fixture
-checks this large layout as well as the cottage, housing, clinic, castle and
-stadium examples.
+and 88,837 cells, below the 8 MiB/90,000-cell guards. That historical variant
+remains in the exact native fixtures alongside cottage, housing, clinic, castle
+and stadium examples.
 
 The embedded GraalJS 24.2.2 context disables its polymorphic property cache:
 with the cache enabled, the maximum-seed castle fixture reads incorrect room

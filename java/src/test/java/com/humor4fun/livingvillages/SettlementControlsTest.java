@@ -12,6 +12,7 @@ class SettlementControlsTest {
     JsonObject town = new JsonObject(), job = new JsonObject(), credit = new JsonObject();
     town.addProperty("project", NativeCatalog.find("cottage", "parlor").get("file").getAsString());
     town.add("completed", new JsonArray());
+    town.add("residents", new JsonArray());
     credit.addProperty("minecraft:oak_log", 17);
     town.add("credit", credit);
     job.addProperty("phase", "funding");
@@ -53,6 +54,7 @@ class SettlementControlsTest {
     SettlementState state = new SettlementState();
     JsonObject town = new JsonObject(), job = new JsonObject(), project = new JsonObject();
     town.addProperty("id", UUID.randomUUID().toString());
+    town.add("residents", new JsonArray());
     job.addProperty("layoutSeed", 4294967295L);
     project.addProperty("id", "cottage");
     project.addProperty("variant", "parlor");
