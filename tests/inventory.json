@@ -165,7 +165,7 @@
   },
   {
     "path": "tests/source-check.test.js",
-    "weight": 3
+    "weight": 4
   },
   {
     "path": "tests/light-paver.test.js",

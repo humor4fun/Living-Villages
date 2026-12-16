@@ -85,6 +85,8 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual({row['path'] for row in rows},
                          {p.relative_to(root).as_posix() for p in (root / 'tests').glob('*.test.js')})
         self.assertEqual(len(rows), 57)
+        self.assertEqual(next(row['weight'] for row in rows
+                              if row['path'] == 'tests/source-check.test.js'), 4)
 
     def test_real_same_source_missing_case_and_name_mismatch(self):
         self.cases("globalThis.fixtureLoaded=true;test('first',()=>{});",
@@ -190,6 +192,107 @@ class RunnerTests(unittest.TestCase):
         first, second = report['jobs']
         self.assertLessEqual(first['ended_unix'], second['started_unix'])
         self.assertGreaterEqual(report['max_observed_processes'], 3)
+
+    def test_reverse_completion_keeps_exact_aggregate_launch_order(self):
+        self.cases("test('slow first',async()=>await new Promise(r=>setTimeout(r,150)));",
+                   "test('fast second',()=>assert.equal(1,1));")
+        serial, _ = self.run_profile('serial')
+        isolated, b = self.run_profile()
+        self.assertLess(b['jobs'][1]['ended_unix'], b['jobs'][0]['ended_unix'])
+        self.assertEqual(r.parity(serial, isolated)['case_count'], 2)
+        self.assertEqual([c['name'] for c in b['cases']], ['slow first', 'fast second'])
+
+    def test_real_four_node_validator_chain_is_exclusive_in_both_modes(self):
+        # Match source-check -> tools/check -> guidebook/check -> node --check.
+        # The syntax child's preload waits briefly so the actual four-process
+        # overlap can be sampled; the child still performs a real syntax check.
+        (self.root / 'tools/guidebook').mkdir()
+        (self.root / 'tools/check.mjs').write_text(
+            "import {execFileSync} from 'node:child_process';\n"
+            "execFileSync(process.execPath,['tools/guidebook/check.mjs']);\n")
+        (self.root / 'tools/guidebook/check.mjs').write_text(
+            "import {execFileSync} from 'node:child_process';\n"
+            "execFileSync(process.execPath,['--import','./delay.mjs','--check','template.js']);\n")
+        (self.root / 'delay.mjs').write_text('await new Promise(r=>setTimeout(r,150));\n')
+        (self.root / 'template.js').write_text('const valid = true;\n')
+        self.cases("import {spawnSync} from 'node:child_process';\n"
+                   "test('chain',()=>{const p=spawnSync(process.execPath,['tools/check.mjs']);"
+                   "assert.equal(p.status,0,p.stderr?.toString());});",
+                   "test('ordinary',()=>assert.equal(1,1));", weights=[4, 1])
+        serial, a = self.run_profile('serial')
+        isolated, b = self.run_profile()
+        self.assertEqual(r.parity(serial, isolated)['case_count'], 2)
+        for report in [a, b]:
+            first = report['jobs'][0]
+            self.assertEqual(first['weight'], 4)
+            self.assertEqual(first['max_observed_descendant_processes'], 4)
+            self.assertEqual(first['global_admission']['reserved_weight'], 4)
+            self.assertEqual(first['global_admission']['total'], 4)
+            self.assertEqual(report['max_observed_processes'], 5)  # Python + four Node
+        first, second = b['jobs']
+        self.assertLessEqual(first['ended_unix'], second['started_unix'])
+        print('FOUR NODE FIXTURE MEASUREMENTS ' + json.dumps({
+            report['mode']: {'reserved_weight': report['jobs'][0]['weight'],
+                'guarded_processes': report['jobs'][0]['max_observed_descendant_processes'],
+                'coordinator_and_descendants': report['max_observed_processes'],
+                'wall_ms': report['wall_ms'], 'peak_tree_rss_kib': report['peak_tree_rss_kib']}
+            for report in [a, b]}, sort_keys=True))
+        # With another outer job occupying even one token, the chain cannot start.
+        state = json.loads(self.ledger.read_text())
+        state['external_weight'] = 1
+        self.ledger.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, 'heaviest validator'):
+            self.run_profile()
+        # Declaring only three is detected by the live descendant count guard.
+        state['external_weight'] = 0
+        self.ledger.write_text(json.dumps(state))
+        inv = self.root / 'tests/inventory.json'
+        rows = json.loads(inv.read_text())
+        rows[0]['weight'] = 3
+        inv.write_text(json.dumps(rows))
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'exceeds reserved weight'):
+            self.run_profile()
+
+    def test_inventory_and_ledger_never_allow_weight_above_four(self):
+        self.cases("test('must not launch',()=>assert.fail('weight five admitted'));", weights=[5])
+        with self.assertRaisesRegex(ValueError, 'Invalid weight'):
+            r.inventory(self.root, self.root / 'tests/inventory.json')
+        p = subprocess.run(['node', 'tests/run.mjs'], cwd=self.root,
+                           capture_output=True, text=True, timeout=3)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn('Invalid or duplicate canonical test inventory row', p.stderr)
+        state = json.loads(self.ledger.read_text())
+        state['total'] = 5
+        self.ledger.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, 'TOTAL budget must be 1..4'):
+            r.Budget(self.ledger, 'fixture')
+
+    def test_cli_rejects_every_nonfinite_or_nonpositive_float_bound(self):
+        self.cases("test('must not launch',()=>assert.fail('invalid bounds admitted'));")
+        original_ledger = self.ledger.read_bytes()
+        for option in ['--timeout', '--admission-timeout', '--rss-limit-mib']:
+            for value in ['inf', '-inf', 'nan', '0', '-1', '1e999']:
+                with self.subTest(option=option, value=value):
+                    output = Path(self.tmp.name) / 'invalid-bound-evidence'
+                    argv = [os.sys.executable, str(HERE / 'runner.py'), 'run',
+                            '--root', str(self.root), '--mode', 'isolated', '--output', str(output),
+                            '--budget-file', str(self.ledger), '--slot-grant', 'fixture',
+                            '--rss-limit-mib=512', f'{option}={value}']
+                    p = subprocess.run(argv, capture_output=True, text=True, timeout=3)
+                    self.assertEqual(p.returncode, 2, p.stdout + p.stderr)
+                    self.assertIn(f'argument {option}: must be finite and positive', p.stderr)
+                    self.assertFalse(output.exists())
+                    self.assertEqual(self.ledger.read_bytes(), original_ledger)
+
+    def test_direct_api_rejects_every_nonfinite_or_nonpositive_float_bound(self):
+        for option in ['timeout', 'admission_timeout', 'rss_limit_mib']:
+            for value in [float('inf'), -float('inf'), float('nan'), 0, -1]:
+                with self.subTest(option=option, value=value):
+                    output = Path(self.tmp.name) / 'invalid-api-evidence'
+                    with self.assertRaisesRegex(ValueError, 'finite and positive'):
+                        r.run(self.root, 'isolated', output, self.ledger, 'fixture', **{option: value})
+                    self.assertFalse(output.exists())
 
     def test_real_undeclared_nested_process_fails_closed(self):
         self.cases("import {spawnSync} from 'node:child_process';\n"

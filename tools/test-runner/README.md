@@ -28,28 +28,40 @@ not a grant or an instruction to create local management state:
 
 `total` is at most four heavy descendant processes across all outer jobs, not four
 per runner. Reserve nonparticipating npm/source/native/other heavy jobs in
-`external_weight` under that same lock **before** starting them. A canonical
-legacy `npm test` or `npm run check:source` run needs weight **four**, including
-the npm Node parent plus its deepest three-Node validator chain. Shell wrappers
-are lightweight overhead outside this heavy-Node budget; reserve their memory too. Do not run
-such commands concurrently without this external reservation. Do not change
+`external_weight` under that same lock **before** starting them. The direct
+`node tests/run.mjs` profile needs weight **four**. Canonical
+`npm test` adds its npm Node parent and therefore needs **five Node processes**
+at the deepest point; it **cannot be admitted under the current cap of four**.
+Do not hide that parent, raise the ledger cap, or run that gate until the manager
+explicitly resolves the command/admission plan. `npm run check:source` needs four
+Node processes (npm/checker/guide checker/syntax child). Legacy shell wrappers are
+lightweight overhead outside this heavy-Node token count; reserve their memory.
+These legacy commands are not launched or sampled by the profiling runner; their
+admission and process accounting belong to the manager. Do not change
 `total`, `grant` or `external_weight`, replace/unlink the ledger inode, or increase
 host load during an admitted comparison. Drain/regrant first. Separate hosts
 need separate grants, with their concurrency recorded separately.
 
 Each runner reserves a lease before launching a file and releases it after child
 cleanup. It starts at most **two file workers**. Ordinary files weigh one, known
-single-child validator files weigh two, and `source-check.test.js` weighs three
-(parent/checker/syntax validator). Source-check is exclusive within its runner;
-other outer runners remain constrained by the ledger. Serial profiling reserves
-three throughout. No nested pool is created. Every sampled descendant process,
+single-child validator files weigh two, and `source-check.test.js` weighs four:
+**test file → tools/check.mjs → tools/guidebook/check.mjs → node --check**.
+Source-check consumes the entire global cap, so no other admitted heavy job can
+run alongside it. Files weighing three or four are also exclusive within their
+runner. Serial profiling reserves four throughout. No nested pool is created.
+Every sampled descendant process,
 including a shell or non-Node validator, counts against its file's reservation.
 New nested subprocess paths require a conservative inventory weight review.
 Stale leases consume budget and time out closed; only the manager may inspect
 and remove them. Never kill a process from a recorded PID.
 
-The lightweight Python coordinators are outside the heavy-process token count;
-their memory is included in measured RSS. The manager must also reserve host
+The profiling guard counts each job's root Node **and every descendant**, including
+any npm process, shell, or non-Node validator inside that job. Profiling launches
+Node directly, so no npm parent is present. The Python coordinator is outside
+that descendant-count guard and the token count, but inside sampled tree RSS and
+`max_observed_processes`. Thus four reserved Nodes plus one Python coordinator
+can produce an overall observed count of five without raising the Node cap;
+`max_observed_descendant_processes` records each guarded job's count separately. The manager must also reserve host
 memory for coordinators and other workloads. Set an explicit per-invocation RSS
 limit within the manager's host allocation; two workers duplicate geometry caches.
 The local guard checks sampled descendants and memory every 20 ms and aborts on
@@ -77,7 +89,11 @@ python3 tools/test-runner/runner.py parity \
 ```
 
 The default child timeout is 900 seconds **per job**, including all imports in
-serial mode; `--timeout` and `--admission-timeout` must be frozen with the plan.
+serial mode; `--timeout`, `--admission-timeout` and `--rss-limit-mib` must all
+be finite and strictly positive and frozen with the plan. Infinity (including
+numeric overflow), negative infinity, NaN, zero and negative values are rejected
+before source reads, ledger admission or child launch, both by the CLI and the
+callable runner.
 The initial policy rejects worker counts other than two. Ambient `NODE_OPTIONS`,
 `NODE_TEST_CONTEXT` and `NODE_V8_COVERAGE` are refused. Use the same source,
 Node/Python bytes, environment, host admission and cache conditions for both full
@@ -131,11 +147,15 @@ not a signed attestation against an adversary rewriting all source and evidence.
 The worker's frozen full plan must include canonical `npm test`, instrumented
 same-source serial and isolated full runs, parity, these focused fixtures, and
 `npm run check:source` (the tracked, reviewed source-only gate). Freeze **two stages** on the identical source: canonical npm/source/fixture gates,
-then the serial/isolated/parity comparison. Reserve weight **four** externally
-while the nonparticipating canonical npm/source checker runs (npm itself is a
-Node process). After the gate stage finishes, the manager drains/regrants the
-ledger for the comparison with external weight zero; profile commands reserve
-their own weights. Do not run both stages as one unattended plan requiring a
+then the serial/isolated/parity comparison. The canonical `npm test` gate needs
+five Nodes and remains **NOT RUN / admission unresolved** under the current cap
+of four. The source checker via npm needs four. The manager must resolve the
+canonical npm gate before executing the gate-stage plan; a plan containing it is
+not admission and cannot override the cap. A changed command or cap requires an
+explicit manager decision and a new freeze; this tooling does not adopt one.
+After the gate stage finishes, the manager drains/regrants the ledger for the
+comparison with external weight zero; profile commands reserve their own weights.
+Do not run both stages as one unattended plan requiring a
 mid-run admission edit. Both freezes and both stage results are required. Native tests are unaffected by this
 tooling-only change; any later source scope change requires a fresh applicability
 review and freeze. Existing frozen preflights/workers remain unchanged.

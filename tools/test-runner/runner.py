@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import fcntl
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -23,6 +24,13 @@ MAX_REPORT = 128 * 1024 * 1024
 def require(condition, message):
     if not condition:
         raise ValueError(message)
+
+
+def positive_finite(value):
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise argparse.ArgumentTypeError('must be finite and positive')
+    return number
 
 
 def digest(path):
@@ -64,7 +72,7 @@ def inventory(root, file):
                 'Unsafe inventory path')
         require(p not in seen, f'Duplicate inventory file: {p}')
         seen.add(p)
-        require(type(weight) is int and 1 <= weight <= 3, f'Invalid weight: {p}')
+        require(type(weight) is int and 1 <= weight <= 4, f'Invalid weight: {p}')
         require((root / p).is_file() and not (root / p).is_symlink(), f'Missing/nonregular file: {p}')
     return rows
 
@@ -221,7 +229,9 @@ def stop(job):
 def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, workers=2, rss_limit_mib=4096):
     require(sys.platform == 'linux' and Path('/proc/self/status').exists(), 'Linux /proc required')
     require(workers == 2, 'Initial isolated policy requires exactly two worker slots')
-    require(timeout > 0 and admission_timeout > 0 and rss_limit_mib > 0, 'Timeouts/RSS limit must be positive')
+    require(all(math.isfinite(value) and value > 0
+                for value in [timeout, admission_timeout, rss_limit_mib]),
+            'Timeouts/RSS limit must be finite and positive')
     root = root.resolve()
     output = output.resolve()
     require(not output.exists(), 'Evidence directory already exists')
@@ -250,18 +260,21 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
               'total': budget.total, 'external_weight': budget.external_weight, 'workers': workers},
               'sampling': {'interval_ms': 20, 'scope': 'own coordinator and live descendant tree',
                            'rss': 'sampled simultaneous RSS KiB; short-lived peaks may be missed',
-                           'limit_mib': rss_limit_mib},
+                           'limit_mib': rss_limit_mib,
+                           'process_count_guard': 'job root plus ALL descendants, including npm/shell if present; '
+                                                  'Python coordinator excluded; profiler launches Node directly'},
               'started_unix': time.time(), 'jobs': [], 'cases': []}
     active, peak, max_processes = [], 0, 0
+    completed_cases = {}
     started = time.monotonic()
     waiting_since = started
     error = None
     try:
         while jobs or active:
-            exclusive = any(j['weight'] == 3 for j in active)
+            exclusive = any(j['weight'] >= 3 for j in active)
             while jobs and len(active) < (1 if mode == 'serial' else workers) and not exclusive:
                 j = jobs[0]
-                if j['weight'] == 3 and active:
+                if j['weight'] >= 3 and active:
                     break
                 token = budget.acquire(j['weight'])
                 if token is None:
@@ -288,13 +301,13 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
                     budget.release(token)
                     raise
                 active.append({**j, 'process': proc, 'token': token, 'record': record,
-                               'handles': handles, 'start': time.monotonic(), 'peak': 0})
-                exclusive = j['weight'] == 3
+                               'handles': handles, 'start': time.monotonic(), 'peak': 0, 'max_processes': 0})
+                exclusive = j['weight'] >= 3
                 waiting_since = time.monotonic()
             own = process_tree(os.getpid())
             peak = max(peak, sum(own.values()))
             max_processes = max(max_processes, len(own))
-            require(sum(own.values()) <= rss_limit_mib * 1024, 'Own process-tree RSS limit exceeded')
+            require(sum(own.values()) / 1024 <= rss_limit_mib, 'Own process-tree RSS limit exceeded')
             for job in list(active):
                 proc, record = job['process'], job['record']
                 for key in ['stdout', 'stderr', 'events']:
@@ -302,6 +315,7 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
                     require(not p.exists() or p.stat().st_size <= MAX_REPORT, 'Output/report size limit exceeded')
                 tree = process_tree(proc.pid)
                 job['peak'] = max(job['peak'], sum(tree.values()))
+                job['max_processes'] = max(job['max_processes'], len(tree))
                 require(len(tree) <= job['weight'], 'Observed descendant process count exceeds reserved weight')
                 require(time.monotonic() - job['start'] < timeout, 'Child timeout')
                 if proc.poll() is None:
@@ -311,7 +325,8 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
                 for handle in job['handles']:
                     handle.close()
                 record.update(exit=proc.returncode, wall_ms=(time.monotonic()-job['start'])*1000,
-                              peak_tree_rss_kib=job['peak'], ended_unix=time.time())
+                              peak_tree_rss_kib=job['peak'], ended_unix=time.time(),
+                              max_observed_descendant_processes=job['max_processes'])
                 for key in ['stdout', 'stderr', 'events']:
                     require((output / record[key]).is_file(), f'Missing {key} report/log')
                     record[key + '_sha256'] = digest(output / record[key])
@@ -321,6 +336,7 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
                 require(proc.returncode == 0, f'Child failure: {proc.returncode}')
                 cases = parse_events(output / record['events'], root, job['files'])
                 record.update(case_count=len(cases), summed_case_ms=sum(c['duration_ms'] for c in cases))
+                completed_cases[record['events']] = cases
                 report['cases'].extend(cases)
                 waiting_since = time.monotonic()
             require(active or not jobs or time.monotonic() - waiting_since < admission_timeout,
@@ -336,6 +352,9 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
         require(digest(node) == runtime['node_sha256'] and digest(sys.executable) == runtime['python_sha256'],
                 'Runtime changed during run')
         require(len(report['jobs']) == (1 if mode == 'serial' else len(rows)), 'Incomplete jobs')
+        # Verify/archive in launch order, independent of parallel completion order.
+        report['cases'] = [case for record in report['jobs']
+                           for case in completed_cases[record['events']]]
         report['status'] = 'passed'
     except BaseException as exc:
         error = exc
@@ -347,7 +366,8 @@ def run(root, mode, output, ledger, grant, timeout=900, admission_timeout=30, wo
                 handle.close()
             record = job['record']
             record.update(exit=job['process'].returncode, interrupted=True,
-                          wall_ms=(time.monotonic()-job['start'])*1000, peak_tree_rss_kib=job['peak'])
+                          wall_ms=(time.monotonic()-job['start'])*1000, peak_tree_rss_kib=job['peak'],
+                          max_observed_descendant_processes=job['max_processes'])
             for key in ['stdout', 'stderr', 'events']:
                 p = output / record[key]
                 if p.exists():
@@ -410,10 +430,10 @@ def main():
     profile.add_argument('--output', type=Path, required=True)
     profile.add_argument('--budget-file', type=Path, required=True)
     profile.add_argument('--slot-grant', required=True)
-    profile.add_argument('--timeout', type=float, default=900)
-    profile.add_argument('--admission-timeout', type=float, default=30)
+    profile.add_argument('--timeout', type=positive_finite, default=900)
+    profile.add_argument('--admission-timeout', type=positive_finite, default=30)
     profile.add_argument('--workers', type=int, default=2)
-    profile.add_argument('--rss-limit-mib', type=float, required=True)
+    profile.add_argument('--rss-limit-mib', type=positive_finite, required=True)
     compare = commands.add_parser('parity')
     compare.add_argument('serial', type=Path)
     compare.add_argument('isolated', type=Path)

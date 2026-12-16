@@ -3,7 +3,7 @@ import inventory from "./inventory.json" with {type: "json"};
 const seen = new Set();
 for (const row of inventory) {
   if (!/^tests\/[a-z0-9-]+\.test\.js$/.test(row.path) || seen.has(row.path) ||
-      !Number.isInteger(row.weight) || row.weight < 1 || row.weight > 3) {
+      !Number.isInteger(row.weight) || row.weight < 1 || row.weight > 4) {
     throw new Error("Invalid or duplicate canonical test inventory row");
   }
   seen.add(row.path);
