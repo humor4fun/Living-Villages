@@ -236,6 +236,22 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     // Never put an unproven item in a live inventory, even temporarily. The checked
     // serializer snapshot is private; all existing block/entity/component NBT stays intact.
     var snapshot = ChunkSerializer.serialize(world, world.getWorldChunk(at));
+    snapshot = creditImage(world, at, snapshot, output.index(), item,
+        RECEIPTS_ID, key(side), r.getCompound(side));
+    var saved = persistSnapshot(world, at, snapshot, hook);
+    if (!saved.equals(snapshot))
+      throw new IOException("Physical credit snapshot readback differs; retain private custody");
+    // IO/proof hooks have all completed. No game tick, player/hopper callback or IO
+    // boundary exists between durable proof and this synchronous native publication.
+    output.inventory().setStack(output.index(), item);
+    receipt(r, side, output);
+  }
+
+  /** Same private image builder used by checked service and clearing admissions. */
+  static NbtCompound creditImage(ServerWorld world, BlockPos at, NbtCompound original,
+      int slot, ItemStack item, String attachment, String key, NbtCompound proof) throws IOException {
+    if (slot < 0 || slot >= 27 || item.isEmpty()) throw new IOException("Invalid private admission");
+    var snapshot = original.copy();
     NbtCompound physical = null;
     for (var e : snapshot.getList("block_entities", 10)) {
       var n = (NbtCompound) e;
@@ -249,26 +265,22 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
       throw new IOException("Unsupported physical output snapshot; retain private custody");
     var items = physical.getList("Items", 10).copy();
     for (var e : items)
-      if (((NbtCompound) e).getByte("Slot") == output.index())
+      if (((NbtCompound) e).getByte("Slot") == slot)
         throw new IOException("Output snapshot slot occupied; retain private custody");
     var encoded = (NbtCompound) item.encode(world.getRegistryManager());
-    encoded.putByte("Slot", (byte) output.index());
+    encoded.putByte("Slot", (byte) slot);
     items.add(encoded);
     physical.put("Items", items);
     var attachments = snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
-    var credits = attachments.getCompound(RECEIPTS_ID).copy();
-    credits.put(key(side), r.getCompound(side).copy());
+    if (attachments.contains(attachment) && !attachments.contains(attachment, 10))
+      throw new IOException("Unsupported native receipt namespace; preserve foreign metadata");
+    var credits = attachments.getCompound(attachment).copy();
+    credits.put(key, proof.copy());
     if (credits.getSize() > RECEIPT_LIMIT)
       throw new IOException("Custody receipt limit reached");
-    attachments.put(RECEIPTS_ID, credits);
+    attachments.put(attachment, credits);
     snapshot.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
-    var saved = persistSnapshot(world, at, snapshot, hook);
-    if (!saved.equals(snapshot))
-      throw new IOException("Physical credit snapshot readback differs; retain private custody");
-    // IO/proof hooks have all completed. No game tick, player/hopper callback or IO
-    // boundary exists between durable proof and this synchronous native publication.
-    output.inventory().setStack(output.index(), item);
-    receipt(r, side, output);
+    return snapshot;
   }
 
   @Override

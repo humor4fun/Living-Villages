@@ -91,9 +91,13 @@ public final class TreeFelling {
   // Shared Bedrock limits and conservative ownership rules. Unknown/custom/stripped
   // woods remain ordinary native blocks, never silently mapped to another tree.
   static Tree survey(BlockView w, BlockPos start) {
+    return survey(w, start, p -> owned(w, p));
+  }
+
+  static Tree survey(BlockView w, BlockPos start, java.util.function.Predicate<BlockPos> protectedAt) {
     if (w instanceof World level && !level.getRegistryKey().equals(World.OVERWORLD)) return null;
     String kind = wood(w.getBlockState(start));
-    if (kind.isEmpty() || owned(w, start)) return null;
+    if (kind.isEmpty() || protectedAt.test(start)) return null;
     Set<BlockPos> seen = new HashSet<>(), logs = new HashSet<>();
     List<BlockPos> roots = new ArrayList<>();
     ArrayDeque<BlockPos> queue = new ArrayDeque<>();
@@ -107,7 +111,7 @@ public final class TreeFelling {
           kind.equals("mangrove")
               && (b.isOf(Blocks.MANGROVE_ROOTS) || b.isOf(Blocks.MUDDY_MANGROVE_ROOTS));
       if (!wood(b).equals(kind) && !root) continue;
-      if (owned(w, p)
+      if (protectedAt.test(p)
           || Math.abs(p.getX() - start.getX()) > 24
           || Math.abs(p.getZ() - start.getZ()) > 24
           || Math.abs(p.getY() - start.getY()) > 48) return null;
@@ -166,11 +170,11 @@ public final class TreeFelling {
               || kind.equals("oak")
                   && (b.isOf(Blocks.AZALEA_LEAVES) || b.isOf(Blocks.FLOWERING_AZALEA_LEAVES)))
           && !b.get(LeavesBlock.PERSISTENT)
-          && !owned(w, at)) foliage.add(at.toImmutable());
+          && !protectedAt.test(at)) foliage.add(at.toImmutable());
       if ((b.isOf(Blocks.COCOA)
               || b.isOf(Blocks.VINE)
               || b.isOf(Blocks.MANGROVE_PROPAGULE) && b.get(PropaguleBlock.HANGING))
-          && !owned(w, at)) attachments.add(at.toImmutable());
+          && !protectedAt.test(at)) attachments.add(at.toImmutable());
     }
     foliage.removeIf(p -> nearest(p, logs) > 6 || nearest(p, logs) >= nearest(p, foreign));
     if (foliage.size() < 4 || foliage.size() > 2048) return null;

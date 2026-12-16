@@ -1,139 +1,137 @@
-# Issue 24: construction clearing requires a native durability primitive
+# Issue 24 construction clearing — source implementation in progress
 
-Status: **incomplete; capability blocker submitted for master review**. This
-change supplies negative evidence, not clearing orders. No new player command,
-harvest producer, save schema, permanent lock or construction migration is added.
-The existing frozen design and pending construction journals are untouched.
+Issue 24 and draft PR 240 remain **open/incomplete**. The original acceptance and
+both editions remain in scope. No platform removal or global atomic-world-save
+requirement is proposed. The first PR revision overreached: arbitrary Cartesian
+old/new fixture snapshots are not evidence of reachable Bedrock crash prefixes.
 
-## Inspected dependency and boundary
+## Player controls implemented in source
 
-Assignment base: `bb1388cadd10af32934203cb68bf1bff5c0a1bff`. The behavior pack
-pins `@minecraft/server` **2.9.0**. The exact published declaration bytes at
-`https://unpkg.com/@minecraft/server@2.9.0/index.d.ts` have SHA-256
+The Builder exposes **Clearing order / status** in both editions. A completed
+frozen survey can create a bounded review (4,096 cells maximum) with an order UUID,
+unchanged commissioned design binding, exact source signatures and crew identity.
+Recognized trees include their complete canopy/attachments in the review. Existing
+tree recognition rejects protected timber, bee nests and ambiguous construction.
+Known player placements, containers, wet/unloaded/unsupported cells and the world
+floor prevent review. The support floor is preserved. Java scans 32 plan cells per
+selected work turn; Bedrock yields bounded batches. Other active reviews reserve
+their exact cells against overlapping reviews.
+
+Players can approve loaded Miner/Lumberjack identities, inspect progress/shortages
+or cancel an idle review. Active reviews pause construction. Cancellation retains
+the original design/supplies; it never rewrites an existing pending-construction
+journal. Optional order fields round-trip without retroactively creating orders
+for old saves. Unsupported records refuse use and remain preserved.
+
+**Destructive execution is gated.** Java `ClearingHarvest.VERIFIED` is false and
+the controls do not invoke the low-level producer yet. Bedrock also reports pending
+native capability verification. Approval removes no blocks and issues no tool
+debit. This is an incomplete intermediate implementation, not the finished feature;
+permanent pending status does not satisfy acceptance. The illustrated survey guide
+documents exactly that current behavior.
+
+## Java native producer implemented in source, unverified
+
+The adapters use available mainline source and exact native NBT, not an unmerged
+worker branch or class-name claim of certification:
+
+- `ClearingJournal`: checked bounded WAL, initialization marker, compare-before-write,
+  monotonic operation issuance, explicit frozen-cell authority, retired-cell replay
+  refusal and checked terminal retirement. Settlement/order JSON is a projection.
+- `ClearingToolIssue`: actual worker pack/tool preimage, native entity-file private
+  afterimage removing the exact tool and retaining opaque escrow in the same entity
+  record, checked write/sync/force/readback before live publication. Other native
+  entities are preserved and their live set is checked at proof hooks. Pending tool
+  issuance reserves its original slot at gameplay/death boundaries; accepted custody
+  pauses ordinary duties. No tool is fabricated.
+- `ClearingAfterimage`: native loot/enchantments and the actual item's `postMine`
+  behavior evaluate once on a private tool copy. Rewards/wear enter the WAL before
+  a source attempt. A detached section palette edits one approved cell to air and
+  co-saves its receipt and exact loot/tool escrow in the same chunk. Palette growth
+  repacks neighbors; heightmap/light recomputation is requested. Checked native IO
+  precedes live publication. Every proof hook compares the complete live chunk,
+  including a newer durable foreign edit before write.
+- `ClearingStoreAdmission`: uses the extracted actual
+  `NativeStoreCustody.creditImage` builder and checked native IO, with a separate
+  receipt namespace. Exact private credit and receipt are saved together before
+  public admission. Physical store incarnation and fresh real capacity are checked.
+  Chunk receipts survive collection or store destruction; counts and original item
+  entity absence are not used as positive provenance.
+- `ClearingHarvest`: bounded phases issue the tool, evaluate once, prove source,
+  settle native loot/remainder and reclaim terminal receipts. Restart does not
+  blindly repeat source removal. Cancellation before proven source debit returns
+  the original unworn tool; after proven debit it settles legitimate results.
+  Capacity/unload waits differ from uncertain IO requiring repair/restart.
+
+These sources **do not yet certify** the new participant protocols. Worker
+removal/death while tool issuance is uncertain needs a complete tested settlement
+path; retained authority alone is not successful cancellation. Source/escrow
+load/publication, heightmap/light behavior, third-recipient prefixes, multi-chunk
+whole-tree sequencing, and source-to-order cursor/construction-resume integration
+still need validation and completion before enabling the backend. Historical
+unrecorded player placement needs evidence/recognition; new tracking alone cannot
+prove every old stone block natural.
+
+## Test sources and evidence boundaries
+
+`tests/construction-clearing.test.js` exercises the actual shared scheduler:
+frozen design, native-operation lookup after older JSON, proof-gated cursor
+advance, both crews, interference, shortages, cancellation, protected faces and
+placement provenance. A mock backend proves scheduler contracts only.
+
+`ClearingJournalTest` covers actual WAL fault boundaries/fresh readers, retired
+cell replay refusal, and native-NBT palette expansion across all 4,096 neighbors.
+Registered `ClearingSourceGameTests` cases cover native Silk Touch/wear, exact
+saved escrow/foreign inventory, source IO failures, a durably saved foreign edit
+before source write, and equipped worker issuance → ore → collected store → fresh
+WAL objects → terminal retirement. They await manager-admitted compile/unit/server
+execution and do not yet cover the full lifecycle/prefix/process-restart matrix.
+
+The original `construction-clearing-durability.test.js` is a **conditional
+countermodel**. Its 32 selected combinations include states that may be unreachable
+in native Bedrock. It establishes neither an induced crash nor universal
+impossibility. The original Java negative witness reconstructs selected collector
+snapshots, not a complete server-process restart. Neither replaces positive
+physical provenance and actual reload evidence.
+
+## Bedrock capability work
+
+Pinned dependency: `@minecraft/server` 2.9.0. Declaration SHA-256:
 `21abb5fe1b5d8a74e83c50267aa5eae4574699458c63114ca8be7a6c396ab9d2`.
-Run `python3 tools/workflow/audit-clearing-api.py PATH_TO_DECLARATIONS` to repeat
-the bounded read-only audit. The downloaded third-party file stays in ignored
-evidence, not tracked source.
+Repeat the declaration audit using `tools/workflow/audit-clearing-api.py`; it is
+an interface inspection, not a persistence experiment.
 
-`LootTableManager.generateLootFromBlock(block, tool)` computes native rewards and
-can reject insufficient tools. `Block.setType` and `Container.setItem` mutate
-separate participants. `Container.moveItem` preserves native stack metadata for
-live whole-stack transfers; `service-native.js` correctly uses that capability.
-None of these signatures promises a durable cross-participant commit or a checked
-write/sync/read receipt. `World.setDynamicProperty` returning and reading it back
-prove only a live value. `Structure.saveToWorld` saves a structure, with no
-documented atomic coupling to source terrain, live inventories, collector saves
-or the tool. Structure serialization does not supply that missing coupling.
+Primary documentation inspected:
 
-Official references: [World](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/world),
-[Container](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/container),
-[loot generation](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/loottablemanager),
-[Structure](https://learn.microsoft.com/minecraft/creator/scriptapi/minecraft/server/structure).
-The declaration audit establishes the public interface, not undocumented engine
-save behavior. The independent-save counterexample below applies to the requested
-failure model; it is not a claim that a Bedrock crash was induced on a device.
+- [LootTableManager](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/loottablemanager?view=minecraft-bedrock-stable) calculates tool-context loot and can reject insufficient tools; this alone does not establish removal or wear.
+- [loot command](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/loot?view=minecraft-bedrock-stable) supports tool-context mine loot generation. Its name is not a durable break transaction contract.
+- [setblock command](https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/setblock?view=minecraft-bedrock-stable) has replacement/destruction modes without a documented real-tool parameter. Synthetic wear is not evidence of native breaking.
+- [SimulatedPlayer](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/simulatedplayer?view=minecraft-bedrock-experimental) provides native breaking for GameTests; production availability is not assumed.
 
-Java's `NativeStoreCustody` does have checked chunk writes. Its implemented
-participants are vanilla chest/barrel slots. A natural block debit, worker tool,
-worker death/entity persistence and harvest producer are different participants;
-using its class name does not certify those adapters. See
-[the implemented custody contract](NATIVE_CUSTODY.md).
+`tools/bedrock/clearing-capability-probe.js` is a development-only native observer
+and command driver, never imported by the pack. It uses an actual player's tool
+context, records source/tool/item/collector observations, and never manufactures
+collection or wear. See [the probe plan](../../tools/bedrock/CLEARING_PROBE.md).
+Native execution, reload and interruption experiments remain pending admission.
+The remaining evidence is a supported production sequence for native tool-aware
+breaking, real custody and retry/cancel under actual engine prefixes. Native AI
+break semantics and engine custody participants remain feasible investigations;
+a complete Bedrock sequence has neither been established nor ruled out universally.
 
-## Exact counterexample
+## Remaining work and gates
 
-One diamond ore cell is frozen in a survey. The worker has a sufficient native
-pickaxe and space. Journal intent is saved. The live operation removes the ore,
-wears the tool and credits one legitimate diamond. A player/hopper can remove that
-diamond into an independently saved collector and leave the original output empty.
+Complete native lifecycle/prefix tests and fix failures; wire the verified producer
+into orders and update only proven cleared construction preimages before resuming
+the unchanged design. Do not reinterpret old pending journals. Complete equivalent
+Bedrock behavior and the full original acceptance before readiness/closure.
 
-| Restart observation | History A | History B |
-| --- | --- | --- |
-| Journal | prepared, cursor 0 | prepared, cursor 0 |
-| Source world | air | air |
-| Tool | damage 8 | damage 8 |
-| Original output | empty | empty |
-| Original item entity | absent | absent |
-| Unobserved collector | saved legitimate diamond | old empty save; credit never persisted |
+Full npm/source checks, compile/unit/native server jobs and Bedrock capability
+experiments require manager admission. Freeze source-first plans through the
+tracked helper after coherent commits; freezing grants no slot. The current native
+candidate includes actual source/tool/admission adapters, not just negative tests.
+No edits may run concurrently with admitted jobs.
 
-Both are allowed by independently durable old/new participant saves with no
-admission barrier. A recovery function using the same local observations must
-make the same choice. Crediting once duplicates A. Abandoning/cancelling loses B.
-Restoring the source can duplicate A and overwrite a foreign edit. Waiting forever
-cannot meet retry/cancellation acceptance. Matching item counts, stack JSON,
-names, hashes or the absence of the original item entity do not resolve provenance.
-Tags on a stack that may already be elsewhere are not a discoverable durable
-source receipt. Saving cursor completion earlier instead permits a completed
-journal with removed source and no saved harvest.
-
-`tests/construction-clearing-durability.test.js` writes and fsyncs separate
-old/new journal/world/tool/output/collector fixture files, reconstructs all 32
-selections twice and asserts the ambiguous pair and both unsafe choices. These
-are a countermodel, **not physical Minecraft persistence evidence**. It separately
-exercises the actual Bedrock service adapter's live native identity handoff.
-
-`ClearingDurabilityGameTests.retainedNativeHarvestWithoutOriginalEntityNeedsPhysicalReceipt`
-is a registered actual Java server fixture: native diamond-ore loot, actual hopper
-pickup, original entity removal, transfer into a barrel, checked native region IO,
-and new native block entities reconstructed from separately retained empty/full
-collector snapshots. It demonstrates physical retained harvest outside the local
-recovery view. It is not a Bedrock save-order test, a full server-process restart,
-or a successful clearing adapter. Until admitted compile/server execution reports
-this case passing, it is **authored and unverified**.
-
-## Complete required resolution, for master review
-
-The unresolved dependency is an engine-supported durable harvest transaction (or
-a native extension available on **every supported target**, including Bedrock
-Android/Xbox). A Java-only plugin or Bedrock Dedicated Server-only bridge cannot
-satisfy equivalent behavior. Required contract:
-
-1. Issue a monotonic non-reusable operation ID in checked durable authority. Pin
-   exact frozen design/survey hash, cells, block incarnations and placement
-   provenance, worker identity, native tool payload and physical output capacity.
-   Reject overlaps, inventories, foreign builds/attachments, unsupported liquids,
-   floor violations and unsafe/unloaded access before debit.
-2. Calculate exact native loot/enchantments and native tool use once; reserve the
-   complete opaque native payload and capacity privately. No public item exists
-   before checked authority. Unknown metadata must round-trip through a native
-   codec, never a type/count reconstruction.
-3. Atomically couple each source-cell debit and its native receipt in the same
-   independently saved unit. Couple tool debit/wear to a receipt in its own unit.
-   Check write, sync, readback and identity before releasing custody. If either
-   participant has not committed, recovery must settle from checked private
-   authority without guessing a second loot roll or overwriting a changed cell.
-   Death/unload must retain authority independently of the original worker.
-4. Stage output and its admission receipt privately in the same durable unit.
-   Checked admission must precede public pickup/hopper access. Receipt remains
-   after collection, container destruction and original entity disappearance.
-   Recovery observes that receipt rather than seeking/matching collected items.
-5. Advance the clearing cursor only after source/tool/output obligations settle.
-   Cancellation stops new debits, settles legitimate retained payload into fresh
-   real capacity and retires receipts with checked tombstones. Full storage and
-   unloading have actionable resumable status; they never silently delete output.
-6. Revalidate all approved cells and safe access before resuming the unchanged
-   commissioned design. Migrate only validated old records; preserve unsupported
-   and ambiguous legacy journals verbatim. Maintain bounded receipt reclamation.
-7. Verify every old/new save prefix of journal, terrain, tool/worker, pack/store
-   and collectors, every IO failure and repeated process restart. Include real
-   ore/tool/enchantment/wear cases, natural trees and valuable attachments,
-   protected/player cells, full output, worker death/unload, overlapping crews,
-   foreign replacement, collected output without its original entity, retries and
-   cancellation. Then run exact-source full mock/source and native server gates;
-   physical Bedrock/Android/Xbox acceptance remains separately required.
-
-This is a required implementation contract, not an assertion such an engine API
-exists. Master review must identify/provide a supported cross-edition primitive
-or explicitly change the requirement/platform policy. No such change is assumed.
-The worker does not ship a weaker producer or call the issue complete while that
-decision is pending. Remaining feature implementation and acceptance are all open.
-
-## Handoff and gates
-
-Focused fixture/syntax results, argv, exits and log hashes live in the private
-`.build-cache/issue24/handoff.json`. The tracked workflow helper freezes the
-committed source/base, runtimes and full proposed gate argv. Full npm/source and
-native jobs require manager admission; a freeze is not a grant. Native tests must
-be run in a fresh manager-provisioned dependency environment, without overwriting
-other workers' caches. No dependency cache copy, compile or server is authorized
-by this document. No geometry changed. Guide render/PDF/archive/publication remain
-paused; the authored illustrated survey page clarifies existing manual clearing.
+Authored guide changes reuse existing illustrations. Rendering/PDF/archive/release
+publication remain paused. No geometry/catalog generation was needed. Mock/Linux
+results remain separate from native Java, native Bedrock, graphical Minecraft,
+Android, Xbox, macOS and hosted acceptance.

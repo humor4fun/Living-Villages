@@ -209,6 +209,7 @@ public final class FactionCustody {
 
   /** Pure boundary query: native reads must never throw or hide their real ItemStacks. */
   public static boolean busy(WorkerEntity worker) {
+    if (ClearingToolIssue.busy(worker)) return true;
     if (!(worker.getWorld() instanceof ServerWorld w)) return false;
     var root = roots.get(w);
     if (root == null) return failed.contains(w);
@@ -258,6 +259,7 @@ public final class FactionCustody {
           : reserved(pair.livingVillages$custodySecond(), slot - first.size());
     }
     WorkerEntity worker = inventory instanceof FactionPackInventory pack ? pack.owner() : null;
+    if (worker != null && ClearingToolIssue.reserved(worker, slot)) return true;
     ServerWorld world =
         worker != null && worker.getWorld() instanceof ServerWorld workerWorld
             ? workerWorld

@@ -1,20 +1,43 @@
-"""Require execution of issue 24's negative native witness; does not run a server."""
+"""Require issue 24 native adapter/unit execution; never starts a server or grants readiness."""
 from pathlib import Path
 import hashlib
 import json
 import xml.etree.ElementTree as ET
 
-report = Path("java/build/reports/gametest.xml")
-root = ET.parse(report).getroot()
-cases = list(root.iter("testcase"))
-if not cases or any(list(c.iter("failure")) + list(c.iter("error")) + list(c.iter("skipped")) for c in cases):
-    raise SystemExit("Missing, failed or skipped native cases")
-for suite in root.iter():
-    if suite.tag in ("testsuite", "testsuites") and any(int(suite.get(k, "0")) for k in ("failures", "errors", "skipped")):
-        raise SystemExit("Native suite reports failures/errors/skips")
-required = "retainedNativeHarvestWithoutOriginalEntityNeedsPhysicalReceipt"
-matched = [c.get("name", "") for c in cases if required.lower() in c.get("name", "").lower()]
-if len(matched) != 1:
-    raise SystemExit("Required native clearing counterexample did not execute exactly once")
-print(json.dumps({"report": str(report), "sha256": hashlib.sha256(report.read_bytes()).hexdigest(),
-                  "witness": matched, "scope": "Java native negative witness only; clearing remains incomplete"}))
+server = Path('java/build/reports/gametest.xml')
+units = sorted(Path('java/build/test-results/test').glob('TEST-*ClearingJournalTest.xml'))
+if not units:
+    raise SystemExit('ClearingJournalTest native unit report missing')
+
+def cases(report):
+    root = ET.parse(report).getroot()
+    found = list(root.iter('testcase'))
+    if not found or any(list(c.iter('failure')) + list(c.iter('error')) + list(c.iter('skipped')) for c in found):
+        raise SystemExit('Missing, failed or skipped cases: ' + str(report))
+    for suite in root.iter():
+        if suite.tag in ('testsuite', 'testsuites') and any(int(suite.get(k, '0')) for k in ('failures', 'errors', 'skipped')):
+            raise SystemExit('Suite reports failures/errors/skips: ' + str(report))
+    return found
+
+required_server = [
+    'privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
+    'eachSourceNativeWriteSyncReadFailureExposesNeitherLiveAirNorPublicLoot',
+    'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage',
+    'nativeToolTierWornToolLastUseAndFullRealOutputNeverSilentlyRemoveSource',
+    'equippedNativeWorkerToolOreAndCollectedStoreSettleAcrossFreshWalObjectsThenRetire',
+    'retainedNativeHarvestWithoutOriginalEntityNeedsPhysicalReceipt',
+]
+required_units = [
+    'oldPendingConstructionNbtRoundTripDoesNotCreateOrRewriteClearing',
+    'checkedIssuanceSurvivesFreshObjectsAndStaleCellCannotReplayAfterRetirement',
+    'everyActualWalBoundaryKeepsSourceAuthoritativeUntilCheckedIssuanceReturns',
+    'detachedPaletteExpansionChangesOnlyApprovedCellAndPreservesUnrelatedNativeData',
+]
+for required, actual in [(required_server, cases(server)), (required_units, [case for p in units for case in cases(p)])]:
+    for name in required:
+        matched = [c for c in actual if name.lower() in c.get('name', '').lower()]
+        if len(matched) != 1:
+            raise SystemExit('Required native case did not execute exactly once: ' + name)
+print(json.dumps({'reports': [{'path': str(p), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in [server, *units]],
+                  'required_server': required_server, 'required_units': required_units,
+                  'scope': 'Java native source/tool/admission fixtures only; full issue24 acceptance remains incomplete'}))
