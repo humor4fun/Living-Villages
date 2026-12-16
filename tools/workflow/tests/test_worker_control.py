@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import select
 from pathlib import Path
 import socket
 import struct
@@ -66,19 +67,27 @@ class Daemon:
         self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self.listener.bind(str(self.path))
         os.chmod(self.path, 0o600)
+        info = self.path.lstat()
+        self.path_identity = (info.st_dev, info.st_ino)
         self.listener.listen()
         self.listener.settimeout(2)
         self.handler, self.handshake, self.fragmented = handler, handshake, fragmented
         self.requests, self.errors, self.pongs = [], [], []
         self.stopping = threading.Event()
+        self.wake_read, self.wake_write = socket.socketpair()
         self.thread = threading.Thread(target=self.run, daemon=True)
         self.thread.start()
 
     def run(self):
         try:
+            ready, _, _ = select.select([self.listener, self.wake_read], [], [], 2)
+            if self.wake_read in ready:
+                return
+            if self.listener not in ready:
+                raise TimeoutError('offline server received no connection or stop request')
             sock, _ = self.listener.accept()
             with sock:
-                # close() wakes a pending accept with a synthetic connection.
+                # A connection may already be queued when close() requests stop.
                 if self.stopping.is_set():
                     return
                 sock.settimeout(2)
@@ -129,18 +138,22 @@ class Daemon:
             sock.sendall(packet(raw))
 
     def close(self):
-        # Never invalidate the descriptor while the server may be entering accept.
-        # A successful accept observes this flag; actual accept errors still fail.
+        # Wake only our private descriptor: the public path may be replaced by
+        # an identity/security test. Never connect to or unlink its replacement.
         self.stopping.set()
         try:
-            if self.thread.is_alive():
-                with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as wake:
-                    wake.settimeout(2)
-                    wake.connect(str(self.path))
+            self.wake_write.sendall(b'stop')
             self.thread.join(3)
         finally:
             self.listener.close()
-            self.path.unlink(missing_ok=True)
+            self.wake_read.close()
+            self.wake_write.close()
+            try:
+                info = self.path.lstat()
+            except FileNotFoundError:
+                info = None
+            if info is not None and (info.st_dev, info.st_ino) == self.path_identity:
+                self.path.unlink()
         if self.thread.is_alive():
             raise AssertionError('offline server did not stop')
         if self.errors:
@@ -148,7 +161,7 @@ class Daemon:
 
 
 class DaemonShutdownTests(unittest.TestCase):
-    def close_while_accept_paused(self, accept_error=None):
+    def close_while_accept_paused(self, accept_error=None, replacement=None):
         entered, release = threading.Event(), threading.Event()
         close_errors = []
         real_accept = socket.socket.accept
@@ -162,7 +175,9 @@ class DaemonShutdownTests(unittest.TestCase):
             return real_accept(listener)
 
         with tempfile.TemporaryDirectory(prefix='lv-offline-shutdown-') as directory:
-            with mock.patch.object(socket.socket, 'accept', paused_accept):
+            with mock.patch.object(socket.socket, 'accept', paused_accept), \
+                    socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as client, \
+                    socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as replacement_listener:
                 daemon = Daemon(Path(directory))
                 def close():
                     try:
@@ -171,7 +186,17 @@ class DaemonShutdownTests(unittest.TestCase):
                         close_errors.append(exc)
                 closer = threading.Thread(target=close, daemon=True)
                 try:
+                    # Queue a connection on the original listener so select is
+                    # ready, then hold the actual accept until stop is requested.
+                    client.connect(str(daemon.path))
                     self.assertTrue(entered.wait(3), 'server did not reach accept')
+                    if replacement is not None:
+                        daemon.path.unlink()
+                        if replacement == 'file':
+                            daemon.path.write_text('replacement')
+                        else:
+                            replacement_listener.bind(str(daemon.path))
+                            replacement_listener.listen()
                     closer.start()
                     self.assertTrue(daemon.stopping.wait(3), 'close did not request stop')
                     # Force teardown to precede the actual accept syscall. Closing
@@ -185,8 +210,16 @@ class DaemonShutdownTests(unittest.TestCase):
                     daemon.thread.join(5)
                     self.assertFalse(closer.is_alive(), 'close did not finish')
                     self.assertFalse(daemon.thread.is_alive(), 'server did not finish')
-                self.assertFalse(daemon.path.exists())
+                self.assertEqual(daemon.path.exists(), replacement is not None)
+                if replacement == 'listener':
+                    replacement_listener.setblocking(False)
+                    with self.assertRaises(BlockingIOError):
+                        replacement_listener.accept()  # No teardown connection.
+                elif replacement == 'file':
+                    self.assertEqual(daemon.path.read_text(), 'replacement')
                 self.assertEqual(daemon.listener.fileno(), -1)
+                self.assertEqual(daemon.wake_read.fileno(), -1)
+                self.assertEqual(daemon.wake_write.fileno(), -1)
                 return daemon, close_errors
 
     def test_close_before_accept_uses_wakeup_not_closed_descriptor(self):
@@ -194,6 +227,21 @@ class DaemonShutdownTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(daemon.errors, [])
         self.assertEqual(daemon.requests, [])
+
+    def test_replaced_path_is_not_contacted_or_unlinked(self):
+        for replacement in ['file', 'listener']:
+            with self.subTest(replacement=replacement):
+                daemon, errors = self.close_while_accept_paused(replacement=replacement)
+                self.assertEqual(errors, [])
+                self.assertEqual(daemon.errors, [])
+
+    def test_stop_without_client_or_public_path(self):
+        with tempfile.TemporaryDirectory(prefix='lv-offline-wakeup-') as directory:
+            daemon = Daemon(Path(directory))
+            daemon.path.unlink()
+            daemon.close()
+            self.assertFalse(daemon.thread.is_alive())
+            self.assertEqual(daemon.errors, [])
 
     def test_accept_ebadf_during_stop_still_propagates(self):
         failure = OSError(errno.EBADF, 'synthetic genuine accept failure')
