@@ -90,7 +90,14 @@ public final class MachineBlock extends BlockWithEntity {
             Text.literal(
                 "Pump output: " + w.getBlockState(p).get(FACING).getName() + "\n" + machine.status),
             false);
-      } else player.openHandledScreen(machine);
+      } else if(player.isSneaking()) {
+        machine.quarryPaused=!machine.quarryPaused;
+        machine.markDirty();
+        player.sendMessage(Text.literal(machine.quarryPaused?"Quarry paused; retained harvest finishes recovery":"Quarry resumed"),false);
+      } else {
+        player.sendMessage(Text.literal("Quarry fuel: first row. Reusable Drill Bits: second-row first slot. 2 seconds minus 0.25 seconds per bit; six effective bits, 0.5-second minimum. Excess stays intact. Sneak-use empty-handed to pause/resume.\n"+machine.status),false);
+        player.openHandledScreen(machine);
+      }
     }
     return ActionResult.SUCCESS;
   }
@@ -99,8 +106,10 @@ public final class MachineBlock extends BlockWithEntity {
   protected void onStateReplaced(
       BlockState s, World w, BlockPos p, BlockState next, boolean moved) {
     if (!s.isOf(next.getBlock())) {
-      if (w.getBlockEntity(p) instanceof MachineBlockEntity machine)
+      if (w.getBlockEntity(p) instanceof MachineBlockEntity machine) {
         ItemScatterer.spawn(w, p, machine);
+        machine.scatterHarvest(w);
+      }
       if (w instanceof ServerWorld sw) {
         MachineBlockEntity.removeZone(sw, p);
         PumpPackets.controllerRemoved(sw, p);

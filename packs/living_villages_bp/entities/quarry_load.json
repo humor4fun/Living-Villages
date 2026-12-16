@@ -1,0 +1,69 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:quarry_load",
+      "is_spawnable": false,
+      "is_summonable": false,
+      "properties": {
+        "living_villages:material": {
+          "type": "int",
+          "range": [
+            0,
+            45
+          ],
+          "default": 0,
+          "client_sync": true
+        }
+      }
+    },
+    "components": {
+      "minecraft:collision_box": {
+        "width": 0,
+        "height": 0
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:fire_immune": {},
+      "minecraft:timer": {
+        "time": 1,
+        "looping": false,
+        "time_down_event": {
+          "event": "living_villages:expire",
+          "target": "self"
+        }
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/empty.json"
+      }
+    },
+    "component_groups": {
+      "living_villages:expired": {
+        "minecraft:instant_despawn": {}
+      }
+    },
+    "events": {
+      "living_villages:expire": {
+        "add": {
+          "component_groups": [
+            "living_villages:expired"
+          ]
+        }
+      }
+    }
+  }
+}

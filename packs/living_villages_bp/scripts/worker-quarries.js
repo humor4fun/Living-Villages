@@ -12,7 +12,7 @@ export function createWorkerQuarries({production,machinery,read,put,go,stores,su
    const b=read(c.at);if(!b||!["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:snow_layer"].includes(b.typeId)||!read({...c.at,y:c.at.y-1})?.isSolid||protect(c.at,job.id))throw Error("Quarry frame or chest site must stay clear and supported");
    production.act(job,{[c.type]:1},[],[production.edit(c.at,c.type)],{task:{...t,cursor:t.cursor+1}});return;
   }
-  const m=machinery.get("quarry",at);if(!m)throw Error("Quarry controller is missing; inspect the site");if(m.pending)throw Error("Quarry is recovering a saved operation");
+  const m=machinery.get("quarry",at);if(!m)throw Error("Quarry controller is missing; inspect the site");if(m.pending)throw Error("Quarry is recovering a saved operation");if(m.manualPaused)throw Error("Quarry paused by player; use Start / retry on its controller to resume");
   if(read(at)?.typeId!==MACHINE.quarry)throw Error("Quarry controller was removed");
   if(!go(job,actor,{...fuel,x:fuel.x-1},now))return;
   const input=stores.counts([fuel]);if(!Object.keys(input).some(id=>FUELS[id])){

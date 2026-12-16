@@ -45,7 +45,7 @@ test("Straight pipe export: native Java axis follows each Bedrock end face and s
 test("Native machinery exporter executes real imports and preserves pipe/paver models, recipes, loot and textures",()=>{
  const exporter=path.resolve('tools/java/assets.mjs'),root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-pipe-assets-'));
  try {
-  const inputs=['package.json',...['quarry','frame','pipe','pump'].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
+  const inputs=['package.json',...['quarry','frame','pipe','pump','upgrade_drill_bit'].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
   for(const file of inputs){const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);}
   const workers='packs/living_villages_rp/textures/entity/workers',sample=fs.readdirSync(workers).find(f=>f.endsWith('.png')&&!f.startsWith('pillager_'));
   fs.mkdirSync(path.join(root,workers),{recursive:true});fs.copyFileSync(path.join(workers,sample),path.join(root,workers,sample));
@@ -63,4 +63,18 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
   assert.equal(json('data/living_villages/recipe/item_pipe.json').result.count,16);
   assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/entity/workers',sample)),fs.readFileSync(path.join(workers,sample)));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('Drill bit recipe: four alternating pipes/redstone around one diamond block; projections own no inventory',()=>{
+ const recipe=read('living_villages_bp/recipes/upgrade_drill_bit.json')['minecraft:recipe_shaped'];
+ assert.deepEqual(recipe.pattern,['PRP','RDR','PRP']);assert.equal(recipe.key.P.item,'living_villages:item_pipe');assert.equal(recipe.key.R.item,'minecraft:redstone');assert.equal(recipe.key.D.item,'minecraft:diamond_block');
+ assert.deepEqual(recipe.result,{item:'living_villages:upgrade_drill_bit',count:1});
+ assert.equal(recipe.pattern.join('').split('P').length-1,4);assert.equal(recipe.pattern.join('').split('R').length-1,4);
+ const item=read('living_villages_bp/items/upgrade_drill_bit.json')['minecraft:item'];assert.equal(item.components['minecraft:max_stack_size'],64);
+ for(const part of ['beam','arm','drill','load']) {
+  const entity=read('living_villages_bp/entities/quarry_'+part+'.json')['minecraft:entity'];
+  assert.equal(entity.components['minecraft:inventory'],undefined);assert.equal(entity.components['minecraft:persistent'],undefined);
+  assert.deepEqual(entity.components['minecraft:loot'],{table:'loot_tables/empty.json'});
+  assert(entity.components['minecraft:timer']);
+ }
 });
