@@ -49,11 +49,22 @@ components. ItemStack components are never used as custom receipt storage.
    and require the token. No live count comparison or `.dat_old` guess is used.
 3. Commit `grave` only after that receipt. Keep the full payload in the WAL while
    creating/recreating marker projections. Marker/chunk saves cannot retire it.
-4. On an unconfirmed debit, keep/restore the live source and copy it through the
-   actual respawn event. Pause grave actions. Restart chooses the saved player
-   source if no receipt exists, or the reserved WAL payload if the debit receipt
-   saved. A missing/corrupt player file is ambiguous and retains the reservation.
-   A failure after confirmed debit never restores a second source.
+4. Before attempting a debit, recheck the source for interference. A changed
+   source can abort only by checked retirement of the still-unowned reservation;
+   the actual current inventory is retained, never overwritten with its old
+   snapshot. This check does not establish disk ownership.
+5. Once a debit starts, NEVER restore captured stacks or reset the live token
+   merely because native save/force/read verification failed. The empty live
+   inventory stays private through respawn while the exact WAL reservation remains.
+   Other newly acquired items and public stores remain usable. Pause grave actions
+   until repair/restart. The independently saved player receipt then chooses either
+   the original saved player source or WAL custody. Missing/corrupt player data
+   remains ambiguous and retains the reservation; it is not a public rollback.
+
+The previous public-inventory fallback after an unconfirmed debit was unsafe: a
+separately saved recipient could retain those copies while the already-saved player
+debit later promoted the WAL. That fallback has been removed. Pre-debit failures and
+capacity refusals retain only the existing public source; no captured copy is restored.
 
 Both old `reserved` and old `captured` outbox phases require the checked player
 receipt: the old captured phase itself was not a durable player acknowledgement.
@@ -78,7 +89,12 @@ A missing or occupied marker is reconstructed/relocated without touching occupan
    payload and fixed per-slot UUIDs before spawning guarded ItemEntity projections.
    They cannot merge, despawn, take damage, move or be collected. Pickup and entity
    load/tick hooks enforce leases; hoppers have an explicit guard because they ignore
-   player pickup delay.
+   player pickup delay. Before any ownership lookup, locking adds the authoritative
+   GUARD tag as well as native private fields. Failed reads, corrupt/missing WALs
+   and generation mismatch therefore restore privacy even when the saved candidate
+   had no GUARD. Hopper admission independently rejects any unresolved lease too;
+   pickup delay alone is never its permission decision. Ordinary unleased native
+   items and public inventories remain accessible during a grave storage failure.
 2. Request world/entity flushing, then force and independently decode the entity
    region file. Require every UUID, lease, generation, position, component, guard,
    immortal age and pickup delay. A missing UUID is never a successful receipt.
@@ -128,7 +144,14 @@ and independent player, marker, entity-region and WAL files; they exercise parti
 UUID sets in BOTH active release phases, failed retirement with old/new atomic
 outcomes, repeated replay, exact components, hopper ownership, failed legacy removal,
 real death/respawn after player force failure, and missing projections after final
-entity force failure. Existing forestry/XP/keepInventory/armor/offhand/noncollectible
+entity force failure. Added regressions serialize actual native public-candidate NBT
+without GUARD, inject missing/corrupt/generation-mismatched WAL reads, invoke native
+hopper extraction and player collision, save an independent recipient, then restore
+an active WAL and replay. A player regression first proves the real debit player.dat
+was already saved, fails its verification, tries native/UI-source transfer into a
+separately saved chest, then reopens the WAL/player/recipient files repeatedly. A
+checked pre-debit abort test persists real source interference and its recipient,
+then verifies no obsolete snapshot is restored or resurrected. Existing forestry/XP/keepInventory/armor/offhand/noncollectible
 stone assertions remain. These tests are authored, not reported as passing.
 
 Heavy npm/source/native execution remains manager-owned and source-review blocked.

@@ -446,6 +446,273 @@ public class GravePersistenceGameTests implements FabricGameTest {
   }
 
   @SuppressWarnings("unchecked")
+  private static NbtCompound actualCandidate(ItemEntity entity) throws Exception {
+    var field = GraveService.class.getDeclaredField("CANDIDATES");
+    field.setAccessible(true);
+    var scope = (ThreadLocal<Set<UUID>>) field.get(null);
+    var prior = scope.get();
+    scope.set(Set.of(entity.getUuid()));
+    try {
+      var data = new NbtCompound();
+      if (!entity.saveNbt(data)) throw new AssertionError("Native candidate serialization failed");
+      return data;
+    } finally {
+      scope.set(prior);
+    }
+  }
+
+  private static void saveInventory(
+      ServerWorld w, net.minecraft.inventory.Inventory inventory, Path file) throws IOException {
+    var items = new ArrayList<ItemStack>();
+    for (int i = 0; i < inventory.size(); i++) items.add(inventory.getStack(i).copy());
+    NbtIo.writeCompressed(GraveService.payload(w, items), file);
+    GraveJournal.force(file);
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "grave-persistence")
+  public void unguardedNativeCandidatesStayPrivateThroughWalFailureAndThirdSave(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(2, 3, 2));
+    for (String failure : List.of("missing", "corrupt", "generation")) {
+      var folder =
+          w.getServer()
+              .getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+              .resolve("grave-io-tests/" + UUID.randomUUID());
+      var file = folder.resolve("graves.nbt");
+      var store = initial(w, file);
+      var item = heirloom("Unguarded candidate " + failure);
+      var r = staged(w, p, List.of(item));
+      store.put(r);
+      var entity =
+          new ItemEntity(w, p.getX() + .5, p.getY() + .2, p.getZ() + .5, item.copy(), 0, 0, 0);
+      entity.setUuid(r.getCompound("entities").getUuid("item0"));
+      entity.addCommandTag(GraveService.GUARD);
+      entity.addCommandTag(GraveService.LEASE + r.getString("token") + "/0");
+      entity.addCommandTag(GraveService.GENERATION + r.getString("generation"));
+      entity.setPickupDelayInfinite();
+      entity.setNeverDespawn();
+      entity.setInvulnerable(true);
+      entity.setNoGravity(true);
+      var guarded = new NbtCompound();
+      entity.saveNbt(guarded);
+      var stageRoot = new NbtCompound();
+      stageRoot.putIntArray("Position", new int[] {new ChunkPos(p).x, new ChunkPos(p).z});
+      var list = new NbtList();
+      list.add(guarded);
+      stageRoot.put("Entities", list);
+      nativeRegion(w, folder.resolve("entities"), new ChunkPos(p), stageRoot);
+      var receipt = GraveDisk.region(folder.resolve("entities"), new ChunkPos(p));
+      c.assertTrue(
+          GraveService.persistedEntities(w, r, receipt, true),
+          "Fixture starts with a real checked native stage");
+      r.putString("phase", "native");
+      r.putString("nativeProof", GraveService.proof(receipt));
+      store.put(r);
+      var candidate = actualCandidate(entity);
+      c.assertFalse(
+          candidate.getList("Tags", 8).contains(NbtString.of(GraveService.GUARD)),
+          "Actual native serialization removes GUARD from public-looking candidate NBT");
+      c.assertTrue(
+          candidate.getList("Tags", 8).contains(NbtString.of(GraveService.RELEASED)),
+          "Actual candidate stamp is present");
+      NbtIo.writeCompressed(candidate, folder.resolve("candidate.nbt"));
+      byte[] goodWal = Files.readAllBytes(file);
+      Path opened = file;
+      if (failure.equals("missing")) Files.delete(file);
+      else if (failure.equals("corrupt")) Files.write(file, new byte[] {1, 2, 3, 4});
+      else {
+        opened = folder.resolve("other-generation.nbt");
+        initial(w, opened);
+      }
+      final Path failedPath = opened;
+      for (int replay = 0; replay < 3; replay++) {
+        var receiver = new net.minecraft.inventory.SimpleInventory(5);
+        var loaded = new ItemEntity(w, 0, 0, 0, ItemStack.EMPTY);
+        loaded.readNbt(GraveJournal.read(folder.resolve("candidate.nbt")));
+        c.assertFalse(
+            loaded.getCommandTags().contains(GraveService.GUARD),
+            "Restart begins from actual candidate bytes without GUARD");
+        var prior = GraveService.JOURNAL_OPENER.get();
+        try (var ignored = override(w, null)) {
+          GraveService.JOURNAL_OPENER.set(path -> new GraveJournal(failedPath));
+          c.assertFalse(
+              net.minecraft.block.entity.HopperBlockEntity.extract(receiver, loaded),
+              "Actual native hopper cannot admit ownership-uncertain candidate after " + failure);
+          c.assertTrue(
+              loaded.getCommandTags().contains(GraveService.GUARD),
+              "Failure restores authoritative privacy, not only pickup delay");
+          c.assertTrue(
+              ItemStack.areEqual(item, loaded.getStack()) && receiver.isEmpty(),
+              "Opaque components remain private; recipient gets no copy");
+          var visitor = c.createMockPlayer(GameMode.SURVIVAL);
+          visitor.getInventory().clear();
+          loaded.onPlayerCollision(visitor);
+          c.assertTrue(
+              visitor.getInventory().isEmpty(),
+              "Normal native player collision also cannot take uncertain candidate");
+          var ordinary = new ItemEntity(w, 0, 0, 0, new ItemStack(Items.BREAD, 2));
+          var publicStore = new net.minecraft.inventory.SimpleInventory(5);
+          c.assertTrue(
+              net.minecraft.block.entity.HopperBlockEntity.extract(publicStore, ordinary),
+              "Ownership failure does not lock ordinary native items or public inventories");
+          c.assertEquals(
+              publicStore.getStack(0).getCount(),
+              2,
+              "Normal hopper admission remains available during grave IO failure");
+          saveInventory(w, receiver, folder.resolve("third-save.nbt"));
+          var savedItem = new NbtCompound();
+          loaded.saveNbt(savedItem);
+          NbtIo.writeCompressed(savedItem, folder.resolve("guarded-restart.nbt"));
+        } finally {
+          GraveService.JOURNAL_OPENER.set(prior);
+        }
+        c.assertTrue(
+            GraveJournal.read(folder.resolve("third-save.nbt")).getList("Items", 10).isEmpty(),
+            "Independent third recipient save contains ZERO captured copies");
+        c.assertTrue(
+            GraveJournal.read(folder.resolve("guarded-restart.nbt"))
+                .getList("Tags", 8)
+                .contains(NbtString.of(GraveService.GUARD)),
+            "Privacy survives its own separate entity save");
+      }
+      Files.write(file, goodWal);
+      GraveJournal.force(file);
+      try (var restored = override(w, new GraveJournal(file))) {
+        w.setBlockState(p.down(), Blocks.STONE.getDefaultState());
+        w.setBlockState(p.up(), Blocks.AIR.getDefaultState());
+        w.setBlockState(p, VillageBlocks.GRAVE.getDefaultState());
+        var g = (GraveBlockEntity) w.getBlockEntity(p);
+        g.token = r.getString("token");
+        g.journalGeneration = r.getString("generation");
+        g.journalOwned = true;
+        g.ready = true;
+        c.assertTrue(
+            GraveService.release(w, g),
+            "Restored ACTIVE WAL recreates only its one missing UUID after recipient saved empty");
+        c.assertEquals(
+            w.getEntitiesByType(
+                    net.minecraft.entity.EntityType.ITEM,
+                    e -> ItemStack.areEqual(item, e.getStack()))
+                .size(),
+            1,
+            "Exactly one complete public owner after restore; no third-inventory duplicate");
+        for (int replay = 0; replay < 3; replay++) {
+          GraveService.recover(w);
+          c.assertEquals(
+              w.getEntitiesByType(
+                      net.minecraft.entity.EntityType.ITEM,
+                      e -> ItemStack.areEqual(item, e.getStack()))
+                  .size(),
+              1,
+              "Repeated restored recovery never emits a second opaque stack");
+        }
+        var released = (ItemEntity) w.getEntity(r.getCompound("entities").getUuid("item0"));
+        var receiver = new net.minecraft.inventory.SimpleInventory(5);
+        c.assertTrue(
+            net.minecraft.block.entity.HopperBlockEntity.extract(receiver, released),
+            "Verified retirement restores normal native hopper behavior");
+        c.assertTrue(
+            ItemStack.areEqual(item, receiver.getStack(0)),
+            "Normal native admission retains every component");
+      }
+    }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "grave-persistence")
+  public void checkedAbortBeforeDebitPreservesChangedSourceAndSavedRecipient(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    w.getGameRules().get(GameRules.KEEP_INVENTORY).set(false, w.getServer());
+    var old = c.createMockCreativeServerPlayerInWorld();
+    old.changeGameMode(GameMode.SURVIVAL);
+    old.getInventory().clear();
+    var item = heirloom("Checked pre-debit abort");
+    old.getInventory().setStack(0, item.copy());
+    old.getInventory().setStack(1, new ItemStack(Items.BREAD, 3));
+    ((GraveOwner) old).livingVillages$deathToken("");
+    var dest = c.getAbsolutePos(new BlockPos(4, 3, 2));
+    w.setBlockState(dest, Blocks.CHEST.getDefaultState());
+    var recipient = NativeInventories.at(w, dest);
+    recipient.clear();
+    var folder =
+        w.getServer()
+            .getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+            .resolve("grave-io-tests/" + UUID.randomUUID());
+    var file = folder.resolve("graves.nbt");
+    initial(w, file);
+    var changed = new java.util.concurrent.atomic.AtomicBoolean();
+    var token = new java.util.concurrent.atomic.AtomicReference<String>();
+    var store =
+        new GraveJournal(
+            file,
+            b -> {
+              if (b == GraveJournal.Boundary.DIRECTORY_FORCE
+                  && changed.compareAndSet(false, true)) {
+                var records = GraveJournal.read(file).getCompound("records");
+                token.set(records.getKeys().iterator().next());
+                c.assertEquals(
+                    NativeInventories.move(old.getInventory(), recipient, 0, 1),
+                    1,
+                    "Native source interference transfers exact stack before any grave debit");
+                ((com.humor4fun.livingvillages.mixin.GravePlayerSaveInvoker)
+                        w.getServer().getPlayerManager())
+                    .livingVillages$saveGraveSource(old);
+                var saved = GraveDisk.player(w, old.getUuid());
+                c.assertFalse(
+                    GraveService.sourceReceipt(saved, token.get()),
+                    "No debit token has been assigned before checked abort");
+                w.getChunkManager().save(true);
+                NbtIo.writeCompressed(
+                    GraveDisk.chunk(w, new ChunkPos(dest), false),
+                    folder.resolve("recipient-chunk.nbt"));
+              }
+            });
+    try (var ignored = override(w, store)) {
+      old.onDeath(w.getDamageSources().generic());
+      c.assertTrue(
+          changed.get() && new GraveJournal(file).record(token.get()) == null,
+          "Reservation abort is durably committed BEFORE any debit");
+      var next = c.createMockCreativeServerPlayerInWorld();
+      next.copyFrom(old, false);
+      c.assertTrue(
+          next.getInventory().getStack(0).isEmpty(),
+          "Checked abort never restores obsolete snapshot over the actual changed source");
+      c.assertEquals(
+          next.getInventory().getStack(1).getCount(),
+          3,
+          "Actual retained source survives native death/respawn");
+      c.assertTrue(
+          ItemStack.areEqual(item, recipient.getStack(0)),
+          "Separately saved recipient retains full opaque native stack");
+      for (int replay = 0; replay < 3; replay++)
+        try (var restart = override(w, new GraveJournal(file))) {
+          GraveService.recover(w);
+          c.assertTrue(
+              GraveService.record(w, token.get()) == null,
+              "Repeated restart cannot resurrect a checked-aborted reservation");
+          var third = GraveJournal.read(folder.resolve("recipient-chunk.nbt"));
+          int owners = 0;
+          for (var element : third.getList("block_entities", 10)) {
+            var be = (NbtCompound) element;
+            if (be.getInt("x") != dest.getX()
+                || be.getInt("y") != dest.getY()
+                || be.getInt("z") != dest.getZ()) continue;
+            var slots = net.minecraft.util.collection.DefaultedList.ofSize(54, ItemStack.EMPTY);
+            net.minecraft.inventory.Inventories.readNbt(be, slots, w.getRegistryManager());
+            for (var stack : slots) if (ItemStack.areEqual(item, stack)) owners++;
+          }
+          c.assertEquals(
+              owners,
+              1,
+              "Independent third save has exactly one owner, and WAL contributes zero copies");
+        }
+    }
+    c.complete();
+  }
+
+  @SuppressWarnings("unchecked")
   private static AutoCloseable override(ServerWorld w, GraveJournal journal) throws Exception {
     var field = GraveService.class.getDeclaredField("JOURNALS");
     field.setAccessible(true);
@@ -517,30 +784,54 @@ public class GravePersistenceGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "grave-persistence")
-  public void failedPlayerForceRetainsInventoryThroughRealDeathAndRespawn(TestContext c)
+  public void failedPlayerProofKeepsDebitPrivateAcrossRecipientSaveAndRestart(TestContext c)
       throws Exception {
     var w = c.getWorld();
     w.getGameRules().get(GameRules.KEEP_INVENTORY).set(false, w.getServer());
     var old = c.createMockCreativeServerPlayerInWorld();
     old.changeGameMode(GameMode.SURVIVAL);
     old.getInventory().clear();
-    var item = heirloom("Player force failure");
+    var item = heirloom("Ambiguous player debit");
+    var shield = new ItemStack(Items.SHIELD);
     old.getInventory().setStack(0, item.copy());
-    old.getInventory().setStack(40, new ItemStack(Items.SHIELD));
+    old.getInventory().setStack(40, shield.copy());
     old.experienceLevel = 19;
     old.experienceProgress = .625F;
     old.totalExperience = 777;
+    var p = c.getAbsolutePos(new BlockPos(2, 3, 2));
+    old.refreshPositionAndAngles(p.getX() + .5, p.getY(), p.getZ() + .5, 0, 0);
+    var chestPos = p.east(3);
+    w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
+    var recipient = NativeInventories.at(w, chestPos);
+    recipient.clear();
     var folder =
         w.getServer()
             .getSavePath(net.minecraft.util.WorldSavePath.ROOT)
             .resolve("grave-io-tests/" + UUID.randomUUID());
     var file = folder.resolve("graves.nbt");
     var store = initial(w, file);
+    var debitBytes = new java.util.concurrent.atomic.AtomicReference<byte[]>();
+    var actualPlayerFile =
+        w.getServer()
+            .getSavePath(net.minecraft.util.WorldSavePath.PLAYERDATA)
+            .resolve(old.getUuid() + ".dat");
     try (var ignored = override(w, store)) {
       GraveDisk.BEFORE_FORCE.set(
           path -> {
-            if (path.getFileName().toString().equals(old.getUuid() + ".dat"))
-              throw new IOException("injected player-file force failure");
+            if (path.equals(actualPlayerFile)) {
+              var records = store.snapshot().getCompound("records");
+              var r = records.getCompound(records.getKeys().iterator().next());
+              var saved = GraveJournal.read(path);
+              c.assertTrue(
+                  GraveService.sourceReceipt(saved, r.getString("token"))
+                      && saved.getList("Inventory", 10).isEmpty(),
+                  "Real native player.dat already contains the successful debit/token before"
+                      + " verification fails");
+              GraveJournal.force(path);
+              GraveJournal.forceDirectory(path.getParent());
+              debitBytes.set(Files.readAllBytes(path));
+              throw new IOException("injected proof failure AFTER durable native debit");
+            }
           });
       try {
         old.onDeath(w.getDamageSources().generic());
@@ -548,37 +839,89 @@ public class GravePersistenceGameTests implements FabricGameTest {
         GraveDisk.BEFORE_FORCE.remove();
       }
       c.assertTrue(
-          ItemStack.areEqual(item, old.getInventory().getStack(0)),
-          "Unconfirmed debit restores exact live source");
+          debitBytes.get() != null, "The regression must reach debit-success then proof failure");
+      c.assertTrue(
+          old.getInventory().isEmpty(), "An ambiguous debit NEVER restores public captured stacks");
       var next = c.createMockCreativeServerPlayerInWorld();
       next.copyFrom(old, false);
+      c.assertTrue(next.getInventory().isEmpty(), "Respawn does not publish a private WAL copy");
+      c.assertEquals(next.experienceLevel, 19, "XP levels stay with the owner");
+      c.assertEquals(next.experienceProgress, .625F, "Fractional XP stays exact");
+      c.assertEquals(next.totalExperience, 777, "Total native XP stays exact");
+      c.assertEquals(
+          NativeInventories.move(next.getInventory(), recipient, 0, 64),
+          0,
+          "UI/native inventory transfer cannot export the captured sword");
+      c.assertEquals(
+          NativeInventories.move(next.getInventory(), recipient, 40, 64),
+          0,
+          "Offhand cannot escape into a separately saved chest");
+      next.getInventory().setStack(1, new ItemStack(Items.BREAD, 3));
+      c.assertEquals(
+          NativeInventories.move(next.getInventory(), recipient, 1, 3),
+          3,
+          "Private captured custody does not lock normal player inventory/store access");
+      w.getChunkManager().save(true);
+      var thirdSave = GraveDisk.chunk(w, new ChunkPos(chestPos), false);
+      NbtIo.writeCompressed(thirdSave, folder.resolve("recipient-chunk.nbt"));
+      String token = ((GraveOwner) old).livingVillages$deathToken();
+      var retained = new GraveJournal(file).record(token);
       c.assertTrue(
-          ItemStack.areEqual(item, next.getInventory().getStack(0))
-              && next.getInventory().getStack(40).isOf(Items.SHIELD),
-          "Actual respawn keeps native components/offhand after IO failure");
-      c.assertEquals(next.experienceLevel, 19, "XP level is retained on failed capture");
-      c.assertEquals(next.experienceProgress, .625F, "Fractional XP is retained on failed capture");
-      var disk = new GraveJournal(file).snapshot().getCompound("records");
-      var r = disk.getCompound(disk.getKeys().iterator().next());
+          retained != null && retained.getString("phase").equals("capture"),
+          "Unconfirmed debit keeps its private reservation and token");
+      var exact = net.minecraft.util.collection.DefaultedList.ofSize(54, ItemStack.EMPTY);
+      net.minecraft.inventory.Inventories.readNbt(
+          retained.getCompound("payload"), exact, w.getRegistryManager());
       c.assertTrue(
-          r.getString("phase").equals("capture"),
-          "Unconfirmed player persistence cannot create a grave projection");
-      // Emulate either independently persisted player version in fresh files.
-      for (boolean cleared : new boolean[] {false, true}) {
-        var player = new NbtCompound();
-        player.putString("living_villages:death_token", cleared ? r.getString("token") : "");
-        player.put(
-            "Inventory",
-            cleared ? new NbtList() : r.getCompound("payload").getList("Items", 10).copy());
-        var path = folder.resolve("restart-" + cleared + ".dat");
-        NbtIo.writeCompressed(player, path);
-        var fresh = GraveJournal.read(path);
-        boolean owns = GraveService.sourceReceipt(fresh, r.getString("token"));
-        c.assertEquals(
-            (fresh.getList("Inventory", 10).isEmpty() ? 0 : 1) + (owns ? 1 : 0),
-            1,
-            "Restart selects one durable player or WAL owner after either partial player save");
+          ItemStack.areEqual(item, exact.get(0)) && ItemStack.areEqual(shield, exact.get(40)),
+          "Private custody preserves every component and offhand");
+      // Restore the independently saved successful-debit player file, not live objects.
+      Files.write(actualPlayerFile, debitBytes.get());
+      GraveJournal.force(actualPlayerFile);
+      for (int replay = 0; replay < 3; replay++) {
+        try (var restart = override(w, new GraveJournal(file))) {
+          GraveService.recover(w);
+          var r = new GraveJournal(file).record(token);
+          c.assertTrue(
+              r != null && r.getString("phase").equals("grave"),
+              "Fresh restart promotes only the actually saved debit receipt");
+          var diskChest = GraveJournal.read(folder.resolve("recipient-chunk.nbt"));
+          boolean recipientFound = false;
+          for (var element : diskChest.getList("block_entities", 10)) {
+            var be = (NbtCompound) element;
+            if (be.getInt("x") == chestPos.getX()
+                && be.getInt("y") == chestPos.getY()
+                && be.getInt("z") == chestPos.getZ()) {
+              recipientFound = true;
+              var slots = net.minecraft.util.collection.DefaultedList.ofSize(54, ItemStack.EMPTY);
+              net.minecraft.inventory.Inventories.readNbt(be, slots, w.getRegistryManager());
+              for (var stack : slots)
+                c.assertFalse(
+                    ItemStack.areEqual(item, stack) || ItemStack.areEqual(shield, stack),
+                    "Independent third save received ZERO ambiguous captured copies");
+              c.assertTrue(
+                  slots.get(0).isOf(Items.BREAD) && slots.get(0).getCount() == 3,
+                  "Ordinary source/store transfer persists independently");
+            }
+          }
+          c.assertTrue(
+              recipientFound, "Independent third save must actually contain the recipient chest");
+          var owned = net.minecraft.util.collection.DefaultedList.ofSize(54, ItemStack.EMPTY);
+          net.minecraft.inventory.Inventories.readNbt(
+              r.getCompound("payload"), owned, w.getRegistryManager());
+          c.assertTrue(
+              ItemStack.areEqual(item, owned.get(0)) && ItemStack.areEqual(shield, owned.get(40)),
+              "Repeated recovery keeps exactly one complete WAL owner per captured stack");
+        }
       }
+    }
+    // The temp WAL is the fixture authority; remove only its non-owning marker.
+    if (w.getBlockEntity(p) instanceof GraveBlockEntity g) {
+      g.journalOwned = false;
+      g.adoptionReceipt = "";
+      g.ready = false;
+      g.clear();
+      w.removeBlock(p, false);
     }
     c.complete();
   }

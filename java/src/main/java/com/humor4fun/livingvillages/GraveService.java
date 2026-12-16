@@ -26,6 +26,14 @@ public final class GraveService {
       RELEASED = "living_villages:grave_release_candidate",
       GENERATION = "living_villages:grave_generation/";
   private static final ThreadLocal<Set<UUID>> CANDIDATES = ThreadLocal.withInitial(Set::of);
+
+  @FunctionalInterface
+  interface JournalOpener {
+    GraveJournal open(java.nio.file.Path file) throws IOException;
+  }
+
+  static final ThreadLocal<JournalOpener> JOURNAL_OPENER =
+      ThreadLocal.withInitial(() -> GraveJournal::new);
   private static final Map<MinecraftServer, GraveJournal> JOURNALS = new WeakHashMap<>();
   private static final Set<MinecraftServer> FAILED = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -36,8 +44,9 @@ public final class GraveService {
     var journal = JOURNALS.get(server);
     if (journal == null) {
       journal =
-          new GraveJournal(
-              server.getSavePath(WorldSavePath.ROOT).resolve("living_villages/graves.nbt"));
+          JOURNAL_OPENER
+              .get()
+              .open(server.getSavePath(WorldSavePath.ROOT).resolve("living_villages/graves.nbt"));
       JOURNALS.put(server, journal);
     }
     return journal;
@@ -140,8 +149,7 @@ public final class GraveService {
     var before = new ArrayList<ItemStack>();
     for (int i = 0; i < player.getInventory().size(); i++)
       before.add(player.getInventory().getStack(i).copy());
-    String previous = owner.livingVillages$deathToken();
-    boolean confirmed = false;
+    boolean debitStarted = false;
     try {
       importLegacy(w);
       if (before.size() > 54)
@@ -156,14 +164,27 @@ public final class GraveService {
       r.putString("phase", "capture");
       r.putUuid("owner", player.getUuid());
       journal(w).put(r); // Checked WAL comes BEFORE the native source debit.
+      // This is an interference check, never a disk-ownership proof. A changed
+      // source is still public because this operation has not debited it.
+      if (w.getGameRules().getBoolean(GameRules.KEEP_INVENTORY) || !sameInventory(player, before)) {
+        journal(w).remove(r.getString("token")); // Checked abort BEFORE any debit/token assignment.
+        owner.livingVillages$keepGraveInventory(true);
+        player.sendMessage(
+            Text.literal(
+                "Grave capture cancelled before transfer because its source changed. Current"
+                    + " belongings stay with you."),
+            false);
+        return true;
+      }
       owner.livingVillages$keepGraveInventory(false);
+      debitStarted =
+          true; // From here, only WAL/private custody; failure is NOT permission to restore.
       player.getInventory().clear();
       owner.livingVillages$deathToken(r.getString("token"));
       ((GravePlayerSaveInvoker) w.getServer().getPlayerManager())
           .livingVillages$saveGraveSource(player);
       if (!sourceReceipt(GraveDisk.player(w, player.getUuid()), r.getString("token")))
         throw new IOException("Player debit receipt was not saved");
-      confirmed = true;
       r.putString("phase", "grave");
       journal(w).put(r);
       materialize(w, r, player);
@@ -174,14 +195,11 @@ public final class GraveService {
               "Grave capacity is full. Your belongings stay with you; recover older graves first."),
           false);
     } catch (IOException | RuntimeException ex) {
-      if (!confirmed) {
-        player.getInventory().clear();
-        for (int i = 0; i < before.size(); i++) player.getInventory().setStack(i, before.get(i));
-        owner.livingVillages$deathToken(previous);
-        owner.livingVillages$keepGraveInventory(true);
-      }
-      // If debit was confirmed, the checked WAL keeps custody even when the
-      // subsequent phase rename/force fails. Never restore a second source.
+      if (!debitStarted) owner.livingVillages$keepGraveInventory(true);
+      // A save may have persisted the debit even if its force/read failed. Keep
+      // the empty live inventory and debit token after ANY attempted debit.
+      // Restart resolves the independently saved player receipt against the WAL;
+      // no captured copy can escape to another public inventory meanwhile.
       failed(w, ex);
       player.sendMessage(
           Text.literal(
@@ -190,6 +208,13 @@ public final class GraveService {
           false);
     }
     return true; // Never fall through to vanilla drops after a failed custody operation.
+  }
+
+  private static boolean sameInventory(ServerPlayerEntity player, List<ItemStack> snapshot) {
+    if (player.getInventory().size() != snapshot.size()) return false;
+    for (int i = 0; i < snapshot.size(); i++)
+      if (!ItemStack.areEqual(player.getInventory().getStack(i), snapshot.get(i))) return false;
+    return true;
   }
 
   static boolean sourceReceipt(NbtCompound player, String token) {
@@ -681,6 +706,9 @@ public final class GraveService {
   }
 
   private static void lock(ItemEntity item) {
+    // GUARD is the consumer-visible authority barrier, including hoppers which
+    // ignore pickup delay. Fail-closed must restore this tag on public candidates.
+    item.addCommandTag(GUARD);
     item.setPickupDelayInfinite();
     item.setNeverDespawn();
     item.setInvulnerable(true);
@@ -716,10 +744,19 @@ public final class GraveService {
     data.put("Tags", tags);
   }
 
+  public static boolean mayCollect(ItemEntity item) {
+    guard(item);
+    // A remaining lease is private even if a tag-cap/interference prevented
+    // adding GUARD. Successful verification/unlock removes both markers.
+    return !item.getCommandTags().contains(GUARD)
+        && item.getCommandTags().stream().noneMatch(t -> t.startsWith(LEASE));
+  }
+
   public static void guard(ItemEntity item) {
     if (!(item.getWorld() instanceof ServerWorld w)
         || !item.getCommandTags().contains(GUARD)
             && item.getCommandTags().stream().noneMatch(t -> t.startsWith(LEASE))) return;
+    lock(item);
     try {
       String tag =
           item.getCommandTags().stream().filter(t -> t.startsWith(LEASE)).findFirst().orElse("");
