@@ -48,8 +48,10 @@ final class RouteInventoryPlan {
         for (int i = 0; i < worker.pack().size(); i++)
           if (worker.pack().getStack(i) == tool) {
             var after = pack.getStack(i);
-            if (after.getDamage() + 1 >= after.getMaxDamage()) pack.setStack(i, ItemStack.EMPTY);
-            else after.setDamage(after.getDamage() + 1);
+            if (after.isDamageable()) {
+              if (after.getDamage() + 1 >= after.getMaxDamage()) pack.setStack(i, ItemStack.EMPTY);
+              else after.setDamage(after.getDamage() + 1);
+            }
             break;
           }
     }

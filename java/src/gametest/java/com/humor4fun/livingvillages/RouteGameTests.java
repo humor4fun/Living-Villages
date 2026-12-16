@@ -422,6 +422,10 @@ public class RouteGameTests implements FabricGameTest {
         actor.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 4));
         var tool = new ItemStack(Items.IRON_SHOVEL);
         tool.setDamage(13);
+        if (after)
+          tool.set(
+              net.minecraft.component.DataComponentTypes.UNBREAKABLE,
+              new net.minecraft.component.type.UnbreakableComponent(true));
         var opaque = new net.minecraft.nbt.NbtCompound();
         opaque.putString("origin", "original route tool");
         tool.set(
@@ -503,7 +507,7 @@ public class RouteGameTests implements FabricGameTest {
               "Source payment follows the independent native receipt, never a second debit");
           var actualTool = reconstructed.pack().getStack(1);
           var expectedTool = tool.copy();
-          expectedTool.setDamage(paid ? 14 : 13);
+          expectedTool.setDamage(paid && !after ? 14 : 13);
           c.assertTrue(
               ItemStack.areEqual(actualTool, expectedTool),
               "Original opaque components and tool wear survive the same physical entity receipt");
