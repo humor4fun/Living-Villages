@@ -85,3 +85,11 @@ test('Colonies: a second Mayor cannot dispatch to a stale copy of an already cla
 test('Worker menus: long-open dialogs survive periodic resident-record replacement',async()=>{const s=workerFixture(),r={id:s.actor.id,kind:'custom',role:'explorer',name:'Rowan',home:null,work:null};s.v.residents=[r];const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();const dialogs=[];class Form{title(){return this;}body(){return this;}button(){return this;}show(){return new Promise(resolve=>dialogs.push(resolve));}}const ui=createWorkforceUI({world,system,ActionFormData:Form,workforce:w,getVillages:()=>[s.v]}),player=s.r.player();player.isSneaking=false;const event={player,target:s.actor};assert(ui.entityInteraction(event));await s.r.flush();assert.equal(dialogs.length,1);s.v.residents=s.v.residents.map(r=>({...r}));dialogs.shift()({canceled:false,selection:0});await s.r.flush();assert.equal(dialogs.length,1);s.v.residents=s.v.residents.map(r=>({...r}));dialogs.shift()({canceled:false,selection:0});await s.r.flush();assert.equal(s.v.residents[0].role,'citizen');assert(s.actor.events.includes('living_villages:job_citizen'));});
 
 test('Navigation accepts lowered earth-road support even when it is not a full solid cube',()=>{const s=workerFixture();s.r.terrain=p=>p.y===63?'minecraft:grass_path':p.y<63?'minecraft:dirt':'minecraft:air';const nav=createWorkerNavigation({...s.api,read:p=>{const b=s.read(p);return b?.typeId==='minecraft:grass_path'?{...b,isSolid:false}:b;}});assert.equal(nav.go(s.job,s.actor,{x:180,y:64,z:0},100),false);assert(s.r.entities.some(e=>e.typeId==='living_villages:worker_guide'));});
+
+test('Quarry Operator respects a saved player pause without refueling or restarting the machine',()=>{
+ const s=workerFixture(),machine={manualPaused:true,running:false,pending:null};
+ const q=createWorkerQuarries({...s.api,machinery:{get:()=>machine,put:()=>{throw Error('Player pause must not be overwritten');}}});
+ const job=s.put({...s.job,role:'quarry_operator',task:{kind:'quarry',site:{x:10,y:64,z:10},cursor:0,built:true}});
+ assert.throws(()=>q.step(job,s.v,s.actor,100,{quarryLicense:true}),/paused by player/);
+ assert.equal(machine.running,false);
+});

@@ -1,1 +1,27 @@
-{"schemaVersion":1,"id":"living_villages_test","version":"1","name":"Living Villages native tests","environment":"server","entrypoints":{"fabric-gametest":["com.humor4fun.livingvillages.VillageGameTests","com.humor4fun.livingvillages.SettlementGameTests","com.humor4fun.livingvillages.SupplyGraphGameTests","com.humor4fun.livingvillages.SurveyPreviewGameTests","com.humor4fun.livingvillages.CustodyGameTests","com.humor4fun.livingvillages.HarvestRecoveryGameTests","com.humor4fun.livingvillages.GravePersistenceGameTests","com.humor4fun.livingvillages.FactionGameTests","com.humor4fun.livingvillages.FactionCustodyGameTests","com.humor4fun.livingvillages.RouteGameTests","com.humor4fun.livingvillages.StorekeeperGameTests"]},"depends":{"living_villages":"*","fabric-gametest-api-v1":"*"}}
+{
+  "schemaVersion": 1,
+  "id": "living_villages_test",
+  "version": "1",
+  "name": "Living Villages native tests",
+  "environment": "server",
+  "entrypoints": {
+    "fabric-gametest": [
+      "com.humor4fun.livingvillages.VillageGameTests",
+      "com.humor4fun.livingvillages.SettlementGameTests",
+      "com.humor4fun.livingvillages.SupplyGraphGameTests",
+      "com.humor4fun.livingvillages.SurveyPreviewGameTests",
+      "com.humor4fun.livingvillages.CustodyGameTests",
+      "com.humor4fun.livingvillages.HarvestRecoveryGameTests",
+      "com.humor4fun.livingvillages.GravePersistenceGameTests",
+      "com.humor4fun.livingvillages.FactionGameTests",
+      "com.humor4fun.livingvillages.FactionCustodyGameTests",
+      "com.humor4fun.livingvillages.RouteGameTests",
+      "com.humor4fun.livingvillages.QuarryGameTests",
+      "com.humor4fun.livingvillages.StorekeeperGameTests"
+    ]
+  },
+  "depends": {
+    "living_villages": "*",
+    "fabric-gametest-api-v1": "*"
+  }
+}

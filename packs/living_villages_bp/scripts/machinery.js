@@ -3,6 +3,8 @@ export const MACHINE={quarry:"living_villages:quarry",frame:"living_villages:qua
 export const DIRECTIONS={north:{x:0,y:0,z:-1},south:{x:0,y:0,z:1},west:{x:-1,y:0,z:0},east:{x:1,y:0,z:0},up:{x:0,y:1,z:0},down:{x:0,y:-1,z:0}};
 export const LIMITS={quarries:16,pumps:64,span:17,pipes:128,depth:64,coalBlocks:32,links:8};
 export const FUELS={"minecraft:coal":32,"minecraft:charcoal":32,"minecraft:coal_block":320,"minecraft:blaze_rod":48,"minecraft:dried_kelp_block":80,"minecraft:stick":2,...Object.fromEntries(["oak","spruce","birch","jungle","acacia","dark_oak","mangrove","cherry","pale_oak"].flatMap(w=>[["minecraft:"+w+"_log",6],["minecraft:"+w+"_planks",6]]))};
+export const DRILL_BIT="living_villages:upgrade_drill_bit";
+export const quarryTicks=bits=>40-5*Math.min(6,Math.max(0,Math.floor(bits)));
 export const MAX_FUEL=Math.max(...Object.values(FUELS));
 export const posKey=p=>`${p.x},${p.y},${p.z}`;
 export const add=(a,b,scale=1)=>({x:a.x+b.x*scale,y:a.y+b.y*scale,z:a.z+b.z*scale});
@@ -100,9 +102,13 @@ export function validateMachine(m) {
   if(m.kind==="pump") {if(!Object.hasOwn(DIRECTIONS,m.direction))throw new Error("Invalid pump direction");validatePacket(m.packet,m.at);return m;}
   if(![8,16,32,64].includes(m.depth) || m.at.y-m.depth< -64 || !Number.isInteger(m.cursor) || m.cursor<0 || !Number.isInteger(m.fuelCredit) || m.fuelCredit<0 || m.fuelCredit>=MAX_FUEL || (m.frame!==null && !validFrame(m.frame,m.at)) || (m.frame && m.cursor>volume(m.frame,m.depth)) || (!m.frame && m.cursor!==0))throw new Error("Invalid quarry progress");
   if(m.pending!==null && (!m.pending || typeof m.pending!=="object" || Array.isArray(m.pending)))throw new Error("Invalid quarry journal");
+  if(m.manualPaused!==undefined&&typeof m.manualPaused!=="boolean")throw Error("Invalid quarry pause");
+  if(m.upgrade!==undefined && m.upgrade!==null && (!validPos(m.upgrade)||distance(m.upgrade,m.at)>LIMITS.links))throw Error("Invalid quarry upgrade link");
   for(const p of [m.fuel,m.output])if(p!==null && (!validPos(p) || distance(p,m.at)>LIMITS.links))throw new Error("Invalid quarry chest link");
   if(m.pending) {
     const t=m.pending;
+    if(t.phase!==undefined&&!["prepared","removing","harvested"].includes(t.phase))throw Error("Invalid quarry debit phase");
+    if(t.animate!==undefined&&typeof t.animate!=="boolean")throw Error("Invalid quarry animation state");
     if(!m.frame || !m.fuel || !m.output || m.cursor>=volume(m.frame,m.depth) || !samePos(t.at,digPosition(m.frame,m.cursor)) || t.nextCursor!==m.cursor+1 || !Number.isInteger(t.credit) || t.credit<0 || t.credit>=MAX_FUEL || !t.block || typeof t.block.typeId!=="string" || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(t.block.typeId) || !t.block.states || typeof t.block.states!=="object" || Array.isArray(t.block.states) || Object.keys(t.block.states).length>32 || Object.values(t.block.states).some(v=>!["string","number","boolean"].includes(typeof v) || typeof v==="number" && !Number.isFinite(v)) || !Array.isArray(t.output) || t.output.length>54 || !Array.isArray(t.fuel) || t.fuel.length>1)throw new Error("Invalid quarry operation journal");
     for(const changes of [t.output,t.fuel]) {
       if(new Set(changes.map(c=>c.slot)).size!==changes.length)throw new Error("Duplicate journal slots");

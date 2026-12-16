@@ -74,3 +74,11 @@ tasks.named('check') { dependsOn tasks.named('runGameTest') }
 
 // Verify the pinned distribution before any wrapper bootstrap.
 tasks.named('wrapper') { distributionSha256Sum = '8d97a97984f6cbd2b85fe4c60a743440a347544bf18818048e611f5288d46c94' }
+
+// Discovery is part of the gate: a missing/unregistered quarry class cannot pass.
+tasks.register('verifyQuarryReports', Exec) {
+    dependsOn tasks.named('test'), tasks.named('runGameTest')
+    workingDir '..'
+    commandLine 'python3', '-B', 'tools/java/verify-quarry-report.py'
+}
+tasks.named('check') { dependsOn tasks.named('verifyQuarryReports') }
