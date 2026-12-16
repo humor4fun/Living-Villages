@@ -107,6 +107,7 @@ export function validateMachine(m) {
   for(const p of [m.fuel,m.output])if(p!==null && (!validPos(p) || distance(p,m.at)>LIMITS.links))throw new Error("Invalid quarry chest link");
   if(m.pending) {
     const t=m.pending;
+    if(t.phase!==undefined&&!["prepared","removing","harvested"].includes(t.phase))throw Error("Invalid quarry debit phase");
     if(t.animate!==undefined&&typeof t.animate!=="boolean")throw Error("Invalid quarry animation state");
     if(!m.frame || !m.fuel || !m.output || m.cursor>=volume(m.frame,m.depth) || !samePos(t.at,digPosition(m.frame,m.cursor)) || t.nextCursor!==m.cursor+1 || !Number.isInteger(t.credit) || t.credit<0 || t.credit>=MAX_FUEL || !t.block || typeof t.block.typeId!=="string" || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(t.block.typeId) || !t.block.states || typeof t.block.states!=="object" || Array.isArray(t.block.states) || Object.keys(t.block.states).length>32 || Object.values(t.block.states).some(v=>!["string","number","boolean"].includes(typeof v) || typeof v==="number" && !Number.isFinite(v)) || !Array.isArray(t.output) || t.output.length>54 || !Array.isArray(t.fuel) || t.fuel.length>1)throw new Error("Invalid quarry operation journal");
     for(const changes of [t.output,t.fuel]) {

@@ -20,6 +20,7 @@ public final class MachineBlockEntity extends BlockEntity
   private final DefaultedList<ItemStack> fuel = DefaultedList.ofSize(18, ItemStack.EMPTY);
   // Existing fuel slots 0–8 retain their saved indices. Slot 9 alone is the
   // reusable upgrade slot; the remaining UI cells are disabled.
+  private NbtCompound originalNbt=new NbtCompound();
   private final DefaultedList<ItemStack> harvest = DefaultedList.ofSize(54, ItemStack.EMPTY);
   private BlockPos outputAt;
   public BlockPos drillAt, previousDrill;
@@ -40,8 +41,14 @@ public final class MachineBlockEntity extends BlockEntity
   @Override public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup lookup) { return createNbt(lookup); }
   private void sync(ServerWorld w) { markDirty(); w.updateListeners(pos, getCachedState(), getCachedState(), Block.NOTIFY_LISTENERS); }
   public void scatterHarvest(World w) {
-    for (ItemStack stack : harvest) if (!stack.isEmpty()) Block.dropStack(w, pos, stack);
-    harvest.clear();
+    // Legacy unproven payload must never be materialized or guessed into public loot.
+    if(hasLegacyHarvest()&&w instanceof ServerWorld server) {
+      try {
+        var path=server.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve("living_villages/quarry-legacy").resolve(QuarryCustody.identity(this)+".nbt");
+        CustodyJournal.createDirectoriesChecked(path.getParent());
+        CustodyJournal.write(path,originalNbt.copy());
+      }catch(java.io.IOException ex){throw new IllegalStateException("Cannot preserve unproven legacy quarry bytes; repair storage before removal",ex);}
+    }
   }
   public int energy = 0, cursor = 0;
   public String status = "Provide a complete frame, fuel and adjacent output storage";
@@ -53,6 +60,7 @@ public final class MachineBlockEntity extends BlockEntity
 
   @Override
   protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
+    nbt.copyFrom(originalNbt);
     super.writeNbt(nbt, lookup);
     Inventories.writeNbt(nbt, fuel, lookup);
     nbt.putBoolean("pumpPaused", pumpPaused);
@@ -61,7 +69,7 @@ public final class MachineBlockEntity extends BlockEntity
     nbt.putInt("cursor", cursor);
     nbt.put("bounds", bounds.copy());
     nbt.putString("status", status);
-    var cargo = new NbtCompound(); Inventories.writeNbt(cargo, harvest, lookup); nbt.put("quarryHarvest", cargo);
+    var cargo = new NbtCompound(); Inventories.writeNbt(cargo, harvest, lookup); nbt.put("quarryHarvest", hasLegacyHarvest()?originalNbt.getCompound("quarryHarvest").copy():cargo);
     nbt.putInt("liftTicks", liftTicks);
     if (outputAt != null) nbt.putLong("harvestOutput", outputAt.asLong());
     if (drillAt != null) nbt.putLong("drillAt", drillAt.asLong());
@@ -70,6 +78,7 @@ public final class MachineBlockEntity extends BlockEntity
 
   @Override
   protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
+    originalNbt=nbt.copy();
     super.readNbt(nbt, lookup);
     fuel.clear(); Inventories.readNbt(nbt, fuel, lookup);
     pumpPaused = nbt.getBoolean("pumpPaused");
@@ -102,7 +111,7 @@ public final class MachineBlockEntity extends BlockEntity
   void cycle(ServerWorld w) {
     if (getCachedState().isOf(VillageBlocks.PUMP))
       pump(w, getCachedState().get(MachineBlock.FACING));
-    else mine(w);
+    else try {mine(w);}catch(IllegalArgumentException ex){status="Waiting: "+ex.getMessage();}catch(java.io.IOException ex){throw new IllegalStateException("Checked quarry custody paused; preserve WAL/chunks and restart after storage repair",ex);}
   }
 
   private boolean loadedFrame(ServerWorld w, int x0, int x1, int z0, int z1) {
@@ -154,20 +163,10 @@ public final class MachineBlockEntity extends BlockEntity
     return false;
   }
 
-  private void mine(ServerWorld w) {
-    // Harvest custody is native BE inventory, never a visual entity or a second
-    // drop roll. On reload deliver only these exact retained ItemStacks.
-    if (liftTicks >= 0) {
-      if(bounds.isEmpty() || !loadedFrame(w,bounds.getInt("x0"),bounds.getInt("x1"),bounds.getInt("z0"),bounds.getInt("z1"))) { status="Repair and load the saved frame to resume harvest"; return; }
-      if (drillAt == null || outputAt == null || !w.isChunkLoaded(drillAt) || !w.isChunkLoaded(outputAt)) { status="Load the work face and pinned output to resume harvest"; return; }
-      if (!w.getBlockState(drillAt).isAir()) { status="Work face changed; preserve player edits and retained harvest"; return; }
-      liftTicks = Math.min(5, liftTicks + 5);
-      var output = NativeInventories.at(w, outputAt);
-      if(output == null || !NativeInventories.fits(output, harvest)) { status="Harvest retained: restore pinned output and free capacity"; return; }
-      if (!NativeInventories.add(output, harvest)) { status="Harvest retained: output changed"; return; }
-      harvest.clear(); liftTicks=-1; outputAt=null; workTicks=0;
-      status="Harvest delivered once; bits remain reusable"; return;
-    }
+  private void mine(ServerWorld w) throws java.io.IOException {
+    if(hasLegacyHarvest())throw new IllegalStateException("Legacy quarry harvest has no checked debit receipt; preserve exact controller NBT and reconcile, never replay");
+    if(QuarryCustody.get(w,this).resume(this))return;
+    liftTicks=-1;
     int previousWork = workTicks; workTicks = 0;
     if(quarryPaused) { status="Paused by player; sneak-use empty hand to resume"; return; }
     if (bounds.isEmpty() && !survey(w)) {
@@ -255,45 +254,22 @@ public final class MachineBlockEntity extends BlockEntity
         status="Drilling · "+(excavationTicks(drillBits())/20.0)+"s · "+Math.min(6,drillBits())+"/6 effective bits ("+drillBits()+" stored)";
         return;
       }
-      int energyBefore = energy;
-      var fuelBefore = new ArrayList<ItemStack>();
-      for (ItemStack stack : fuel) fuelBefore.add(stack.copy());
-      if (energy < 200) {
-        int slot = -1, value = 0;
-        var fuels = AbstractFurnaceBlockEntity.createFuelTimeMap();
-        for (int s = 0; s < 9; s++)
-          if (NativeInventories.ordinary(fuel.get(s))
-              && (value = fuels.getOrDefault(fuel.get(s).getItem(), 0)) > 0) {
-            slot = s;
-            break;
-          }
-        if (slot < 0) {
-          status = "Supply furnace fuel";
-          return;
-        }
-        Item item = fuel.get(slot).getItem();
-        if(item.hasRecipeRemainder() && fuel.get(slot).getCount()!=1) { status="Unstack remainder-bearing fuel before use"; return; }
-        fuel.get(slot).decrement(1);
-        if (item.hasRecipeRemainder()) {
-          if (!fuel.get(slot).isEmpty()) throw new IllegalStateException("Fuel remainder needs its original empty slot");
-          fuel.set(slot,new ItemStack(item.getRecipeRemainder()));
-        }
-        energy += value;
+      var nextFuel=DefaultedList.ofSize(9,ItemStack.EMPTY);
+      for(int n=0;n<9;n++)nextFuel.set(n,fuel.get(n).copy());
+      int afterEnergy=energy;
+      if(afterEnergy<200) {
+        int slot=-1,value=0;var fuels=AbstractFurnaceBlockEntity.createFuelTimeMap();
+        for(int n=0;n<9;n++)if(NativeInventories.ordinary(nextFuel.get(n))&&(value=fuels.getOrDefault(nextFuel.get(n).getItem(),0))>0){slot=n;break;}
+        if(slot<0){status="Supply furnace fuel";return;}
+        Item item=nextFuel.get(slot).getItem();
+        if(item.hasRecipeRemainder()&&nextFuel.get(slot).getCount()!=1){status="Unstack remainder-bearing fuel before use";return;}
+        nextFuel.get(slot).decrement(1);
+        if(item.hasRecipeRemainder())nextFuel.set(slot,new ItemStack(item.getRecipeRemainder()));
+        afterEnergy+=value;
       }
-      if (!w.setBlockState(target, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL)) {
-        energy = energyBefore;
-        for (int f = 0; f < fuel.size(); f++) fuel.set(f, fuelBefore.get(f));
-        status = "The block resisted excavation";
-        return;
-      }
-      // The one native loot roll enters controller custody after the successful
-      // removal. Delivery occurs after the cosmetic lift, with no world drops.
-      harvest.clear();
-      for(int n=0;n<drops.size();n++) harvest.set(n,drops.get(n).copy());
-      harvestedBlock=block; outputAt=destination; liftTicks=0;
-      energy -= 200;
-      cursor++;
-      status = "Mining layer Y " + y + " · fuel " + (energy / 200) + " blocks";
+      var plannedFuel=new NbtCompound();Inventories.writeNbt(plannedFuel,nextFuel,w.getRegistryManager());
+      QuarryCustody.get(w,this).begin(this,target,block,drops,destination,plannedFuel,afterEnergy-200);
+      status="Native harvest proved · lifting one retained operation";
       return;
     }
     status = "Advancing over empty cells";
@@ -378,7 +354,14 @@ public final class MachineBlockEntity extends BlockEntity
     state.markDirty();
   }
 
+  boolean hasLegacyHarvest() {
+    var raw=originalNbt.getCompound("quarryHarvest");
+    return !raw.isEmpty()&&(!raw.contains("Items",9)||!raw.getList("Items",10).isEmpty()||raw.getKeys().stream().anyMatch(k->!k.equals("Items")));
+  }
+  boolean quarryFrameReady(ServerWorld w) {return !bounds.isEmpty()&&loadedFrame(w,bounds.getInt("x0"),bounds.getInt("x1"),bounds.getInt("z0"),bounds.getInt("z1"));}
   public BlockPos harvestOutput() { return outputAt; }
+  void quarryOutput(BlockPos at) { outputAt=at; }
+  void clearQuarryProjection() { outputAt=null; }
 
   public int size() {
     return getCachedState().isOf(VillageBlocks.PUMP) ? 0 : fuel.size();

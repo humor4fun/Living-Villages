@@ -8,6 +8,7 @@ import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtList;
 import net.minecraft.recipe.RecipeType;
 import net.minecraft.recipe.input.CraftingRecipeInput;
 import net.minecraft.test.*;
@@ -78,12 +79,12 @@ public class QuarryGameTests implements FabricGameTest {
     var target=corner.add(1,-1,1);c.assertTrue(w.getBlockState(target).isAir(),"Native extraction succeeded");
     var output=NativeInventories.at(w,corner.west());
     for(int i=0;i<output.size();i++)output.setStack(i,new ItemStack(Items.DIRT,64));
-    m=reload(c,m);m.cycle(w);c.assertTrue(m.liftTicks>=0,"Full output holds saved native harvest");
+    m=reload(c,m);m.cycle(w);c.assertTrue(m.liftTicks>=0,"Full output holds checked native harvest in WAL");
     c.assertEquals(m.getStack(9).getCount(),64,"Excess bits preserved");
-    w.setBlockState(target,Blocks.GLASS.getDefaultState());output.clear();m.cycle(w);
-    c.assertTrue(output.isEmpty()&&w.getBlockState(target).isOf(Blocks.GLASS),"Player edit preserved; held harvest not rerolled");
+    w.setBlockState(target,Blocks.GLASS.getDefaultState());m.cycle(w);
+    c.assertTrue(w.getBlockState(target).isOf(Blocks.GLASS),"Player replacement preserved; checked original harvest not rerolled");
     w.setBlockState(target,Blocks.AIR.getDefaultState());
-    w.setBlockState(corner.east(),Blocks.AIR.getDefaultState());m.cycle(w);c.assertTrue(output.isEmpty(),"Broken frame pauses retained work");
+    w.setBlockState(corner.east(),Blocks.AIR.getDefaultState());output.clear();m.cycle(w);c.assertTrue(output.isEmpty(),"Broken frame pauses retained work");
     w.setBlockState(corner.east(),VillageBlocks.FRAME.getDefaultState());m.cycle(w);
     c.assertEquals(NativeInventories.count(output,Items.COBBLESTONE),1,"Saved harvest delivered exactly once");
     m.quarryPaused=true;m=reload(c,m);int pausedCursor=m.cursor;m.cycle(w);
@@ -96,6 +97,163 @@ public class QuarryGameTests implements FabricGameTest {
     var legacy=(MachineBlockEntity)BlockEntity.createFromNbt(corner,w.getBlockState(corner),nbt,w.getRegistryManager());
     c.assertEquals(legacy.getStack(8).getCount(),3,"All historical fuel indices preserved");
     c.assertEquals(legacy.drillBits(),0,"Legacy default is zero bits");
+    c.complete();
+  }
+  private record DiskSite(BlockPos corner, BlockPos face, BlockPos out, BlockPos third, BlockPos hopper) {}
+  private DiskSite diskSite(TestContext c,int index) {
+    var w=c.getWorld();var anchor=c.getAbsolutePos(new BlockPos(1,3,1)).east(80000+index*80);
+    var at=new BlockPos(anchor.getX()&~15,anchor.getY(),(anchor.getZ()&~15)+15);
+    for(var p:List.of(at,at.add(1,-1,1),at.west(),at.west(32)))w.getChunk(p);
+    site(c,at);w.setBlockState(at.west(32),Blocks.BARREL.getDefaultState());w.setBlockState(at.west().down(),Blocks.HOPPER.getDefaultState());
+    c.assertTrue(!new net.minecraft.util.math.ChunkPos(at).equals(new net.minecraft.util.math.ChunkPos(at.add(1,-1,1)))&&!new net.minecraft.util.math.ChunkPos(at).equals(new net.minecraft.util.math.ChunkPos(at.west())),"Controller, work face and output really occupy three independent native chunks");
+    return new DiskSite(at,at.add(1,-1,1),at.west(),at.west(32),at.west().down());
+  }
+  private NbtCompound disk(TestContext c,BlockPos at) {
+    var worker=(net.minecraft.world.storage.StorageIoWorker)c.getWorld().getChunkManager().getChunkIoWorker();worker.completeAll(true).join();return worker.readChunkData(new net.minecraft.util.math.ChunkPos(at)).join().orElseThrow();
+  }
+  private void restore(TestContext c,BlockPos at,NbtCompound snapshot,boolean terrain) {
+    var w=c.getWorld();
+    var restored=net.minecraft.world.ChunkSerializer.deserialize(w,w.getPointOfInterestStorage(),new net.minecraft.world.storage.StorageKey("quarry-independent-restart",w.getRegistryKey(),"chunk"),new net.minecraft.util.math.ChunkPos(at),snapshot.copy());
+    if(terrain)w.setBlockState(at,restored.getBlockState(at),Block.FORCE_STATE);
+    else {
+      NbtCompound nativeEntity=null;
+      for(var e:snapshot.getList("block_entities",10)){var n=(NbtCompound)e;if(n.getInt("x")==at.getX()&&n.getInt("y")==at.getY()&&n.getInt("z")==at.getZ())nativeEntity=n;}
+      c.assertTrue(nativeEntity!=null,"Independently saved native entity exists");
+      var fresh=BlockEntity.createFromNbt(at,w.getBlockState(at),nativeEntity.copy(),w.getRegistryManager());w.removeBlockEntity(at);w.addBlockEntity(fresh);
+    }
+    var receipts=snapshot.getCompound(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(QuarryCustody.RECEIPTS_ID).copy();
+    ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget)w.getWorldChunk(at)).setAttached(QuarryCustody.RECEIPTS,receipts);
+  }
+  private void settle(TestContext c,DiskSite site,java.nio.file.Path path) throws Exception {
+    for(int restart=0;restart<6;restart++) {
+      var m=(MachineBlockEntity)c.getWorld().getBlockEntity(site.corner());
+      var q=new QuarryCustody(c.getWorld(),new CustodyJournal(path),(name,after)->{});
+      QuarryCustody.installForTest(c.getWorld(),site.corner(),q);q.resume(m);
+    }
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
+  public void quarryActualSourceControllerAndWalFaultsConserveIndependentChunks(TestContext c) throws Exception {
+    var w=c.getWorld();var boundaries=new ArrayList<String>();
+    for(String side:List.of("source","controller"))for(String step:List.of("write","sync","directory-force","read"))boundaries.add(side+"/"+step);
+    for(String step:List.of("pending-write","pending-read","file-force","rename","directory-force"))boundaries.add("wal/"+step);
+    int index=0;
+    for(String boundary:boundaries)for(boolean after:List.of(false,true)) {
+      var site=diskSite(c,index++);var m=(MachineBlockEntity)w.getBlockEntity(site.corner());m.setStack(9,bits(6));
+      var path=java.nio.file.Files.createTempDirectory("quarry-debit-proof-").resolve("wal.nbt");
+      var armed=new java.util.concurrent.atomic.AtomicBoolean();var fired=new java.util.concurrent.atomic.AtomicBoolean();var commits=new java.util.concurrent.atomic.AtomicInteger();
+      CustodyJournal.IOHook fault=(name,post)->{
+        if(!armed.get())return;
+        if(name.equals("wal/pending-write")&&!post)commits.incrementAndGet();
+        if(name.equals(boundary)&&post==after&&(!name.startsWith("wal/")||commits.get()==2)&&fired.compareAndSet(false,true))throw new java.io.IOException("Injected quarry production IO "+name);
+      };
+      var j=new CustodyJournal(path,(name,post)->fault.boundary("wal/"+name,post));var q=new QuarryCustody(w,j,fault);QuarryCustody.installForTest(w,site.corner(),q);
+      armed.set(true);boolean failed=false;try{m.cycle(w);}catch(RuntimeException expected){failed=true;}
+      c.assertTrue(fired.get()&&failed,"Requested actual production IO failure reached");
+      c.assertTrue(NativeInventories.at(w,site.out()).isEmpty(),"No public loot before checked debits");
+      // Read actual independently persisted native files: never save uncertain RAM over them.
+      var face=disk(c,site.face());var controller=disk(c,site.corner());var output=disk(c,site.out());
+      if(after){restore(c,site.out(),output,false);restore(c,site.corner(),controller,false);restore(c,site.face(),face,true);}
+      else{restore(c,site.face(),face,true);restore(c,site.corner(),controller,false);restore(c,site.out(),output,false);}
+      boolean removed=w.getBlockState(site.face()).isAir();
+      if(removed){w.setBlockState(site.face(),Blocks.STONE.getDefaultState());NativeStoreCustody.persist(w,site.face());}
+      settle(c,site,path);
+      var fresh=(MachineBlockEntity)w.getBlockEntity(site.corner());
+      c.assertTrue(w.getBlockState(site.face()).isOf(Blocks.STONE),"Identical player replacement/original survives every recovery");
+      c.assertEquals(NativeInventories.count(NativeInventories.at(w,site.out()),Items.COBBLESTONE),removed?1:0,"One harvest only if actual terrain debit co-saved");
+      c.assertEquals(fresh.getStack(0).getCount(),removed?1:2,"One real coal debit or untouched original fuel");
+      c.assertEquals(fresh.energy,removed?1400:0,"Fuel credit conserved across independent saves");
+      c.assertEquals(fresh.cursor,removed?1:0,"One cursor advance with proven harvest only");
+      c.assertEquals(fresh.getStack(9).getCount(),6,"Reusable bit custody untouched");
+    }
+    c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
+  public void quarryPrivateAdmissionProofAndSavedThirdRecipientNeverReplayOldController(TestContext c) throws Exception {
+    var w=c.getWorld();int index=100;
+    for(String boundary:List.of("admission/write","admission/sync","admission/directory-force","admission/read","wal/rename","success"))for(boolean after:List.of(false,true)) {
+      var site=diskSite(c,index++);var m=(MachineBlockEntity)w.getBlockEntity(site.corner());m.setStack(9,bits(6));
+      var path=java.nio.file.Files.createTempDirectory("quarry-output-proof-").resolve("wal.nbt");var j=new CustodyJournal(path);var normal=new QuarryCustody(w,j,(name,post)->{});QuarryCustody.installForTest(w,site.corner(),normal);
+      // Native custom metadata from the actual block loot, retained by production custody.
+      var expected=Block.getDroppedStacks(w.getBlockState(site.face()),w,site.face(),null,null,new ItemStack(Items.DIAMOND_PICKAXE)).getFirst();
+      expected.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Opaque quarry harvest"));var custom=new NbtCompound();custom.putString("foreign:payload","keep exact");expected.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(custom));
+      var fuel=net.minecraft.util.collection.DefaultedList.ofSize(9,ItemStack.EMPTY);fuel.set(0,new ItemStack(Items.COAL));var plannedFuel=new NbtCompound();net.minecraft.inventory.Inventories.writeNbt(plannedFuel,fuel,w.getRegistryManager());
+      normal.begin(m,site.face(),w.getBlockState(site.face()),List.of(expected),site.out(),plannedFuel,1400);
+      var oldController=NativeStoreCustody.persist(w,site.corner()); // Independently retained projection; WAL is sole loot authority.
+      var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();
+      var thirdFile=java.nio.file.Files.createTempDirectory("quarry-third-recipient-").resolve("player.nbt");
+      var armed=new java.util.concurrent.atomic.AtomicBoolean();var fired=new java.util.concurrent.atomic.AtomicBoolean();var published=new java.util.concurrent.atomic.AtomicBoolean();
+      CustodyJournal.IOHook fault=(name,post)->{
+        if(!armed.get())return;
+        var output=NativeInventories.at(w,site.out());var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(site.hopper());
+        player.getInventory().insertStack(output.removeStack(0));net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper);
+        var third=NativeInventories.at(w,site.third());for(int n=0;n<hopper.size();n++){var taken=hopper.removeStack(n);if(!taken.isEmpty())NativeInventories.add(third,List.of(taken));}
+        if(name.startsWith("admission/"))c.assertTrue(player.getInventory().isEmpty()&&third.isEmpty()&&output.isEmpty(),"Player/hopper cannot escape private unproved credit at any IO boundary");
+        else if(!player.getInventory().isEmpty()||!third.isEmpty()) {
+          published.set(true);NativeStoreCustody.persist(w,site.out());
+        }
+        var savedPlayer=new NbtCompound();savedPlayer.put("Inventory",player.getInventory().writeNbt(new NbtList()));CustodyJournal.write(thirdFile,savedPlayer);NativeStoreCustody.persist(w,site.third());
+        if(name.equals(boundary)&&post==after&&(!name.startsWith("wal/")||published.get())&&fired.compareAndSet(false,true))throw new java.io.IOException("Injected native quarry admission "+name);
+      };
+      var guardedJournal=new CustodyJournal(path,(name,post)->fault.boundary("wal/"+name,post));var guarded=new QuarryCustody(w,guardedJournal,fault);QuarryCustody.installForTest(w,site.corner(),guarded);armed.set(true);
+      boolean failed=false;try{guarded.resume(m);}catch(java.io.IOException expectedFailure){failed=true;}
+      c.assertEquals(failed,!boundary.equals("success"),"Requested production proof/WAL outcome exercised");
+      if(boundary.equals("success")) {
+        var output=NativeInventories.at(w,site.out());var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(site.hopper());
+        net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper);NativeInventories.add(NativeInventories.at(w,site.third()),List.of(hopper.removeStack(0)));
+        NativeStoreCustody.persist(w,site.out());NativeStoreCustody.persist(w,site.third());
+      }
+      var faceDisk=disk(c,site.face());var outputDisk=disk(c,site.out());var thirdDisk=NativeStoreCustody.persist(w,site.third());
+      restore(c,site.face(),faceDisk,true);restore(c,site.corner(),oldController,false);restore(c,site.out(),outputDisk,false);restore(c,site.third(),thirdDisk,false);
+      var freshPlayer=c.createMockCreativeServerPlayerInWorld();freshPlayer.getInventory().clear();freshPlayer.getInventory().readNbt(CustodyJournal.read(thirdFile).getList("Inventory",10));
+      settle(c,site,path);
+      int count=0;for(var inv:List.of(NativeInventories.at(w,site.out()),NativeInventories.at(w,site.third()),freshPlayer.getInventory()))for(int n=0;n<inv.size();n++){var item=inv.getStack(n);if(!item.isEmpty()){c.assertTrue(ItemStack.areEqual(item,expected),"All opaque native payload components exact after independent reconstruction");count+=item.getCount();}}
+      c.assertEquals(count,1,"Work face/controller/output/saved third recipient plus repeated recovery conserve exactly one native harvest");
+      var fresh=(MachineBlockEntity)w.getBlockEntity(site.corner());c.assertEquals(fresh.getStack(0).getCount(),1,"Saved old controller does not repeat fuel debit");c.assertEquals(fresh.energy,1400,"Fuel credit preserved");c.assertEquals(fresh.cursor,1,"Cursor advanced once");
+      freshPlayer.discard();player.discard();
+    }
+    c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry")
+  public void quarryUnknownLegacyPayloadRemainsReadableAndNeverAdmitted(TestContext c) {
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(1,3,1));var m=site(c,at);
+    var saved=m.createNbtWithIdentifyingData(w.getRegistryManager());var raw=new NbtCompound();var items=new NbtList();
+    var stack=(NbtCompound)new ItemStack(Items.COBBLESTONE).encode(w.getRegistryManager());stack.putByte("Slot",(byte)0);items.add(stack);raw.put("Items",items);raw.putByteArray("unknown:future_bytes",new byte[]{3,1,4,1,5});saved.put("quarryHarvest",raw.copy());
+    var fresh=(MachineBlockEntity)BlockEntity.createFromNbt(at,w.getBlockState(at),saved,w.getRegistryManager());w.removeBlockEntity(at);w.addBlockEntity(fresh);
+    boolean paused=false;try{fresh.cycle(w);}catch(IllegalStateException expected){paused=true;}
+    c.assertTrue(paused,"Unproven legacy bytes cannot authorize native output");
+    c.assertTrue(NativeInventories.at(w,at.west()).isEmpty(),"No guessed legacy replay/refund");
+    c.assertEquals(fresh.getStack(0).getCount(),2,"Native public inventory reads remain usable");
+    c.assertTrue(fresh.createNbtWithIdentifyingData(w.getRegistryManager()).getCompound("quarryHarvest").equals(raw),"Every unknown legacy byte preserved");c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
+  public void quarryRetirementFaultsAfterSavedPickupNeverReplayAndRenewIssuance(TestContext c) throws Exception {
+    var w=c.getWorld();int index=200;
+    for(String step:List.of("write","sync","directory-force","read"))for(boolean after:List.of(false,true)) {
+      var site=diskSite(c,index++);var m=(MachineBlockEntity)w.getBlockEntity(site.corner());m.setStack(9,bits(6));
+      var path=java.nio.file.Files.createTempDirectory("quarry-retirement-proof-").resolve("wal.nbt");var journal=new CustodyJournal(path);var normal=new QuarryCustody(w,journal,(name,post)->{});QuarryCustody.installForTest(w,site.corner(),normal);m.cycle(w);
+      String id=normal.active(m);var stale=journal.get(id);stale.putString("phase","extract");
+      var fired=new java.util.concurrent.atomic.AtomicBoolean();var collected=new java.util.concurrent.atomic.AtomicBoolean();
+      CustodyJournal.IOHook fault=(name,post)->{
+        if(!name.startsWith("retire/"))return;
+        if(collected.compareAndSet(false,true)) {
+          var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(site.hopper());
+          c.assertTrue(net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper),"Normal native pickup allowed after durable output proof");
+          NativeInventories.add(NativeInventories.at(w,site.third()),List.of(hopper.removeStack(0)));
+          NativeStoreCustody.persist(w,site.out());NativeStoreCustody.persist(w,site.third());
+        }
+        if(name.equals("retire/"+step)&&post==after&&fired.compareAndSet(false,true))throw new java.io.IOException("Injected native quarry retirement "+name);
+      };
+      var guarded=new QuarryCustody(w,journal,fault);boolean failed=false;try{guarded.resume(m);}catch(java.io.IOException expected){failed=true;}
+      c.assertTrue(failed&&fired.get()&&collected.get(),"Actual retirement IO fault follows proved pickup and independently saved third recipient");
+      var face=disk(c,site.face());var controller=disk(c,site.corner());var output=disk(c,site.out());var third=disk(c,site.third());
+      restore(c,site.face(),face,true);restore(c,site.corner(),controller,false);restore(c,site.out(),output,false);restore(c,site.third(),third,false);settle(c,site,path);
+      c.assertTrue(NativeInventories.at(w,site.out()).isEmpty(),"No replay into public output after picked-up harvest");
+      c.assertEquals(NativeInventories.count(NativeInventories.at(w,site.third()),Items.COBBLESTONE),1,"Exactly one independently saved native recipient harvest");
+      var fresh=(MachineBlockEntity)w.getBlockEntity(site.corner());c.assertEquals(fresh.getStack(0).getCount(),1,"One native coal paid");c.assertEquals(fresh.cursor,1,"Cursor conserved");
+      var reopened=new CustodyJournal(path);c.assertTrue(reopened.ids().isEmpty(),"Checked receipt cleanup retires terminal history after fault repair");
+      boolean rejected=false;try{reopened.put(id,stale);}catch(java.io.IOException expected){rejected=true;}
+      c.assertTrue(rejected,"Retired stale extraction ID cannot debit/admit again");c.assertTrue(!reopened.issue().equals(id),"Issuance renewed without identity reuse");
+    }
     c.complete();
   }
 }
