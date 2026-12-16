@@ -140,8 +140,8 @@ public class VillageGameTests implements FabricGameTest {
             });
       for (int n = 0; n < 6; n++) ServiceCustody.reconcile(w);
       context.assertEquals(
-          ServiceCustody.journal(w).get(ref.get().get("id").getAsString()).getString("phase"),
-          "done",
+          ServiceEngine.orders(w, town).stream().filter(o -> o.get("id").equals(ref.get().get("id"))).findFirst().orElseThrow().get("state").getAsString(),
+          "completed",
           "Checked service custody completed");
       context.assertTrue(
           NativeInventories.at(w, source).isEmpty(), "Input has one owner after handoff");

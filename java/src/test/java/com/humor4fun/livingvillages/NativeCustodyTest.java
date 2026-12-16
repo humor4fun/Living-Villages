@@ -154,6 +154,7 @@ class NativeCustodyTest {
           CustodyJournal.write(dir.resolve("source.nbt"), chunk(true));
           CustodyJournal.write(dir.resolve("output.nbt"), chunk(false));
           var disk = new CustodyJournal(dir.resolve("wal.nbt"));
+          String ID = disk.issue();
           var fault = new Fault(boundary, after);
           var adapter = new DiskAdapter(dir, fault);
           NativeCustody.Journal writer =
@@ -225,6 +226,7 @@ class NativeCustodyTest {
         var third = chunk(false);
         CustodyJournal.write(thirdFile, third);
         var j = new CustodyJournal(dir.resolve("wal.nbt"));
+        String ID = j.issue();
         var adapter = new DiskAdapter(dir, new Fault(boundary, after));
         NativeCustody.begin(
             ID, NativeCustody.prepared(address(1), address(2), payload()), j::put, adapter);
@@ -301,7 +303,7 @@ class NativeCustodyTest {
         List.of("pending-write", "pending-read", "file-force", "rename", "directory-force"))
       for (boolean after : List.of(false, true)) {
         var file = Files.createDirectory(directory.resolve("io" + scenario++)).resolve("wal.nbt");
-        new CustodyJournal(file);
+        String ID = new CustodyJournal(file).issue();
         var injected = new java.util.concurrent.atomic.AtomicBoolean();
         var journal =
             new CustodyJournal(
@@ -356,6 +358,7 @@ class NativeCustodyTest {
   void missingCorruptUnknownAndExternallyChangedJournalsPreserveRawFiles() throws Exception {
     var file = directory.resolve("wal.nbt");
     var journal = new CustodyJournal(file);
+    String ID = journal.issue();
     var r = NativeCustody.prepared(address(1), address(2), payload());
     journal.put(ID, r);
     byte[] good = Files.readAllBytes(file);
@@ -412,4 +415,105 @@ class NativeCustodyTest {
     assertFalse(saved[0].contains("payload"));
     for (int n = 0; n < 5; n++) NativeCustody.recover(ID, saved[0], false, writer, adapter);
   }
+  @Test
+  void retirementRenewsCapacityBeyondTwiceLimitAndNeverReadmitsOldIds() throws Exception {
+    var file = directory.resolve("renew.nbt");
+    String first = null;
+    for (int n = 0; n < 520; n++) {
+      var j = new CustodyJournal(file);
+      String id = j.issue();
+      if (first == null) first = id;
+      var r = NativeCustody.prepared(address(1), address(2), payload());
+      j.put(id, r);
+      r.putString("phase", "aborted");
+      r.remove("payload");
+      j.put(id, r);
+      j.retire(id);
+      assertTrue(j.ids().isEmpty());
+      assertTrue(j.reservations().isEmpty());
+      assertTrue(Files.size(file) < 1024);
+      var fresh = new CustodyJournal(file);
+      String stale = first;
+      assertThrows(IOException.class, () -> fresh.put(stale,
+          NativeCustody.prepared(address(1), address(2), payload())));
+      assertNull(fresh.get(stale));
+    }
+    assertEquals(521, CustodyJournal.read(file).getLong("next"));
+  }
+
+  @Test
+  void everyRetirementWalBoundaryFailsClosedAndRestartCannotReplay() throws Exception {
+    int scenario = 0;
+    for (String stage : List.of("pending-write", "pending-read", "file-force", "rename", "directory-force"))
+      for (boolean after : List.of(false, true)) {
+        var file = Files.createDirectory(directory.resolve("retire" + scenario++)).resolve("wal.nbt");
+        var j = new CustodyJournal(file);
+        String id = j.issue();
+        var r = NativeCustody.prepared(address(1), address(2), payload());
+        j.put(id, r);
+        r.putString("phase", "aborted"); r.remove("payload"); j.put(id, r);
+        var fired = new java.util.concurrent.atomic.AtomicBoolean();
+        var failing = new CustodyJournal(file, (name, post) -> {
+          if (stage.equals(name) && post == after && fired.compareAndSet(false, true))
+            throw new IOException("retirement boundary");
+        });
+        assertThrows(IOException.class, () -> failing.retire(id));
+        assertTrue(fired.get());
+        assertThrows(IllegalStateException.class, () -> failing.issue());
+        for (int restart = 0; restart < 3; restart++) {
+          var fresh = new CustodyJournal(file);
+          assertThrows(IOException.class, () -> fresh.put(id,
+              NativeCustody.prepared(address(1), address(2), payload())));
+          if (fresh.get(id) != null) fresh.retire(id);
+          assertNotEquals(id, fresh.issue());
+        }
+      }
+  }
+
+  @Test
+  void checkedLegacyMigrationPreservesRecordsAndUnknownMetadata() throws Exception {
+    var file = directory.resolve("migration.nbt");
+    new CustodyJournal(file);
+    var old = new NbtCompound(); old.putInt("version", 1);
+    var operations = new NbtCompound();
+    var active = NativeCustody.prepared(address(1), address(2), payload());
+    operations.put("old-id", active);
+    operations.put("issued:900", active.copy());
+    old.put("operations", operations); old.putString("foreign:native", "untouched");
+    CustodyJournal.write(file, old);
+    var migrated = new CustodyJournal(file);
+    assertEquals(active, migrated.get("old-id"));
+    assertEquals("untouched", CustodyJournal.read(file).getString("foreign:native"));
+    var aborted = active.copy(); aborted.putString("phase", "aborted"); aborted.remove("payload");
+    migrated.put("old-id", aborted); migrated.retire("old-id");
+    assertThrows(IOException.class, () -> migrated.put("old-id", active));
+    assertFalse(migrated.reserved("old-id"));
+    assertEquals("issued:901", migrated.issue());
+  }
+
+  @Test
+  void everyMigrationBoundaryPreservesLegacyAuthorityAndResumesChecked() throws Exception {
+    int scenario = 0;
+    for (String stage : List.of("pending-write", "pending-read", "file-force", "rename", "directory-force"))
+      for (boolean after : List.of(false, true)) {
+        var file = Files.createDirectory(directory.resolve("migrate" + scenario++)).resolve("wal.nbt");
+        new CustodyJournal(file);
+        var legacy = new NbtCompound(); legacy.putInt("version", 1);
+        var records = new NbtCompound();
+        var active = NativeCustody.prepared(address(1), address(2), payload());
+        records.put("legacy", active); legacy.put("operations", records);
+        legacy.putString("foreign:root", "preserved"); CustodyJournal.write(file, legacy);
+        var fired = new java.util.concurrent.atomic.AtomicBoolean();
+        assertThrows(IOException.class, () -> new CustodyJournal(file, (name, post) -> {
+          if (stage.equals(name) && post == after && fired.compareAndSet(false, true))
+            throw new IOException("migration proof fault");
+        }));
+        assertTrue(fired.get());
+        var fresh = new CustodyJournal(file);
+        assertEquals(active, fresh.get("legacy"));
+        assertEquals("preserved", CustodyJournal.read(file).getString("foreign:root"));
+        assertEquals("issued:1", fresh.issue());
+      }
+  }
+
 }

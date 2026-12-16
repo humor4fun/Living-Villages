@@ -33,6 +33,11 @@ def cases(path):
 unit_cases = [case for path in units for case in cases(path)]
 server_cases = cases(server)
 required_units = [
+    "validVersionTwoJsonRequiresLiveCheckedIssuanceAuthority",
+    "everyMigrationBoundaryPreservesLegacyAuthorityAndResumesChecked",
+    "retirementRenewsCapacityBeyondTwiceLimitAndNeverReadmitsOldIds",
+    "everyRetirementWalBoundaryFailsClosedAndRestartCannotReplay",
+    "checkedLegacyMigrationPreservesRecordsAndUnknownMetadata",
     "thirdRecipientCannotCollectBeforeDurableAdmissionEvenWhenTargetProofFails",
     "legacyUnprovenAdmissionVersionIsPreservedAndNeverUpgraded",
     "independentPartialSavesEveryJournalAndPhysicalBoundaryBothSaveOrdersRepeatedRestart",
@@ -42,6 +47,10 @@ required_units = [
     "everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays",
 ]
 required_server = [
+    "custodyProductionBeginRefusesValidUnissuedVersionTwoBeforeNativeMutation",
+    "custodyUnloadedTerminalChunksRetainBoundedHistoryAndNeverForceLoad",
+    "custodyOverTwiceLifetimeLimitReclaimsActualReceiptsAndRejectsStaleNativeOrders",
+    "custodyRetirementEveryActualChunkBoundaryPreservesPayloadAndResumes",
     "custodyPlayerAndHopperCannotEscapeStagedCreditOnAnyProofFailureOrReplayAfterPickup",
     "custodyActualChunkIoFailuresReconstructNewParticipantsAndJournalAtEveryBoundary",
     "custodyPhysicalChunkDiskReconstructionAcrossBorderPreservesExactComponents",

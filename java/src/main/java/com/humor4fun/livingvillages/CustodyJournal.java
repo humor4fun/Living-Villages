@@ -46,15 +46,56 @@ public final class CustodyJournal {
     }
     root = read(file);
     validate(root);
+    if (root.getInt("version") == 1) {
+      if (root.contains("next") || root.contains("reservations"))
+        throw new IOException("Legacy authority field collision; preserve raw file");
+      var migrated = root.copy();
+      migrated.putInt("version", 2);
+      long next = 1;
+      for (String id : root.getCompound("operations").getKeys()) {
+        if (!id.matches("issued:[1-9][0-9]*")) continue;
+        try {
+          long used = Long.parseLong(id.substring(7));
+          if (used == Long.MAX_VALUE) throw new IOException("Legacy issuance exhausted; preserve authority");
+          next = Math.max(next, used + 1);
+        } catch (NumberFormatException ignored) { /* Outside the issuable long namespace. */ }
+      }
+      migrated.putLong("next", next);
+      migrated.put("reservations", new NbtCompound());
+      commit(migrated);
+    }
   }
 
   static void validate(NbtCompound root) throws IOException {
     if (!root.contains("version", 3)
-        || root.getInt("version") != 1
+        || !java.util.Set.of(1, 2).contains(root.getInt("version"))
         || !root.contains("operations", 10)
         || root.getCompound("operations").getSize() > LIMIT)
       throw new IOException("Unsupported custody WAL; preserve raw file");
+    if (root.getInt("version") == 2) {
+      if (!root.contains("next", 4) || root.getLong("next") < 1
+          || !root.contains("reservations", 10)
+          || root.getCompound("reservations").getSize()
+              + root.getCompound("operations").getSize() > LIMIT)
+        throw new IOException("Invalid custody issuance authority; preserve raw file");
+      for (var id : root.getCompound("reservations").getKeys()) {
+        if (!id.matches("issued:[1-9][0-9]*") || root.getCompound("operations").contains(id)
+            || !root.getCompound("reservations").contains(id, 10)
+            || !root.getCompound("reservations").getCompound(id).isEmpty())
+          throw new IOException("Invalid custody reservation");
+        try {
+          if (Long.parseLong(id.substring(7)) >= root.getLong("next"))
+            throw new IOException("Unissued custody reservation");
+        } catch (NumberFormatException ex) { throw new IOException("Invalid issuance", ex); }
+      }
+    }
     for (var key : root.getCompound("operations").getKeys()) {
+      if (root.getInt("version") == 2 && key.matches("issued:[1-9][0-9]*")) {
+        try {
+          if (Long.parseLong(key.substring(7)) >= root.getLong("next"))
+            throw new IOException("Operation beyond issuance authority; preserve raw file");
+        } catch (NumberFormatException ignored) { /* Legacy ID outside long namespace. */ }
+      }
       if (!key.matches("[-\\w:]{1,100}") || !root.getCompound("operations").contains(key, 10))
         throw new IOException("Invalid custody operation; preserve raw file");
       try {
@@ -90,6 +131,10 @@ public final class CustodyJournal {
       throw ex;
     }
     var previous = get(id);
+    if (previous == null && (!reserved(id) || !operation.getString("phase").equals("extract")))
+      throw new IOException("Unissued or retired custody ID; no debit permitted");
+    if (previous != null && operation.getString("phase").equals("extract"))
+      throw new IOException("Extraction already issued; never debit twice");
     if (previous != null && !previous.equals(operation)) {
       String before = previous.getString("phase"), after = operation.getString("phase");
       boolean allowed =
@@ -108,9 +153,59 @@ public final class CustodyJournal {
         throw new IOException("Illegal custody transition; preserve committed operation");
     }
     var next = root.copy();
+    next.getCompound("reservations").remove(id);
     next.getCompound("operations").put(id, operation.copy());
+    commit(next);
+  }
+
+  public boolean reserved(String id) {
+    ensure();
+    return root.getCompound("reservations").contains(id);
+  }
+
+  /** Checked issuance before settlement JSON publication. Never reuse a retired ID. */
+  public String issue() throws IOException {
+    ensure();
+    if (ids().size() + root.getCompound("reservations").getSize() >= LIMIT)
+      throw new IllegalArgumentException("Native active/retained capacity full (256); load original receipt chunks for maintenance, archive finished orders");
+    long serial = root.getLong("next");
+    if (serial == Long.MAX_VALUE) throw new IOException("Custody issuance exhausted; preserve authority");
+    String id = "issued:" + serial;
+    // Legacy IDs used an unrestricted namespace; never collide with checked legacy records.
+    var next = root.copy();
+    while (next.getCompound("operations").contains(id)) {
+      if (++serial == Long.MAX_VALUE) throw new IOException("Custody issuance exhausted");
+      id = "issued:" + serial;
+    }
+    next.putLong("next", serial + 1);
+    next.getCompound("reservations").put(id, new NbtCompound());
+    commit(next);
+    return id;
+  }
+
+  /** Only after terminal receipt cleanup has been durably proved, or before any debit. */
+  void retire(String id) throws IOException {
+    ensure();
+    var r = get(id);
+    if (r != null && !NativeCustody.terminal(r))
+      throw new IOException("Cannot retire active custody");
+    var next = root.copy();
+    next.getCompound("operations").remove(id);
+    next.getCompound("reservations").remove(id);
+    commit(next);
+  }
+
+  public java.util.Set<String> reservations() {
+    ensure();
+    return java.util.Set.copyOf(root.getCompound("reservations").getKeys());
+  }
+
+  private void commit(NbtCompound next) throws IOException {
+    ensure();
     validate(next);
     try {
+      if (!read(file).equals(root))
+        throw new IOException("Custody WAL changed outside checked writer; preserve file");
       write(file, next, hook);
       root = next;
     } catch (IOException | RuntimeException ex) {
@@ -157,7 +252,7 @@ public final class CustodyJournal {
     NbtIo.writeCompressed(root, pending);
     hook.boundary("pending-write", true);
     hook.boundary("pending-read", false);
-    read(pending);
+    if (!read(pending).equals(root)) throw new IOException("Pending custody WAL readback differs");
     hook.boundary("pending-read", true);
     hook.boundary("file-force", false);
     try (var ch = FileChannel.open(pending, StandardOpenOption.WRITE)) {
