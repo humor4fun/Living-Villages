@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:quarry_drill",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/blocks/diamond_block"
+      },
+      "geometry": {
+        "default": "geometry.living_villages.quarry_drill"
+      },
+      "render_controllers": [
+        "controller.render.living_villages.quarry_visual"
+      ]
+    }
+  }
+}

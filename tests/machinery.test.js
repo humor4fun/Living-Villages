@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
+import {DRILL_BIT,quarryTicks,MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 import {installMachinery} from "../packs/living_villages_bp/scripts/machinery-runtime.js";
-import {resetRuntime,world,system,BlockPermutation,ItemStack,ActionFormData,permutation,stack} from "./fixtures.mjs";
+import {runtime,resetRuntime,world,system,BlockPermutation,ItemStack,ActionFormData,permutation,stack} from "./fixtures.mjs";
+// Legacy safety cases exercise one complete timed quarry cycle. Pump steps
+// still execute once. Explicit timing cases below use raw api.tick().
+function cycle(api) {
+ runtime.tick+=40;api.tick();
+ if([...api.status.values()].includes("Lifting native harvest")){runtime.tick+=5;api.tick();}
+}
 const at={x:0,y:64,z:0},frame={minX:0,maxX:3,minZ:0,maxZ:3,y:64};
 const inventory=(r,p)=>r.dimension.getBlock(p).getComponent("minecraft:inventory").container;
 const make=(r,p,type,states={})=>r.dimension.getBlock(p).setPermutation(permutation(type,states));
@@ -26,46 +32,46 @@ test("Quarry frames: all four corner orientations, closed boundaries and exact s
   }
 });
 test("Quarry: mines inside the frame with native tool drops and fuel paid only for solid blocks",async()=>{
-  const {r,q,api,fuelAt,outAt}=await setup();const target=digPosition(frame,0);api.tick();
+  const {r,q,api,fuelAt,outAt}=await setup();const target=digPosition(frame,0);cycle(api);
   assert.equal(r.dimension.getBlock(target).typeId,"minecraft:air");assert.equal(q.cursor,1);assert.equal(q.fuelCredit,31);assert.equal(inventory(r,fuelAt).getItem(0).amount,1);assert.equal(inventory(r,outAt).getItem(0).typeId,"minecraft:dirt");
-  make(r,digPosition(frame,1),"minecraft:air");api.tick();assert.equal(q.cursor,2);assert.equal(q.fuelCredit,31);
+  make(r,digPosition(frame,1),"minecraft:air");cycle(api);assert.equal(q.cursor,2);assert.equal(q.fuelCredit,31);
   assert.equal(r.dimension.getBlock(at).typeId,MACHINE.quarry);assert(framePositions(frame).filter(p=>posKey(p)!==posKey(at)).every(p=>r.dimension.getBlock(p).typeId===MACHINE.frame));
 });
 test("Quarry: full output never spends fuel, removes blocks or advances progress; draining resumes automatically",async()=>{
   const {r,q,api,fuelAt,outAt}=await setup(),out=inventory(r,outAt);
   for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:cobblestone",64));
-  api.tick();assert.equal(q.cursor,0);assert.equal(q.fuelCredit,0);assert.equal(inventory(r,fuelAt).getItem(0).amount,2);assert.equal(r.dimension.getBlock(digPosition(frame,0)).typeId,"minecraft:grass_block");assert.match(api.status.values().next().value,/full/);
-  out.setItem(3,undefined);api.tick();assert.equal(q.cursor,1);assert.equal(out.getItem(3).typeId,"minecraft:dirt");
+  cycle(api);assert.equal(q.cursor,0);assert.equal(q.fuelCredit,0);assert.equal(inventory(r,fuelAt).getItem(0).amount,2);assert.equal(r.dimension.getBlock(digPosition(frame,0)).typeId,"minecraft:grass_block");assert.match(api.status.values().next().value,/full/);
+  out.setItem(3,undefined);cycle(api);assert.equal(q.cursor,1);assert.equal(out.getItem(3).typeId,"minecraft:dirt");
 });
 test("Quarry: partial stack capacity and unusual items elsewhere in storage remain intact",async()=>{
   const {r,q,api,outAt}=await setup(),out=inventory(r,outAt),named=stack("minecraft:diamond_sword",1,"Keepsake");named.lore=["Family sword"];named.enchantments=["unbreaking"];
   out.setItem(0,named);out.setItem(1,new ItemStack("minecraft:dirt",63));for(let i=2;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:cobblestone",64));
-  api.tick();assert.equal(q.cursor,1);assert.equal(out.getItem(1).amount,64);assert.equal(out.getItem(0).nameTag,"Keepsake");assert.deepEqual(out.getItem(0).enchantments,["unbreaking"]);
+  cycle(api);assert.equal(q.cursor,1);assert.equal(out.getItem(1).amount,64);assert.equal(out.getItem(0).nameTag,"Keepsake");assert.deepEqual(out.getItem(0).enchantments,["unbreaking"]);
 });
 test("Quarry fuels: every supported fuel yields its declared block credit; named fuel stays protected",async()=>{
   for(const [fuel,units] of Object.entries(FUELS)) {
-    const {q,api}=await setup({fuel,count:1});api.tick();assert.equal(q.fuelCredit,units-1,fuel);assert.equal(q.cursor,1);
+    const {q,api}=await setup({fuel,count:1});cycle(api);assert.equal(q.fuelCredit,units-1,fuel);assert.equal(q.cursor,1);
   }
-  const {r,q,api,fuelAt}=await setup();inventory(r,fuelAt).setItem(0,stack("minecraft:coal",1,"Display coal"));api.tick();assert.equal(q.cursor,0);assert.equal(inventory(r,fuelAt).getItem(0).nameTag,"Display coal");
+  const {r,q,api,fuelAt}=await setup();inventory(r,fuelAt).setItem(0,stack("minecraft:coal",1,"Display coal"));cycle(api);assert.equal(q.cursor,0);assert.equal(inventory(r,fuelAt).getItem(0).nameTag,"Display coal");
 });
 test("Quarry: unloaded frame, target, storage and absent players pause without spending; returning resumes",async()=>{
   for(const which of ["frame","target","fuel","output","player"]) {
     const s=await setup(),p=which==="frame" ? {x:3,y:64,z:3} : which==="target" ? digPosition(frame,0) : which==="fuel" ? s.fuelAt : s.outAt;
     if(which==="player")s.player.location={x:1000,y:64,z:0};else s.r.unloaded=new Set([posKey(p)]);
-    s.api.tick();assert.equal(s.q.cursor,0,which);assert.equal(s.q.fuelCredit,0);
-    s.r.unloaded=new Set();s.player.location={...at};s.api.tick();assert.equal(s.q.cursor,1,which);
+    cycle(s.api);assert.equal(s.q.cursor,0,which);assert.equal(s.q.fuelCredit,0);
+    s.r.unloaded=new Set();s.player.location={...at};cycle(s.api);assert.equal(s.q.cursor,1,which);
   }
 });
 test("Quarry: liquids, containers, bedrock, protected tags and village volumes are left in place",async()=>{
   for(const type of ["minecraft:water","minecraft:lava","minecraft:chest","minecraft:bedrock","minecraft:oak_planks"]) {
-    const {r,q,api}=await setup(),p=digPosition(frame,0);make(r,p,type);api.tick();assert.equal(q.cursor,0);assert.equal(r.dimension.getBlock(p).typeId,type);
+    const {r,q,api}=await setup(),p=digPosition(frame,0);make(r,p,type);cycle(api);assert.equal(q.cursor,0);assert.equal(r.dimension.getBlock(p).typeId,type);
   }
-  const s=await setup();s.r.blockTags=new Map([["minecraft:grass_block",["living_villages:quarry_protected"]]]);s.api.tick();assert.equal(s.q.cursor,0);
-  const v={completed:[{id:"cottage",variant:"legacy",origin:{x:1,y:63,z:1}}]};const t=await setup({villages:[v]});t.api.tick();assert.equal(t.q.cursor,0);
+  const s=await setup();s.r.blockTags=new Map([["minecraft:grass_block",["living_villages:quarry_protected"]]]);cycle(s.api);assert.equal(s.q.cursor,0);
+  const v={completed:[{id:"cottage",variant:"legacy",origin:{x:1,y:63,z:1}}]};const t=await setup({villages:[v]});cycle(t.api);assert.equal(t.q.cursor,0);
 });
 test("Quarry: broken frames pause and repaired frames resume; depth completes and stops at the configured volume",async()=>{
-  const {r,q,api}=await setup({count:64});make(r,{x:3,y:64,z:3},"minecraft:air");api.tick();assert.equal(q.cursor,0);
-  make(r,{x:3,y:64,z:3},MACHINE.frame);for(let i=0;i<volume(frame,16)+1;i++)api.tick();assert.equal(q.cursor,64);assert.equal(q.running,false);assert.equal(r.dimension.getBlock({x:1,y:47,z:1}).typeId,"minecraft:dirt");
+  const {r,q,api}=await setup({count:64});make(r,{x:3,y:64,z:3},"minecraft:air");cycle(api);assert.equal(q.cursor,0);
+  make(r,{x:3,y:64,z:3},MACHINE.frame);for(let i=0;i<volume(frame,16)+1;i++)cycle(api);assert.equal(q.cursor,64);assert.equal(q.running,false);assert.equal(r.dimension.getBlock({x:1,y:47,z:1}).typeId,"minecraft:dirt");
 });
 test("Quarry journal: intent-save failure edits nothing; partial writes recover once through reload",async()=>{
   for(const failure of ["intent","block","output","final"]) {
@@ -73,36 +79,36 @@ test("Quarry journal: intent-save failure edits nothing; partial writes recover 
     if(failure==="intent" || failure==="final")world.setDynamicProperty=(id,value)=>{if(id.startsWith("living_villages:machine_") && ++saves===(failure==="intent" ? 1 : 2))throw new Error("Injected operation save failure");set(id,value);};
     if(failure==="block")s.r.failEditAt=s.r.edits+1;
     if(failure==="output")s.r.failContainerAt=s.r.containerWrites+2;
-    try{s.api.tick();}finally{world.setDynamicProperty=set;}
+    try{cycle(s.api);}finally{world.setDynamicProperty=set;}
     if(failure==="intent"){assert.equal(s.q.pending,null);assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,"minecraft:grass_block");assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);}
     else assert(s.q.pending,failure);
-    const api=await s.reload();api.tick();const q=api.get("quarry",at);assert.equal(q.cursor,1,failure);assert.equal(q.pending,null);assert.equal(q.fuelCredit,31);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,1);
+    const api=await s.reload();cycle(api);const q=api.get("quarry",at);assert.equal(q.cursor,1,failure);assert.equal(q.pending,null);assert.equal(q.fuelCredit,31);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,1);
   }
 });
 test("Quarry recovery: unloads wait, conflicting inventory/terrain is preserved and pending chests block pumps",async()=>{
-  const s=await setup();s.r.failEditAt=s.r.edits+1;s.api.tick();assert(s.q.pending);
-  s.r.unloaded=new Set([posKey({x:3,y:64,z:3})]);s.api.tick();assert(s.q.pending);assert.equal(s.q.cursor,0);
-  s.r.unloaded=new Set([posKey(s.outAt)]);s.api.tick();assert(s.q.pending);assert.equal(s.q.cursor,0);
-  s.r.unloaded.clear();inventory(s.r,s.outAt).setItem(0,stack("minecraft:diamond",3));s.api.tick();assert.equal(inventory(s.r,s.outAt).getItem(0).amount,3);assert.equal(s.q.cursor,0);
-  inventory(s.r,s.outAt).setItem(0,undefined);make(s.r,digPosition(frame,0),"minecraft:glass");s.api.tick();assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,"minecraft:glass");assert(s.q.pending);
-  make(s.r,digPosition(frame,0),"minecraft:grass_block");s.api.tick();assert.equal(s.q.cursor,1);
+  const s=await setup();s.r.failEditAt=s.r.edits+1;cycle(s.api);assert(s.q.pending);
+  s.r.unloaded=new Set([posKey({x:3,y:64,z:3})]);cycle(s.api);assert(s.q.pending);assert.equal(s.q.cursor,0);
+  s.r.unloaded=new Set([posKey(s.outAt)]);cycle(s.api);assert(s.q.pending);assert.equal(s.q.cursor,0);
+  s.r.unloaded.clear();inventory(s.r,s.outAt).setItem(0,stack("minecraft:diamond",3));cycle(s.api);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,3);assert.equal(s.q.cursor,0);
+  inventory(s.r,s.outAt).setItem(0,undefined);make(s.r,digPosition(frame,0),"minecraft:glass");cycle(s.api);assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,"minecraft:glass");assert(s.q.pending);
+  make(s.r,digPosition(frame,0),"minecraft:grass_block");cycle(s.api);assert.equal(s.q.cursor,1);
 });
 test("Quarry saves: corruption fails closed without touching saved records or terrain",async()=>{
   const s=await setup(),id=[...s.r.props.keys()].find(k=>k.startsWith("living_villages:machine_"));s.r.props.set(id,"broken json");const warn=console.error;console.error=()=>{};
   let api;try{api=await s.reload();}finally{console.error=warn;}
-  assert(api.isHalted());const edits=s.r.edits;api.tick();assert.equal(s.r.edits,edits);assert.equal(s.r.props.get(id),"broken json");
+  assert(api.isHalted());const edits=s.r.edits;cycle(api);assert.equal(s.r.edits,edits);assert.equal(s.r.props.get(id),"broken json");
 });
 async function pipeSetup(direction="east") {
   const r=resetRuntime(),player=r.player(),p={...at},vector=DIRECTIONS[direction],source=add(p,vector,-1),pipe=add(p,vector),target=add(p,vector,2);
   make(r,p,MACHINE.pump,{"living_villages:direction":direction});make(r,source,"minecraft:chest");make(r,pipe,MACHINE.pipe,{"minecraft:block_face":direction});make(r,target,"minecraft:barrel");
   const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await r.flush();const m=api.get("pump",p,true);api.put(m,{direction,running:true},true);return {r,player,api,m,p,vector,source,pipe,target};
 }
-function finishPacket(s,api=s.api){for(let i=0;api.get("pump",s.p).packet&&i<270;i++)api.tick();assert.equal(api.get("pump",s.p).packet,null,api.status.get([...api.records.keys()].find(k=>k.includes("machine_p"))));}
+function finishPacket(s,api=s.api){for(let i=0;api.get("pump",s.p).packet&&i<270;i++)cycle(api);assert.equal(api.get("pump",s.p).packet,null,api.status.get([...api.records.keys()].find(k=>k.includes("machine_p"))));}
 test("Pumps: all six directions transfer native named, enchanted and lore-bearing items without reversing",async()=>{
   for(const direction of Object.keys(DIRECTIONS)) {
     const s=await pipeSetup(direction),item=stack("minecraft:diamond_sword",1,"Family blade");item.lore=["Keep safe"];item.enchantments=["mending"];
-    inventory(s.r,s.source).setItem(0,item);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0),undefined,direction);assert.equal(inventory(s.r,s.target).getItem(0),undefined);finishPacket(s);const moved=inventory(s.r,s.target).getItem(0);assert.equal(moved.nameTag,item.nameTag);assert.deepEqual(moved.lore,item.lore);assert.deepEqual(moved.enchantments,item.enchantments);
-    s.api.tick();assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+    inventory(s.r,s.source).setItem(0,item);cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0),undefined,direction);assert.equal(inventory(s.r,s.target).getItem(0),undefined);finishPacket(s);const moved=inventory(s.r,s.target).getItem(0);assert.equal(moved.nameTag,item.nameTag);assert.deepEqual(moved.lore,item.lore);assert.deepEqual(moved.enchantments,item.enchantments);
+    cycle(s.api);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
   }
 });
 test("Pumps: full destinations, broken pipes, unloads and native transfer failures leave items in the source",async()=>{
@@ -110,8 +116,8 @@ test("Pumps: full destinations, broken pipes, unloads and native transfer failur
     const s=await pipeSetup();inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:iron_ingot",12));const out=inventory(s.r,s.target);
     if(failure==="full")for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:cobblestone",64));
     if(failure==="pipe")make(s.r,s.pipe,"minecraft:air");if(failure==="unloaded")s.r.unloaded=new Set([posKey(s.target)]);if(failure==="transfer")s.r.failTransfer=true;
-    s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,12,failure);
-    s.r.failTransfer=false;s.r.unloaded=new Set();make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});if(failure==="full")out.setItem(0,undefined);if(failure==="transfer")s.api.packets.recover(s.m);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,11,failure);finishPacket(s);assert.equal(out.getItem(0).amount,1);
+    cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0).amount,12,failure);
+    s.r.failTransfer=false;s.r.unloaded=new Set();make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});if(failure==="full")out.setItem(0,undefined);if(failure==="transfer")s.api.packets.recover(s.m);cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0).amount,11,failure);finishPacket(s);assert.equal(out.getItem(0).amount,1);
   }
 });
 test("Straight pipes: side contacts and old loops never bypass a full end store; bounds reject 129 segments",async()=>{
@@ -119,11 +125,11 @@ test("Straight pipes: side contacts and old loops never bypass a full end store;
   const branch=add(s.pipe,DIRECTIONS.south);make(s.r,branch,MACHINE.pipe,{"minecraft:block_face":"south"});const next=add(branch,DIRECTIONS.south);make(s.r,next,"minecraft:chest");
   inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:gold_ingot",3));
   for(const p of [{x:2,y:64,z:1},{x:3,y:64,z:1}])make(s.r,p,MACHINE.pipe,{"minecraft:block_face":"east"});
-  s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,3);assert.equal(inventory(s.r,next).getItem(0),undefined);
+  cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0).amount,3);assert.equal(inventory(s.r,next).getItem(0),undefined);
   const visited=[];const route=pipeRoutes(p=>{visited.push(posKey(p));return s.r.dimension.getBlock(p);},s.p,"east");
   assert.equal(route.pipes.length,1);assert.deepEqual(visited,[posKey(s.pipe),posKey(s.target)]);
   // Unloaded side branches are not ports and cannot affect this complete line.
-  s.r.unloaded=new Set([posKey(branch)]);full.setItem(0,undefined);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,2);finishPacket(s);assert.equal(full.getItem(0).amount,1);
+  s.r.unloaded=new Set([posKey(branch)]);full.setItem(0,undefined);cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0).amount,2);finishPacket(s);assert.equal(full.getItem(0).amount,1);
   s.r.unloaded.clear();for(let x=1;x<=129;x++)make(s.r,{x,y:64,z:0},MACHINE.pipe,{"minecraft:block_face":"east"});
   assert.throws(()=>pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east"),/128/);
   make(s.r,{x:129,y:64,z:0},"minecraft:barrel");assert.equal(pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east").pipes.length,128);
@@ -133,35 +139,35 @@ test("Straight pipes: each axis rejects side entry and non-port inventories, ret
     const s=await pipeSetup(direction),item=stack("minecraft:diamond_sword",1,"Do not reroute");item.lore=["Custody remains native"];item.enchantments=["mending"];
     inventory(s.r,s.source).setItem(0,item);
     const axis=pipeAxis(s.r.dimension.getBlock(s.pipe)),wrong=Object.keys(PIPE_AXES).find(a=>a!==axis);
-    make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":PIPE_AXES[wrong][0]});s.api.tick();
+    make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":PIPE_AXES[wrong][0]});cycle(s.api);
     assert.equal(inventory(s.r,s.source).getItem(0).nameTag,item.nameTag);assert.equal(inventory(s.r,s.target).getItem(0),undefined);
     assert.match(s.api.status.get([...s.api.records.keys()][0]),/misaligned/);
     make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":direction});make(s.r,s.target,"minecraft:air");
-    const side=Object.values(DIRECTIONS).find(v=>!v[axis]),sideStore=add(s.pipe,side);make(s.r,sideStore,"minecraft:barrel");s.api.tick();
+    const side=Object.values(DIRECTIONS).find(v=>!v[axis]),sideStore=add(s.pipe,side);make(s.r,sideStore,"minecraft:barrel");cycle(s.api);
     assert.equal(inventory(s.r,sideStore).getItem(0),undefined);assert.deepEqual(inventory(s.r,s.source).getItem(0).lore,item.lore);
   }
 });
 test("Straight pipes: legacy defaults pause safely, empty-hand repair survives reload with the original pump save",async()=>{
   const s=await pipeSetup(),item=stack("minecraft:diamond_sword",1,"Saved blade");item.enchantments=["mending"];item.lore=["Legacy source inventory"];
   inventory(s.r,s.source).setItem(0,item);make(s.r,s.pipe,MACHINE.pipe);assert.equal(pipeAxis(s.r.dimension.getBlock(s.pipe)),"y");
-  s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).nameTag,item.nameTag);
+  cycle(s.api);assert.equal(inventory(s.r,s.source).getItem(0).nameTag,item.nameTag);
   s.player.isSneaking=true;const event={player:s.player,block:s.r.dimension.getBlock(s.pipe),isFirstEvent:true};s.r.blockInteract(event);await s.r.flush();assert(event.cancel);
   assert.equal(pipeAxis(s.r.dimension.getBlock(s.pipe)),"x");
-  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();cycle(api);
   assert.equal(inventory(s.r,s.source).getItem(0),undefined);finishPacket(s,api);const moved=inventory(s.r,s.target).getItem(0);assert.equal(moved.nameTag,item.nameTag);assert.deepEqual(moved.lore,item.lore);assert.deepEqual(moved.enchantments,item.enchantments);
-  assert.equal(api.get("pump",s.p).schema,1);assert.equal(api.get("pump",s.p).direction,"east");api.tick();assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+  assert.equal(api.get("pump",s.p).schema,1);assert.equal(api.get("pump",s.p).direction,"east");cycle(api);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
 });
 test("Straight pipes: orientation changes between partial transfers and reload never reroute remaining custody",async()=>{
   const s=await pipeSetup(),item=new ItemStack("minecraft:gold_ingot",8),target=inventory(s.r,s.target);
   inventory(s.r,s.source).setItem(0,item);for(let i=0;i<target.size;i++)target.setItem(i,new ItemStack("minecraft:dirt",64));
-  const partial=item.clone();partial.amount=63;target.setItem(0,partial);s.api.tick();
+  const partial=item.clone();partial.amount=63;target.setItem(0,partial);cycle(s.api);
   assert.equal(inventory(s.r,s.source).getItem(0).amount,7);assert.equal(target.getItem(0).amount,63);
-  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"south"});target.setItem(1,undefined);s.api.tick();
+  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"south"});target.setItem(1,undefined);cycle(s.api);
   assert.equal(inventory(s.r,s.source).getItem(0).amount,7);assert.equal(target.getItem(1),undefined);
-  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();cycle(api);
   assert.equal(inventory(s.r,s.source).getItem(0).amount,7);
   make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});finishPacket(s,api);assert.equal(target.getItem(0).amount,64);
-  for(let i=0;i<7;i++){api.tick();finishPacket(s,api);}
+  for(let i=0;i<7;i++){cycle(api);finishPacket(s,api);}
   assert.equal(inventory(s.r,s.source).getItem(0),undefined);assert.equal(target.getItem(1).amount,7);assert.equal(target.getItem(1).typeId,item.typeId);
 });
 test("Storage plans: multi-item drops fit atomically, never partly mine into insufficient space",()=>{
@@ -173,21 +179,21 @@ test("Quarry and pump: saved operations lock their chests until recovery, then n
   const s=await setup(),p={x:1,y:64,z:-1},pipe={x:2,y:64,z:-1},target={x:3,y:64,z:-1};
   make(s.r,p,MACHINE.pump,{"living_villages:direction":"east"});make(s.r,pipe,MACHINE.pipe,{"minecraft:block_face":"east"});make(s.r,target,"minecraft:chest");const pump=s.api.get("pump",p,true);s.api.put(pump,{direction:"east",running:true},true);
   const set=world.setDynamicProperty;let writes=0;world.setDynamicProperty=(id,value)=>{if(id.startsWith("living_villages:machine_q") && ++writes===2)throw new Error("Injected final save failure");set(id,value);};
-  try{s.api.tick();}finally{world.setDynamicProperty=set;}
+  try{cycle(s.api);}finally{world.setDynamicProperty=set;}
   assert(s.q.pending);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);assert.equal(inventory(s.r,target).getItem(0),undefined);
-  s.api.tick();assert.equal(s.q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);assert.equal(inventory(s.r,target).getItem(0),undefined);assert.equal(s.q.cursor,1);s.api.put(s.q,{running:false},true);finishPacket({...s,p});assert.equal(inventory(s.r,target).getItem(0).amount,1);
+  cycle(s.api);assert.equal(s.q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);assert.equal(inventory(s.r,target).getItem(0),undefined);assert.equal(s.q.cursor,1);s.api.put(s.q,{running:false},true);finishPacket({...s,p});assert.equal(inventory(s.r,target).getItem(0).amount,1);
 });
 test("Pump aliases: a second half of the source double chest is never an output destination",async()=>{
   const s=await pipeSetup(),source=inventory(s.r,s.source);source.size=54;source.setItem(0,new ItemStack("minecraft:iron_ingot",20));
   const half={x:-1,y:64,z:1};make(s.r,half,"minecraft:chest");s.r.inventories.set(posKey(half),source);
   for(const p of [{x:1,y:64,z:1},{x:0,y:64,z:1}])make(s.r,p,MACHINE.pipe);
   const target=inventory(s.r,s.target);for(let i=0;i<target.size;i++)target.setItem(i,new ItemStack("minecraft:dirt",64));
-  s.api.tick();assert.equal(source.getItem(0).amount,20);
+  cycle(s.api);assert.equal(source.getItem(0).amount,20);
 });
 test("Quarry protection: metadata-bearing loot stays unmined and doTileDrops is respected",async()=>{
-  const s=await setup();s.r.loot=()=>[stack("minecraft:diamond",1,"Special ore")];s.api.tick();assert.equal(s.q.cursor,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);
+  const s=await setup();s.r.loot=()=>[stack("minecraft:diamond",1,"Special ore")];cycle(s.api);assert.equal(s.q.cursor,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);
   const drops=world.gameRules.doTileDrops;world.gameRules.doTileDrops=false;
-  try{s.api.tick();assert.equal(s.q.cursor,1);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);}finally{world.gameRules.doTileDrops=drops;}
+  try{cycle(s.api);assert.equal(s.q.cursor,1);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);}finally{world.gameRules.doTileDrops=drops;}
 });
 test("Machinery controls: stale forms and chest links cannot overwrite another player's configuration",async()=>{
   const s=await setup();s.api.put(s.q,{running:false},true);let respond;
@@ -197,9 +203,9 @@ test("Machinery controls: stale forms and chest links cannot overwrite another p
   const event={block:s.r.dimension.getBlock({x:0,y:64,z:-1}),player:s.player,isFirstEvent:true};s.r.blockInteract(event);await s.r.flush();assert(event.cancel);assert.deepEqual(s.q.fuel,s.fuelAt);assert(s.r.messages.some(m=>m.includes("expired")));
 });
 test("Machinery lifecycle: breaking a controller retires it; pending operations prevent dismantling",async()=>{
-  const s=await setup();s.r.failEditAt=s.r.edits+1;s.api.tick();assert(s.q.pending);
+  const s=await setup();s.r.failEditAt=s.r.edits+1;cycle(s.api);assert(s.q.pending);
   const event={block:s.r.dimension.getBlock(at),player:s.player};s.r.treeBefore(event);assert(event.cancel);
-  s.api.tick();assert.equal(s.q.pending,null);make(s.r,at,"minecraft:air");s.r.treeAfter({block:s.r.dimension.getBlock(at),dimension:s.r.dimension,player:s.player});assert.equal(s.api.records.size,0);
+  cycle(s.api);assert.equal(s.q.pending,null);make(s.r,at,"minecraft:air");s.r.treeAfter({block:s.r.dimension.getBlock(at),dimension:s.r.dimension,player:s.player});assert.equal(s.api.records.size,0);
 });
 test("Machinery limits and malformed journals fail closed without discarding existing progress",async()=>{
   const s=await setup();assert.throws(()=>s.api.put(s.q,{depth:0}));assert.equal(s.q.depth,16);
@@ -207,8 +213,8 @@ test("Machinery limits and malformed journals fail closed without discarding exi
   const otherAt={x:1,y:64,z:1};for(const p of framePositions({minX:1,maxX:4,minZ:1,maxZ:4,y:64}))make(s.r,p,MACHINE.frame);make(s.r,otherAt,MACHINE.quarry);const other=s.api.get("quarry",otherAt,true);assert.throws(()=>s.api.detect(other),/reserves/);
 });
 test("Machinery lifecycle: unloaded controllers stay registered; loaded destroyed machines free their slots",async()=>{
-  const s=await setup();s.api.put(s.q,{running:false},true);s.r.unloaded=new Set([posKey(at)]);s.api.tick();assert.equal(s.api.records.size,1);
-  s.r.unloaded.clear();make(s.r,at,"minecraft:air");s.api.tick();assert.equal(s.api.records.size,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);
+  const s=await setup();s.api.put(s.q,{running:false},true);s.r.unloaded=new Set([posKey(at)]);cycle(s.api);assert.equal(s.api.records.size,1);
+  s.r.unloaded.clear();make(s.r,at,"minecraft:air");cycle(s.api);assert.equal(s.api.records.size,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);
 });
 
 test("Native packets: one-item extraction, real location and component-compatible merging precede empty slots",async()=>{
@@ -216,19 +222,19 @@ test("Native packets: one-item extraction, real location and component-compatibl
  item.lore=["Owner's supplies"];item.components={addon:{unrecognized:[1,"two"]}};item.maxAmount=16;
  source.setItem(0,item);const compatible=item.clone();compatible.amount=15;out.setItem(7,compatible);
  const other=item.clone();other.amount=8;other.components.addon.unrecognized=["different"];out.setItem(2,other);
- s.api.tick();assert.equal(source.getItem(0).amount,3);assert.equal(out.getItem(7).amount,15);assert(!out.getItem(0));
+ cycle(s.api);assert.equal(source.getItem(0).amount,3);assert.equal(out.getItem(7).amount,15);assert(!out.getItem(0));
  const id=s.m.packet.carrier,carrier=world.getEntity(id);assert.equal(carrier.inventory.getItem(1).amount,1);assert.equal(s.m.packet.index,0);
- s.api.tick();assert.equal(s.m.packet.index,1);assert.equal(Math.floor(carrier.location.x),s.pipe.x);assert.equal(out.getItem(7).amount,15);
+ cycle(s.api);assert.equal(s.m.packet.index,1);assert.equal(Math.floor(carrier.location.x),s.pipe.x);assert.equal(out.getItem(7).amount,15);
  finishPacket(s);assert.equal(out.getItem(7).amount,16);assert.equal(out.getItem(2).amount,8);assert(!out.getItem(0));assert.deepEqual(out.getItem(7).components,item.components);assert.equal(source.getItem(0).amount,3);
 });
 test("Native packets: destroyed source/controller, reload, route break, unload and full output retain one exact native owner",async()=>{
  const s=await pipeSetup(),source=inventory(s.r,s.source),out=inventory(s.r,s.target),item=stack("minecraft:diamond_sword",1,"Family blade");
- item.enchantments=[{id:"mending",level:1}];item.damage=43;item.components={unknown:{owner:"original"}};source.setItem(0,item);s.api.tick();
- const id=s.m.packet.carrier;assert(!source.getItem(0));make(s.r,s.source,"minecraft:air");make(s.r,s.p,"minecraft:air");s.api.tick();assert(s.m.packet);assert.equal(world.getEntity(id).inventory.getItem(1).damage,43);
+ item.enchantments=[{id:"mending",level:1}];item.damage=43;item.components={unknown:{owner:"original"}};source.setItem(0,item);cycle(s.api);
+ const id=s.m.packet.carrier;assert(!source.getItem(0));make(s.r,s.source,"minecraft:air");make(s.r,s.p,"minecraft:air");cycle(s.api);assert(s.m.packet);assert.equal(world.getEntity(id).inventory.getItem(1).damage,43);
  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();const m=api.get("pump",s.p);assert.equal(m.packet.carrier,id);
- make(s.r,s.p,MACHINE.pump,{"living_villages:direction":"east"});api.put(m,{running:true});make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"up"});api.tick();assert(!out.getItem(0));
- make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});s.r.unloaded=new Set([posKey(s.pipe)]);api.tick();assert.equal(m.packet.index,0);s.r.unloaded.clear();
- for(let n=0;n<out.size;n++)out.setItem(n,new ItemStack("minecraft:dirt",64));api.tick();api.tick();api.tick();assert.equal(world.getEntity(id).inventory.getItem(1).amount,1);
+ make(s.r,s.p,MACHINE.pump,{"living_villages:direction":"east"});api.put(m,{running:true});make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"up"});cycle(api);assert(!out.getItem(0));
+ make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});s.r.unloaded=new Set([posKey(s.pipe)]);cycle(api);assert.equal(m.packet.index,0);s.r.unloaded.clear();
+ for(let n=0;n<out.size;n++)out.setItem(n,new ItemStack("minecraft:dirt",64));cycle(api);cycle(api);cycle(api);assert.equal(world.getEntity(id).inventory.getItem(1).amount,1);
  out.setItem(5,undefined);finishPacket(s,api);const moved=out.getItem(5);assert.equal(moved.nameTag,item.nameTag);assert.equal(moved.damage,43);assert.deepEqual(moved.enchantments,item.enchantments);assert.deepEqual(moved.components,item.components);assert(!world.getEntity(id));
 });
 test("Native packets: prepared extraction is never replayed, including native write-then-throw and private split recovery",async()=>{
@@ -236,53 +242,53 @@ test("Native packets: prepared extraction is never replayed, including native wr
   const s=await pipeSetup(),source=inventory(s.r,s.source),out=inventory(s.r,s.target),item=stack("minecraft:iron_ingot",5,"Tracked");item.components={opaque:{value:7}};source.setItem(0,item);
   const move=source.moveItem.bind(source);source.moveItem=(...args)=>{if(failure==="before-move")throw Error("before native handoff");move(...args);if(failure==="after-move")throw Error("after native handoff");};
   const spawn=s.r.dimension.spawnEntity.bind(s.r.dimension);let injected=false;s.r.dimension.spawnEntity=(...args)=>{const e=spawn(...args);if(e.typeId==="living_villages:pump_packet"){const set=e.inventory.setItem.bind(e.inventory);e.inventory.setItem=(slot,value)=>{set(slot,value);if(!injected&&((failure==="split-copy"&&slot===1)||(failure==="split-debit"&&slot===0&&value?.amount===4))){injected=true;throw Error("native split wrote before throwing");}};}return e;};
-  s.api.tick();source.moveItem=move;s.r.dimension.spawnEntity=spawn;const identity=s.m.packet.id;
-  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
-  if(failure==="before-move"){assert.equal(source.getItem(0).amount,5);assert.equal(api.get("pump",s.p).packet.id,identity);assert(!out.getItem(0));api.packets.recover(api.get("pump",s.p));api.tick();}
+  cycle(s.api);source.moveItem=move;s.r.dimension.spawnEntity=spawn;const identity=s.m.packet.id;
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();cycle(api);
+  if(failure==="before-move"){assert.equal(source.getItem(0).amount,5);assert.equal(api.get("pump",s.p).packet.id,identity);assert(!out.getItem(0));api.packets.recover(api.get("pump",s.p));cycle(api);}
   assert.equal(source.getItem(0).amount,4);finishPacket(s,api);assert.equal(out.getItem(0).amount,1);assert.deepEqual(out.getItem(0).components,item.components);
  }
 });
 test("Native packets: arrival intent failures do not replay into player-edited output",async()=>{
  for(const after of [false,true]){
-  const s=await pipeSetup(),out=inventory(s.r,s.target);inventory(s.r,s.source).setItem(0,stack("minecraft:diamond",1,"Delivery"));s.api.tick();s.api.tick();s.api.tick();
-  const holder=world.getEntity(s.m.packet.carrier).inventory,transfer=holder.transferItem.bind(holder);holder.transferItem=(...args)=>{if(after)transfer(...args);throw Error("ambiguous native arrival");};s.api.tick();assert.equal(s.m.packet.phase,"arrival");holder.transferItem=transfer;
+  const s=await pipeSetup(),out=inventory(s.r,s.target);inventory(s.r,s.source).setItem(0,stack("minecraft:diamond",1,"Delivery"));cycle(s.api);cycle(s.api);cycle(s.api);
+  const holder=world.getEntity(s.m.packet.carrier).inventory,transfer=holder.transferItem.bind(holder);holder.transferItem=(...args)=>{if(after)transfer(...args);throw Error("ambiguous native arrival");};cycle(s.api);assert.equal(s.m.packet.phase,"arrival");holder.transferItem=transfer;
   const delivered=out.getItem(0);if(delivered){assert.equal(delivered.amount,1);out.setItem(0,stack("minecraft:dirt",12));}
-  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();cycle(api);
   if(after){assert.equal(api.get("pump",s.p).packet,null);assert.equal(out.getItem(0).amount,12);}
   else{assert.equal(api.get("pump",s.p).packet.phase,"paused");assert(!out.getItem(0));api.packets.recover(api.get("pump",s.p));finishPacket(s,api);assert.equal(out.getItem(0).amount,1);}
  }
 });
 test("Native packets: cancellation retraces real custody and pauses before any reinjection",async()=>{
  const s=await pipeSetup(),source=inventory(s.r,s.source),out=inventory(s.r,s.target);source.setItem(0,stack("minecraft:iron_ingot",3,"Return me"));
- s.api.tick();s.api.tick();assert.equal(s.m.packet.index,1);assert.equal(source.getItem(0).amount,2);s.api.packets.cancel(s.m);finishPacket(s);
- assert.equal(source.getItem(0).amount,3);assert(!out.getItem(0));assert.equal(s.m.running,false);s.api.tick();assert.equal(source.getItem(0).amount,3);
+ cycle(s.api);cycle(s.api);assert.equal(s.m.packet.index,1);assert.equal(source.getItem(0).amount,2);s.api.packets.cancel(s.m);finishPacket(s);
+ assert.equal(source.getItem(0).amount,3);assert(!out.getItem(0));assert.equal(s.m.running,false);cycle(s.api);assert.equal(source.getItem(0).amount,3);
 });
 test("Native packets: source edits can hold return escrow without locking or overwriting any player slot",async()=>{
  const s=await pipeSetup(),source=inventory(s.r,s.source),out=inventory(s.r,s.target),item=stack("minecraft:gold_ingot",5,"Escrow");source.setItem(0,item);
- const move=source.moveItem.bind(source);source.moveItem=(...args)=>{move(...args);for(let n=0;n<source.size;n++)source.setItem(n,new ItemStack("minecraft:dirt",64));};s.api.tick();source.moveItem=move;
+ const move=source.moveItem.bind(source);source.moveItem=(...args)=>{move(...args);for(let n=0;n<source.size;n++)source.setItem(n,new ItemStack("minecraft:dirt",64));};cycle(s.api);source.moveItem=move;
  assert.equal(s.m.packet.phase,"return");const carrier=world.getEntity(s.m.packet.carrier);assert.equal(carrier.inventory.getItem(0).amount,4);assert.equal(carrier.inventory.getItem(1).amount,1);assert(!out.getItem(0));
- source.setItem(4,new ItemStack("minecraft:diamond",3));s.api.tick();assert.equal(source.getItem(4).amount,3);
- source.setItem(7,undefined);s.api.tick();assert.equal(source.getItem(7).amount,4);assert.equal(s.m.packet.phase,"transit");finishPacket(s);assert.equal(out.getItem(0).amount,1);assert.equal(source.getItem(4).amount,3);
+ source.setItem(4,new ItemStack("minecraft:diamond",3));cycle(s.api);assert.equal(source.getItem(4).amount,3);
+ source.setItem(7,undefined);cycle(s.api);assert.equal(source.getItem(7).amount,4);assert.equal(s.m.packet.phase,"transit");finishPacket(s);assert.equal(out.getItem(0).amount,1);assert.equal(source.getItem(4).amount,3);
 });
 test("Native packets: unloaded carrier never creates a replacement or re-debits its source",async()=>{
- const s=await pipeSetup(),source=inventory(s.r,s.source);source.setItem(0,new ItemStack("minecraft:iron_ingot",3));s.api.tick();const id=s.m.packet.carrier,count=s.r.spawnCount;
- s.r.unloadedEntities=new Set([id]);s.api.tick();s.api.tick();assert.equal(source.getItem(0).amount,2);assert.equal(s.r.spawnCount,count);assert.equal(s.m.packet.carrier,id);
+ const s=await pipeSetup(),source=inventory(s.r,s.source);source.setItem(0,new ItemStack("minecraft:iron_ingot",3));cycle(s.api);const id=s.m.packet.carrier,count=s.r.spawnCount;
+ s.r.unloadedEntities=new Set([id]);cycle(s.api);cycle(s.api);assert.equal(source.getItem(0).amount,2);assert.equal(s.r.spawnCount,count);assert.equal(s.m.packet.carrier,id);
  s.r.unloadedEntities.clear();finishPacket(s);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);assert.equal(source.getItem(0).amount,2);
 });
 test("Native packets: replacement controls restore only the saved arrow while custody waits",async()=>{
- const s=await pipeSetup();inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:diamond",1));s.api.tick();s.api.put(s.m,{running:false},true);
+ const s=await pipeSetup();inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:diamond",1));cycle(s.api);s.api.put(s.m,{running:false},true);
  make(s.r,s.p,MACHINE.pump,{"living_villages:direction":"north"});s.r.formResponses.push({canceled:false,selection:5},{canceled:true});await s.api.menu(s.player,s.m);
  assert.equal(s.r.dimension.getBlock(s.p).permutation.getAllStates()["living_villages:direction"],"east");assert.equal(s.m.packet.direction,"east");s.api.put(s.m,{running:true});finishPacket(s);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
 });
 test("Native packets: opaque non-mergeable native data can still be split without a lossy codec",async()=>{
  const s=await pipeSetup(),source=inventory(s.r,s.source),item=stack("minecraft:gold_ingot",4,"Nonmergeable");item.components={nonmergeable:true,opaque:{bytes:[3,4,5]}};source.setItem(0,item);
- s.api.tick();assert.equal(source.getItem(0).amount,3);finishPacket(s);assert.deepEqual(inventory(s.r,s.target).getItem(0).components,item.components);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+ cycle(s.api);assert.equal(source.getItem(0).amount,3);finishPacket(s);assert.deepEqual(inventory(s.r,s.target).getItem(0).components,item.components);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
 });
 test("Native packets: interrupted physical movement resolves from the same carrier without another extraction",async()=>{
  for(const after of [false,true]){
-  const s=await pipeSetup(),source=inventory(s.r,s.source);source.setItem(0,new ItemStack("minecraft:iron_ingot",3));s.api.tick();const id=s.m.packet.carrier,set=world.setDynamicProperty;let failed=false;
+  const s=await pipeSetup(),source=inventory(s.r,s.source);source.setItem(0,new ItemStack("minecraft:iron_ingot",3));cycle(s.api);const id=s.m.packet.carrier,set=world.setDynamicProperty;let failed=false;
   world.setDynamicProperty=(key,value)=>{const p=typeof value==="string"?JSON.parse(value)?.packet:undefined;if(!failed&&p?.phase==="transit"&&p.index===1){failed=true;if(after)set(key,value);throw Error("movement receipt failure");}set(key,value);};
-  try{s.api.tick();}finally{world.setDynamicProperty=set;}
+  try{cycle(s.api);}finally{world.setDynamicProperty=set;}
   assert.equal(Math.floor(world.getEntity(id).location.x),s.pipe.x);s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
   finishPacket(s,api);assert.equal(source.getItem(0).amount,2);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);assert.equal(s.r.entities.filter(e=>e.typeId==="living_villages:pump_packet"&&e.isValid).length,0);
  }
@@ -310,4 +316,77 @@ test("Pump presentation failure cannot interrupt committed native transport",asy
  const original=s.r.dimension.getBlock.bind(s.r.dimension);let failures=0;
  s.r.dimension.getBlock=p=>{const b=original(p);if(b?.typeId===MACHINE.pump)b.setPermutation=()=>{failures++;throw Error("visual unavailable");};return b;};
  s.api.tick();finishPacket(s);assert(failures>0);assert.equal(inventory(s.r,s.source).getItem(0).amount,1);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);s.r.dimension.getBlock=original;
+});
+
+test("Drill bits: actual native slot preserves named opaque stacks, removable reuse and all capped cycle times",async()=>{
+ for(let bits=0;bits<=8;bits++) {
+  const s=await setup(),upgrade={x:-2,y:64,z:0};make(s.r,upgrade,"minecraft:barrel");
+  s.api.put(s.q,{upgrade},true);
+  const native=stack(DRILL_BIT,bits||1,'Reusable family drill bits');native.lore=['Keep me'];native.components={opaque:{foreign:42}};
+  if(bits)inventory(s.r,upgrade).setItem(0,native);
+  const duration=quarryTicks(bits),target=digPosition(frame,0);
+  for(let tick=5;tick<duration;tick+=5){s.r.tick=tick;s.api.tick();assert.equal(s.q.cursor,0,`not delivered early: ${bits}/${tick}`);}
+  // Final five ticks are the cosmetic lift after one actual successful harvest.
+  assert.equal(s.r.dimension.getBlock(target).typeId,"minecraft:air");
+  assert(s.q.pending);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
+  const drill=s.r.entities.find(e=>e.isValid&&e.typeId==='living_villages:quarry_drill');
+  assert.equal(drill.location.x,target.x+.5);assert.equal(drill.location.z,target.z+.5);
+  assert(!s.r.entities.some(e=>e.typeId==='minecraft:item'));
+  s.r.tick=duration;s.api.tick();assert.equal(s.q.cursor,1);assert.equal(s.q.pending,null);
+  assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+  if(bits) {
+   assert.deepEqual(JSON.parse(JSON.stringify(inventory(s.r,upgrade).getItem(0))),JSON.parse(JSON.stringify(native)));
+   inventory(s.r,upgrade).moveItem(0,1,inventory(s.r,upgrade));assert.equal(s.api.bits(s.q),0);
+   inventory(s.r,upgrade).moveItem(1,0,inventory(s.r,upgrade));assert.equal(s.api.bits(s.q),bits);
+   assert.deepEqual(JSON.parse(JSON.stringify(inventory(s.r,upgrade).getItem(0))),JSON.parse(JSON.stringify(native)));
+  }
+  assert.equal(quarryTicks(bits),Math.max(10,40-5*bits));
+ }
+});
+
+test("Drill bits: native upgrade store stays accessible; edits restart work and unload/reload never fabricate bits",async()=>{
+ const s=await setup(),upgrade={x:-2,y:64,z:0};make(s.r,upgrade,"minecraft:barrel");s.api.put(s.q,{upgrade},true);
+ inventory(s.r,upgrade).setItem(0,stack(DRILL_BIT,6,'Six'));
+ s.r.tick=5;s.api.tick();assert(s.q.pending); // Fastest bit cycle is a 5-tick drill + 5-tick lift.
+ const savedBits=inventory(s.r,upgrade).getItem(0);
+ s.r.unloaded=new Set([posKey(s.outAt)]);s.r.tick=10;s.api.tick();assert(s.q.pending);
+ inventory(s.r,upgrade).setItem(0,undefined); // A player can remove bits even while output is unloaded.
+ const api=await s.reload();s.r.unloaded.clear();cycle(api);assert.equal(api.get('quarry',at).cursor,1);
+ assert.equal(inventory(s.r,upgrade).getItem(0),undefined);assert.equal(savedBits.amount,6);
+ assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ const q=api.get('quarry',at);s.r.tick+=5;api.tick();assert.equal(q.cursor,1);
+ make(s.r,digPosition(frame,1),'minecraft:stone');s.r.tick+=5;api.tick();
+ for(let i=0;i<6;i++){s.r.tick+=5;api.tick();assert.equal(q.cursor,1);}
+ s.r.tick+=5;api.tick();assert(q.pending);s.r.tick+=5;api.tick();assert.equal(q.cursor,2);
+});
+
+test("Drill bits: missing/wrong upgrade store, fuel exhaustion and full output pause before real extraction",async()=>{
+ for(const failure of ['wrong','missing','unloaded','fuel','full']) {
+  const s=await setup(),upgrade={x:-2,y:64,z:0};make(s.r,upgrade,'minecraft:barrel');s.api.put(s.q,{upgrade},true);
+  inventory(s.r,upgrade).setItem(0,new ItemStack(DRILL_BIT,64));
+  if(failure==='wrong')inventory(s.r,upgrade).setItem(0,new ItemStack('minecraft:diamond',1));
+  if(failure==='missing')make(s.r,upgrade,'minecraft:air');
+  if(failure==='unloaded')s.r.unloaded=new Set([posKey(upgrade)]);
+  if(failure==='fuel')inventory(s.r,s.fuelAt).setItem(0,undefined);
+  if(failure==='full')for(let i=0;i<27;i++)inventory(s.r,s.outAt).setItem(i,new ItemStack('minecraft:cobblestone',64));
+  s.r.tick=40;s.api.tick();assert.equal(s.q.cursor,0,failure);assert.equal(s.q.pending,null);assert.equal(s.q.fuelCredit,0);
+  assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,'minecraft:grass_block');
+ }
+});
+
+test("Quarry migration: legacy pending harvest recovers without upgrades or a new loot roll",async()=>{
+ const s=await setup();s.r.failEditAt=s.r.edits+1;cycle(s.api);assert(s.q.pending);
+ const old={...s.q,pending:{...s.q.pending}};delete old.pending.animate;delete old.upgrade;
+ const id=[...s.r.props.keys()].find(k=>k.includes('machine_q_'));s.r.props.set(id,JSON.stringify(old));
+ s.r.loot=()=>{throw Error('Recovery must not reroll loot');};const api=await s.reload();api.tick();
+ assert.equal(api.get('quarry',at).cursor,1);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ assert.equal(api.bits(api.get('quarry',at)),0);
+});
+
+test('Quarry controls persist an explicit pause so workers cannot undo it',async()=>{
+ const s=await setup();s.r.formResponses.push({canceled:false,selection:0},{canceled:true});
+ await s.api.menu(s.player,s.q);assert.equal(s.q.manualPaused,true);assert.equal(s.q.running,false);
+ const api=await s.reload(),q=api.get('quarry',at);assert.equal(q.manualPaused,true);assert.equal(q.running,false);
+ s.r.formResponses.push({canceled:false,selection:0},{canceled:true});await api.menu(s.player,q);
+ assert.equal(q.manualPaused,false);assert.equal(q.running,true);
 });

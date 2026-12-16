@@ -144,13 +144,16 @@ def block_faces(block,world,theme='plains'):
 
 @lru_cache(None)
 def entity_geometry(kind):
+ if kind.startswith('quarry_'):
+  data=jsonc(ROOT/'packs/living_villages_rp/models/entity/quarry_visual.geo.json')
+  return next(g for g in data['minecraft:geometry'] if g['description']['identifier']=='geometry.living_villages.'+kind)
  file=CACHE/'resource_pack/models/entity'/({'resident':'villager_v2','builder':'villager_v2','merchant':'villager_v2','caravan_crew':'villager_v2','pillager_resident':'pillager','pillager_builder':'pillager','caravan_llama':'llama'}[kind]+'.geo.json')
  data=jsonc(file)
  return data['minecraft:geometry'][0] if 'minecraft:geometry' in data else next(v for k,v in data.items() if k.startswith('geometry.'))
 @lru_cache(None)
 def entity_skin(kind,role='citizen',biome='plains',raider=False):
  client=jsonc(ROOT/'packs/living_villages_rp/entity'/(kind+'.entity.json'))['minecraft:client_entity']['description'];textures=client['textures']
- if kind in ['builder','merchant','pillager_builder']:return load_image(textures['default'])
+ if kind.startswith('quarry_') or kind in ['builder','merchant','pillager_builder']:return load_image(textures['default'])
  if kind=='caravan_llama':return load_image(textures['raider' if raider else 'fur'])
  if kind=='pillager_resident':layers=[textures['default'],textures[role]]
  elif kind=='caravan_crew':layers=[textures['base'],textures['raider' if raider else 'clothes'],textures.get(role,textures['trader'])]
