@@ -1,0 +1,234 @@
+[
+  {
+    "path": "tests/guidebook-ci.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/villages.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/runtime.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/catalog.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/civic.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/trees.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/tree-runtime.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/palettes.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/reinforcement.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/architecture.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/room-loot.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/large-storage.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/block-states.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/stump-assets.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/building-info.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/local-materials.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/historical-layouts.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/machinery.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/machinery-assets.test.js",
+    "weight": 2
+  },
+  {
+    "path": "tests/residents.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/roster-scheduler.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/progression.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/away-development.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/pillager-style.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/networks.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/building-safety.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/room-designs.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/bridges.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/gravestones.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/caravans.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/defensive-architecture.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/workforce.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/guidebook-art.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/guidebook-supply-flow.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/architectural-details.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/lighting.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/building-lighting.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/streetscape.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/infrastructure.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/clinic.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/role-catalog.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/source-check.test.js",
+    "weight": 3
+  },
+  {
+    "path": "tests/light-paver.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/player-language.test.js",
+    "weight": 2
+  },
+  {
+    "path": "tests/fairytale-roof.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/guidebook-biomes.test.js",
+    "weight": 2
+  },
+  {
+    "path": "tests/service-orders.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/workshop-guide.test.js",
+    "weight": 2
+  },
+  {
+    "path": "tests/java-settlement.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/supply-graph.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/supply-bedrock.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/supply-guide.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/survey-preview.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/guidebook-character.test.js",
+    "weight": 2
+  },
+  {
+    "path": "tests/fortress-guide.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/growth-time-guide.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/java-factions.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/profession-insignia.test.js",
+    "weight": 1
+  }
+]

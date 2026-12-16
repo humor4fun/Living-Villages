@@ -1,0 +1,264 @@
+"""Small real Node subprocess fixtures only; never imports the full game suite."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+
+HERE = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location('runner', HERE / 'runner.py')
+r = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(r)
+
+
+class RunnerTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix='lv-runner-fixture-')
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / 'source'
+        self.root.mkdir()
+        (self.root / 'tests').mkdir()
+        (self.root / 'tools/test-runner').mkdir(parents=True)
+        shutil.copy(HERE / 'events.mjs', self.root / 'tools/test-runner/events.mjs')
+        self.ledger = Path(self.tmp.name) / 'budget.json'
+        self.ledger.write_text(json.dumps({'schema': 1, 'grant': 'fixture', 'total': 4,
+                                          'external_weight': 0, 'leases': {}}))
+        shutil.copy(HERE.parents[1] / 'tests/run.mjs', self.root / 'tests/run.mjs')
+        (self.root / 'package.json').write_text('{"type":"module"}')
+        self.git('init', '-q')
+        self.git('config', 'user.email', 'fixture@example.invalid')
+        self.git('config', 'user.name', 'Fixture')
+        self.counter = 0
+
+    def git(self, *args):
+        return subprocess.check_output(['git', '-C', str(self.root), *args], stderr=subprocess.STDOUT)
+
+    def commit(self):
+        self.git('add', '.')
+        self.git('commit', '--allow-empty', '-qm', 'fixture')
+
+    def cases(self, *texts, weights=None):
+        rows = []
+        for n, text in enumerate(texts):
+            file = f'tests/fixture-{n}.test.js'
+            (self.root / file).write_text("import test from 'node:test';\nimport assert from 'node:assert/strict';\n" + text)
+            rows.append({'path': file, 'weight': (weights or [1] * len(texts))[n]})
+        (self.root / 'tests/inventory.json').write_text(json.dumps(rows))
+        self.commit()
+
+    def run_profile(self, mode='isolated', **options):
+        self.counter += 1
+        output = Path(self.tmp.name) / f'evidence-{self.counter}'
+        self.last_output = output
+        result = r.run(self.root, mode, output, self.ledger, 'fixture', timeout=options.pop('timeout', 3),
+                       admission_timeout=.15, **options)
+        self.assertEqual(json.loads(self.ledger.read_text())['leases'], {})
+        return output / 'report.json', result
+
+    def test_real_serial_isolated_nested_parity_and_timing(self):
+        self.cases("test('parent',async t=>{await t.test('child',()=>assert.equal(2+2,4));});",
+                   "test('second',()=>assert.equal('abc'.length,3));")
+        serial, a = self.run_profile('serial')
+        isolated, b = self.run_profile()
+        proof = r.parity(serial, isolated)
+        self.assertEqual(proof['case_count'], 3)
+        for report in [a, b]:
+            self.assertGreater(report['wall_ms'], 0)
+            self.assertGreater(report['peak_tree_rss_kib'], 0)
+        self.assertLessEqual(b['max_observed_processes'], 3)  # coordinator + 2 workers
+        print('FIXTURE MEASUREMENTS ' + json.dumps(proof, sort_keys=True))
+
+    def test_real_suite_and_ancestor_paths(self):
+        self.cases("import {describe,it} from 'node:test';describe('suite',()=>it('leaf',()=>assert.ok(true)));")
+        serial, a = self.run_profile('serial')
+        isolated, _ = self.run_profile()
+        self.assertEqual(r.parity(serial, isolated)['case_count'], 2)
+        self.assertEqual({tuple(c['path']) for c in a['cases']}, {('suite',), ('suite', 'leaf')})
+
+    def test_canonical_inventory_matches_every_existing_test_file(self):
+        root = HERE.parents[1]
+        rows = r.inventory(root, root / 'tests/inventory.json')
+        self.assertEqual({row['path'] for row in rows},
+                         {p.relative_to(root).as_posix() for p in (root / 'tests').glob('*.test.js')})
+        self.assertEqual(len(rows), 57)
+
+    def test_real_same_source_missing_case_and_name_mismatch(self):
+        self.cases("globalThis.fixtureLoaded=true;test('first',()=>{});",
+                   "test('always',()=>{});if(globalThis.fixtureLoaded)test('serial only',()=>{});")
+        serial, _ = self.run_profile('serial')
+        isolated, _ = self.run_profile()
+        with self.assertRaisesRegex(ValueError, 'multiset mismatch'):
+            r.parity(serial, isolated)
+        self.cases("globalThis.fixtureLoaded=true;test('first',()=>{});",
+                   "test(globalThis.fixtureLoaded?'serial name':'isolated name',()=>{});")
+        serial, _ = self.run_profile('serial')
+        isolated, _ = self.run_profile()
+        with self.assertRaisesRegex(ValueError, 'multiset mismatch'):
+            r.parity(serial, isolated)
+
+    def test_real_memory_limit(self):
+        self.cases("test('ordinary',async()=>await new Promise(r=>setTimeout(r,100)));")
+        with self.assertRaisesRegex(ValueError, 'RSS limit exceeded'):
+            self.run_profile(rss_limit_mib=1)
+        self.assertEqual(json.loads(self.ledger.read_text())['leases'], {})
+
+    def test_two_real_outer_jobs_share_global_budget(self):
+        self.cases("test('first',async()=>await new Promise(r=>setTimeout(r,200)));",
+                   "test('second',async()=>await new Promise(r=>setTimeout(r,200)));")
+        state = json.loads(self.ledger.read_text())
+        state['total'] = 2
+        self.ledger.write_text(json.dumps(state))
+        children = []
+        try:
+            for n in range(2):
+                output = Path(self.tmp.name) / f'outer-{n}'
+                children.append(subprocess.Popen([os.sys.executable, str(HERE / 'runner.py'), 'run',
+                    '--root', str(self.root), '--mode', 'isolated', '--output', str(output),
+                    '--budget-file', str(self.ledger), '--slot-grant', 'fixture', '--timeout', '3',
+                    '--rss-limit-mib', '512', '--admission-timeout', '3'],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
+            observer = r.Budget(self.ledger, 'fixture')
+            observed = 0
+            deadline = time.monotonic() + 5
+            while any(p.poll() is None for p in children):
+                self.assertLess(time.monotonic(), deadline)
+                with observer.locked() as live:
+                    reserved = sum(row['weight'] for row in live['leases'].values())
+                    self.assertLessEqual(reserved, 2)
+                    observed = max(observed, reserved)
+                time.sleep(.005)
+            for p in children:
+                stdout, stderr = p.communicate()
+                self.assertEqual(p.returncode, 0, stdout + stderr)
+            self.assertEqual(observed, 2)
+        finally:
+            for p in children:
+                if p.poll() is None:
+                    p.terminate()
+                p.communicate(timeout=3)
+
+    def test_real_missing_and_duplicate_files(self):
+        self.cases("test('one',()=>{});")
+        inv = self.root / 'tests/inventory.json'
+        rows = json.loads(inv.read_text())
+        inv.write_text(json.dumps(rows + rows))
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'Duplicate inventory'):
+            self.run_profile()
+        inv.write_text(json.dumps([{'path': 'tests/missing.mjs', 'weight': 1}]))
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'Missing/nonregular'):
+            self.run_profile()
+
+    def test_real_child_assertion_failure(self):
+        self.cases("test('fails',()=>assert.equal(1,2));")
+        with self.assertRaisesRegex(ValueError, 'Child failure'):
+            self.run_profile()
+        report = json.loads((self.last_output / 'report.json').read_text())
+        self.assertEqual(report['status'], 'failed')
+        self.assertNotEqual(report['jobs'][0]['exit'], 0)
+
+    def test_real_skip_todo_empty_duplicate_cases(self):
+        for text in ["test.skip('skip',()=>{});", "test.todo('todo');", '',
+                     "for(let i=0;i<2;i++)test('duplicate',()=>{});"]:
+            with self.subTest(text=text):
+                self.cases(text)
+                with self.assertRaises(ValueError):
+                    self.run_profile()
+
+    def test_real_timeout_and_cancellation(self):
+        self.cases("test('hang',async()=>{await new Promise(()=>{});});setInterval(()=>{},1000);")
+        start = time.monotonic()
+        with self.assertRaisesRegex(ValueError, 'timeout'):
+            self.run_profile(timeout=.2)
+        self.assertLess(time.monotonic() - start, 2)
+        self.assertEqual(json.loads(self.ledger.read_text())['leases'], {})
+        self.cases("test('cancel',async()=>{await new Promise(()=>{});});")
+        with self.assertRaises(ValueError):
+            self.run_profile()
+
+    def test_real_nested_validator_weight_and_exclusive_scheduling(self):
+        self.cases("import {spawnSync} from 'node:child_process';\n"
+                   "test('nested',()=>{const p=spawnSync(process.execPath,['-e',"
+                   "\"setTimeout(()=>{},100)\"]);assert.equal(p.status,0);});",
+                   "test('ordinary',async()=>await new Promise(r=>setTimeout(r,100)));", weights=[3, 1])
+        _, report = self.run_profile()
+        first, second = report['jobs']
+        self.assertLessEqual(first['ended_unix'], second['started_unix'])
+        self.assertGreaterEqual(report['max_observed_processes'], 3)
+
+    def test_real_undeclared_nested_process_fails_closed(self):
+        self.cases("import {spawnSync} from 'node:child_process';\n"
+                   "test('unbudgeted',()=>spawnSync(process.execPath,['-e','setTimeout(()=>{},500)']));")
+        with self.assertRaisesRegex(ValueError, 'exceeds reserved weight'):
+            self.run_profile()
+
+    def test_real_malformed_truncated_missing_reports(self):
+        for body in ["export default async function*(){yield 'not json\\n';}",
+                     "export default async function*(){yield '{}';}",
+                     "export default async function*(){}"]:
+            with self.subTest(body=body):
+                self.cases("test('one',()=>{});")
+                (self.root / 'tools/test-runner/events.mjs').write_text(body)
+                self.commit()
+                with self.assertRaises((ValueError, FileNotFoundError)):
+                    self.run_profile()
+
+    def test_real_exit_before_complete(self):
+        self.cases("test('never completed',()=>{process.exit(0);});")
+        with self.assertRaises(ValueError):
+            self.run_profile()
+
+    def test_report_tamper_and_parity_missing_case(self):
+        self.cases("test('one',()=>{});", "test('two',()=>{});")
+        serial, _ = self.run_profile('serial')
+        isolated, b = self.run_profile()
+        b['cases'].pop()
+        r.write_json(isolated, b)
+        with self.assertRaisesRegex(ValueError, 'Changed aggregate'):
+            r.parity(serial, isolated)
+        # A raw report modified after execution fails its bound hash.
+        (serial.parent / '0.events.jsonl').write_text('{}\n')
+        with self.assertRaisesRegex(ValueError, 'Changed events'):
+            r.verify_report(serial)
+
+    def test_source_change_and_dirty_source_rejected(self):
+        self.cases("import fs from 'node:fs';test('writes source',()=>fs.appendFileSync('tests/fixture-0.test.js','\\n'));")
+        with self.assertRaisesRegex(ValueError, 'Source changed'):
+            self.run_profile()
+        with self.assertRaisesRegex(ValueError, 'committed and clean'):
+            self.run_profile()
+
+    def test_shared_budget_across_outer_jobs_and_stale_lease(self):
+        a, b = r.Budget(self.ledger, 'fixture'), r.Budget(self.ledger, 'fixture')
+        token = a.acquire(3)
+        self.assertIsNone(b.acquire(2))
+        other = b.acquire(1)
+        self.assertIsNotNone(other)
+        a.release(token)
+        b.release(other)
+        self.cases("test('one',()=>{});")
+        state = json.loads(self.ledger.read_text())
+        state['leases']['stale-owner'] = {'weight': 4, 'owner_pid': 999999999}
+        self.ledger.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, 'waiting for global admission'):
+            self.run_profile()
+        self.assertIn('stale-owner', json.loads(self.ledger.read_text())['leases'])
+
+    def test_impossible_admission_and_unsafe_options(self):
+        self.cases("test('one',()=>{});", weights=[3])
+        state = json.loads(self.ledger.read_text())
+        state['external_weight'] = 2
+        self.ledger.write_text(json.dumps(state))
+        with self.assertRaisesRegex(ValueError, 'heaviest validator'):
+            self.run_profile()
+        with self.assertRaisesRegex(ValueError, 'exactly two'):
+            self.run_profile(workers=4)
+
+
+if __name__ == '__main__':
+    unittest.main()
