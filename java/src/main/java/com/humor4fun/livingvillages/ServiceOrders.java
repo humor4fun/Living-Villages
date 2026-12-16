@@ -46,7 +46,7 @@ public final class ServiceOrders {
 
   public static JsonObject validate(JsonObject o) {
     if (o == null) throw new IllegalArgumentException("Missing service order");
-    integer(o, "version", 1, 1);
+    integer(o, "version", 1, 2);
     integer(o, "slot", 0, 53);
     integer(o, "progress", 0, 2);
     // Match Bedrock's safe-integer definition range without narrowing future

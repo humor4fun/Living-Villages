@@ -302,6 +302,39 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     }
   }
 
+  /** Terminal WAL remains authoritative until BOTH receipt removals have checked chunk proof.
+   * A crash between chunks is safe: cleanup is idempotent and never moves an item.
+   * Unloaded chunks retain their bounded record; no chunk is force-loaded or guessed absent.
+   */
+  public void retire(NbtCompound record) throws IOException {
+    NativeCustody.require(record);
+    if (!record.equals(journal.get(id)) || !NativeCustody.terminal(record))
+      throw new IOException("Only the exact checked terminal record can retire");
+    var positions = new LinkedHashSet<BlockPos>();
+    positions.add(BlockPos.fromLong(record.getCompound("source").getLong("pos")));
+    if (record.contains("admission", 10))
+      positions.add(BlockPos.fromLong(record.getCompound("admission").getLong("pos")));
+    for (var at : positions)
+      if (!world.isChunkLoaded(at))
+        throw new IllegalArgumentException("Retained history: load receipt chunk " + at.toShortString());
+    for (var at : positions) {
+      var next = receipts(at).copy();
+      // Validate every present receipt before deleting; unknown/native metadata stays intact.
+      for (String side : new String[] {"source", "admission"}) {
+        if (!next.contains(key(side))) continue;
+        if (!record.contains(side, 10)
+            || !next.getCompound(key(side)).equals(record.getCompound(side)))
+          throw new IOException("Terminal receipt mismatch; preserve chunk and WAL");
+        next.remove(key(side));
+      }
+      ((AttachmentTarget) world.getWorldChunk(at)).setAttached(RECEIPTS, next);
+      var snapshot = net.minecraft.world.ChunkSerializer.serialize(world, world.getWorldChunk(at));
+      var saved = persistSnapshot(world, at, snapshot, hook);
+      if (!saved.equals(snapshot)) throw new IOException("Receipt cleanup readback differs");
+    }
+    journal.retire(id);
+  }
+
   @Override
   public void prove(NbtCompound r, String side) throws IOException {
     var address = r.getCompound(side);

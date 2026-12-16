@@ -102,6 +102,10 @@ public final class VillageWorkersUI {
       if (Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         link(p, "[Archive]", "/livingvillages servicearchive " + o.get("id").getAsString());
     }
+    var custody = ServiceCustody.journal(p.getServerWorld());
+    long retained = custody.ids().stream().filter(id -> NativeCustody.terminal(custody.get(id))).count();
+    p.sendMessage(Text.literal("Native capacity: " + (custody.ids().size() - retained + custody.reservations().size())
+        + " active/reserved, " + retained + " retained history / 256. History clears automatically with loaded original receipt chunks; archive finished JSON history separately."), false);
     p.sendMessage(
         Text.literal(
             "Use /livingvillages serviceorder <worker> <slot 1–54>. Moves that personal-store slot"
@@ -128,6 +132,7 @@ public final class VillageWorkersUI {
       SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
       SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
     } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);
   }
 

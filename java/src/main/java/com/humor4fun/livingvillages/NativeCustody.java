@@ -42,7 +42,7 @@ public final class NativeCustody {
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");
-    if (r.getString("phase").equals("admit")) requireAddress(r.getCompound("admission"));
+    if (r.contains("admission") || r.getString("phase").equals("done") || r.getString("phase").equals("admit")) requireAddress(r.getCompound("admission"));
   }
 
   static void requireAddress(NbtCompound a) {
@@ -83,6 +83,7 @@ public final class NativeCustody {
   public static void begin(String id, NbtCompound r, Journal journal, Adapter adapter)
       throws IOException {
     require(r);
+    if (!r.getString("phase").equals("extract")) throw new IOException("Begin requires fresh extraction intent");
     journal.put(id, r);
     adapter.debit(r);
   }
@@ -126,7 +127,7 @@ public final class NativeCustody {
         }
       }
       case "done", "aborted" -> {
-        /* Permanent tombstones defeat stale settlement JSON. */
+        /* Terminal until checked receipt reclamation; issuance authority defeats stale JSON. */
       }
       default -> throw new IllegalStateException("Unsupported custody phase");
     }

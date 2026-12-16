@@ -66,8 +66,10 @@ public final class ServiceEngine {
       throw new IllegalArgumentException(
           "Service history full (32); archive finished orders first");
     var o = new JsonObject();
-    o.addProperty("version", 1);
-    o.addProperty("id", UUID.randomUUID().toString());
+    o.addProperty("version", 2);
+    try {
+      o.addProperty("id", ServiceCustody.journal(w).issue());
+    } catch (java.io.IOException ex) { throw ServiceCustody.fail(w, ex); }
     o.addProperty("village", town.get("id").getAsString());
     o.addProperty("staff", staff.getUuidAsString());
     o.addProperty("role", staff.role());
@@ -156,6 +158,8 @@ public final class ServiceEngine {
     if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
+    if (!ServiceCustody.issued(ServiceCustody.journal(w), o))
+      throw new IllegalArgumentException("Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true);
   }
@@ -201,6 +205,13 @@ public final class ServiceEngine {
             .toList();
     if (active.isEmpty()) return;
     var o = active.get(Math.floorMod((int) (w.getTime() / 20), active.size()));
+    if (o.get("version").getAsInt() == 2 && !journal.reserved(o.get("id").getAsString())) {
+      var retired = o.deepCopy();
+      retired.addProperty("state", "cancelled");
+      retired.addProperty("reason", "Retired/unissued custody ID: no replay. Inspect stores before creating a new order; this history can be archived.");
+      save(w, retired);
+      return;
+    }
     try {
       ServiceOrders.step(o, () -> ready(w, o), order -> prepare(w, order), next -> save(w, next));
     } catch (RuntimeException ex) {

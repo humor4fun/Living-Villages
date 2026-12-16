@@ -91,7 +91,7 @@ public class CustodyGameTests implements FabricGameTest {
         player.getInventory().clear();
         var expected = keepsake(world);
         source.setStack(0, expected.copy());
-        String id = UUID.randomUUID().toString();
+        String id = journal.issue();
         var normal = new NativeStoreCustody(world, id, journal);
         NativeCustody.begin(id, normal.prepare(a, 0, b, 0), journal::put, normal);
         NativeCustody.recover(id, journal.get(id), false, journal::put, normal);
@@ -229,7 +229,7 @@ public class CustodyGameTests implements FabricGameTest {
           output.clear();
           var expected = keepsake(world);
           source.setStack(0, expected.copy());
-          String id = UUID.randomUUID().toString();
+          String id = journal.issue();
           var normal = new NativeStoreCustody(world, id, journal);
           var record = normal.prepare(a, 0, b, 0);
           NativeCustody.begin(id, record, journal::put, normal);
@@ -305,7 +305,7 @@ public class CustodyGameTests implements FabricGameTest {
     source.setStack(0, item.copy());
     source.markDirty();
     var j = journal();
-    String id = UUID.randomUUID().toString();
+    String id = j.issue();
     var adapter = new NativeStoreCustody(w, id, j);
     var record = adapter.prepare(a, 0, b, 0);
     NativeCustody.begin(id, record, j::put, adapter);
@@ -376,7 +376,7 @@ public class CustodyGameTests implements FabricGameTest {
     var physical = slots.get(30);
     physical.inventory().setStack(physical.index(), keepsake(w));
     var j = journal();
-    String id = UUID.randomUUID().toString();
+    String id = j.issue();
     var adapter = new NativeStoreCustody(w, id, j);
     boolean alias = false;
     try {
@@ -429,7 +429,7 @@ public class CustodyGameTests implements FabricGameTest {
     var output = NativeInventories.at(w, b);
     source.setStack(0, keepsake(w));
     var j = journal();
-    String id = UUID.randomUUID().toString();
+    String id = j.issue();
     var adapter = new NativeStoreCustody(w, id, j);
     var r = adapter.prepare(a, 0, b, 0);
     // Changed components are not equality by item id; never debit the replacement.
@@ -449,7 +449,7 @@ public class CustodyGameTests implements FabricGameTest {
     NativeCustody.recover(id, j.get(id), false, j::put, adapter);
     c.assertEquals(
         j.get(id).getString("phase"), "aborted", "Unsaved source debit aborts without replay");
-    String next = UUID.randomUUID().toString();
+    String next = j.issue();
     adapter = new NativeStoreCustody(w, next, j);
     r = adapter.prepare(a, 0, b, 0);
     NativeCustody.begin(next, r, j::put, adapter);
@@ -483,4 +483,141 @@ public class CustodyGameTests implements FabricGameTest {
     c.assertTrue(orphan, "Missing journal operation with physical receipts refuses new handoff");
     c.complete();
   }
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "custody-retire", tickLimit = 2000)
+  public void custodyOverTwiceLifetimeLimitReclaimsActualReceiptsAndRejectsStaleNativeOrders(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var a = c.getAbsolutePos(new BlockPos(1, 2, 1));
+    var b = a.east(17);
+    w.getChunk(a); w.getChunk(b);
+    w.setBlockState(a, Blocks.BARREL.getDefaultState());
+    w.setBlockState(b, Blocks.BARREL.getDefaultState());
+    var foreign = new NbtCompound(); foreign.putString("foreign:chunk", "preserved");
+    ((AttachmentTarget) w.getWorldChunk(a)).setAttached(NativeStoreCustody.IDENTITY, foreign);
+    var item = keepsake(w);
+    var file = journal().path();
+    String[] first = {null};
+    for (int iteration = 0; iteration < 520; iteration++) {
+      final int n = iteration;
+      c.runAtTick(n + 1, () -> {
+        try {
+          var j = new CustodyJournal(file);
+          var input = NativeInventories.at(w, a);
+          var output = NativeInventories.at(w, b);
+          input.setStack(0, item.copy()); input.markDirty();
+          String id = j.issue(); if (first[0] == null) first[0] = id;
+          var adapter = new NativeStoreCustody(w, id, j);
+          var original = adapter.prepare(a, 0, b, 0);
+          NativeCustody.begin(id, original, j::put, adapter);
+          boolean cancel = n % 2 == 1;
+          for (int step = 0; step < 3; step++)
+            NativeCustody.recover(id, j.get(id), cancel, j::put, adapter);
+          c.assertTrue(NativeCustody.terminal(j.get(id)), "Terminal transfer before cleanup");
+          var recipient = cancel ? input : output;
+          var saved = NativeStoreCustody.persist(w, cancel ? a : b);
+          c.assertTrue(ItemStack.areEqual(item, reconstructed(w, cancel ? a : b, saved).getStack(0)),
+              "Actual serialized exact native payload conserved");
+          recipient.removeStack(0); recipient.markDirty();
+          NativeStoreCustody.persist(w, cancel ? a : b);
+          adapter.retire(j.get(id));
+          j = new CustodyJournal(j.path());
+          c.assertTrue(j.ids().isEmpty() && j.reservations().isEmpty(), "WAL remains bounded");
+          c.assertTrue(Files.size(j.path()) < 1024, "Physical journal stays bounded");
+          for (var at : List.of(a, b)) {
+            var snapshot = NativeStoreCustody.persist(w, at);
+            c.assertTrue(snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY)
+                .getCompound(NativeStoreCustody.RECEIPTS_ID).isEmpty(), "Physical receipts reclaimed");
+            if (at.equals(a))
+              c.assertTrue(snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY)
+                  .getCompound("living_villages:custody_store").equals(foreign),
+                  "Unrelated native chunk metadata preserved");
+            reloadParticipant(w, at, snapshot);
+          }
+          // Both a recent prepared record and the first retired ID must fail BEFORE debit.
+          for (String stale : List.of(first[0], id)) {
+            var staleJson = new com.google.gson.JsonObject();
+            staleJson.addProperty("version", 2); staleJson.addProperty("id", stale);
+            c.assertFalse(ServiceCustody.issued(j, staleJson), "Independently restored service JSON has no checked admission");
+            boolean rejected = false;
+            try { NativeCustody.begin(stale, original, j::put, new NativeStoreCustody(w, stale, j)); }
+            catch (java.io.IOException expected) { rejected = true; }
+            c.assertTrue(rejected, "Retired ID cannot debit or output after fresh reconstruction");
+          }
+          c.assertTrue(input.isEmpty() && output.isEmpty(), "No replay after recipient pickup");
+          if (n == 519) c.complete();
+        } catch (Exception ex) { throw new RuntimeException(ex); }
+      });
+    }
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "custody-retire-io", tickLimit = 2000)
+  public void custodyRetirementEveryActualChunkBoundaryPreservesPayloadAndResumes(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var a = c.getAbsolutePos(new BlockPos(1, 2, 1));
+    var b = a.east(17);
+    w.getChunk(a); w.getChunk(b);
+    w.setBlockState(a, Blocks.BARREL.getDefaultState());
+    w.setBlockState(b, Blocks.BARREL.getDefaultState());
+    var j = journal();
+    var item = keepsake(w);
+    for (int participant = 1; participant <= 2; participant++)
+      for (String stage : List.of("write", "sync", "directory-force", "read"))
+        for (boolean after : List.of(false, true)) {
+          NativeInventories.at(w, a).setStack(0, item.copy());
+          String id = j.issue();
+          var normal = new NativeStoreCustody(w, id, j);
+          var original = normal.prepare(a, 0, b, 0);
+          NativeCustody.begin(id, original, j::put, normal);
+          for (int step = 0; step < 3; step++) NativeCustody.recover(id, j.get(id), false, j::put, normal);
+          final int targetParticipant = participant;
+          var count = new java.util.concurrent.atomic.AtomicInteger();
+          var failing = new NativeStoreCustody(w, id, j, (name, post) -> {
+            if (stage.equals(name) && post == after && count.incrementAndGet() == targetParticipant)
+              throw new java.io.IOException("terminal cleanup proof fault");
+          });
+          boolean rejected = false;
+          try { failing.retire(j.get(id)); } catch (java.io.IOException expected) { rejected = true; }
+          c.assertTrue(rejected && j.get(id) != null, "Uncertain cleanup retains terminal authority");
+          for (var at : List.of(a, b)) {
+            var snapshot = ((net.minecraft.world.storage.StorageIoWorker) w.getChunkManager().getChunkIoWorker()).readChunkData(new ChunkPos(at)).join().orElseThrow();
+            reloadParticipant(w, at, snapshot);
+          }
+          j = new CustodyJournal(j.path());
+          new NativeStoreCustody(w, id, j).retire(j.get(id));
+          var saved = NativeStoreCustody.persist(w, b);
+          c.assertTrue(ItemStack.areEqual(item, reconstructed(w, b, saved).getStack(0)), "Cleanup never touches native output");
+          NativeInventories.at(w, b).removeStack(0);
+          NativeStoreCustody.persist(w, b);
+          c.assertTrue(j.get(id) == null, "Retry reclaims terminal authority");
+        }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "custody-unloaded", tickLimit = 400)
+  public void custodyUnloadedTerminalChunksRetainBoundedHistoryAndNeverForceLoad(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var j = journal();
+    var far = new BlockPos(20000000, 64, 20000000);
+    c.assertFalse(w.isChunkLoaded(far), "Fixture receipt chunk starts unloaded");
+    var address = new NbtCompound();
+    address.putLong("pos", far.asLong()); address.putInt("slot", 0); address.putUuid("store", UUID.randomUUID());
+    String id = j.issue();
+    var r = NativeCustody.prepared(address, address, (NbtCompound) keepsake(w).encode(w.getRegistryManager()));
+    j.put(id, r); r.putString("phase", "aborted"); r.remove("payload"); j.put(id, r);
+    boolean held = false;
+    try { new NativeStoreCustody(w, id, j).retire(j.get(id)); }
+    catch (IllegalArgumentException expected) { held = true; }
+    c.assertTrue(held && j.get(id) != null, "Unloaded terminal receipt authority remains retained");
+    c.assertFalse(w.isChunkLoaded(far), "Maintenance never force loads or guesses receipt absence");
+    for (int n = 1; n < CustodyJournal.LIMIT; n++) j.issue();
+    boolean full = false;
+    try { j.issue(); } catch (IllegalArgumentException expected) { full = true; }
+    c.assertTrue(full && j.ids().size() + j.reservations().size() == 256, "Bounded capacity refuses safely");
+    for (String reservation : j.reservations()) j.retire(reservation);
+    c.assertTrue(j.reserved(j.issue()), "Capacity refusal does not poison a healthy writer");
+    c.complete();
+  }
+
 }

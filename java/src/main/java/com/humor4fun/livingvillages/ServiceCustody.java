@@ -65,10 +65,16 @@ final class ServiceCustody {
     }
   }
 
+  static boolean issued(CustodyJournal journal, JsonObject order) {
+    return order.get("version").getAsInt() == 2
+        && journal.reserved(order.get("id").getAsString())
+        && journal.get(order.get("id").getAsString()) == null;
+  }
+
   static void begin(ServerWorld w, JsonObject order, int output) {
     var journal = journal(w);
     String id = order.get("id").getAsString();
-    if (journal.get(id) != null)
+    if (!issued(journal, order))
       throw new IllegalArgumentException(
           "Existing native custody operation; waiting for reconciliation");
     var adapter = new NativeStoreCustody(w, id, journal);
@@ -88,6 +94,18 @@ final class ServiceCustody {
   static void reconcile(ServerWorld w) {
     var journal = journal(w);
     boolean advanced = false;
+    for (String id : journal.reservations()) {
+      boolean needed = SettlementState.get(w).serviceOrders.asList().stream()
+          .filter(ServiceEngine::supported).map(com.google.gson.JsonElement::getAsJsonObject)
+          .anyMatch(o -> o.get("version").getAsInt() == 2
+              && o.get("id").getAsString().equals(id)
+              && !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()));
+      if (!needed) {
+        try { journal.retire(id); } catch (IOException ex) { throw fail(w, ex); }
+        advanced = true;
+        break;
+      }
+    }
     var ids = new ArrayList<>(journal.ids().stream().sorted().toList());
     if (!ids.isEmpty()) {
       int cursor = Math.floorMod(CURSOR.getOrDefault(w, 0), ids.size());
@@ -125,6 +143,14 @@ final class ServiceCustody {
         } catch (RuntimeException ex) {
           throw fail(w, ex);
         }
+      }
+      if (NativeCustody.terminal(r) && !advanced) {
+        advanced = true;
+        try {
+          new NativeStoreCustody(w, id, journal).retire(r);
+        } catch (IllegalArgumentException ex) {
+          // Retained bounded history, not an IO fault. Load original chunks to renew capacity.
+        } catch (IOException ex) { throw fail(w, ex); }
       }
       if (order == null) continue; // Archived JSON is not recreated; WAL remains authoritative.
       if (r.getString("phase").equals("done"))
