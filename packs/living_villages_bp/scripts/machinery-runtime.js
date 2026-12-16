@@ -6,7 +6,7 @@ const PREFIX="living_villages:machine_";
 const containers=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
 const machineId=(kind,at)=>PREFIX+(kind==="quarry" ? "q_" : "p_")+`${at.x}_${at.y}_${at.z}`;
 export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages,isRoadProtected=()=>false,inventoryLocked=()=>false}) {
-  const clocks=new Map(),flights=new Map(),workFaces=new Map();
+  const clocks=new Map(),flights=new Map(),workFaces=new Map(),debits=new WeakSet();
   const records=new Map(),status=new Map(),forms=new Set(),links=new Map();let halted=false,loaded=false,qTurn=0,pTurn=0;
   const dim=()=>world.getDimension("overworld");
   const read=p=>{try{return dim().getBlock(p);}catch{return undefined;}};
@@ -81,11 +81,29 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     const output=nativeContainer(m.output),fuel=nativeContainer(m.fuel);
     if(aliases(m.output,m.fuel))throw new Error("Fuel and output must be separate inventories");
     if(protectedAt(t.at))throw new Error("Village building protects this location");
-    const original=b.permutation.matches(t.block.typeId,t.block.states);
-    if(original && !mineable(b))throw new Error("Recovery block is now protected or unsupported");
-    if(!original && !b.isAir)throw new Error("Recovery conflict: excavation block changed; preserve player edits");
+    if(t.phase!=="harvested") {
+      if(t.phase==="removing") {
+        if(!debits.has(t))throw Error("Uncertain quarry removal; preserve the saved operation and work face for administrator reconciliation. Never retry the debit.");
+      } else {
+        if(t.phase!=="prepared")throw Error("Legacy quarry intent has no extraction receipt; preserve its bytes and reconcile before retrying. No block or inventory is changed.");
+        if(!b.permutation.matches(t.block.typeId,t.block.states)||!mineable(b))throw Error("Recovery conflict: excavation block changed; preserve player edits");
+        checkChanges(output,t.output);checkChanges(fuel,t.fuel);
+        put(m,{pending:{...t,phase:"removing"}});
+        const removing=m.pending;
+        try {b.setType("minecraft:air");}
+        catch(error) {
+          // A synchronous unchanged read proves this call did not remove the block.
+          // After restart an unresolved 'removing' intent never gets this privilege.
+          if(b.permutation.matches(t.block.typeId,t.block.states))put(m,{pending:{...t,phase:"prepared"}});
+          throw error;
+        }
+        debits.add(removing);
+      }
+      put(m,{pending:{...m.pending,phase:"harvested"}});
+    }
+    // Harvested is authoritative: even an identical replacement is someone else's
+    // block. Recovery may credit the one original harvest but NEVER touches terrain.
     checkChanges(output,t.output);checkChanges(fuel,t.fuel);
-    if(original)b.setType("minecraft:air");
     // Only new operations animate before credit. Legacy pending journals retain
     // their original recovery behavior. No visual has inventory or world drops.
     if(t.animate && t.output.length) {
@@ -132,7 +150,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
       if(!credit)throw new Error("Fuel chest needs coal, charcoal, coal blocks, blaze rods, dried kelp blocks, logs, planks or sticks");
     }
     if(system.currentTick-clocks.get(key(m))<duration-5){status.set(key(m),`Drilling: ${duration/20}s · ${Math.min(count,6)}/6 effective bits (${count} stored)`);return;}
-    const pending={animate:true,at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
+    const pending={phase:"prepared",animate:true,at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
     put(m,{pending});recover(m,true);
   }
   function pumpVisual(m,state) {

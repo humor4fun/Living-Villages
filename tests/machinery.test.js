@@ -178,7 +178,7 @@ test("Storage plans: multi-item drops fit atomically, never partly mine into ins
 test("Quarry and pump: saved operations lock their chests until recovery, then normal pumping resumes",async()=>{
   const s=await setup(),p={x:1,y:64,z:-1},pipe={x:2,y:64,z:-1},target={x:3,y:64,z:-1};
   make(s.r,p,MACHINE.pump,{"living_villages:direction":"east"});make(s.r,pipe,MACHINE.pipe,{"minecraft:block_face":"east"});make(s.r,target,"minecraft:chest");const pump=s.api.get("pump",p,true);s.api.put(pump,{direction:"east",running:true},true);
-  const set=world.setDynamicProperty;let writes=0;world.setDynamicProperty=(id,value)=>{if(id.startsWith("living_villages:machine_q") && ++writes===2)throw new Error("Injected final save failure");set(id,value);};
+  const set=world.setDynamicProperty;let writes=0;world.setDynamicProperty=(id,value)=>{if(id.startsWith("living_villages:machine_q") && ++writes===4)throw new Error("Injected final save failure");set(id,value);};
   try{cycle(s.api);}finally{world.setDynamicProperty=set;}
   assert(s.q.pending);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);assert.equal(inventory(s.r,target).getItem(0),undefined);
   cycle(s.api);assert.equal(s.q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);assert.equal(inventory(s.r,target).getItem(0),undefined);assert.equal(s.q.cursor,1);s.api.put(s.q,{running:false},true);finishPacket({...s,p});assert.equal(inventory(s.r,target).getItem(0).amount,1);
@@ -374,12 +374,13 @@ test("Drill bits: missing/wrong upgrade store, fuel exhaustion and full output p
  }
 });
 
-test("Quarry migration: legacy pending harvest recovers without upgrades or a new loot roll",async()=>{
+test("Quarry migration: a phase-less legacy intent preserves bytes and pauses without guessing harvest ownership",async()=>{
  const s=await setup();s.r.failEditAt=s.r.edits+1;cycle(s.api);assert(s.q.pending);
- const old={...s.q,pending:{...s.q.pending}};delete old.pending.animate;delete old.upgrade;
+ const old={...s.q,pending:{...s.q.pending}};delete old.pending.animate;delete old.pending.phase;delete old.upgrade;
  const id=[...s.r.props.keys()].find(k=>k.includes('machine_q_'));s.r.props.set(id,JSON.stringify(old));
  s.r.loot=()=>{throw Error('Recovery must not reroll loot');};const api=await s.reload();api.tick();
- assert.equal(api.get('quarry',at).cursor,1);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ assert.equal(api.get('quarry',at).cursor,0);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
+ assert.equal(s.r.props.get(id),JSON.stringify(old));assert.match([...api.status.values()].join(' '),/Legacy quarry intent/);
  assert.equal(api.bits(api.get('quarry',at)),0);
 });
 
@@ -389,4 +390,29 @@ test('Quarry controls persist an explicit pause so workers cannot undo it',async
  const api=await s.reload(),q=api.get('quarry',at);assert.equal(q.manualPaused,true);assert.equal(q.running,false);
  s.r.formResponses.push({canceled:false,selection:0},{canceled:true});await api.menu(s.player,q);
  assert.equal(q.manualPaused,false);assert.equal(q.running,true);
+});
+
+test('Quarry debit receipt preserves an identical player replacement during lift, repeated recovery and reload',async()=>{
+ const s=await setup(),target=digPosition(frame,0);make(s.r,target,'minecraft:stone');
+ s.r.tick=35;s.api.tick();assert.equal(s.r.dimension.getBlock(target).typeId,'minecraft:air');assert.equal(s.q.pending.phase,'harvested');
+ make(s.r,target,'minecraft:stone');const edits=s.r.edits;
+ s.api.recover(s.q);s.api.recover(s.q);assert.equal(s.r.edits,edits);assert.equal(s.r.dimension.getBlock(target).typeId,'minecraft:stone');
+ const api=await s.reload(),q=api.get('quarry',at);api.recover(q);s.r.tick+=5;api.recover(q);api.recover(q);
+ assert.equal(s.r.dimension.getBlock(target).typeId,'minecraft:stone');assert.equal(s.r.edits,edits);
+ assert.equal(q.cursor,1);assert.equal(q.fuelCredit,31);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,1);
+ assert.equal(inventory(s.r,s.outAt).getItem(0).typeId,'minecraft:cobblestone');assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ assert(!s.r.entities.some(e=>e.typeId==='minecraft:item'));
+});
+
+test('Quarry unresolved removal intent after restart never re-mines identical replacement or guesses a credit',async()=>{
+ const s=await setup(),target=digPosition(frame,0);make(s.r,target,'minecraft:stone');
+ const set=world.setDynamicProperty;let injected=false;
+ world.setDynamicProperty=(id,value)=>{if(!injected&&value&&JSON.parse(value).pending?.phase==='harvested'){injected=true;throw Error('receipt save fault');}set(id,value);};
+ try{s.r.tick=35;s.api.tick();}finally{world.setDynamicProperty=set;}
+ assert(injected);assert.equal(s.q.pending.phase,'removing');make(s.r,target,'minecraft:stone');const edits=s.r.edits;
+ const api=await s.reload(),q=api.get('quarry',at);
+ for(let n=0;n<3;n++){s.r.tick+=40;api.tick();}
+ assert.equal(q.pending.phase,'removing');assert.equal(s.r.edits,edits);assert.equal(s.r.dimension.getBlock(target).typeId,'minecraft:stone');
+ assert.equal(q.cursor,0);assert.equal(q.fuelCredit,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
+ assert.match([...api.status.values()].join(' '),/Uncertain quarry removal/);
 });

@@ -108,8 +108,8 @@ public final class MachineBlock extends BlockWithEntity {
       BlockState s, World w, BlockPos p, BlockState next, boolean moved) {
     if (!s.isOf(next.getBlock())) {
       if (w.getBlockEntity(p) instanceof MachineBlockEntity machine) {
-        ItemScatterer.spawn(w, p, machine);
         machine.scatterHarvest(w);
+        ItemScatterer.spawn(w, p, machine);
       }
       if (w instanceof ServerWorld sw) {
         MachineBlockEntity.removeZone(sw, p);
