@@ -159,6 +159,13 @@ def entity_skin(kind,role='citizen',biome='plains',raider=False):
  for layer in layers[1:]:result.alpha_composite(load_image(layer))
  return result
 
+def illustration_pose(kind,role):
+ # The pinned villager mesh authors the brim as a vertical 16x16x1 slab
+ # around the head pivot. Its rest transform is absent from general idle.
+ # Lay that same slab across the farmer's crown, retaining its UVs and size.
+ # Keep this guide correction scoped to the affected convoy appearance.
+ return {'brim':{'rotation':[-90,0,0]}} if (kind,role)==('caravan_crew','farmer') else {}
+
 def entity_faces(kind='resident',role='citizen',biome='plains',raider=False,position=(0,0,0),rotation=(0,0,0),cargo=3):
  geometry=entity_geometry(kind);skin=entity_skin(kind,role,biome,raider);scale=(.9375 if kind in ['resident','builder','merchant'] else 1)/16
  client=jsonc(ROOT/'packs/living_villages_rp/entity'/(kind+'.entity.json'))['minecraft:client_entity']['description'];pose={}
@@ -166,6 +173,7 @@ def entity_faces(kind='resident',role='citizen',biome='plains',raider=False,posi
   animation=jsonc(CACHE/'resource_pack/animations/villager.animation.json')['animations']['animation.villager.general']
   for bone,values in animation['bones'].items():
    pose[bone]={k:[float(v.removesuffix(' - this')) if isinstance(v,str) else v for v in vector] for k,vector in values.items() if k in ['position','rotation']}
+ pose.update(illustration_pose(kind,role))
  yield from model_faces(geometry,lambda *_:skin,position,scale,hidden=('chest*',) if kind=='caravan_llama' else (),rotation=rotation,pose=pose)
  if kind=='caravan_llama':
   g=jsonc(ROOT/'packs/living_villages_rp/models/entity/caravan_cargo.geo.json')['minecraft:geometry'][0];texture=load_image('textures/entity/chest/normal');hidden=tuple('chest_'+str(i) for i in range(cargo+1,4));yield from model_faces(g,lambda *_:texture,position,1/16,hidden=hidden,rotation=rotation)
