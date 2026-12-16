@@ -121,6 +121,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   static ItemStack payload(ServerWorld world, NbtCompound r) {
+    BakerRecipe.validate(world, r);
     var raw = r.getCompound("payload");
     var stack =
         ItemStack.fromNbt(world.getRegistryManager(), raw)
@@ -172,6 +173,14 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
           "Source slot has pending faction custody; other slots remain usable");
     var old = source.inventory().getStack(source.index());
     var item = payload(world, r);
+    if (r.contains("recipe")) {
+      BakerRecipe.validate(world, r);
+      if (!ItemStack.areEqual(old, BakerRecipe.decode(world, r.getCompound("inputSnapshot"))))
+        throw new IllegalArgumentException("Wheat slot changed; supplies untouched");
+      source.inventory().setStack(source.index(), old.getCount() == 3 ? ItemStack.EMPTY : old.copyWithCount(old.getCount() - 3));
+      receipt(r, "source", source);
+      return;
+    }
     if (!ItemStack.areEqual(old, item))
       throw new IllegalArgumentException(
           "Source components/count changed; original supplies untouched");
@@ -187,7 +196,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     if (FactionCustody.reserved(output.inventory(), output.index()))
       throw new IllegalArgumentException(
           "Admission slot has pending faction custody; retained stack awaits free capacity");
-    var item = payload(world, r);
+    var item = BakerRecipe.credit(world, r);
     if (!output.inventory().getStack(output.index()).isEmpty()
         || item.getCount() > output.inventory().getMaxCount(item))
       throw new IllegalArgumentException("Output changed or full; exact native custody retained");
@@ -234,7 +243,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   public NbtCompound admission(NbtCompound r, boolean returning) {
     var original = r.getCompound(returning ? "source" : "destination");
     var pinned = slot(original);
-    var item = payload(world, r);
+    var item = BakerRecipe.credit(world, r);
     // Stay in the originally pinned physical half; do not redirect into a replacement half.
     for (int i = 0; i < pinned.inventory().size(); i++)
       if (!FactionCustody.reserved(pinned.inventory(), i)

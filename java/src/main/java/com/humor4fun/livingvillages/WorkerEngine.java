@@ -126,7 +126,7 @@ public final class WorkerEngine {
           continue;
         }
         if (ServiceEngine.assigned(w, worker)) {
-          status(worker, "Assigned to a depot delivery; see Service orders");
+          status(worker, "Assigned to a service order; see Service orders");
           continue;
         }
         if (NativeTransport.step(w, t, worker)) continue;

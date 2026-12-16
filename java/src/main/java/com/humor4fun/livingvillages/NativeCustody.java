@@ -39,6 +39,9 @@ public final class NativeCustody {
         || !r.contains("destination", 10)
         || !r.contains("returning", 1))
       throw new IllegalStateException("Unsupported custody operation; preserve native record");
+    if (r.contains("recipe") && (!r.getString("recipe").equals("baker_bread")
+        || !terminal(r) && (!r.contains("inputSnapshot", 10) || !r.contains("creditPayload", 10))))
+      throw new IllegalStateException("Unsupported recipe custody; preserve record");
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");
@@ -75,7 +78,13 @@ public final class NativeCustody {
       throws IOException {
     var next = r.copy();
     next.putString("phase", phase);
-    if (Set.of("done", "aborted").contains(phase)) next.remove("payload");
+    if (Set.of("done", "aborted").contains(phase)) {
+      next.remove("payload");
+      if (next.contains("recipe")) {
+        next.remove("inputSnapshot");
+        next.remove("creditPayload");
+      }
+    }
     journal.put(id, next);
   }
 

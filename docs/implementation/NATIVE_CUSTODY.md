@@ -1,6 +1,6 @@
 # Checked native store custody (#217)
 
-This is the reusable Java whole-stack protocol behind generic `native_delivery`, not a profession recipe engine. Java 1.21.1/Yarn build.3 and Fabric attachment API 1.4.5 are the inspected participants. No entity/player/grave adapter is implemented or certified by this protocol. Bedrock service delivery keeps its existing synchronous native `Container.moveItem` whole-stack handoff and no-replay JSON intent; Script API does not expose these checked region-write barriers. No independent Bedrock disk durability is claimed.
+This is the reusable Java whole-stack protocol behind generic `native_delivery`, with a focused Baker direct-recipe extension described in [BAKERY.md](../BAKERY.md). Java 1.21.1/Yarn build.3 and Fabric attachment API 1.4.5 are the inspected participants. No entity/player/grave adapter is implemented or certified by this protocol. Bedrock service delivery keeps its existing synchronous native `Container.moveItem` whole-stack handoff and no-replay JSON intent; Script API does not expose these checked region-write barriers. No independent Bedrock disk durability is claimed.
 
 ## Authority and bounded storage
 
@@ -39,7 +39,7 @@ The guarantees concern independently completed native chunk writes and checked a
 
 `NativeCustody` contains no recipes, worker policy or game UI. Future adapters must supply a stable native participant identity, exact codec, atomic mutation-plus-receipt serialization unit, checked write+sync+read proof BEFORE public credit, failure outcomes that expose no unproven item, non-destructive fresh capacity selection and repeatable receipt inspection. They must test independent persistence/restarts and every IO boundary. An entity file, player file or grave state is a different serialization unit and cannot be certified by reusing chest methods.
 
-Design provenance: reviewed PR208 head `bc70529d5b17a1b6d66bf0f8f20ab24d3c8f9545` (packet WAL/chunk receipts); no code or runtime dependency on that unmerged branch. This smaller protocol uses direct checked chunk IO instead of unchecked manager-save return. Root should coordinate a future producer adoption review with PR208/210/212/214 owners; those branches are untouched and not claimed safe by this PR. Future professions41/42/52 should consume the shared adapter contract rather than introduce another unsafe JSON journal.
+Design provenance: reviewed PR208 head `bc70529d5b17a1b6d66bf0f8f20ab24d3c8f9545` (packet WAL/chunk receipts); no code or runtime dependency on that unmerged branch. This smaller protocol uses direct checked chunk IO instead of unchecked manager-save return. Root should coordinate a future producer adoption review with PR208/210/212/214 owners; those branches are untouched and not claimed safe by this PR. Baker (#41) reuses the same physical stores and checked receipts for a partial wheat debit and validated bread credit; other future professions42/52 should consume the shared adapter contract rather than introduce another unsafe JSON journal.
 
 ## Evidence gates
 

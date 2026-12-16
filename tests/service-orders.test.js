@@ -27,7 +27,7 @@ function fixture(){
  return {records,persisted,request,item,slots,from,to,native,read,put,engine,reload,setFault:f=>{fault=f;},shortage:s=>{shortage=s;},get moves(){return moves;}};
 }
 test('Services register only implemented real input/output work; future recipes cannot run',()=>{
- assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
+ assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['baker_bread','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
 });
 test('Bedrock journal fixtures reject fractional/coerced numeric fields and preserve unsupported records',()=>{
  const f=fixture(),s=f.engine();s.enqueue(f.request);const valid=f.records.get(f.request.id);
@@ -136,7 +136,7 @@ test('Full roster: service staff at resident 128 stays reserved through bounded 
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
  w.services.enqueue({id:'last-resident',village:f.v.id,staff:staff.id,role:staff.role,service:'native_delivery',definition:1,source,destination,slot:0});
  for(let n=0;n<16;n++)w.tick();
- assert.match(w.statuses.get(staff.id),/Assigned to a depot delivery/);
+ assert.match(w.statuses.get(staff.id),/Assigned to a service order/);
  assert.equal(w.services.records.get('last-resident').staff,staff.id);
  assert.equal(f.stores.container(source).getItem(0).amount,4);
  assert.equal(f.stores.container(destination).getItem(0),undefined);

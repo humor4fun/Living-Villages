@@ -1,5 +1,6 @@
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
+ baker_bread:Object.freeze({id:"baker_bread",version:1,name:"Bake bread",steps:2,inputs:[{item:"minecraft:wheat",count:3}],outputs:[{item:"minecraft:bread",count:1}],equipment:[{kind:"assigned_bakery_station",accessible:true}],heat:false}),
  native_delivery:Object.freeze({id:"native_delivery",version:1,name:"Depot delivery",steps:2,
   inputs:[{kind:"native_stack",source:"personal_store_slot",whole:true}],
   outputs:[{kind:"same_native_stack",destination:"communal_store",emptySlot:true}],
@@ -32,12 +33,16 @@ export function createServiceOrders({records,put,adapter,ready}){
   if(!d||d.version!==o.definition)return save({...o,state:"paused",reason:"Service definition unavailable; supplies untouched"});
   let plan;
   try{ready(o);plan=adapter.prepare(o);}catch(e){const reason=String(e.message??e).slice(0,240);return o.state==="waiting"&&o.reason===reason?o:save({...o,state:"waiting",reason});}
+  if(plan.attend){
+   o=save({...o,reservation:plan.reservation});
+   try{plan.attend();}catch(e){return save({...o,state:"waiting",reason:String(e.message??e).slice(0,240)});}
+  }
   if(o.progress<d.steps)return save({...o,state:"working",progress:o.progress+1,reason:`Preparing ${o.progress+1}/${d.steps}`});
   // No yields between final validation and native handoff. Players remain free
   // to edit stores between ticks; each plan is fresh and capacity checked first.
   o=save({...o,state:"prepared",reservation:plan.reservation,reason:"Native handoff prepared"});
   try{plan.commit();}catch{return save({...o,state:"paused",reason:SERVICE_RECOVERY});}
-  return save({...o,state:"completed",reason:"Delivered one whole native stack"});
+  return save({...o,state:"completed",reason:o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":"Delivered one whole native stack"});
  }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
  function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}

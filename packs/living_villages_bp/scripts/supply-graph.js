@@ -79,6 +79,9 @@ export function createSupplyGraph(){
  const clinic=add({id:'service:clinic',kind:'service',name:'Free basic clinic treatment',group:'care',order:0,planned:false,runtime:'clinic',role:'healer',building:'doctor',inputs:[],outputs:[],staff:['role:healer'],equipment:['equipment:clinic_station'],description:'Implemented: restores up to four hearts at an attended intact clinic station, free, with a 30-second patient cooldown. No ingredient or payment requirement. Advanced treatment remains planned.'});
  link('equipment:clinic_station',clinic.id,'equipment','implemented');link('building:doctor',clinic.id,'hosts','implemented');link('role:healer',clinic.id,'staff','implemented');byId.get('building:doctor').services.push(clinic.id);byId.get('role:healer').services.push(clinic.id);
  for(const role of ['builder','foreman']){const id='service:construction:'+role;add({id,kind:'service',name:role==='builder'?'Current village construction':'Current foreman construction',group:byId.get('role:'+role).group,order:0,planned:false,runtime:'construction',role,inputs:[],outputs:[],staff:['role:'+role],equipment:[],description:'Existing commissioned construction. Normal funding, plot, path and recovery checks still apply; this graph never changes availability.'});link('role:'+role,id,'staff','implemented');byId.get('role:'+role).services.push(id);}
+ const bread=add({id:'service:baker_bread',kind:'service',name:'Ingredient-backed bread orders',group:'food',order:1,planned:false,runtime:'baker',role:'baker',building:'bakery',edition:{bedrock:true,java:true},inputs:[resource('minecraft:wheat')],outputs:[resource('minecraft:bread')],staff:['role:baker'],equipment:[],description:'Order one bread from exactly 3 plain wheat in the selected personal-store slot. A housed Baker attends an intact assigned bakery workstation, with separate accessible linked output storage. Direct crafting needs no fuel or tools. Shortages pause work. Flour, cakes and other baking recipes remain planned; shop stock is separate.'});
+ byId.get('role:baker').services.push(bread.id);byId.get('building:bakery').services.push(bread.id);
+ for(const [from,to,kind] of [['role:baker',bread.id,'staff'],['building:bakery',bread.id,'hosts'],[resource('minecraft:wheat'),bread.id,'input'],[bread.id,resource('minecraft:bread'),'output']])link(from,to,kind,'implemented');
  return {version:1,groups:SUPPLY_GROUPS,cycles:SUPPLY_CYCLES,nodes,edges};
 }
 export function validateSupplyGraph(graph,{buildings=PROJECTS.map(b=>b.id),roles=ROLE_CATALOG.roles.map(r=>r.id)}={}){
@@ -90,7 +93,7 @@ export function validateSupplyGraph(graph,{buildings=PROJECTS.map(b=>b.id),roles
  for(const n of graph.nodes){
   if(!['building','profession','special','service','resource','equipment'].includes(n.kind))fail('unknown node kind '+n.kind);
   if(n.kind==='resource'&&(!Array.isArray(n.items)||new Set(n.items).size!==n.items.length||n.items.some(id=>! /^[a-z0-9_]+:[a-z0-9_]+$/.test(id))||n.planned&&n.items.length))fail('invalid resource '+n.id);
-  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work'].includes(n.runtime))fail('unknown runtime service '+n.id);
+  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work','baker'].includes(n.runtime))fail('unknown runtime service '+n.id);
  }
  const explanations=new Set(graph.cycles.filter(c=>c.explanation?.length>30).map(c=>c.id));
  for(const e of graph.edges)if(!ids.has(e.from)||!ids.has(e.to))fail('dangling edge '+e.from+' -> '+e.to);

@@ -47,7 +47,7 @@ public class CustodyGameTests implements FabricGameTest {
     throw new AssertionError("Saved physical inventory missing");
   }
 
-  private static void reloadParticipant(
+  static void reloadParticipant(
       net.minecraft.server.world.ServerWorld world, BlockPos at, NbtCompound saved) {
     var fresh = (BlockEntity) reconstructed(world, at, saved);
     world.removeBlockEntity(at);

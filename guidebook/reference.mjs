@@ -28,7 +28,7 @@ export const BUILDING_NOTES={
  pet_store:building('An animal-themed shop with pet-care rooms and supplies.','Pet keepers trade care items; pets are not sold or bred automatically.'),
  kennel:building('A dog-care setting with kennels, exercise or boarding space, depending on the layout.','It does not automatically spawn, tame or breed dogs.'),
  doctor:building('A clinic with medical spaces and possible healer or herbalist work slots.','A nearby resident Healer provides free requested treatment at an intact clinic station: up to four hearts, once every 30 seconds per patient.'),
- bakery:building('A food workplace where a baker offers bread, cookies, pies and cake.','The smoker does not turn deposited ingredients into automatic output.'),
+ bakery:building('A food workplace where a baker offers bread, cookies, pies and cake.','Queue a bread food order in Service orders: a housed Baker uses an intact assigned bakery workstation and linked stores, consuming 3 plain wheat for 1 bread. This direct recipe needs no fuel. The smoker does not process deposited ingredients automatically.'),
  granary:building('Grain-themed storage and a setting for stock and food trading.','Room chests contain one-time supplies and do not refill.'),
  windmill:building('A mill landmark with a lower work area and a high upper deck.','Some designs use an open stair shaft; there is no flour-processing machine.'),
  sawmill:building('A timber-yard workplace with lumber-themed rooms and possible tool specialists.','It does not automatically cut trees or convert logs into planks.'),
@@ -59,7 +59,7 @@ export const BUILDING_NOTES={
 };
 const worker=(task,machines)=>({task,machines});
 export const PROFESSION_NOTES={
- baker:worker('Provides baked foods through trading, turning a bakery into a convenient source of bread and treats.','Buy baked goods from the Baker. Leaving ingredients in the smoker or a chest will not start an automatic bakery.'),
+ baker:worker('Provides baked foods through trading, turning a bakery into a convenient source of bread and treats.','Trade normally, or request one bread batch through Mayor → Service orders → Food order (Bedrock), or /livingvillages bakeorder <Baker number> <ingredient slot> (Java). Link personal input and communal output storage, within eight blocks of the workstation. Supply 3 plain wheat in that slot and leave an empty output slot. The Baker must have a home and assigned bakery workplace. Follow progress and missing-supply messages in Service orders. Flour and other baking recipes remain planned.'),
  miller:worker('Trades for grain and seeds and supplies food and farm goods. A useful contact beside a mill or grain store.','Uses grain-related workstations; the windmill is architecture, not an automated flour mill.'),
  carpenter:worker('Trades for sticks and supplies storage blocks, crafting fittings and a basic wooden tool.','Works near crafting or smithing fittings; does not convert chest contents or fell trees.'),
  gardener:worker('Trades for seeds and provides planting and garden supplies for decorating or extending a settlement.','Composters, cauldrons and barrels mark work; no automatic planting or harvesting.'),

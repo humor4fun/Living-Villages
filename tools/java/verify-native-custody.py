@@ -33,6 +33,7 @@ def cases(path):
 unit_cases = [case for path in units for case in cases(path)]
 server_cases = cases(server)
 required_units = [
+    "bakeryAcceptsOnlyEnoughRealPlainWheatAndPreservesSpecialIngredients",
     "validVersionTwoJsonRequiresLiveCheckedIssuanceAuthority",
     "everyMigrationBoundaryPreservesLegacyAuthorityAndResumesChecked",
     "retirementRenewsCapacityBeyondTwiceLimitAndNeverReadmitsOldIds",
@@ -47,6 +48,10 @@ required_units = [
     "everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays",
 ]
 required_server = [
+    "bakerPaidBreadPickedUpBeforeDoneNeverReplaysAfterIndependentSave",
+    "bakerEveryCheckedWalBoundaryReloadsPartialDebitAndOnePaidRecipe",
+    "bakerPhysicalProofFailuresAndThirdRecipientsNeverEscapeUnpaidBread",
+    "bakerNativeEngineChecksHousingStaffStationEditsAndRecoverableCancellation",
     "custodyProductionBeginRefusesValidUnissuedVersionTwoBeforeNativeMutation",
     "custodyUnloadedTerminalChunksRetainBoundedHistoryAndNeverForceLoad",
     "custodyOverTwiceLifetimeLimitReclaimsActualReceiptsAndRejectsStaleNativeOrders",

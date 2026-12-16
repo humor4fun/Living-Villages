@@ -1,0 +1,186 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.atomic.*;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.item.*;
+import net.minecraft.nbt.*;
+import net.minecraft.test.*;
+import net.minecraft.util.math.*;
+
+/** Real native recipe/store adapters, independent chunk/WAL reloads and public collectors. */
+public class BakerGameTests implements FabricGameTest {
+  private static CustodyJournal journal() throws Exception {
+    return new CustodyJournal(Files.createTempDirectory("lv-baker-").resolve("journal.nbt"));
+  }
+  private static void stores(TestContext c, BlockPos a, BlockPos b) {
+    var w=c.getWorld();
+    for(var p:List.of(a,b)) {
+      w.getChunk(p);w.setBlockState(p,Blocks.AIR.getDefaultState());w.setBlockState(p,Blocks.BARREL.getDefaultState());
+      ((AttachmentTarget)w.getWorldChunk(p)).setAttached(NativeStoreCustody.RECEIPTS,new NbtCompound());
+    }
+    NativeInventories.at(w,a).setStack(0,new ItemStack(Items.WHEAT,12));
+    var keepsake=new ItemStack(Items.DIAMOND_PICKAXE);keepsake.setDamage(37);
+    keepsake.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Do not bake"));
+    NativeInventories.at(w,a).setStack(1,keepsake);
+  }
+  private static NbtCompound recipe(TestContext c, BlockPos a, BlockPos b, String id, CustodyJournal j) throws Exception {
+    return BakerRecipe.prepare(c.getWorld(),new NativeStoreCustody(c.getWorld(),id,j).prepare(a,0,b,0));
+  }
+  private static void reload(TestContext c, BlockPos a, BlockPos b) throws Exception {
+    var w=c.getWorld();
+    // Explicit independently saved native participant files, then NEW block entities.
+    var sa=NativeStoreCustody.persist(w,a);var sb=NativeStoreCustody.persist(w,b);
+    CustodyGameTests.reloadParticipant(w,b,sb);CustodyGameTests.reloadParticipant(w,a,sa);
+  }
+  private static void finish(TestContext c, BlockPos a, BlockPos b, CustodyJournal j, String id, boolean cancel) throws Exception {
+    var w=c.getWorld();
+    for(int n=0;n<7;n++) {
+      j=new CustodyJournal(j.path());
+      NativeCustody.recover(id,j.get(id),cancel,j::put,new NativeStoreCustody(w,id,j));
+    }
+    var from=NativeInventories.at(w,a);var to=NativeInventories.at(w,b);
+    int wheat=0,bread=0;
+    for(var inv:List.of(from,to))for(int n=0;n<inv.size();n++){
+      var s=inv.getStack(n);if(s.isOf(Items.WHEAT))wheat+=s.getCount();if(s.isOf(Items.BREAD))bread+=s.getCount();
+    }
+    c.assertTrue((wheat==12&&bread==0)||(wheat==9&&bread==1),"Unpaid ingredients or exactly one paid output; never both");
+    c.assertEquals(from.getStack(1).getDamage(),37,"Unrelated native metadata survives partial debit");
+    var adapter=new NativeStoreCustody(w,id,j);adapter.retire(j.get(id));
+    c.assertTrue(!j.reserved(id),"Retired paid recipe cannot replay stale JSON");
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-wal",tickLimit=400)
+  public void bakerEveryCheckedWalBoundaryReloadsPartialDebitAndOnePaidRecipe(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(80000);var b=a.east(32);
+    for(String phase:List.of("extract","owned","admit","done"))
+      for(String boundary:List.of("pending-write","pending-read","file-force","rename","directory-force"))
+        for(boolean after:List.of(false,true)){
+          stores(c,a,b);var j=journal();String id=j.issue();var r=recipe(c,a,b,id,j);
+          var adapter=new NativeStoreCustody(w,id,j);
+          if(!phase.equals("extract"))NativeCustody.begin(id,r,j::put,adapter);
+          if(Set.of("admit","done").contains(phase))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
+          if(phase.equals("done"))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
+          var fired=new AtomicBoolean();
+          var failing=new CustodyJournal(j.path(),(name,post)->{if(name.equals(boundary)&&post==after&&fired.compareAndSet(false,true))throw new java.io.IOException("bakery WAL fault");});
+          var faultAdapter=new NativeStoreCustody(w,id,failing);
+          try{
+            if(phase.equals("extract"))NativeCustody.begin(id,r,failing::put,faultAdapter);
+            else NativeCustody.recover(id,failing.get(id),false,failing::put,faultAdapter);
+          }catch(java.io.IOException expected){}
+          c.assertTrue(fired.get(),"Every selected real WAL boundary was injected");
+          reload(c,a,b);j=new CustodyJournal(j.path());
+          if(j.get(id)!=null)finish(c,a,b,j,id,false);
+          else {
+            c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),12,"Failed initial intent leaves all ingredients");
+            c.assertTrue(NativeInventories.at(w,b).isEmpty(),"No unissued bread");
+          }
+        }
+    c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-physical",tickLimit=400)
+  public void bakerPhysicalProofFailuresAndThirdRecipientsNeverEscapeUnpaidBread(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(85000);var b=a.east(32);var third=b.east(32);
+    w.getChunk(third);w.setBlockState(third,Blocks.BARREL.getDefaultState());
+    for(String side:List.of("source","admission"))for(String stage:List.of("write","sync","directory-force","read"))for(boolean after:List.of(false,true)){
+      stores(c,a,b);w.setBlockState(b.down(),Blocks.HOPPER.getDefaultState());
+      var recipient=NativeInventories.at(w,third);recipient.clear();
+      var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(b.down());hopper.clear();
+      var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();
+      var j=journal();String id=j.issue();var normal=new NativeStoreCustody(w,id,j);
+      NativeCustody.begin(id,recipe(c,a,b,id,j),j::put,normal);
+      if(side.equals("admission"))NativeCustody.recover(id,j.get(id),false,j::put,normal);
+      var fired=new AtomicBoolean();
+      var fault=new NativeStoreCustody(w,id,j,(name,post)->{
+        if(side.equals("admission")){
+          player.getInventory().insertStack(NativeInventories.at(w,b).removeStack(0));
+          net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper);
+          for(int n=0;n<hopper.size();n++){var item=hopper.removeStack(n);if(!item.isEmpty())recipient.setStack(n,item);}
+          NativeStoreCustody.persist(w,third);
+          var savedPlayer=new NbtCompound();savedPlayer.put("Inventory",player.getInventory().writeNbt(new NbtList()));
+          var path=Files.createTempDirectory("baker-recipient-").resolve("player.nbt");CustodyJournal.write(path,savedPlayer);
+          c.assertTrue(player.getInventory().isEmpty()&&recipient.isEmpty()&&hopper.isEmpty(),"Actual native collectors cannot acquire bread before checked proof");
+        }
+        if(name.equals(stage)&&post==after&&fired.compareAndSet(false,true))throw new java.io.IOException("bakery physical fault");
+      });
+      try{NativeCustody.recover(id,j.get(id),false,j::put,fault);}catch(java.io.IOException expected){}
+      c.assertTrue(fired.get(),"Selected actual physical proof boundary injected");
+      // Preserve the independently saved staged target, rather than overwriting it with empty live state.
+      var io=(net.minecraft.world.storage.StorageIoWorker)w.getChunkManager().getChunkIoWorker();io.completeAll(true).join();
+      var saved=io.readChunkData(new ChunkPos(b)).join().orElseThrow();
+      var source=NativeStoreCustody.persist(w,a);
+      CustodyGameTests.reloadParticipant(w,a,source);CustodyGameTests.reloadParticipant(w,b,saved);
+      j=new CustodyJournal(j.path());finish(c,a,b,j,id,false);player.discard();
+    }
+    c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-pickup",tickLimit=400)
+  public void bakerPaidBreadPickedUpBeforeDoneNeverReplaysAfterIndependentSave(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(88000);var b=a.east(32);stores(c,a,b);
+    var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);
+    NativeCustody.begin(id,recipe(c,a,b,id,j),j::put,adapter);
+    NativeCustody.recover(id,j.get(id),false,j::put,adapter);NativeCustody.recover(id,j.get(id),false,j::put,adapter);
+    var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();player.getInventory().insertStack(NativeInventories.at(w,b).removeStack(0));
+    var playerData=new NbtCompound();playerData.put("Inventory",player.getInventory().writeNbt(new NbtList()));
+    var file=Files.createTempDirectory("baker-paid-player-").resolve("player.nbt");CustodyJournal.write(file,playerData);reload(c,a,b);
+    var fresh=c.createMockCreativeServerPlayerInWorld();fresh.getInventory().clear();fresh.getInventory().readNbt(CustodyJournal.read(file).getList("Inventory",10));
+    for(int n=0;n<7;n++){j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),false,j::put,new NativeStoreCustody(w,id,j));}
+    c.assertEquals(NativeInventories.count(fresh.getInventory(),Items.BREAD),1,"One paid collected bread survives independent player save");
+    c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Consumed output never replays");
+    c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Only three wheat paid");
+    new NativeStoreCustody(w,id,j).retire(j.get(id));fresh.discard();player.discard();c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-policy",tickLimit=400)
+  public void bakerNativeEngineChecksHousingStaffStationEditsAndRecoverableCancellation(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(90000);var b=a.east(4);stores(c,a,b);
+    for(int x=-1;x<=7;x++)for(int z=-2;z<=2;z++){
+      w.setBlockState(a.add(x,-1,z),Blocks.STONE.getDefaultState());
+      if(!a.add(x,0,z).equals(a)&&!a.add(x,0,z).equals(b))w.setBlockState(a.add(x,0,z),Blocks.AIR.getDefaultState());
+      w.setBlockState(a.add(x,1,z),Blocks.AIR.getDefaultState());
+    }
+    var station=a.add(2,0,1);w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());
+    var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);w.spawnEntity(staff);
+    staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",a.asLong());
+    var town=JsonParser.parseString("{\"id\":\"baker-test\",\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();
+    var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");
+    resident.addProperty("bed",a.add(-1,0,0).asLong());w.setBlockState(a.add(-1,0,0),Blocks.RED_BED.getDefaultState());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
+    var building=JsonParser.parseString("{\"file\":\"bakery--bakers_home\",\"x\":0,\"y\":0,\"z\":0,\"workplaces\":[{\"role\":\"baker\",\"slot\":0,\"stationType\":\"minecraft:composter\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
+    building.addProperty("x",a.getX());building.addProperty("y",a.getY());building.addProperty("z",a.getZ());town.getAsJsonArray("completed").add(building);
+    var state=SettlementState.get(w);state.towns.add(town);
+    try {
+      var order=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID));
+      for(int i=0;i<3;i++)ServiceOrders.step(order.get(),()->ServiceEngine.ready(w,order.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);order.set(o);});
+      for(int i=0;i<6;i++)ServiceCustody.reconcile(w);
+      c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Real production engine pays exactly 3 wheat");
+      c.assertTrue(NativeInventories.at(w,b).getStack(0).isOf(Items.BREAD),"Production output is bread, separate from trades");
+      var second=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);
+      w.setBlockState(station,Blocks.AIR.getDefaultState());
+      var waiting=ServiceOrders.step(second,()->ServiceEngine.ready(w,second),o->ServiceEngine.prepare(w,o),o->ServiceEngine.save(w,o));
+      c.assertEquals(waiting.get("state").getAsString(),"waiting","Broken bakery pauses safely");
+      w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());resident.remove("bed");
+      try{BakerService.ready(w,second,true);throw new AssertionError("Unhoused Baker accepted");}catch(IllegalArgumentException expected){}
+      resident.addProperty("bed",a.add(-1,0,0).asLong());staff.role("farmer");
+      try{ServiceEngine.ready(w,second);throw new AssertionError("Wrong staff accepted");}catch(IllegalArgumentException expected){}
+      staff.role("baker");
+      NativeInventories.at(w,b).clear();
+      var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var record=recipe(c,a,b,id,j);
+      NativeInventories.at(w,a).setStack(0,new ItemStack(Items.CARROT,9));
+      try{NativeCustody.begin(id,record,j::put,adapter);throw new AssertionError("Edited input accepted");}catch(IllegalArgumentException expected){}
+      NativeCustody.recover(id,j.get(id),false,j::put,adapter);c.assertEquals(j.get(id).getString("phase"),"aborted","Interference never guesses another debit");
+      adapter.retire(j.get(id));
+      NativeInventories.at(w,a).setStack(0,new ItemStack(Items.WHEAT,12));NativeInventories.at(w,b).clear();
+      String cancel=j.issue();var returning=new NativeStoreCustody(w,cancel,j);
+      NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
+      staff.discard();
+      try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Baker accepted");}catch(IllegalArgumentException expected){}
+    } finally {state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));state.towns.remove(town);staff.discard();state.markDirty();}
+    c.complete();
+  }
+}

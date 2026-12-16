@@ -54,7 +54,7 @@ const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value
 let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
-const residents=createResidents({world,save,getState:()=>state});
+const residents=createResidents({world,save,getState:()=>state,serviceAssigned:id=>!!workforce&&[...workforce.services.records.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state))});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
