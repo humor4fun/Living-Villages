@@ -77,6 +77,8 @@ final class ServiceCustody {
     if (!issued(journal, order))
       throw new IllegalArgumentException(
           "Existing native custody operation; waiting for reconciliation");
+    if(order.get("service").getAsString().equals("storekeeper_sort"))
+      StorekeeperService.validate(w, order, (WorkerEntity)w.getEntity(UUID.fromString(order.get("staff").getAsString())));
     var adapter = new NativeStoreCustody(w, id, journal);
     try {
       var record =
@@ -84,7 +86,7 @@ final class ServiceCustody {
               BlockPos.fromLong(order.get("source").getAsLong()),
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
-              output);
+              output, order.get("service").getAsString().equals("storekeeper_sort"));
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);

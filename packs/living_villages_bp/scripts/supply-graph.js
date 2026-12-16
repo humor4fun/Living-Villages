@@ -49,17 +49,18 @@ export function createSupplyGraph(){
  for(const p of SUPPLY_PLANS){
   const [kind,key]=p.key.split(':'),building=kind==='building',role=ROLE_CATALOG.roles.find(r=>r.id===key),group=planGroup(p);
   const id=(building?'building:':'role:')+key;
-  add({id,key,kind:building?'building':role?.kind==='special'?'special':'profession',name:building?PROJECTS.find(b=>b.id===key)?.name:role?.name,group,order:rank[key]??50,plan:p.key,issue:p.issue,requirements:{inputs:p.inputs,outputs:p.outputs,staff:p.staff,equipment:p.equipment},edition:building?null:{bedrock:role?.bedrock.available,java:role?.java.available},services:[]});
+  add({id,key,kind:building?'building':role?.kind==='special'?'special':'profession',name:building?PROJECTS.find(b=>b.id===key)?.name:role?.name,group,order:rank[key]??50,plan:p.key,...(p.key==='profession:storekeeper'?{}:{issue:p.issue}),requirements:{inputs:p.inputs,outputs:p.outputs,staff:p.staff,equipment:p.equipment},edition:building?null:{bedrock:role?.bedrock.available,java:role?.java.available},services:[]});
  }
  for(const p of SUPPLY_PLANS){
   const [kind,key]=p.key.split(':'),building=kind==='building',owner=(building?'building:':'role:')+key,group=byId.get(owner).group;
-  const service=add({id:'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:true,issue:p.issue,owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
-  byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs');
+  const implemented=p.key==='profession:storekeeper';
+  const service=add({id:implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:"storekeeping",role:"storekeeper",description:"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
+  byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs',implemented?'implemented':'planned');
   if(building)for(const r of SUPPLY_HOSTS[key]??[])link(owner,'role:'+r,'layout-dependent workplace','implemented');
   const roles=building?p.staff:[key];
-  for(const r of roles){const id='role:'+r;if(!byId.has(id))throw Error('Unknown planned supply staff '+r);service.staff.push(id);link(id,service.id,'staff');if(building)link(id,owner,'planned staffing');}
-  for(const [i,text] of p.equipment.entries()){const n=add({id:'equipment:'+p.key+':'+i,kind:'equipment',name:text,group,order:90,planned:true,owner});service.equipment.push(n.id);link(n.id,service.id,'equipment');}
-  const flow=(building?BUILDING_FLOWS[key]:FLOWS[key])??[[],[]];
+  for(const r of roles){const id='role:'+r;if(!byId.has(id))throw Error('Unknown planned supply staff '+r);service.staff.push(id);link(id,service.id,'staff',implemented?'implemented':'planned');if(building)link(id,owner,'planned staffing');}
+  for(const [i,text] of p.equipment.entries()){const n=add({id:'equipment:'+p.key+':'+i,kind:'equipment',name:text,group,order:90,planned:!implemented,owner});service.equipment.push(n.id);link(n.id,service.id,'equipment',implemented?'implemented':'planned');}
+  const flow=implemented?[[],[]]:(building?BUILDING_FLOWS[key]:FLOWS[key])??[[],[]];
   for(const raw of flow[0]){const r=res(raw,group);service.inputs.push(r.id);link(r.id,service.id,'input');link(r.id,owner,'planned input');}
   for(const raw of flow[1]){const r=res(raw,group);service.outputs.push(r.id);link(service.id,r.id,'output');}
  }
@@ -90,7 +91,7 @@ export function validateSupplyGraph(graph,{buildings=PROJECTS.map(b=>b.id),roles
  for(const n of graph.nodes){
   if(!['building','profession','special','service','resource','equipment'].includes(n.kind))fail('unknown node kind '+n.kind);
   if(n.kind==='resource'&&(!Array.isArray(n.items)||new Set(n.items).size!==n.items.length||n.items.some(id=>! /^[a-z0-9_]+:[a-z0-9_]+$/.test(id))||n.planned&&n.items.length))fail('invalid resource '+n.id);
-  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work'].includes(n.runtime))fail('unknown runtime service '+n.id);
+  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work','storekeeping'].includes(n.runtime))fail('unknown runtime service '+n.id);
  }
  const explanations=new Set(graph.cycles.filter(c=>c.explanation?.length>30).map(c=>c.id));
  for(const e of graph.edges)if(!ids.has(e.from)||!ids.has(e.to))fail('dangling edge '+e.from+' -> '+e.to);

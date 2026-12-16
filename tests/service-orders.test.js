@@ -27,7 +27,7 @@ function fixture(){
  return {records,persisted,request,item,slots,from,to,native,read,put,engine,reload,setFault:f=>{fault=f;},shortage:s=>{shortage=s;},get moves(){return moves;}};
 }
 test('Services register only implemented real input/output work; future recipes cannot run',()=>{
- assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
+ assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['storekeeper_sort','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
 });
 test('Bedrock journal fixtures reject fractional/coerced numeric fields and preserve unsupported records',()=>{
  const f=fixture(),s=f.engine();s.enqueue(f.request);const valid=f.records.get(f.request.id);
