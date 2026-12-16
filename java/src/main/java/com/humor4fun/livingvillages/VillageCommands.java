@@ -325,10 +325,16 @@ public final class VillageCommands {
                                                                 int index =
                                                                     IntegerArgumentType.getInteger(
                                                                         c, "store");
-                                                                var at =
+                                                                var links =
                                                                     StorekeeperService.publicStores(
-                                                                            t)
-                                                                        .get(index - 1);
+                                                                        t);
+                                                                if (index > links.size())
+                                                                  throw new IllegalArgumentException(
+                                                                      "Choose a linked public store"
+                                                                          + " number from"
+                                                                          + " /livingvillages"
+                                                                          + " stock");
+                                                                var at = links.get(index - 1);
                                                                 StorekeeperService.configure(
                                                                     p.getServerWorld(),
                                                                     t,

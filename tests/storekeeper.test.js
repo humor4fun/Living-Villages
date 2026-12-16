@@ -1,3 +1,4 @@
+import {createWorkforceUI} from '../packs/living_villages_bp/scripts/workforce-ui.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
@@ -74,4 +75,13 @@ test('Bedrock prepared intent after uncertain native call never replays on reloa
 test('Supply graph marks only Storekeeper service implemented; other profession expansions remain planned',()=>{
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:storekeeping').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:baker').planned,true);
+});
+
+test('Mayor native UI exposes category and numeric stock targets using server-ui 2.0 options',async()=>{
+ const f=runtimeFixture(),player=f.r.player('storekeeper-manager'),choices=[10,0],fields=[];
+ class Action {title(){return this;}body(){return this;}button(){return this;}async show(){return {selection:choices.shift()};}}
+ class Modal {title(){return this;}dropdown(label,items,options){assert.equal(options.defaultValueIndex,1);return this;}textField(label,placeholder,options){fields.push({label,options});return this;}async show(){return {formValues:[1,'minecraft:wheat','32','80']};}}
+ const ui=createWorkforceUI({world:f.api.world,system:f.api.system,ActionFormData:Action,ModalFormData:Modal,workforce:f.w,getVillages:()=>[f.v]});
+ await ui.menu(player,f.v);const rule=f.w.config(f.v).stockRules[0];assert.equal(rule.category,'food');assert.deepEqual(rule.targets,[{item:'minecraft:wheat',min:32,max:80}]);assert.equal(fields[1].options.defaultValue,'16');
+ assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0).amount,40,'Configuration never materializes or purchases stock');
 });
