@@ -2,6 +2,7 @@
 import importlib.util
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -84,7 +85,14 @@ class RunnerTests(unittest.TestCase):
         rows = r.inventory(root, root / 'tests/inventory.json')
         self.assertEqual({row['path'] for row in rows},
                          {p.relative_to(root).as_posix() for p in (root / 'tests').glob('*.test.js')})
-        self.assertEqual(len(rows), 57)
+        # Derive the baseline from the actual upstream serial runner snapshot;
+        # no fixed file/case count. New inventory entries must preserve its order.
+        upstream = (HERE / 'tests/fixtures/upstream-run.mjs.txt').read_text()
+        prior = ['tests/' + name for name in re.findall(
+            r"await import\([\"']\./([^\"']+)[\"']\);", upstream)]
+        self.assertTrue(prior)
+        self.assertEqual(len(prior), len(set(prior)))
+        self.assertEqual([row['path'] for row in rows if row['path'] in prior], prior)
         self.assertEqual(next(row['weight'] for row in rows
                               if row['path'] == 'tests/source-check.test.js'), 4)
 
