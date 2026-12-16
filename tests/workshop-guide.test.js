@@ -87,7 +87,7 @@ test('Drill-bit recipe and illustrated recovery instructions match the native su
  assert.equal((bits.match(/ingredient--redstone.png/g)??[]).length,4);
  assert.equal((bits.match(/ingredient--diamond_block.png/g)??[]).length,1);
  assert(bits.includes('data-result="living_villages:upgrade_drill_bit"'));
- for(const phrase of ['first slot','All stores remain accessible','six effective; excess preserved','not an item you can collect','unfamiliar blocks may appear as stone','restore the recorded slot contents','unloaded areas pause work','On return or reload','player’s replacement block','world administrator'])assert(text(bits).includes(phrase),phrase);
+ for(const phrase of ['first slot','All stores remain accessible','six effective; excess preserved','not an item you can collect','unfamiliar blocks may appear as stone','restore the recorded slot contents','unloaded areas pause work','On return or reload','player&#39;s replacement block','world administrator'])assert(text(bits).includes(phrase),phrase);
  assert(quarry.includes('scene--quarry.png'));
  for(const phrase of ['two chests hold fuel and output','optional upgrade store','Full output pauses before new fuel'])assert(text(quarry).includes(phrase),phrase);
 });
