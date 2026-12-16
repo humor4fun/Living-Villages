@@ -793,14 +793,14 @@ public class CustodyGameTests implements FabricGameTest {
         "Player edit before debit leaves both actual inputs intact");
     NativeCustody.recover(id, j.get(id), false, j::put, adapter);
     adapter.retire(j.get(id));
-    NativeInventories.at(w, remote).setStack(0, input.copyWithCount(40));
+    NativeInventories.at(w, remote).setStack(0, named.copy());
     rejected = false;
     try {
       adapter.prepare(a, 0, remote, 0, true);
     } catch (IllegalArgumentException expected) {
       rejected = true;
     }
-    c.assertTrue(rejected, "Cross chunk two-input merge fails closed");
+    c.assertTrue(rejected, "Incompatible cross-chunk native components fail before any debit");
     to.setStack(0, input.copyWithCount(40));
     id = j.issue();
     adapter = new NativeStoreCustody(w, id, j);
@@ -824,6 +824,222 @@ public class CustodyGameTests implements FabricGameTest {
         to.getStack(2).getCount() == 48 && to.getStack(0).isOf(Items.STONE),
         "Fresh empty slot accepts retained merge without overwriting player edits");
     adapter.retire(j.get(id));
+    c.complete();
+  }
+
+  private static NbtCompound disk(net.minecraft.server.world.ServerWorld w, BlockPos at) {
+    return ((net.minecraft.world.storage.StorageIoWorker) w.getChunkManager().getChunkIoWorker())
+        .readChunkData(new ChunkPos(at))
+        .join()
+        .orElseThrow();
+  }
+
+  @GameTest(
+      templateName = FabricGameTest.EMPTY_STRUCTURE,
+      batchId = "storekeeper-cross",
+      tickLimit = 1200)
+  public void storekeeperCrossChunkBoundaryMergeEveryIoFaultIndependentReloadAndThirdRecipient(
+      TestContext c) throws Exception {
+    var w = c.getWorld();
+    for (String phase : List.of("source", "base", "admission"))
+      for (String boundary : List.of("write", "sync", "directory-force", "read", "success"))
+        for (boolean after : List.of(false, true)) {
+          var near = c.getAbsolutePos(new BlockPos(1, 3, 1)).east(120000);
+          var chunk = new ChunkPos(near);
+          var a = new BlockPos(chunk.getStartX() + 15, near.getY(), chunk.getStartZ() + 4);
+          var b = a.east();
+          var third = b.east(32);
+          for (var at : List.of(a, b, third)) {
+            w.getChunk(at);
+            w.setBlockState(at, Blocks.BARREL.getDefaultState());
+            NativeInventories.at(w, at).clear();
+          }
+          var input = new ItemStack(Items.WHEAT, 8);
+          input.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Boundary reserve"));
+          var custom = new NbtCompound();
+          custom.putString("foreign:owner", "opaque native cross-chunk components");
+          input.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(custom));
+          input.addEnchantment(
+              w.getRegistryManager()
+                  .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+                  .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+              2);
+          var from = NativeInventories.at(w, a);
+          var to = NativeInventories.at(w, b);
+          from.setStack(0, input.copy());
+          to.setStack(0, input.copyWithCount(40));
+          for (int n = 1; n < 27; n++) to.setStack(n, new ItemStack(Items.STONE, 64));
+          c.assertTrue(
+              StorekeeperService.output(to, input, true) == 0,
+              "x15/x16 full destination has compatible merge space before empty-slot search");
+          NativeStoreCustody.persist(w, third);
+          var path = Files.createTempDirectory("lv-cross-merge-").resolve("wal.nbt");
+          var j = new CustodyJournal(path);
+          String id = j.issue();
+          var adapter = new NativeStoreCustody(w, id, j);
+          var r = adapter.prepare(a, 0, b, 0, true);
+          NativeCustody.begin(id, r, j::put, adapter);
+          c.assertTrue(
+              from.getStack(0).isEmpty()
+                  && to.getStack(0).getCount() == 40
+                  && NativeStoreCustody.payload(w, j.get(id)).getCount() == 8,
+              "Initial WAL owns source8 only; public base40 is not fabricated ownership");
+          if (phase.equals("admission"))
+            NativeCustody.recover(id, j.get(id), false, j::put, adapter);
+          var hits = new int[] {0};
+          int occurrence = phase.equals("base") ? 2 : 1;
+          var fault =
+              new NativeStoreCustody(
+                  w,
+                  id,
+                  j,
+                  (name, edge) -> {
+                    if (name.equals(boundary) && edge == after && ++hits[0] == occurrence)
+                      throw new java.io.IOException(
+                          "Injected cross merge " + phase + " " + boundary);
+                  });
+          try {
+            NativeCustody.recover(id, j.get(id), false, j::put, fault);
+          } catch (java.io.IOException expected) {
+          }
+          c.assertTrue(from.getStack(0).isEmpty(), "No source remainder can escape failed proof");
+          c.assertTrue(
+              to.getStack(0).isEmpty()
+                  || to.getStack(0).getCount() == 40
+                  || boundary.equals("success")
+                      && phase.equals("admission")
+                      && to.getStack(0).getCount() == 48,
+              "Only original public base or fully proven combined stack is visible");
+          if (phase.equals("admission") && !boundary.equals("success")) {
+            var recipient = NativeInventories.at(w, third);
+            NativeInventories.move(to, recipient, 0, 64);
+            NativeInventories.move(from, recipient, 0, 64);
+            c.assertTrue(
+                recipient.getStack(0).isEmpty(),
+                "Actual third-recipient native pickup cannot escape unproven inputs/credit");
+            NativeStoreCustody.persist(w, third);
+          }
+          var sourceDisk = disk(w, a);
+          var targetDisk = disk(w, b);
+          // Reconstruct physical participants independently, in both save/load orders.
+          if (after) {
+            reloadParticipant(w, b, targetDisk);
+            reloadParticipant(w, a, sourceDisk);
+          } else {
+            reloadParticipant(w, a, sourceDisk);
+            reloadParticipant(w, b, targetDisk);
+          }
+          j = new CustodyJournal(path);
+          adapter = new NativeStoreCustody(w, id, j);
+          for (int n = 0; n < 10 && !NativeCustody.terminal(j.get(id)); n++)
+            NativeCustody.recover(id, j.get(id), false, j::put, adapter);
+          from = NativeInventories.at(w, a);
+          to = NativeInventories.at(w, b);
+          boolean aborted = j.get(id).getString("phase").equals("aborted");
+          c.assertTrue(
+              aborted
+                  ? ItemStack.areEqual(from.getStack(0), input)
+                      && ItemStack.areEqual(to.getStack(0), input.copyWithCount(40))
+                  : from.getStack(0).isEmpty()
+                      && ItemStack.areEqual(to.getStack(0), input.copyWithCount(48)),
+              "Restart yields original pair or exactly one compatible native48, no"
+                  + " loss/duplication");
+          for (int n = 1; n < 27; n++)
+            c.assertTrue(
+                to.getStack(n).isOf(Items.STONE) && to.getStack(n).getCount() == 64,
+                "Full unrelated public slots stay intact");
+          if (!aborted) {
+            var recipient = NativeInventories.at(w, third);
+            recipient.setStack(0, to.removeStack(0));
+            NativeStoreCustody.persist(w, b);
+            NativeStoreCustody.persist(w, third);
+            j = new CustodyJournal(path);
+            adapter = new NativeStoreCustody(w, id, j);
+            NativeCustody.recover(id, j.get(id), false, j::put, adapter);
+            c.assertTrue(
+                to.getStack(0).isEmpty()
+                    && ItemStack.areEqual(recipient.getStack(0), input.copyWithCount(48)),
+                "Third recipient pickup cannot replay combined credit");
+          }
+          adapter.retire(j.get(id));
+          c.assertTrue(
+              j.get(id) == null,
+              "Terminal cleanup retires all source/base/credit receipts without moving goods");
+        }
+    c.complete();
+  }
+
+  @GameTest(
+      templateName = FabricGameTest.EMPTY_STRUCTURE,
+      batchId = "storekeeper-cross",
+      tickLimit = 400)
+  public void storekeeperCrossChunkPlayerEditsAndCancellationRespectEachActualInput(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var near = c.getAbsolutePos(new BlockPos(1, 3, 1)).east(130000);
+    var chunk = new ChunkPos(near);
+    var a = new BlockPos(chunk.getStartX() + 15, near.getY(), chunk.getStartZ() + 4);
+    var b = a.east();
+    var third = b.east(32);
+    for (var at : List.of(a, b, third)) {
+      w.getChunk(at);
+      w.setBlockState(at, Blocks.BARREL.getDefaultState());
+      NativeInventories.at(w, at).clear();
+    }
+    var from = NativeInventories.at(w, a);
+    var to = NativeInventories.at(w, b);
+    var input = new ItemStack(Items.WHEAT, 8);
+    var j = journal();
+    for (boolean extractBase : List.of(false, true)) {
+      from.clear();
+      to.clear();
+      NativeInventories.at(w, third).clear();
+      from.setStack(0, input.copy());
+      to.setStack(0, input.copyWithCount(40));
+      String id = j.issue();
+      var adapter = new NativeStoreCustody(w, id, j);
+      var r = adapter.prepare(a, 0, b, 0, true);
+      NativeCustody.begin(id, r, j::put, adapter);
+      if (extractBase) NativeCustody.recover(id, j.get(id), false, j::put, adapter);
+      // Player/hopper edits are ordinary inventory reads/writes, never locks or synthetic errors.
+      if (!extractBase) NativeInventories.move(to, NativeInventories.at(w, third), 0, 64);
+      to.setStack(0, new ItemStack(Items.DIAMOND, 7));
+      NativeStoreCustody.persist(w, b);
+      NativeStoreCustody.persist(w, third);
+      if (!extractBase) {
+        boolean waited = false;
+        try {
+          NativeCustody.recover(id, j.get(id), false, j::put, adapter);
+        } catch (IllegalArgumentException expected) {
+          waited = true;
+        }
+        c.assertTrue(
+            waited && j.get(id).getString("phase").equals("extract"),
+            "Edited original base cannot become stale-count merge authority");
+      }
+      var path = j.path();
+      var savedSource = disk(w, a);
+      var savedTarget = disk(w, b);
+      reloadParticipant(w, a, savedSource);
+      reloadParticipant(w, b, savedTarget);
+      j = new CustodyJournal(path);
+      adapter = new NativeStoreCustody(w, id, j);
+      from = NativeInventories.at(w, a);
+      to = NativeInventories.at(w, b);
+      for (int n = 0; n < 8 && !NativeCustody.terminal(j.get(id)); n++)
+        NativeCustody.recover(id, j.get(id), true, j::put, adapter);
+      c.assertTrue(
+          extractBase
+              ? NativeInventories.at(w, third).getStack(0).isEmpty()
+              : NativeInventories.at(w, third).getStack(0).getCount() == 40,
+          "Original public base remains with its third recipient when never extracted");
+      c.assertTrue(
+          from.getStack(0).getCount() == (extractBase ? 48 : 8)
+              && to.getStack(0).isOf(Items.DIAMOND)
+              && to.getStack(0).getCount() == 7,
+          "Cancel returns exactly extracted inputs and preserves player edits");
+      adapter.retire(j.get(id));
+    }
     c.complete();
   }
 }

@@ -77,8 +77,10 @@ final class ServiceCustody {
     if (!issued(journal, order))
       throw new IllegalArgumentException(
           "Existing native custody operation; waiting for reconciliation");
-    if(order.get("service").getAsString().equals("storekeeper_sort"))
-      StorekeeperService.validate(w, order, (WorkerEntity)w.getEntity(UUID.fromString(order.get("staff").getAsString())));
+    if(order.get("service").getAsString().equals("storekeeper_sort")) {
+      var move=StorekeeperService.validate(w, order, (WorkerEntity)w.getEntity(UUID.fromString(order.get("staff").getAsString())));
+      if(move==null||move.output()!=output)throw new IllegalArgumentException("Storekeeper walking or output changed; no goods extracted");
+    }
     var adapter = new NativeStoreCustody(w, id, journal);
     try {
       var record =

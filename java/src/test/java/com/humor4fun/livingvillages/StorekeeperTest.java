@@ -42,4 +42,54 @@ class StorekeeperTest {
     assertEquals("wood", StorekeeperService.category("minecraft:oak_log"));
     assertEquals("metal", StorekeeperService.category("minecraft:iron_ingot"));
   }
+
+  @Test
+  void crossChunkMergeInputAndCancellationAuthorityCannotChangeAfterDebit() throws Exception {
+    var directory = java.nio.file.Files.createTempDirectory("lv-merge-authority-");
+    var journal = new CustodyJournal(directory.resolve("wal.nbt"));
+    var id = journal.issue();
+    var source = new net.minecraft.nbt.NbtCompound();
+    source.putLong("pos", 1);
+    source.putInt("slot", 0);
+    source.putUuid("store", new java.util.UUID(0, 1));
+    var destination = source.copy();
+    destination.putLong("pos", 16);
+    destination.putUuid("store", new java.util.UUID(0, 2));
+    var input = new net.minecraft.nbt.NbtCompound();
+    input.putString("id", "minecraft:wheat");
+    input.putInt("count", 8);
+    var record = NativeCustody.prepared(source, destination, input);
+    record.put("sortInput", input.copy());
+    var base = input.copy();
+    base.putInt("count", 40);
+    record.put("sortMerge", base);
+    record.put("sortBase", destination.copy());
+    journal.put(id, record);
+    var edited = record.copy();
+    edited.putString("phase", "owned");
+    edited.getCompound("sortMerge").putInt("count", 41);
+    assertThrows(java.io.IOException.class, () -> journal.put(id, edited));
+    var cancelled = record.copy();
+    cancelled.putString("phase", "owned");
+    cancelled.putBoolean("sortBaseSkipped", true);
+    cancelled.putBoolean("returning", true);
+    journal.put(id, cancelled);
+    var resumed = cancelled.copy();
+    resumed.putString("phase", "admit");
+    resumed.put("admission", source.copy());
+    resumed.putBoolean("sortBaseSkipped", false);
+    assertThrows(java.io.IOException.class, () -> journal.put(id, resumed));
+    assertEquals(cancelled, new CustodyJournal(directory.resolve("wal.nbt")).get(id));
+    var second = journal.issue();
+    journal.put(second, record);
+    var owned = record.copy();
+    owned.putString("phase", "owned");
+    journal.put(second, owned);
+    var late = owned.copy();
+    late.putString("phase", "admit");
+    late.put("admission", source.copy());
+    late.putBoolean("sortBaseSkipped", true);
+    late.putBoolean("returning", true);
+    assertThrows(java.io.IOException.class, () -> journal.put(second, late));
+  }
 }

@@ -158,6 +158,12 @@ public final class ServiceEngine {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
     var destination = BlockPos.fromLong(o.get("destination").getAsLong());
+    if (o.get("service").getAsString().equals("storekeeper_sort")) {
+      var move = StorekeeperService.validate(w, o, staff);
+      if(move==null)throw new IllegalArgumentException("Storekeeper is walking to the assigned station; no goods extracted");
+      return new ServiceOrders.Plan(
+          move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
+    }
     var from = store(w, source, staff);
     var to = store(w, destination, staff);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
@@ -172,11 +178,6 @@ public final class ServiceEngine {
           "Selected slot has pending faction custody; other slots remain usable");
     if (input >= from.size() || from.getStack(input).isEmpty())
       throw new IllegalArgumentException("Missing input: selected source slot is empty");
-    if (o.get("service").getAsString().equals("storekeeper_sort")) {
-      var move = StorekeeperService.validate(w, o, staff);
-      return new ServiceOrders.Plan(
-          move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
-    }
     int output = -1;
     for (int i = 0; i < to.size(); i++)
       if (!FactionCustody.reserved(to, i) && to.getStack(i).isEmpty()) {

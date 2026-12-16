@@ -164,12 +164,7 @@ public final class StorekeeperService {
               if (own != null
                   && source.counts().getOrDefault(id, 0) - item.getCount()
                       < own.get("max").getAsInt()) continue;
-              int output =
-                  output(
-                      dest.inventory(),
-                      item,
-                      new net.minecraft.util.math.ChunkPos(source.at())
-                          .equals(new net.minecraft.util.math.ChunkPos(dest.at())));
+              int output = output(dest.inventory(), item, true);
               if (output >= 0) return new Move(source.at(), dest.at(), n, output, id);
             }
     return null;
@@ -242,6 +237,21 @@ public final class StorekeeperService {
 
   static Move validate(ServerWorld w, JsonObject order, WorkerEntity staff) {
     var town = town(w, order);
+    if (!attend(w, staff)) return null;
+    ready(w, town, staff);
+    var move = next(w, observe(w, town, staff));
+    if (move == null
+        || move.source().asLong() != order.get("source").getAsLong()
+        || move.destination().asLong() != order.get("destination").getAsLong()
+        || move.slot() != order.get("slot").getAsInt())
+      throw new IllegalArgumentException(
+          "Stock/category/target changed; cancel and let Storekeeper replan");
+    return move;
+  }
+
+  private static boolean attend(ServerWorld w, WorkerEntity staff) {
+    if (staff == null || !staff.isAlive() || !staff.role().equals("storekeeper"))
+      throw new IllegalArgumentException("Living Storekeeper required");
     if (staff.work.contains("station")) {
       var at = BlockPos.fromLong(staff.work.getLong("station"));
       if (!at.isWithinDistance(staff.getPos(), 6)) {
@@ -252,21 +262,13 @@ public final class StorekeeperService {
               && w.getBlockState(stand.up()).isAir()
               && w.getBlockState(stand.down()).isSolidBlock(w, stand.down())) {
             WorkerEngine.go(staff, stand);
-            return;
+            return false;
           }
         }
         throw new IllegalArgumentException("Clear a standing space beside Storekeeper station");
       }
     }
-    ready(w, town, staff);
-    var move = next(w, observe(w, town, staff));
-    if (move == null
-        || move.source().asLong() != order.get("source").getAsLong()
-        || move.destination().asLong() != order.get("destination").getAsLong()
-        || move.slot() != order.get("slot").getAsInt())
-      throw new IllegalArgumentException(
-          "Stock/category/target changed; cancel and let Storekeeper replan");
-    return move;
+    return true;
   }
 
   public static void assignStation(
@@ -325,22 +327,7 @@ public final class StorekeeperService {
   }
 
   static void tick(ServerWorld w, JsonObject town, WorkerEntity staff) {
-    if (staff.work.contains("station")) {
-      var at = BlockPos.fromLong(staff.work.getLong("station"));
-      if (!at.isWithinDistance(staff.getPos(), 6)) {
-        for (var direction : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
-          var stand = at.offset(direction);
-          if (w.isChunkLoaded(stand)
-              && w.getBlockState(stand).isAir()
-              && w.getBlockState(stand.up()).isAir()
-              && w.getBlockState(stand.down()).isSolidBlock(w, stand.down())) {
-            WorkerEngine.go(staff, stand);
-            return;
-          }
-        }
-        throw new IllegalArgumentException("Clear a standing space beside Storekeeper station");
-      }
-    }
+    if (!attend(w, staff)) return;
     ready(w, town, staff);
     var move = next(w, observe(w, town, staff));
     if (move == null) {

@@ -18,11 +18,12 @@ public class StorekeeperGameTests implements FabricGameTest {
     var w = c.getWorld();
     var near = c.getAbsolutePos(new BlockPos(1, 3, 1)).east(110000);
     var chunk = new ChunkPos(near);
-    var a = new BlockPos(chunk.getStartX() + 2, near.getY(), chunk.getStartZ() + 2);
-    var b = a.east(4);
+    var a = new BlockPos(chunk.getStartX() + 15, near.getY(), chunk.getStartZ() + 2);
+    var b = a.east();
     var station = a.south(4);
     var bed = station.east(2);
     w.getChunk(a);
+    w.getChunk(b);
     for (int x = -1; x <= 7; x++)
       for (int z = -1; z <= 6; z++) {
         w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
@@ -70,6 +71,7 @@ public class StorekeeperGameTests implements FabricGameTest {
       var to = NativeInventories.at(w, b);
       from.setStack(0, new ItemStack(Items.WHEAT, 8));
       to.setStack(0, new ItemStack(Items.WHEAT, 40));
+      for (int n = 1; n < 27; n++) to.setStack(n, new ItemStack(Items.STONE, 64));
       resident.remove("slot");
       staff.work.remove("station");
       StorekeeperService.assignStation(w, town, staff, station);
@@ -115,8 +117,23 @@ public class StorekeeperGameTests implements FabricGameTest {
       }
       c.assertTrue(rejected, "Unhoused staff cannot sort");
       resident.addProperty("bed", bed.asLong());
+      staff.refreshPositionAndAngles(a.getX() + 12.5, a.getY(), a.getZ() + .5, 0, 0);
+      rejected = false;
+      try {
+        ServiceEngine.prepare(w, order);
+      } catch (IllegalArgumentException waiting) {
+        rejected = waiting.getMessage().contains("walking");
+      }
+      c.assertTrue(
+          rejected && from.getStack(0).getCount() == 8 && to.getStack(0).getCount() == 40,
+          "Walking returns waiting before a production plan can extract goods");
+      staff.refreshPositionAndAngles(a.getX() + .5, a.getY(), a.getZ() + .5, 0, 0);
       var plan = ServiceEngine.prepare(w, order);
       plan.commit().run();
+      c.assertTrue(
+          from.getStack(0).isEmpty() && to.getStack(0).getCount() == 40,
+          "Cross-chunk production initially owns source only");
+      ServiceCustody.reconcile(w);
       c.assertTrue(
           from.getStack(0).isEmpty() && to.getStack(0).isEmpty(),
           "Production merge enters private two-input native custody");
