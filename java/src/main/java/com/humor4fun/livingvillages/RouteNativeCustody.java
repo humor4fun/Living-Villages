@@ -146,7 +146,8 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
         var nativeStore = new RouteStoreCustody(w, id, (name, boundaryAfter) -> {});
         NativeStoreCustody.Slot chosen = null;
         for (var candidate : NativeStoreCustody.slots(w, at))
-          if (candidate.inventory().getStack(candidate.index()).isEmpty()
+          if (!FactionCustody.reserved(candidate.inventory(), candidate.index())
+              && candidate.inventory().getStack(candidate.index()).isEmpty()
               && moving.getCount() <= candidate.inventory().getMaxCount(moving)) {
             chosen = candidate;
             break;

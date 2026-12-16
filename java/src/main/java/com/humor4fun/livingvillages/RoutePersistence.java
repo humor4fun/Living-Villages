@@ -147,6 +147,10 @@ final class RoutePersistence {
     for (var group : groups.entrySet()) {
       var chunk = w.getChunk(group.getKey().x, group.getKey().z);
       if (RouteChunkReceipts.of(chunk).contains(id)) continue;
+      for (var edit : group.getValue())
+        if (FactionCustody.removalPending(w, WorkerRoutes.point(edit, "at")))
+          throw new IllegalArgumentException(
+              "Route terrain waits for pending faction surface/container custody; preserve paid WAL");
       var prepared = RouteTerrainAdmission.prepare(w, chunk, group.getValue(), planned, id);
       try {
         RouteTerrainAdmission.admit(w, prepared, id, hook);

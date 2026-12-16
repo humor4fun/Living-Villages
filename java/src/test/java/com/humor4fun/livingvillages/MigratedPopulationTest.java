@@ -29,7 +29,18 @@ class MigratedPopulationTest {
   void actualUnhousedMigrationRetainsUuidTeamAndFormerHomeAcrossNbt() {
     var camp = migrant();
     var state = new SettlementState();
+    camp.addProperty("faction", "friendly");
     state.towns.add(camp);
+    state.routeReceipts.addProperty("paid", true);
+    var packets = new net.minecraft.nbt.NbtCompound();
+    packets.putString("unsupportedRaw", "preserve");
+    var snapshot = state.writeNbt(new net.minecraft.nbt.NbtCompound(), null);
+    snapshot.put("pumpPackets", packets);
+    var reloadedRaw = SettlementState.read(snapshot, null);
+    assertTrue(reloadedRaw.unsupportedPacketRegistry());
+    assertEquals(packets, reloadedRaw.writeNbt(new net.minecraft.nbt.NbtCompound(), null).get("pumpPackets"));
+    assertEquals(state.routes, reloadedRaw.routes);
+    assertEquals(state.routeReceipts, reloadedRaw.routeReceipts);
     var reloaded =
         SettlementState.read(state.writeNbt(new net.minecraft.nbt.NbtCompound(), null), null);
     assertEquals(camp, reloaded.towns.get(0));
@@ -48,6 +59,9 @@ class MigratedPopulationTest {
   void absentBedsAndInvalidProvenanceAreStillRejected() {
     var camp = migrant();
     var record = camp.getAsJsonArray("residents").get(0).getAsJsonObject();
+    camp.addProperty("faction", "unknown");
+    assertThrows(IllegalArgumentException.class, () -> SettlementPopulation.validate(camp));
+    camp.addProperty("faction", "friendly");
     var provenance = record.remove("migration");
     assertThrows(IllegalArgumentException.class, () -> SettlementPopulation.validate(camp));
     record.add("migration", provenance);

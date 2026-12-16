@@ -135,6 +135,7 @@ public final class SettlementPopulation {
             if (record.has("bed")) continue;
             var entity = w.getEntity(UUID.fromString(record.get("uuid").getAsString()));
             if (!(entity instanceof WorkerEntity resident) || !resident.isAlive()) continue;
+            resident.membership(t);
             record.addProperty("bed", at.asLong());
             resident
                 .getBrain()

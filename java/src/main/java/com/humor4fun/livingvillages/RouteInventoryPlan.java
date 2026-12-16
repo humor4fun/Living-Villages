@@ -38,6 +38,9 @@ final class RouteInventoryPlan {
       Inventory output,
       BlockPos outputAt,
       int slot) {
+    FactionCustody.requireIdle(worker);
+    if (!RouteNativeCustody.packAvailable(worker))
+      throw new IllegalArgumentException("Original route pack is privately held; finish recovery first");
     var pack = copy(worker.pack());
     WorkerRoutes.supplies(pack, cost);
     for (var e : cost.entrySet())
@@ -61,7 +64,8 @@ final class RouteInventoryPlan {
       var moving = pack.getStack(slot);
       int empty = -1;
       for (int i = 0; i < target.size(); i++)
-        if (target.getStack(i).isEmpty() && moving.getCount() <= target.getMaxCount(moving)) {
+        if (!FactionCustody.reserved(output, i)
+            && target.getStack(i).isEmpty() && moving.getCount() <= target.getMaxCount(moving)) {
           empty = i;
           break;
         }

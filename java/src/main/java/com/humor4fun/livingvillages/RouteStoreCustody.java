@@ -101,7 +101,8 @@ final class RouteStoreCustody {
     var pinned = slot(original);
     var item = payload(r);
     for (int i = 0; i < pinned.inventory().size(); i++)
-      if (pinned.inventory().getStack(i).isEmpty()
+      if (!FactionCustody.reserved(pinned.inventory(), i)
+          && pinned.inventory().getStack(i).isEmpty()
           && item.getCount() <= pinned.inventory().getMaxCount(item)) {
         var at = original.copy();
         at.putInt("slot", i);
@@ -118,7 +119,8 @@ final class RouteStoreCustody {
     var out = slot(r.getCompound("admission"));
     var item = payload(r);
     var at = out.entity().getPos();
-    if (!out.inventory().getStack(out.index()).isEmpty()
+    if (FactionCustody.reserved(out.inventory(), out.index())
+        || !out.inventory().getStack(out.index()).isEmpty()
         || item.getCount() > out.inventory().getMaxCount(item))
       throw new IOException("Starter output changed; native kit remains in WAL");
     var next = receipts(at).copy();

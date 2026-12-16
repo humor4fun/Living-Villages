@@ -95,7 +95,7 @@ illagers as allies; supplied defenders oppose players, villagers, golems and
 opposing managed workers. Creative/spectator players are excluded. The free
 friendly basic clinic and linked player stores retain their existing behavior.
 
-Road Builders select an active same-faction settlement within 512 blocks and
+Without pending Routes/Explorer work, Road Builders select an active same-faction settlement within 512 blocks and
 place a dry one-block cobblestone route, consuming real masonry and shovel
 wear. Obstacles, protected cells, water and unloaded terrain wait; this baseline
 does not route around obstacles or build bridges. A Trader carries one real

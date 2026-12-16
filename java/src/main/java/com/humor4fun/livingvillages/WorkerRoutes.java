@@ -88,10 +88,12 @@ public final class WorkerRoutes {
     if (!(e instanceof WorkerEntity a) || !a.isAlive())
       throw new IllegalArgumentException(
           "Assigned worker is dead, missing or unloaded; supplies stay with survivors");
+    FactionCustody.requireIdle(a);
     return a;
   }
 
   static void role(WorkerEntity a, String expected) {
+    FactionCustody.requireIdle(a);
     if (!a.role().equals(expected))
       throw new IllegalArgumentException("Restore assigned " + expected + " profession");
   }
@@ -116,7 +118,9 @@ public final class WorkerRoutes {
 
   static boolean safe(ServerWorld w, BlockPos p, WorkerEntity a) {
     loaded(w, p);
-    return !WorkerEngine.blocked(w, p, a)
+    return !FactionCustody.removalPending(w, p)
+        && !FactionCustody.removalPending(w, p.down())
+        && !WorkerEngine.blocked(w, p, a)
         && !WorkerEngine.blocked(w, p.down(), a)
         && w.getBlockEntity(p.down()) == null
         && COVER.contains(w.getBlockState(p).getBlock())
@@ -211,7 +215,22 @@ public final class WorkerRoutes {
     }
   }
 
+  static boolean ownsDuty(ServerWorld w, JsonObject town, WorkerEntity worker) {
+    if (reserved(w, worker.getUuidAsString())) return true;
+    if (!worker.role().equals("road_builder") || NativeFactions.hostile(town)) return false;
+    return rows(w, "roads").asList().stream()
+            .anyMatch(e -> text(e.getAsJsonObject(), "staff").equals(worker.getUuidAsString()))
+        || rows(w, "sites").asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .anyMatch(s -> s.get("from").equals(town.get("id")) && !s.get("marked").getAsBoolean())
+        || rows(w, "trails").asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .anyMatch(t -> t.get("from").equals(town.get("id")) && t.has("to") && !t.has("road"));
+  }
+
   public static void step(ServerWorld w, JsonObject town, WorkerEntity a) {
+    NativeFactions.requireFriendly(town);
+    FactionCustody.requireIdle(a);
     // Reserved followers never run their old duties or unload the founding kit.
     var team =
         rows(w, "teams").asList().stream()
@@ -411,12 +430,14 @@ public final class WorkerRoutes {
 
   public static JsonObject orderRoad(
       ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
+    NativeFactions.requireFriendly(town);
     role(a, "road_builder");
     if (reserved(w, a.getUuidAsString()))
       throw new IllegalArgumentException("Worker is reserved by a founding team");
     var to = find(SettlementState.get(w).towns, destination);
     if (to == null || to == town)
       throw new IllegalArgumentException("Choose a different surveyed settlement ID from Routes");
+    NativeFactions.requireFriendly(to);
     var existing =
         rows(w, "roads").asList().stream()
             .map(JsonElement::getAsJsonObject)
@@ -907,6 +928,7 @@ public final class WorkerRoutes {
   }
 
   public static void send(ServerWorld w, JsonObject town, WorkerEntity leader, String siteId) {
+    NativeFactions.requireFriendly(town);
     role(leader, "pioneer");
     var site = find(rows(w, "sites"), siteId);
     if (site == null
@@ -937,6 +959,8 @@ public final class WorkerRoutes {
             && candidate.isAlive()
             && candidate.role().equals(profession)
             && candidate.getBlockPos().isWithinDistance(leader.getBlockPos(), 16)
+            && !FactionCustody.busy(candidate)
+            && RouteNativeCustody.packAvailable(candidate)
             && !ServiceEngine.assigned(w, candidate)) {
           member = candidate;
           break;
@@ -962,6 +986,8 @@ public final class WorkerRoutes {
   }
 
   static void team(ServerWorld w, JsonObject source, WorkerEntity leader, JsonObject t) {
+    NativeFactions.requireFriendly(source);
+    FactionCustody.requireIdle(leader);
     role(leader, "pioneer");
     if (t.has("prepared")) throw new IllegalArgumentException(ServiceOrders.RECOVERY);
     var members = new ArrayList<WorkerEntity>();
@@ -1119,6 +1145,7 @@ public final class WorkerRoutes {
     for (var e : town.getAsJsonArray("residents")) {
       var r = e.getAsJsonObject();
       if (!text(r, "uuid").equals(worker.getUuidAsString()) || !r.has("migration")) continue;
+      worker.membership(town);
       if (!r.has("bed")) worker.getBrain().forget(MemoryModuleType.HOME);
       else
         worker

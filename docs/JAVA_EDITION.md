@@ -94,11 +94,11 @@ shared pillager-styled layout is constructed. Containers remain accessible.
 Unloaded members keep their identity; only confirmed deaths count toward defeat.
 Existing buildings and loot remain after defeat. Standards are decorative.
 
-For a friendly dry road, assign a Road Builder and give that resident an intact
+Explicit Routes orders, completed Explorer connections and surveyed sites take priority for their Road Builder; unrelated faction cargo routes remain saved. For the separate automatic friendly dry road, assign a Road Builder and give that resident an intact
 shovel and cobblestone. Discover another active friendly settlement within 512
 blocks. The worker selects the nearest one and lays a one-block route across
-clear, loaded, dry terrain. Clear obstacles; there are no automatic bridges or
-detours yet. Link a communal chest/barrel at each end with `/lv storage`. Assign
+clear, loaded, dry terrain. Clear obstacles; that baseline does not add bridges or
+detours. Use Routes for supplied guarded bridges. Link a communal chest/barrel at each end with `/lv storage`. Assign
 a Trader with an empty carried pack and a nearby Caravan Guard with a sword.
 The Trader loads one ordinary native stack, follows the completed road, and
 unloads into the destination store; the guard follows and defends. Stay nearby

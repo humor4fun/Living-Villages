@@ -33,6 +33,7 @@ public class RouteGameTests implements FabricGameTest {
   static WorkerEntity person(TestContext c, JsonObject town, BlockPos at, String role) {
     var a = VillageEntities.WORKER.create(c.getWorld());
     a.role(role);
+    a.membership(town);
     a.setPersistent();
     a.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
     c.getWorld().spawnEntity(a);
@@ -88,6 +89,8 @@ public class RouteGameTests implements FabricGameTest {
     r.add("points", pts);
     r.add("tiles", new JsonArray());
     WorkerRoutes.rows(c.getWorld(), "roads").add(r);
+    c.assertTrue(WorkerRoutes.ownsDuty(c.getWorld(), town, a),
+        "Explicit route work takes precedence over automatic faction dry-road duties");
     return r;
   }
 
@@ -455,6 +458,16 @@ public class RouteGameTests implements FabricGameTest {
                 actor.pack().isEmpty(),
                 "No unproven remainder is exposed to players after failed native return");
           }
+          var otherStoreAt = p.east(3);
+          w.setBlockState(otherStoreAt, Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
+          var otherStore = NativeInventories.at(w, otherStoreAt);
+          otherStore.setStack(0, new ItemStack(Items.EMERALD, 2));
+          fails(c, () -> FactionCustody.transfer(w, actor, otherStore, otherStoreAt,
+              actor.pack(), null, 0, false), "route recovery");
+          c.assertEquals(NativeInventories.count(otherStore, Items.EMERALD), 2,
+              "Faction transfer cannot consume public stock into a privately held route pack");
+          c.assertTrue(actor.pack().isEmpty() && !FactionCustody.busy(actor),
+              "Rejected crossing creates neither public output nor a second pending protocol");
           var bytes = savedActor(c, actor);
           actor.discard();
           var restored = VillageEntities.WORKER.create(w);
@@ -1162,6 +1175,13 @@ public class RouteGameTests implements FabricGameTest {
       WorkerRoutes.team(w, camp, leader, team);
     c.assertTrue(
         !WorkerRoutes.reserved(w, leader.getUuidAsString()), "Completed team releases reservation");
+    for (var member : camp.getAsJsonArray("residents")) {
+      var resident = WorkerRoutes.worker(w, member.getAsJsonObject().get("uuid").getAsString());
+      WorkerRoutes.reconcileMembership(w, camp, resident);
+      c.assertEquals(resident.settlement(), camp.get("id").getAsString(),
+          "Migrated entity keeps the camp's faction membership after home reconciliation");
+      c.assertFalse(resident.hostile(), "Friendly migrants retain their faction");
+    }
     var depot = NativeInventories.at(w, p.west(3));
     c.assertEquals(
         NativeInventories.count(depot, Items.WATER_BUCKET), 2, "Real equipment deposited");

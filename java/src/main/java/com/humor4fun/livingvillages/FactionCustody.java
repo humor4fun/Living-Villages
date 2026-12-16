@@ -483,6 +483,8 @@ public final class FactionCustody {
   }
 
   private static void begin(ServerWorld w, WorkerEntity worker, NbtList actions) {
+    if (!RouteNativeCustody.packAvailable(worker))
+      throw new IllegalArgumentException("Worker pack is privately held by route recovery; finish it first");
     load(w);
     var r = new NbtCompound();
     r.putUuid("id", UUID.randomUUID());

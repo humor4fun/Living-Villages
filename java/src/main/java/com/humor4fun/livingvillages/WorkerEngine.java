@@ -121,7 +121,6 @@ public final class WorkerEngine {
               .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
-        WorkerRoutes.reconcileMembership(w, t, worker);
         if (!RouteNativeCustody.packAvailable(worker)) {
           status(
               worker,
@@ -129,6 +128,7 @@ public final class WorkerEngine {
           continue;
         }
         if (pauseForFactionCustody(worker)) continue;
+        WorkerRoutes.reconcileMembership(w, t, worker);
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;
           NativeFactions.equip(w, t, worker);
@@ -144,7 +144,7 @@ public final class WorkerEngine {
           status(worker, "Assigned to a depot delivery; see Service orders");
           continue;
         }
-        if (NativeTransport.step(w, t, worker)) continue;
+        if (!WorkerRoutes.ownsDuty(w, t, worker) && NativeTransport.step(w, t, worker)) continue;
         if (!FIELD.contains(worker.role())) {
           restock(w, worker);
           continue;
