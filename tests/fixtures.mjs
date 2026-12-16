@@ -22,6 +22,7 @@ export function resetRuntime(saved) {
   r.dimension={id:"minecraft:overworld",
     getBiome(p){return {id:r.biomeId ?? "minecraft:plains",getTags(){return r.biomeTags ?? [];}};},
     playSound(){},
+    spawnParticle(id,location){(r.particles??=[]).push({id,location:{...location}});},
     spawnItem(item,location){const entity=this.spawnEntity("minecraft:item",location);entity.itemStack=item;return entity;},
     getBlock(p) {
       if(r.unloaded?.has(key(p)))return undefined;

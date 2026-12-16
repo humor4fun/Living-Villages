@@ -69,6 +69,9 @@ public final class VillageCommands {
                                             Text.literal(SettlementPopulation.describe(t)), false);
                                       }))));
           root.then(
+              literal("survey")
+                  .executes(c -> run(c.getSource(), p -> SurveyPreview.toggle(p, town(p)))));
+          root.then(
               literal("discover")
                   .executes(
                       c ->
