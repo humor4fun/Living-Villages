@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {surveyFrame,createSurveyPreviews} from '../packs/living_villages_bp/scripts/survey-preview.js';
-import {createVillage,SCHEMA,parseState} from '../packs/living_villages_bp/scripts/domain.js';
+import {createVillage,SCHEMA,parseState,PROJECTS,MAX_BUILDINGS} from '../packs/living_villages_bp/scripts/domain.js';
 import {resetRuntime} from './fixtures.mjs';
 
 for(const [id,variant] of [['cottage','parlor'],['castle','citadel'],['house_hillside','cellar'],['bunker','deep_command_bunker'],['moated_fortress','twin_bridge_refuge']])test(`Survey geometry consumes actual frozen ${id} plan, including exits and every placed cell`,()=>{
@@ -40,4 +40,29 @@ test('Survey emission has one shared global budget and rotates fairly across vil
  assert.equal(counts.size,8);
  const effect=JSON.parse(fs.readFileSync(new URL('../packs/living_villages_rp/particles/survey_point.json',import.meta.url)));
  assert.equal(effect.particle_effect.description.identifier,'living_villages:survey_point');assert.equal(effect.particle_effect.components['minecraft:emitter_rate_instant'].num_particles,1);assert(effect.particle_effect.components['minecraft:particle_lifetime_expression'].max_lifetime<2);
+});
+
+for(const hasProject of [true,false])test(`Bedrock real Builder menu routes Supply graph, Close and Survey safely (${hasProject?'project':'no project'})`,async()=>{
+ const r=resetRuntime(),v=createVillage({x:0,y:64,z:0});v.initialized=true;v.initialTarget=0;
+ if(hasProject)v.project={id:'cottage',variant:'legacy',decorVersion:0,layoutSeed:917};
+ else v.completed=PROJECTS.slice(0,MAX_BUILDINGS).map((p,i)=>({id:p.id,origin:{x:i*100,y:64,z:0}}));
+ const builder=r.dimension.spawnEntity('living_villages:builder',{x:0,y:64,z:0});v.builderId=builder.id;
+ r.saved=JSON.stringify({schema:SCHEMA,villages:[v]});parseState(r.saved);const player=r.player('menu-reader',[['minecraft:diamond',3]]);await load(r);
+ const choose=async(index,...following)=>{r.formResponses.push({selection:index,canceled:false},...following);r.scriptEvent({id:'living_villages:status',sourceEntity:player});await r.flush();for(let i=0;i<8;i++){r.finishJobs();await r.flush();}};
+ // Let the first menu apply existing legacy name/palette migrations before measuring actions.
+ await choose(-1);r.forms.length=0;
+ const before=r.saved,edits=r.edits,writes=r.containerWrites,spawned=r.spawnCount;
+ await choose(hasProject?10:8);
+ let menu=r.forms.at(-1);assert.equal(menu.buttons[hasProject?9:7],'Supply graph (read only)');assert.equal(menu.buttons[hasProject?10:8],'Close');
+ assert.equal(menu.buttons.length,hasProject?12:9);assert.equal(menu.buttons.some(b=>b.includes('Survey')),hasProject);
+ assert.equal(r.saved,before,'Close must not prepare or change a plot');assert.equal(r.forms.length,1,'Close must not open another form');
+ for(const fn of r.extraIntervals)fn();assert.equal((r.particles??[]).length,0,'Close must not launch Survey');
+ await choose(hasProject?9:7,{canceled:true});assert.equal(r.forms.at(-1).title,'Settlement supply graph');assert.equal(r.saved,before,'Supply graph must remain read only');
+ if(hasProject){
+  await choose(11);assert.equal(r.forms.at(-1).buttons[11],'Survey plot / dimensions');assert(parseState(r.saved).villages[0].project.site);
+  for(const fn of r.extraIntervals)fn();assert(r.particles.length>0,'Survey must launch the frame');
+  const surveyed=r.saved;await choose(10);assert.equal(r.forms.at(-1).buttons[11],'Hide survey frame');assert.equal(r.saved,surveyed);
+  const count=r.particles.length;for(const fn of r.extraIntervals)fn();assert(r.particles.length>count,'Close must leave the active frame alone');
+ }
+ assert.equal(r.edits,edits);assert.equal(r.containerWrites,writes);assert.equal(r.spawnCount,spawned);assert.equal(player.inventory.getItem(0).amount,3);
 });
