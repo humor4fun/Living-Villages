@@ -5,6 +5,13 @@
       "identifier": "living_villages:item_pipe",
       "menu_category": {
         "category": "construction"
+      },
+      "traits": {
+        "minecraft:placement_position": {
+          "enabled_states": [
+            "minecraft:block_face"
+          ]
+        }
       }
     },
     "components": {
@@ -48,15 +55,119 @@
       "minecraft:collision_box": {
         "origin": [
           -3,
-          5,
+          0,
           -3
         ],
         "size": [
           6,
+          16,
+          6
+        ]
+      },
+      "minecraft:selection_box": {
+        "origin": [
+          -3,
+          0,
+          -3
+        ],
+        "size": [
           6,
+          16,
           6
         ]
       }
-    }
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('minecraft:block_face') == 'down' || q.block_state('minecraft:block_face') == 'up'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              16,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              16,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:block_face') == 'west' || q.block_state('minecraft:block_face') == 'east'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_x",
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              16,
+              6,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              16,
+              6,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('minecraft:block_face') == 'north' || q.block_state('minecraft:block_face') == 'south'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_z",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              6,
+              16
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              6,
+              16
+            ]
+          }
+        }
+      }
+    ]
   }
 }

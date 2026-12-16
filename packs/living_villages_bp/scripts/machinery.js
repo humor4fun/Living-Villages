@@ -35,20 +35,29 @@ export function digPosition(f,index) {
 export function overlapsDig(a,b) {
   return a.frame && b.frame && a.frame.minX<b.frame.maxX && a.frame.maxX>b.frame.minX && a.frame.minZ<b.frame.maxZ && a.frame.maxZ>b.frame.minZ && a.frame.y-a.depth<b.frame.y && b.frame.y-b.depth<a.frame.y;
 }
-// Resolve the entire bounded component before transferring. Unknown unloaded
-// branches or oversized networks pause, rather than choosing an unchecked route.
+// Two opposite ports per axis. Old blocks without a face state default to Y,
+// matching both editions' placement defaults; repair changes only the block state.
+export const PIPE_AXES={y:["down","up"],x:["west","east"],z:["north","south"]};
+export const directionAxis=direction=>DIRECTIONS[direction]?.x ? "x" : DIRECTIONS[direction]?.y ? "y" : DIRECTIONS[direction]?.z ? "z" : undefined;
+export function pipeAxis(block) {
+  const face=block.permutation?.getAllStates()["minecraft:block_face"] ?? "down";
+  const axis=Object.keys(PIPE_AXES).find(a=>PIPE_AXES[a].includes(face));
+  if(!axis)throw Error("Invalid pipe orientation; replace or rotate this pipe");
+  return axis;
+}
+// Only the forward end port can be traversed. Side contacts are never read, so
+// unrelated unloaded branches cannot stall a valid line or leak native items.
 export function pipeRoutes(read,pump,direction) {
-  const vector=DIRECTIONS[direction];if(!vector)throw new Error("Choose a pump direction");
-  const source=add(pump,vector,-1),start=add(pump,vector),queue=[start],seen=new Set(),containers=[],pipes=[];
-  for(let i=0;i<queue.length;i++) {
-    const p=queue[i],id=posKey(p);if(seen.has(id) || samePos(p,source) || samePos(p,pump))continue;seen.add(id);
-    const b=read(p);if(!b)throw new Error("Pipe area unloaded");
+  const vector=DIRECTIONS[direction],axis=directionAxis(direction);if(!vector)throw new Error("Choose a pump direction");
+  const source=add(pump,vector,-1),pipes=[];
+  for(let p=add(pump,vector);;p=add(p,vector)) {
+    const b=read(p);if(!b)throw new Error("Pipe route unloaded; items remain in the source");
     if(b.typeId===MACHINE.pipe) {
-      pipes.push(p);if(pipes.length>LIMITS.pipes)throw new Error("Pipe network exceeds 128 segments");
-      for(const v of Object.values(DIRECTIONS))queue.push(add(p,v));
-    } else if(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"].includes(b.typeId))containers.push(p);
+      if(pipeAxis(b)!==axis)throw Error("Pipe ports misaligned; sneak-use an empty hand to rotate old pipes into a straight line");
+      pipes.push(p);if(pipes.length>LIMITS.pipes)throw new Error("Straight pipe route exceeds 128 segments");
+    } else if(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"].includes(b.typeId))return {source,pipes,containers:[p]};
+    else return {source,pipes,containers:[]};
   }
-  return {source,pipes,containers};
 }
 const NATURAL=new Set(["stone","cobblestone","deepslate","cobbled_deepslate","tuff","calcite","granite","diorite","andesite","dirt","grass_block","coarse_dirt","rooted_dirt","podzol","mycelium","mud","clay","sand","red_sand","gravel","sandstone","red_sandstone","terracotta","snow","snow_layer","snow_block","moss_block","dripstone_block"].map(t=>"minecraft:"+t));
 const NEVER_MINE=new Set([...Object.values(MACHINE),...["bedrock","barrier","command_block","chain_command_block","repeating_command_block","structure_block","structure_void","jigsaw","end_portal","end_gateway","portal","water","flowing_water","lava","flowing_lava","mob_spawner","allow","deny","border_block"].map(t=>"minecraft:"+t)]);

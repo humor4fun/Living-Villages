@@ -1,7 +1,7 @@
 // Original code-built machinery models using existing vanilla material slots.
 import fs from "node:fs";
 import path from "node:path";
-import {DIRECTIONS,MACHINE} from "../packs/living_villages_bp/scripts/machinery.js";
+import {DIRECTIONS,MACHINE,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 const output=new Map(),json=(name,value)=>output.set(name,JSON.stringify(value,null,2)+"\n");
 const cube=(origin,size,material="body")=>({origin,size,uv:Object.fromEntries(["north","south","east","west","up","down"].map(face=>[face,{uv:[0,0],uv_size:[16,16],material_instance:material}]))});
 const model=(name,cubes)=>({description:{identifier:"geometry.living_villages."+name,texture_width:16,texture_height:16,visible_bounds_width:2,visible_bounds_height:2,visible_bounds_offset:[0,0.5,0]},bones:[{name:"body",pivot:[0,0,0],cubes}]});
@@ -9,8 +9,9 @@ const frame=[];
 for(const x of [-8,6])for(const z of [-8,6])frame.push(cube([x,0,z],[2,16,2],"accent"));
 for(const y of [0,14])for(const z of [-8,6])frame.push(cube([-8,y,z],[16,2,2],"accent"));
 for(const y of [0,14])for(const x of [-8,6])frame.push(cube([x,y,-8],[2,2,16],"accent"));
-const pipe=[cube([-3,5,-3],[6,6,6]),cube([-8,6,-2],[16,4,4]),cube([-2,0,-2],[4,16,4]),cube([-2,6,-8],[4,4,16])];
-const geometries=[model("quarry_frame",frame),model("item_pipe",pipe),model("quarry",[cube([-8,0,-8],[16,10,16]),cube([-6,10,-6],[12,2,12],"accent"),cube([-2,12,-2],[4,4,4],"shaft"),...[-6,4].flatMap(x=>[-6,4].map(z=>cube([x,12,z],[2,4,2])))] )];
+const pipeBoxes={y:{origin:[-3,0,-3],size:[6,16,6]},x:{origin:[-8,5,-3],size:[16,6,6]},z:{origin:[-3,5,-8],size:[6,6,16]}};
+const pipeModel=axis=>{const box=pipeBoxes[axis],part=cube(box.origin,box.size);for(const face of PIPE_AXES[axis])part.uv[face].material_instance="accent";return model(axis==="y"?"item_pipe":"item_pipe_"+axis,[part]);};
+const geometries=[model("quarry_frame",frame),...Object.keys(PIPE_AXES).map(pipeModel),model("quarry",[cube([-8,0,-8],[16,10,16]),cube([-6,10,-6],[12,2,12],"accent"),cube([-2,12,-2],[4,4,4],"shaft"),...[-6,4].flatMap(x=>[-6,4].map(z=>cube([x,12,z],[2,4,2])))] )];
 function rotate(origin,size,direction) {
   const transform=([x,y,z])=>{
     y-=8;
@@ -37,7 +38,11 @@ for(const [kind,id] of Object.entries(MACHINE)) {
     "minecraft:destructible_by_explosion":{explosion_resistance:6},"minecraft:light_dampening":0,
     "minecraft:loot":"loot_tables/blocks/"+name+".json"
   }};
-  if(kind==="pipe")block.components["minecraft:collision_box"]={origin:[-3,5,-3],size:[6,6,6]};
+  if(kind==="pipe") {
+    block.description.traits={"minecraft:placement_position":{enabled_states:["minecraft:block_face"]}};
+    for(const name of ["minecraft:collision_box","minecraft:selection_box"])block.components[name]=pipeBoxes.y;
+    block.permutations=Object.entries(PIPE_AXES).map(([axis,faces])=>({condition:faces.map(face=>`q.block_state('minecraft:block_face') == '${face}'`).join(" || "),components:{"minecraft:geometry":"geometry.living_villages."+(axis==="y"?"item_pipe":"item_pipe_"+axis),"minecraft:collision_box":pipeBoxes[axis],"minecraft:selection_box":pipeBoxes[axis]}}));
+  }
   if(pump)block.permutations=Object.keys(DIRECTIONS).map(d=>({condition:`q.block_state('living_villages:direction') == '${d}'`,components:{"minecraft:geometry":"geometry.living_villages.item_pump_"+d}}));
   json("packs/living_villages_bp/blocks/"+name+".json",{format_version:"1.21.90","minecraft:block":block});
   json("packs/living_villages_bp/loot_tables/blocks/"+name+".json",{pools:[{rolls:1,entries:[{type:"item",name:id,weight:1}]}]});

@@ -384,7 +384,9 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(source, Blocks.CHEST.getDefaultState());
     w.setBlockState(
         pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
-    w.setBlockState(source.east(2), VillageBlocks.PIPE.getDefaultState());
+    w.setBlockState(
+        source.east(2),
+        VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
     w.setBlockState(destination, Blocks.CHEST.getDefaultState());
     var item = new ItemStack(Items.DIAMOND_SWORD);
     item.set(
@@ -406,6 +408,166 @@ public class VillageGameTests implements FabricGameTest {
     context.assertTrue(
         ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
         "Reverse attempt leaves destination unchanged");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void straightPipesMatchNativePlacementShapesAndPreserveItemsOnEveryAxis(
+      TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(3, 3, 3));
+    var player = context.createMockPlayer(GameMode.SURVIVAL);
+    for (Direction direction : Direction.values()) {
+      for (Direction clear : Direction.values())
+        for (int n = 1; n <= 3; n++)
+          w.setBlockState(pump.offset(clear, n), Blocks.AIR.getDefaultState());
+      var source = pump.offset(direction.getOpposite());
+      var pipe = pump.offset(direction);
+      var destination = pump.offset(direction, 2);
+      var placement =
+          new net.minecraft.item.ItemPlacementContext(
+              player,
+              net.minecraft.util.Hand.MAIN_HAND,
+              new ItemStack(VillageBlocks.PIPE),
+              new net.minecraft.util.hit.BlockHitResult(
+                  Vec3d.ofCenter(pump), direction, pump, false));
+      var state = VillageBlocks.PIPE.getPlacementState(placement);
+      context.assertTrue(
+          state.get(PipeBlock.AXIS) == direction.getAxis(), "Native placed face chooses pipe axis");
+      var shape = state.getOutlineShape(w, pipe).getBoundingBox();
+      var collision = state.getCollisionShape(w, pipe).getBoundingBox();
+      context.assertTrue(
+          shape.equals(collision), "Selection and collision use identical straight geometry");
+      double length =
+          direction.getAxis() == Direction.Axis.X
+              ? shape.getLengthX()
+              : direction.getAxis() == Direction.Axis.Y ? shape.getLengthY() : shape.getLengthZ();
+      context.assertTrue(
+          length == 1.0 && shape.getLengthX() * shape.getLengthY() * shape.getLengthZ() == 0.140625,
+          "Exactly one axis spans the block; both other dimensions are six pixels");
+      w.setBlockState(source, Blocks.BARREL.getDefaultState());
+      w.setBlockState(
+          pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, direction));
+      w.setBlockState(pipe, state);
+      w.setBlockState(destination, Blocks.BARREL.getDefaultState());
+      var item = new ItemStack(Items.DIAMOND_SWORD);
+      item.set(
+          net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+          net.minecraft.text.Text.literal("Axis custody"));
+      item.setDamage(11);
+      item.set(
+          net.minecraft.component.DataComponentTypes.LORE,
+          new net.minecraft.component.type.LoreComponent(
+              java.util.List.of(net.minecraft.text.Text.literal("Pipe cargo lore"))));
+      item.addEnchantment(
+          w.getRegistryManager()
+              .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+              .getOrThrow(net.minecraft.enchantment.Enchantments.MENDING),
+          1);
+      NativeInventories.at(w, source).setStack(0, item.copy());
+      var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+      machine.cycle(w);
+      context.assertTrue(
+          NativeInventories.at(w, source).isEmpty(), "Aligned end port transfers once");
+      context.assertTrue(
+          ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
+          "Native metadata preserved");
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void legacyPipeRepairAndMachineReloadKeepNativeCustody(TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var pipe = pump.east();
+    var destination = pump.east(2);
+    var side = pipe.south();
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(destination, Blocks.BARREL.getDefaultState());
+    w.setBlockState(side, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var legacyBlock = new net.minecraft.nbt.NbtCompound();
+    legacyBlock.putString("Name", "living_villages:item_pipe");
+    var legacyState =
+        net.minecraft.nbt.NbtHelper.toBlockState(
+            w.getRegistryManager().getWrapperOrThrow(net.minecraft.registry.RegistryKeys.BLOCK),
+            legacyBlock);
+    w.setBlockState(pipe, legacyState);
+    context.assertTrue(
+        legacyState.get(PipeBlock.AXIS) == Direction.Axis.Y,
+        "Old block NBT decodes with safe Y defaults");
+    var item = new ItemStack(Items.DIAMOND_SWORD);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Legacy custody"));
+    item.setDamage(9);
+    NativeInventories.at(w, source).setStack(0, item.copy());
+    var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+    machine.cycle(w);
+    context.assertTrue(
+        ItemStack.areEqual(item, NativeInventories.at(w, source).getStack(0)),
+        "Legacy Y default pauses an old X run");
+    context.assertTrue(
+        NativeInventories.at(w, side).isEmpty(), "A side store is never an end port");
+    var player = context.createMockPlayer(GameMode.SURVIVAL);
+    player.setSneaking(true);
+    ((PipeBlock) VillageBlocks.PIPE)
+        .onUse(
+            w.getBlockState(pipe),
+            w,
+            pipe,
+            player,
+            new net.minecraft.util.hit.BlockHitResult(
+                Vec3d.ofCenter(pipe), Direction.UP, pipe, false));
+    context.assertTrue(
+        w.getBlockState(pipe).get(PipeBlock.AXIS) == Direction.Axis.X,
+        "Empty-hand repair cycles Y to X");
+    var saved = machine.createNbt(w.getRegistryManager());
+    var reload = new MachineBlockEntity(pump, w.getBlockState(pump));
+    reload.readNbt(saved, w.getRegistryManager());
+    w.setBlockState(pipe, Blocks.AIR.getDefaultState());
+    reload.cycle(w);
+    context.assertTrue(
+        ItemStack.areEqual(item, NativeInventories.at(w, source).getStack(0)),
+        "Broken saved run retains custody");
+    w.setBlockState(
+        pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    reload.cycle(w);
+    context.assertTrue(NativeInventories.at(w, source).isEmpty(), "Reloaded repaired run resumes");
+    context.assertTrue(
+        ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
+        "Reload never rebuilds or strips the stack");
+    context.assertTrue(
+        NativeInventories.at(w, side).isEmpty(), "Repair still exposes no side port");
+    var cargo = new ItemStack(Items.GOLD_INGOT, 8);
+    cargo.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Partial custody"));
+    cargo.set(
+        net.minecraft.component.DataComponentTypes.LORE,
+        new net.minecraft.component.type.LoreComponent(
+            java.util.List.of(net.minecraft.text.Text.literal("Do not strip components"))));
+    var output = NativeInventories.at(w, destination);
+    for (int n = 0; n < output.size(); n++) output.setStack(n, new ItemStack(Items.DIRT, 64));
+    output.setStack(0, cargo.copyWithCount(63));
+    NativeInventories.at(w, source).setStack(0, cargo.copy());
+    reload.cycle(w);
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(7), NativeInventories.at(w, source).getStack(0)),
+        "Partial native transfer retains exact remainder components");
+    w.setBlockState(pipe, w.getBlockState(pipe).with(PipeBlock.AXIS, Direction.Axis.Z));
+    output.setStack(1, ItemStack.EMPTY);
+    reload.cycle(w);
+    context.assertTrue(
+        output.getStack(1).isEmpty(), "Changed orientation cannot deliver the queued remainder");
+    w.setBlockState(pipe, w.getBlockState(pipe).with(PipeBlock.AXIS, Direction.Axis.X));
+    reload.cycle(w);
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(7), output.getStack(1)),
+        "Realigned route resumes exact remainder once");
     context.complete();
   }
 
