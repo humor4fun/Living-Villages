@@ -19,6 +19,28 @@ public final class MachineBlockEntity extends BlockEntity
     implements Inventory, NamedScreenHandlerFactory {
   private final DefaultedList<ItemStack> fuel = DefaultedList.ofSize(9, ItemStack.EMPTY);
   public boolean pumpPaused;
+  // Presentation only: never serialized into inventory NBT or the packet WAL.
+  boolean freshExtraction;
+  private long strokeUntil;
+  private int stroke;
+
+  void pumpStroke(ServerWorld w, int pose) {
+    stroke = pose;
+    strokeUntil = w.getTime() + 10;
+    updatePumpPose(w);
+  }
+
+  static int pumpPose(long now, long until, int pulse, boolean paused) {
+    return now < until ? pulse : paused ? 0 : 3;
+  }
+
+  void updatePumpPose(ServerWorld w) {
+    var state = w.getBlockState(pos);
+    if (!state.isOf(VillageBlocks.PUMP)) return;
+    int pose = pumpPose(w.getTime(), strokeUntil, stroke, pumpPaused);
+    if (state.get(MachineBlock.STROKE) != pose)
+      w.setBlockState(pos, state.with(MachineBlock.STROKE, pose), Block.NOTIFY_LISTENERS);
+  }
   public int energy = 0, cursor = 0;
   public String status = "Provide a complete frame, fuel and adjacent output storage";
   private NbtCompound bounds = new NbtCompound();
@@ -42,6 +64,8 @@ public final class MachineBlockEntity extends BlockEntity
   protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
     super.readNbt(nbt, lookup);
     Inventories.readNbt(nbt, fuel, lookup);
+    freshExtraction = false;
+    strokeUntil = 0;
     pumpPaused = nbt.getBoolean("pumpPaused");
     energy = nbt.getInt("energy");
     cursor = nbt.getInt("cursor");
@@ -50,6 +74,7 @@ public final class MachineBlockEntity extends BlockEntity
   }
 
   public static void tick(World world, BlockPos pos, BlockState state, MachineBlockEntity machine) {
+    if (world instanceof ServerWorld sw) machine.updatePumpPose(sw);
     if (world instanceof ServerWorld w && world.getTime() % 20 == 0) {
       try {
         machine.cycle(w);

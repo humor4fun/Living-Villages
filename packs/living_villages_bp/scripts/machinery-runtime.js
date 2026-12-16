@@ -107,7 +107,14 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     const pending={at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
     put(m,{pending});recover(m,true);
   }
-  const packets=createPumpPackets({world,read,container:nativeContainer,save:put,locked,controllerReady:(m,direction)=>read(m.at)?.typeId===MACHINE.pump&&read(m.at).permutation.getAllStates()["living_villages:direction"]===direction});
+  function pumpVisual(m,state) {
+    try {
+      const b=read(m.at);
+      if(b?.typeId===MACHINE.pump && b.permutation.getAllStates()["living_villages:direction"]===m.direction)
+        b.setPermutation(BlockPermutation.resolve(MACHINE.pump,{...b.permutation.getAllStates(),"living_villages:motion":state}));
+    } catch { /* Visual failures never interrupt transport or its journal. */ }
+  }
+  const packets=createPumpPackets({visual:pumpVisual,world,read,container:nativeContainer,save:put,locked,controllerReady:(m,direction)=>read(m.at)?.typeId===MACHINE.pump&&read(m.at).permutation.getAllStates()["living_villages:direction"]===direction});
   function pump(m) {
     if(m.packet){status.set(key(m),packets.step(m));return;}
     if(!m.running)return;if(!active(m))throw new Error("Pump area unloaded or no nearby player");
@@ -121,6 +128,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   }
   function tick() {
     if(halted || !loaded)return;
+    for(const m of records.values())if(m.kind==="pump")pumpVisual(m,m.packet||m.running?"waiting":"idle");
     for(const m of records.values())if(!m.pending && !m.packet && active(m)) {
       const b=read(m.at);
       if(b && b.typeId!==MACHINE[m.kind])try{remove(m);}catch(error){status.set(key(m),"Machine retirement will retry: "+error);}

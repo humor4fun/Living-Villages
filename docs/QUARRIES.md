@@ -93,3 +93,11 @@ The first version transfers inventory contents through the connected network wit
 There are at most **16 registered quarries and 64 pumps** per world. Up to four eligible quarries and four pumps are serviced every ten game ticks, with round-robin scheduling when more are active. A lone active quarry nominally processes up to two cells per second at 20 TPS. Actual tablet/console performance and native inventory/loot semantics require playtesting.
 
 Machinery uses separate versioned world dynamic properties. Existing village layouts, inventories, contributions, terrain journals and pack UUIDs remain unchanged. Invalid machinery records pause machinery and preserve saved data for inspection.
+
+## Pump mechanism feedback
+
+The gold collar retracts toward the source on committed extraction, then extends toward the arrow only on successful outlet admission. A raised side latch means waiting; paused machinery rests idle. The stepped poses use the same six-face direction as the pump arrow. Empty input, full output and damaged/unloaded routes do not run an idle transfer loop. Read the pump status and restore the reported source, capacity or route.
+
+Bedrock changes block geometry permutations after native custody operations. Java changes synchronized block states after a proved source receipt or checked private arrival publication. Pulses last about ten game ticks; stopped poses are restored after reload, with no saved success pulse replay. Visual updates do not write inventory or change the existing receipt/WAL protocol. Returning cargo does not masquerade as an outlet push. Pumps retain their current crafted iron/redstone/piston recipe and fuel-free operation; no new staffing requirement is introduced.
+
+Authored instructions and source geometry reviewed for issue #34. Generated guide/PDF/release checks remain deferred under the artifact pause; graphical Minecraft, Android and Xbox visual acceptance is still unperformed.

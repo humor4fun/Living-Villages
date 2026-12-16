@@ -20,6 +20,16 @@ class PumpPacketsTest {
   }
 
   @Test
+  void presentationExpiresAndReloadNeverReplaysSavedStroke() {
+    for (int pulse : new int[] {1, 2}) {
+      assertEquals(pulse, MachineBlockEntity.pumpPose(109, 110, pulse, false));
+      assertEquals(3, MachineBlockEntity.pumpPose(110, 110, pulse, false));
+      assertEquals(0, MachineBlockEntity.pumpPose(110, 110, pulse, true));
+      assertEquals(3, MachineBlockEntity.pumpPose(1, 0, pulse, false));
+    }
+  }
+
+  @Test
   void admissionChecksAllCompatibleSlotsBeforeEmptyAndHonorsActualMaximum() {
     var item = new ItemStack(Items.GOLD_INGOT);
     item.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Parcel"));

@@ -824,6 +824,73 @@ public class VillageGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")
+  public void pumpMechanismFollowsProvedNativeOperationsInEveryOrientation(TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(5, 5, 5));
+    for (var direction : Direction.values()) {
+      var source = pump.offset(direction.getOpposite());
+      var end = pump.offset(direction);
+      w.setBlockState(source, Blocks.BARREL.getDefaultState());
+      w.setBlockState(end, Blocks.BARREL.getDefaultState());
+      w.setBlockState(pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, direction));
+      var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+      // Reusing the position across orientations must not reuse a prior transient pulse.
+      machine.pumpPaused = false;
+      var from = NativeInventories.at(w, source);
+      var to = NativeInventories.at(w, end);
+      from.clear();
+      to.clear();
+      from.setStack(0, new ItemStack(Items.IRON_INGOT, 2));
+      machine.cycle(w);
+      context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 1,
+          "Unproved source receipt is not an extraction stroke");
+      PumpPackets.flushCompleted(w);
+      context.assertEquals(w.getBlockState(pump).get(MachineBlock.STROKE), 1,
+          "Proved extraction retracts collar in " + direction);
+      var packet = PumpPackets.carrier(w, pump);
+      PumpPackets.step(w, packet);
+      for (int i = 0; i < to.size(); i++) to.setStack(i, new ItemStack(Items.DIRT, 64));
+      try {
+        PumpPackets.step(w, packet);
+        throw new AssertionError("Full destination must wait");
+      } catch (IllegalStateException expected) { }
+      context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
+          "Full output never pushes");
+      to.setStack(0, ItemStack.EMPTY);
+      PumpPackets.step(w, packet);
+      context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
+          "Private admission intent never pushes");
+      DurablePumpPackets.proofTests.put(w, new DurablePumpPackets.AdmissionProof() {
+        public boolean proved(net.minecraft.server.world.ServerWorld world, BlockPos at, String key) {
+          return false;
+        }
+      });
+      try {
+        PumpPackets.flushCompleted(w);
+        context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
+            "Failed proof never pushes");
+        context.assertTrue(to.getStack(0).isEmpty(), "Failed proof leaves arrival private");
+      } finally {
+        DurablePumpPackets.proofTests.remove(w);
+      }
+      PumpPackets.flushCompleted(w);
+      context.assertEquals(w.getBlockState(pump).get(MachineBlock.STROKE), 2,
+          "Checked live publication extends collar in " + direction);
+      context.assertEquals(from.getStack(0).getCount(), 1, "Exactly one native debit");
+      context.assertEquals(to.getStack(0).getCount(), 1, "Exactly one native admission");
+      // First tick after block-entity recreation clears a saved success pose.
+      var reloaded = new MachineBlockEntity(pump, w.getBlockState(pump));
+      reloaded.updatePumpPose(w);
+      context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
+          "Reload clears presentation without replay");
+      w.setBlockState(pump, Blocks.AIR.getDefaultState());
+      w.setBlockState(source, Blocks.AIR.getDefaultState());
+      w.setBlockState(end, Blocks.AIR.getDefaultState());
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")
   public void nativePacketsRemoveOneAndMergeExactComponentsAfterRealTravel(TestContext context) {
     var w = context.getWorld();
     var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
