@@ -115,7 +115,7 @@ export function commandPages(F,U){
  ${rows([...JAVA_COMMANDS.slice(7,13),...JAVA_COMMANDS.filter(c=>['rolecatalog','supply'].includes(c.id))])}
  ${callout('Link the store you mean','Look directly at a chest or barrel within six blocks before using storage. Players can still open and use linked stores. Existing item names and enchantments stay with their items.')}`},
  {id:'commands-java-settlement',topic:'commands',appendix:true,className:'command-appendix',title:'Java: settlement planning',subtitle:'Appendix B · Saved homes, worker identities and recoverable projects.',body:`
- ${rows(JAVA_COMMANDS.slice(17))}
+ ${rows(JAVA_COMMANDS.slice(17).filter(c=>c.id!=='supply'))}
  ${callout('Your layout stays saved','A new project saves its creation seed before background preparation. Reloading or retrying never rerolls that request. Surveying and pricing finish before deliveries; the Builder rechecks the plot before spending shared credit. Clear changed cells to resume paid construction.')}`},
  {id:'commands-java-orders',topic:'commands',appendix:true,className:'command-appendix',title:'Java: field work orders',subtitle:'Appendix B · Give an existing Farmer or Miner a clear, supplied task.',body:`
  ${rows(JAVA_COMMANDS.slice(13,16))}
