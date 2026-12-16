@@ -103,7 +103,7 @@ class ServiceOrdersTest {
     for (String[] fixture :
         new String[][] {
           {"version", "0"},
-          {"version", "2"},
+          {"version", "3"},
           {"version", "4294967297"},
           {"slot", "-1"},
           {"slot", "54"},
@@ -147,6 +147,34 @@ class ServiceOrdersTest {
       malformed.addProperty(field, 1);
       assertMalformedPreserved(malformed);
     }
+  }
+
+  @Test
+  void validVersionTwoJsonRequiresLiveCheckedIssuanceAuthority(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+    var journal = new CustodyJournal(directory.resolve("issuance.nbt"));
+    var issued = order();
+    issued.addProperty("version", 2);
+    issued.addProperty("id", journal.issue());
+    var original = issued.deepCopy();
+    assertSame(issued, ServiceOrders.validate(issued));
+    assertTrue(ServiceEngine.supported(issued));
+    assertTrue(ServiceCustody.issued(journal, issued));
+
+    var legacy = issued.deepCopy();
+    legacy.addProperty("version", 1);
+    assertSame(legacy, ServiceOrders.validate(legacy));
+    assertFalse(ServiceCustody.issued(journal, legacy), "Legacy JSON cannot consume new issuance");
+    var unissued = issued.deepCopy();
+    unissued.addProperty("id", "never-issued-v2");
+    assertSame(unissued, ServiceOrders.validate(unissued));
+    assertFalse(ServiceCustody.issued(journal, unissued), "Valid JSON alone grants no debit authority");
+
+    journal.retire(issued.get("id").getAsString());
+    var restarted = new CustodyJournal(journal.path());
+    assertFalse(ServiceCustody.issued(restarted, issued), "Restored retired JSON cannot regain authority");
+    assertNotEquals(issued.get("id").getAsString(), restarted.issue());
+    assertEquals(original, issued, "Authority checks preserve the original JSON");
   }
 
   @Test

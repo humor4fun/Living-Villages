@@ -620,4 +620,37 @@ public class CustodyGameTests implements FabricGameTest {
     c.complete();
   }
 
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "custody-unissued", tickLimit = 400)
+  public void custodyProductionBeginRefusesValidUnissuedVersionTwoBeforeNativeMutation(TestContext c)
+      throws Exception {
+    var w = c.getWorld();
+    var a = c.getAbsolutePos(new BlockPos(1, 2, 1));
+    var b = c.getAbsolutePos(new BlockPos(3, 2, 1));
+    w.setBlockState(a, Blocks.BARREL.getDefaultState());
+    w.setBlockState(b, Blocks.BARREL.getDefaultState());
+    var original = keepsake(w);
+    NativeInventories.at(w, a).setStack(0, original.copy());
+    var order = com.google.gson.JsonParser.parseString("""
+        {"version":2,"id":"never-issued-v2-production","village":"town","staff":"staff",
+         "role":"storekeeper","service":"native_delivery","definition":1,"source":0,
+         "destination":1,"slot":0,"progress":2,"state":"prepared","reason":"Native handoff prepared"}
+        """).getAsJsonObject();
+    order.addProperty("source", a.asLong());
+    order.addProperty("destination", b.asLong());
+    var before = order.deepCopy();
+    c.assertTrue(ServiceEngine.supported(order), "Version2 JSON is valid scheduling data");
+    var journal = ServiceCustody.journal(w);
+    var ids = journal.ids();
+    var reservations = journal.reservations();
+    boolean refused = false;
+    try { ServiceCustody.begin(w, order, 0); }
+    catch (IllegalArgumentException expected) { refused = true; }
+    c.assertTrue(refused, "Actual production handoff requires checked issuance, not valid JSON alone");
+    c.assertTrue(ItemStack.areEqual(original, NativeInventories.at(w, a).getStack(0)), "Unissued order cannot debit native supplies");
+    c.assertTrue(NativeInventories.at(w, b).isEmpty(), "Unissued order cannot publish output");
+    c.assertTrue(ids.equals(journal.ids()) && reservations.equals(journal.reservations()), "Refusal never writes authority");
+    c.assertTrue(before.equals(order), "Unissued JSON remains unchanged");
+    c.complete();
+  }
+
 }
