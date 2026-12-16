@@ -16,7 +16,7 @@
         "snow": "textures/entity/villager2/biomes/biome_snow",
         "swamp": "textures/entity/villager2/biomes/biome_swamp",
         "taiga": "textures/entity/villager2/biomes/biome_taiga",
-        "citizen": "textures/entity/villager2/professions/unskilled",
+        "citizen": "textures/entity/workers/citizen",
         "baker": "textures/entity/workers/baker",
         "miller": "textures/entity/workers/miller",
         "carpenter": "textures/entity/workers/carpenter",

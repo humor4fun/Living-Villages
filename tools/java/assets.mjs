@@ -32,6 +32,6 @@ write('data/minecraft/tags/block/mineable/pickaxe.json',{replace:false,values:['
 write('data/minecraft/tags/block/mineable/axe.json',{replace:false,values:['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry'].map(w=>'living_villages:'+w+'_stump')});
 console.log('Generated native Java block models, loot, translations and 16-paver recipe.');
 
-const workers='packs/living_villages_rp/textures/entity/workers';const target=root+'/assets/living_villages/textures/entity/workers';fs.mkdirSync(target,{recursive:true});for(const file of fs.readdirSync(workers).filter(f=>f.endsWith('.png')&&!f.startsWith('pillager_')))fs.copyFileSync(path.join(workers,file),path.join(target,file));
+const workers='packs/living_villages_rp/textures/entity/workers';const target=root+'/assets/living_villages/textures/entity/workers';fs.mkdirSync(target,{recursive:true});for(const file of fs.readdirSync(workers).filter(f=>f.endsWith('.png')))fs.copyFileSync(path.join(workers,file),path.join(target,file));
 
 write('data/living_villages/tags/item/builder_masonry.json',{replace:false,values:MASONRY});

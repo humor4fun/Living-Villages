@@ -4,10 +4,12 @@
     "description": {
       "identifier": "living_villages:pillager_builder",
       "materials": {
-        "default": "pillager"
+        "default": "pillager",
+        "masked": "villager_v2_masked"
       },
       "textures": {
-        "default": "textures/entity/pillager"
+        "default": "textures/entity/pillager",
+        "insignia": "textures/entity/workers/foreman"
       },
       "geometry": {
         "default": "geometry.pillager"
@@ -28,7 +30,8 @@
         ]
       },
       "render_controllers": [
-        "controller.render.living_villages.pillager"
+        "controller.render.living_villages.pillager",
+        "controller.render.living_villages.special_insignia"
       ],
       "spawn_egg": {
         "base_color": "#56504b",

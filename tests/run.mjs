@@ -68,3 +68,4 @@ await import("./fortress-guide.test.js");
 
 await import("./growth-time-guide.test.js");
 await import('./java-factions.test.js');
+await import("./profession-insignia.test.js");
