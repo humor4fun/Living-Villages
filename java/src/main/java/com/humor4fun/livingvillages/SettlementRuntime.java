@@ -891,6 +891,7 @@ public final class SettlementRuntime {
     b.addProperty("faction", NativeFactions.faction(t));
     if (template.has("sourcePalette"))
       b.add("sourcePalette", template.get("sourcePalette").deepCopy());
+    if (template.has("moatBasin")) b.add("moatBasin", template.get("moatBasin").deepCopy());
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
     if (template.has("layoutSeed")) {

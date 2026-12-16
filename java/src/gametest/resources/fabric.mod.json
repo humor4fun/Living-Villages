@@ -20,7 +20,8 @@
       "com.humor4fun.livingvillages.StorekeeperGameTests",
       "com.humor4fun.livingvillages.FarmerGameTests",
       "com.humor4fun.livingvillages.BakerGameTests",
-      "com.humor4fun.livingvillages.PumpTierGameTests"
+      "com.humor4fun.livingvillages.PumpTierGameTests",
+      "com.humor4fun.livingvillages.MoatGameTests"
     ]
   },
   "depends": {

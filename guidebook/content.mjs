@@ -72,6 +72,7 @@ export function mechanics(F,U){
  </div>
  <div class="fortress-site-notes">
  <p><b>Choose the whole site.</b> Commission a complete fortress, including ditch, walls, planting and both bridges; this does not retrofit an existing building. Other layouts: Water-ring Hall and Twin-bridge Refuge.</p>
+ <p><b>Moat cost preview.</b> Open the building plaque and choose Moat cost preview. The count excludes bridge fixtures: dry is free, water is two filled water buckets, and lava is one filled lava bucket per twenty cells, rounded up (forty cells: two buckets). This draft only previews costs and lists obstructions or unloaded cells. Paid fill and refund actions are not available yet. Automatic legacy water has no paid refund credit; the preview leaves it untouched.</p>
  <p><b>Keep both approaches clear.</b> Use the front or rear bridge to enter. Both lead to outside ground; leave the rails, doorway and button supports intact.</p>
  <p><b>One saved source biome.</b> The badges identify the Mangrove example shown in both views. Your saved source biome supplies the shell, ground and plants. The builder finishes the lining, decks and controls before water; a source without local water produces a dry ditch.</p>
  </div>

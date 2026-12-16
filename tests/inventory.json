@@ -250,5 +250,9 @@
   {
     "path": "tests/baker.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-controls.test.js",
+    "weight": 1
   }
 ]
