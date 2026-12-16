@@ -23,4 +23,4 @@ for name in ["World", "Block", "Container", "ItemStack", "Structure", "Structure
 print(json.dumps({"package": "@minecraft/server@2.9.0", "sha256": actual,
                   "class_methods": classes,
                   "scope": "Declaration audit only; no native persistence experiment",
-                  "finding": "No checked write/sync/readback or multi-participant commit contract in inspected classes. Structure saving is separate from live participant writes."}, indent=2))
+                  "finding": "Inspected classes expose separate loot calculation and mutations. No reviewed documented durable harvest receipt sequence is established by this audit; native command/AI semantics and actual reload prefixes remain to be tested. This is not an impossibility proof."}, indent=2))

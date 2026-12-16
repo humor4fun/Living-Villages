@@ -1,4 +1,5 @@
 import {EXTERIOR_VERSION} from "./architectural-details.js";
+import {validateClearing} from './construction-clearing.js';
 import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
 import {validateAutonomy} from "./autonomy.js";
@@ -183,6 +184,7 @@ export function parseState(raw) {
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.decorVersion!==undefined && ![0,1,2,3].includes(b.decorVersion))throw new Error("Invalid decoration version");
     for(const b of v.completed)if(b.stocked!==undefined && (!Array.isArray(b.stocked) || b.stocked.length>100 || new Set(b.stocked).size!==b.stocked.length || b.stocked.some(id=>typeof id!=="string" || !/^\d+_\d+_\d+$/.test(id))))throw new Error("Invalid stocked chest record");
     if(v.project?.site && ![v.project.site.x,v.project.site.y,v.project.site.z].every(Number.isInteger))throw new Error("Invalid prepared plot");
+    if(v.clearing)validateClearing(v.clearing);
     if(v.pending && (v.pending.variant ?? DEFAULT_VARIANT[v.pending.id])!==nextProject(v)?.variant) throw new Error("Invalid pending variant");
     if(v.pending && v.pending.phase!=="walking") expandSnapshot(v.pending.terrain,designMetadata(v.pending.id,v.pending.variant,v.pending.palette,v.pending.layoutSeed ?? 0,v.pending.decorVersion ?? 0).cellCount);
     ids.add(v.id);

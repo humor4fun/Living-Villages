@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/service-native.js';
 
-// Negative capability evidence for #24, NOT a construction implementation or an
+// Conditional countermodel for #24, NOT a reachable Bedrock crash trace or an
 // assertion about the engine's undocumented save ordering. Each participant has
 // an independently durable old/new file. There is no shared in-memory owner on
 // restart; the collector represents a player/hopper outside the recovery view.
@@ -46,7 +46,9 @@ test('Clearing witness: independently durable collector makes retry and cancella
  assert.equal(edited.world.block,'minecraft:chest','Foreign replacement must remain untouched');
 }));
 
-test('Clearing witness: every independently selected old/new physical save is reconstructed',()=>files(load=>{
+test('Conditional countermodel reconstructs all selected snapshots without asserting engine reachability',()=>files(load=>{
+ // Cartesian combinations include output + collected-result duplication. They are
+ // deliberately NOT described as native reachable prefixes or engine evidence.
  const signatures=new Set();
  for(let bits=0;bits<32;bits++){
   const selection=Object.fromEntries(participants.map((name,i)=>[name,bits&(1<<i)?'new':'old']));

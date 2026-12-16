@@ -36,6 +36,7 @@ public class WorkerEntity extends VillagerEntity {
   }
 
   public NbtCompound custodyReceipts = new NbtCompound();
+  NbtCompound clearingTools = new NbtCompound();
   NbtCompound legacyFactionReceipts = new NbtCompound();
   private net.minecraft.nbt.NbtElement legacyFactionReceiptData;
   private final SimpleInventory workPack = new FactionPackInventory(this);
@@ -155,6 +156,9 @@ public class WorkerEntity extends VillagerEntity {
     if (getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld)
       custodyReceipts = FactionCustody.prune(serverWorld, custodyReceipts);
     nbt.put("living_villages:faction_custody", custodyReceipts.copy());
+    if (getWorld() instanceof net.minecraft.server.world.ServerWorld clearingWorld)
+      clearingTools = ClearingToolIssue.prune(clearingWorld, clearingTools);
+    nbt.put(ClearingToolIssue.KEY, clearingTools.copy());
     if (legacyFactionReceiptData != null)
       nbt.put("living_villages:custody", legacyFactionReceiptData.copy());
     nbt.putString("living_villages:role", role());
@@ -180,6 +184,9 @@ public class WorkerEntity extends VillagerEntity {
         && !nbt.contains("living_villages:faction_custody", 10))
       throw new IllegalStateException("Unsupported native custody receipt; preserve entity NBT");
     custodyReceipts = nbt.getCompound("living_villages:faction_custody").copy();
+    if (nbt.contains(ClearingToolIssue.KEY) && !nbt.contains(ClearingToolIssue.KEY, 10))
+      throw new IllegalStateException("Unsupported clearing escrow; preserve native worker");
+    clearingTools = nbt.getCompound(ClearingToolIssue.KEY).copy();
     legacyFactionReceiptData =
         nbt.contains("living_villages:custody") ? nbt.get("living_villages:custody").copy() : null;
     legacyFactionReceipts =

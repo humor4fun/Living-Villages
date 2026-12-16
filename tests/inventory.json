@@ -192,6 +192,10 @@
     "weight": 1
   },
   {
+    "path": "tests/construction-clearing.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/workshop-guide.test.js",
     "weight": 2
   },

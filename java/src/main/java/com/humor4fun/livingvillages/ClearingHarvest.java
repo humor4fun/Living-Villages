@@ -1,0 +1,249 @@
+package com.humor4fun.livingvillages;
+
+import java.io.IOException;
+import java.util.*;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
+import net.minecraft.block.*;
+import net.minecraft.item.*;
+import net.minecraft.nbt.*;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.*;
+
+/** Source-first native producer. Player controls remain gated until native recovery gates pass. */
+final class ClearingHarvest {
+  static final boolean VERIFIED = false;
+  static final class Wait extends IOException { Wait(String reason) { super(reason); } }
+  static final String PENDING = "Native clearing verification pending; no destructive work has started";
+  private final ServerWorld world;
+  private final ClearingJournal journal;
+  private final CustodyJournal.IOHook hook;
+  private boolean failed;
+
+  ClearingHarvest(ServerWorld world, ClearingJournal journal, CustodyJournal.IOHook hook) {
+    this.world = world; this.journal = journal; this.hook = hook;
+    ClearingToolIssue.reservations(world, journal);
+  }
+
+  String begin(UUID order, WorkerEntity worker, BlockPos source, String expected,
+      BlockPos output, Class<? extends Item> toolType) throws IOException {
+    requireThread();
+    if (worker.getWorld() != world || !worker.isAlive() || worker.isRemoved() || !Set.of("miner", "lumberjack").contains(worker.role()))
+      throw new IOException("Assign a living loaded Miner or Lumberjack");
+    if (!world.isChunkLoaded(source) || !NativeCatalog.encode(world.getBlockState(source)).equals(expected)
+        || world.getBlockEntity(source) != null || ClearingProtection.placedAt(world, source))
+      throw new IOException("Frozen harvest face changed or is player-owned");
+    var state = world.getBlockState(source);
+    safeFace(world, worker, source);
+    if (worker.squaredDistanceTo(Vec3d.ofCenter(output)) > 64) throw new IOException("Worker must reach the real output store");
+    int slot = -1;
+    for (int i = 0; i < worker.pack().size(); i++) {
+      var tool = worker.pack().getStack(i);
+      if (!FactionCustody.reserved(worker.pack(), i) && toolType.isInstance(tool.getItem())
+          && (!tool.isDamageable() || tool.getDamage() < tool.getMaxDamage())
+          && (!state.isToolRequired() || tool.isSuitableFor(state))) { slot = i; break; }
+    }
+    if (slot < 0) throw new IOException("Supply an intact real " + toolType.getSimpleName() + " of the correct harvest tier");
+    var destination = ClearingStoreAdmission.address(world, output);
+    var id = journal.issue(order, worker.getUuid(),
+        new ClearingJournal.BlockPosData(source.asLong(), expected), slot,
+        (NbtCompound) worker.pack().getStack(slot).encode(world.getRegistryManager()), destination);
+    ClearingToolIssue.reservations(world, journal);
+    return id;
+  }
+
+  static void safeFace(ServerWorld w, WorkerEntity worker, BlockPos at) throws IOException {
+    if (!w.isChunkLoaded(at) || at.getY() <= w.getBottomY()
+        || worker.squaredDistanceTo(Vec3d.ofCenter(at)) > 12.25
+        || !w.getBlockState(at).getFluidState().isEmpty() || w.getBlockEntity(at) != null)
+      throw new Wait("Harvest needs a loaded, reachable dry face above the world floor");
+    com.google.gson.JsonObject own = null;
+    for (var value : SettlementState.get(w).towns) {
+      var town = value.getAsJsonObject();
+      if (town.get("id").getAsString().equals(worker.settlement())) own = town;
+    }
+    if (ClearingProtection.placedAt(w, at) || SettlementRuntime.protectedAt(w, at, own)
+        || MachineBlockEntity.protectedAt(w, at) || WorkerEngine.sites(w, at, worker))
+      throw new Wait("Player/foreign building, equipment or another crew protects the work face");
+    var feet = worker.getBlockPos();
+    if (!w.isChunkLoaded(feet.down()) || !w.getBlockState(feet.down()).isSolidBlock(w, feet.down())
+        || !w.getBlockState(feet).getCollisionShape(w, feet).isEmpty()
+        || !w.getBlockState(feet.up()).getCollisionShape(w, feet.up()).isEmpty())
+      throw new Wait("Provide a supported standing space with two blocks of headroom");
+    for (Direction d : Direction.values()) {
+      var p = at.offset(d);
+      if (!w.isChunkLoaded(p) || !w.getBlockState(p).getFluidState().isEmpty()
+          || w.getBlockState(p).getBlock() instanceof FallingBlock)
+        throw new Wait("Harvest stops before liquids, loose material or unloaded neighbors");
+    }
+  }
+
+  private void requireThread() throws IOException {
+    if (failed || !journal.healthy() || !world.getServer().isOnThread()) throw new IOException("Clearing IO failed or thread unavailable; preserve journals and restart after repair");
+  }
+
+  /** One bounded physical phase. Restart never blindly repeats source removal or rerolls loot. */
+  void step(String id, boolean cancel, boolean restart) throws IOException {
+    requireThread();
+    var r = journal.get(id);
+    try {
+      var source = BlockPos.fromLong(r.getLong("source"));
+      switch (r.getString("phase")) {
+        case "issued" -> {
+          if (restart) {
+            if (!ClearingToolIssue.receipt(world, id, r)) {
+              // A missing participant is NOT proof of an undebited source. receipt() throws
+              // on missing original entity data; keep authority for the lifecycle adapter.
+              r.putString("phase", "aborted"); journal.put(id, r);
+              ClearingToolIssue.reservations(world, journal); return;
+            }
+            r.putString("phase", "tool"); journal.put(id, r); ClearingToolIssue.reservations(world, journal);
+          } else {
+            var actor = world.getEntity(r.getUuid("worker"));
+            if (!(actor instanceof WorkerEntity worker)) throw new Wait("Load original equipped worker");
+            ClearingToolIssue.issue(world, worker, id, journal, hook);
+          }
+        }
+        case "tool" -> {
+          var actor = world.getEntity(r.getUuid("worker"));
+          if (cancel || actor instanceof WorkerEntity dead && !dead.isAlive()) {
+            r.putBoolean("harvested", false); r.putString("phase", "settling"); journal.put(id, r); return;
+          }
+          if (!(actor instanceof WorkerEntity)) throw new Wait("Assigned worker unloaded; load it or cancel to settle the private tool");
+          safeFace(world, (WorkerEntity) actor, source);
+          var before = NativeCatalog.state(r.getString("before"));
+          if (!world.getBlockState(source).equals(before) || ClearingProtection.placedAt(world, source))
+            throw new Wait("Source changed after tool issuance; cancel to return the private tool");
+          var owned = decode(r.getCompound("tool"));
+          r.put("rewards", ClearingAfterimage.rewards(world, source, before, owned, (WorkerEntity) actor));
+          r.putString("phase", "evaluated"); journal.put(id, r); // Random loot and wear evaluated ONCE.
+        }
+        case "evaluated" -> {
+          if (!world.isChunkLoaded(source)) throw new Wait("Load frozen source chunk to inspect its receipt");
+          var all = ((AttachmentTarget) world.getWorldChunk(source)).getAttached(ClearingAfterimage.ESCROW);
+          if (all != null && all.contains(id)) {
+            verifySource(id, r); r.putBoolean("harvested", true); r.putString("phase", "source"); journal.put(id, r); return;
+          }
+          if (cancel || r.getBoolean("attempted")) {
+            // The private source attempt never survived. Tool remains privately owned;
+            // return its ORIGINAL pre-wear payload, with no guessed harvest.
+            r.putBoolean("harvested", false); r.putString("phase", "settling"); journal.put(id, r); return;
+          }
+          var actor = world.getEntity(r.getUuid("worker"));
+          if (!(actor instanceof WorkerEntity worker) || !worker.isAlive()) throw new Wait("Assigned worker dead/unloaded; cancel to settle the issued tool");
+          safeFace(world, worker, source);
+          if (ClearingProtection.placedAt(world, source)) throw new Wait("Player replaced the work face; cancel without overwriting it");
+          // Capacity is real and checked BEFORE accepting the terrain debit, even though
+          // player interference can subsequently make settlement wait for fresh capacity.
+          var payloads = payloads(r, true);
+          var pinned = output(r.getCompound("output"));
+          int empty = 0;
+          for (int i = 0; i < pinned.inventory().size(); i++)
+            if (pinned.inventory().getStack(i).isEmpty() && !FactionCustody.reserved(pinned.inventory(), i)) empty++;
+          if (empty < payloads.size()) throw new Wait("Output needs " + payloads.size() + " empty real slots before harvest");
+          r.putBoolean("attempted", true); journal.put(id, r);
+          ClearingAfterimage.commit(world, id, source, NativeCatalog.state(r.getString("before")), r.getCompound("rewards"), hook);
+          r.putBoolean("harvested", true); r.putString("phase", "source"); journal.put(id, r);
+        }
+        case "source" -> {
+          verifySource(id, r); r.putString("phase", "settling"); journal.put(id, r);
+        }
+        case "settling" -> {
+          var items = payloads(r, r.getBoolean("harvested"));
+          int cursor = r.getInt("admitted");
+          if (cursor >= items.size()) { r.putString("phase", "done"); journal.put(id, r); return; }
+          ItemStack exact = items.get(cursor);
+          var proof = new NbtCompound(); proof.putString("operation", id); proof.putInt("index", cursor);
+          proof.put("payload", exact.encode(world.getRegistryManager()));
+          String credit = id + ":" + cursor;
+          var pinned = r.getCompound("output"); var at = BlockPos.fromLong(pinned.getLong("pos"));
+          if (ClearingStoreAdmission.received(world, at, credit, proof)) {
+            // Prove the actual retained chunk receipt even if the result was collected.
+            var saved = NativeStoreCustody.persist(world, at);
+            if (!saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).getCompound(credit).equals(proof))
+              throw new IOException("Saved collected admission receipt missing");
+            r.putInt("admitted", cursor + 1); r.remove("admission"); journal.put(id, r); return;
+          }
+          var slot = output(pinned);
+          NbtCompound address = null;
+          for (int i = 0; i < slot.inventory().size(); i++)
+            if (slot.inventory().getStack(i).isEmpty() && !FactionCustody.reserved(slot.inventory(), i)) { address = pinned.copy(); address.putInt("slot", i); break; }
+          if (address == null) throw new Wait("Output full; free an empty slot to settle retained harvest/tool");
+          r.put("admission", address); journal.put(id, r);
+          ClearingStoreAdmission.admit(world, credit, address, exact, proof, hook);
+        }
+        case "done", "aborted" -> { /* Bounded terminal history retained until checked retirement. */ }
+        default -> throw new IOException("Unsupported clearing phase; preserve WAL");
+      }
+    } catch (Wait ex) { throw ex;
+    } catch (IOException | RuntimeException ex) {
+      // Public controls are gated while lifecycle/restart/retirement validation is pending.
+      // No subsequent speculative source/credit attempt is allowed after an uncertain IO.
+      failed = true; throw ex;
+    }
+  }
+
+  private NativeStoreCustody.Slot output(NbtCompound address) throws Wait {
+    try { return new NativeStoreCustody(world, "unused", ServiceCustody.journal(world)).slot(address); }
+    catch (IllegalArgumentException unavailable) { throw new Wait(unavailable.getMessage()); }
+  }
+
+  private List<ItemStack> payloads(NbtCompound r, boolean harvested) throws IOException {
+    var result = new ArrayList<ItemStack>();
+    if (harvested) {
+      for (var raw : r.getCompound("rewards").getList("loot", 10)) result.add(decode((NbtCompound) raw));
+      if (r.getCompound("rewards").contains("toolAfter", 10)) result.add(decode(r.getCompound("rewards").getCompound("toolAfter")));
+    } else result.add(decode(r.getCompound("tool")));
+    return result;
+  }
+
+  private ItemStack decode(NbtCompound raw) throws IOException {
+    var item = ItemStack.fromNbt(world.getRegistryManager(), raw).orElseThrow();
+    if (item.isEmpty() || item.getCount() > item.getMaxCount() || !item.encode(world.getRegistryManager()).equals(raw)) throw new IOException("Unsupported opaque native payload; retain custody");
+    return item;
+  }
+
+  private void verifySource(String id, NbtCompound r) throws IOException {
+    var at = BlockPos.fromLong(r.getLong("source"));
+    if (!world.isChunkLoaded(at)) throw new Wait("Load original source escrow chunk");
+    var saved = NativeStoreCustody.persist(world, at);
+    var receipt = ClearingAfterimage.escrow(saved).getCompound(id);
+    var expected = r.getCompound("rewards").copy();
+    expected.putLong("source", at.asLong()); expected.put("before", NbtHelper.fromBlockState(NativeCatalog.state(r.getString("before")))); expected.putInt("version", 1);
+    if (!receipt.equals(expected)) throw new IOException("Source escrow/receipt differs; never overwrite terrain or replay output");
+  }
+
+  /** Bounded terminal maintenance. Receipts retire only after every public credit is terminal. */
+  void retire(String id) throws IOException {
+    requireThread(); var r = journal.get(id);
+    if (!Set.of("done", "aborted").contains(r.getString("phase"))) throw new Wait("Settle native harvest before retiring history");
+    if (r.getBoolean("harvested")) {
+      var expected = r.getCompound("rewards").copy(); var at = BlockPos.fromLong(r.getLong("source"));
+      expected.putLong("source", at.asLong()); expected.put("before", NbtHelper.fromBlockState(NativeCatalog.state(r.getString("before")))); expected.putInt("version", 1);
+      cleanup(at, ClearingAfterimage.ID, ClearingAfterimage.ESCROW, id, expected);
+    }
+    if (r.getString("phase").equals("done")) {
+      var items = payloads(r, r.getBoolean("harvested")); var at = BlockPos.fromLong(r.getCompound("output").getLong("pos"));
+      for (int i = 0; i < items.size(); i++) {
+        var proof = new NbtCompound(); proof.putString("operation", id); proof.putInt("index", i); proof.put("payload", items.get(i).encode(world.getRegistryManager()));
+        cleanup(at, ClearingStoreAdmission.ID, ClearingStoreAdmission.RECEIPTS, id + ":" + i, proof);
+      }
+    }
+    r.putBoolean("receiptsRetired", true); journal.put(id, r);
+    journal.retire(id); ClearingToolIssue.reservations(world, journal);
+  }
+
+  private void cleanup(BlockPos at, String namespace, net.fabricmc.fabric.api.attachment.v1.AttachmentType<NbtCompound> type,
+      String id, NbtCompound proof) throws IOException {
+    if (!world.isChunkLoaded(at)) throw new Wait("Load original receipt chunks to renew bounded clearing capacity");
+    var chunk = world.getWorldChunk(at); var baseline = net.minecraft.world.ChunkSerializer.serialize(world, chunk);
+    var attachments = baseline.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
+    var all = attachments.getCompound(namespace).copy();
+    if (all.contains(id) && !all.getCompound(id).equals(proof)) throw new IOException("Retirement receipt differs; preserve foreign metadata");
+    all.remove(id); attachments.put(namespace, all);
+    var snapshot = baseline.copy(); snapshot.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
+    if (!NativeStoreCustody.persistSnapshot(world, at, snapshot, ClearingAfterimage.unchanged(world, at, baseline, hook)).equals(snapshot)) throw new IOException("Receipt retirement readback differs");
+    if (!net.minecraft.world.ChunkSerializer.serialize(world, chunk).equals(baseline)) throw new IOException("Receipt chunk changed during retirement proof");
+    ((AttachmentTarget) chunk).setAttached(type, all);
+    chunk.setNeedsSaving(true);
+  }
+}
