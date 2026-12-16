@@ -22,7 +22,7 @@ export const MEGAS={
  mega_himeji:entry("White tiered mountain keep","Himeji Castle","himeji",43,43,47,3,"Stacked keeps, sweeping overhanging roofs and walled approach"),
  mega_forbidden:entry("Imperial axial palace","Forbidden City","forbidden",57,53,29,2,"Three ceremonial courts, roofed halls and paired side pavilions"),
  mega_versailles:entry("Grand garden palace","Palace of Versailles","versailles",63,43,31,3,"Long palace wings, central royal hall and formal garden parterres"),
- mega_neuschwanstein:entry("Fairytale ridge castle","Neuschwanstein Castle","neuschwanstein",43,49,41,3,"Asymmetric keep, tall slender turret, courts and steep rooflines"),
+ mega_neuschwanstein:entry("Fairytale ridge castle","Neuschwanstein Castle","neuschwanstein",43,49,41,3,"Continuous steep ridge roof, three separated corner spires, asymmetric keep and courts"),
  mega_alhambra:entry("Court of arches palace","Alhambra","alhambra",53,53,31,2,"Enclosed arcaded court, cross paths and corner defensive towers"),
  mega_mont:entry("Terraced abbey citadel","Mont-Saint-Michel","mont",43,43,47,3,"Layered hill terraces, abbey crown and winding exterior approach"),
  mega_pisa:entry("Leaning arcade tower","Leaning Tower of Pisa","pisa",29,29,83,1,"Offset stacked arcade rings, open belfry and a spiral visitor stair"),
@@ -39,5 +39,8 @@ export const MEGAS={
  mega_crystal:entry("Great glass exhibition hall","Crystal Palace","crystal",63,47,29,2,"Repeating glass bays, long nave, taller transept and planted exhibition courts")
 };
 export const MEGA_TYPES=Object.fromEntries(Object.entries(MEGAS).map(([id,m])=>[id,m.name]));
+// Published IDs remain recovery keys; new commissions use the explicit roof revision.
+export const HISTORICAL_MEGA_VARIANTS={mega_neuschwanstein:["mega_neuschwanstein_heritage","mega_neuschwanstein_terraces","mega_neuschwanstein_grand"]};
 export const MEGA_VARIANTS=Object.fromEntries(Object.keys(MEGAS).map(id=>[id,[id+"_heritage",id+"_terraces",id+"_grand"]]));
-export const MEGA_LABELS=Object.fromEntries(Object.entries(MEGA_VARIANTS).flatMap(([id,vs])=>vs.map((v,i)=>[v,["Heritage composition","Garden terraces","Grand ceremonial composition"][i]])));
+MEGA_VARIANTS.mega_neuschwanstein=HISTORICAL_MEGA_VARIANTS.mega_neuschwanstein.map(v=>v+"_roof2");
+export const MEGA_LABELS=Object.fromEntries([...Object.entries(MEGA_VARIANTS),...Object.entries(HISTORICAL_MEGA_VARIANTS)].flatMap(([id,vs])=>vs.map((v,i)=>[v,["Heritage composition","Garden terraces","Grand ceremonial composition"][i]])));

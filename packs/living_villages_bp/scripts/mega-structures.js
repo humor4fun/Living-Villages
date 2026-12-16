@@ -1,10 +1,12 @@
 import {canvas,spiralStair} from "./architecture.js";
-import {MEGAS,MEGA_VARIANTS} from "./mega-catalog.js";
+import {MEGAS,MEGA_VARIANTS,HISTORICAL_MEGA_VARIANTS} from "./mega-catalog.js";
 // Every family has its own silhouette. Three compositions change real geometry,
 // including courts, setbacks, rooflines, arcades and approach pavilions.
 export function megaBlueprint(id,variant) {
-  if(variant==="legacy")variant=MEGA_VARIANTS[id]?.[0];
-  const m=MEGAS[id],v=MEGA_VARIANTS[id]?.indexOf(variant);if(!m || v<0)throw new Error("Unknown mega structure");
+  const historical=HISTORICAL_MEGA_VARIANTS[id];
+  if(variant==="legacy")variant=(historical??MEGA_VARIANTS[id])?.[0];
+  const oldRoof=historical?.includes(variant);
+  const m=MEGAS[id],v=(oldRoof?historical:MEGA_VARIANTS[id])?.indexOf(variant);if(!m || v<0)throw new Error("Unknown mega structure");
   const {w,d,h,form}=m,c=canvas(id,variant,w,d,h,{floors:2,basementFloors:0,terrainMode:"flat",mega:true,inspiration:m.inspiration}),{p,set,box}=c;
   const cx=Math.floor(w/2),cz=Math.floor(d/2),S="stone_bricks",R="spruce_planks";
   box(0,0,0,w-1,0,d-1,"cobblestone");
@@ -122,8 +124,18 @@ export function megaBlueprint(id,variant) {
       shell(3,1,12,w-4,16,d-5);windows(3,12,w-4,d-5,3,13);box(2,17,11,w-3,18,d-4,R);
       for(const x of [3,cx-8,w-20]){shell(x,1,4,x+16,20,13);box(x-1,21,3,x+17,22,14,R);}deck=18;
     } else if(form==="neuschwanstein") {
-      shell(12,1,10,w-10,23,d-10);windows(12,10,w-10,d-10,4,19);cone(cx+2,24,cz,10,12,R);
-      tower(6,12,4,28,8);tower(w-7,d-11,3,32,6);tower(8,d-10,3,19,7);deck=23;
+      shell(12,1,10,w-10,23,d-10);windows(12,10,w-10,d-10,4,19);
+      if(oldRoof){
+        // Exact published geometry, including its uncovered end strips.
+        cone(cx+2,24,cz,10,12,R);
+        tower(6,12,4,28,8);tower(w-7,d-11,3,32,6);tower(8,d-10,3,19,7);
+      }else{
+        // Cover the rectangular keep end-to-end, with one-block eaves.
+        for(let n=0;n<12;n++)box(11+n,24+n,9,w-9-n,24+n,d-9,R);
+        // Separate every spire from the eaves by at least one open column.
+        tower(5,12,4,28,8);tower(w-5,d-11,2,32,6);tower(6,d-10,3,26,8);
+      }
+      deck=23;
     } else {
       shell(3,1,3,w-4,13,d-4);box(3,14,3,w-4,14,d-4,R);box(10,1,10,w-11,15,d-11,"air");
       columns(10,10,w-12,d-12,1,9,5);for(const x of [10,w-11])box(x,10,10,x,10,d-11,S);for(const z of [10,d-11])box(10,10,z,w-11,10,z,S);

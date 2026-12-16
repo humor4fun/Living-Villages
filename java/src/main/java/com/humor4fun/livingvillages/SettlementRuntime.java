@@ -138,12 +138,7 @@ public final class SettlementRuntime {
       result = t.getAsJsonObject("job").getAsJsonObject("project").deepCopy();
     else {
       String file = t.get("project").getAsString();
-      result =
-          NativeCatalog.layouts().stream()
-              .filter(e -> e.get("file").getAsString().equals(file))
-              .findFirst()
-              .orElseThrow()
-              .deepCopy();
+      result = NativeCatalog.byFile(file).deepCopy();
     }
     if (t.has("job") && t.getAsJsonObject("job").has("needs"))
       result.add("needs", t.getAsJsonObject("job").get("needs").deepCopy());
@@ -759,14 +754,7 @@ public final class SettlementRuntime {
             building.has("workplaces")
                 ? building.getAsJsonArray("workplaces")
                 : NativeCatalog.template(
-                        NativeCatalog.layouts().stream()
-                            .filter(
-                                l ->
-                                    l.get("file")
-                                        .getAsString()
-                                        .equals(building.get("file").getAsString()))
-                            .findFirst()
-                            .orElseThrow())
+                        NativeCatalog.byFile(building.get("file").getAsString()))
                     .getAsJsonArray("workplaces");
         for (JsonElement slot : workplaces) {
           var job = slot.getAsJsonObject();
@@ -811,11 +799,7 @@ public final class SettlementRuntime {
           b.has("beds")
               ? b.getAsJsonArray("beds")
               : NativeCatalog.template(
-                      NativeCatalog.layouts().stream()
-                          .filter(
-                              l -> l.get("file").getAsString().equals(b.get("file").getAsString()))
-                          .findFirst()
-                          .orElseThrow())
+                      NativeCatalog.byFile(b.get("file").getAsString()))
                   .getAsJsonArray("beds");
       for (JsonElement be : beds) {
         JsonObject bed = be.getAsJsonObject();

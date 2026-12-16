@@ -78,6 +78,10 @@ class CatalogTest {
     assertEquals(
         net.minecraft.util.math.Direction.UP,
         NativeCatalog.state("living_villages:light_paver").get(LightPaverBlock.FACING));
+    assertEquals(
+        NativeCatalog.state("living_villages:light_paver"),
+        NativeCatalog.state("living_villages:light_paver[facing=up]"),
+        "Historical castle payloads keep the bare default-UP spelling");
     assertEquals(6, VillageBlocks.LIGHT_PAVER.getStateManager().getStates().size());
   }
 

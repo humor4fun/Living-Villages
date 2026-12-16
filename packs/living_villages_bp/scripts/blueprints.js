@@ -3,7 +3,7 @@ import {addBuildingSafety} from "./building-safety.js";
 import {addArchitecturalDetails} from "./architectural-details.js";
 import {addBuildingLighting,LIGHT_PAVER} from "./lighting.js";
 import {pillagerStyle,pillagerDetails} from "./pillager-style.js";
-import {MEGAS} from "./mega-catalog.js";
+import {MEGAS,HISTORICAL_MEGA_VARIANTS} from "./mega-catalog.js";
 import {megaBlueprint} from "./mega-structures.js";
 // Small original, block-built structures. No copied structure files or art.
 import {CIVIC_VARIANTS,civicBlueprint} from "./civic.js";
@@ -115,7 +115,9 @@ export const VARIANTS = {
   fletcher:["workshop","workshop_home"],tailor:["workshop","workshop_home"],well:["open","covered"],...CIVIC_VARIANTS
 };
 for(const [id,variants] of Object.entries(EXPANSION_VARIANTS))VARIANTS[id]=[...(VARIANTS[id] ?? []),...variants];
-export const CATALOG_VARIANTS=Object.fromEntries(Object.entries(VARIANTS).map(([id,variants])=>[id,id==="cottage" ? EXPANSION_VARIANTS.cottage : id==="castle" ? variants.filter(v=>!RETIRED_CASTLES.includes(v)) : variants]));
+// Preserve the original default for absent legacy save fields, not the new menu default.
+for(const [id,variants] of Object.entries(HISTORICAL_MEGA_VARIANTS))VARIANTS[id]=[...variants,...VARIANTS[id]];
+export const CATALOG_VARIANTS=Object.fromEntries(Object.entries(VARIANTS).map(([id,variants])=>[id,HISTORICAL_MEGA_VARIANTS[id] ? variants.filter(v=>!HISTORICAL_MEGA_VARIANTS[id].includes(v)) : id==="cottage" ? EXPANSION_VARIANTS.cottage : id==="castle" ? variants.filter(v=>!RETIRED_CASTLES.includes(v)) : variants]));
 export {MAX_PLAN_CELLS};
 export const DEFAULT_VARIANT = Object.fromEntries(Object.entries(VARIANTS).map(([id,list])=>[id,list[0]]));
 export function catalogBlueprint(id,requested) {
