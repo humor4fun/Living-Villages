@@ -71,3 +71,5 @@ A diagnostic run capped at 256 MiB heap peaked near 253 MiB and returned to abou
 11 MiB live heap after context scope ended and an explicit diagnostic GC.
 Production does not force GC. These measurements are host-specific, not native
 client or device acceptance.
+
+Java generic depot delivery uses checked exact-native custody and physical chest/barrel chunk receipts. Load original stores and leave empty capacity for recovery; cancellation of pending custody returns to the original physical source half. Replaced stores and journal IO/corruption require administrator repair with a coherent world/journal backup. Legacy uncertain records remain preserved and do not replay. Custody retains at most256 operation IDs per dimension, including archived UI history; reaching that bound refuses new orders before debit. See [native custody protocol](implementation/NATIVE_CUSTODY.md). Free basic clinic care and accessible player stores remain unchanged.
