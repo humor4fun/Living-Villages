@@ -628,10 +628,13 @@ public class VillageGameTests implements FabricGameTest {
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void placedLogsStayProtectedFromTreeFelling(TestContext context) {
     var at = new BlockPos(3, 2, 3);
+    context.setBlockState(at.down(), Blocks.DIRT);
     context.setBlockState(at, Blocks.OAK_LOG);
     context.setBlockState(at.up(), Blocks.OAK_LOG);
-    context.setBlockState(
-        at.up(2), Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false));
+    var canopy = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false);
+    context.setBlockState(at.up(2), canopy);
+    for (Direction direction : Direction.Type.HORIZONTAL)
+      context.setBlockState(at.up(2).offset(direction), canopy);
     var absolute = context.getAbsolutePos(at);
     context.assertTrue(
         TreeFelling.natural(context.getWorld(), absolute),
