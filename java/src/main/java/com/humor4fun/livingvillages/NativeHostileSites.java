@@ -23,6 +23,7 @@ public final class NativeHostileSites {
   static final AttachmentType<NbtCompound> RECEIPTS =
       AttachmentRegistry.createPersistent(Identifier.of(ATTACHMENT_ID), NbtCompound.CODEC);
   static final long INTERVAL = 400;
+  private static final Map<ServerWorld, Set<String>> durable = new WeakHashMap<>();
   @FunctionalInterface interface Fault { void at(String boundary) throws IOException; }
   static final ThreadLocal<Fault> FAULT = ThreadLocal.withInitial(() -> boundary -> {});
 
@@ -33,7 +34,7 @@ public final class NativeHostileSites {
         var j = journal(t);
         if (j.has("dead") && j.getAsJsonArray("dead").contains(new JsonPrimitive(entity.getUuidAsString()))) { entity.discard(); return; }
         if (entity instanceof WorkerEntity actor && NativeFactions.hostile(t) && members(t).contains(entity.getUuidAsString())
-            && (!j.has("spawn") || !j.getAsJsonObject("spawn").get("uuid").getAsString().equals(entity.getUuidAsString()))) actor.setAiDisabled(false);
+            && (!j.has("spawn") || !j.getAsJsonObject("spawn").get("uuid").getAsString().equals(entity.getUuidAsString()))) { actor.work.remove("hostileSpawnAnchor"); actor.setAiDisabled(false); }
       }
     });
     PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {
@@ -130,7 +131,24 @@ public final class NativeHostileSites {
     if (!(io instanceof StorageIoWorker storage)) throw new IOException("Unsupported native chunk storage");
     storage.completeAll(true).join();
     if (!diskReceipt(w, at, key)) throw new IOException("Hostile marker receipt not persisted; retry retained journal");
+    durable.computeIfAbsent(w, keyWorld -> new HashSet<>()).add(key);
     FAULT.get().at("after-marker-flush");
+  }
+
+  /** Prevent collection of provisional output until independent region readback proves it. */
+  public static boolean removalPending(net.minecraft.world.World world, BlockPos at) {
+    if (!(world instanceof ServerWorld w)) return false;
+    for (var e : SettlementState.get(w).towns) {
+      var t = e.getAsJsonObject(); if (!t.has("hostileSites") || !journal(t).has("reward")) continue;
+      var r = journal(t).getAsJsonObject("reward");
+      if (!r.get("phase").getAsString().equals("placing") || !r.has("pos") || r.get("pos").getAsLong() != at.asLong()) continue;
+      String key = "reward:" + r.get("id").getAsString();
+      // Live provenance only selects our provisional projection for protection;
+      // it NEVER authorizes completion or collection. Only disk proof does that.
+      if (w.isChunkLoaded(at) && receipts(w, at).getBoolean(key)
+          && !durable.getOrDefault(w, Set.of()).contains(key)) return true;
+    }
+    return false;
   }
 
   static void inspect(ServerWorld w, JsonObject t) throws IOException {
@@ -195,6 +213,30 @@ public final class NativeHostileSites {
     }
   }
 
+  static String notice(JsonObject t) {
+    if (!t.has("hostileSites") || !journal(t).has("reward")) return null;
+    var r = journal(t).getAsJsonObject("reward");
+    String owner = r.has("credit") ? r.getAsJsonObject("credit").get("name").getAsString() : "unclaimed — explicitly claim this victory";
+    return "Permanent victory! " + t.get("name").getAsString() + " · record " + r.get("id").getAsString()
+        + " · credited player: " + owner + (r.has("pos") ? " · monument " + BlockPos.fromLong(r.get("pos").getAsLong()).toShortString() : " · waiting for clear loaded ground in front of the credited player");
+  }
+
+  static void claim(ServerPlayerEntity p, String townId) {
+    var w = p.getServerWorld();
+    var t = SettlementState.get(w).towns.asList().stream().map(JsonElement::getAsJsonObject)
+        .filter(town -> town.get("id").getAsString().equals(townId)).findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown settlement"));
+    if (!NativeFactions.defeated(t) || !t.has("hostileSites") || !journal(t).has("reward") || !p.getBlockPos().isWithinDistance(SettlementRuntime.pos(t), 128))
+      throw new IllegalArgumentException("Visit this permanently defeated settlement to claim its unclaimed victory.");
+    var r = journal(t).getAsJsonObject("reward");
+    if (r.has("credit") && !r.getAsJsonObject("credit").get("id").getAsString().equals(p.getUuidAsString()))
+      throw new IllegalArgumentException("This victory already belongs to its recorded player.");
+    if (!r.has("credit")) {
+      var owner = new JsonObject(); owner.addProperty("id", p.getUuidAsString()); owner.addProperty("name", p.getName().getString()); r.add("credit", owner);
+    }
+    try { checkpoint(w); } catch (IOException ex) { status(t, ex); throw new IllegalArgumentException("Victory claim awaits a checked save; retry the same claim.", ex); }
+    p.sendMessage(Text.literal(notice(t)), false);
+  }
+
   /** Resume the same reserved physical footprint. Receipts survive block collection/removal. */
   static void reward(ServerWorld w, JsonObject t) throws IOException {
     if (!t.has("hostileSites") || !journal(t).has("reward")) return;
@@ -219,12 +261,14 @@ public final class NativeHostileSites {
       var at = BlockPos.fromLong(r.get("pos").getAsLong()); if (!w.isChunkLoaded(at)) return;
       if (!receipts(w, at).getBoolean(key)) {
         if (!safe(w, at)) { r.remove("pos"); r.addProperty("phase", "pending"); checkpoint(w); return; }
-        if (!w.setBlockState(at, VillageBlocks.VICTORY.getDefaultState(), Block.NOTIFY_ALL)) return;
+        if (!w.setBlockState(at, VillageBlocks.VICTORY.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE)
+            || !w.getBlockState(at).isOf(VillageBlocks.VICTORY)) return;
         receipt(w, at, key);
       }
       flushReceipt(w, at, key); r.addProperty("phase", "placed"); checkpoint(w);
     }
     if (r.get("phase").getAsString().equals("placed") && !r.get("message").getAsBoolean() && p != null) {
+      // Attempt marker only: the durable notice remains readable without trusting delivery.
       r.addProperty("message", true);
       try { checkpoint(w); } catch (IOException ex) { r.addProperty("message", false); throw ex; }
       p.sendMessage(Text.literal("Permanent victory! " + t.get("name").getAsString() + " has no surviving people or spawn sites. Achievement monument: " + BlockPos.fromLong(r.get("pos").getAsLong()).toShortString()), false);
@@ -255,6 +299,7 @@ public final class NativeHostileSites {
       }
     }
     actor.membership(t); actor.role(resident == null ? "builder" : resident.has("role") ? resident.get("role").getAsString() : "citizen"); actor.setPersistent(); actor.setAiDisabled(true);
+    actor.work.putLong("hostileSpawnAnchor", at.asLong());
     actor.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
     actor.setCustomName(Text.literal(resident == null ? "Pillager Foreman" : "Pillager Settler"));
     var op = new JsonObject(); op.addProperty("uuid", actor.getUuidAsString()); op.addProperty("pos", at.asLong()); op.addProperty("builder", resident == null); op.addProperty("role", actor.role());
@@ -282,7 +327,7 @@ public final class NativeHostileSites {
       var actor = (op.get("builder").getAsBoolean() ? VillageEntities.PILLAGER_BUILDER : VillageEntities.PILLAGER_RESIDENT).create(w);
       if (actor == null) return null;
       actor.setUuid(id); actor.membership(t); actor.role(op.get("role").getAsString());
-      actor.setPersistent(); actor.setAiDisabled(true); actor.refreshPositionAndAngles(at.getX()+.5, at.getY(), at.getZ()+.5, 0, 0);
+      actor.setPersistent(); actor.setAiDisabled(true); actor.work.putLong("hostileSpawnAnchor", at.asLong()); actor.refreshPositionAndAngles(at.getX()+.5, at.getY(), at.getZ()+.5, 0, 0);
       if (op.get("builder").getAsBoolean()) actor.addCommandTag("living_villages.builder");
       else {
         actor.addCommandTag("living_villages.resident");
@@ -298,7 +343,15 @@ public final class NativeHostileSites {
     FAULT.get().at("before-entity-flush");
     w.save(null, true, false);
     var saved = GraveDisk.chunk(w, actor.getChunkPos(), true); boolean found = false;
-    for (var e : saved.getList("Entities", 10)) if (((NbtCompound)e).containsUuid("UUID") && ((NbtCompound)e).getUuid("UUID").equals(id)) found = true;
+    for (var e : saved.getList("Entities", 10)) {
+      var image = (NbtCompound) e;
+      if (image.containsUuid("UUID") && image.getUuid("UUID").equals(id)
+          && image.getString("living_villages:settlement").equals(t.get("id").getAsString())
+          && image.getString("living_villages:faction").equals("pillager")
+          && image.getString("living_villages:role").equals(op.get("role").getAsString())
+          && image.getCompound("living_villages:work").contains("hostileSpawnAnchor", 4)
+          && image.getCompound("living_villages:work").getLong("hostileSpawnAnchor") == at.asLong()) found = true;
+    }
     if (!found) throw new IOException("Spawn receipt not durable; retry same reserved actor");
     FAULT.get().at("after-entity-flush");
     if (j.has("vacancies")) {
@@ -308,7 +361,7 @@ public final class NativeHostileSites {
     // Entity-load recovery releases the persisted staging flag after this checked commit.
     j.remove("spawn");
     try { checkpoint(w); } catch (IOException ex) { j.add("spawn", op); throw ex; }
-    actor.setAiDisabled(false); return actor;
+    actor.work.remove("hostileSpawnAnchor"); actor.setAiDisabled(false); return actor;
   }
 
   static void status(JsonObject t, Exception ex) { t.addProperty("hostileStatus", "Hostile lifecycle waiting: " + ex.getMessage()); }

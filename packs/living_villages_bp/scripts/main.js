@@ -55,7 +55,7 @@ const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value
 let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
-const hostileSites=createHostileSites({world,BlockPermutation,SignSide,save,getVillages:()=>state?.villages??[],reserved:p=>settlementReserved(p)});
+const hostileSites=createHostileSites({world,BlockPermutation,save,getVillages:()=>state?.villages??[],reserved:p=>settlementReserved(p)});
 const residents=createResidents({world,save,getState:()=>state,hostileSites});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
@@ -621,7 +621,12 @@ const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.fin
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Break every glowing purple Hostile Spawn Site and eliminate every founder, settler, worker and foreman for permanent victory. Unloaded members still count. Intact sites replace missing roles gradually. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button("Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);}finally{forms.delete(player.id);}return;
+    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Break every glowing purple Hostile Spawn Site and eliminate every founder, settler, worker and foreman for permanent victory. Unloaded members still count. Intact sites replace missing roles gradually. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button(v.defeated&&v.hostileSites?.reward ? "Victory record / claim" : "Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);
+      if(!inspection.canceled&&inspection.selection===1&&v.defeated&&v.hostileSites?.reward){
+        const result=await new ActionFormData().title("Permanent victory").body(hostileSites.notice(v)).button(v.hostileSites.reward.owner?"Close":"Claim victory").show(player);
+        if(!result.canceled&&!v.hostileSites.reward.owner&&result.selection===0){hostileSites.claim(v,player);await new ActionFormData().title("Victory record").body(hostileSites.notice(v)).button("Close").show(player);}
+      }
+    }finally{forms.delete(player.id);}return;
   }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);

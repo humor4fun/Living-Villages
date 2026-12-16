@@ -168,6 +168,12 @@ public final class SettlementRuntime {
                   + status(t)
                   + "\nHostile controls are read-only. Buildings and loot remain after defeat."),
           false);
+      var victoryNotice = NativeHostileSites.notice(t);
+      if (victoryNotice != null) {
+        player.sendMessage(Text.literal(victoryNotice), false);
+        if (!NativeHostileSites.journal(t).getAsJsonObject("reward").has("credit"))
+          SettlementControls.link(player, "Claim unclaimed victory", "/livingvillages claimvictory " + t.get("id").getAsString());
+      }
       for (var need : p.getAsJsonObject("needs").entrySet())
         player.sendMessage(
             Text.literal(

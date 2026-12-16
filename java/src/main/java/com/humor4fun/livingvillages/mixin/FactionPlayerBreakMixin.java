@@ -1,6 +1,7 @@
 package com.humor4fun.livingvillages.mixin;
 
 import com.humor4fun.livingvillages.FactionCustody;
+import com.humor4fun.livingvillages.NativeHostileSites;
 import net.minecraft.server.network.*;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.*;
@@ -14,6 +15,11 @@ public abstract class FactionPlayerBreakMixin {
 
   @Inject(method = "tryBreakBlock", at = @At("HEAD"), cancellable = true)
   private void faction$break(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
+    if (NativeHostileSites.removalPending(world, pos)) {
+      player.sendMessage(net.minecraft.text.Text.literal("Victory monument save is pending; removal will resume after its physical receipt is verified."), false);
+      cir.setReturnValue(false);
+      return;
+    }
     if (FactionCustody.removalPending(world, pos)) {
       player.sendMessage(
           net.minecraft.text.Text.literal(

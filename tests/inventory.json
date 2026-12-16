@@ -234,5 +234,9 @@
   {
     "path": "tests/hostile-sites.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/hostile-durability-counterexamples.test.js",
+    "weight": 1
   }
 ]

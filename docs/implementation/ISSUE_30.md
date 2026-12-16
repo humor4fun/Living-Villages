@@ -1,7 +1,7 @@
 # Issue 30 authoring handoff
 
 Owner: `codex/issue30-hostile-sites`, exclusively issue 30. Base:
-`5e34872b7e5bcdc736be4bae678b6d24a9656ee1` (fetched actual `origin/main`).
+`bb1388cadd10af32934203cb68bf1bff5c0a1bff` (current fetched `origin/main`; original authoring base was `5e34872b7e5bcdc736be4bae678b6d24a9656ee1`).
 Dependencies #2 and #9 are in that base. No code from pending 214/228/229/230/231
 was adopted. Root owns conflict review, slot grants, readiness, merge and releases.
 
@@ -32,7 +32,7 @@ sites. Last participating player credit is retained when a later non-player kill
 or explosion supplies the final action. Another player's final kill/site action
 updates credit before the transition; later duplicate callbacks cannot steal it.
 No nearest-player reward attribution is used. With no player participation, the
-camp can be defeated but its reward remains unclaimed (see unresolved scope).
+camp can be defeated with an unclaimed reward. A nearby player must explicitly claim it through the victory record action (Java also offers `/livingvillages claimvictory <settlement-id>`); another player cannot steal the saved claim.
 
 The native placement reservation is checked in `data/living_villages.dat` before
 world mutation. A dedicated persistent chunk attachment co-saves the physical
@@ -54,16 +54,27 @@ absent players/unloaded terrain; foreign obstructions release an unused placemen
 reservation so a later safe forward spot can be chosen. No foreign block or
 inventory is cleared, serialized or reconstructed for the reward.
 
-## Validation status: NOT_RUN
+## Current continuation status: focused evidence only
 
-The PR235 exclusive benchmark prohibits Node, npm, Java/Gradle, servers,
-catalog/export generation, guide rendering and all focused/full tests during
-this authoring turn. None were launched. Authored tests are hypotheses, not
-passing evidence; Java compilation and runtime API compatibility remain unproved.
-No dependency cache copies, model changes or approval-route changes were made.
-Git whitespace inspection is static inspection, not a code-test pass.
+The authoring benchmark hold was released for this continuation. The branch was
+rebased onto actual `origin/main` `bb1388cadd10af32934203cb68bf1bff5c0a1bff`.
+Main's canonical serial runner was retained; issue30's focused test modules were
+unioned into `tests/inventory.json`. No pending implementation branch was adopted.
+The initial authoring commit remains historical; its no-execution record is true.
 
-After root releases the benchmark and grants a slot, use the tracked workflow
+The permitted focused mocks and static pinned API inspection are now run under
+60 seconds/256MiB, with exact commands, exit codes, resource measurements and log
+hashes in ignored `.build-cache/issue30/handoff.json`. Full npm checks, native
+compilation/Gradle/unit/server tests and artifact generators remain NOT_RUN until
+manager grant. Static signatures do not establish compilation or mixin behavior.
+
+The [durability review](ISSUE_30_DURABILITY.md) records executable independent
+Bedrock collector/chunk/property witnesses, the API audit and a proposed complete
+engine/receiver contract for root review. Counterexample passes CONFIRM defects;
+they never establish acceptance. The draft still cannot meet portable exactly-once
+physical reward/chat requirements with the reviewed public API.
+
+After root grants the appropriate slot, use the tracked workflow
 helper to freeze the exact final source/base/dependencies and approved checker
 closure. Do not freeze now or reuse another worker's evidence. Pending commands:
 
@@ -89,9 +100,13 @@ must be taken from the actual report, not inferred as a pass):
 - `nativeRewardPreservesForeignInventoryAndRetriesPlacementFailure`
 - `nativeSpawnReservationAndPhysicalEntitySaveRetryWithoutDuplicatingIdentity`
 - `nativeObservedDeathEventCreditsPlayerAndUnloadedUuidStillCounts`
+- `nativeRewardEveryReachableSavePrefixKeepsSingleProjectionAndDefersUnsafeCollection`
+- `nativeEnvironmentalVictoryHasExplicitCheckedMultiplayerClaim`
 
 These use actual native block/entity adapters, independent forced town/chunk/entity
-files and a physical collector while a saved town is stale. They supplement,
+files and a destructive physical removal while a saved town is stale. The current
+monument has no loot output; these are not native item-collector delivery tests.
+The durability review explicitly records that distinction. They supplement,
 not replace, existing faction/private-pack/duty/receipt/provenance and custody
 unit/server suites. Before readiness, add/verify every cross-file failure prefix,
 multiplayer concurrency, restart/unload, blocked/unloaded placement and any API
@@ -114,11 +129,12 @@ base, command exits and SHA-256 log hashes in workflow evidence.
    between claim and delivery can suppress the message. This is at-most-once
    transport, **not** a proven exactly-once victory message. A durable player-visible
    notification/acknowledgement design is still needed for the strict acceptance.
-3. A wholly environmental defeat with no recorded participating player leaves an
-   unclaimed pending reward. Define and implement an explicit player claim path
-   if that scenario must award a monument; do not silently credit a bystander.
-4. All authored code, assets, fixture changes and tests are uncompiled/unexecuted.
-   No native, mock, hosted or device passing claims exist. Static review cannot
+3. Environmental defeat now has an explicit nearby first-claim path in both
+   editions. The durable victory record is readable independently of automatic
+   transport attempts, but is not a substitute for the strict notification contract.
+4. Native code/assets/server tests remain uncompiled/unexecuted. Focused mock
+   evidence exists, with known-defect witnesses separately identified; no native,
+   full-suite, hosted or device passing claims exist. Static review cannot
    establish correct native method signatures, resource/export checks, true
    server restart behavior or full interference coverage. Address failures before
    readiness. These are source draft limitations, not a request to waive tests.

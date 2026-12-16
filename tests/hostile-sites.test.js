@@ -66,3 +66,21 @@ test('Hostile spawn: failed native spawn retries the reserved operation without 
  const s=setup();s.r.failSpawnAt=s.r.spawnCount+1;assert.throws(()=>s.api.admit(s.v,{builder:true,type:'living_villages:pillager_builder'}));
  assert(s.v.hostileSites.pending);s.r.failSpawnAt=-1;s.api.inspect(s.v);assert(s.v.builderId);assert(!s.v.hostileSites.pending);assert.equal(s.r.entities.filter(e=>e.isValid).length,1);
 });
+
+test('Hostile victory: environmental defeat has explicit nearby first-claim path and immutable multiplayer credit',()=>{
+ const s=setup();s.api.death(s.v,'founder');s.api.broken(s.v.hostileSites.sites[0].at);
+ assert.equal(s.v.hostileSites.reward.owner,null);const alice=s.r.player('Alice'),bob=s.r.player('Bob');
+ bob.location={x:1000,y:64,z:0};assert.equal(s.api.claim(s.v,bob),false);assert.equal(s.api.claim(s.v,alice),true);
+ bob.location={x:0,y:64,z:0};assert.equal(s.api.claim(s.v,bob),false);assert.equal(s.api.claim(s.v,alice),true);
+ assert.equal(s.v.hostileSites.reward.owner,alice.id);const copy=s.reload();assert.equal(copy.hostileSites.reward.owner,alice.id);
+ s.api.reward(copy);assert.match(s.api.notice(copy),/Alice/);assert.match(s.api.notice(copy),/Permanent victory!/);
+});
+
+test('Hostile integration: break event shares the tree event surface instead of shadowing it',()=>{
+ const s=setup();let treeEvents=0;
+ world.afterEvents.playerBreakBlock.subscribe(()=>treeEvents++);
+ world.afterEvents.playerBreakBlock.subscribe(e=>s.api.broken(e.block.location,e.player));
+ const at=s.v.hostileSites.sites[0].at;s.r.dimension.getBlock(at).setType('minecraft:air');
+ s.r.playerBreakBlock({block:s.r.dimension.getBlock(at),dimension:s.r.dimension,player:s.r.player('breaker')});
+ assert.equal(treeEvents,1);assert.equal(s.v.hostileSites.sites[0].phase,'destroyed');
+});

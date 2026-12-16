@@ -67,7 +67,7 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
   const s=v.hostileSites,p=s?.pending;if(!p)return;
   let actor;try{actor=p.id?world.getEntity(p.id):undefined;}catch{}
   if(!actor?.isValid){
-   const b=block(p.at);if(!b)return;
+   const b=block(cell(p.at));if(!b)return;
    actor=dimension().getEntities({tags:[p.token]}).find(e=>e.isValid);
    if(!actor&&p.id)return; // Saved entity may be unloaded; never interpret absence as death.
    if(!actor){if(!clear(cell(p.at)))return;save();actor=dimension().spawnEntity(p.type,p.at);actor.addTag(p.token);}
@@ -96,7 +96,7 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
   const reward=v.hostileSites?.reward;if(reward?.phase==='placing'&&same(reward.at,at)){reward.phase='placed';save();}
 const s=v.hostileSites;if(!s||v.defeated)continue;const r=s.sites.find(r=>r.phase!=='destroyed'&&same(r.at,at));if(r){r.phase='destroyed';credit(v,player);save();transition(v);}}}
  function death(v,id,player){
-  if(!hostile(v))return false;init(v);
+  if(!hostile(v)||v.defeated)return false;init(v);
   if(!livingMembers(v).has(id))return false;
   if(v.builderId===id)v.builderId=null;
   const old=v.residents.find(r=>r.id===id);if(old)(v.hostileSites.vacancies??=[]).push({...old});
@@ -104,6 +104,17 @@ const s=v.hostileSites;if(!s||v.defeated)continue;const r=s.sites.find(r=>r.phas
   v.founders=(v.founders??[]).filter(x=>x!==id);v.residents=v.residents.filter(r=>r.id!==id);
   if(v.hostileSites.pending?.id===id)delete v.hostileSites.pending;
   credit(v,player);save();inspect(v);return true;
+ }
+ function notice(v){
+  const r=v.hostileSites?.reward;if(!r)return;
+  const place=r.at?` Monument: ${r.at.x}, ${r.at.y}, ${r.at.z}.`:' Monument placement is waiting for clear loaded ground in front of the credited player.';
+  return `Permanent victory! ${v.name} has no surviving people or spawn sites. Victory record: ${r.id}. Credited player: ${r.name??'unclaimed — choose Claim victory at this settlement'}.${place}`;
+ }
+ function claim(v,player){
+  const r=v.hostileSites?.reward;
+  if(!v.defeated||!r||player?.typeId!=='minecraft:player'||player.dimension.id!=='minecraft:overworld'||Math.hypot(player.location.x-v.center.x,player.location.y-v.center.y,player.location.z-v.center.z)>128)return false;
+  if(r.owner)return r.owner===player.id;
+  r.owner=player.id;r.name=player.name;save();return true;
  }
  function reward(v){
   const s=v.hostileSites,r=s?.reward;if(!r)return;
@@ -123,9 +134,10 @@ const s=v.hostileSites;if(!s||v.defeated)continue;const r=s.sites.find(r=>r.phas
     if(!put(r.at,VICTORY,s.slot))return;r.phase='placed';save();
    }else {delete r.at;r.phase='pending';save();return;}
   }
-  // Durable notification claim before delivery prevents duplicate messages on
-  // re-entrant callbacks/reloads. See ISSUE_30.md for the transport crash limit.
+  // This flag limits automatic attempts only. It is NOT a delivery receipt.
+  // notice() remains readable after any interruption, independent of this flag.
+  // Exactly-once chat needs the missing primitive documented in ISSUE_30_DURABILITY.md.
   if(r.phase==='placed'&&!r.message&&player){r.message=true;try{save();}catch(error){r.message=false;throw error;}player.sendMessage(`§6Permanent victory! ${v.name} has no surviving people or spawn sites. Your achievement monument stands at ${r.at.x}, ${r.at.y}, ${r.at.z}.`);}
  }
- return {init,inspect,point,admit,broken,death,transition,reward,credit};
+ return {init,inspect,point,admit,broken,death,transition,reward,credit,claim,notice};
 }

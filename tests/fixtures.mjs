@@ -136,11 +136,11 @@ export const world={
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
-  afterEvents:{playerBreakBlock:{subscribe(fn){subscribe("playerBreakBlock",fn);}},entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+  afterEvents:{entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
     playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},
-    playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);}},
+    playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);runtime.playerBreakBlock=event=>runtime.treeAfter(event);}},
     playerPlaceBlock:{subscribe(fn){subscribe("treePlace",fn);}},
     playerLeave:{subscribe(fn){subscribe("treeLeave",fn);}}
   }

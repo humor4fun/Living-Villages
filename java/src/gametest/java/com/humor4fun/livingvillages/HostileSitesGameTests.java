@@ -113,6 +113,11 @@ public class HostileSitesGameTests implements FabricGameTest {
       NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
       c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Injected native boundary defers operation");
       NativeHostileSites.FAULT.remove();var op=NativeHostileSites.journal(t).getAsJsonObject("spawn");String reserved=op.get("uuid").getAsString();
+      var staged=w.getEntity(UUID.fromString(reserved));
+      if(staged instanceof WorkerEntity held){
+        var pinned=held.getPos();held.setVelocity(4,-2,4);held.tick();
+        c.assertTrue(held.getPos().equals(pinned)&&!held.isPushable(),"Physical staging cannot migrate to an unrecorded entity file");
+      }
       var actor=NativeHostileSites.recoverSpawn(w,t);
       c.assertTrue(actor!=null&&actor.getUuidAsString().equals(reserved),"Retry retains reserved identity");
       var fromDisk=diskTown(c,t);c.assertTrue(fromDisk.get("builder").getAsString().equals(reserved),"Checked independent state file owns exact actor");
@@ -136,6 +141,53 @@ public class HostileSitesGameTests implements FabricGameTest {
     c.assertTrue(!NativeFactions.defeated(t),"Unloaded saved UUID still prevents defeat");
     NativeFactions.death(w,unloaded);c.assertTrue(NativeFactions.defeated(t),"Final observed identity releases last survivor");
     c.assertTrue(NativeHostileSites.journal(t).getAsJsonObject("reward").getAsJsonObject("credit").get("id").getAsString().equals(player.getUuidAsString()),"Non-player final action retains participating player credit");cleanup(c,t);c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeRewardEveryReachableSavePrefixKeepsSingleProjectionAndDefersUnsafeCollection(TestContext c)throws Exception{
+    var w=c.getWorld();
+    for(String boundary:List.of("before-state-write","after-state-write","before-marker-flush","after-marker-flush")){
+      var t=camp(c);NativeHostileSites.inspect(w,t);var player=c.createMockCreativeServerPlayerInWorld();var center=SettlementRuntime.pos(t);
+      player.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+      NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString(),player);
+      var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());
+      w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
+      NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
+      try{NativeHostileSites.reward(w,t);throw new AssertionError("Expected interruption "+boundary);}catch(IOException expected){}
+      NativeHostileSites.FAULT.remove();var live=NativeHostileSites.journal(t).getAsJsonObject("reward");
+      BlockPos at=live.has("pos")?BlockPos.fromLong(live.get("pos").getAsLong()):null;
+      boolean physical=at!=null&&w.getBlockState(at).isOf(VillageBlocks.VICTORY);
+      if(physical&&boundary.equals("before-marker-flush")){
+        c.assertTrue(NativeHostileSites.removalPending(w,at),"Unproved native output is not collectible");
+        c.assertTrue(!w.breakBlock(at,true,player),"Actual native collector is refused before drops/removal");
+        c.assertTrue(w.getBlockState(at).isOf(VillageBlocks.VICTORY),"Exact provisional projection retained");
+      }
+      if(physical&&boundary.equals("after-marker-flush")){
+        c.assertTrue(NativeHostileSites.diskReceipt(w,at,"reward:"+t.get("id").getAsString()),"Independent physical region proves output");
+        c.assertTrue(w.breakBlock(at,true,player),"Collector allowed only after durable proof");
+      }
+      // A new town object comes from its independent native state file. The
+      // physical world is kept independently; no completion flag fabricates it.
+      var old=diskTown(c,t);SettlementState.get(w).towns.remove(t);SettlementState.get(w).towns.add(old);t=old;
+      NativeHostileSites.reward(w,t);NativeHostileSites.reward(w,t);
+      var recovered=NativeHostileSites.journal(t).getAsJsonObject("reward");var finalAt=BlockPos.fromLong(recovered.get("pos").getAsLong());
+      c.assertTrue(recovered.get("phase").getAsString().equals("placed"),"Retried native prefix completes");
+      c.assertTrue(w.getBlockState(finalAt).isOf(VillageBlocks.VICTORY)!=boundary.equals("after-marker-flush"),"Exactly one physical projection or the independently collected award, never both");
+      cleanup(c,t);
+    }c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeEnvironmentalVictoryHasExplicitCheckedMultiplayerClaim(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);var center=SettlementRuntime.pos(t);
+    NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString());
+    var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,null);
+    var alice=c.createMockCreativeServerPlayerInWorld();alice.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+    NativeHostileSites.claim(alice,t.get("id").getAsString());NativeHostileSites.claim(alice,t.get("id").getAsString());
+    var bob=c.createMockCreativeServerPlayerInWorld();bob.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);boolean rejected=false;
+    try{NativeHostileSites.claim(bob,t.get("id").getAsString());}catch(IllegalArgumentException expected){rejected=true;}
+    c.assertTrue(rejected,"Second player cannot steal a checked explicit claim");
+    c.assertTrue(NativeHostileSites.journal(diskTown(c,t)).getAsJsonObject("reward").getAsJsonObject("credit").get("id").getAsString().equals(alice.getUuidAsString()),"Independent native file keeps claimant");
+    cleanup(c,t);c.complete();
   }
 
 }
