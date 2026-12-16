@@ -10,6 +10,7 @@ final class SeededConstruction {
   static void begin(JsonObject town, JsonObject job, JsonObject project, JsonObject observations) {
     JsonObject input = new JsonObject();
     input.add("id", project.get("id"));
+    input.addProperty("faction", NativeFactions.faction(town));
     input.add("variant", project.get("variant"));
     input.add("layoutSeed", job.get("layoutSeed"));
     input.addProperty("decorVersion", 3);
@@ -87,6 +88,16 @@ final class SeededConstruction {
     for (String key : List.of("id", "variant", "layoutSeed", "decorVersion"))
       if (!result.get(key).equals(input.get(key)))
         throw new IllegalArgumentException("Blueprint intent mismatch");
+    if (input.has("faction")
+        && input.get("faction").getAsString().equals("pillager")
+        && (!result.has("sourcePalette")
+            || !result.getAsJsonObject("sourcePalette").has("theme")
+            || !result
+                .getAsJsonObject("sourcePalette")
+                .get("theme")
+                .getAsString()
+                .equals("pillager_v1")))
+      throw new IllegalArgumentException("Hostile blueprint style mismatch");
     int width = result.get("width").getAsInt(),
         depth = result.get("depth").getAsInt(),
         height = result.get("height").getAsInt();

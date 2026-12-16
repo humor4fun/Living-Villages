@@ -32,7 +32,7 @@ For multiplayer, every Java client and the Java server need this mod, matching M
 
 The [settlement control and recovery matrix](JAVA_SETTLEMENT_PARITY.md) lists concrete supported controls and independent gaps.
 
-The following Bedrock systems are **not yet ported to Java**: pillager settlement development/style, trade roads and bridges, exploration trails, settlement expeditions, caravans and roadside cargo, stackable explosion reinforcement/plaque controls, public street decoration, retrofitting existing buildings, and autonomous infrastructure upgrades. Explorer, Road Builder, Pioneer and Quarry Operator can be assigned as trade/supply roles, but their Java field services are not implemented. Raiders currently defend against local hostile mobs, rather than attack another settlement. No feature in the main Bedrock chapters should be assumed to work in Java unless included above.
+The following Bedrock systems are **not yet ported to Java**: bridges, exploration trails, settlement expeditions, Bedrock’s ten-member llama caravans and roadside cargo, stackable explosion reinforcement/plaque controls, public street decoration, retrofitting existing buildings, and autonomous infrastructure upgrades. Explorer, Pioneer and Quarry Operator field services remain unimplemented. Native Road Builders make supplied dry routes; guarded Traders carry real stacks between same-faction stores. Raiders defend locally against opposing factions. No feature in the main Bedrock chapters should be assumed to work in Java unless included above.
 
 ## Build and verify
 
@@ -46,7 +46,7 @@ Refreshment command examples: `/livingvillages choose juice_house juice_garden` 
 
 ## Read the complete role catalog
 
-Use `/livingvillages rolecatalog` (or `/lv rolecatalog`) to read the 41 resident professions and four special identities. Append a page number from 1 to 5 to browse. The directory is read-only. Ordinary Resident is the no-profession assignment; Village Builder is managed by its settlement. Pillager Foreman and physical Caravan Crew are documented identities but are not implemented in the Java preview. Public worker assignment cannot convert a resident into a builder, foreman or convoy member.
+Use `/livingvillages rolecatalog` (or `/lv rolecatalog`) to read the 41 resident professions and four special identities. Append a page number from 1 to 5 to browse. The directory is read-only. Ordinary Resident is the no-profession assignment; Village Builder is managed by its settlement. Pillager Foremen now belong to discovered hostile outposts. Native guarded Trader cargo runs use existing residents; Bedrock’s separate physical Caravan Crew identities are not implemented. Public worker assignment cannot convert a resident into a builder, foreman or convoy member.
 
 ## Shared procedural generator
 
@@ -73,3 +73,34 @@ Production does not force GC. These measurements are host-specific, not native
 client or device acceptance.
 
 Java generic depot delivery uses checked exact-native custody and physical chest/barrel chunk receipts. Admission is staged privately in native chunk NBT and verified durable before the stack is exposed in the live output; proof failure exposes no new item. Load original stores and leave empty capacity for recovery; cancellation of pending custody returns to the original physical source half. Replaced stores and journal IO/corruption require administrator repair with a coherent world/journal backup. Legacy uncertain records remain preserved and do not replay. Custody bounds active/reserved work plus retained history to 256 records per dimension while permitting continued lifetime use. Checked monotonic ID issuance prevents stale JSON replay after automatic terminal receipt cleanup. Load original source/admission chunks for cleanup; archive finished UI history separately. Capacity refusal leaves a healthy writer usable after maintenance, while checked IO faults require repair/restart. Legacy queued orders without checked custody must be cancelled and recreated after supply inspection. See [native custody protocol](implementation/NATIVE_CUSTODY.md). Free basic clinic care and accessible player stores remain unchanged.
+
+## Hostile outposts and native cargo runs
+
+Stay near three pillagers beside a tall outpost-like timber/masonry structure to
+discover a hostile settlement. A patrol alone does not qualify. `/lv` near the
+camp reports its project and shortages; hostile controls are read-only. Its
+foreman uses real supplies and intact tools from the founding stores, then the
+shared pillager-styled layout is constructed. Containers remain accessible.
+Unloaded members keep their identity; only confirmed deaths count toward defeat.
+Existing buildings and loot remain after defeat. Standards are decorative.
+
+For a friendly dry road, assign a Road Builder and give that resident an intact
+shovel and cobblestone. Discover another active friendly settlement within 512
+blocks. The worker selects the nearest one and lays a one-block route across
+clear, loaded, dry terrain. Clear obstacles; there are no automatic bridges or
+detours yet. Link a communal chest/barrel at each end with `/lv storage`. Assign
+a Trader with an empty carried pack and a nearby Caravan Guard with a sword.
+The Trader loads one ordinary native stack, follows the completed road, and
+unloads into the destination store; the guard follows and defends. Stay nearby
+so the route and crew remain loaded. Damaged roads, absent guards and full or
+unloaded stores wait without creating goods. Hostile crews use the same faction
+rules and camp stores; they do not deliver to friendly settlements.
+
+Native handoffs use checked write-ahead records and receipts saved with the
+actual pack/store. Verified restart recovery finishes each effect once; missing
+identities, changed data or IO failures wait for repair and inspection. Keep the
+world’s living_villages/faction-custody directory with backups. Destination
+stores need an empty slot for each whole native stack. A paused transfer reserves
+only its affected slots; other slots stay accessible. Container removal waits
+before drops, and worker death drops unrelated gear while retaining pending
+cargo in the recovery record. See [the detailed native differences](JAVA_SETTLEMENT_PARITY.md).

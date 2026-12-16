@@ -40,23 +40,7 @@ public final class WorkerEngine {
     ServerLivingEntityEvents.AFTER_DEATH.register(
         (entity, damage) -> {
           if (!(entity.getWorld() instanceof ServerWorld w)) return;
-          for (JsonElement e : SettlementState.get(w).towns) {
-            var t = e.getAsJsonObject();
-            boolean changed =
-                t.getAsJsonArray("residents")
-                    .asList()
-                    .removeIf(
-                        r ->
-                            r.getAsJsonObject()
-                                .get("uuid")
-                                .getAsString()
-                                .equals(entity.getUuidAsString()));
-            if (t.get("builder").getAsString().equals(entity.getUuidAsString())) {
-              t.addProperty("builder", "");
-              changed = true;
-            }
-            if (changed) SettlementState.get(w).markDirty();
-          }
+          NativeFactions.death(w, entity.getUuidAsString());
         });
     UseEntityCallback.EVENT.register(
         (player, world, hand, target, hit) -> {
@@ -64,6 +48,17 @@ public final class WorkerEngine {
               || !(target instanceof WorkerEntity worker)
               || worker.role().equals("builder")
               || !(player instanceof ServerPlayerEntity p)) return ActionResult.PASS;
+          if (worker.hostile()) return ActionResult.FAIL;
+          if (player.isSneaking()
+              && !player.getStackInHand(hand).isEmpty()
+              && FactionCustody.busy(worker)) {
+            player.sendMessage(
+                Text.literal(
+                    "This worker's faction transfer is paused; supplies remain with you. Repair"
+                        + " storage/restart."),
+                false);
+            return ActionResult.SUCCESS;
+          }
           if (player.isSneaking()) {
             ItemStack held = player.getStackInHand(hand);
             if (held.isEmpty() && worker.role().equals("healer")) {
@@ -118,10 +113,23 @@ public final class WorkerEngine {
               .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        if (pauseForFactionCustody(worker)) continue;
+        if (worker.hostile()) {
+          if (NativeFactions.defeated(t)) continue;
+          NativeFactions.equip(w, t, worker);
+          if (NativeTransport.step(w, t, worker)) continue;
+          if (!w.getEntitiesByClass(
+                  net.minecraft.entity.LivingEntity.class,
+                  new Box(worker.getBlockPos()).expand(24),
+                  target -> NativeFactions.enemy(worker, target))
+              .isEmpty()) WorkerCombat.step(w, t, worker);
+          continue;
+        }
         if (ServiceEngine.assigned(w, worker)) {
           status(worker, "Assigned to a depot delivery; see Service orders");
           continue;
         }
+        if (NativeTransport.step(w, t, worker)) continue;
         if (!FIELD.contains(worker.role())) {
           restock(w, worker);
           continue;
@@ -159,6 +167,16 @@ public final class WorkerEngine {
         LivingVillages.LOGGER.debug("Worker waits", ex);
       }
     }
+  }
+
+  static boolean pauseForFactionCustody(WorkerEntity worker) {
+    if (!FactionCustody.busy(worker)) return false;
+    worker.getNavigation().stop();
+    status(
+        worker,
+        "Faction transfer paused; reserved slots stay private, other gear is accessible. Repair"
+            + " storage/restart.");
+    return true;
   }
 
   public static void status(WorkerEntity worker, String message) {
@@ -242,7 +260,9 @@ public final class WorkerEngine {
     ItemStack best = ItemStack.EMPTY;
     for (int i = 0; i < w.pack().size(); i++) {
       var s = w.pack().getStack(i);
-      if (type.isInstance(s.getItem())
+      if (!FactionCustody.reserved(w.pack(), i)
+          && type.isInstance(s.getItem())
+          && (!s.isDamageable() || s.getDamage() < s.getMaxDamage())
           && NativeInventories.ordinary(s)
           && (!state.isToolRequired() || s.isSuitableFor(state))
           && (best.isEmpty()

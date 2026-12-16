@@ -99,6 +99,9 @@ public final class ServiceEngine {
     var entity = w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     if (!(entity instanceof WorkerEntity staff) || !staff.isAlive())
       throw new IllegalArgumentException("Assigned staff is absent, dead or unloaded");
+    if (FactionCustody.busy(staff))
+      throw new IllegalArgumentException(
+          "Staff has a pending faction transfer; repair/restart before this duty");
     if (!staff.role().equals(o.get("role").getAsString()) || staff.role().equals("citizen"))
       throw new IllegalArgumentException(
           "Assigned staff changed profession; cancel and create a new order");
@@ -145,11 +148,14 @@ public final class ServiceEngine {
       throw new IllegalArgumentException(
           "Choose separate stores; double-chest halves share one inventory");
     int input = o.get("slot").getAsInt();
+    if (FactionCustody.reserved(from, input))
+      throw new IllegalArgumentException(
+          "Selected slot has pending faction custody; other slots remain usable");
     if (input >= from.size() || from.getStack(input).isEmpty())
       throw new IllegalArgumentException("Missing input: selected source slot is empty");
     int output = -1;
     for (int i = 0; i < to.size(); i++)
-      if (to.getStack(i).isEmpty()) {
+      if (!FactionCustody.reserved(to, i) && to.getStack(i).isEmpty()) {
         output = i;
         break;
       }
@@ -168,6 +174,8 @@ public final class ServiceEngine {
    * In-memory helper for mock/simple inventories only; production stores MUST use ServiceCustody.
    */
   static void handoff(Inventory from, Inventory to, int input, int output) {
+    if (FactionCustody.reserved(from, input) || FactionCustody.reserved(to, output))
+      throw new IllegalArgumentException("Selected faction custody slot is pending");
     if (from == to || from.getStack(input).isEmpty() || !to.getStack(output).isEmpty())
       throw new IllegalArgumentException("Reserved storage changed");
     if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))

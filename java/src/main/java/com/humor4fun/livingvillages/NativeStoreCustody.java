@@ -167,6 +167,9 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public void debit(NbtCompound r) {
     var source = slot(r.getCompound("source"));
+    if (FactionCustody.reserved(source.inventory(), source.index()))
+      throw new IllegalArgumentException(
+          "Source slot has pending faction custody; other slots remain usable");
     var old = source.inventory().getStack(source.index());
     var item = payload(world, r);
     if (!ItemStack.areEqual(old, item))
@@ -181,6 +184,9 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     if (!world.getServer().isOnThread())
       throw new IOException("Native credit requires synchronous server-thread ownership");
     var output = slot(r.getCompound("admission"));
+    if (FactionCustody.reserved(output.inventory(), output.index()))
+      throw new IllegalArgumentException(
+          "Admission slot has pending faction custody; retained stack awaits free capacity");
     var item = payload(world, r);
     if (!output.inventory().getStack(output.index()).isEmpty()
         || item.getCount() > output.inventory().getMaxCount(item))
@@ -231,7 +237,8 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     var item = payload(world, r);
     // Stay in the originally pinned physical half; do not redirect into a replacement half.
     for (int i = 0; i < pinned.inventory().size(); i++)
-      if (pinned.inventory().getStack(i).isEmpty()
+      if (!FactionCustody.reserved(pinned.inventory(), i)
+          && pinned.inventory().getStack(i).isEmpty()
           && item.getCount() <= pinned.inventory().getMaxCount(item)) {
         var result = original.copy();
         result.putInt("slot", i);
@@ -353,6 +360,10 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
       throws IOException {
     var from = slots(world, source).get(input);
     var to = slots(world, destination).get(output);
+    if (FactionCustody.reserved(from.inventory(), from.index())
+        || FactionCustody.reserved(to.inventory(), to.index()))
+      throw new IllegalArgumentException(
+          "Selected slot has pending faction custody; no debit started");
     if (slots(world, source).stream()
         .anyMatch(a -> slots(world, destination).stream().anyMatch(b -> a.entity() == b.entity())))
       throw new IllegalArgumentException(

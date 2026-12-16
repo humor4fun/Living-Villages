@@ -41,6 +41,10 @@ public final class SettlementControls {
     } else if (mayor || player.isSneaking() && !(entity instanceof WorkerEntity))
       town = SettlementRuntime.nearest(player.getServerWorld(), entity.getBlockPos(), 96);
     if (town == null) return ActionResult.PASS;
+    if (NativeFactions.hostile(town)) {
+      SettlementRuntime.show(player, town);
+      return ActionResult.SUCCESS;
+    }
     // Surveying/funding is idle for the Builder, as in the shared pending-build path.
     boolean building =
         town.has("job")
@@ -54,6 +58,10 @@ public final class SettlementControls {
   }
 
   public static void show(ServerPlayerEntity p, JsonObject town) {
+    if (NativeFactions.hostile(town)) {
+      SettlementRuntime.show(p, town);
+      return;
+    }
     p.sendMessage(
         Text.literal(town.get("name").getAsString() + " · Settlement controls")
             .formatted(Formatting.GOLD),
@@ -70,6 +78,7 @@ public final class SettlementControls {
   }
 
   public static void retry(ServerWorld world, JsonObject town) {
+    NativeFactions.requireFriendly(town);
     town.addProperty("blocked", false);
     if (town.has("job")) {
       var job = town.getAsJsonObject("job");
@@ -82,6 +91,7 @@ public final class SettlementControls {
   }
 
   public static void resurvey(ServerWorld world, JsonObject town) {
+    NativeFactions.requireFriendly(town);
     if (!town.has("job"))
       throw new IllegalArgumentException("Wait for the saved project survey first.");
     var job = town.getAsJsonObject("job");
@@ -166,6 +176,7 @@ public final class SettlementControls {
     try {
       var town = SettlementRuntime.nearest(p.getServerWorld(), p.getBlockPos(), 128);
       if (town == null) throw new IllegalArgumentException("Return to your settlement first.");
+      NativeFactions.requireFriendly(town);
       action.accept(p, town);
       return 1;
     } catch (IllegalArgumentException ex) {

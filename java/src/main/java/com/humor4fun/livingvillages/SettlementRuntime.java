@@ -59,6 +59,8 @@ public final class SettlementRuntime {
   public static JsonObject discover(ServerWorld world, BlockPos at) {
     JsonObject existing = nearest(world, at, 96);
     if (existing != null) return existing;
+    JsonObject hostile = NativeFactions.discover(world, at);
+    if (hostile != null) return hostile;
     var people =
         world.getEntitiesByClass(
             VillagerEntity.class,
@@ -103,7 +105,7 @@ public final class SettlementRuntime {
     return new BlockPos(t.get("x").getAsInt(), t.get("y").getAsInt(), t.get("z").getAsInt());
   }
 
-  private static VillagerEntity builder(ServerWorld world, JsonObject t) {
+  static VillagerEntity builder(ServerWorld world, JsonObject t) {
     String id = t.get("builder").getAsString();
     if (!id.isEmpty()) {
       Entity e = world.getEntity(UUID.fromString(id));
@@ -111,7 +113,10 @@ public final class SettlementRuntime {
       return null;
     }
     if (!world.isChunkLoaded(pos(t))) return null;
-    WorkerEntity v = VillageEntities.WORKER.create(world);
+    if (NativeFactions.defeated(t)) return null;
+    WorkerEntity v =
+        (NativeFactions.hostile(t) ? VillageEntities.PILLAGER_BUILDER : VillageEntities.WORKER)
+            .create(world);
     if (v == null) return null;
     v.refreshPositionAndAngles(pos(t).getX() + .5, pos(t).getY(), pos(t).getZ() + .5, 0, 0);
     v.setCustomName(Text.literal("Village Builder").formatted(Formatting.GOLD));
@@ -119,6 +124,9 @@ public final class SettlementRuntime {
     v.setPersistent();
     v.addCommandTag(BUILDER);
     v.role("builder");
+    v.membership(t);
+    if (v.hostile())
+      v.setCustomName(Text.literal("Pillager Foreman").formatted(Formatting.DARK_RED));
     if (!world.spawnEntity(v)) return null;
     t.addProperty("builder", v.getUuidAsString());
     SettlementState.get(world).checkpoint(world);
@@ -144,7 +152,31 @@ public final class SettlementRuntime {
   }
 
   public static void show(ServerPlayerEntity player, JsonObject t) {
+    if (t == null) throw new IllegalArgumentException("Find a settlement first.");
     JsonObject p = project(t);
+    if (NativeFactions.hostile(t)) {
+      player.sendMessage(
+          Text.literal(
+              t.get("name").getAsString()
+                  + " · "
+                  + (NativeFactions.defeated(t) ? "Defeated" : "Hostile pillager settlement")
+                  + " · "
+                  + t.getAsJsonArray("residents").size()
+                  + " managed residents\n"
+                  + status(t)
+                  + "\nHostile controls are read-only. Buildings and loot remain after defeat."),
+          false);
+      for (var need : p.getAsJsonObject("needs").entrySet())
+        player.sendMessage(
+            Text.literal(
+                label(need.getKey())
+                    + ": "
+                    + credit(t, need.getKey())
+                    + " / "
+                    + need.getValue().getAsInt()),
+            false);
+      return;
+    }
     player.sendMessage(
         Text.literal(t.get("name").getAsString()).formatted(Formatting.GOLD, Formatting.BOLD),
         false);
@@ -171,7 +203,10 @@ public final class SettlementRuntime {
     button(buttons, "Population", "/livingvillages population");
     button(buttons, "Settlement controls", "/livingvillages controls");
     button(buttons, "Retry saved project", "/livingvillages retry");
-    button(buttons, "Supply graph", "/livingvillages supply " + t.get("id").getAsString() + " all building 1");
+    button(
+        buttons,
+        "Supply graph",
+        "/livingvillages supply " + t.get("id").getAsString() + " all building 1");
     button(
         buttons,
         t.get("paused").getAsBoolean() ? "Resume growth" : "Pause growth",
@@ -199,6 +234,7 @@ public final class SettlementRuntime {
   }
 
   public static void choose(ServerWorld w, JsonObject t, String id, String variant) {
+    NativeFactions.requireFriendly(t);
     if (t.has("job")
         && Set.of("walking", "building", "finishing", "stocking")
             .contains(t.getAsJsonObject("job").get("phase").getAsString()))
@@ -237,6 +273,7 @@ public final class SettlementRuntime {
   }
 
   public static int deliver(ServerPlayerEntity player, JsonObject t) {
+    NativeFactions.requireFriendly(t);
     if (!t.has("job") || !t.getAsJsonObject("job").get("phase").getAsString().equals("funding"))
       throw new IllegalArgumentException(
           "Wait for the local plot survey before delivering materials.");
@@ -295,6 +332,7 @@ public final class SettlementRuntime {
           } catch (IllegalArgumentException ignored) {
           }
         }
+    if (now % 100 == 0) NativeFactions.discoverNearby(w);
     Set<JsonObject> populationBatch = Collections.newSetFromMap(new IdentityHashMap<>());
     if (now % 100 == 0) {
       var eligible =
@@ -320,24 +358,44 @@ public final class SettlementRuntime {
             t.addProperty("bank", Math.min(576000, t.get("bank").getAsLong() + elapsed));
           state.markDirty();
         }
+        if (NativeFactions.defeated(t)) continue;
         if (!nearby(w, t)) {
           NativeBlueprints.unload(t);
           continue;
         }
         if (populationBatch.contains(t)) {
-          builder(w, t);
+          var foreman = builder(w, t);
+          if (NativeFactions.hostile(t)
+              && foreman instanceof WorkerEntity worker
+              && !FactionCustody.busy(worker)
+              && (!t.has("job")
+                  || Set.of("generating", "survey", "pricing", "funding")
+                      .contains(t.getAsJsonObject("job").get("phase").getAsString()))) {
+            NativeFactions.equip(w, t, worker);
+            if (!w.getEntitiesByClass(
+                    net.minecraft.entity.LivingEntity.class,
+                    new Box(worker.getBlockPos()).expand(16),
+                    target -> NativeFactions.enemy(worker, target))
+                .isEmpty()) {
+              try {
+                WorkerCombat.step(w, t, worker);
+              } catch (IllegalArgumentException ex) {
+                WorkerEngine.status(worker, ex.getMessage());
+              }
+            }
+          }
           employ(w, t);
           SettlementPopulation.recruit(w, t);
         }
         if (t.has("job")) {
           if (t.getAsJsonObject("job").get("phase").getAsString().equals("funding")
               && now % 100 == 0
-              && !t.get("paused").getAsBoolean()) grow(t);
+              && !t.get("paused").getAsBoolean()) grow(w, t);
           build(w, t);
           continue;
         }
         if (t.getAsJsonArray("completed").size() >= MAX_ADDITIONS) continue;
-        if (now % 100 == 0 && !t.get("paused").getAsBoolean()) grow(t);
+        if (now % 100 == 0 && !t.get("paused").getAsBoolean()) grow(w, t);
         if ((!t.has("blocked") || !t.get("blocked").getAsBoolean()) && now % 20 == 0) start(w, t);
       } catch (Exception error) {
         LivingVillages.LOGGER.warn("Settlement {} waits: {}", t.get("name"), error.getMessage());
@@ -347,7 +405,11 @@ public final class SettlementRuntime {
     }
   }
 
-  private static void grow(JsonObject t) {
+  private static void grow(ServerWorld w, JsonObject t) {
+    if (NativeFactions.hostile(t)) {
+      NativeFactions.fund(w, t);
+      return;
+    }
     long bank = t.get("bank").getAsLong();
     int pulses = (int) Math.min(16, bank / 600);
     if (pulses == 0) return;
@@ -439,6 +501,17 @@ public final class SettlementRuntime {
 
   static void build(ServerWorld w, JsonObject t) {
     JsonObject job = t.getAsJsonObject("job");
+    if (NativeFactions.defeated(t)) return;
+    var actor =
+        w.getEntity(
+            UUID.fromString(
+                t.get("builder").getAsString().isEmpty()
+                    ? "00000000-0000-0000-0000-000000000000"
+                    : t.get("builder").getAsString()));
+    if (actor instanceof WorkerEntity worker && FactionCustody.busy(worker)) {
+      job.addProperty("status", "Foreman's faction custody is paused; repair storage/restart");
+      return;
+    }
     String phase = job.get("phase").getAsString();
     if (phase.equals("generating") || phase.equals("pricing")) {
       SeededConstruction.poll(w, t, job);
@@ -663,6 +736,24 @@ public final class SettlementRuntime {
       SettlementState.get(w).checkpoint(w);
       return;
     }
+    if (NativeFactions.hostile(t) && Set.of("building", "finishing", "stocking").contains(phase)) {
+      var staff = builder(w, t);
+      if (staff instanceof WorkerEntity equipped
+          && WorkerEngine.tool(equipped, AxeItem.class, Blocks.OAK_LOG.getDefaultState()).isEmpty())
+        NativeFactions.equip(w, t, equipped);
+      if (!(staff instanceof WorkerEntity foreman)
+          || !foreman.isAlive()
+          || WorkerEngine.tool(foreman, AxeItem.class, Blocks.OAK_LOG.getDefaultState())
+              .isEmpty()) {
+        job.addProperty(
+            "status", "Construction needs the loaded foreman and an intact axe from camp stores");
+        return;
+      }
+      if (!foreman.getBlockPos().isWithinDistance(o, 96)) {
+        job.addProperty("status", "Construction waits for its foreman at the local plot");
+        return;
+      }
+    }
     if (phase.equals("stocking")) {
       JsonArray claimed = job.getAsJsonArray("stocked");
       for (JsonElement e : template.getAsJsonArray("containers")) {
@@ -767,6 +858,10 @@ public final class SettlementRuntime {
         w.setBlockState(at, after, Block.NOTIFY_LISTENERS | Block.FORCE_STATE);
       job.addProperty("cursor", cursor + 1);
     }
+    if (NativeFactions.hostile(t) && builder(w, t) instanceof WorkerEntity foreman) {
+      var axe = WorkerEngine.tool(foreman, AxeItem.class, Blocks.OAK_LOG.getDefaultState());
+      if (!axe.isEmpty()) axe.damage(1, foreman, net.minecraft.entity.EquipmentSlot.MAINHAND);
+    }
     SettlementState.get(w).markDirty();
     job.addProperty("status", "Building: " + Math.round((cursor * 100.0) / cells.size()) + "%");
     if (cursor == cells.size()) {
@@ -793,6 +888,9 @@ public final class SettlementRuntime {
     // stops here, the still-pending journal can safely adopt its placed cells.
     w.getChunkManager().save(true);
     JsonObject b = new JsonObject();
+    b.addProperty("faction", NativeFactions.faction(t));
+    if (template.has("sourcePalette"))
+      b.add("sourcePalette", template.get("sourcePalette").deepCopy());
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
     if (template.has("layoutSeed")) {
@@ -822,6 +920,16 @@ public final class SettlementRuntime {
     b.add("stocked", t.getAsJsonObject("job").get("stocked").deepCopy());
     b.add("palette", t.getAsJsonObject("job").get("palette").deepCopy());
     t.getAsJsonArray("completed").add(b);
+    if (NativeFactions.hostile(t)) {
+      if (!t.has("stores")) t.add("stores", new JsonArray());
+      for (var element : template.getAsJsonArray("containers")) {
+        var c = element.getAsJsonObject();
+        long at =
+            o.add(c.get("x").getAsInt(), c.get("y").getAsInt(), c.get("z").getAsInt()).asLong();
+        var value = new JsonPrimitive(at);
+        if (!t.getAsJsonArray("stores").contains(value)) t.getAsJsonArray("stores").add(value);
+      }
+    }
     t.remove("job");
     t.addProperty("age", 0L);
     // Every unbuilt layout can be planned, including landmarks in a new settlement.
@@ -859,15 +967,14 @@ public final class SettlementRuntime {
       var r = e.getAsJsonObject();
       if (r.has("slot") || r.has("manual") && r.get("manual").getAsBoolean()) continue;
       Entity entity = w.getEntity(UUID.fromString(r.get("uuid").getAsString()));
-      if (!(entity instanceof WorkerEntity worker)) continue;
+      if (!(entity instanceof WorkerEntity worker) || FactionCustody.busy(worker)) continue;
       boolean assigned = false;
       for (JsonElement b : town.getAsJsonArray("completed")) {
         var building = b.getAsJsonObject();
         JsonArray workplaces =
             building.has("workplaces")
                 ? building.getAsJsonArray("workplaces")
-                : NativeCatalog.template(
-                        NativeCatalog.byFile(building.get("file").getAsString()))
+                : NativeCatalog.template(NativeCatalog.byFile(building.get("file").getAsString()))
                     .getAsJsonArray("workplaces");
         for (JsonElement slot : workplaces) {
           var job = slot.getAsJsonObject();

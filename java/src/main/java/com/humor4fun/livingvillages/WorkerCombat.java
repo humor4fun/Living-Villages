@@ -1,7 +1,7 @@
 package com.humor4fun.livingvillages;
 
 import com.google.gson.JsonObject;
-import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.item.*;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
@@ -11,7 +11,9 @@ public final class WorkerCombat {
   public static void step(ServerWorld w, JsonObject town, WorkerEntity worker) {
     var targets =
         w.getEntitiesByClass(
-            HostileEntity.class, new Box(worker.getBlockPos()).expand(24), e -> e.isAlive());
+            LivingEntity.class,
+            new Box(worker.getBlockPos()).expand(24),
+            e -> NativeFactions.enemy(worker, e));
     if (targets.isEmpty()) {
       WorkerEngine.go(
           worker,
@@ -33,7 +35,10 @@ public final class WorkerCombat {
         return;
       }
       if (!worker.canSee(target)) throw new IllegalArgumentException("Target is out of sight");
-      if (NativeInventories.count(worker.pack(), Items.BOW) < 1
+      int bowSlot = NativeInventories.slot(worker.pack(), Items.BOW);
+      ItemStack bow = bowSlot < 0 ? ItemStack.EMPTY : worker.pack().getStack(bowSlot);
+      if (bow.isEmpty()
+          || bow.getDamage() >= bow.getMaxDamage()
           || !NativeInventories.take(worker.pack(), Items.ARROW, 1))
         throw new IllegalArgumentException("Supply a bow and arrows");
       var arrow =
@@ -44,13 +49,18 @@ public final class WorkerCombat {
           dy = target.getBodyY(.5) - arrow.getY() + Math.sqrt(dx * dx + dz * dz) * .1;
       arrow.setVelocity(dx, dy, dz, 1.6F, 4F);
       w.spawnEntity(arrow);
+      bow.damage(1, worker, net.minecraft.entity.EquipmentSlot.MAINHAND);
       WorkerEngine.status(worker, "Protecting the town with supplied arrows");
       return;
     }
     var sword =
         WorkerEngine.tool(
-            worker, SwordItem.class, net.minecraft.block.Blocks.COBWEB.getDefaultState());
-    if (sword.isEmpty()) throw new IllegalArgumentException("Supply a sword");
+            worker,
+            worker.role().equals("builder") ? AxeItem.class : SwordItem.class,
+            net.minecraft.block.Blocks.COBWEB.getDefaultState());
+    if (sword.isEmpty())
+      throw new IllegalArgumentException(
+          worker.role().equals("builder") ? "Supply an intact axe" : "Supply an intact sword");
     if (worker.squaredDistanceTo(target) > 6) {
       WorkerEngine.go(worker, target.getBlockPos());
       return;

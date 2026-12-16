@@ -215,6 +215,12 @@ public final class VillageWorkersUI {
   public static void pack(ServerPlayerEntity p, WorkerEntity worker) {
     if (p.squaredDistanceTo(worker) > 36)
       throw new IllegalArgumentException("Walk within six blocks of this worker to open the pack");
+    if (FactionCustody.busy(worker))
+      p.sendMessage(
+          Text.literal(
+              "Only slots in this worker's pending faction transfer are reserved; other gear"
+                  + " remains usable. Repair storage/restart to recover."),
+          false);
     p.openHandledScreen(
         new SimpleNamedScreenHandlerFactory(
             (sync, inventory, player) ->
