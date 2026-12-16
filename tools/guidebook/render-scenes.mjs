@@ -1,3 +1,4 @@
+import {supplyFlowModel} from './supply-flow.mjs';
 import {sceneIllustrations,sourceTheme} from './render-catalog.mjs';
 import {bridgeSection,bridgePierSection} from '../../packs/living_villages_bp/scripts/bridge-geometry.js';
 import {postBlocks} from '../../packs/living_villages_bp/scripts/infrastructure.js';
@@ -10,6 +11,7 @@ const sources=new Map(sceneIllustrations(STREET_DESIGNS).map(s=>[s.key,s]));
 function scene(key,w,d,theme){if(sources.get(key)?.theme!==theme.id)throw Error('Scene source theme mismatch '+key);const blocks=new Map(),entities=[],set=(x,y,z,type,states={})=>blocks.set(`${x},${y},${z}`,[x,y,z,type.includes(':')?type:'minecraft:'+type,states]);return {key,width:w,depth:d,height:18,theme:theme.id,entities,set,add(p,ox,oz){for(const b of p.blocks)if(b.type!=='minecraft:air')set(b.x+ox,b.y,b.z+oz,b.type,b.states??{});},finish(){return {...sources.get(key),width:w,depth:d,height:18,blocks:[...blocks.values()],entities};}};}
 function lamp(id,palette,level=2){return {blocks:postBlocks({design:id,palette,origin:{x:0,y:0,z:0},rotation:0,level}).map(b=>({...b.at,type:b.type,states:b.states}))};}
 export function* showcaseModels(){
+ yield supplyFlowModel(sources.get('scene--supply-flow'));
  for(const t of RENDER_THEMES){const p=blueprint('cottage','parlor',themePalette(t),0,3);yield {...sources.get('biome--'+t.id),width:p.width,depth:p.depth,height:p.height,blocks:p.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};}
  // Fit the complete furnishing, including its native footing, rather than a
  // surrounding presentation lawn. The rasterizer frames all emitted faces.
