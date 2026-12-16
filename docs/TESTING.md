@@ -323,3 +323,12 @@ Record device/version, steps, observed behavior, screenshots or video, and any C
 - Recheck Bedrock quarry pending-inventory locks, native double-chest aliases, Java chunk boundaries, Android touch repair, Xbox controller repair/split-screen and long-run tick cost separately.
 
 Minecraft retail: **pending**. Android: **pending**. Xbox/split-screen: **pending**. Native headless Java and mock results must be reported separately.
+
+## Settlement supply graph (issue #5)
+
+- Inspect two neighboring settlements with different completed buildings, rosters and linked stock. Open the graph through each Builder; follow upstream/downstream links and pages. Java links must retain the selected town even if another town becomes nearer; moving away must reject rather than silently switch the selected town.
+- Compare recorded/unloaded members with loaded and operational counts. Destroy a clinic station, unload a worker/store, remove tools/supplies and reopen the graph. Confirm shortages and lower-bound notices; distinguish planned processing from existing trades and free basic clinic care.
+- Inspect a building while its construction/recovery journal is active, then save/reload and finish it. It must count only after completion. Preserve old layouts/full snapshots, material credit, pending recovery, native trade history and named/damaged/enchanted items. No graph navigation should consume, move, lock or reserve items.
+- Check friendly Builder, hostile Foreman, Ordinary Resident and origin-owned Caravan Crew counts separately. Native Java foreman/physical-crew gaps must stay explicit. Check touch/controller scrolling on Android and Xbox and clickable native Java links.
+
+Minecraft retail: **pending**. Android: **pending**. Xbox: **pending**. Source/in-memory and headless native tests do not establish these results; rendered guide/PDF inspection is deferred.

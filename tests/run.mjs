@@ -55,3 +55,6 @@ await import("./guidebook-biomes.test.js");
 await import("./service-orders.test.js");
 await import("./workshop-guide.test.js");
 await import("./java-settlement.test.js");
+await import("./supply-graph.test.js");
+await import("./supply-bedrock.test.js");
+await import("./supply-guide.test.js");

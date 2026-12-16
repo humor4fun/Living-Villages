@@ -271,6 +271,10 @@ public final class VillageCommands {
                                             false);
                                       }))));
           root.then(
+              literal("supply")
+                  .executes(c -> run(c.getSource(), p -> VillageSupplyUI.show(p, town(p), "all", "building", 1)))
+                  .then(VillageSupplyUI.arguments()));
+          root.then(
               literal("catalog")
                   .executes(c -> run(c.getSource(), p -> catalog(p, 1)))
                   .then(

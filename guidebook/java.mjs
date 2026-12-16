@@ -30,6 +30,7 @@ export const JAVA_COMMANDS=[
  {id:'resurvey',syntax:'/livingvillages resurvey',example:'/livingvillages resurvey',effect:'Find a fresh plot before construction payment, keeping the chosen layout seed and credited supplies. Paid construction must recover its saved site.'},
  {id:'resident',syntax:'/livingvillages resident <uuid> <action>',example:'/livingvillages roster',effect:'Use the roster’s saved-identity links: roles <page>, assign <role>, pack, or automatic. Automatic releases a manual role override without replacing the resident or carried inventory.'}
 ];
+JAVA_COMMANDS.push({id:'supply',syntax:'/livingvillages supply [settlement node-or-group direction page]',example:'/livingvillages supply',effect:'Read this settlement’s supply graph. Click economic groups, nodes, upstream/downstream and page links; links stay bound to the selected settlement. Counts distinguish recorded, loaded and operational capacity; planned services stay planned. Browsing never locks construction or spends items.'});
 export const BEDROCK_EVENTS=['living_villages:status','living_villages:register_biome_palette','living_villages:register_biome_rule'];
 export function javaPages(F,U){
  const {fig,building,steps,callout,table,h}=U;
@@ -111,7 +112,7 @@ export function commandPages(F,U){
  ${rows([...JAVA_COMMANDS.slice(0,7),JAVA_COMMANDS.find(c=>c.id==='population')])}
  ${callout('Use the settlement you are standing near','Project commands act on the nearest settlement within 128 blocks. Move closer if the game asks you to find a village. Commands do not create supplies or clear a building plot for you.')}`},
  {id:'commands-java-workers',topic:'commands',appendix:true,className:'command-appendix',title:'Java: people & supplies',subtitle:'Appendix B · Start with workers to find the resident number used below.',body:`
- ${rows([...JAVA_COMMANDS.slice(7,13),JAVA_COMMANDS[16],JAVA_COMMANDS.find(c=>c.id==='rolecatalog')])}
+ ${rows([...JAVA_COMMANDS.slice(7,13),...JAVA_COMMANDS.filter(c=>['rolecatalog','supply'].includes(c.id))])}
  ${callout('Link the store you mean','Look directly at a chest or barrel within six blocks before using storage. Players can still open and use linked stores. Existing item names and enchantments stay with their items.')}`},
  {id:'commands-java-settlement',topic:'commands',appendix:true,className:'command-appendix',title:'Java: settlement planning',subtitle:'Appendix B · Saved homes, worker identities and recoverable projects.',body:`
  ${rows(JAVA_COMMANDS.slice(17))}

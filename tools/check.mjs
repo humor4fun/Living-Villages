@@ -59,6 +59,7 @@ const merchant=json.get("packs/living_villages_bp/entities/merchant.json")["mine
 assert.equal(merchant.description.identifier,json.get("packs/living_villages_rp/entity/merchant.entity.json")["minecraft:client_entity"].description.identifier);
 assert(json.has(path.join("packs/living_villages_bp",merchant.components["minecraft:economy_trade_table"].table)));
 assert(!all.some(p=>p.includes("/biomes/") || p.includes("/worldgen/")),"Prototype must not override vanilla world generation");
+execFileSync(process.execPath,["tools/generate_supply_graph.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_lighting.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_catalog.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pipe"});

@@ -561,7 +561,7 @@ test("Runtime: patrols do not become towns; anchored outposts discover persisten
  r.scan();await r.drain();let v=parseState(r.saved).villages[0];assert(v);assert.equal(v.faction,"pillager");assert.equal(v.founders.length,3);
  for(let i=0;i<4;i++){r.scan();await r.drain();}v=parseState(r.saved).villages[0];assert(v.builderId);assert.equal(r.entities.find(e=>e.id===v.builderId).typeId,"living_villages:pillager_builder");
  await loadEntry(r);r.scan();await r.drain();assert.equal(parseState(r.saved).villages.length,1);
- r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();assert(r.forms.at(-1).title.includes("pillager settlement"));assert.deepEqual(r.forms.at(-1).buttons,["Close"]);
+ r.scriptEvent({id:"living_villages:status",sourceEntity:p});await r.flush();assert(r.forms.at(-1).title.includes("pillager settlement"));assert.deepEqual(r.forms.at(-1).buttons,["Supply graph (read only)","Close"]);
 });
 test("Runtime: pillagers construct housing, keep hostile residents on reload, and stop rebuilding after defeat",async()=>{
  const r=await setup(),p=r.player();let s=parseState(r.saved),v=s.villages[0];v.faction="pillager";v.founders=[];v.builderId=null;r.entities[0].isValid=false;r.saved=JSON.stringify(s);await loadEntry(r);

@@ -1,0 +1,15 @@
+import {SUPPLY_GRAPH,supplyNode,supplyNeighbours} from './supply-graph.js';
+import {settlementSupply,supplyDetail,supplyMark} from './supply-status.js';
+const kinds=['building','profession','special','service','resource','equipment'];
+export function createSupplyUI({ActionFormData,getVillage,observe,valid=()=>true}){
+ return async function browse(player,villageId){let group=null,kind='building',page=0,id=null,direction='upstream';
+  for(let step=0;step<128&&player.isValid;step++){
+   const v=getVillage(villageId);if(!v||!valid(player,v))return;const report=settlementSupply(observe(v));let rows=[],actions=[],title='Settlement supply graph',body='Informational only: every building remains available. [+] verified operational · [~] present/recorded · [-] absent. Unloaded saved members remain recorded; planned services never become operational merely because a building exists.';
+   if(!group){rows=SUPPLY_GRAPH.groups;actions=rows.map(g=>()=>{group=g.id;page=0;});rows=rows.map(g=>({name:g.name}));body+='\n\n'+SUPPLY_GRAPH.cycles.map(c=>c.explanation).join('\n');}
+   else if(id){const n=supplyNode(id);title=n.name;body=supplyDetail(report,id);const neighbours=supplyNeighbours(id,direction);rows=neighbours.slice(page*8,page*8+8).map(({node,edge})=>({name:supplyMark(report.states[node.id])+' '+node.name+'\n'+edge.kind+(edge.status==='planned'?' (planned)':'')}));actions=neighbours.slice(page*8,page*8+8).map(({node})=>()=>{id=node.id;page=0;});
+    if((page+1)*8<neighbours.length){rows.push({name:'Next links'});actions.push(()=>page++);}if(page){rows.push({name:'Previous links'});actions.push(()=>page--);}rows.push({name:direction==='upstream'?'Browse downstream':'Browse upstream'});actions.push(()=>{direction=direction==='upstream'?'downstream':'upstream';page=0;});rows.push({name:'Back to '+SUPPLY_GRAPH.groups.find(g=>g.id===group).name});actions.push(()=>{id=null;page=0;});
+   }else{title=SUPPLY_GRAPH.groups.find(g=>g.id===group).name;const all=SUPPLY_GRAPH.nodes.filter(n=>n.group===group&&n.kind===kind).sort((a,b)=>a.order-b.order||a.name.localeCompare(b.name));const shown=all.slice(page*10,page*10+10);rows=shown.map(n=>({name:supplyMark(report.states[n.id])+' '+n.name+'\n'+report.states[n.id].count+' present · '+report.states[n.id].operational+' operational'+(n.planned?' · planned':'')}));actions=shown.map(n=>()=>{id=n.id;page=0;direction='upstream';});body+='\n\n'+v.name+' · '+kind+' · page '+(page+1)+'/'+Math.max(1,Math.ceil(all.length/10));if((page+1)*10<all.length){rows.push({name:'Next page'});actions.push(()=>page++);}if(page){rows.push({name:'Previous page'});actions.push(()=>page--);}rows.push({name:'Show '+kinds[(kinds.indexOf(kind)+1)%kinds.length]});actions.push(()=>{kind=kinds[(kinds.indexOf(kind)+1)%kinds.length];page=0;});rows.push({name:'Economic groups'});actions.push(()=>{group=null;page=0;});}
+   const form=new ActionFormData().title(title).body(body);for(const row of rows)form.button(row.name);form.button('Close');const result=await form.show(player);if(result.canceled||result.selection>=actions.length)return;actions[result.selection]?.();
+  }
+ };
+}
