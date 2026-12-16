@@ -65,3 +65,5 @@ await import("./survey-preview.test.js");
 
 await import('./guidebook-character.test.js');
 await import("./fortress-guide.test.js");
+
+await import("./growth-time-guide.test.js");

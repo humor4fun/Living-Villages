@@ -105,3 +105,27 @@ figure[data-render-key]{position:relative}
 #moats-and-gardens .fortress-site-notes p{font-size:12px;line-height:1.4;margin:8px 0}
 #moats-and-gardens .callout{margin-top:9px;padding:9px 12px}
 #moats-and-gardens .callout p{font-size:12px;line-height:1.35}
+
+/* Issue 15: connected milestones and a shared-scale time chart, with live text labels. */
+.growth-timeline{list-style:none;margin:16px 0;padding:0 0 0 14px;border-left:3px solid var(--green)}
+.growth-timeline li{position:relative;display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;margin:0 0 15px;padding:8px;background:var(--mint);break-inside:avoid}
+.growth-timeline li::before{content:"";position:absolute;left:-23px;top:26px;width:13px;height:13px;border:3px solid var(--green);border-radius:50%;background:white}
+.growth-timeline figure,.autonomy-chart figure{margin:0;min-width:0}
+.growth-timeline figure img{width:100%;height:85px;object-fit:contain}
+.growth-timeline figcaption,.autonomy-chart figcaption{font-size:11px;line-height:1.25}
+.growth-timeline h3,.autonomy-chart h3{font-size:15px;line-height:1.3;margin:0 0 5px}
+.growth-timeline p{font-size:13px;line-height:1.4;margin:5px 0}
+.growth-timeline .milestone-unit{color:var(--green)}
+.autonomy-chart{margin:12px 0;border:1px solid var(--line);padding:10px}
+.autonomy-chart section{display:grid;grid-template-columns:100px minmax(0,1fr);gap:14px;padding:9px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.autonomy-chart figure img{width:100%;height:76px;object-fit:contain}
+.autonomy-chart h3 strong{display:block;color:var(--green);font-size:21px}
+.autonomy-chart p{font-size:13px;line-height:1.4;margin:5px 0}
+.autonomy-time-track{height:8px;background:#e0e4da;margin:8px 0 0;border:1px solid #aab8a8}
+.autonomy-time-track i{display:block;height:100%;background:var(--green);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.autonomy-chart .chart-key{font-size:12px;margin:9px 0 0}
+@media screen and (max-width:600px){
+ .growth-timeline li,.autonomy-chart section{grid-template-columns:76px minmax(0,1fr);gap:9px}
+ .growth-timeline figure img,.autonomy-chart figure img{height:66px}
+ .growth-timeline p,.autonomy-chart p{font-size:14px}
+}
