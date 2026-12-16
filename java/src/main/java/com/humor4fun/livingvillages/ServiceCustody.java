@@ -1,0 +1,167 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.util.*;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.WorldSavePath;
+import net.minecraft.util.math.BlockPos;
+
+/** Service scheduling adapter. Durable native ownership is independent of settlement JSON. */
+final class ServiceCustody {
+  private static final Map<ServerWorld, CustodyJournal> JOURNALS = new WeakHashMap<>();
+  private static final Map<ServerWorld, Integer> CURSOR = new WeakHashMap<>();
+  private static final Map<ServerWorld, String> FAILED = new WeakHashMap<>();
+
+  static CustodyJournal journal(ServerWorld w) {
+    if (FAILED.containsKey(w)) throw new IllegalArgumentException(FAILED.get(w));
+    if (JOURNALS.containsKey(w)) return JOURNALS.get(w);
+    var dimension = w.getRegistryKey().getValue();
+    var path =
+        w.getServer()
+            .getSavePath(WorldSavePath.ROOT)
+            .resolve("living_villages/custody")
+            .resolve(dimension.getNamespace())
+            .resolve(dimension.getPath() + ".nbt");
+    try {
+      var journal = new CustodyJournal(path);
+      for (String id : journal.ids()) {
+        var record = journal.get(id);
+        if (!NativeCustody.terminal(record)) NativeStoreCustody.payload(w, record);
+      }
+      JOURNALS.put(w, journal);
+      return journal;
+    } catch (IOException | RuntimeException ex) {
+      throw fail(w, ex);
+    }
+  }
+
+  static IllegalArgumentException fail(ServerWorld w, Exception ex) {
+    String reason =
+        "Native custody paused: "
+            + ex.getMessage()
+            + ". Preserve WAL/chunks, repair storage and restart; do not replace journal.";
+    FAILED.put(w, reason);
+    LivingVillages.LOGGER.error(reason, ex);
+    return new IllegalArgumentException(reason, ex);
+  }
+
+  static void reportFailure(ServerWorld world, RuntimeException failure) {
+    String reason =
+        FAILED.getOrDefault(
+            world,
+            "Native custody unavailable: "
+                + failure.getMessage()
+                + "; preserve journals and matching chunks for administrator repair");
+    for (var element :
+        SettlementState.get(world)
+            .serviceOrders
+            .asList()
+            .toArray(com.google.gson.JsonElement[]::new)) {
+      if (!ServiceEngine.supported(element)) continue;
+      var order = element.getAsJsonObject();
+      if (!Set.of("completed", "cancelled").contains(order.get("state").getAsString()))
+        status(world, order, "paused", reason);
+    }
+  }
+
+  static void begin(ServerWorld w, JsonObject order, int output) {
+    var journal = journal(w);
+    String id = order.get("id").getAsString();
+    if (journal.get(id) != null)
+      throw new IllegalArgumentException(
+          "Existing native custody operation; waiting for reconciliation");
+    var adapter = new NativeStoreCustody(w, id, journal);
+    try {
+      var record =
+          adapter.prepare(
+              BlockPos.fromLong(order.get("source").getAsLong()),
+              order.get("slot").getAsInt(),
+              BlockPos.fromLong(order.get("destination").getAsLong()),
+              output);
+      NativeCustody.begin(id, record, journal::put, adapter);
+    } catch (IOException ex) {
+      throw fail(w, ex);
+    }
+  }
+
+  static void reconcile(ServerWorld w) {
+    var journal = journal(w);
+    boolean advanced = false;
+    var ids = new ArrayList<>(journal.ids().stream().sorted().toList());
+    if (!ids.isEmpty()) {
+      int cursor = Math.floorMod(CURSOR.getOrDefault(w, 0), ids.size());
+      Collections.rotate(ids, -cursor);
+      CURSOR.put(w, cursor + 1);
+    }
+    for (String id : ids) {
+      var r = journal.get(id);
+      var order =
+          SettlementState.get(w).serviceOrders.asList().stream()
+              .filter(ServiceEngine::supported)
+              .map(com.google.gson.JsonElement::getAsJsonObject)
+              .filter(o -> o.get("id").getAsString().equals(id))
+              .findFirst()
+              .orElse(null);
+      if (!NativeCustody.terminal(r) && !advanced) {
+        advanced = true;
+        try {
+          // Decode before ANY write, even if the next phase would retire the payload.
+          NativeStoreCustody.payload(w, r);
+          NativeCustody.recover(
+              id,
+              r,
+              order != null
+                  && order.has("cancelRequested")
+                  && order.get("cancelRequested").getAsBoolean(),
+              journal::put,
+              new NativeStoreCustody(w, id, journal));
+          r = journal.get(id);
+        } catch (IOException ex) {
+          throw fail(w, ex);
+        } catch (IllegalArgumentException ex) {
+          status(w, order, "prepared", ex.getMessage());
+          continue;
+        } catch (RuntimeException ex) {
+          throw fail(w, ex);
+        }
+      }
+      if (order == null) continue; // Archived JSON is not recreated; WAL remains authoritative.
+      if (r.getString("phase").equals("done"))
+        status(
+            w,
+            order,
+            r.getBoolean("returning") ? "cancelled" : "completed",
+            r.getBoolean("returning")
+                ? "Native stack returned with checked physical receipt"
+                : "Delivered one whole native stack; physical receipt confirmed");
+      else if (r.getString("phase").equals("aborted"))
+        status(
+            w,
+            order,
+            "cancelled",
+            "Source debit did not persist; no replay. Inspect source and create a new order if"
+                + " wanted");
+      else
+        status(
+            w,
+            order,
+            "prepared",
+            "Native custody "
+                + r.getString("phase")
+                + "; waiting for checked physical receipt/capacity");
+    }
+  }
+
+  private static void status(ServerWorld w, JsonObject order, String state, String reason) {
+    if (order == null
+        || order.get("state").getAsString().equals(state)
+            && order.get("reason").getAsString().equals(reason)) return;
+    var next = order.deepCopy();
+    next.addProperty("state", state);
+    next.addProperty("reason", reason);
+    ServiceEngine.save(w, next);
+  }
+
+  private ServiceCustody() {}
+}

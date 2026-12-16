@@ -129,18 +129,26 @@ public class VillageGameTests implements FabricGameTest {
       var ref =
           new java.util.concurrent.atomic.AtomicReference<>(
               ServiceEngine.enqueue(w, town, staff, 0));
-      for (int n = 0; n < 8; n++)
+      for (int n = 0; n < 3; n++)
         ServiceOrders.step(
             ref.get(),
             () -> ServiceEngine.ready(w, ref.get()),
             o -> ServiceEngine.prepare(w, o),
-            ref::set);
+            next -> {
+              ServiceEngine.save(w, next);
+              ref.set(next);
+            });
+      for (int n = 0; n < 6; n++) ServiceCustody.reconcile(w);
+      context.assertEquals(
+          ServiceCustody.journal(w).get(ref.get().get("id").getAsString()).getString("phase"),
+          "done",
+          "Checked service custody completed");
       context.assertTrue(
           NativeInventories.at(w, source).isEmpty(), "Input has one owner after handoff");
       context.assertTrue(
           ItemStack.areEqual(expected, NativeInventories.at(w, destination).getStack(0)),
           "Names, wear, enchantments and custom data survive actual native inventories");
-      // Exercise both sides of each handoff journal boundary against real native
+      // Preserve original LEGACY order-JSON interruption coverage against real native
       // stores and the settlement NBT decoder. This models order restart, not a
       // claim that independent chunk/property saves form an atomic database.
       for (String stop : new String[] {"prepared", "completed"}) {
@@ -157,7 +165,15 @@ public class VillageGameTests implements FabricGameTest {
             ServiceOrders.step(
                 ref.get(),
                 () -> ServiceEngine.ready(w, ref.get()),
-                o -> ServiceEngine.prepare(w, o),
+                o ->
+                    new ServiceOrders.Plan(
+                        0,
+                        () ->
+                            ServiceEngine.handoff(
+                                NativeInventories.at(w, source),
+                                NativeInventories.at(w, destination),
+                                0,
+                                0)),
                 next -> {
                   boolean fail =
                       next.get("state").getAsString().equals(stop)
@@ -187,7 +203,15 @@ public class VillageGameTests implements FabricGameTest {
             ServiceOrders.step(
                 ref.get(),
                 () -> ServiceEngine.ready(w, ref.get()),
-                o -> ServiceEngine.prepare(w, o),
+                o ->
+                    new ServiceOrders.Plan(
+                        0,
+                        () ->
+                            ServiceEngine.handoff(
+                                NativeInventories.at(w, source),
+                                NativeInventories.at(w, destination),
+                                0,
+                                0)),
                 next -> {
                   ServiceEngine.save(w, next);
                   ref.set(next);
@@ -307,13 +331,15 @@ public class VillageGameTests implements FabricGameTest {
     var w = context.getWorld();
     var dispatcher = w.getServer().getCommandManager().getDispatcher();
     for (int number : new int[] {65, 128}) {
-      var parsed = dispatcher.parse("livingvillages serviceorder " + number + " 1",
-          w.getServer().getCommandSource());
-      context.assertTrue(!parsed.getReader().canRead() && parsed.getExceptions().isEmpty(),
+      var parsed =
+          dispatcher.parse(
+              "livingvillages serviceorder " + number + " 1", w.getServer().getCommandSource());
+      context.assertTrue(
+          !parsed.getReader().canRead() && parsed.getExceptions().isEmpty(),
           "Native service command accepts resident " + number);
     }
-    var overflow = dispatcher.parse("livingvillages serviceorder 129 1",
-        w.getServer().getCommandSource());
+    var overflow =
+        dispatcher.parse("livingvillages serviceorder 129 1", w.getServer().getCommandSource());
     context.assertTrue(overflow.getReader().canRead(), "Resident 129 exceeds the town capacity");
     var origin = context.getAbsolutePos(new BlockPos(1, 2, 1));
     var towns = new com.google.gson.JsonArray();

@@ -10,6 +10,7 @@ public final class LivingVillages implements ModInitializer {
 
   @Override
   public void onInitialize() {
+    NativeStoreCustody.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
     SettlementRuntime.initialize();

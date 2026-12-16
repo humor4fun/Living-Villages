@@ -8,11 +8,15 @@ import java.util.function.Consumer;
 /** Versioned intents contain addresses, never reconstructed personal item payloads. */
 public final class ServiceOrders {
   public static final String RECOVERY =
-      "Native handoff uncertain; inspect both stores. Original items are preserved; this order will"
-          + " not replay.";
+      "Legacy native handoff has no durable receipts; preserve journal and inspect both stores."
+          + " This order will not replay.";
   public static final Set<String> TERMINAL = Set.of("completed", "cancelled", "paused");
 
-  public record Plan(int slot, Runnable commit) {}
+  public record Plan(int slot, Runnable commit, boolean durable) {
+    public Plan(int slot, Runnable commit) {
+      this(slot, commit, false);
+    }
+  }
 
   public interface Adapter {
     Plan prepare(JsonObject order);
@@ -102,8 +106,17 @@ public final class ServiceOrders {
     try {
       plan.commit().run();
     } catch (RuntimeException ex) {
+      if (plan.durable())
+        return write(
+            next,
+            save,
+            "prepared",
+            "Native custody pending: "
+                + ex.getMessage()
+                + "; preserve journal and original stores");
       return write(next, save, "paused", RECOVERY);
     }
+    if (plan.durable()) return next; // Checked custody reconciles completion independently.
     return write(next, save, "completed", "Delivered one whole native stack");
   }
 

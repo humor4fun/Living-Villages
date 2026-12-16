@@ -107,8 +107,10 @@ public final class VillageWorkersUI {
             "Use /livingvillages serviceorder <worker> <slot 1–54>. Moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
-                + " care stay separate. An uncertain handoff pauses permanently for inspection; it"
-                + " never invents replacement items."),
+                + " care stay separate. Java custody waits for original loaded stores and empty"
+                + " capacity; cancel pending custody to return it. Storage errors need"
+                + " administrator repair. Legacy uncertain handoffs stay paused; preserve journals"
+                + " and matching backups."),
         false);
   }
 

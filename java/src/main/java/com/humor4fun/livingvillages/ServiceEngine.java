@@ -50,6 +50,8 @@ public final class ServiceEngine {
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
+    ServiceCustody.journal(
+        w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
       throw new IllegalArgumentException(
           "World service history full (256); archive finished orders first");
@@ -155,10 +157,13 @@ public final class ServiceEngine {
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     int reserved = output;
-    return new ServiceOrders.Plan(output, () -> handoff(from, to, input, reserved));
+    return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true);
   }
 
-  public static void handoff(Inventory from, Inventory to, int input, int output) {
+  /**
+   * In-memory helper for mock/simple inventories only; production stores MUST use ServiceCustody.
+   */
+  static void handoff(Inventory from, Inventory to, int input, int output) {
     if (from == to || from.getStack(input).isEmpty() || !to.getStack(output).isEmpty())
       throw new IllegalArgumentException("Reserved storage changed");
     if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
@@ -180,11 +185,19 @@ public final class ServiceEngine {
   }
 
   public static void tick(ServerWorld w) {
+    try {
+      ServiceCustody.reconcile(w);
+    } catch (RuntimeException ex) {
+      ServiceCustody.reportFailure(w, ex);
+      return;
+    } // Fail closed: never start a new debit with unavailable WAL.
+    var journal = ServiceCustody.journal(w);
     var active =
         SettlementState.get(w).serviceOrders.asList().stream()
             .filter(ServiceEngine::supported)
             .map(JsonElement::getAsJsonObject)
             .filter(o -> !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()))
+            .filter(o -> journal.get(o.get("id").getAsString()) == null)
             .toList();
     if (active.isEmpty()) return;
     var o = active.get(Math.floorMod((int) (w.getTime() / 20), active.size()));
