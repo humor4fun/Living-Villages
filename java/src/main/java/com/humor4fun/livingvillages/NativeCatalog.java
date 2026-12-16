@@ -39,9 +39,24 @@ public final class NativeCatalog {
     return result;
   }
 
+  // Recovery keeps published file keys independently of the current build menu.
+  public static List<JsonObject> recoveryLayouts() {
+    var result = new ArrayList<>(layouts());
+    if (index().has("historicalLayouts"))
+      index().getAsJsonArray("historicalLayouts").forEach(e -> result.add(e.getAsJsonObject()));
+    return result;
+  }
+
+  public static JsonObject byFile(String file) {
+    return recoveryLayouts().stream()
+        .filter(e -> e.get("file").getAsString().equals(file))
+        .findFirst()
+        .orElseThrow(() -> new IllegalArgumentException("Unknown saved layout file: " + file));
+  }
+
   public static JsonObject find(String id, String variant) {
     String type = canonicalType(id), layout = variant == null ? null : canonicalLayout(variant);
-    return layouts().stream()
+    return (layout == null ? layouts() : recoveryLayouts()).stream()
         .filter(
             e ->
                 e.get("id").getAsString().equals(type)

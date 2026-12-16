@@ -1,0 +1,259 @@
+{
+  "commit": "7e752e18f6906f602632488d56475c01358e3a1a",
+  "plans": {
+    "mega_neuschwanstein_heritage:0:0:friendly": {
+      "sha256": "6b481864a90fdcabf9efe030f7ee49d4c68319878d0186875f2de573a39d7124",
+      "orderSha256": "af0a3e91f3a64408f8a8bcf59156b145d4361f8b1a9f9749f5bba90f31c5dc54",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:0:0:pillager": {
+      "sha256": "3a70d158a5411c311c0eaf1db8e7a56020f6afba07dabe2cd2926c451f948809",
+      "orderSha256": "e4061c9983f478e85d8bc5aa4ff46cff82227cc072890794791939394b3f067a",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:0:17:friendly": {
+      "sha256": "6b481864a90fdcabf9efe030f7ee49d4c68319878d0186875f2de573a39d7124",
+      "orderSha256": "af0a3e91f3a64408f8a8bcf59156b145d4361f8b1a9f9749f5bba90f31c5dc54",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:0:17:pillager": {
+      "sha256": "3a70d158a5411c311c0eaf1db8e7a56020f6afba07dabe2cd2926c451f948809",
+      "orderSha256": "e4061c9983f478e85d8bc5aa4ff46cff82227cc072890794791939394b3f067a",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:1:0:friendly": {
+      "sha256": "26cea4a9b07d8ce79b34453624610907e86b9b64a3550c793563f42923675368",
+      "orderSha256": "f00ec0043e0c07a2f27291ce259ea1f4733d056644eab015a13110ee058165e6",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:1:0:pillager": {
+      "sha256": "ab0713bafb6c237494527cad90b02c8540e7713f7bff5bb6e1e5d7a7599bb813",
+      "orderSha256": "b322baaaf3a67b85aa831a05f63e6282bb0f35b6ab6830309b1b4bebd1c3c9bf",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:1:17:friendly": {
+      "sha256": "26cea4a9b07d8ce79b34453624610907e86b9b64a3550c793563f42923675368",
+      "orderSha256": "f00ec0043e0c07a2f27291ce259ea1f4733d056644eab015a13110ee058165e6",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:1:17:pillager": {
+      "sha256": "ab0713bafb6c237494527cad90b02c8540e7713f7bff5bb6e1e5d7a7599bb813",
+      "orderSha256": "b322baaaf3a67b85aa831a05f63e6282bb0f35b6ab6830309b1b4bebd1c3c9bf",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:2:0:friendly": {
+      "sha256": "6cf5e6cb9924bd6c7fbb484551a7bf808f7b159faa3d5e40e548a4d2f08d852c",
+      "orderSha256": "f9478275b742875606fda6f80b71f6d80d3909add68ca47eeec488c12ebc28df",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:2:0:pillager": {
+      "sha256": "a525ab95f10e9a3e952bf7cf9406a473c2a876267ab6e018b6ffb8d00a8919dc",
+      "orderSha256": "d68fdd4794a0c2897b9434717417d8cb24edd32c0bf8af3c6606885b0802b3ec",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:2:17:friendly": {
+      "sha256": "c9bde2f7b7bd9693761652d01e16a19452e66cb75226e9c3e928f22711432e51",
+      "orderSha256": "4891781e49b8719e9b3ae3ce0d3f2c2f7df2100f9e1425105b490bf766c4f150",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:2:17:pillager": {
+      "sha256": "f9f533d0e345a47d432c365a46eb7a58b3cdbf93f7585778cb537324fa794bef",
+      "orderSha256": "5f32879ebf4c48b3f2703baa0f49df2f422e8bdd69e1398ee2d264502b619620",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:3:0:friendly": {
+      "sha256": "f1c67286c61ca4820ad14eaf65e69770e1ef955471afb5aca4317b449491e90a",
+      "orderSha256": "95e9aa36e1677e38184ef647d4cd706289bdd4f9bb348af8cb9d570c49b15f96",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:3:0:pillager": {
+      "sha256": "8b719df88a0271c32cf01ad158d395cbcc504d912311ce7993efae80ffa31e34",
+      "orderSha256": "dd53bafa537021ed08443a5cd9e7a3b623cbdfaa22f4faf7bdffd9fa5baa58c9",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:3:17:friendly": {
+      "sha256": "7ade1def9685ad1a7c68b73bac6eb5176a2f1fb85b6023610dda91bb03c05598",
+      "orderSha256": "48f88189e3b42cd2a016af0a553bb95cd1bb921176459d16e852d79c76651b64",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_heritage:3:17:pillager": {
+      "sha256": "df156bf0c7b07962aa2dcd97dee47ac78833e82f062b63a5972a5e54696051a3",
+      "orderSha256": "e74c6b3d2690d6de4722dcdf202947830e5283649059e9d82d3ae4b2ddd374aa",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:0:0:friendly": {
+      "sha256": "f3a561298624ef4ebb14e1436840b010cde7da4baac834eab514672d19208c49",
+      "orderSha256": "d4203bbe911eb2edc6c94b382ca5a3c1082a3b6c8fa1badfabf66c8478a26b06",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:0:0:pillager": {
+      "sha256": "3197dfc6ed1d714af4e269fd97e72ce1eda5f25888f273dad5f0ad4a2cd3f858",
+      "orderSha256": "f74942cf070257faf06e4f3c73961d551d6841d609fb93535d7a3b5901748a47",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:0:17:friendly": {
+      "sha256": "f3a561298624ef4ebb14e1436840b010cde7da4baac834eab514672d19208c49",
+      "orderSha256": "d4203bbe911eb2edc6c94b382ca5a3c1082a3b6c8fa1badfabf66c8478a26b06",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:0:17:pillager": {
+      "sha256": "3197dfc6ed1d714af4e269fd97e72ce1eda5f25888f273dad5f0ad4a2cd3f858",
+      "orderSha256": "f74942cf070257faf06e4f3c73961d551d6841d609fb93535d7a3b5901748a47",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:1:0:friendly": {
+      "sha256": "47f4d9b3c486a4b563ab2d0b3a4289ced5bccad1e0cf5cd3e695c722fdc2cc95",
+      "orderSha256": "a595584ab90ee399a1ee397cf2bb2d5f0d9286012347eece7c7494cc324a14d9",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:1:0:pillager": {
+      "sha256": "d77e27cf7c31de9d87dd296b17a8d63f5c91b354d92111904589993fad0f85fb",
+      "orderSha256": "38713088e3d0417e8eb876a59cc4feda5b976ee85f0e6f0be127c203ca3f0935",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:1:17:friendly": {
+      "sha256": "47f4d9b3c486a4b563ab2d0b3a4289ced5bccad1e0cf5cd3e695c722fdc2cc95",
+      "orderSha256": "a595584ab90ee399a1ee397cf2bb2d5f0d9286012347eece7c7494cc324a14d9",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:1:17:pillager": {
+      "sha256": "d77e27cf7c31de9d87dd296b17a8d63f5c91b354d92111904589993fad0f85fb",
+      "orderSha256": "38713088e3d0417e8eb876a59cc4feda5b976ee85f0e6f0be127c203ca3f0935",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:2:0:friendly": {
+      "sha256": "4f1ac50ff9be190cd2ba8c732662b10c27d124c27592a91d9a1229438b342311",
+      "orderSha256": "5ce262144bb79e5d11bc1d2a37d964ed1f47afcf90e6ee22d74ee926e6c5bc26",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:2:0:pillager": {
+      "sha256": "39cad12b158174ae6a9f8ffdfef642024a76042d65772cad9d14f1e5c1316425",
+      "orderSha256": "f58bec302c3dcced7f08bffc89f589b9af6481623b8c5b17d65ea2fb83bc1e3d",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:2:17:friendly": {
+      "sha256": "6e91affbb6f9dac3f4de22a03ad01bbdd7f244e2d15df7f239d8424c4dcdf751",
+      "orderSha256": "94015339076ce4480151af7a7ed4c4b997e6b2fd8be38437f35d0217c51c60a7",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:2:17:pillager": {
+      "sha256": "28acb7dff0c2864b83ed5d0a9092b2a1465b57d4d00b2d95ae8d78487056a9cb",
+      "orderSha256": "a0238d024e1090894faa89892c71f9c0663aa81bb4ffb2573ab23586baaf6f84",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:3:0:friendly": {
+      "sha256": "6ec201f0923f9a23f74761c422e75aadc9b4addf7c793eba694437fa4b8af5f0",
+      "orderSha256": "0624592c0a643de1eea8d8ec8d49ef5dafc5a0e4f5869689191914c6921645d7",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:3:0:pillager": {
+      "sha256": "c0af86e2d1b719c26e6685137d211db9975657c060c16c7a635143fa4eac2aaf",
+      "orderSha256": "720d32acb03a73e283f3ee0e5998d09354e53b1ea35f5eaa121b9491d20b3ab7",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:3:17:friendly": {
+      "sha256": "1fb63e5eda09308a8f7f3714fb0201b3e072e8d75cf6a08806313bd39250d3e1",
+      "orderSha256": "0db57580820afac7e3f2276a195c296b6fce72370041dad13d80faa434285326",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_terraces:3:17:pillager": {
+      "sha256": "78cba72d0a446a5eb9b9c9b309de619823b7ed09888b4b2a3836c78db67fe389",
+      "orderSha256": "0ba5bcb01056f47ba48851c301fa12e50ce26e3beb240fbde8cab81617436a8c",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:0:0:friendly": {
+      "sha256": "e81311c8548b79d3416c9d69de70a6f6b942088cbc7e38da820af835790e0b7a",
+      "orderSha256": "ac948d9cd904fd8c94d972689753805fe1e5b912fe9956359b149ebbe5f67470",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:0:0:pillager": {
+      "sha256": "b6f9e373f62e7f5b5bc1cce3cfd5a976159a25541382264348eb6c514e52d128",
+      "orderSha256": "a11e8a4e2d64575ae7ee0a4629629e6b69081977619a361941ea53826297c3a2",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:0:17:friendly": {
+      "sha256": "e81311c8548b79d3416c9d69de70a6f6b942088cbc7e38da820af835790e0b7a",
+      "orderSha256": "ac948d9cd904fd8c94d972689753805fe1e5b912fe9956359b149ebbe5f67470",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:0:17:pillager": {
+      "sha256": "b6f9e373f62e7f5b5bc1cce3cfd5a976159a25541382264348eb6c514e52d128",
+      "orderSha256": "a11e8a4e2d64575ae7ee0a4629629e6b69081977619a361941ea53826297c3a2",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:1:0:friendly": {
+      "sha256": "10043662425c14590786963c96ac00103e91f671fdbb3b7fd9fdf8b98934e19d",
+      "orderSha256": "947e82b424984e5287d88edc140d0665a3d81496598b9be8e858492f0bb67343",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:1:0:pillager": {
+      "sha256": "76dce0d464920c4599577c62e7665a993245bb1e1ea7f54a4b6e4d6548985184",
+      "orderSha256": "86c1c4b5567ac490731ad34dcb49199095c6cf4290f39ccc6f9826852d26924c",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:1:17:friendly": {
+      "sha256": "10043662425c14590786963c96ac00103e91f671fdbb3b7fd9fdf8b98934e19d",
+      "orderSha256": "947e82b424984e5287d88edc140d0665a3d81496598b9be8e858492f0bb67343",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:1:17:pillager": {
+      "sha256": "76dce0d464920c4599577c62e7665a993245bb1e1ea7f54a4b6e4d6548985184",
+      "orderSha256": "86c1c4b5567ac490731ad34dcb49199095c6cf4290f39ccc6f9826852d26924c",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:2:0:friendly": {
+      "sha256": "9fc671005723577aa1632208f467c58bad6f2e3b2b63012daaa9ab70090c5784",
+      "orderSha256": "4c255375933a3895aad4e7ba825f7478deddbba2b9aa05aa893f80eb753afad5",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:2:0:pillager": {
+      "sha256": "7ae42cabf145323a1c9e9fa010d77ab4f9e4d1d9e13d3a70d6505cb548e44e65",
+      "orderSha256": "e48cb2a8d812915f3223629884b12443c32276b110f6cd4bb2ca36e3993d137e",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:2:17:friendly": {
+      "sha256": "aeb73f2c67d7bd4679d39624bbdd2003503d85433e2c224a8edeb12a21f6bef2",
+      "orderSha256": "e460b76578efeb6886c9d608b5737105984ec673a2db8a3ecade76fcf4824be1",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:2:17:pillager": {
+      "sha256": "63243b651789363398b69042d69fddb083e0f178e1671d3b192955de909420a1",
+      "orderSha256": "151c94fde714399bf870b785c643b64eede649d14cbf87c395e6420954cf858b",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:3:0:friendly": {
+      "sha256": "88a1418f9054dcdc8d157108bc35cbfaa23e600f004481f75a36cb24c280f519",
+      "orderSha256": "2a1f1a9ba9cf17ca3d26bbfbc6c878770483b7c8829b932557d186aadc8143cb",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:3:0:pillager": {
+      "sha256": "687653561387727717400e22913cb99cdd9e73127fe88951b8c3427f27c84347",
+      "orderSha256": "11c601c9b6937f5d000102f0d19a1f080312322330a8c61126e1087636ddf4be",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:3:17:friendly": {
+      "sha256": "f8b305258b00d81c53d38baa99ede6b8b31846062595be1231c14b987e5b6c9e",
+      "orderSha256": "0be0440a51954ca7ab5837ed3ea6b5ce40ece592a829f5adcc86f2761c6e0faf",
+      "cells": 86387
+    },
+    "mega_neuschwanstein_grand:3:17:pillager": {
+      "sha256": "943a614bcdb00b37f65322e5d1bec5bdd9cbbdeafb3e0e73370a1a3670b6e253",
+      "orderSha256": "16fe823bcd3aff574e9979a87d6b48d6db60d2bbe359281fc29b22a275754f3a",
+      "cells": 86387
+    }
+  },
+  "native": {
+    "mega_neuschwanstein--mega_neuschwanstein_heritage.json.gz": {
+      "sha256": "0d182a6f175132c4e75894a76031f78720423ce3cc543df5e68a4572cbc63176",
+      "cells": 86387
+    },
+    "mega_neuschwanstein--mega_neuschwanstein_terraces.json.gz": {
+      "sha256": "898f4af5dc39e868f7c68f0a52115ffbbc6e9d2b497a7c0cc73f1613b53d7ed5",
+      "cells": 86387
+    },
+    "mega_neuschwanstein--mega_neuschwanstein_grand.json.gz": {
+      "sha256": "802b43dccf0a9bd0fd76144b59586f5b28fc7ed6df89a1abce04d51a06d7177a",
+      "cells": 86387
+    }
+  }
+}

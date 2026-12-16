@@ -2,6 +2,14 @@
 
 Status: **not run in Minecraft**. Automated checks use Node.js and a mock engine; they do not substitute for the following playtests.
 
+## Fairytale Ridge Castle roof revision 2
+
+- Inspect all three new compositions in friendly and pillager materials. Confirm the ridge roof covers both end strips of the rectangular keep, all three spires stand clear of the eaves, and stairs/slabs face and sit correctly. Use several camera angles when visual work resumes.
+- Traverse the foyer, observatory, stair and both ground exits; open each supply chest. Compare the exported Java cells and states with the corresponding Bedrock source.
+- Reload worlds with old explicit composition IDs, omitted original-default variant fields, completed storage, and interrupted native jobs referring to the original exported filenames. Before-images, native item metadata, supplied credit, stocked flags and placement cursors must remain unchanged. Both editions must keep old structures rather than rebuild them with the new roof.
+
+Source geometry/state and mock acceptance are separate from textured, camera and device verification. Guide/individual-asset rendering and PDF generation remain deferred during the user pause. Graphical Minecraft, Android and Xbox acceptance: **pending**.
+
 ## Underground refuges and controlled entrances (0.22)
 
 - Import the rebuilt archive into a copied 0.21 world. Verify old guarded layouts, inventories, plaques, reinforcement, pending journals and native player items remain intact. Build every bunker, vault and moat layout in friendly and pillager settlements.

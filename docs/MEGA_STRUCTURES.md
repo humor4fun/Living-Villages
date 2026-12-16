@@ -32,7 +32,7 @@ Each family offers Heritage composition, Garden terraces and Grand ceremonial co
 | White tiered mountain keep — Himeji Castle | 43 × 43 × 47 | Stacked keeps, sweeping overhanging roofs and walled approach |
 | Imperial axial palace — Forbidden City | 57 × 53 × 29 | Three ceremonial courts, roofed halls and paired side pavilions |
 | Grand garden palace — Palace of Versailles | 63 × 43 × 31 | Long palace wings, central royal hall and formal garden parterres |
-| Fairytale ridge castle — Neuschwanstein Castle | 43 × 49 × 41 | Asymmetric keep, tall slender turret, courts and steep rooflines |
+| Fairytale ridge castle — Neuschwanstein Castle | 43 × 49 × 41 | Continuous steep ridge roof, three separated corner spires, asymmetric keep and courts |
 | Court of arches palace — Alhambra | 53 × 53 × 31 | Enclosed arcaded court, cross paths and corner defensive towers |
 | Terraced abbey citadel — Mont-Saint-Michel | 43 × 43 × 47 | Layered hill terraces, abbey crown and winding exterior approach |
 | Leaning arcade tower — Leaning Tower of Pisa | 29 × 29 × 83 | Offset stacked arcade rings, open belfry and a spiral visitor stair |

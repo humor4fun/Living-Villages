@@ -75,7 +75,7 @@ All three-to-five layouts of each type are covered below. Counts reflect the act
 | White tiered mountain keep | 3 | 2 | 384 | 2 |
 | Imperial axial palace | 3 | 2 | 24 | 2 |
 | Grand garden palace | 3 | 2 | 452 | 2 |
-| Fairytale ridge castle | 3 | 2 | 376 | 2 |
+| Fairytale ridge castle | 3 | 2 | 392 | 2 |
 | Court of arches palace | 3 | 2 | 24 | 2 |
 | Terraced abbey citadel | 3 | 2 | 16 | 2 |
 | Leaning arcade tower | 3 | 2 | 22 | 2 |
