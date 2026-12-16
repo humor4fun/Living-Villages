@@ -8,9 +8,9 @@ Use **Minecraft Java 1.21.1**, **Fabric Loader 0.16.14** and **Fabric API 0.116.
 
 1. Download the Java JAR or the Mac test kit from the [public releases](https://github.com/humor4fun/Living-Villages/releases).
 2. Install Fabric for 1.21.1 using the [official Fabric installer](https://fabricmc.net/use/installer/). Choose a separate test profile/game directory in the Launcher.
-3. Download the matching [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1). Put that dependency and `living-villages-java-0.1.0-preview.2.jar` in the test profile's `mods` directory. The Mac kit's `Install Living Villages.command` can copy our JAR and back up earlier copies; it does not install Fabric or download dependencies.
-4. Launch the Fabric profile and create a disposable world. Find three ordinary villagers close together, then use `/livingvillages discover` or wait nearby. Interact with the **Village Builder** for clickable project controls. These normal mod commands do not require cheats.
-5. Wait for the plot survey, collect the displayed supplies, and choose **Deliver supplies**. The builder walks to the plot, constructs the building, joins fences and stocks room containers once. `/livingvillages retry` resumes a blocked project after you clear its approach or supply a suitable plot.
+3. Download the matching [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1). Put that dependency and the matching Living Villages Java JAR in the test profile's `mods` directory. The Mac kit's `Install Living Villages.command` can copy our JAR and back up earlier copies; it does not install Fabric or download dependencies.
+4. Launch the Fabric profile and create a disposable world. Find three ordinary villagers close together, then use `/livingvillages discover` or wait nearby. Interact normally with the **Village Builder** for clickable project controls. Sneak-interact with a **Mayor** or an ordinary vanilla villager to open settlement controls; normal Mayor interaction opens workforce controls. Idle Builder sneak interaction remains available to native interaction. These normal mod commands do not require cheats.
+5. Wait for the plot survey, collect the displayed supplies, and choose **Deliver supplies**. The builder walks to the plot, constructs the building, joins fences and stocks room containers once. `/livingvillages retry` resumes a blocked project after you clear its approach. `/livingvillages resurvey` finds a new plot before construction payment, preserving the chosen seed and shared supplies. Paid construction keeps its journal and must resume at that plot.
 6. Use `/livingvillages workers` to assign roles. Sneak with a held stack to give a worker supplies; sneak with an empty hand to open their carried pack. Look at a chest/barrel and use `/livingvillages storage` for shared storage or `/livingvillages storage <resident number>` for personal storage. Items in linked storage remain available to players.
 
 For multiplayer, every Java client and the Java server need this mod, matching Minecraft/Fabric versions and Fabric API. Java does not directly join Bedrock worlds, Android clients or Xbox split-screen. This project does not provide an edition bridge or a world converter.
@@ -19,16 +19,18 @@ For multiplayer, every Java client and the Java server need this mod, matching M
 
 | System | Native Java behavior |
 | --- | --- |
-| Buildings | All 89 families / 273 layouts exported into the JAR, including 35 landmark families. Every family is selectable from the start without building or resident milestones; actual materials, a suitable plot and project recovery rules still apply. Original geometry is retained; material/state names are translated to Java. One creation-time interior seed is currently exported per layout. |
+| Buildings | All 89 families / 273 layouts exported into the JAR, including 35 landmark families. Every family is selectable from the start without building or resident milestones; actual materials, a suitable plot and project recovery rules still apply. Original geometry is retained; material/state names are translated to Java. New projects save their uint32 creation-time seed and generate shared interiors/castle modules in a bounded background interpreter. Reloads keep that seed; older full geometry snapshots take precedence. |
 | Biomes and costs | One saved source biome per plot. Observed local resources select shell/landscaping; crafted fixtures are allowed. Actual remapped geometry is priced before payment at 25% recipe-equivalent material cost. Unknown biomes without supported local timber or stone wait instead of inventing materials. |
 | Builder and growth | Real walking, incremental placement and a persistent recovery journal. Minimum self-funding times: 20 world minutes for ordinary projects, two hours for landmarks; player deliveries accelerate work. Up to eight world-running hours bank while away; physical construction waits for a nearby player and loaded terrain. Closed worlds earn nothing. |
-| Residents and jobs | Up to 128 housed managed residents per settlement; use `/livingvillages population [16|32|48|64|128]` to inspect/change the target. Saved lower targets and unloaded residents’ homes remain reserved. Worker visits rotate in bounded batches; all 41 professions have distinct original outfits and real trade offers. Completed workplaces assign jobs. Manual assignments override automatic assignment. Native trade restocking requires an intact assigned station. |
+| Residents and jobs | Up to 128 housed managed residents per settlement; use `/livingvillages population [16|32|48|64|128]` to inspect/change the target. Saved lower targets and unloaded residents’ homes remain reserved. Worker visits rotate in bounded batches; 41 resident professions have distinct original outfits; trade-enabled roles use native offers and field roles use their controls and orders. Completed workplaces assign jobs. Manual assignments override automatic assignment. Clickable assignments carry saved UUIDs so a disappearing roster row cannot redirect the action. `/livingvillages roster` lists saved homes, workplaces and unloaded residents; its automatic action releases a manual override without replacing inventory. Native trade restocking requires an intact assigned station. |
 | Clinic care | Sneak and interact with a resident Healer using an empty hand. Both must be within eight blocks of an intact clinic treatment station. Free requested treatment restores up to four hearts, with a shared 30-second patient cooldown. Status effects stay unchanged. |
 | Physical workers | Crop-specific 5×5 fields; real seeds, hoe wear and water buckets. Animal feeding/breeding; connected lit mining patterns with appropriate real tools; lumberjacks; arborists; local armed guards/rangers. Real carried and linked inventories, supplies and surplus sharing. |
 | Quarry and transport | Craftable controller, frame, pipes and directional pump. A closed 5–32-block outer frame digs below its controller, with adjacent chest/barrel output. Supply furnace fuel in the controller. One excavated block costs 200 burn ticks; coal/charcoal supplies eight blocks. Pump output faces the clicked side; sneak-click a side to change it. Networks are bounded to 64 pipes. Full/unloaded/blocked work pauses. |
 | Tree harvesting | Survival axes take three times native log break time on recognized natural trees. A bounded connected tree harvest leaves custom ¾-height stumps; breaking a stump gives two planks. Eight 1.21.1 Overworld woods are supported; pale oak uses birch as the catalog fallback. Bare-hand whole-tree harvesting and the Bedrock leaf-block reward are not in this preview. |
 | Gravestones | With `keepInventory` off, native inventory, armor and offhand move into a persistent custom stone. The recorded owner is visible on both broad stone faces before interaction, including loaded older saves. Display text strips formatting and uses up to two eight-character lines, with an ellipsis past sixteen characters; interacting still shows the full recorded name. Breaking it releases contents; the stone never drops and hoppers cannot drain it. Inventory components are preserved. A durable capture journal handles restart recovery. With `keepInventory` on, vanilla keeps the items and no grave is needed. |
 | Lighting and safety | New templates include their designed lights, windows, guardrails, gates and exits. Native block-state finalization joins adjacent fences. The paver emits light level 15 and crafts in batches of 16. |
+
+The [settlement control and recovery matrix](JAVA_SETTLEMENT_PARITY.md) lists concrete supported controls and independent gaps.
 
 The following Bedrock systems are **not yet ported to Java**: pillager settlement development/style, trade roads and bridges, exploration trails, settlement expeditions, caravans and roadside cargo, stackable explosion reinforcement/plaque controls, public street decoration, retrofitting existing buildings, and autonomous infrastructure upgrades. Explorer, Road Builder, Pioneer and Quarry Operator can be assigned as trade/supply roles, but their Java field services are not implemented. Raiders currently defend against local hostile mobs, rather than attack another settlement. No feature in the main Bedrock chapters should be assumed to work in Java unless included above.
 
@@ -45,3 +47,27 @@ Refreshment command examples: `/livingvillages choose juice_house juice_garden` 
 ## Read the complete role catalog
 
 Use `/livingvillages rolecatalog` (or `/lv rolecatalog`) to read the 41 resident professions and four special identities. Append a page number from 1 to 5 to browse. The directory is read-only. Ordinary Resident is the no-profession assignment; Village Builder is managed by its settlement. Pillager Foreman and physical Caravan Crew are documented identities but are not implemented in the Java preview. Public worker assignment cannot convert a resident into a builder, foreman or convoy member.
+
+## Shared procedural generator
+
+The mod bundles the pinned GraalJS 24.2.2 Java-only interpreter and its original
+transitive JARs, with notices in `META-INF/living-villages-licenses/`. It does not
+need Node, a GraalVM JDK or a player-side download. Linux stock Java 21 execution
+is verified by the native test suite when recorded; Mac Intel/Apple Silicon
+runtime acceptance remains separate and pending.
+
+Generation runs on one bounded background worker, with at most nine queued,
+active or unread results, a 30-second execution deadline and an 8 MiB output
+limit. Only trusted bundled source executes. Guest host/IO/network/native and
+package imports are unavailable. A failed request waits for Retry and keeps its
+saved seed and supplies. New plots use the same shared source-biome material,
+bill, interior, bed, workplace and room-loot rules. Native survey observations
+translate engine types/states and inspect loaded chunks without forcing them.
+
+Prototype evidence on stock Java 21/Linux: approximately 60 MiB of nested
+interpreter dependencies; 0.9–1.6 seconds to prepare a cold context; 0.7–1.6
+seconds for a cottage and 4.7–6.1 seconds for the large stadium on the test host.
+A diagnostic run capped at 256 MiB heap peaked near 253 MiB and returned to about
+11 MiB live heap after context scope ended and an explicit diagnostic GC.
+Production does not force GC. These measurements are host-specific, not native
+client or device acceptance.

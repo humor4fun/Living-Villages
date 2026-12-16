@@ -30,22 +30,14 @@ public final class SettlementRuntime {
 
   public static void initialize() {
     ServerTickEvents.END_WORLD_TICK.register(SettlementRuntime::tick);
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
+        server -> NativeBlueprints.initialize());
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(
+        server -> NativeBlueprints.shutdown());
     UseEntityCallback.EVENT.register(
         (player, world, hand, entity, hit) -> {
-          if (!world.isClient
-              && player instanceof ServerPlayerEntity p
-              && entity.getCommandTags().contains(BUILDER)) {
-            JsonObject town = null;
-            for (JsonElement saved : SettlementState.get((ServerWorld) world).towns) {
-              JsonObject candidate = saved.getAsJsonObject();
-              if (candidate.get("builder").getAsString().equals(entity.getUuidAsString())) {
-                town = candidate;
-                break;
-              }
-            }
-            if (town != null) show(p, town);
-            return ActionResult.SUCCESS;
-          }
+          if (!world.isClient && player instanceof ServerPlayerEntity p)
+            return SettlementControls.interact(p, entity, hand);
           return ActionResult.PASS;
         });
   }
@@ -99,6 +91,7 @@ public final class SettlementRuntime {
     town.add("completed", new JsonArray());
     town.add("residents", new JsonArray());
     town.addProperty("builder", "");
+    town.addProperty("layoutSeed", Integer.toUnsignedLong(world.random.nextInt()));
     town.addProperty("project", NativeCatalog.find("cottage", null).get("file").getAsString());
     state.towns.add(town);
     state.checkpoint(world);
@@ -169,6 +162,8 @@ public final class SettlementRuntime {
     button(buttons, "Deliver supplies", "/livingvillages deliver");
     button(buttons, "Workers", "/livingvillages workers");
     button(buttons, "Population", "/livingvillages population");
+    button(buttons, "Settlement controls", "/livingvillages controls");
+    button(buttons, "Retry saved project", "/livingvillages retry");
     button(
         buttons,
         t.get("paused").getAsBoolean() ? "Resume growth" : "Pause growth",
@@ -197,7 +192,7 @@ public final class SettlementRuntime {
 
   public static void choose(ServerWorld w, JsonObject t, String id, String variant) {
     if (t.has("job")
-        && Set.of("building", "finishing", "stocking")
+        && Set.of("walking", "building", "finishing", "stocking")
             .contains(t.getAsJsonObject("job").get("phase").getAsString()))
       throw new IllegalArgumentException(
           "Finish the current construction before changing the project.");
@@ -207,7 +202,12 @@ public final class SettlementRuntime {
     for (JsonElement e : t.getAsJsonArray("completed"))
       if (e.getAsJsonObject().get("file").getAsString().equals(p.get("file").getAsString()))
         throw new IllegalArgumentException("That exact layout is already built here.");
+    // Same-layout selection is idempotent even for old seed-zero intentions and snapshots.
+    if (t.get("project").getAsString().equals(p.get("file").getAsString())) return;
+    if (t.has("job") && t.getAsJsonObject("job").has("request"))
+      NativeBlueprints.cancel(t.getAsJsonObject("job").get("request").getAsString());
     t.remove("job");
+    t.addProperty("layoutSeed", Integer.toUnsignedLong(w.random.nextInt()));
     t.addProperty("project", p.get("file").getAsString());
     t.addProperty("age", 0L);
     t.addProperty("blocked", false);
@@ -312,7 +312,10 @@ public final class SettlementRuntime {
             t.addProperty("bank", Math.min(576000, t.get("bank").getAsLong() + elapsed));
           state.markDirty();
         }
-        if (!nearby(w, t)) continue;
+        if (!nearby(w, t)) {
+          NativeBlueprints.unload(t);
+          continue;
+        }
         if (populationBatch.contains(t)) {
           builder(w, t);
           employ(w, t);
@@ -366,13 +369,14 @@ public final class SettlementRuntime {
   }
 
   private static boolean replaceable(
-      ServerWorld w, BlockPos at, JsonObject template, int y, JsonObject owner) {
+      ServerWorld w, BlockPos at, JsonObject template, int y, int z, JsonObject owner) {
     if (!w.isChunkLoaded(at)
         || protectedAt(w, at, owner)
         || w.getBlockEntity(at) != null
         || MachineBlockEntity.protectedAt(w, at)
         || WorkerEngine.sites(w, at, null)) return false;
     BlockState b = w.getBlockState(at);
+    if (template.has("nativeSnapshot")) return NativePlots.allowed(b, template, y, z);
     if (!b.getFluidState().isEmpty()) return false;
     if (b.isAir() || b.isIn(BlockTags.REPLACEABLE)) return true;
     int entry = template.getAsJsonObject("entry").get("y").getAsInt();
@@ -390,13 +394,25 @@ public final class SettlementRuntime {
     job.add("beforePalette", new JsonArray());
     job.addProperty("file", p.get("file").getAsString());
     job.add("project", p.deepCopy());
-    job.add("template", NativeCatalog.template(p).deepCopy());
+    if (t.has("layoutSeed")) {
+      job.add("layoutSeed", t.get("layoutSeed"));
+      job.addProperty("decorVersion", 3);
+      SeededConstruction.begin(t, job, p, null);
+    } else job.add("template", NativeCatalog.template(p).deepCopy());
     t.add("job", job);
     SettlementState.get(w).checkpoint(w);
   }
 
   private static BlockPos origin(ServerWorld w, JsonObject t, JsonObject template, int candidate) {
-    int radius = 32 + candidate / 8 * 20,
+    boolean seeded = template.has("nativeSnapshot");
+    int
+        radius =
+            seeded
+                ? (template.getAsJsonArray("blocks").size() > 8000
+                        ? new int[] {36, 48, 64, 80}
+                        : new int[] {24, 36, 48})
+                    [candidate / 8]
+                : 32 + candidate / 8 * 20,
         dx = (int) Math.round(Math.cos(candidate * Math.PI / 4) * radius),
         dz = (int) Math.round(Math.sin(candidate * Math.PI / 4) * radius);
     int x = pos(t).getX() + dx - template.get("width").getAsInt() / 2,
@@ -413,18 +429,21 @@ public final class SettlementRuntime {
     return origin.add(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt());
   }
 
-  private static void build(ServerWorld w, JsonObject t) {
-    JsonObject job = t.getAsJsonObject("job"),
-        template =
-            job.has("template")
-                ? job.getAsJsonObject("template")
-                : NativeCatalog.template(project(t));
+  static void build(ServerWorld w, JsonObject t) {
+    JsonObject job = t.getAsJsonObject("job");
+    String phase = job.get("phase").getAsString();
+    if (phase.equals("generating") || phase.equals("pricing")) {
+      SeededConstruction.poll(w, t, job);
+      return;
+    }
+    JsonObject template =
+        job.has("template") ? job.getAsJsonObject("template") : NativeCatalog.template(project(t));
     JsonArray cells = template.getAsJsonArray("blocks"),
         palette = template.getAsJsonArray("palette");
-    String phase = job.get("phase").getAsString();
     if (phase.equals("survey")) {
       int candidate = job.get("candidate").getAsInt();
-      if (candidate >= 24) {
+      int candidates = template.has("nativeSnapshot") && cells.size() > 8000 ? 32 : 24;
+      if (candidate >= candidates) {
         t.remove("job");
         t.addProperty("blocked", true);
         SettlementState.get(w).checkpoint(w);
@@ -440,31 +459,41 @@ public final class SettlementRuntime {
         job.addProperty("y", o.getY());
         job.addProperty("z", o.getZ());
       }
-      if (!job.has("palette")) job.add("palette", NativePalette.sample(w, o, template));
-      if (o.getY() < w.getBottomY()
-          || o.getY() + template.get("height").getAsInt() >= w.getTopY()) {
+      if (!template.has("nativeSnapshot") && !job.has("palette"))
+        job.add("palette", NativePalette.sample(w, o, template));
+      if (template.has("nativeSnapshot")
+          ? !NativePlots.heightAllowed(o, template, w.getBottomY(), w.getTopY())
+          : o.getY() < w.getBottomY()
+              || o.getY() + template.get("height").getAsInt() >= w.getTopY()) {
         reject(job);
         return;
       }
-      for (JsonElement other : t.getAsJsonArray("completed")) {
-        JsonObject b = other.getAsJsonObject();
-        if (new Box(
-                o.getX(),
-                o.getY(),
-                o.getZ(),
-                o.getX() + template.get("width").getAsInt(),
-                o.getY() + template.get("height").getAsInt(),
-                o.getZ() + template.get("depth").getAsInt())
-            .intersects(
-                new Box(
-                    b.get("x").getAsInt() - 2,
-                    b.get("y").getAsInt(),
-                    b.get("z").getAsInt() - 2,
-                    b.get("x").getAsInt() + b.get("w").getAsInt() + 2,
-                    b.get("y").getAsInt() + b.get("h").getAsInt(),
-                    b.get("z").getAsInt() + b.get("d").getAsInt() + 2))) {
+      if (template.has("nativeSnapshot")) {
+        if (NativePlots.collidesWithCompleted(SettlementState.get(w).towns, o, template)) {
           reject(job);
           return;
+        }
+      } else {
+        for (JsonElement other : t.getAsJsonArray("completed")) {
+          JsonObject b = other.getAsJsonObject();
+          if (new Box(
+                  o.getX(),
+                  o.getY(),
+                  o.getZ(),
+                  o.getX() + template.get("width").getAsInt(),
+                  o.getY() + template.get("height").getAsInt(),
+                  o.getZ() + template.get("depth").getAsInt())
+              .intersects(
+                  new Box(
+                      b.get("x").getAsInt() - 2,
+                      b.get("y").getAsInt(),
+                      b.get("z").getAsInt() - 2,
+                      b.get("x").getAsInt() + b.get("w").getAsInt() + 2,
+                      b.get("y").getAsInt() + b.get("h").getAsInt(),
+                      b.get("z").getAsInt() + b.get("d").getAsInt() + 2))) {
+            reject(job);
+            return;
+          }
         }
       }
       int cursor = job.get("cursor").getAsInt();
@@ -486,7 +515,7 @@ public final class SettlementRuntime {
           return;
         }
         if (c.get(1).getAsInt() == 0 && !w.getBlockState(at.down()).isSolidBlock(w, at.down())
-            || !replaceable(w, at, template, c.get(1).getAsInt(), t)) {
+            || !replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t)) {
           job.addProperty(
               "lastReject",
               w.getBlockState(at).toString()
@@ -513,16 +542,23 @@ public final class SettlementRuntime {
                 entry.get("x").getAsInt(),
                 entry.get("y").getAsInt(),
                 entry.get("z").getAsInt() - 2);
-        if (!w.isChunkLoaded(approach)
-            || !w.getBlockState(approach).isAir()
-            || !w.getBlockState(approach.up()).isAir()
-            || !w.getBlockState(approach.down()).isSolidBlock(w, approach.down())) {
+        if (template.has("nativeSnapshot")
+            ? !NativePlots.exits(w, o, template)
+            : !w.isChunkLoaded(approach)
+                || !w.getBlockState(approach).isAir()
+                || !w.getBlockState(approach.up()).isAir()
+                || !w.getBlockState(approach.down()).isSolidBlock(w, approach.down())) {
           reject(job);
           return;
         }
         job.addProperty("x", o.getX());
         job.addProperty("y", o.getY());
         job.addProperty("z", o.getZ());
+        if (template.has("nativeSnapshot")) {
+          SeededConstruction.begin(t, job, project(t), NativeSurvey.observations(w, o, template));
+          SettlementState.get(w).checkpoint(w);
+          return;
+        }
         job.add(
             "needs",
             NativeEconomy.needs(
@@ -570,6 +606,47 @@ public final class SettlementRuntime {
         }
         return;
       }
+      if (template.has("nativeSnapshot")) {
+        if (NativePlots.collidesWithCompleted(SettlementState.get(w).towns, o, template)) {
+          job.addProperty(
+              "status", "A neighboring building now reserves this plot; resurvey before payment");
+          return;
+        }
+        int verify = job.has("verificationCursor") ? job.get("verificationCursor").getAsInt() : 0;
+        JsonArray before = job.getAsJsonArray("before"),
+            originals = job.getAsJsonArray("beforePalette");
+        for (int n = 0; n < CELLS_PER_TICK && verify < cells.size(); n++, verify++) {
+          JsonArray c = cells.get(verify).getAsJsonArray();
+          BlockPos at = cell(o, c);
+          if (!w.isChunkLoaded(at)) {
+            job.addProperty("status", "Waiting to recheck loaded survey terrain before payment");
+            return;
+          }
+          if (!w.getBlockState(at)
+                  .equals(
+                      NativeCatalog.state(
+                          originals.get(before.get(verify).getAsInt()).getAsString()))
+              || !replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t)) {
+            job.addProperty("verificationCursor", 0);
+            job.addProperty(
+                "status",
+                "Survey changed at "
+                    + at.toShortString()
+                    + "; restore it and retry, or resurvey before payment");
+            return;
+          }
+        }
+        job.addProperty("verificationCursor", verify);
+        if (verify < cells.size()) return;
+        if (!NativePlots.exits(w, o, template)) {
+          job.addProperty("status", "Repair the saved exits before payment");
+          return;
+        }
+        if (!funded(t)) {
+          job.addProperty("phase", "funding");
+          return;
+        }
+      }
       for (var e : project(t).getAsJsonObject("needs").entrySet())
         t.getAsJsonObject("credit")
             .addProperty(e.getKey(), Math.max(0, credit(t, e.getKey()) - e.getValue().getAsInt()));
@@ -590,23 +667,27 @@ public final class SettlementRuntime {
         claimed.add(key);
         SettlementState.get(w).checkpoint(w);
         if (inventory != null && inventory.isEmpty()) {
-          JsonObject pools = c.getAsJsonObject("supplies"), source = job.getAsJsonObject("palette");
-          String biome = source.get("biome").getAsString(),
-              wood = source.get("wood").getAsString(),
-              theme =
-                  biome.contains("badlands")
-                      ? "badlands"
-                      : biome.contains("desert")
-                          ? "desert"
-                          : biome.contains("snow")
-                              ? "snowy"
-                              : biome.contains("taiga")
-                                  ? "taiga"
-                                  : biome.contains("swamp")
-                                      ? "swamp"
-                                      : wood.equals("oak") ? "plains" : wood;
-          JsonArray items =
-              pools.has(theme) ? pools.getAsJsonArray(theme) : pools.getAsJsonArray("plains");
+          JsonArray items;
+          if (c.has("items")) items = c.getAsJsonArray("items");
+          else {
+            JsonObject pools = c.getAsJsonObject("supplies"),
+                source = job.getAsJsonObject("palette");
+            String biome = source.get("biome").getAsString(),
+                wood = source.get("wood").getAsString(),
+                theme =
+                    biome.contains("badlands")
+                        ? "badlands"
+                        : biome.contains("desert")
+                            ? "desert"
+                            : biome.contains("snow")
+                                ? "snowy"
+                                : biome.contains("taiga")
+                                    ? "taiga"
+                                    : biome.contains("swamp")
+                                        ? "swamp"
+                                        : wood.equals("oak") ? "plains" : wood;
+            items = pools.has(theme) ? pools.getAsJsonArray(theme) : pools.getAsJsonArray("plains");
+          }
           java.util.List<ItemStack> supplies = new java.util.ArrayList<>();
           for (JsonElement item : items) {
             JsonObject row = item.getAsJsonObject();
@@ -631,8 +712,10 @@ public final class SettlementRuntime {
         if (!w.isChunkLoaded(at)) return;
         BlockState
             expected =
-                NativePalette.apply(
-                    palette.get(c.get(3).getAsInt()).getAsString(), job.getAsJsonObject("palette")),
+                SeededConstruction.state(
+                    template,
+                    palette.get(c.get(3).getAsInt()).getAsString(),
+                    job.getAsJsonObject("palette")),
             actual = w.getBlockState(at);
         if (actual.isOf(expected.getBlock()) && !actual.isAir())
           w.setBlockState(at, Block.postProcessState(actual, w, at), Block.NOTIFY_ALL);
@@ -657,8 +740,10 @@ public final class SettlementRuntime {
       }
       BlockState
           after =
-              NativePalette.apply(
-                  palette.get(c.get(3).getAsInt()).getAsString(), job.getAsJsonObject("palette")),
+              SeededConstruction.state(
+                  template,
+                  palette.get(c.get(3).getAsInt()).getAsString(),
+                  job.getAsJsonObject("palette")),
           old = NativeCatalog.state(bp.get(before.get(cursor).getAsInt()).getAsString()),
           actual = w.getBlockState(at);
       if (!actual.equals(old) && !actual.isOf(after.getBlock())) {
@@ -702,6 +787,10 @@ public final class SettlementRuntime {
     JsonObject b = new JsonObject();
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
+    if (template.has("layoutSeed")) {
+      b.add("layoutSeed", template.get("layoutSeed"));
+      b.add("decorVersion", template.get("decorVersion"));
+    }
     b.addProperty("file", project(t).get("file").getAsString());
     b.addProperty("x", o.getX());
     b.addProperty("y", o.getY());
@@ -741,6 +830,7 @@ public final class SettlementRuntime {
           next.get(Math.floorMod(pos(t).hashCode() + number * 17, next.size()))
               .get("file")
               .getAsString());
+    t.addProperty("layoutSeed", Integer.toUnsignedLong(w.random.nextInt()));
     SettlementState.get(w).checkpoint(w);
     for (ServerPlayerEntity p : w.getPlayers())
       if (p.getBlockPos().isWithinDistance(pos(t), 128))

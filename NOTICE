@@ -10,3 +10,8 @@ Documentation renders use pinned Minecraft Bedrock sample textures and meshes.
 See tools/guidebook/render-assets.lock.json, guidebook/assets/render-provenance.json
 and docs/RENDERING.md for source attribution and rendering limitations. Raw
 Minecraft client/server binaries and downloaded dependencies are not distributed.
+
+The Java mod includes the GraalJS 24.2.2 Java-only interpreter and its explicitly
+listed dependencies as original nested JARs. Their UPL/MIT/Unicode notices and
+source provenance are in META-INF/living-villages-licenses/ inside the Java JAR
+and java/licenses/ in this repository. These dependencies retain their licenses.

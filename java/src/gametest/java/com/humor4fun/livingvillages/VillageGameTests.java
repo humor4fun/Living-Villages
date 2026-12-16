@@ -1109,7 +1109,7 @@ public class VillageGameTests implements FabricGameTest {
 
   @GameTest(
       templateName = FabricGameTest.EMPTY_STRUCTURE,
-      tickLimit = 1200,
+      tickLimit = 8000,
       batchId = "construction")
   public void builderCollectsWalksAndCompletesARealCottage(TestContext context) {
     var w = context.getWorld();
@@ -1138,6 +1138,14 @@ public class VillageGameTests implements FabricGameTest {
     boolean[] delivered = {false};
     context.runAtEveryTick(
         () -> {
+          // Headless GameTests advance thousands of ticks per wall-clock second.
+          // Give the real background interpreter time without bypassing generation,
+          // its saved-intent admission, or the production wall-clock deadline.
+          if (t.has("job")
+              && java.util.Set.of("generating", "pricing")
+                  .contains(t.getAsJsonObject("job").get("phase").getAsString()))
+            java.util.concurrent.locks.LockSupport.parkNanos(
+                java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(10));
           if (delivered[0]
               || !t.has("job")
               || !t.getAsJsonObject("job").get("phase").getAsString().equals("funding")) return;
