@@ -1,0 +1,76 @@
+package com.humor4fun.livingvillages;
+
+import java.util.*;
+import net.minecraft.block.Blocks;
+import net.minecraft.inventory.*;
+import net.minecraft.item.*;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.util.math.BlockPos;
+
+/**
+ * Complete original native stacks, including tool wear and output placement, planned before WAL.
+ */
+final class RouteInventoryPlan {
+  record Change(String address, Inventory inventory, NbtCompound before, NbtCompound after) {}
+
+  static SimpleInventory copy(Inventory source) {
+    var copy = new SimpleInventory(source.size());
+    for (int i = 0; i < source.size(); i++) copy.setStack(i, source.getStack(i).copy());
+    return copy;
+  }
+
+  static NbtCompound snapshot(ServerWorld world, Inventory source) {
+    var items = DefaultedList.ofSize(source.size(), ItemStack.EMPTY);
+    for (int i = 0; i < source.size(); i++) items.set(i, source.getStack(i).copy());
+    var nbt = new NbtCompound();
+    nbt.putInt("size", source.size());
+    Inventories.writeNbt(nbt, items, world.getRegistryManager());
+    return nbt;
+  }
+
+  static List<Change> plan(
+      ServerWorld w,
+      WorkerEntity worker,
+      Map<String, Integer> cost,
+      boolean wear,
+      Inventory output,
+      BlockPos outputAt,
+      int slot) {
+    var pack = copy(worker.pack());
+    WorkerRoutes.supplies(pack, cost);
+    for (var e : cost.entrySet())
+      NativeInventories.take(pack, WorkerRoutes.item(e.getKey()), e.getValue());
+    if (wear) {
+      var tool = WorkerEngine.tool(worker, ShovelItem.class, Blocks.DIRT.getDefaultState());
+      if (!tool.isEmpty())
+        for (int i = 0; i < worker.pack().size(); i++)
+          if (worker.pack().getStack(i) == tool) {
+            var after = pack.getStack(i);
+            if (after.getDamage() + 1 >= after.getMaxDamage()) pack.setStack(i, ItemStack.EMPTY);
+            else after.setDamage(after.getDamage() + 1);
+            break;
+          }
+    }
+    var changes = new ArrayList<Change>();
+    if (output != null) {
+      var target = copy(output);
+      var moving = pack.getStack(slot);
+      if (moving.isEmpty() || !NativeInventories.fits(target, List.of(moving.copy())))
+        throw new IllegalArgumentException(
+            "Starter chest capacity changed; original kit remains in custody");
+      NativeInventories.move(pack, target, slot, moving.getCount());
+      changes.add(
+          new Change(
+              "store:" + outputAt.asLong(), output, snapshot(w, output), snapshot(w, target)));
+    }
+    changes.addFirst(
+        new Change(
+            "worker:" + worker.getUuidAsString(),
+            worker.pack(),
+            snapshot(w, worker.pack()),
+            snapshot(w, pack)));
+    return changes;
+  }
+}

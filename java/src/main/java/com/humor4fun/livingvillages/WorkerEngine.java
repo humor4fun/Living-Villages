@@ -113,6 +113,7 @@ public final class WorkerEngine {
               .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        WorkerRoutes.reconcileMembership(w, t, worker);
         if (pauseForFactionCustody(worker)) continue;
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;

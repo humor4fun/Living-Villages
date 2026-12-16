@@ -39,6 +39,22 @@ public class RouteGameTests implements FabricGameTest {
     r.addProperty("uuid", a.getUuidAsString());
     r.addProperty("role", role);
     r.addProperty("manual", true);
+    var bed = at.add(20 + town.getAsJsonArray("residents").size() * 2, 0, 0);
+    c.getWorld()
+        .setBlockState(
+            bed,
+            Blocks.WHITE_BED
+                .getDefaultState()
+                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.FOOT).with(BedBlock.FACING,Direction.SOUTH),
+            Block.FORCE_STATE);
+    c.getWorld()
+        .setBlockState(
+            bed.south(),
+            Blocks.WHITE_BED
+                .getDefaultState()
+                .with(BedBlock.PART, net.minecraft.block.enums.BedPart.HEAD).with(BedBlock.FACING,Direction.SOUTH),
+            Block.FORCE_STATE);
+    r.addProperty("bed", bed.asLong());
     town.getAsJsonArray("residents").add(r);
     return a;
   }
@@ -79,6 +95,46 @@ public class RouteGameTests implements FabricGameTest {
     } catch (IllegalArgumentException ex) {
       c.assertTrue(ex.getMessage().contains(reason), ex.getMessage());
     }
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void terrainReceiptRoundTripsInsideTheActualNativeChunk(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 3);
+    var t = town(c, p);
+    var a = person(c, t, p, "road_builder");
+    var r = road(c, t, a, p);
+    a.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 3));
+    WorkerRoutes.pave(w, a, r, p, 0, false);
+    var chunk = w.getChunk(p);
+    var bytes = net.minecraft.world.ChunkSerializer.serialize(w, chunk);
+    var saved = bytes.getList("living_villages:route_receipts", 8);
+    c.assertTrue(!saved.isEmpty(), "Actual native chunk NBT includes terrain payment receipts");
+    var reconstructed =
+        net.minecraft.world.ChunkSerializer.deserialize(
+            w,
+            w.getPointOfInterestStorage(),
+            new net.minecraft.world.storage.StorageKey(
+                "route-fixture", w.getRegistryKey(), "chunk"),
+            chunk.getPos(),
+            bytes.copy());
+    c.assertEquals(
+        RouteChunkReceipts.of(reconstructed),
+        RouteChunkReceipts.of(chunk),
+        "Receipt and terrain share the same reconstructable disk state");
+    w.setBlockState(p.down(), Blocks.DIAMOND_BLOCK.getDefaultState(), Block.FORCE_STATE);
+    try {
+      for (var record : RoutePersistence.disk(w).read())
+        if (RouteChunkReceipts.of(chunk).contains(record.get("id").getAsString()))
+          RoutePersistence.terrain(w, record);
+    } catch (java.io.IOException ex) {
+      throw new AssertionError(ex);
+    }
+    c.assertTrue(
+        w.getBlockState(p.down()).isOf(Blocks.DIAMOND_BLOCK),
+        "A recorded edit cannot replay over subsequent player changes");
+    c.complete();
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
@@ -302,6 +358,30 @@ public class RouteGameTests implements FabricGameTest {
     WorkerRoutes.team(w, source, leader, team);
     var camp = WorkerRoutes.find(SettlementState.get(w).towns, team.get("id").getAsString());
     c.assertTrue(camp != null, "Camp is founded from a stable token");
+    var durableCampSnapshot = new SettlementState();
+    durableCampSnapshot.towns.add(source.deepCopy());
+    durableCampSnapshot.towns.add(camp.deepCopy());
+    durableCampSnapshot.routes = SettlementState.get(w).routes.deepCopy();
+    durableCampSnapshot.routeReceipts = SettlementState.get(w).routeReceipts.deepCopy();
+    var reconstructed =
+        SettlementState.read(
+            durableCampSnapshot.writeNbt(
+                new net.minecraft.nbt.NbtCompound(), w.getRegistryManager()),
+            w.getRegistryManager());
+    var reloadedCamp = WorkerRoutes.find(reconstructed.towns, camp.get("id").getAsString());
+    c.assertEquals(reloadedCamp, camp, "Actual founded camp survives native save/reconstruct/read");
+    SettlementPopulation.validate(reloadedCamp);
+    for (var e : reloadedCamp.getAsJsonArray("residents")) {
+      var r = e.getAsJsonObject();
+      c.assertTrue(
+          r.has("migration") && !r.has("bed"),
+          "Migrants have explicit unhoused provenance, no invented home reservation");
+      c.assertEquals(
+          r.getAsJsonObject("migration").get("team"),
+          camp.get("foundingToken"),
+          "Team identity survives reload");
+    }
+
     c.assertEquals(source.getAsJsonArray("residents").size(), 0, "Existing residents leave source");
     c.assertEquals(
         camp.getAsJsonArray("residents").size(), people, "Real UUIDs transfer without spawning");

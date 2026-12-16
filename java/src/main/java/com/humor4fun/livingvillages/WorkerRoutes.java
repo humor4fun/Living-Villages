@@ -134,6 +134,8 @@ public final class WorkerRoutes {
     var e = new JsonObject();
     e.addProperty("at", p.asLong());
     e.addProperty("before", block(w, p));
+    e.addProperty("beforeState", NativeCatalog.encode(w.getBlockState(p)));
+    e.addProperty("afterState", NativeCatalog.encode(after.getDefaultState()));
     e.addProperty("after", Registries.BLOCK.getId(after).toString());
     return e;
   }
@@ -149,9 +151,6 @@ public final class WorkerRoutes {
             "Need " + c.getValue() + " ordinary " + c.getKey() + " in the carried pack");
   }
 
-  /**
-   * Prepared is deliberately not replayable: chunk/entity and state saves are not one transaction.
-   */
   static void action(
       ServerWorld w,
       JsonObject order,
@@ -159,48 +158,56 @@ public final class WorkerRoutes {
       Map<String, Integer> cost,
       JsonArray edits,
       Runnable finish) {
+    action(w, order, a, cost, edits, finish, null, null, -1);
+  }
+
+  static void action(
+      ServerWorld w,
+      JsonObject order,
+      WorkerEntity a,
+      Map<String, Integer> cost,
+      JsonArray edits,
+      Runnable finish,
+      Inventory output,
+      BlockPos outputAt,
+      int slot) {
     if (order.has("prepared")) throw new IllegalArgumentException(ServiceOrders.RECOVERY);
-    supplies(a.pack(), cost);
+    RoutePersistence.before(w, text(order, "id"));
+    if (RoutePersistence.physical == null)
+      throw new IllegalArgumentException("Checked native route custody is unavailable");
     for (var e : edits) {
       var cell = e.getAsJsonObject();
       var p = point(cell, "at");
       loaded(w, p);
       if (WorkerEngine.blocked(w, p, a)
           || w.getBlockEntity(p) != null
-          || !block(w, p).equals(text(cell, "before")))
+          || !NativeCatalog.encode(w.getBlockState(p)).equals(text(cell, "beforeState")))
         throw new IllegalArgumentException(
-            "Route changed or protected; clear the obstruction without removing player stores");
+            "Route changed or protected; preserve original blocks and stores");
     }
-    var journal = new JsonObject();
-    journal.add("edits", edits.deepCopy());
-    journal.addProperty("staff", a.getUuidAsString());
-    var costs = new JsonObject();
-    cost.forEach(costs::addProperty);
-    journal.add("cost", costs);
-    order.add("prepared", journal);
-    save(w);
-    for (var c : cost.entrySet()) NativeInventories.take(a.pack(), item(c.getKey()), c.getValue());
-    for (var e : edits) {
-      var cell = e.getAsJsonObject();
-      if (!w.setBlockState(
-          point(cell, "at"),
-          Registries.BLOCK.get(Identifier.of(text(cell, "after"))).getDefaultState(),
-          Block.NOTIFY_ALL)) throw new IllegalArgumentException(ServiceOrders.RECOVERY);
+    var changes = RouteInventoryPlan.plan(w, a, cost, !edits.isEmpty(), output, outputAt, slot);
+    var state = SettlementState.get(w);
+    var before = RoutePersistence.capture(state);
+    JsonObject after;
+    try {
+      finish.run();
+      after = RoutePersistence.capture(state);
+    } finally {
+      RoutePersistence.restore(state, before);
     }
-    for (var e : edits) {
-      var p = point(e.getAsJsonObject(), "at");
-      w.setBlockState(p, Block.postProcessState(w.getBlockState(p), w, p), Block.NOTIFY_ALL);
+    try {
+      var record =
+          RouteJournal.prepare(RoutePersistence.disk(w), edits, before, after, text(order, "id"));
+      RouteJournal.commit(
+          RoutePersistence.disk(w),
+          record,
+          () -> RoutePersistence.physical.commit(w, text(record, "id"), changes));
+      if (!RoutePersistence.recover(w, record))
+        throw new IllegalArgumentException("Native route custody remains pending");
+    } catch (java.io.IOException ex) {
+      throw new IllegalArgumentException(
+          "Checked route WAL failed; retain recovery intent: " + ex.getMessage(), ex);
     }
-    // Flush native inventory/world writes before advancing the saved cursor.
-    w.getChunkManager().save(true);
-    finish.run();
-    if (!edits.isEmpty()) {
-      var tool = WorkerEngine.tool(a, ShovelItem.class, Blocks.DIRT.getDefaultState());
-      if (!tool.isEmpty()) tool.damage(1, a, net.minecraft.entity.EquipmentSlot.MAINHAND);
-    }
-    w.getChunkManager().save(true);
-    order.remove("prepared");
-    save(w);
   }
 
   public static void step(ServerWorld w, JsonObject town, WorkerEntity a) {
@@ -369,6 +376,12 @@ public final class WorkerRoutes {
       throw new IllegalArgumentException("Survey marker needs clear supported ground");
     var edits = new JsonArray();
     edits.add(edit(w, p, Blocks.OAK_SIGN));
+    var lines = new JsonArray();
+    for (String line :
+        List.of(
+            "New settlement", text(s, "id").substring(0, 8), "Surveyed site", text(town, "name")))
+      lines.add(line);
+    edits.get(0).getAsJsonObject().add("lines", lines);
     action(
         w,
         s,
@@ -376,14 +389,6 @@ public final class WorkerRoutes {
         Map.of("oak_log", 1),
         edits,
         () -> {
-          sign(
-              w,
-              p,
-              List.of(
-                  "New settlement",
-                  text(s, "id").substring(0, 8),
-                  "Surveyed site",
-                  text(town, "name")));
           s.addProperty("marked", true);
           s.addProperty("marker", p.asLong());
         });
@@ -892,19 +897,11 @@ public final class WorkerRoutes {
       return false;
     var edits = new JsonArray();
     edits.add(edit(w, at, Blocks.OAK_SIGN));
-    action(
-        w,
-        r,
-        a,
-        Map.of("oak_log", 1),
-        edits,
-        () -> {
-          var lines = new ArrayList<String>();
-          lines.add("Trade routes");
-          lines.addAll(names.subList(0, Math.min(3, names.size())));
-          sign(w, at, lines);
-          r.getAsJsonArray("signs").add(at.asLong());
-        });
+    var lines = new JsonArray();
+    lines.add("Trade routes");
+    names.subList(0, Math.min(3, names.size())).forEach(lines::add);
+    edits.get(0).getAsJsonObject().add("lines", lines);
+    action(w, r, a, Map.of("oak_log", 1), edits, () -> r.getAsJsonArray("signs").add(at.asLong()));
     return true;
   }
 
@@ -1070,6 +1067,11 @@ public final class WorkerRoutes {
             for (var e : source.getAsJsonArray("residents"))
               if (ids.contains(text(e.getAsJsonObject(), "uuid"))) {
                 var r = e.getAsJsonObject().deepCopy();
+                var migration = new JsonObject();
+                migration.addProperty("from", text(source, "id"));
+                migration.addProperty("team", text(t, "id"));
+                if (r.has("bed")) migration.add("previousBed", r.get("bed").deepCopy());
+                r.add("migration", migration);
                 r.remove("bed");
                 r.remove("slot");
                 r.addProperty("manual", true);
@@ -1079,13 +1081,6 @@ public final class WorkerRoutes {
                 .getAsJsonArray("residents")
                 .asList()
                 .removeIf(e -> ids.contains(text(e.getAsJsonObject(), "uuid")));
-            for (var m : members) {
-              m.getBrain().forget(MemoryModuleType.HOME);
-              m.work.remove("store");
-              m.work.remove("site");
-              m.work.remove("station");
-            }
-            leader.getBrain().forget(MemoryModuleType.HOME);
             SettlementState.get(w).towns.add(camp);
             site.addProperty("settlement", text(camp, "id"));
             t.addProperty("stage", "unload");
@@ -1100,23 +1095,48 @@ public final class WorkerRoutes {
         if (!NativeInventories.fits(store, List.of(leader.pack().getStack(i).copy())))
           throw new IllegalArgumentException(
               "Starter chest is full; make room for the real founding kit");
-        action(
-            w,
-            t,
-            leader,
-            Map.of(),
-            new JsonArray(),
-            () -> NativeInventories.move(leader.pack(), store, slot, 64));
+        action(w, t, leader, Map.of(), new JsonArray(), () -> {}, store, depot, slot);
         return;
       }
-    leader.role("builder");
-    leader.addCommandTag("living_villages.builder");
-    var camp = find(SettlementState.get(w).towns, text(t, "id"));
-    for (var e : camp.getAsJsonArray("residents"))
-      if (text(e.getAsJsonObject(), "uuid").equals(leader.getUuidAsString()))
-        e.getAsJsonObject().addProperty("role", "builder");
-    rows(w, "teams").remove(t);
-    save(w);
+    action(
+        w,
+        t,
+        leader,
+        Map.of(),
+        new JsonArray(),
+        () -> {
+          var camp = find(SettlementState.get(w).towns, text(t, "id"));
+          for (var e : camp.getAsJsonArray("residents"))
+            if (text(e.getAsJsonObject(), "uuid").equals(leader.getUuidAsString()))
+              e.getAsJsonObject().addProperty("role", "builder");
+          rows(w, "teams").remove(t);
+        });
+    reconcileMembership(w, find(SettlementState.get(w).towns, text(t, "id")), leader);
+  }
+
+  static void reconcileMembership(ServerWorld w, JsonObject town, WorkerEntity worker) {
+    for (var e : town.getAsJsonArray("residents")) {
+      var r = e.getAsJsonObject();
+      if (!text(r, "uuid").equals(worker.getUuidAsString()) || !r.has("migration")) continue;
+      if (!r.has("bed")) worker.getBrain().forget(MemoryModuleType.HOME);
+      else
+        worker
+            .getBrain()
+            .remember(
+                MemoryModuleType.HOME,
+                GlobalPos.create(w.getRegistryKey(), BlockPos.fromLong(r.get("bed").getAsLong())));
+      var team = text(r.getAsJsonObject("migration"), "team");
+      if (!worker.work.getString("migrationApplied").equals(team)) {
+        worker.work.remove("store");
+        worker.work.remove("site");
+        worker.work.remove("station");
+        worker.work.putString("migrationApplied", team);
+      }
+      if (r.has("role") && text(r, "role").equals("builder")) {
+        worker.role("builder");
+        worker.addCommandTag("living_villages.builder");
+      }
+    }
   }
 
   static void waiting(ServerWorld w, WorkerEntity a, String message) {

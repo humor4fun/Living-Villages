@@ -41,7 +41,22 @@ public final class SettlementPopulation {
       var record = entry.getAsJsonObject();
       String id = record.get("uuid").getAsString();
       UUID.fromString(id);
-      if (!ids.add(id) || !homes.add(record.get("bed").getAsLong()))
+      if (!ids.add(id))
+        throw new IllegalArgumentException("Duplicate resident; saved data preserved");
+      if (record.has("migration")) {
+        var migration = record.getAsJsonObject("migration");
+        UUID.fromString(migration.get("from").getAsString());
+        UUID.fromString(migration.get("team").getAsString());
+        if (!town.has("foundingToken")
+            || !migration.get("team").equals(town.get("foundingToken"))
+            || migration.get("from").equals(town.get("id")))
+          throw new IllegalArgumentException("Invalid migrated membership provenance");
+        if (migration.has("previousBed")) migration.get("previousBed").getAsLong();
+      }
+      if (!record.has("bed") && !record.has("migration"))
+        throw new IllegalArgumentException(
+            "Unhoused resident requires founding migration provenance");
+      if (record.has("bed") && !homes.add(record.get("bed").getAsLong()))
         throw new IllegalArgumentException(
             "Duplicate resident or reserved home; saved data preserved");
     }
@@ -92,13 +107,17 @@ public final class SettlementPopulation {
   }
 
   static void recruit(ServerWorld w, JsonObject t, long now) {
-    if (NativeFactions.defeated(t)
-        || t.getAsJsonArray("residents").size() >= target(t)
-        || t.has("lastResidentArrival") && now - t.get("lastResidentArrival").getAsLong() < 400)
-      return;
+    if (NativeFactions.defeated(t)) return;
+    boolean unhoused =
+        t.getAsJsonArray("residents").asList().stream()
+            .anyMatch(e -> !e.getAsJsonObject().has("bed"));
+    if (!unhoused
+        && (t.getAsJsonArray("residents").size() >= target(t)
+            || t.has("lastResidentArrival")
+                && now - t.get("lastResidentArrival").getAsLong() < 400)) return;
     Set<Long> occupied = new HashSet<>();
     for (JsonElement e : t.getAsJsonArray("residents"))
-      occupied.add(e.getAsJsonObject().get("bed").getAsLong());
+      if (e.getAsJsonObject().has("bed")) occupied.add(e.getAsJsonObject().get("bed").getAsLong());
     for (JsonElement e : t.getAsJsonArray("completed")) {
       JsonObject b = e.getAsJsonObject();
       JsonArray beds = beds(b);
@@ -110,6 +129,21 @@ public final class SettlementPopulation {
                 b.get("y").getAsInt() + bed.get("y").getAsInt(),
                 b.get("z").getAsInt() + bed.get("z").getAsInt());
         if (occupied.contains(at.asLong()) || !w.isChunkLoaded(at) || !intactBed(w, at)) continue;
+        if (unhoused) {
+          for (var residentEntry : t.getAsJsonArray("residents")) {
+            var record = residentEntry.getAsJsonObject();
+            if (record.has("bed")) continue;
+            var entity = w.getEntity(UUID.fromString(record.get("uuid").getAsString()));
+            if (!(entity instanceof WorkerEntity resident) || !resident.isAlive()) continue;
+            record.addProperty("bed", at.asLong());
+            resident
+                .getBrain()
+                .remember(MemoryModuleType.HOME, GlobalPos.create(w.getRegistryKey(), at));
+            SettlementState.get(w).checkpoint(w);
+            return;
+          }
+          return; // Unloaded migrants keep priority; never invent replacements for them.
+        }
         WorkerEntity v =
             (NativeFactions.hostile(t) ? VillageEntities.PILLAGER_RESIDENT : VillageEntities.WORKER)
                 .create(w);
