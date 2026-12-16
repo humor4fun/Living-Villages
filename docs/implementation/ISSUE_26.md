@@ -1,7 +1,7 @@
 # Issue 26 — native moat controls candidate
 
 PR236 remains **draft, incomplete and not merge ready**. This followup rebases on
-`bb1388cadd10af32934203cb68bf1bff5c0a1bff`. The authoring hold is released; full
+`391fc4b7bdf865ef190f43beb921ab6159cb0526`. The authoring hold is released; full
 npm, Gradle and server checks still need an explicit manager slot. Full Bedrock
 behavior lacks required exposed engine contracts, with reproducible witnesses
 below. Java code is authored; native compilation/server acceptance is **not passed**.
