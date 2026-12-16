@@ -437,20 +437,82 @@ def github(repo):
 def queue(args):
     management = Path(args.management).resolve()
     warnings = []
+    def warn(label, message):
+        warnings.append(label + ': ' + message)
+
+    def mapping(value, label):
+        if isinstance(value, dict):
+            return value
+        warn(label, 'expected object, got ' + type(value).__name__ + '; state unknown')
+        return {}
+
+    def records(value, label):
+        if not isinstance(value, list):
+            warn(label, 'expected array; records unknown')
+            return []
+        result = []
+        for index, row in enumerate(value):
+            if isinstance(row, dict):
+                result.append(row)
+            else:
+                warn(label + '[' + str(index) + ']', 'expected object; record ignored')
+        return result
+
+    def positive_id(value):
+        return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
     def optional(relative):
         path = management / relative
-        if not path.exists():
-            warnings.append('missing ' + relative + '; state unknown')
+        try:
+            value = mapping(read(path), relative)
+            if 'schema_version' in value and (type(value['schema_version']) is not int or value['schema_version'] != 1):
+                warn(relative, 'unsupported schema_version; state unknown')
+                return {}
+            return value
+        except (ValueError, OSError) as error:
+            warn(relative, 'missing/unreadable JSON; state unknown (' + str(error) + ')')
             return {}
-        return read(path)
+
+    def preflight_record(value, label):
+        # Prose is retained for historical context, never parsed into passing evidence.
+        if isinstance(value, str):
+            warn(label, 'legacy summary, not verified head-bound evidence')
+            return {'kind': 'legacy_summary', 'reported': value}, None
+        if not isinstance(value, dict) or not value:
+            warn(label, 'missing/malformed preflight; evidence unknown')
+            return {'kind': 'missing' if value is None or value == {} else 'invalid', 'reported': value}, None
+        valid = True
+        for key in ('source_head', 'status', 'scope', 'npm', 'regular', 'native'):
+            if key in value and (not isinstance(value[key], str) or not value[key].strip()):
+                warn(label + '.' + key, 'expected nonempty string; evidence unverified')
+                valid = False
+        if 'evidence' in value:
+            evidence = value['evidence']
+            if not ((isinstance(evidence, str) and evidence.strip()) or
+                    (isinstance(evidence, list) and evidence and
+                     all(isinstance(item, str) and item.strip() for item in evidence))):
+                warn(label + '.evidence', 'expected path or array of paths; evidence unverified')
+                valid = False
+        head = value.get('source_head')
+        if not isinstance(head, str) or not head.strip():
+            warn(label, 'source_head absent/invalid; evidence unverified')
+            head = None
+        return {'kind': 'mapping' if valid else 'invalid', 'reported': value}, head if valid else None
+
     local = optional('builds/queue.json')
     registry = optional('worker-chats.json')
     policy = optional('builds/artifact-policy.json')
     admissions = optional('builds/preflights/admissions.json')
-    slots = admissions.get('slots')
-    if not isinstance(slots, dict):
-        slots = {}
-        warnings.append('authoritative admissions.slots absent; no slot availability inferred')
+    slots = mapping(admissions.get('slots'), 'authoritative admissions.slots')
+    if not slots:
+        warnings.append('authoritative admissions.slots absent/empty; no slot availability inferred')
+    slots = {key: value if isinstance(value, dict) and isinstance(value.get('state'), str) and value['state'].strip()
+             else {'state': 'unknown', 'reported': value} for key, value in slots.items()}
+    for key, value in slots.items():
+        if value['state'] == 'unknown':
+            warn('admissions.slots.' + key, 'missing/malformed state; no slot availability inferred')
+    entries = records(local.get('entries', []), 'queue.entries')
+    incoming_workers = records(local.get('incoming_workers', []), 'queue.incoming_workers')
     if local.get('regular_admissions'):
         warnings.append('queue.regular_admissions is a legacy alias; authoritative admissions.slots take precedence')
     for label, data in (('queue', local), ('admissions', admissions)):
@@ -461,70 +523,141 @@ def queue(args):
                 warnings.append(label + ' observation stale beyond ' + str(args.max_age_seconds) + ' seconds')
         except (AttributeError, TypeError, ValueError):
             warnings.append(label + ' observation timestamp absent/invalid')
-    remote = read(args.github_fixture) if args.github_fixture else github(args.repo or registry.get('repository', 'humor4fun/Living-Villages'))
-    prs = {p['number']: p for p in remote['prs']}
-    issues = {p['number']: p for p in remote['issues']}
+    repository = registry.get('repository')
+    if not isinstance(repository, str) or not repository.strip():
+        repository = 'humor4fun/Living-Villages'
+    remote = mapping(read(args.github_fixture) if args.github_fixture else github(args.repo or repository), 'GitHub response')
+
+    def remote_index(key):
+        result, ambiguous = {}, set()
+        for row in records(remote.get(key, []), 'GitHub.' + key):
+            number = row.get('number')
+            if not positive_id(number):
+                warn('GitHub.' + key, 'invalid number; record ignored')
+                continue
+            if number in result or number in ambiguous:
+                result.pop(number, None)
+                ambiguous.add(number)
+                warn('GitHub.' + key, 'duplicate number ' + str(number) + '; observation unknown')
+                continue
+            row = dict(row)
+            if row.get('state') not in ('open', 'closed'):
+                warn('GitHub.' + key + '.' + str(number), 'missing/malformed state; observation unknown')
+                row['state'] = 'unknown'
+            if key == 'prs':
+                if row.get('merged_at') is not None and (not isinstance(row['merged_at'], str) or not row['merged_at'].strip()):
+                    warn('GitHub PR #' + str(number), 'malformed merge record; merge not confirmed')
+                    row['merged_at'] = None
+                row['head'] = mapping(row.get('head'), 'GitHub PR #' + str(number) + '.head')
+            result[number] = row
+        return result
+
+    prs, issues = remote_index('prs'), remote_index('issues')
     rows = []
-    for entry in local.get('entries', []):
-        pr = prs.get(entry.get('pr'))
-        issue = issues.get(entry.get('issue'))
+    for entry in entries:
+        pr_number, issue_number = entry.get('pr'), entry.get('issue')
+        pr = prs.get(pr_number) if positive_id(pr_number) else None
+        issue = issues.get(issue_number) if positive_id(issue_number) else None
+        label = 'queue PR #' + str(pr_number)
+        head = pr['head'].get('sha') if pr else None
+        if not isinstance(head, str) or not head.strip():
+            head = None
+            warn(label, 'GitHub head absent/invalid; source identity unknown')
         blockers = []
+        for key in ('own_preflight_passed', 'draft'):
+            if key in entry and not isinstance(entry[key], bool):
+                warn(label + '.' + key, 'expected boolean; claim unverified')
+                blockers.append(key + ' malformed; manager review required')
+        if pr and pr['state'] == 'unknown':
+            blockers.append('GitHub PR state unknown')
+        if not positive_id(pr_number):
+            warn(label, 'invalid PR number; record unverified')
         if not pr:
             blockers.append('PR missing from GitHub response')
-        elif pr['head']['sha'] != entry.get('head_sha'):
+        elif head is None or head != entry.get('head_sha'):
             blockers.append('PR head changed; re-freeze/recheck')
-        if pr and pr['state'] == 'closed' and not pr.get('merged_at'):
+        if pr and pr.get('state') == 'closed' and not pr.get('merged_at'):
             blockers.append('PR closed without merge')
         if entry.get('conflicts'):
             blockers.append('resolve owned source conflicts')
-        for dependency in entry.get('dependencies', []):
-            if not prs.get(dependency, {}).get('merged_at'):
+        dependencies = entry.get('dependencies', [])
+        if not isinstance(dependencies, list):
+            warn(label + '.dependencies', 'expected array; dependencies unverified')
+            blockers.append('dependencies malformed; manager review required')
+            dependencies = []
+        for dependency in dependencies:
+            if not positive_id(dependency):
+                warn(label + '.dependencies', 'invalid PR number; dependency unverified')
+                blockers.append('dependency record malformed')
+            elif not prs.get(dependency, {}).get('merged_at'):
                 blockers.append('dependency PR #' + str(dependency) + ' not confirmed merged')
-        for dependency in entry.get('dependency_heads', []):
-            if prs.get(dependency['pr'], {}).get('head', {}).get('sha') != dependency['head_sha']:
+        dependency_heads = entry.get('dependency_heads', [])
+        normalized_heads = records(dependency_heads, label + '.dependency_heads')
+        if not isinstance(dependency_heads, list) or len(normalized_heads) != len(dependency_heads):
+            blockers.append('dependency heads malformed; manager review required')
+        for dependency in normalized_heads:
+            if not positive_id(dependency.get('pr')) or not isinstance(dependency.get('head_sha'), str) or not dependency['head_sha'].strip():
+                warn(label + '.dependency_heads', 'missing/invalid PR or head; dependency unverified')
+                blockers.append('dependency head record malformed')
+            elif prs.get(dependency['pr'], {}).get('head', {}).get('sha') != dependency['head_sha']:
                 blockers.append('dependency head changed: #' + str(dependency['pr']))
-        preflight = entry.get('worker_preflight', {})
-        if not entry.get('own_preflight_passed'):
+        preflight, evidence_head = preflight_record(entry.get('worker_preflight'), label + '.worker_preflight')
+        if preflight['kind'] != 'mapping':
+            blockers.append('own preflight record unverified; manager review required')
+        if entry.get('own_preflight_passed') is not True:
             blockers.append('own preflight pending')
-        if pr and preflight.get('source_head') != pr['head']['sha']:
+        if pr and (head is None or evidence_head != head):
             blockers.append('evidence head stale or unspecified')
-        if issue and issue['state'] == 'closed' and not (pr and pr.get('merged_at')):
+        if issue and issue.get('state') == 'closed' and not (pr and pr.get('merged_at')):
             blockers.append('issue closed before confirmed merge')
         if entry.get('draft') != bool(pr and pr.get('draft')):
             blockers.append('draft state changed')
         rows.append({'pr': entry.get('pr'), 'issue': entry.get('issue'), 'local_state': entry.get('state'),
-                     'head_sha': pr['head']['sha'] if pr else None, 'github_state': 'merged' if pr and pr.get('merged_at') else pr.get('state') if pr else 'missing',
+                     'head_sha': head, 'worker_preflight': preflight, 'github_state': 'merged' if pr and pr.get('merged_at') else pr.get('state') if pr else 'missing',
                      'blockers': blockers})
-    closed = sum(p['state'] == 'closed' for p in issues.values())
-    milestone = policy.get('next_group_milestone', {})
+    closed = sum(p.get('state') == 'closed' for p in issues.values())
+    milestone = mapping(policy.get('next_group_milestone', {}), 'artifact_policy.next_group_milestone')
     workers = []
-    for number, chat in registry.get('workers', {}).items():
+    worker_chats = mapping(registry.get('workers', {}), 'registry.workers')
+    worktrees = mapping(registry.get('workerWorktrees', {}), 'registry.workerWorktrees')
+    for number, chat in worker_chats.items():
+        if not isinstance(number, str) or not number.isdecimal() or int(number) <= 0:
+            warn('registry.workers.' + str(number), 'invalid issue number; worker ignored')
+            continue
+        if not isinstance(chat, str) or not chat.strip():
+            warn('registry.workers.' + number, 'missing/malformed chat; identity unknown')
+            chat = None
+        worktree = worktrees.get(number)
+        if worktree is not None and (not isinstance(worktree, str) or not worktree.strip()):
+            warn('registry.workerWorktrees.' + number, 'malformed path; identity unknown')
+            worktree = None
         issue = issues.get(int(number))
-        incoming = [row for row in local.get('incoming_workers', []) if row.get('issue') == int(number)]
-        workers.append({'issue': int(number), 'chat': chat, 'worktree': registry.get('workerWorktrees', {}).get(number),
+        incoming = [row for row in incoming_workers if row.get('issue') == int(number)]
+        workers.append({'issue': int(number), 'chat': chat, 'worktree': worktree,
                         'issue_state': issue.get('state') if issue else 'missing', 'local_checks': incoming})
-    unregistered_prs = [p['number'] for p in remote['prs'] if p['state'] == 'open' and p['number'] not in {e.get('pr') for e in local.get('entries', [])}]
-    observations = {'worker_status': workers, 'unregistered_open_prs': unregistered_prs, 'main_sha': remote['main_sha'], 'entries': rows, 'closed_issues': closed,
-                    'workers': registry.get('workers', {}), 'worktrees': registry.get('workerWorktrees', {}),
+    unregistered_prs = [p['number'] for p in prs.values() if p.get('state') == 'open' and p['number'] not in
+                        {e.get('pr') for e in entries if positive_id(e.get('pr'))}]
+    observations = {'worker_status': workers, 'unregistered_open_prs': unregistered_prs, 'main_sha': remote.get('main_sha'), 'entries': rows, 'closed_issues': closed,
+                    'workers': worker_chats, 'worktrees': worktrees,
                     'admissions': slots, 'admissions_updated_at': admissions.get('updated_at'),
                     'regular_admissions': {key: value for key, value in slots.items() if key.startswith('R')},
                     'build_slot': local.get('build_slot'),
                     'heavy_admission': {key: value for key, value in slots.items() if not key.startswith('R')}, 'artifact_policy': policy}
-    previous = read(args.previous).get('observations', {}) if args.previous else {}
+    previous = mapping(mapping(read(args.previous), 'previous report').get('observations', {}), 'previous observations') if args.previous else {}
     changes = [key for key, value in observations.items() if previous and previous.get(key) != value]
     return {'read_only': True, 'warnings': warnings, 'observed_at': now(), 'observations': observations, 'changed': changes,
-            'main_drift': remote['main_sha'] != local.get('remote_main_sha'),
+            'main_drift': not isinstance(remote.get('main_sha'), str) or not remote.get('main_sha') or remote.get('main_sha') != local.get('remote_main_sha'),
             'artifact_cadence': {'state': policy.get('artifact_work'), 'closed_issues': closed,
                                  'target': milestone.get('target_total_closed'), 'resume_requires': policy.get('resume_requires'),
                                  'frequency_limit': policy.get('frequency_limit')},
-            'note': 'Labels do not grant slots or readiness. No admissions, merges, closures or publication performed.'}
+            'note': 'Reported preflights are not verified evidence. Labels do not grant slots or readiness. No admissions, merges, closures or publication performed.'}
 
 
 def output(value, fmt):
     if fmt == 'json':
         print(json.dumps(value, indent=2, sort_keys=True))
     elif 'observations' in value:
-        print('Queue: read-only; main ' + value['observations']['main_sha'] + (' (local base stale)' if value['main_drift'] else ''))
+        print('Queue: read-only; main ' + str(value['observations']['main_sha']) + (' (local base stale)' if value['main_drift'] else ''))
         for warning in value['warnings']:
             print('- Warning: ' + warning)
         print('Changed: ' + (', '.join(value['changed']) or 'none/no prior snapshot'))
@@ -534,6 +667,9 @@ def output(value, fmt):
         print('Build/native slots: ' + json.dumps({'build': value['observations']['build_slot'], 'native': value['observations']['heavy_admission']}, sort_keys=True))
         for row in value['observations']['entries']:
             print('- PR #' + str(row['pr']) + ' ' + row['github_state'] + ': ' + ('; '.join(row['blockers']) or 'no reported drift; manager review required'))
+            preflight = row['worker_preflight']
+            print('  Reported preflight (' + preflight['kind'] + '): ' + json.dumps(preflight['reported'], sort_keys=True))
+        print(value['note'])
     else:
         print('Preflight: ' + value.get('status', 'frozen') + '; manifest ' + value.get('manifest_sha256', ''))
         for attempt in value.get('attempts', [value] if 'results' in value else []):
