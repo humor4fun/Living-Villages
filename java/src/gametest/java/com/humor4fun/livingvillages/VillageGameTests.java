@@ -1488,7 +1488,13 @@ public class VillageGameTests implements FabricGameTest {
                         .getUuid("packet")
                         .equals(savedJournal.getUuid("packet")),
                 "Independent durable WAL has retired the proven admission");
-          ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+          var journalBeforeIdle = java.nio.file.Files.readAllBytes(PacketJournal.path(w));
+          var idleMachine = (MachineBlockEntity) w.getBlockEntity(pump);
+          expectEmptyOrFullInjectionRefusal(context, () -> idleMachine.cycle(w));
+          context.assertTrue(
+              java.util.Arrays.equals(
+                  journalBeforeIdle, java.nio.file.Files.readAllBytes(PacketJournal.path(w))),
+              "Empty-source repeat prepares no new WAL intent or native debit");
           PumpPackets.flushCompleted(w);
           context.assertTrue(
               NativeInventories.at(w, source).isEmpty(),
@@ -1574,6 +1580,70 @@ public class VillageGameTests implements FabricGameTest {
         NativeInventories.at(w, source).isEmpty(),
         "Legacy upgrade never performs another source debit");
     context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packet_admission_idle")
+  public void nativeEmptyOrFullInjectionRefusesWithoutPreparingNativeCustody(TestContext context)
+      throws Exception {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+    var from = NativeInventories.at(w, source);
+    var to = NativeInventories.at(w, end);
+    PacketJournal.load(w);
+    var before = java.nio.file.Files.readAllBytes(PacketJournal.path(w));
+    expectEmptyOrFullInjectionRefusal(context, () -> machine.cycle(w));
+    context.assertTrue(
+        java.util.Arrays.equals(before, java.nio.file.Files.readAllBytes(PacketJournal.path(w))),
+        "Empty source creates no journal intent");
+    var item = new ItemStack(Items.DIAMOND_PICKAXE);
+    item.setDamage(23);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Idle source custody"));
+    from.setStack(0, item.copy());
+    for (int n = 0; n < to.size(); n++) to.setStack(n, new ItemStack(Items.DIRT, 64));
+    expectEmptyOrFullInjectionRefusal(context, () -> machine.cycle(w));
+    context.assertTrue(
+        ItemStack.areEqual(from.getStack(0), item),
+        "Full output never debits or strips native source item");
+    context.assertTrue(
+        java.util.Arrays.equals(before, java.nio.file.Files.readAllBytes(PacketJournal.path(w))),
+        "Full output creates no journal intent");
+    context.assertTrue(
+        PumpPackets.carrier(w, pump) == null,
+        "No private projection is invented for idle injection");
+    to.setStack(0, ItemStack.EMPTY);
+    machine.cycle(w);
+    context.assertTrue(
+        from.isEmpty() && to.getStack(0).isEmpty(),
+        "Freed capacity resumes one private item, never instant public credit");
+    finishNativePacket(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(to.getStack(0), item),
+        "Resumed item completes real proved travel with metadata intact");
+    context.complete();
+  }
+
+  private static void expectEmptyOrFullInjectionRefusal(TestContext context, Runnable cycle) {
+    try {
+      cycle.run();
+    } catch (IllegalStateException expected) {
+      context.assertTrue(
+          "Source empty or output full".equals(expected.getMessage()),
+          "Only the exact native empty/full refusal is expected; other failures must fail the"
+              + " test");
+      return;
+    }
+    throw new AssertionError("Expected native empty/full injection refusal");
   }
 
   private static int packetCount(net.minecraft.inventory.Inventory inventory, ItemStack expected) {
