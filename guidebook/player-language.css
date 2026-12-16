@@ -1,0 +1,9 @@
+/* Shared appearance for defined Living Villages terms and their glossary. */
+.guide-term { color: inherit; font-weight: 650; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: .16em; }
+.guide-term:hover, .guide-term:focus-visible { color: #247d63; text-decoration-style: solid; }
+.guide-glossary { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 25px; margin: 12px 0; }
+.guide-glossary > div { break-inside: avoid; }
+.guide-glossary dt { font-weight: 750; margin-bottom: 4px; }
+.guide-glossary dd { margin: 0; line-height: 1.35; }
+@media print { .guide-term { color: inherit; } }
+.appendix-index-links { grid-template-columns: repeat(4,minmax(0,1fr)); }
