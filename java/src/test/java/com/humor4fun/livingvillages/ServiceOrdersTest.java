@@ -41,6 +41,152 @@ class ServiceOrdersTest {
     return s;
   }
 
+  private static void assertMalformedPreserved(JsonObject malformed) {
+    var before = malformed.deepCopy();
+    var from = new SimpleInventory(1);
+    var to = new SimpleInventory(1);
+    var original = personal();
+    from.setStack(0, original);
+    var calls = new AtomicInteger();
+    assertFalse(ServiceEngine.supported(malformed));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> ServiceOrders.cancel(malformed, next -> calls.incrementAndGet()));
+    assertThrows(
+        IllegalArgumentException.class,
+        () ->
+            ServiceOrders.step(
+                malformed,
+                calls::incrementAndGet,
+                o -> {
+                  calls.incrementAndGet();
+                  return new ServiceOrders.Plan(0, () -> ServiceEngine.handoff(from, to, 0, 0));
+                },
+                next -> calls.incrementAndGet()));
+    assertEquals(
+        0, calls.get(), "Malformed records cannot reach staff, custody or persistence adapters");
+    assertEquals(before, malformed, "Unsupported JSON must remain unchanged");
+    assertSame(original, from.getStack(0));
+    assertTrue(to.isEmpty());
+  }
+
+  @Test
+  void malformedJournalNumbersAndTypesCannotSelectAnotherSlotOrAddress() {
+    for (String field :
+        new String[] {
+          "version", "slot", "progress", "definition", "source", "destination", "outputSlot"
+        }) {
+      for (String fixture :
+          new String[] {
+            "0.5",
+            "1.5",
+            "\"1\"",
+            "true",
+            "null",
+            "[]",
+            "{}",
+            "9223372036854775808",
+            "-9223372036854775809",
+            "1e10000"
+          }) {
+        var malformed = order();
+        malformed.add(field, JsonParser.parseString(fixture));
+        assertMalformedPreserved(malformed);
+      }
+      for (double fixture :
+          new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+        var malformed = order();
+        malformed.addProperty(field, fixture);
+        assertMalformedPreserved(malformed);
+      }
+    }
+    for (String[] fixture :
+        new String[][] {
+          {"version", "0"},
+          {"version", "2"},
+          {"version", "4294967297"},
+          {"slot", "-1"},
+          {"slot", "54"},
+          {"slot", "4294967296"},
+          {"progress", "-1"},
+          {"progress", "3"},
+          {"definition", "0"},
+          {"definition", "9007199254740992"},
+          {"outputSlot", "-1"},
+          {"outputSlot", "54"},
+          {"source", "9223372036854775807.5"},
+          {"destination", "-9223372036854775808.5"}
+        }) {
+      var malformed = order();
+      malformed.add(fixture[0], JsonParser.parseString(fixture[1]));
+      assertMalformedPreserved(malformed);
+    }
+    for (String field :
+        new String[] {
+          "version",
+          "id",
+          "village",
+          "staff",
+          "role",
+          "service",
+          "reason",
+          "state",
+          "slot",
+          "progress",
+          "definition",
+          "source",
+          "destination"
+        }) {
+      var missing = order();
+      missing.remove(field);
+      assertMalformedPreserved(missing);
+    }
+    for (String field :
+        new String[] {"id", "village", "staff", "role", "service", "reason", "state"}) {
+      var malformed = order();
+      malformed.addProperty(field, 1);
+      assertMalformedPreserved(malformed);
+    }
+  }
+
+  @Test
+  void exactIntegralRepresentationsAndPackedLongExtremesRetainTheirOriginalJson() {
+    var exact = order();
+    exact.add("version", JsonParser.parseString("1.0"));
+    exact.add("slot", JsonParser.parseString("0e0"));
+    exact.add("progress", JsonParser.parseString("0.000"));
+    exact.add("definition", JsonParser.parseString("1e0"));
+    exact.addProperty("source", Long.MIN_VALUE);
+    exact.addProperty("destination", Long.MAX_VALUE);
+    exact.addProperty("outputSlot", 53);
+    var before = exact.deepCopy();
+    String originalJson = exact.toString();
+    assertSame(exact, ServiceOrders.validate(exact));
+    assertEquals(before, exact);
+    assertEquals(originalJson, exact.toString());
+    assertEquals(Long.MIN_VALUE, exact.get("source").getAsLong());
+    assertEquals(Long.MAX_VALUE, exact.get("destination").getAsLong());
+  }
+
+  @Test
+  void futureDefinitionCannotWrapIntoImplementedVersionOrReachCustody() {
+    for (long version : new long[] {4294967297L, 9_007_199_254_740_991L}) {
+      var future = order();
+      future.addProperty("definition", version);
+      var before = future.deepCopy();
+      var saved = new AtomicReference<JsonObject>();
+      ServiceOrders.step(
+          future,
+          () -> fail("Future definition must not reach staff"),
+          o -> {
+            throw new AssertionError("Future definition must not reach custody");
+          },
+          saved::set);
+      assertEquals("paused", saved.get().get("state").getAsString());
+      assertEquals(before, future);
+    }
+  }
+
   @Test
   void everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays() {
     for (String stop : new String[] {"working:1", "working:2", "prepared", "completed"})

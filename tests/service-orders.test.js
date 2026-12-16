@@ -29,6 +29,17 @@ function fixture(){
 test('Services register only implemented real input/output work; future recipes cannot run',()=>{
  assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
 });
+test('Bedrock journal fixtures reject fractional/coerced numeric fields and preserve unsupported records',()=>{
+ const f=fixture(),s=f.engine();s.enqueue(f.request);const valid=f.records.get(f.request.id);
+ for(const field of ['version','slot','progress','definition'])for(const value of [0.5,1.5,'1',true,null,[],{},NaN,Infinity]){
+  const malformed={...valid,[field]:value},before={...malformed};assert.throws(()=>validateServiceOrder(malformed));assert.deepEqual(malformed,before);
+ }
+ for(const value of [0.5,'0',null,Infinity,Number.MAX_SAFE_INTEGER+1]){
+  const malformed={...valid,source:{...valid.source,x:value}};assert.throws(()=>validateServiceOrder(malformed));assert.equal(f.slots[0].get(0),f.item);assert.equal(f.slots[1].size,0);
+ }
+ assert.throws(()=>validateServiceOrder({...valid,reservation:{slot:0.5}}));
+ assert.throws(()=>validateServiceOrder({...valid,definition:Number.MAX_SAFE_INTEGER+1}));
+});
 test('Native whole-stack handoff preserves name, durability, enchantments and unknown components by identity',()=>{
  const f=fixture(),s=f.engine();s.enqueue(f.request);for(let n=0;n<12;n++)s.step(f.request.id);
  assert.equal(f.moves,1);assert.equal(f.slots[0].size,0);assert.equal(f.slots[1].get(0),f.item);assert.equal(f.records.get(f.request.id).state,'completed');

@@ -1,6 +1,7 @@
 package com.humor4fun.livingvillages;
 
 import com.google.gson.*;
+import java.math.BigDecimal;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -17,22 +18,44 @@ public final class ServiceOrders {
     Plan prepare(JsonObject order);
   }
 
+  private static long integer(JsonObject o, String key, long minimum, long maximum) {
+    JsonElement value = o.get(key);
+    if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
+      throw new IllegalArgumentException("Invalid service integer: " + key);
+    try {
+      BigDecimal number = value.getAsBigDecimal();
+      if (number.compareTo(BigDecimal.valueOf(minimum)) < 0
+          || number.compareTo(BigDecimal.valueOf(maximum)) > 0)
+        throw new ArithmeticException("Out of range");
+      return number.longValueExact();
+    } catch (ArithmeticException | NumberFormatException ex) {
+      throw new IllegalArgumentException("Invalid service integer: " + key, ex);
+    }
+  }
+
+  private static String text(JsonObject o, String key) {
+    JsonElement value = o.get(key);
+    if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString())
+      throw new IllegalArgumentException("Invalid service text: " + key);
+    return value.getAsString();
+  }
+
   public static JsonObject validate(JsonObject o) {
-    if (o.get("version").getAsInt() != 1
-        || !o.get("id").getAsString().matches("[-\\w:]{1,100}")
-        || o.get("slot").getAsInt() < 0
-        || o.get("slot").getAsInt() >= 54
-        || o.get("progress").getAsInt() < 0
-        || o.get("progress").getAsInt() > 2
+    if (o == null) throw new IllegalArgumentException("Missing service order");
+    integer(o, "version", 1, 1);
+    integer(o, "slot", 0, 53);
+    integer(o, "progress", 0, 2);
+    // Match Bedrock's safe-integer definition range without narrowing future
+    // versions to int (4294967297 must never wrap into definition version 1).
+    integer(o, "definition", 1, 9_007_199_254_740_991L);
+    integer(o, "source", Long.MIN_VALUE, Long.MAX_VALUE);
+    integer(o, "destination", Long.MIN_VALUE, Long.MAX_VALUE);
+    if (o.has("outputSlot")) integer(o, "outputSlot", 0, 53);
+    if (!text(o, "id").matches("[-\\w:]{1,100}")
         || !Set.of("queued", "waiting", "working", "prepared", "completed", "cancelled", "paused")
-            .contains(o.get("state").getAsString()))
+            .contains(text(o, "state")))
       throw new IllegalArgumentException("Unsupported service order; saved record preserved");
-    for (String key : Set.of("village", "staff", "role", "service", "reason"))
-      if (!o.getAsJsonPrimitive(key).isString())
-        throw new IllegalArgumentException("Invalid service text");
-    if (o.get("definition").getAsInt() < 1)
-      throw new IllegalArgumentException("Invalid service definition");
-    for (String key : Set.of("source", "destination")) o.get(key).getAsLong();
+    for (String key : Set.of("village", "staff", "role", "service", "reason")) text(o, key);
     return o;
   }
 
@@ -56,7 +79,7 @@ public final class ServiceOrders {
             .getAsJsonObject("services")
             .getAsJsonObject(o.get("service").getAsString());
     if (definition == null
-        || definition.get("version").getAsInt() != o.get("definition").getAsInt())
+        || definition.get("version").getAsLong() != o.get("definition").getAsLong())
       return write(o, save, "paused", "Service definition unavailable; supplies untouched");
     Plan plan;
     try {
@@ -85,6 +108,7 @@ public final class ServiceOrders {
   }
 
   public static JsonObject cancel(JsonObject o, Consumer<JsonObject> save) {
+    validate(o);
     if (TERMINAL.contains(o.get("state").getAsString())) return o;
     var next = o.deepCopy();
     next.addProperty("cancelRequested", true);
