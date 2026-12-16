@@ -592,4 +592,477 @@ public class CaravanGameTests implements FabricGameTest {
         "Five existing appearance identities remain distinct");
     c.complete();
   }
+
+  /** Production-owned fixture: no crew/pack spawning, dead flags, phase or cursor writes. */
+  static final class Journey {
+    final TestContext c;
+    final net.minecraft.server.world.ServerWorld w;
+    final com.google.gson.JsonObject a, b, target;
+    final List<com.google.gson.JsonObject> roads = new ArrayList<>();
+    final BlockPos start, source, relayStore, destination, overflow;
+    final List<NbtCompound> originalStacks = new ArrayList<>();
+    final List<NbtCompound> fillerStacks = new ArrayList<>();
+    final Set<UUID> intermediate = new HashSet<>();
+    final Set<UUID> crossedRelay = new HashSet<>();
+    CaravanJournal journal;
+    String id;
+    List<UUID> roster;
+    boolean loaded, outputPaused, casualty;
+
+    Journey(TestContext c, boolean fullOutput) throws Exception {
+      this.c = c;
+      w = c.getWorld();
+      start = c.getAbsolutePos(new BlockPos(4, 2, 9));
+      // The custom template reserves this entire footprint from neighboring native tests.
+      for (int x = 0; x < 40; x++)
+        for (int z = 0; z < 20; z++) {
+          var floor = c.getAbsolutePos(new BlockPos(x, 1, z));
+          w.setBlockState(floor, Blocks.COBBLESTONE.getDefaultState());
+        }
+      source = start.north(5);
+      relayStore = start.east(12).north(5);
+      destination = start.east(24).north(5);
+      overflow = start.east(24).south(5);
+      for (var at : List.of(source, relayStore, destination, overflow))
+        w.setBlockState(at, Blocks.BARREL.getDefaultState());
+      a = town(start, true, source);
+      b = town(start.east(12), true, relayStore);
+      target = town(start.east(24), false, destination);
+      road(a, b, start, start.east(12));
+      road(b, target, start.east(12), start.east(24));
+      for (int slot = 0; slot < 27; slot++) {
+        var item = slot == 0 ? original() : new ItemStack(Items.BREAD, slot + 1);
+        var provenance = new NbtCompound();
+        provenance.putString("foreign:journey", a.get("id").getAsString());
+        provenance.putInt("original-slot", slot);
+        item.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(provenance));
+        originalStacks.add((NbtCompound) item.encode(w.getRegistryManager()));
+        inventory(source).setStack(slot, item);
+        if (fullOutput) {
+          var filler = new ItemStack(Items.STONE, 64);
+          inventory(destination).setStack(slot, filler);
+          fillerStacks.add((NbtCompound) filler.encode(w.getRegistryManager()));
+        }
+      }
+      same(
+          nativeStore(source),
+          originalStacks,
+          "All 27 source slots contain actual opaque native originals");
+      if (fullOutput)
+        same(
+            nativeStore(destination), fillerStacks, "Physical destination is full before dispatch");
+    }
+
+    com.google.gson.JsonObject town(BlockPos at, boolean full, BlockPos store) {
+      var t = new com.google.gson.JsonObject();
+      t.addProperty("id", UUID.randomUUID().toString());
+      t.addProperty("name", "Caravan journey fixture");
+      t.addProperty("x", at.getX());
+      t.addProperty("y", at.getY());
+      t.addProperty("z", at.getZ());
+      t.addProperty("faction", "friendly");
+      t.addProperty("paused", false);
+      t.addProperty("workersPaused", true);
+      t.addProperty("blocked", true);
+      t.addProperty("builder", "");
+      t.addProperty("bank", 0L);
+      t.addProperty("age", 0L);
+      t.addProperty("last", w.getTime());
+      t.addProperty("project", NativeCatalog.find("cottage", null).get("file").getAsString());
+      t.add("credit", new com.google.gson.JsonObject());
+      t.add("residents", new com.google.gson.JsonArray());
+      var completed = new com.google.gson.JsonArray();
+      for (int i = 0; i < (full ? 64 : 4); i++) completed.add(new com.google.gson.JsonObject());
+      t.add("completed", completed);
+      var stores = new com.google.gson.JsonArray();
+      stores.add(store.asLong());
+      t.add("stores", stores);
+      SettlementState.get(w).towns.add(t);
+      return t;
+    }
+
+    void road(
+        com.google.gson.JsonObject from,
+        com.google.gson.JsonObject to,
+        BlockPos first,
+        BlockPos last) {
+      var road = new com.google.gson.JsonObject();
+      road.addProperty("id", UUID.randomUUID().toString());
+      road.addProperty("from", from.get("id").getAsString());
+      road.addProperty("to", to.get("id").getAsString());
+      road.addProperty("ready", true);
+      var points = new com.google.gson.JsonArray();
+      for (int x = first.getX(); x <= last.getX(); x++)
+        points.add(new BlockPos(x, first.getY(), first.getZ()).asLong());
+      road.add("points", points);
+      WorkerRoutes.rows(w, "roads").add(road);
+      roads.add(road);
+    }
+
+    Inventory inventory(BlockPos at) {
+      return (Inventory) w.getBlockEntity(at);
+    }
+
+    static List<NbtCompound> stacks(NbtCompound inventory) {
+      var result = new ArrayList<NbtCompound>();
+      for (var entry : inventory.getList("Items", 10)) {
+        var stack = ((NbtCompound) entry).copy();
+        stack.remove("Slot");
+        result.add(stack);
+      }
+      return result;
+    }
+
+    List<NbtCompound> nativeStore(BlockPos at) throws Exception {
+      var saved = NativeStoreCustody.persist(w, at);
+      for (var entry : saved.getList("block_entities", 10)) {
+        var n = (NbtCompound) entry;
+        if (n.getInt("x") == at.getX() && n.getInt("y") == at.getY() && n.getInt("z") == at.getZ())
+          return stacks(n);
+      }
+      throw new AssertionError("Original physical store is absent from checked native chunk NBT");
+    }
+
+    List<NbtCompound> nativePack(CaravanPackEntity pack) throws Exception {
+      return stacks(
+          RouteEntityIO.persist(w, pack, CaravanCustody.NONE, null)
+              .getCompound(CaravanPackEntity.CARGO));
+    }
+
+    NbtCompound disk() throws Exception {
+      return FactionCustody.decode(Files.readAllBytes(Caravans.directory(w).resolve(id + ".nbt")));
+    }
+
+    void same(List<NbtCompound> actual, List<NbtCompound> expected, String message) {
+      // Compare whole original stack NBT (count, damage, name and foreign components), never type
+      // totals.
+      var remaining = new ArrayList<>(actual);
+      for (var item : expected)
+        c.assertTrue(remaining.remove(item), message + ": missing original " + item);
+      c.assertTrue(remaining.isEmpty(), message + ": unexpected physical stacks " + remaining);
+    }
+
+    void begin() throws Exception {
+      var production = CaravanProduction.read(w);
+      var sources = production.getCompound("sources");
+      c.assertTrue(
+          !sources.contains(a.get("id").getAsString())
+              && !sources.contains(b.get("id").getAsString()),
+          "Fresh full A and B have no source records or preseeded next links");
+      // Seed only earned allowance to avoid a 12000-tick setup wait. No itinerary/next/manifest is
+      // seeded.
+      var allowance = new NbtCompound();
+      allowance.putLong("bank", CaravanProduction.MIN_SHIPMENT);
+      allowance.putLong("last", w.getTime());
+      sources.put(a.get("id").getAsString(), allowance);
+      CaravanProduction.write(w, production);
+      c.assertTrue(
+          !CaravanProduction.read(w)
+              .getCompound("sources")
+              .getCompound(a.get("id").getAsString())
+              .contains("next"),
+          "Production discovery starts without an A.next link");
+      CaravanProduction.tick(
+          w); // Real allowance -> discovery -> dispatch -> ten native births -> first load.
+      var saved = FactionCustody.decode(Files.readAllBytes(CaravanProduction.path(w)));
+      var origin = saved.getCompound("sources").getCompound(a.get("id").getAsString());
+      c.assertTrue(
+          origin.getString("next").equals(b.get("id").getAsString()),
+          "Fresh A discovers B as full relay");
+      var pending = origin.getCompound("pending");
+      id = pending.getUuid("id").toString();
+      c.assertTrue(
+          pending.getInt("amount") == CaravanProduction.MIN_SHIPMENT && origin.getLong("bank") == 0,
+          "Checked production file reserves exactly one earned allowance before physical dispatch");
+      c.assertTrue(
+          pending.getList("legs", 8).stream()
+              .map(NbtElement::asString)
+              .toList()
+              .equals(roads.stream().map(r -> r.get("id").getAsString()).toList()),
+          "Production reserves both actual verified legs");
+      journal = Caravans.journal(w, id);
+      var m = Caravans.manifest(journal);
+      c.assertTrue(
+          m.getString("phase").equals("forming")
+              && m.getInt("chests") == 1
+              && m.getList("sources", 10).size() == 27,
+          "Real dispatch forms one 27-slot shipment, not a preseeded travelling manifest");
+      c.assertTrue(
+          m.getString("target").equals(target.get("id").getAsString()),
+          "Full B relays toward growing C");
+      roster =
+          m.getList("members", 10).stream().map(e -> ((NbtCompound) e).getUuid("uuid")).toList();
+      c.assertTrue(
+          new HashSet<>(roster).size() == 10, "Dispatch assigned ten distinct native identities");
+      fullRoster(m);
+    }
+
+    void fullRoster(NbtCompound m) throws Exception {
+      var members = m.getList("members", 10);
+      c.assertTrue(
+          members.size() == 10
+              && members.stream().noneMatch(e -> ((NbtCompound) e).getBoolean("dead")),
+          "All eight crew and both animals remain live through formation and travel");
+      for (int i = 0; i < 10; i++) {
+        var member = members.getCompound(i);
+        var actor = w.getEntity(roster.get(i));
+        c.assertTrue(
+            member.getUuid("uuid").equals(roster.get(i)) && actor != null && actor.isAlive(),
+            "Original dispatched member stays loaded/alive");
+        c.assertTrue(
+            member.getString("role").equals(CaravanRules.ROSTER.get(i)),
+            "Actual full roster preserves every role");
+        c.assertTrue(
+            i < 8 ? actor instanceof CaravanCrewEntity : actor instanceof CaravanPackEntity,
+            "Native entity class matches full roster position");
+      }
+    }
+
+    void observe() throws Exception {
+      var m = Caravans.manifest(journal);
+      if (m.getBoolean("cleaned")) return;
+      if (!casualty) fullRoster(m);
+      for (var uuid : roster) {
+        var actor = w.getEntity(uuid);
+        if (actor != null && actor.getX() > start.getX() + 3 && actor.getX() < start.getX() + 21)
+          intermediate.add(uuid);
+        if (actor != null
+            && actor.getX() > start.getX() + 10.5
+            && actor.getX() < start.getX() + 14.5) crossedRelay.add(uuid);
+      }
+      if (!loaded && m.getString("phase").equals("travelling")) {
+        same(
+            nativeStore(source), List.of(), "Loading physically debited the original source store");
+        var physical = new ArrayList<NbtCompound>();
+        for (int i = 8; i < 10; i++)
+          physical.addAll(nativePack((CaravanPackEntity) w.getEntity(roster.get(i))));
+        same(
+            physical,
+            originalStacks,
+            "Actual two native animal files hold all 27 original stacks after formation");
+        var ops = disk().getCompound("operations");
+        for (int i = 0; i < 27; i++)
+          c.assertTrue(
+              ops.getCompound("load-" + i).getString("phase").equals("done")
+                  && ops.getCompound("load-" + i).contains("sourceProof", 10)
+                  && ops.getCompound("load-" + i).contains("creditProof", 10),
+              "Actual private file retains checked source and carrier proof for every loaded slot");
+        loaded = true;
+      }
+    }
+
+    void retainPhysicalAndPrivateOriginals(boolean entirelyPrivate) throws Exception {
+      var remaining = new ArrayList<NbtCompound>();
+      if (!entirelyPrivate)
+        for (int i = 8; i < 10; i++)
+          remaining.addAll(nativePack((CaravanPackEntity) w.getEntity(roster.get(i))));
+      int privatelyOwned = 0;
+      var ops = disk().getCompound("operations");
+      for (String key : ops.getKeys())
+        if (key.startsWith("unload-")) {
+          var op = ops.getCompound(key);
+          c.assertTrue(
+              op.getString("phase").equals("owned"),
+              "Failed/full or fatal pre-publication cargo stays privately owned");
+          c.assertTrue(
+              op.contains("sourceProof", 10)
+                  && op.getCompound("sourceProof")
+                      .getCompound("address")
+                      .getUuid("store")
+                      .equals(roster.get(8)),
+              "Retained private payload has checked original physical animal provenance");
+          remaining.add(op.getCompound("payload"));
+          privatelyOwned++;
+        }
+      c.assertTrue(
+          privatelyOwned > 0 && (!entirelyPrivate || privatelyOwned == 27),
+          "Native failure path retained original cargo before any publication");
+      same(
+          remaining,
+          originalStacks,
+          "Exactly one physical animal/private-proven owner per original native stack");
+    }
+
+    void finishProof(boolean recovery) throws Exception {
+      var m = Caravans.manifest(journal);
+      c.assertTrue(
+          loaded && intermediate.containsAll(roster),
+          "All ten actually walked through intermediate route positions");
+      if (!recovery)
+        c.assertTrue(
+            crossedRelay.containsAll(roster),
+            "All ten native actors physically passed the full relay on their way to C");
+      c.assertTrue(
+          m.getString("phase").equals(recovery ? "lost" : "delivered")
+              && m.getString("owner").equals(recovery ? "recovery" : "delivery"),
+          "One actual terminal cargo owner and completed native cleanup");
+      same(nativeStore(source), List.of(), "Original source stays physically debited");
+      same(nativeStore(relayStore), List.of(), "Full relay receives no copy of through cargo");
+      var published = new ArrayList<NbtCompound>();
+      if (recovery) {
+        for (long at : m.getLongArray("recoveryStores")) {
+          var pos = BlockPos.fromLong(at);
+          published.addAll(nativeStore(pos));
+          c.assertTrue(
+              ((net.minecraft.util.Nameable) inventory(pos))
+                  .getName()
+                  .getString()
+                  .equals("Fallen caravan"),
+              "Actual roadside store is labeled");
+        }
+        same(
+            nativeStore(destination),
+            List.of(),
+            "Casualty destination receives no cargo or fabricated credit");
+      } else published.addAll(nativeStore(destination));
+      same(
+          published,
+          originalStacks,
+          "Actual checked native recipient/recovery files contain exactly the original cargo");
+      int outputs = 0;
+      var ops = disk().getCompound("operations");
+      for (String key : ops.getKeys())
+        if (key.startsWith("unload-")) {
+          var op = ops.getCompound(key);
+          outputs++;
+          c.assertTrue(
+              op.getString("phase").equals("done")
+                  && op.contains("sourceProof", 10)
+                  && op.contains("creditProof", 10),
+              "After original animals retire, private native file still retains both physical"
+                  + " proofs");
+        }
+      c.assertTrue(
+          outputs == 27,
+          "Exactly 27 actual physical unloading receipts; no virtual item-type accounting"
+              + " substitute");
+      CaravanProduction.tick(w);
+      var allowance =
+          FactionCustody.decode(Files.readAllBytes(CaravanProduction.path(w)))
+              .getCompound("sources")
+              .getCompound(a.get("id").getAsString());
+      c.assertTrue(
+          !allowance.contains("pending") && allowance.getUuid("lastRetired").toString().equals(id),
+          "Production retires the same completed shipment without charging again");
+      c.assertTrue(
+          disk().getCompound("operations").equals(ops),
+          "Archival retains original physical provenance");
+    }
+
+    void cleanup() throws Exception {
+      // Only successful owned fixture records are removed. Never restore a global backup or discard
+      // cargo owners.
+      for (var t : List.of(a, b, target)) SettlementState.get(w).towns.remove(t);
+      for (var r : roads) WorkerRoutes.rows(w, "roads").remove(r);
+      var production = CaravanProduction.read(w);
+      for (var t : List.of(a, b, target))
+        production.getCompound("sources").remove(t.get("id").getAsString());
+      CaravanProduction.write(w, production);
+      SettlementState.get(w).markDirty();
+    }
+  }
+
+  @GameTest(
+      templateName = "living_villages_test:caravan_journey",
+      batchId = "caravan_lifecycle",
+      tickLimit = 2000)
+  public void freshFullRelayProductionDispatchesFullRosterWalksAndResumesFullPhysicalArrival(
+      TestContext c) {
+    c.waitAndRun(
+        10,
+        () ->
+            checked(
+                () -> {
+                  var f = new Journey(c, true);
+                  f.begin();
+                  c.runAtEveryTick(
+                      () ->
+                          checked(
+                              () -> {
+                                f.observe();
+                                var m = Caravans.manifest(f.journal);
+                                if (!f.outputPaused && m.getString("phase").equals("delivering")) {
+                                  c.assertTrue(
+                                      f.loaded && f.intermediate.containsAll(f.roster),
+                                      "Formation and native ten-member walking preceded arrival");
+                                  f.same(
+                                      f.nativeStore(f.destination),
+                                      f.fillerStacks,
+                                      "Full physical recipient retains its preexisting stacks");
+                                  f.retainPhysicalAndPrivateOriginals(false);
+                                  for (int slot = 0; slot < 27; slot++)
+                                    f.inventory(f.overflow)
+                                        .setStack(
+                                            slot, f.inventory(f.destination).removeStack(slot));
+                                  f.same(
+                                      f.nativeStore(f.overflow),
+                                      f.fillerStacks,
+                                      "Opening capacity moves test-owned filler into another real"
+                                          + " native barrel");
+                                  f.outputPaused = true;
+                                }
+                                if (m.getBoolean("cleaned")) {
+                                  c.assertTrue(
+                                      f.outputPaused, "Real full output paused before resuming");
+                                  f.finishProof(false);
+                                  f.cleanup();
+                                  c.complete();
+                                }
+                              }));
+                }));
+  }
+
+  @GameTest(
+      templateName = "living_villages_test:caravan_journey",
+      batchId = "caravan_lifecycle",
+      tickLimit = 2000)
+  public void dispatchedFullRosterWalkingCasualtyRetainsAllPhysicalCargoBeforeRoadsideRecovery(
+      TestContext c) {
+    c.waitAndRun(
+        10,
+        () ->
+            checked(
+                () -> {
+                  var f = new Journey(c, false);
+                  f.begin();
+                  c.runAtEveryTick(
+                      () ->
+                          checked(
+                              () -> {
+                                f.observe();
+                                var m = Caravans.manifest(f.journal);
+                                if (!f.casualty
+                                    && f.loaded
+                                    && f.intermediate.containsAll(f.roster)
+                                    && m.getString("phase").equals("travelling")) {
+                                  f.casualty = true;
+                                  var pack = (CaravanPackEntity) f.w.getEntity(f.roster.get(8));
+                                  pack.damage(f.w.getDamageSources().generic(), 1000);
+                                  c.assertTrue(
+                                      !pack.isAlive(),
+                                      "Actual dispatched animal dies after checked original cargo"
+                                          + " extraction");
+                                  f.retainPhysicalAndPrivateOriginals(true);
+                                  c.assertTrue(
+                                      Caravans.manifest(f.journal)
+                                          .getString("owner")
+                                          .equals("recovery"),
+                                      "Fatal travel casualty commits only recovery ownership");
+                                  f.same(
+                                      f.nativeStore(f.destination),
+                                      List.of(),
+                                      "No arrival copy is created by a fatal journey");
+                                }
+                                if (Caravans.manifest(f.journal).getBoolean("cleaned")) {
+                                  c.assertTrue(
+                                      f.casualty,
+                                      "Real walking casualty triggered recovery, not an endpoint"
+                                          + " fixture");
+                                  f.finishProof(true);
+                                  f.cleanup();
+                                  c.complete();
+                                }
+                              }));
+                }));
+  }
 }
