@@ -69,6 +69,7 @@ public final class SettlementControls {
     link(p, "Routes and founding teams", "/livingvillages routes");
     link(p, "Project and shared supplies", "/livingvillages");
     link(p, "Choose building / layout", "/livingvillages catalog");
+    link(p, "Moat cost preview", "/livingvillages moat");
     link(p, "Homes and workplaces", "/livingvillages roster");
     link(p, "Population target", "/livingvillages population");
     link(p, "Assign professions / worker supplies", "/livingvillages workers");

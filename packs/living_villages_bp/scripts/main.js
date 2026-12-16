@@ -1,3 +1,4 @@
+import {buildingMoatClaim,showMoatPreview} from "./moat-controls.js";
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
