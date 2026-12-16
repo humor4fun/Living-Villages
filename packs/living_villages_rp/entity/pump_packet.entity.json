@@ -1,0 +1,20 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:pump_packet",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/blocks/stone"
+      },
+      "geometry": {
+        "default": "geometry.living_villages.grave_inventory"
+      },
+      "render_controllers": [
+        "controller.render.living_villages.grave_inventory"
+      ]
+    }
+  }
+}

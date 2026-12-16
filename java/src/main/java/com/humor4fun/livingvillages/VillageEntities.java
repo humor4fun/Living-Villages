@@ -16,6 +16,15 @@ public final class VillageEntities {
               .maxTrackingRange(10)
               .build("living_villages:resident"));
 
+  public static final EntityType<PumpPacketEntity> PUMP_PACKET =
+      Registry.register(
+          Registries.ENTITY_TYPE,
+          Identifier.of(LivingVillages.ID, "pump_packet"),
+          EntityType.Builder.create(PumpPacketEntity::new, SpawnGroup.MISC)
+              .dimensions(.1F, .1F)
+              .maxTrackingRange(4)
+              .build("living_villages:pump_packet"));
+
   public static void initialize() {
     FabricDefaultAttributeRegistry.register(WORKER, VillagerEntity.createVillagerAttributes());
   }

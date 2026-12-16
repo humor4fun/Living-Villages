@@ -61,8 +61,31 @@ public final class MachineBlock extends BlockWithEntity {
       BlockState s, World w, BlockPos p, PlayerEntity player, BlockHitResult hit) {
     if (!w.isClient && w.getBlockEntity(p) instanceof MachineBlockEntity machine) {
       if (s.isOf(VillageBlocks.PUMP)) {
-        if (player.isSneaking())
-          w.setBlockState(p, s.with(FACING, hit.getSide()), Block.NOTIFY_ALL);
+        try {
+          PumpPackets.validateController((ServerWorld) w, p);
+          if (!player.isSneaking()) {
+            machine.pumpPaused = false;
+            machine.markDirty();
+            machine.status = PumpPackets.review((ServerWorld) w, p);
+          }
+          if (player.isSneaking() && PumpPackets.describe((ServerWorld) w, p) != null) {
+            var saved = PumpPackets.savedDirection((ServerWorld) w, p);
+            if (saved != null && s.get(FACING) != saved) {
+              if (hit.getSide() == saved) {
+                w.setBlockState(p, s.with(FACING, saved), Block.NOTIFY_ALL);
+                machine.status = "Saved packet arrow restored";
+              } else
+                machine.status =
+                    "Restore saved arrow " + saved.getName() + "; packet cannot reroute";
+            } else machine.status = PumpPackets.requestReturn((ServerWorld) w, p);
+          }
+          if (player.isSneaking() && PumpPackets.describe((ServerWorld) w, p) == null)
+            w.setBlockState(p, s.with(FACING, hit.getSide()), Block.NOTIFY_ALL);
+        } catch (IllegalStateException ex) {
+          machine.pumpPaused = true;
+          machine.markDirty();
+          machine.status = "Waiting: " + ex.getMessage() + "; repair saved registry before review";
+        }
         player.sendMessage(
             Text.literal(
                 "Pump output: " + w.getBlockState(p).get(FACING).getName() + "\n" + machine.status),
@@ -78,7 +101,10 @@ public final class MachineBlock extends BlockWithEntity {
     if (!s.isOf(next.getBlock())) {
       if (w.getBlockEntity(p) instanceof MachineBlockEntity machine)
         ItemScatterer.spawn(w, p, machine);
-      if (w instanceof ServerWorld sw) MachineBlockEntity.removeZone(sw, p);
+      if (w instanceof ServerWorld sw) {
+        MachineBlockEntity.removeZone(sw, p);
+        PumpPackets.controllerRemoved(sw, p);
+      }
     }
     super.onStateReplaced(s, w, p, next, moved);
   }

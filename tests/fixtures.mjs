@@ -35,7 +35,7 @@ export function resetRuntime(saved) {
           }
           if(name!=="minecraft:inventory" || !["minecraft:chest","minecraft:barrel","minecraft:trapped_chest"].includes(get().typeId))return undefined;
           const id=key(p);if(!r.inventories.has(id)) {
-            const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();},transferItem(i,target){
+            const slots=[];r.inventories.set(id,{size:27,getItem(i){return slots[i]?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected chest write failure");slots[i]=item?.clone();},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected native move failure");const item=slots[i];if(!item)return;if(target.getItem(j))throw new Error("Occupied native custody");target.setItem(j,item);slots[i]=undefined;},transferItem(i,target){
               if(r.failTransfer)throw new Error("Injected native transfer failure");
               const item=slots[i];if(!item)return;let left=item.amount;
               for(const empty of [false,true])for(let j=0;j<target.size && left;j++) {
@@ -69,8 +69,8 @@ export function resetRuntime(saved) {
       if(++r.spawnCount===r.failSpawnAt) throw new Error("Injected resident spawn failure");
       const e={id:`entity-${r.entities.length}`,typeId,location,isValid:true,tags:new Set(),props:{},mode:"idle",events:[],addTag(t){this.tags.add(t);},remove(){this.isValid=false;},getDynamicProperty(k){return this.props[k];},setDynamicProperty(k,v){this.props[k]=v;},triggerEvent(event){this.events.push(event);this.mode=event.split(":")[1];}};
       e.dimension=r.dimension;e.removeTag=t=>e.tags.delete(t);e.setProperty=(k,v)=>{(e.properties ??= {})[k]=v;};e.teleport=p=>{e.location={...p};};
-      if(typeId==="living_villages:grave_inventory"){
-        const slots=new Map();e.inventory={size:54,getItem(i){return slots.get(i)?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected cargo write failure");if(item)slots.set(i,item.clone());else slots.delete(i);},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected cargo move failure");const item=slots.get(i);if(!item)return;if(target.getItem(j))throw new Error("Occupied cargo destination");target.setItem(j,item);slots.delete(i);}};
+      if(["living_villages:grave_inventory","living_villages:pump_packet"].includes(typeId)){
+        const slots=new Map();e.inventory={size:typeId==="living_villages:pump_packet"?2:54,getItem(i){return slots.get(i)?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected cargo write failure");if(item)slots.set(i,item.clone());else slots.delete(i);},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected cargo move failure");const item=slots.get(i);if(!item)return;if(target.getItem(j))throw new Error("Occupied cargo destination");target.setItem(j,item);slots.delete(i);},transferItem(i,target){if(r.failTransfer)throw new Error("Injected native custody transfer failure");const item=slots.get(i);if(!item)return;let left=item.amount;for(const empty of [false,true])for(let j=0;j<target.size&&left;j++){const old=target.getItem(j);if(empty?!!old:!old||!old.isStackableWith(item))continue;const n=Math.min(left,item.maxAmount-(old?.amount??0));if(n<=0)continue;const next=old??item.clone();next.amount=(old?.amount??0)+n;target.setItem(j,next);left-=n;}if(left){const rest=item.clone();rest.amount=left;slots.set(i,rest);return rest.clone();}slots.delete(i);}};
         e.getComponent=name=>name==="minecraft:inventory" ? {container:e.inventory} : undefined;
       }
       r.entities.push(e);return e;
@@ -124,8 +124,8 @@ export function resetRuntime(saved) {
 }
 export function stack(typeId,amount,nameTag) {
   return {typeId,amount,nameTag,maxAmount:typeId.endsWith("_pickaxe") || typeId.endsWith("_sword") ? 1 : 64,lore:[],enchantments:[],getLore(){return [...this.lore];},getComponent(){return undefined;},
-    isStackableWith(other){return this.maxAmount>1 && other?.maxAmount>1 && this.typeId===other.typeId && !this.nameTag && !other.nameTag && !this.lore.length && !(other.lore?.length) && !this.enchantments.length && !(other.enchantments?.length);},
-    clone(){const item=stack(this.typeId,this.amount,this.nameTag);item.maxAmount=this.maxAmount;item.lore=[...this.lore];item.enchantments=[...this.enchantments];return item;}};
+    isStackableWith(other){const data=v=>Object.fromEntries(Object.entries(v).filter(([k,x])=>k!=="amount"&&typeof x!=="function"));return !this.components?.nonmergeable&&!other?.components?.nonmergeable&&this.maxAmount>1&&other?.maxAmount>1&&JSON.stringify(data(this))===JSON.stringify(data(other));},
+    clone(){const item=stack(this.typeId,this.amount,this.nameTag);for(const [k,v]of Object.entries(this))if(typeof v!=="function")item[k]=structuredClone(v);return item;}};
 }
 export const world={
   getDimension(){return runtime.dimension;}, getAllPlayers(){return runtime.players;},

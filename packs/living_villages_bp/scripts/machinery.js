@@ -86,9 +86,18 @@ export function depositPlan(container,drops,ItemStack) {
   }
   return [...touched].map(slot=>({slot,before:plainItem(before[slot],ItemStack),after:plainItem(after[slot],ItemStack)}));
 }
+const PACKET_PHASES=new Set(["prepared","split","return","transit","moving","arrival","paused"]);
+export function validatePacket(p,controller){
+ if(p==null)return;
+ if(p.returning!==undefined&&typeof p.returning!=="boolean")throw Error("Invalid packet return state");
+ if(p.version!==1||typeof p.id!=="string"||!p.id||typeof p.carrier!=="string"||!p.carrier||!PACKET_PHASES.has(p.phase)||!Object.hasOwn(DIRECTIONS,p.direction)||!validPos(p.source)||!Array.isArray(p.path)||p.path.length<2||p.path.length>130||!samePos(p.path[0],controller)||!samePos(p.source,add(controller,DIRECTIONS[p.direction],-1))||!Number.isInteger(p.index)||p.index<0||p.index>=p.path.length||!Number.isInteger(p.count)||p.count<1||p.count>255)throw Error("Invalid native packet journal; preserve its carrier");
+ for(let i=0;i<p.path.length;i++)if(!validPos(p.path[i])||i&&!samePos(p.path[i],add(p.path[i-1],DIRECTIONS[p.direction])))throw Error("Invalid pinned packet path");
+ if(p.phase==="moving"&&p.next!==p.index+(p.returning?-1:1))throw Error("Invalid packet movement intent");
+ if(p.next!==undefined&&(!Number.isInteger(p.next)||p.next<0||p.next>=p.path.length))throw Error("Invalid packet movement position");
+}
 export function validateMachine(m) {
   if(!m || m.schema!==1 || !["quarry","pump"].includes(m.kind) || !validPos(m.at) || typeof m.running!=="boolean" || !Number.isSafeInteger(m.rev) || m.rev<0)throw new Error("Invalid machinery save");
-  if(m.kind==="pump") {if(!Object.hasOwn(DIRECTIONS,m.direction))throw new Error("Invalid pump direction");return m;}
+  if(m.kind==="pump") {if(!Object.hasOwn(DIRECTIONS,m.direction))throw new Error("Invalid pump direction");validatePacket(m.packet,m.at);return m;}
   if(![8,16,32,64].includes(m.depth) || m.at.y-m.depth< -64 || !Number.isInteger(m.cursor) || m.cursor<0 || !Number.isInteger(m.fuelCredit) || m.fuelCredit<0 || m.fuelCredit>=MAX_FUEL || (m.frame!==null && !validFrame(m.frame,m.at)) || (m.frame && m.cursor>volume(m.frame,m.depth)) || (!m.frame && m.cursor!==0))throw new Error("Invalid quarry progress");
   if(m.pending!==null && (!m.pending || typeof m.pending!=="object" || Array.isArray(m.pending)))throw new Error("Invalid quarry journal");
   for(const p of [m.fuel,m.output])if(p!==null && (!validPos(p) || distance(p,m.at)>LIMITS.links))throw new Error("Invalid quarry chest link");

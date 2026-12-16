@@ -513,14 +513,14 @@ test("Runtime: survival machine controls detect a frame, link chests, orient a p
   await click(at,[{canceled:false,selection:2}]);await click(fuel);
   await click(at,[{canceled:false,selection:3}]);await click(output);
   await click(at,[{canceled:false,selection:0},{canceled:true}]);
-  await click(pump,[{canceled:false,selection:4},{canceled:false,selection:0},{canceled:true}]);
+  await click(pump,[{canceled:false,selection:5},{canceled:false,selection:0},{canceled:true}]);
   // The old fixture has no placement face, so it loads as a legacy Y pipe.
   // Repair it through the real empty-hand sneak interaction before pumping east.
   const pipe={x:2,y:64,z:-1};await click(pipe);
   assert.equal(r.dimension.getBlock(pipe).permutation.getAllStates()["minecraft:block_face"],"west");
-  const tick=()=>{for(const poll of r.extraIntervals)poll();};tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
+  const tick=()=>{for(const poll of r.extraIntervals)poll();};tick();assert.equal(inv(destination).getItem(0),undefined);for(let i=0;i<3;i++)tick();assert.equal(inv(destination).getItem(0).typeId,"minecraft:dirt");assert.equal(inv(fuel).getItem(0).amount,1);
   const saved=[...r.props].filter(([id])=>id.startsWith("living_villages:machine_"));assert.equal(saved.length,2);assert(saved.some(([,raw])=>JSON.parse(raw).direction==="east"));
-  await loadEntry(r);tick();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
+  await loadEntry(r);for(let i=0;i<4;i++)tick();assert.equal(inv(destination).getItem(0).amount,2);assert.equal(inv(fuel).getItem(0).amount,1);
 });
 test("Runtime: spare housing gains named residents gradually and keeps unloaded resident reservations after reload",async()=>{
   const r=await setup({project:{id:"cottage",variant:"longhouse"}}),p=r.player();await choose(r,p,1);await r.drain();
