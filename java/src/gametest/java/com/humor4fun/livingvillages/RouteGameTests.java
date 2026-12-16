@@ -18,6 +18,7 @@ public class RouteGameTests implements FabricGameTest {
     t.addProperty("z", at.getZ());
     t.addProperty("builder", "");
     t.addProperty("paused", true);
+    t.addProperty("workersPaused", true);
     t.addProperty("bank", 0L);
     t.addProperty("age", 0L);
     t.addProperty("last", c.getWorld().getTime());
@@ -97,6 +98,222 @@ public class RouteGameTests implements FabricGameTest {
     } catch (IllegalArgumentException ex) {
       c.assertTrue(ex.getMessage().contains(reason), ex.getMessage());
     }
+  }
+
+  static net.minecraft.nbt.NbtCompound savedActor(TestContext c, WorkerEntity actor) {
+    var manager =
+        ((com.humor4fun.livingvillages.mixin.RouteWorldEntityAccessor) c.getWorld())
+            .livingVillages$routeEntityManager();
+    var access =
+        ((com.humor4fun.livingvillages.mixin.RouteEntityManagerAccessor) manager)
+            .livingVillages$routeDataAccess();
+    var storage =
+        ((com.humor4fun.livingvillages.mixin.RouteEntityStorageAccessor) access)
+            .livingVillages$routeEntityStorage();
+    return storage
+        .read(new ChunkPos(actor.getBlockPos()))
+        .join()
+        .orElseThrow()
+        .getList("Entities", 10)
+        .stream()
+        .map(e -> (net.minecraft.nbt.NbtCompound) e)
+        .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(actor.getUuid()))
+        .findFirst()
+        .orElseThrow()
+        .copy();
+  }
+
+  static net.minecraft.nbt.NbtCompound source(WorkerEntity actor) {
+    var source = new net.minecraft.nbt.NbtCompound();
+    source.putLong("pos", actor.getBlockPos().asLong());
+    source.putUuid("store", actor.getUuid());
+    source.putInt("slot", 0);
+    source.putString("kind", "worker-pack");
+    return source;
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void detachedWorkerReturnFaultsNeverExposeUnprovenPackRemainders(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 3);
+    var town = town(c, p);
+    for (String boundary :
+        List.of("entity-write", "entity-sync", "entity-directory-force", "entity-read"))
+      for (boolean after : new boolean[] {false, true}) {
+        var actor = person(c, town, p, "road_builder");
+        actor.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 4));
+        try {
+          var before = RoutePersistence.capture(SettlementState.get(w));
+          var route =
+              RouteJournal.prepare(RoutePersistence.disk(w), new JsonArray(), before, before);
+          RoutePersistence.record(w, route);
+          String id = route.get("id").getAsString();
+          var journal = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var planned =
+              RouteInventoryPlan.plan(w, actor, Map.of("cobblestone", 3), false, null, null, -1)
+                  .getFirst();
+          var payload = new net.minecraft.nbt.NbtCompound();
+          payload.put("before", planned.before());
+          payload.put("after", planned.after());
+          var destination = source(actor);
+          destination.putString("kind", "route-payment");
+          var intent = NativeCustody.prepared(source(actor), destination, payload);
+          var clean = new RouteNativeCustody.Adapter(w, id, journal, (name, atAfter) -> {});
+          NativeCustody.begin(id, intent, journal::put, clean);
+          NativeCustody.recover(id, journal.get(id), false, journal::put, clean);
+          var failing =
+              new RouteNativeCustody.Adapter(
+                  w,
+                  id,
+                  journal,
+                  (name, atAfter) -> {
+                    if (name.equals(boundary) && atAfter == after)
+                      throw new java.io.IOException("injected private return");
+                  });
+          try {
+            NativeCustody.recover(id, journal.get(id), false, journal::put, failing);
+            throw new AssertionError("Expected private return failure");
+          } catch (java.io.IOException expected) {
+            c.assertTrue(
+                actor.pack().isEmpty(),
+                "No unproven remainder is exposed to players after failed native return");
+          }
+          var bytes = savedActor(c, actor);
+          actor.discard();
+          var restored = VillageEntities.WORKER.create(w);
+          restored.readNbt(bytes);
+          c.assertTrue(
+              w.spawnEntity(restored),
+              "Fresh entity reconstructs actual before/after return receipt");
+          var reopened = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var restarted = new RouteNativeCustody.Adapter(w, id, reopened, (name, atAfter) -> {});
+          for (int phase = 0; phase < 4; phase++)
+            NativeCustody.recover(id, reopened.get(id), false, reopened::put, restarted);
+          c.assertEquals(
+              NativeInventories.count(restored.pack(), Items.COBBLESTONE),
+              1,
+              "One proven original remainder returns once");
+          RoutePersistence.recover(w, route);
+          RoutePersistence.recover(w, route);
+          c.assertEquals(
+              NativeInventories.count(restored.pack(), Items.COBBLESTONE),
+              1,
+              "Repeated route restart cannot mint another remainder");
+        } catch (java.io.IOException ex) {
+          throw new AssertionError(ex);
+        }
+      }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void detachedDepotFaultsKeepOutputPrivateAndPreservePlayerEdits(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 4);
+    var town = town(c, p);
+    for (String boundary : List.of("write", "sync", "directory-force", "read"))
+      for (boolean after : new boolean[] {false, true}) {
+        var actor = person(c, town, p, "pioneer");
+        var axe = new ItemStack(Items.IRON_AXE);
+        axe.setDamage(9);
+        axe.set(
+            net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+            net.minecraft.text.Text.literal("Original detached kit"));
+        actor.pack().setStack(0, axe.copy());
+        var depot = p.west(3);
+        w.setBlockState(depot, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+        w.setBlockState(depot, Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
+        var output = NativeInventories.at(w, depot);
+        try {
+          var before = RoutePersistence.capture(SettlementState.get(w));
+          var route =
+              RouteJournal.prepare(RoutePersistence.disk(w), new JsonArray(), before, before);
+          RoutePersistence.record(w, route);
+          var id = route.get("id").getAsString();
+          var journal = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var store = new RouteStoreCustody(w, id, (name, atAfter) -> {});
+          var destination = store.address(NativeStoreCustody.slots(w, depot).getFirst());
+          NativeStoreCustody.persist(w, depot);
+          var plan =
+              RouteInventoryPlan.plan(w, actor, Map.of(), false, output, depot, 0).getFirst();
+          var payload = new net.minecraft.nbt.NbtCompound();
+          payload.put("before", plan.before());
+          payload.put("after", plan.after());
+          payload.put("moving", axe.encode(w.getRegistryManager()));
+          var clean = new RouteNativeCustody.Adapter(w, id, journal, (name, atAfter) -> {});
+          NativeCustody.begin(
+              id, NativeCustody.prepared(source(actor), destination, payload), journal::put, clean);
+          NativeCustody.recover(id, journal.get(id), false, journal::put, clean);
+          var failing =
+              new RouteNativeCustody.Adapter(
+                  w,
+                  id,
+                  journal,
+                  (name, atAfter) -> {
+                    if (name.equals(boundary) && atAfter == after)
+                      throw new java.io.IOException("injected private depot");
+                  });
+          try {
+            NativeCustody.recover(id, journal.get(id), false, journal::put, failing);
+            throw new AssertionError("Expected depot failure");
+          } catch (java.io.IOException expected) {
+            c.assertTrue(
+                output.isEmpty(),
+                "Failed private native credit exposes no stack to players or hoppers");
+          }
+          var raw =
+              (net.minecraft.world.storage.StorageIoWorker) w.getChunkManager().getChunkIoWorker();
+          var bytes = raw.readChunkData(new ChunkPos(depot)).join().orElseThrow();
+          var saved =
+              bytes.getList("block_entities", 10).stream()
+                  .map(e -> (net.minecraft.nbt.NbtCompound) e)
+                  .filter(
+                      e ->
+                          e.getInt("x") == depot.getX()
+                              && e.getInt("y") == depot.getY()
+                              && e.getInt("z") == depot.getZ())
+                  .findFirst()
+                  .orElseThrow();
+          var reconstructed =
+              net.minecraft.block.entity.BlockEntity.createFromNbt(
+                  depot, w.getBlockState(depot), saved.copy(), w.getRegistryManager());
+          w.getWorldChunk(depot).addBlockEntity(reconstructed);
+          ((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) w.getWorldChunk(depot))
+              .setAttached(
+                  RouteStoreCustody.RECEIPTS,
+                  bytes
+                      .getCompound(
+                          net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY)
+                      .getCompound(RouteStoreCustody.ID)
+                      .copy());
+          var restored = NativeInventories.at(w, depot);
+          restored.setStack(
+              1, new ItemStack(Items.EMERALD, 3)); // Public stores remain editable during recovery.
+          var reopened = new CustodyJournal(RouteNativeCustody.path(w, id));
+          var restarted = new RouteNativeCustody.Adapter(w, id, reopened, (name, atAfter) -> {});
+          for (int phase = 0; phase < 4; phase++)
+            NativeCustody.recover(id, reopened.get(id), false, reopened::put, restarted);
+          c.assertTrue(
+              ItemStack.areEqual(axe, restored.getStack(0)),
+              "Exact original kit arrives once after actual independent native reconstruction");
+          c.assertEquals(
+              NativeInventories.count(restored, Items.EMERALD),
+              3,
+              "Concurrent player store additions survive private admission");
+          RoutePersistence.recover(w, route);
+          RoutePersistence.recover(w, route);
+          int copies = 0;
+          for (int slot = 0; slot < restored.size(); slot++)
+            if (ItemStack.areEqual(axe, restored.getStack(slot))) copies++;
+          c.assertEquals(
+              copies, 1, "One original native kit stack exists after repeated admission recovery");
+        } catch (java.io.IOException ex) {
+          throw new AssertionError(ex);
+        }
+      }
+    c.complete();
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)

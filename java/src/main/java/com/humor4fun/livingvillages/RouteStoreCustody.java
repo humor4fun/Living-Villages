@@ -112,16 +112,46 @@ final class RouteStoreCustody {
   }
 
   void admit(NbtCompound r) throws IOException {
+    if (!w.getServer().isOnThread())
+      throw new IOException("Starter admission requires synchronous server thread");
+    if (receipt(r, "admission")) return;
     var out = slot(r.getCompound("admission"));
     var item = payload(r);
+    var at = out.entity().getPos();
     if (!out.inventory().getStack(out.index()).isEmpty()
         || item.getCount() > out.inventory().getMaxCount(item))
       throw new IOException("Starter output changed; native kit remains in WAL");
-    var next = receipts(out.entity().getPos()).copy();
+    var next = receipts(at).copy();
     if (next.getSize() >= 4096) throw new IOException("Starter chunk receipt budget reached");
-    out.inventory().setStack(out.index(), item);
     next.put(id + "/credit", r.getCompound("admission").copy());
-    ((AttachmentTarget) w.getWorldChunk(out.entity().getPos())).setAttached(RECEIPTS, next);
+    var snapshot = net.minecraft.world.ChunkSerializer.serialize(w, w.getWorldChunk(at));
+    NbtCompound physical = null;
+    for (var e : snapshot.getList("block_entities", 10)) {
+      var n = (NbtCompound) e;
+      if (n.getInt("x") == at.getX() && n.getInt("y") == at.getY() && n.getInt("z") == at.getZ()) {
+        if (physical != null) throw new IOException("Duplicate physical starter NBT");
+        physical = n;
+      }
+    }
+    if (physical == null || physical.contains("LootTable"))
+      throw new IOException("Unsupported starter snapshot");
+    var items = physical.getList("Items", 10).copy();
+    for (var e : items)
+      if (((NbtCompound) e).getByte("Slot") == out.index())
+        throw new IOException("Detached starter slot changed");
+    var encoded = (NbtCompound) item.encode(w.getRegistryManager());
+    encoded.putByte("Slot", (byte) out.index());
+    items.add(encoded);
+    physical.put("Items", items);
+    var attachments = snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
+    attachments.put(ID, next.copy());
+    snapshot.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
+    var saved = NativeStoreCustody.persistSnapshot(w, at, snapshot, hook);
+    if (!saved.equals(snapshot))
+      throw new IOException("Detached native starter credit readback differs");
+    // No IO, hooks or yielding between checked proof and publishing this previously private stack.
+    out.inventory().setStack(out.index(), item);
+    ((AttachmentTarget) w.getWorldChunk(at)).setAttached(RECEIPTS, next);
     out.inventory().markDirty();
   }
 

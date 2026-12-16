@@ -41,6 +41,14 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
     return all.get(id);
   }
 
+  static boolean packAvailable(WorkerEntity worker) {
+    for (String key : worker.routePackReceipts.getKeys())
+      if (key.endsWith("/debit")
+          && !worker.routePackReceipts.contains(key.substring(0, key.length() - 6) + "/credit"))
+        return false;
+    return true;
+  }
+
   static void initialize() {
     RouteStoreCustody.initialize();
     RoutePersistence.physical = new RouteNativeCustody();
@@ -101,6 +109,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       var workerChange = changes.getFirst();
       var uuid = UUID.fromString(workerChange.address().substring("worker:".length()));
       var worker = WorkerRoutes.worker(w, uuid.toString());
+      RouteEntityIO.validate(w, worker);
       var journal = journal(w, id, true);
       var previous = journal.get(id);
       if (previous != null)
@@ -192,10 +201,19 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       return !r.getCompound("destination").getString("kind").equals("route-payment");
     }
 
-    NbtCompound delivery(NbtCompound r) {
-      var copy = r.copy();
-      copy.put("payload", r.getCompound("payload").getCompound("moving").copy());
-      return copy;
+    NbtCompound workerReturn(NbtCompound r) {
+      var address = r.getCompound("source").copy();
+      address.putString("kind", "worker-return");
+      return address;
+    }
+
+    boolean workerCredit(NbtCompound r) throws IOException {
+      var receipts = worker(r).routePackReceipts;
+      var key = id + "/credit";
+      if (!receipts.contains(key)) return false;
+      if (!receipts.getCompound(key).equals(workerReturn(r)))
+        throw new IOException("Worker return receipt mismatch");
+      return true;
     }
 
     @Override
@@ -208,7 +226,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
           throw new IOException("Worker pack receipt identity mismatch");
         return true;
       }
-      return !output(r) || stores.receipt(r, side);
+      return workerCredit(r) && (!output(r) || stores.receipt(r, side));
     }
 
     @Override
@@ -224,24 +242,25 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
         if (!Files.isRegularFile(path(w, old)))
           throw new IOException("Orphan worker payment receipt; restore matching native WAL");
       }
-      var after = decode(w, r.getCompound("payload").getCompound("after"));
-      for (int i = 0; i < after.size(); i++) worker.pack().setStack(i, after.getStack(i).copy());
+      // Extract the whole original pack into private WAL custody. No unproven remainder/tool is
+      // exposed on IO failure.
+      worker.pack().clear();
       worker.routePackReceipts.put(id + "/debit", r.getCompound("source").copy());
       worker.pack().markDirty();
     }
 
     @Override
     public void prove(NbtCompound r, String side) throws IOException {
-      if (!side.equals("source")) {
-        if (output(r)) stores.prove(r, side);
-        return;
-      }
       if (!receipt(r, side))
-        throw new IOException("Worker pack receipt absent; keep exact native payload");
+        throw new IOException("Worker/source/admission receipt absent; keep exact private payload");
       var saved = RouteEntityIO.persist(w, worker(r), hook);
-      if (!saved.getCompound(RECEIPTS).getCompound(id + "/debit").equals(r.getCompound("source")))
-        throw new IOException("Saved worker pack receipt not proven");
-      // Receipt and entire actual pack are in the same independently checked entity NBT.
+      String key = id + (side.equals("source") ? "/debit" : "/credit");
+      if (!saved
+          .getCompound(RECEIPTS)
+          .getCompound(key)
+          .equals(side.equals("source") ? r.getCompound("source") : workerReturn(r)))
+        throw new IOException("Saved worker native receipt is not proven");
+      if (!side.equals("source") && output(r)) stores.prove(r, side);
     }
 
     @Override
@@ -249,11 +268,30 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       if (returning)
         throw new IOException(
             "Route refund requires explicit native plan; no guessed compensation");
+      if (output(r) && r.contains("admission", 10) && stores.receipt(r, "admission"))
+        return r.getCompound("admission").copy();
       return output(r) ? stores.admission(r) : r.getCompound("destination").copy();
     }
 
     @Override
     public void admit(NbtCompound r) throws IOException {
+      if (!workerCredit(r)) {
+        var worker = worker(r);
+        if (!worker.pack().isEmpty())
+          throw new IOException(
+              "Worker received unrelated items during private custody; preserve both originals");
+        var after = r.getCompound("payload").getCompound("after");
+        var restored = decode(w, after);
+        var saved = RouteEntityIO.admit(w, worker, hook, id, after, workerReturn(r));
+        if (!saved.getCompound(RECEIPTS).getCompound(id + "/credit").equals(workerReturn(r)))
+          throw new IOException("Detached worker return receipt missing");
+        // All checked IO/proof hooks completed. Publish native returned items once, on this server
+        // thread.
+        for (int slot = 0; slot < restored.size(); slot++)
+          worker.pack().setStack(slot, restored.getStack(slot).copy());
+        worker.routePackReceipts.put(id + "/credit", workerReturn(r));
+        worker.pack().markDirty();
+      }
       if (output(r)) stores.admit(r);
     }
   }

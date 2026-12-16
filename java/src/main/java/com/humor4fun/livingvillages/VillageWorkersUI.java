@@ -215,6 +215,10 @@ public final class VillageWorkersUI {
   }
 
   public static void pack(ServerPlayerEntity p, WorkerEntity worker) {
+    if (!RouteNativeCustody.packAvailable(worker))
+      throw new IllegalArgumentException(
+          "Carried items are in checked private custody; finish recovery before opening this worker"
+              + " pack");
     if (p.squaredDistanceTo(worker) > 36)
       throw new IllegalArgumentException("Walk within six blocks of this worker to open the pack");
     if (FactionCustody.busy(worker))
@@ -230,7 +234,9 @@ public final class VillageWorkersUI {
                     ScreenHandlerType.GENERIC_9X2, sync, inventory, worker.pack(), 2) {
                   @Override
                   public boolean canUse(net.minecraft.entity.player.PlayerEntity user) {
-                    return worker.isAlive() && user.squaredDistanceTo(worker) <= 36;
+                    return worker.isAlive()
+                        && RouteNativeCustody.packAvailable(worker)
+                        && user.squaredDistanceTo(worker) <= 36;
                   }
                 },
             worker.getName()));

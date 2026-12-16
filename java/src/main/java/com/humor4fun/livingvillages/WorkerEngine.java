@@ -60,6 +60,14 @@ public final class WorkerEngine {
             return ActionResult.SUCCESS;
           }
           if (player.isSneaking()) {
+            if (!RouteNativeCustody.packAvailable(worker)) {
+              player.sendMessage(
+                  Text.literal(
+                      "This carried pack is in checked private custody; recovery is preserving its"
+                          + " original items."),
+                  false);
+              return ActionResult.SUCCESS;
+            }
             ItemStack held = player.getStackInHand(hand);
             if (held.isEmpty() && worker.role().equals("healer")) {
               try {
@@ -114,6 +122,12 @@ public final class WorkerEngine {
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
         WorkerRoutes.reconcileMembership(w, t, worker);
+        if (!RouteNativeCustody.packAvailable(worker)) {
+          status(
+              worker,
+              "Carried pack is privately held by native recovery; original items are preserved");
+          continue;
+        }
         if (pauseForFactionCustody(worker)) continue;
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;

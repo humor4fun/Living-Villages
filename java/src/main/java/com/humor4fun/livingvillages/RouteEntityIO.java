@@ -12,8 +12,55 @@ import net.minecraft.world.storage.*;
 
 /** Checked entity-region IO; serializes ALL native entities in the fully loaded chunk. */
 final class RouteEntityIO {
+  static void validate(ServerWorld world, WorkerEntity worker) throws IOException {
+    var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
+    if (!world.getServer().isOnThread()
+        || !world.isChunkLoaded(worker.getBlockPos())
+        || !manager.isLoaded(new ChunkPos(worker.getBlockPos()).toLong())
+        || worker.hasVehicle()
+        || worker.hasPassengers()
+        || world.getEntity(worker.getUuid()) != worker)
+      throw new IOException(
+          "Worker must be a registered, unmounted entity in its fully loaded native chunk");
+    if (!(((RouteEntityManagerAccessor) manager).livingVillages$routeDataAccess()
+        instanceof EntityChunkDataAccess))
+      throw new IOException("Unsupported native entity storage");
+  }
+
   static NbtCompound persist(ServerWorld world, WorkerEntity worker, CustodyJournal.IOHook hook)
       throws IOException {
+    return persist(world, worker, hook, null);
+  }
+
+  static NbtCompound admit(
+      ServerWorld world,
+      WorkerEntity worker,
+      CustodyJournal.IOHook hook,
+      String id,
+      NbtCompound after,
+      NbtCompound address)
+      throws IOException {
+    return persist(
+        world,
+        worker,
+        hook,
+        nbt -> {
+          var pack = after.copy();
+          pack.remove("size");
+          nbt.put("living_villages:pack", pack);
+          var receipts = nbt.getCompound(RouteNativeCustody.RECEIPTS).copy();
+          receipts.put(id + "/credit", address.copy());
+          nbt.put(RouteNativeCustody.RECEIPTS, receipts);
+        });
+  }
+
+  private static NbtCompound persist(
+      ServerWorld world,
+      WorkerEntity worker,
+      CustodyJournal.IOHook hook,
+      java.util.function.Consumer<NbtCompound> detached)
+      throws IOException {
+    validate(world, worker);
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     var pos = new ChunkPos(worker.getBlockPos());
     if (!manager.isLoaded(pos.toLong())
@@ -36,7 +83,11 @@ final class RouteEntityIO {
         .forEach(
             entity -> {
               var nbt = new NbtCompound();
-              if (entity.saveNbt(nbt)) entities.add(nbt);
+              if (entity.saveNbt(nbt)) {
+                if (detached != null && entity.getUuid().equals(worker.getUuid()))
+                  detached.accept(nbt);
+                entities.add(nbt);
+              }
             });
     boolean present =
         entities.stream()
@@ -78,6 +129,9 @@ final class RouteEntityIO {
               .join()
               .orElseThrow(() -> new IOException("Saved entity region missing"));
       hook.boundary("entity-read", true);
+      if (!saved.equals(snapshot))
+        throw new IOException(
+            "Complete native entity-region readback differs from detached snapshot");
       return saved.getList("Entities", 10).stream()
           .map(e -> (NbtCompound) e)
           .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(worker.getUuid()))
