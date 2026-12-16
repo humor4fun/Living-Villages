@@ -201,3 +201,108 @@ full current case identities/counts must come from actual same-source runs.
 Until actual full parity plus timing/memory review succeeds,
 keep the serial default and make no full-suite speed claim. Guide/PDF rendering,
 packaging/publication and device acceptance are outside this work.
+
+## Explicit npm entrypoint (issue #238, depends on #234 / PR235)
+
+Zero-argument `npm test` retains the canonical serial import order and shared
+process behavior. Any arguments select the strict opt-in dispatcher before test
+imports; there is no automatic fallback. This bridge requires Linux `/proc`,
+Python 3 and Node 22. Unknown, positional, duplicate, subset, root, mode,
+inventory and reporter overrides are errors. Only the paired options below are
+accepted, all required, with exactly two workers and finite positive bounds.
+
+After source review, a fresh workflow freeze and **explicit manager admission**:
+
+```bash
+npm test -- --isolated \
+  --output .build-cache/issue238/npm-isolated-FRESH \
+  --budget-file /absolute/shared/npm-process-budget.json \
+  --slot-grant MANAGER-GRANT --workers 2 \
+  --timeout 900 --admission-timeout 30 --rss-limit-mib 4096 \
+  --wrapper-reservation /absolute/manager/npm-wrapper-reservation.json \
+  --runtime-binding /absolute/issue238/npm-freeze/freeze.json
+```
+
+This is a command template, not a grant. The manager must separately reserve
+**two passive outer Node wrappers** (npm and this dispatcher), plus their memory,
+in addition to the Python coordinator and the unchanged four-token worker-chain
+budget. Do not subtract two from total four, increase the worker cap, or share a
+wrapper reservation across concurrent invocations. Drain/regrant before reuse.
+The reservation is a separate regular manager-created JSON file, immutable
+through the invocation, for example:
+
+```json
+{"schema":1,"grant":"MANAGER-GRANT","npm_node_wrappers":2,"reserved_memory_mib":256}
+```
+
+The amount is an explicit host allocation chosen by the manager, not a measured
+peak or a memory enforcement mechanism. Manager evidence must bind that separate
+reservation to the exact frozen invocation, source and command; the file is not
+a self-service admission ledger. Normal calling shell/workflow ancestry also
+needs the manager's usual host accounting. These two Node wrappers are outside
+the runner's worker ledger, sampled RSS and process count. The extra verifier
+Python process runs only after the coordinator closes; it does not overlap that
+coordinator or its workers. Neither direct-runner RSS nor this declared wrapper
+allocation is whole-npm RSS. `npm-admission.json` preserves wrapper scope and
+coordinator outcome even after failed/interrupted execution that created output.
+`npm-verification.json` records successful current-source verification, report
+hash, bridge hashes, bounds and the separate wrapper reservation/hash.
+
+The dispatcher pins the repository to its own location, resolves caller evidence
+paths, and spawns the existing Python runner with argv and no shell. The required
+`--runtime-binding` names the tracked workflow helper's schema-1 freeze JSON.
+Its `binding.runtime.python_path` must be a canonical absolute executable path,
+and `binding.runtime.python_sha256` must match that executable's bytes before
+launch. The dispatcher resolves this declaration once and uses that exact path
+for both the coordinator and verifier, never bare `python3` or PATH selection.
+It rehashes the executable and binding before each launch and after each child
+closes; mutation fails closed, including mutation after verifier success. The
+verifier independently requires its own executable and the report's Python to
+match the declared path/hash. Freeze and manager-review this binding and the
+exact command first; supplying a file is not admission. `npm-admission.json` and
+`npm-verification.json` include the selected executable and runtime-binding hash.
+A verification receipt is usable only with dispatcher exit zero, including its
+final runtime rehash; retain nonzero exits/logs even if a verifier receipt exists.
+Exit zero
+alone is insufficient: a second, sequential Python invocation uses the existing
+strict verifier to rehash logs and reparse all cases, then checks fresh timestamps,
+current clean HEAD/tree/source hashes, runtime bytes, root, canonical full-file
+inventory, runner/reporter bytes, admission and per-file source/argv/weight/order.
+Missing, malformed, truncated, stale or mismatched evidence fails closed with
+retained files. No retry, fallback, cached report or fake green is permitted.
+Do not edit source while running; endpoint hashes cannot detect edits restored
+before verification. This is local integrity evidence, not signed attestation
+against an adversary replacing all source, executables and evidence.
+
+SIGINT/SIGTERM go only to the currently live owned coordinator handle. The
+dispatcher waits for close so the existing coordinator can kill its owned worker
+groups, reap workers and release leases. There is no stale-PID recovery or outer
+forced-kill timer. The coordinator starts in its own session so terminal group
+signals cannot double-deliver alongside forwarding; repeated outer interrupts
+are suppressed while cleanup finishes. Hard-killed coordinators or descendants that escape their
+owned group require owner inspection, never automatic process control from old
+reports. As with the parent runner, the finite timeout is per worker job and the
+admission timeout bounds waits for worker-chain tokens, not a global npm deadline.
+
+Small bridge fixtures, including actual npm on a two-case temporary repository:
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_npm_bridge.py -v
+```
+
+These fixtures create private temporary ledgers/reservations only. They check
+serial order/portability, strict flags/inventory, missing Python/platform, fake
+exit-zero and corrupted evidence, PATH shadow rejection, pinned-runtime and
+binding mutation, real child failure, and real timeout/SIGINT/
+SIGTERM cleanup with a sleeping grandchild and unrelated sentinel. Fixture
+success does not verify the actual repository's full npm opt-in.
+
+The parent's single direct-runner trial measured serial 465 s versus isolated
+296 s for all 2,795 cases on its own exact source. That is neither a generic speed
+claim nor a wrapped-npm timing/RSS guarantee. This follow-up still requires
+manager-granted exact-source source checks, ordinary `npm test`, actual full
+`npm test -- --isolated`, strict same-source direct serial/isolated parity, and
+separate exact combined-candidate gates. Preserve all parent frozen evidence.
+Do not merge before #234 / PR235. Keep this PR draft until its full required
+gates pass; guide/PDF/release artifacts remain paused. Native gameplay is
+unchanged, and no device or hosted result is implied.
