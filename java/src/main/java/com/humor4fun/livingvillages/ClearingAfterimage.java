@@ -36,35 +36,19 @@ final class ClearingAfterimage {
     if (section == null || !section.contains("block_states", 10))
       throw new IOException("Source section has no native block palette");
     var states = section.getCompound("block_states");
-    var palette = states.getList("palette", 10);
-    if (palette.isEmpty() || palette.size() > 4096) throw new IOException("Unsupported source palette");
-    int oldBits = Math.max(4, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
-    long[] old = states.getLongArray("data");
-    if (palette.size() > 1 && old.length != (4096 + 64 / oldBits - 1) / (64 / oldBits))
-      throw new IOException("Invalid padded block-state data; preserve native section");
-    int cell = (at.getY() & 15) * 256 + (at.getZ() & 15) * 16 + (at.getX() & 15);
-    int[] values = new int[4096];
-    for (int i = 0; i < 4096; i++) {
-      values[i] = palette.size() == 1 ? 0 : (int) ((old[i / (64 / oldBits)] >>> ((i % (64 / oldBits)) * oldBits)) & ((1L << oldBits) - 1));
-      if (values[i] >= palette.size()) throw new IOException("Invalid native palette index");
-    }
-    if (!palette.getCompound(values[cell]).equals(expected))
-      throw new IOException("Frozen source state changed; never overwrite a foreign edit");
-    var air = NbtHelper.fromBlockState(Blocks.AIR.getDefaultState());
-    int airIndex = -1;
-    for (int i = 0; i < palette.size(); i++) if (palette.getCompound(i).equals(air)) airIndex = i;
-    if (airIndex < 0) {
-      if (palette.size() >= 4096) throw new IOException("Source palette at native limit; no debit");
-      airIndex = palette.size(); palette.add(air);
-    }
-    values[cell] = airIndex;
-    int bits = Math.max(4, 32 - Integer.numberOfLeadingZeros(palette.size() - 1));
-    long[] data = new long[(4096 + 64 / bits - 1) / (64 / bits)];
-    for (int i = 0; i < 4096; i++) data[i / (64 / bits)] |= ((long) values[i]) << ((i % (64 / bits)) * bits);
-    states.putLongArray("data", data);
-    states.put("palette", palette);
-    // Native loader recomputes missing heightmaps/light from the new source image.
-    result.remove("Heightmaps");
+    try {
+      // The actual mainline native codec creates a writable palette with its own
+      // resize listener. Never mutate a live palette or assume a storage bit width.
+      var decoded = RouteTerrainAdmission.STATES.parse(NbtOps.INSTANCE, states).getOrThrow();
+      if (!NbtHelper.fromBlockState(decoded.get(at.getX() & 15, at.getY() & 15, at.getZ() & 15)).equals(expected))
+        throw new IOException("Frozen source state changed; preserve foreign edit");
+      decoded.set(at.getX() & 15, at.getY() & 15, at.getZ() & 15, Blocks.AIR.getDefaultState());
+      var encoded = (NbtCompound) RouteTerrainAdmission.STATES.encodeStart(NbtOps.INSTANCE, decoded).getOrThrow();
+      var preserved = states.copy(); preserved.put("palette", encoded.get("palette").copy());
+      if (encoded.contains("data")) preserved.put("data", encoded.get("data").copy()); else preserved.remove("data");
+      section.put("block_states", preserved);
+    } catch (RuntimeException unsupported) { throw new IOException("Unsupported native source palette; preserve raw section", unsupported); }
+    // Production commit recomputes native heightmaps using a detached WorldChunk.
     result.putBoolean("isLightOn", false);
     return result;
   }
@@ -125,6 +109,7 @@ final class ClearingAfterimage {
     var chunk = w.getWorldChunk(at);
     var baseline = ChunkSerializer.serialize(w, chunk);
     var staged = image(baseline, operation, at, expected, exactRewards);
+    geometry(w, chunk, at, staged);
     var saved = NativeStoreCustody.persistSnapshot(w, at, staged, unchanged(w, at, baseline, hook));
     if (!saved.equals(staged)) throw new IOException("Source afterimage proof differs; no live publication");
     if (!ChunkSerializer.serialize(w, chunk).equals(baseline))
@@ -133,6 +118,30 @@ final class ClearingAfterimage {
     ((AttachmentTarget) chunk).setAttached(ESCROW, escrow(staged).copy());
     if (!w.setBlockState(at, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL))
       throw new IOException("Native source publication failed; saved escrow retains authority");
+  }
+
+  /** Native heightmaps/light use the same detached-section pattern now available on main. */
+  private static void geometry(ServerWorld w, net.minecraft.world.chunk.WorldChunk live, BlockPos at, NbtCompound staged) {
+    var detached = new net.minecraft.world.chunk.WorldChunk(w, live.getPos());
+    int touched = live.getSectionIndex(at.getY());
+    for (int i = 0; i < live.getSectionArray().length; i++) {
+      var section = live.getSection(i);
+      detached.getSectionArray()[i] = new net.minecraft.world.chunk.ChunkSection(
+          i == touched ? RouteTerrainAdmission.privateStates(section.getBlockStateContainer()) : section.getBlockStateContainer().copy(),
+          section.getBiomeContainer());
+    }
+    detached.getSection(touched).setBlockState(at.getX() & 15, at.getY() & 15, at.getZ() & 15, Blocks.AIR.getDefaultState());
+    var types = EnumSet.noneOf(net.minecraft.world.Heightmap.Type.class);
+    for (var entry : live.getHeightmaps()) types.add(entry.getKey());
+    net.minecraft.world.Heightmap.populateHeightmaps(detached, types);
+    var heights = staged.getCompound(ChunkSerializer.HEIGHTMAPS_KEY).copy();
+    for (var type : types) heights.putLongArray(type.getName(), detached.getHeightmap(type).asLongArray());
+    staged.put(ChunkSerializer.HEIGHTMAPS_KEY, heights);
+    staged.putBoolean(ChunkSerializer.IS_LIGHT_ON_KEY, false);
+    for (var entry : staged.getList(ChunkSerializer.SECTIONS_KEY, 10)) {
+      ((NbtCompound) entry).remove(ChunkSerializer.BLOCK_LIGHT_KEY);
+      ((NbtCompound) entry).remove(ChunkSerializer.SKY_LIGHT_KEY);
+    }
   }
 
   static CustodyJournal.IOHook unchanged(ServerWorld w, BlockPos at, NbtCompound baseline, CustodyJournal.IOHook hook) {
