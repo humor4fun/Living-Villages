@@ -29,7 +29,7 @@ Physical stock counts use linked stores and packs, excluding protected named/enc
 
 ## Shared guide organization
 
-The same graph classifications and ordering drive the actual guide’s economic chapters, building profiles and profession profiles: food, materials/construction, textiles, care, logistics/government, knowledge/community, defence/refuge and landmarks. Nested chain examples link to the real profiles. Profiles distinguish existing duties from their proposed service goal. All original page anchors, cover artwork, alphabetical indexes, glossary and setup/command appendices remain; page lookup numbers are recomputed after organization. Introductory controls and the separate workshop-object directory remain ahead of the economic chapters, and workshop recipe markup is preserved.
+The same graph classifications and ordering drive the actual guide’s economic chapters, building profiles and profession profiles: food, materials/construction, textiles, care, logistics/government, knowledge/community, defence/refuge and landmarks. Nested chain examples link to the real profiles. Profiles distinguish existing duties from their proposed service goal. Building, profession and special-role profile anchors, cover artwork, alphabetical indexes, glossary and setup/command appendices remain; page lookup numbers are recomputed after organization. Introductory controls and the separate workshop-object directory remain ahead of the economic chapters, and workshop recipe markup is preserved.
 
 Authored source and in-memory navigation/classification checks are updated. Guide artwork/HTML/PDF regeneration, visual page-layout inspection and release packaging/publication are deferred under the current user pause. No visual or device acceptance is asserted.
 
