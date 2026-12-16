@@ -1,6 +1,8 @@
 """Offline CLI simulation only: never invoke Codex or launch real workers."""
 import argparse
 import json
+import multiprocessing
+import time
 import os
 from pathlib import Path
 import subprocess
@@ -85,6 +87,113 @@ class LaunchTests(unittest.TestCase):
         with self.fake(**kwargs):
             return launch.launch(self.args)
 
+    def held_collector(self, args, owner=THREAD, suffix='worker', acknowledge=True):
+        """Separate collector process + fake Python CLI; no Codex invocation."""
+        gate = Path(self.temp.name) / (suffix + '.exit')
+        result_path = Path(self.temp.name) / (suffix + '.result')
+        def run():
+            def fake_cli(argv, **kwargs):
+                self.worktree(owner, suffix)
+                script = ("import json,time,pathlib; "
+                          "print(json.dumps({'type':'thread.started','thread_id':" + repr(owner) + "}),flush=True); "
+                          "print(json.dumps({'type':'turn.started'}),flush=True); "
+                          "gate=pathlib.Path(" + repr(str(gate)) + "); "
+                          "exec('while not gate.exists(): time.sleep(0.01)'); "
+                          "print(json.dumps({'type':'turn.completed'}),flush=True)")
+                if not acknowledge:
+                    script = "import time,pathlib; gate=pathlib.Path(" + repr(str(gate)) + "); exec('while not gate.exists(): time.sleep(0.01)')"
+                return subprocess.Popen([sys.executable, '-c', script], **kwargs)
+            with patch.object(launch, 'launch_process', side_effect=fake_cli):
+                result_path.write_text(json.dumps(launch.launch(args)))
+        process = multiprocessing.get_context('fork').Process(target=run)
+        process.start()
+        def finish():
+            gate.touch()
+            process.join(10)
+            self.assertFalse(process.is_alive(), 'fake collector did not finish')
+            self.assertEqual(process.exitcode, 0)
+        self.addCleanup(finish)
+        receipt = self.root / '.build-cache/management/worker-control' / (args.operation + '.json')
+        def ready():
+            try:
+                data = json.loads(receipt.read_text())
+                return data.get('creation_verified') if acknowledge else (Path(self.temp.name) / suffix).exists()
+            except (OSError, ValueError):
+                return False
+        deadline = time.monotonic() + 10
+        while not ready() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        self.assertTrue(ready(), 'fake collector never reached requested phase')
+        self.assertTrue(process.is_alive())
+        return gate, process, result_path, receipt
+
+    def test_two_live_collectors_and_permanent_same_issue_reservation(self):
+        first = self.held_collector(self.args)
+        original_snapshot = first[3].with_suffix('.before.json').read_bytes()
+        second_args = argparse.Namespace(**vars(self.args))
+        second_args.issue += 1
+        second_args.operation = str(uuid.uuid4())
+        second = self.held_collector(second_args, OTHER, 'second')
+        self.assertTrue(first[1].is_alive())
+        self.assertNotEqual(first[3], second[3])
+        with patch.object(launch, 'launch_process') as cli:
+            self.args.operation = str(uuid.uuid4())
+            with self.assertRaises(FileExistsError):
+                launch.launch(self.args)
+            cli.assert_not_called()
+        for gate, process, result, _ in (first, second):
+            gate.touch()
+            process.join(10)
+            self.assertEqual(json.loads(result.read_text())['outcome'], 'completed')
+        self.assertEqual(first[3].with_suffix('.before.json').read_bytes(), original_snapshot)
+
+    def test_unverified_creation_blocks_different_issue_live_and_after_exit(self):
+        gate, process, result, _ = self.held_collector(self.args, acknowledge=False)
+        for after_exit in (False, True):
+            if after_exit:
+                gate.touch()
+                process.join(10)
+                self.assertEqual(json.loads(result.read_text())['outcome'], 'ambiguous')
+            self.args.issue += 1
+            self.args.operation = str(uuid.uuid4())
+            with patch.object(launch, 'launch_process') as cli:
+                with self.assertRaises(ValueError):
+                    launch.launch(self.args)
+                cli.assert_not_called()
+
+    def test_unrelated_removal_does_not_invalidate_pinned_collector(self):
+        unrelated = self.worktree(OTHER, 'old')
+        gate, process, result, _ = self.held_collector(self.args)
+        self.git('worktree', 'remove', '--force', str(unrelated))
+        gate.touch()
+        process.join(10)
+        self.assertEqual(json.loads(result.read_text())['outcome'], 'completed')
+
+    def test_own_identity_replacement_or_unlink_fails_closed(self):
+        for change in ('marker', 'path', 'cwd', 'backref', 'unlink'):
+            with self.subTest(change=change):
+                self.setUp()
+                gate, process, result, receipt = self.held_collector(self.args)
+                identity = json.loads(receipt.read_text())['identity']
+                path, admin = Path(identity['cwd']), Path(identity['git_dir'])
+                if change == 'unlink':
+                    self.git('worktree', 'remove', '--force', str(path))
+                elif change == 'cwd':
+                    path.rename(path.with_name('old-worker'))
+                    path.mkdir()
+                    (path / '.git').write_text('gitdir: ' + str(admin) + '\n')
+                else:
+                    target = {'marker': admin / 'codex-thread.json', 'path': path / '.git',
+                              'backref': admin / 'gitdir'}[change]
+                    replacement = target.with_name(target.name + '.replacement')
+                    replacement.write_bytes(target.read_bytes())
+                    replacement.replace(target)
+                gate.touch()
+                process.join(10)
+                data = json.loads(result.read_text())
+                self.assertEqual(data['outcome'], 'ambiguous')
+                self.assertNotIn('identity', data)
+
     def test_option_looking_prompts_are_one_literal_argument(self):
         for prompt in ('--help', '--model=unrequested-model',
                        '--config=sandbox_mode="danger-full-access"'):
@@ -135,6 +244,7 @@ class LaunchTests(unittest.TestCase):
     def test_mismatch_and_multiple_new_worktrees(self):
         for kwargs in ({'owner': OTHER}, {'extra': True}, {'owner': None}):
             with self.subTest(kwargs=kwargs):
+                self.setUp()  # Independent repo: uncertain creation is permanently exclusive.
                 with self.fake(**kwargs):
                     result = launch.launch(self.args)
                 self.assertEqual(result['outcome'], 'ambiguous')
@@ -170,6 +280,7 @@ class LaunchTests(unittest.TestCase):
                     '{"type":"unknown"}\n', '{"type":"error"}',
                     '{"type":"item.completed","item":{}}\n'):
             with self.subTest(raw=raw[:70]):
+                self.setUp()
                 result = self.run_fake(data=raw)
                 self.assertEqual(result['outcome'], 'ambiguous')
                 self.assertFalse(result['protocol_valid'])
@@ -242,6 +353,7 @@ class LaunchTests(unittest.TestCase):
 
     def test_parser_byte_and_event_budgets(self):
         for budget in ('MAX_BYTES', 'MAX_EVENTS'):
+            self.setUp()
             with patch.object(launch, budget, 1):
                 result = self.run_fake()
             self.assertEqual(result['outcome'], 'ambiguous')
