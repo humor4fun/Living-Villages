@@ -85,6 +85,14 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
     w.setBlockState(at.south(),Blocks.AIR.getDefaultState());
     var fluid=w.getFluidState(at);fluid.getFluid().onScheduledTick(w,at,fluid);
     c.assertTrue(w.getBlockState(at.south()).isAir(),"Native flow into exterior blocked without locking player edits");
+    // Lava's override can convert water to stone BEFORE super.flow. Exercise
+    // that actual native override as well as the generic scheduled flow path.
+    w.setBlockState(at.down(),Blocks.WATER.getDefaultState(),Block.NOTIFY_LISTENERS);
+    var lavaFlow=net.minecraft.fluid.LavaFluid.class.getDeclaredMethod("flow",net.minecraft.world.WorldAccess.class,
+      BlockPos.class,BlockState.class,Direction.class,net.minecraft.fluid.FluidState.class);
+    lavaFlow.setAccessible(true);
+    lavaFlow.invoke(net.minecraft.fluid.Fluids.LAVA,w,at.down(),w.getBlockState(at.down()),Direction.DOWN,net.minecraft.fluid.Fluids.LAVA.getDefaultState());
+    c.assertTrue(w.getBlockState(at.down()).isOf(Blocks.WATER),"Lava override cannot convert exterior player water to stone");
     // A->B->A edits must lose ownership even though fluid states are identical.
     var aba=at.east();w.setBlockState(aba,Blocks.AIR.getDefaultState());w.setBlockState(aba,Blocks.LAVA.getDefaultState());
     var playerBlock=at.east(2);w.setBlockState(playerBlock,Blocks.DIAMOND_BLOCK.getDefaultState());
