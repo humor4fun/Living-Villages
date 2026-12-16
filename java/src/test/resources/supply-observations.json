@@ -1,0 +1,297 @@
+[
+  {
+    "id": "alpha",
+    "name": "Alpha",
+    "edition": "bedrock",
+    "completed": [
+      {
+        "id": "doctor",
+        "key": "clinic-a",
+        "settlement": "alpha"
+      },
+      {
+        "id": "doctor",
+        "key": "clinic-b",
+        "settlement": "alpha"
+      },
+      {
+        "id": "windmill",
+        "key": "mill-a",
+        "settlement": "alpha"
+      },
+      {
+        "id": "bakery",
+        "key": "foreign-bakery",
+        "settlement": "beta"
+      }
+    ],
+    "unfinished": [
+      {
+        "id": "bakery"
+      }
+    ],
+    "roster": [
+      {
+        "id": "h1",
+        "role": "healer",
+        "settlement": "alpha",
+        "loaded": true
+      },
+      {
+        "id": "h2",
+        "role": "healer",
+        "settlement": "alpha",
+        "loaded": true
+      },
+      {
+        "id": "f1",
+        "role": "farmer",
+        "settlement": "alpha",
+        "loaded": true
+      },
+      {
+        "id": "f2",
+        "role": "farmer",
+        "settlement": "alpha",
+        "loaded": false
+      },
+      {
+        "id": "foreign",
+        "role": "baker",
+        "settlement": "beta",
+        "loaded": true
+      },
+      {
+        "id": "builder-a",
+        "role": "builder",
+        "settlement": "alpha",
+        "loaded": true
+      }
+    ],
+    "resources": {
+      "minecraft:wheat": 6,
+      "minecraft:bread": 2
+    },
+    "services": {
+      "service:clinic": {
+        "members": [
+          "h1",
+          "h1",
+          "foreign"
+        ],
+        "buildings": [
+          "clinic-a"
+        ]
+      },
+      "service:trade:healer": {
+        "members": [
+          "h1"
+        ]
+      },
+      "service:work:farmer": {
+        "members": [
+          "f1",
+          "f2",
+          "foreign"
+        ]
+      },
+      "service:construction:builder": {
+        "members": [
+          "builder-a"
+        ]
+      },
+      "service:planned:building:windmill": {
+        "members": [
+          "f1"
+        ],
+        "operational": 999
+      }
+    },
+    "expect": {
+      "building:doctor": [
+        2,
+        1
+      ],
+      "building:windmill": [
+        1,
+        0
+      ],
+      "building:bakery": [
+        0,
+        0
+      ],
+      "role:healer": [
+        2,
+        1
+      ],
+      "role:farmer": [
+        2,
+        1
+      ],
+      "role:baker": [
+        0,
+        0
+      ],
+      "role:builder": [
+        1,
+        1
+      ],
+      "resource:minecraft:wheat": [
+        6,
+        6
+      ],
+      "service:planned:building:windmill": [
+        1,
+        0
+      ]
+    }
+  },
+  {
+    "id": "beta",
+    "name": "Beta",
+    "edition": "java",
+    "completed": [
+      {
+        "id": "bakery",
+        "key": "bakery-b1",
+        "settlement": "beta"
+      },
+      {
+        "id": "bakery",
+        "key": "bakery-b2",
+        "settlement": "beta"
+      },
+      {
+        "id": "doctor",
+        "key": "foreign-doctor",
+        "settlement": "alpha"
+      }
+    ],
+    "unfinished": [
+      {
+        "id": "doctor"
+      }
+    ],
+    "roster": [
+      {
+        "id": "b1",
+        "role": "baker",
+        "settlement": "beta",
+        "loaded": true
+      },
+      {
+        "id": "b2",
+        "role": "baker",
+        "settlement": "beta",
+        "loaded": false
+      },
+      {
+        "id": "b1",
+        "role": "baker",
+        "settlement": "beta",
+        "loaded": true
+      },
+      {
+        "id": "dead",
+        "role": "healer",
+        "settlement": "beta",
+        "loaded": true,
+        "dead": true
+      }
+    ],
+    "resources": {
+      "minecraft:wheat": 1
+    },
+    "services": {
+      "service:trade:baker": {
+        "members": [
+          "b1",
+          "b2",
+          "h1"
+        ]
+      },
+      "service:clinic": {
+        "members": [
+          "h1"
+        ],
+        "buildings": [
+          "foreign-doctor"
+        ]
+      }
+    },
+    "expect": {
+      "building:bakery": [
+        2,
+        0
+      ],
+      "building:doctor": [
+        0,
+        0
+      ],
+      "role:baker": [
+        2,
+        1
+      ],
+      "role:healer": [
+        0,
+        0
+      ],
+      "role:foreman": [
+        0,
+        0
+      ],
+      "role:caravan_crew": [
+        0,
+        0
+      ],
+      "service:clinic": [
+        0,
+        0
+      ],
+      "resource:minecraft:wheat": [
+        1,
+        1
+      ]
+    }
+  },
+  {
+    "id": "gamma",
+    "edition": "java",
+    "completed": [],
+    "roster": [
+      {
+        "id": "unsupported-foreman",
+        "role": "foreman",
+        "settlement": "gamma",
+        "loaded": true
+      },
+      {
+        "id": "unsupported-crew",
+        "role": "caravan_crew",
+        "settlement": "gamma",
+        "loaded": true
+      }
+    ],
+    "services": {
+      "service:construction:foreman": {
+        "members": [
+          "unsupported-foreman"
+        ]
+      }
+    },
+    "expect": {
+      "role:foreman": [
+        1,
+        0
+      ],
+      "role:caravan_crew": [
+        1,
+        0
+      ],
+      "service:construction:foreman": [
+        1,
+        0
+      ]
+    }
+  }
+]

@@ -164,6 +164,7 @@ public final class SettlementRuntime {
     button(buttons, "Population", "/livingvillages population");
     button(buttons, "Settlement controls", "/livingvillages controls");
     button(buttons, "Retry saved project", "/livingvillages retry");
+    button(buttons, "Supply graph", "/livingvillages supply " + t.get("id").getAsString() + " all building 1");
     button(
         buttons,
         t.get("paused").getAsBoolean() ? "Resume growth" : "Pause growth",

@@ -30,6 +30,7 @@ export const JAVA_COMMANDS=[
  {id:'resurvey',syntax:'/livingvillages resurvey',example:'/livingvillages resurvey',effect:'Find a fresh plot before construction payment, keeping the chosen layout seed and credited supplies. Paid construction must recover its saved site.'},
  {id:'resident',syntax:'/livingvillages resident <uuid> <action>',example:'/livingvillages roster',effect:'Use the roster’s saved-identity links: roles <page>, assign <role>, pack, or automatic. Automatic releases a manual role override without replacing the resident or carried inventory.'}
 ];
+JAVA_COMMANDS.push({id:'supply',syntax:'/livingvillages supply [settlement node-or-group direction page]',example:'/livingvillages supply',effect:'Read this settlement’s supply graph. Click economic groups, nodes, upstream/downstream and page links; links stay bound to the selected settlement. Counts distinguish recorded, loaded and operational capacity; planned services stay planned. Browsing never locks construction or spends items.'});
 export const BEDROCK_EVENTS=['living_villages:status','living_villages:register_biome_palette','living_villages:register_biome_rule'];
 export function javaPages(F,U){
  const {fig,building,steps,callout,table,h}=U;
@@ -111,10 +112,10 @@ export function commandPages(F,U){
  ${rows([...JAVA_COMMANDS.slice(0,7),JAVA_COMMANDS.find(c=>c.id==='population')])}
  ${callout('Use the settlement you are standing near','Project commands act on the nearest settlement within 128 blocks. Move closer if the game asks you to find a village. Commands do not create supplies or clear a building plot for you.')}`},
  {id:'commands-java-workers',topic:'commands',appendix:true,className:'command-appendix',title:'Java: people & supplies',subtitle:'Appendix B · Start with workers to find the resident number used below.',body:`
- ${rows([...JAVA_COMMANDS.slice(7,13),JAVA_COMMANDS[16],JAVA_COMMANDS.find(c=>c.id==='rolecatalog')])}
+ ${rows([...JAVA_COMMANDS.slice(7,13),...JAVA_COMMANDS.filter(c=>['rolecatalog','supply'].includes(c.id))])}
  ${callout('Link the store you mean','Look directly at a chest or barrel within six blocks before using storage. Players can still open and use linked stores. Existing item names and enchantments stay with their items.')}`},
  {id:'commands-java-settlement',topic:'commands',appendix:true,className:'command-appendix',title:'Java: settlement planning',subtitle:'Appendix B · Saved homes, worker identities and recoverable projects.',body:`
- ${rows(JAVA_COMMANDS.slice(17))}
+ ${rows(JAVA_COMMANDS.slice(17).filter(c=>c.id!=='supply'))}
  ${callout('Your layout stays saved','A new project saves its creation seed before background preparation. Reloading or retrying never rerolls that request. Surveying and pricing finish before deliveries; the Builder rechecks the plot before spending shared credit. Clear changed cells to resume paid construction.')}`},
  {id:'commands-java-orders',topic:'commands',appendix:true,className:'command-appendix',title:'Java: field work orders',subtitle:'Appendix B · Give an existing Farmer or Miner a clear, supplied task.',body:`
  ${rows(JAVA_COMMANDS.slice(13,16))}
@@ -122,7 +123,7 @@ export function commandPages(F,U){
  <div class="appendix-note"><h3>Set up a Miner</h3><p>Assign the chosen resident with <code>/livingvillages assign 2 miner</code>. Supply a suitable pickaxe or shovel and torches. Use <code>/livingvillages pattern 2 branch</code> before a site is chosen. If the worker already has a task, use <code>/livingvillages clear 2</code> first.</p></div>
  ${callout('Stay with your workers','Field work needs loaded terrain, tools and storage space. If you travel too far, work may stop. Return to the area and check the worker’s status and supplies.')}`},
  {id:'commands-java-services',topic:'commands',appendix:true,className:'command-appendix',title:'Java: depot delivery orders',subtitle:'Appendix B · Move supplied goods through native storage.',body:`
- ${rows(JAVA_COMMANDS.slice(17))}
+ ${rows(JAVA_COMMANDS.filter(c=>['services','serviceorder','servicecancel','servicearchive'].includes(c.id)))}
  ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. No baking, repair or medicine recipes are registered.')}`}
  ];
 }

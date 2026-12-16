@@ -251,6 +251,10 @@ A market or trader store/stall attracts at most one traveling builder each Minec
 
 Vanilla residents retain their normal AI for beds, workstations, wandering and social behavior. New specialists have daily movement goals and biome clothing from vanilla assets. Quests, reputation, festivals, combat guards, exact custom POI ownership and original biome textures remain future work.
 
+## Read a settlement’s supply graph
+
+Open **Supply graph (read only)** at the Village Builder, or use `/livingvillages supply` in Java. Follow upstream/downstream links to compare completed buildings, recorded roles, verified current services and observed linked supplies in that settlement. Planned services stay marked planned; unfinished projects and another town’s residents do not count as completed capacity. The graph never locks a building or spends items. The authored guide uses the same economic classifications. See [the graph and its observation limits](docs/SUPPLY_GRAPH.md).
+
 ## Development and validation
 
 No dependency installation is needed for tests, checking or packaging. Optional schematic rendering uses Pillow. Use Node.js 22+ and Python 3.10+:

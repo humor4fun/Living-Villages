@@ -1,3 +1,4 @@
+import {SUPPLY_GRAPH,SUPPLY_GROUPS,supplyGroup,supplyOrder} from '../../packs/living_villages_bp/scripts/supply-graph.js';
 import {buildingIllustrations,sourceTheme} from './render-catalog.mjs';
 import {ROLE_CATALOG,SPECIAL_ROLES} from '../../packs/living_villages_bp/scripts/role-catalog.js';
 import {showcaseModels} from './render-scenes.mjs';
@@ -22,7 +23,7 @@ import {REINFORCEMENT_RATE} from '../../packs/living_villages_bp/scripts/reinfor
 import {designMetadata} from '../../packs/living_villages_bp/scripts/design-metadata.js';
 import {STREET_DESIGNS} from '../../packs/living_villages_bp/scripts/streetscape.js';
 import {LIGHT_TARGET} from '../../packs/living_villages_bp/scripts/lighting.js';
-export function facts(){return {...baseFacts(),roleCatalog:ROLE_CATALOG,specialRoles:SPECIAL_ROLES};}
+export function facts(){const F=baseFacts();const compare=(kind)=>(a,b)=>SUPPLY_GROUPS.findIndex(g=>g.id===supplyGroup(kind,a.id))-SUPPLY_GROUPS.findIndex(g=>g.id===supplyGroup(kind,b.id))||supplyOrder(kind,a.id)-supplyOrder(kind,b.id)||a.name.localeCompare(b.name);for(const b of F.buildings)b.economicGroup=supplyGroup('building',b.id);F.buildings.sort(compare('building'));F.jobs.sort(compare('role'));return {...F,supplyGraph:SUPPLY_GRAPH,roleCatalog:ROLE_CATALOG,specialRoles:[...SPECIAL_ROLES].sort(compare('role'))};}
 export const CRAFT_INGREDIENTS={iron_ingot:'iron_ingot',iron_nugget:'iron_nugget',stick:'stick',redstone:'redstone_dust',diamond_pickaxe:'diamond_pickaxe'};
 export const ROOT=fileURLToPath(new URL('../..',import.meta.url));
 export const sha=data=>crypto.createHash('sha256').update(data).digest('hex');

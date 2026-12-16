@@ -30,6 +30,8 @@ import {createBuildingPlaques} from "./building-plaques.js";
 import {createBiomeStyles} from "./biome-runtime.js";
 import {createWorkforce} from "./workforce-runtime.js";
 import {createWorkforceUI} from "./workforce-ui.js";
+import {createSupplyUI} from "./supply-ui.js";
+import {observeBedrockSupply} from "./supply-bedrock.js";
 import {createWorkerColonies} from "./worker-colonies.js";
 import {createSettlementLighting} from "./settlement-lighting.js";
 import {createBuildingLighting} from "./building-lighting.js";
@@ -583,16 +585,18 @@ async function reinforcementsMenu(player,v) {
   }
 }
 
+const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.find(v=>v.id===id),observe:v=>observeBedrockSupply(v,{world,read:blockAt,workforce,caravans,ItemStack}),valid:(p,v)=>p.dimension.id==="minecraft:overworld"&&distance2(p.location,v.center)<=128**2});
+
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Close").show(player);}finally{forms.delete(player.id);}return;
+    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button("Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);}finally{forms.delete(player.id);}return;
   }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);
   try {
     if(!v.initialized) {say(player,"The village is being surveyed. Try again in a moment."); return;}
-    if(v.pending) {say(player,v.pending.phase==="walking" ? "The builder is walking to the building site." : "The builder is working on the new building."); return;}
+    if(v.pending) {const result=await new ActionFormData().title(v.name+": construction in progress").body("The unfinished project is not completed capacity. You can inspect the supply graph while recovery/construction continues.").button("Supply graph (read only)").button("Close").show(player);if(!result.canceled&&result.selection===0)await supplyUI(player,v.id);return;}
     prepareStyle(v);
     if(!v.project){const planned=nextProject(v);if(planned){const variant=planned.variants.includes(planned.variant) ? planned.variant : planned.variants[hash(v.id+":"+planned.id)%planned.variants.length];if(chooseProject(v,planned.id,variant))save();}}
     const project=nextProject(v);
@@ -601,7 +605,7 @@ async function menu(player,v) {
     const body=`${stage(v)}\nAutonomous growth: ${v.autonomy?.enabled===false ? "paused" : "on"} · ${Math.floor((v.autonomy?.awayTicks ?? 0)/1200)} min unspent development time\n\n${project ? "Next: "+project.name+" — "+project.designName+(project.special ? " (special building)" : "") : v.completed.length>=MAX_BUILDINGS ? "Building capacity reached — open Roads and supplies." : "Choose another building design"}\n${progress}\n\nThe village supplies most materials. Your share is at most 25% of the building's material cost.\n\n${v.blocked ? "Clear a flat plot and a walkable path 24–48 blocks from the center, then retry.\n" : ""}Deliver the remaining materials and the builder will go build it. Everyone can help; only what is still needed will be taken.`;
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
-    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Close");
+    form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Supply graph (read only)").button("Close");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
@@ -620,6 +624,7 @@ async function menu(player,v) {
       try{save();}catch(error){if(old===undefined)delete v.autonomy;else v.autonomy=old;throw error;}
       say(player,v.autonomy.enabled ? "Autonomous growth enabled, including progress while you explore elsewhere. Your contributions speed up construction." : "Autonomous growth paused. You can still fund and build projects normally.");
     } else if(result.selection===(project ? 8 : 6))await new ActionFormData().title(v.name+": roads and supplies").body(network.describe(v)).button("Close").show(player);
+    else if(result.selection===(project ? 9 : 7))await supplyUI(player,v.id);
   } catch(error) {console.warn(`[Living Villages] Menu: ${error}`); say(player,"Couldn't open the project menu. Close other screens and try again.");}
   finally {forms.delete(player.id);}
 }

@@ -1,0 +1,52 @@
+import {workplacesFor} from './jobs.js';
+import {workerItem} from './worker-stores.js';
+import {hostile} from './factions.js';
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const key=b=>b.id+':'+b.variant;
+const tools={farmer:'hoe',miner:'pickaxe',lumberjack:'axe'};
+const combat=new Set(['town_guard','caravan_guard','raider','ranger']);
+export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}){
+ const snapshot={id:v.id,name:v.name,edition:'bedrock',completed:[],unfinished:[],roster:[],resources:{},equipment:{},services:{}};
+ const entity=id=>{try{return id&&world.getEntity(id);}catch{return undefined;}};
+ const living=e=>e?.isValid&&e.getComponent?.('minecraft:health')?.currentValue!==0;
+ const service=(id,ready,reason,member,building)=>{const s=snapshot.services[id]??={operational:0,shortages:[],members:[],buildings:[]};if(ready&&member){if(!s.members.includes(member))s.members.push(member);if(building&&!s.buildings.includes(building))s.buildings.push(building);s.operational=s.members.length;}else if(reason&&!s.shortages.includes(reason))s.shortages.push(reason);};
+ const inventories=[],addresses=[],seenActors=new Set(),slotsByBuilding=new Map(),equipmentMembers=new Map();
+ const addInventory=(inv,address,type)=>{
+  if(!inv)return;if(inventories.length>=96){snapshot.resourceSurveyLimited=true;return;}
+  if(addresses.some(p=>p.key===address.key))return;
+  if(addresses.some(p=>type?.includes('chest')&&inv.size>27&&p.type?.includes('chest')&&p.size>27&&Math.abs(p.x-address.x)+Math.abs(p.y-address.y)+Math.abs(p.z-address.z)===1)){snapshot.resourceSurveyLimited=true;return;}
+  addresses.push({...address,type,size:inv.size});inventories.push(inv);
+ };
+ const addStore=at=>{try{const b=read(at);if(!b||!['minecraft:chest','minecraft:trapped_chest','minecraft:barrel'].includes(b.typeId)){snapshot.resourceSurveyLimited=true;return;}addInventory(b.getComponent('minecraft:inventory')?.container,{...at,key:at.x+','+at.y+','+at.z},b.typeId);}catch{snapshot.resourceSurveyLimited=true;}};
+ for(const b of v.completed??[])snapshot.completed.push({id:b.id,variant:b.variant,key:key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z,settlement:v.id});
+ if(v.pending||v.project){const p=v.project??v.pending;snapshot.unfinished.push({id:p.id??v.pending?.id});}
+ const equipment=(id,key)=>{if(!equipmentMembers.has(id))equipmentMembers.set(id,new Set());equipmentMembers.get(id).add(key);snapshot.equipment[id]=equipmentMembers.get(id).size;};
+ function slots(b){const id=key(b)+':'+(b.layoutSeed??0)+':'+(b.decorVersion??0);if(!slotsByBuilding.has(id))slotsByBuilding.set(id,workplacesFor(b));return slotsByBuilding.get(id);}
+ for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(s=>s.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType)equipment('equipment:clinic_station',at.x+','+at.y+','+at.z);}
+ for(const r of v.residents??[]){if(r.id===v.builderId||seenActors.has(r.id))continue;seenActors.add(r.id);const e=entity(r.id),alive=living(e),row={id:r.id,role:r.role==='resident'?'citizen':r.role,settlement:v.id,loaded:!!alive,dead:e?.isValid&&e.getComponent?.('minecraft:health')?.currentValue===0};snapshot.roster.push(row);
+  if(!alive){if(!row.dead)snapshot.resourceSurveyLimited=true;continue;}if(e.dimension.id!=='minecraft:overworld'){snapshot.resourceSurveyLimited=true;continue;}
+  addInventory(e.getComponent?.('minecraft:inventory')?.container,{key:'entity:'+r.id});
+  const job=workforce?.records.get(r.id);if(job?.village===v.id&&job.store)addStore(job.store);
+  let stationReady=false;
+  if(r.work){const b=v.completed.find(b=>key(b)===r.work.building);if(b){const slot=slots(b).find(s=>String(s.slot)===String(r.work.slot)&&s.role===r.role);if(slot?.station){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};stationReady=!!slot.stationType&&read(at)?.typeId===slot.stationType;if(stationReady)equipment('equipment:workstation:'+r.role,at.x+','+at.y+','+at.z);}}}
+  if(r.role==='healer'&&!hostile(v)&&!v.defeated){let attended=false;for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(slot=>slot.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType&&distance(e.location,at)<=8){attended=true;service('service:clinic',true,null,r.id,key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z);}}if(!attended)service('service:clinic',false,'Healer must attend an intact completed clinic station. Basic care stays free.');}
+  service('service:trade:'+r.role,false,stationReady?'Native shop stock/payment must be checked in the trade screen; stock is not linked-store production.':'Needs a loaded assigned worker at an intact matching workstation.');
+  if(job?.village===v.id&&job.role===r.role){const bag=e.getComponent?.('minecraft:inventory')?.container,items=[];let empty=false;for(let i=0;i<(bag?.size??0);i++){const raw=bag.getItem(i);if(!raw){empty=true;continue;}try{const item=workerItem(raw,ItemStack),d=raw.getComponent?.('minecraft:durability');if(!d||d.damage<d.maxDurability)items.push(item.typeId);}catch{}}
+   const status=workforce.statuses.get(r.id),config=workforce.config(v),tool=tools[r.role],hasTool=!tool||items.some(id=>tool==='bow'?id==='minecraft:bow':id.endsWith('_'+tool)||r.role==='miner'&&id.endsWith('_shovel'));
+   const needsOutput=['farmer','miner','lumberjack'].includes(r.role),outputReady=!needsOutput||empty;
+   let gearReady=true;if(combat.has(r.role)){try{const held=e.getComponent('minecraft:equippable')?.getEquipment('Mainhand');gearReady=r.role==='ranger'?held?.typeId==='minecraft:bow'&&items.includes('minecraft:arrow'):held?.typeId?.endsWith('_sword');}catch{gearReady=false;}}
+   const observedTool=r.role==='miner'?'mining_tool':tools[r.role]??(combat.has(r.role)?r.role==='ranger'?'bow':'sword':null);if(observedTool&&(combat.has(r.role)?gearReady:hasTool))equipment('equipment:tool:'+observedTool,r.id);
+   const taskReady=combat.has(r.role)||!!job.task||['explorer','road_builder','pioneer'].includes(r.role);
+   // Match the workforce reservation guard without stepping or rewriting journals.
+   const reserved=[...(workforce.services?.records?.values()??[])].some(o=>o.staff===r.id&&!['completed','cancelled','paused'].includes(o.state));
+   const ready=!reserved&&status==='Working'&&config.enabled&&!v.defeated&&!v.pending&&!job.pending&&!job.birth&&hasTool&&gearReady&&outputReady&&(combat.has(r.role)||world.getTimeOfDay()<12000)&&taskReady&&!!read(job.task?.site??job.task?.root??v.center);
+   const reason=reserved?'Assigned to a depot delivery; see Service orders.':v.pending?'Construction/recovery currently pauses settlement workers.':!config.enabled?'Enable working professions at the Mayor.':!hasTool?'Supply a usable '+tool+' in this worker’s pack.':!gearReady?'Equip the guard with its native weapon; Rangers also need carried arrows.':!outputReady?'Free output capacity in the worker pack.':job.pending?'Worker is recovering an operation.':status&&status!=='Working'?status:'Awaiting a verified loaded work site and working observation; real supplies and native safety checks still apply.';
+   service('service:work:'+r.role,ready,reason,r.id);
+  }
+ }
+ for(const at of workforce?.publicStores(v)??[])addStore(at);
+ const builder=entity(v.builderId),builderRole=hostile(v)?'foreman':'builder',liveBuilder=living(builder)&&builder.typeId===(hostile(v)?'living_villages:pillager_builder':'living_villages:builder');if(v.builderId){snapshot.roster.push({id:v.builderId,role:builderRole,settlement:v.id,loaded:!!liveBuilder});service('service:construction:'+builderRole,liveBuilder&&v.initialized&&!v.defeated,'Builder/foreman is unloaded, defeated or awaiting settlement survey.',v.builderId);}
+ for(const c of caravans?.records?.()??[])if(c.origin===v.id&&!c.cleaned)for(const m of c.members??[])if(m.role!=='pack'&&m.entity&&!m.dead){const e=entity(m.entity);snapshot.roster.push({id:m.entity,role:'caravan_crew',settlement:v.id,loaded:!!living(e)&&e.typeId==='living_villages:caravan_crew'});}
+ let reads=0;for(const inv of inventories)for(let i=0;i<inv.size;i++){if(++reads>4096){snapshot.resourceSurveyLimited=true;break;}try{const raw=inv.getItem(i);if(!raw)continue;const d=raw.getComponent?.('minecraft:durability');if(d&&d.damage>=d.maxDurability)continue;const p=workerItem(raw,ItemStack);snapshot.resources[p.typeId]=(snapshot.resources[p.typeId]??0)+p.amount;}catch{/* Personal and enchanted keepsakes are not usable service inputs. */}}
+ return snapshot;
+}

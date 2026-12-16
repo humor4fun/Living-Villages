@@ -12,7 +12,7 @@ export const TOPIC_SOURCES={
  forestry:['trees','tree-runtime','stumps'],
  machinery:['machinery','machinery-runtime'],
  roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
- supplies:['networks'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
+ supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',grave_inventory:'gravestones',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people'};
 export const BLOCK_TOPICS={construction_site:'villages',light_paver:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',pillager_standard:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
