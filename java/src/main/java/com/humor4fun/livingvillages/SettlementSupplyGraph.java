@@ -171,11 +171,19 @@ public final class SettlementSupplyGraph {
       if(intact)equipmentMembers.computeIfAbsent("equipment:workstation:"+role,k->new HashSet<>()).add(Long.toString(worker.work.getLong("station")));
       boolean stock=intact&&worker.getOffers().stream().anyMatch(offer->!offer.isDisabled());
       service(s,"service:trade:"+role,stock,intact?"Native shop stock exhausted; restocking and payment remain native trade checks.":"Needs an intact assigned workstation.",uuid,null);
+      if(role.equals("storekeeper")){
+        boolean operational=false;String reason=null;
+        try { StorekeeperService.ready(world,town,worker);operational=true; }
+        catch(RuntimeException ex){reason=ex.getMessage();}
+        service(s,"service:storekeeping",operational,reason,uuid,null);
+        if(operational)for(int i=0;i<3;i++)equipmentMembers.computeIfAbsent("equipment:profession:storekeeper:"+i,k->new HashSet<>()).add(uuid);
+      }
       if(role.equals("healer")){
         var clinics=clinic(world,town,worker);
         if(clinics.isEmpty())service(s,"service:clinic",false,"Healer must attend an intact completed clinic. Basic care stays free.",uuid,null);
         else for(String building:clinics)service(s,"service:clinic",true,null,uuid,building);
       }
+      if(role.equals("farmer")){String reason=FarmerOrders.readiness(world,town,worker);service(s,"service:farmer_orders",reason==null,reason,uuid,null);}
       boolean tool=requiredTool(role).isEmpty(),space=false;
       for(int slot=0;slot<worker.pack().size();slot++){
         var item=worker.pack().getStack(slot);

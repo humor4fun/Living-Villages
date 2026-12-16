@@ -49,17 +49,19 @@ export function createSupplyGraph(){
  for(const p of SUPPLY_PLANS){
   const [kind,key]=p.key.split(':'),building=kind==='building',role=ROLE_CATALOG.roles.find(r=>r.id===key),group=planGroup(p);
   const id=(building?'building:':'role:')+key;
-  add({id,key,kind:building?'building':role?.kind==='special'?'special':'profession',name:building?PROJECTS.find(b=>b.id===key)?.name:role?.name,group,order:rank[key]??50,plan:p.key,issue:p.issue,requirements:{inputs:p.inputs,outputs:p.outputs,staff:p.staff,equipment:p.equipment},edition:building?null:{bedrock:role?.bedrock.available,java:role?.java.available},services:[]});
+  add({id,key,kind:building?'building':role?.kind==='special'?'special':'profession',name:building?PROJECTS.find(b=>b.id===key)?.name:role?.name,group,order:rank[key]??50,plan:p.key,...(p.key==='profession:storekeeper'?{}:{issue:p.issue}),requirements:{inputs:p.inputs,outputs:p.outputs,staff:p.staff,equipment:p.equipment},edition:building?null:{bedrock:role?.bedrock.available,java:role?.java.available},services:[]});
  }
  for(const p of SUPPLY_PLANS){
+  if(p.key==='profession:farmer')continue; // Replaced below by the implemented crop-order service.
   const [kind,key]=p.key.split(':'),building=kind==='building',owner=(building?'building:':'role:')+key,group=byId.get(owner).group;
-  const service=add({id:'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:true,issue:p.issue,owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
-  byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs');
+  const implemented=p.key==='profession:storekeeper';
+  const service=add({id:implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:"storekeeping",role:"storekeeper",description:"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits. Shortage and surplus orders reflect current native contents, and players can freely open linked stores."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
+  byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs',implemented?'implemented':'planned');
   if(building)for(const r of SUPPLY_HOSTS[key]??[])link(owner,'role:'+r,'layout-dependent workplace','implemented');
   const roles=building?p.staff:[key];
-  for(const r of roles){const id='role:'+r;if(!byId.has(id))throw Error('Unknown planned supply staff '+r);service.staff.push(id);link(id,service.id,'staff');if(building)link(id,owner,'planned staffing');}
-  for(const [i,text] of p.equipment.entries()){const n=add({id:'equipment:'+p.key+':'+i,kind:'equipment',name:text,group,order:90,planned:true,owner});service.equipment.push(n.id);link(n.id,service.id,'equipment');}
-  const flow=(building?BUILDING_FLOWS[key]:FLOWS[key])??[[],[]];
+  for(const r of roles){const id='role:'+r;if(!byId.has(id))throw Error('Unknown planned supply staff '+r);service.staff.push(id);link(id,service.id,'staff',implemented?'implemented':'planned');if(building)link(id,owner,'planned staffing');}
+  for(const [i,text] of p.equipment.entries()){const n=add({id:'equipment:'+p.key+':'+i,kind:'equipment',name:text,group,order:90,planned:!implemented,owner});service.equipment.push(n.id);link(n.id,service.id,'equipment',implemented?'implemented':'planned');}
+  const flow=implemented?[[],[]]:(building?BUILDING_FLOWS[key]:FLOWS[key])??[[],[]];
   for(const raw of flow[0]){const r=res(raw,group);service.inputs.push(r.id);link(r.id,service.id,'input');link(r.id,owner,'planned input');}
   for(const raw of flow[1]){const r=res(raw,group);service.outputs.push(r.id);link(service.id,r.id,'output');}
  }
@@ -72,6 +74,10 @@ export function createSupplyGraph(){
  for(const role of ['farmer','miner','arborist','lumberjack','rancher','explorer','road_builder','pioneer','quarry_operator','town_guard','caravan_guard','ranger','raider']){
   const id='service:work:'+role;add({id,kind:'service',key:role,name:JOBS[role].name+' current duty',group:byId.get('role:'+role).group,order:5,planned:false,runtime:'work',edition:{bedrock:true,java:!['explorer','road_builder','pioneer','quarry_operator'].includes(role)},role,inputs:[],outputs:[],staff:['role:'+role],equipment:[],description:'Existing field duty, separate from the proposed expanded service. Operational means a loaded worker has a recent working observation and verified usable supplies/equipment; native safety and output checks still govern each action.'});link('role:'+role,id,'staff','implemented');byId.get('role:'+role).services.push(id);
  }
+ const farmerOrders=add({id:'service:farmer_orders',kind:'service',key:'profession:farmer',owner:'role:farmer',role:'farmer',name:'Farmer crop orders, rotation and seed reserves',group:byId.get('role:farmer').group,order:1,planned:false,runtime:'work',edition:{bedrock:true,java:true},inputs:[],outputs:[],staff:['role:farmer'],equipment:[],requirements:{inputs:['Native planting items; real hoe and water bucket'],outputs:['Native crop drops; retained replanting stock; crop-specific completed quotas'],staff:['Living housed Farmer at an assigned safe field'],equipment:['5 by 5 irrigated field and accessible output storage']},description:'Implemented Farmer orders: native produce quotas, configured harvest-cycle rotation and planting-item minima before export. Crops grow naturally. Java uses a same-chunk physical field store; Bedrock uses the carried pack. Shop credits are separate; Miller, Cook and expanded granary services remain planned.'});
+ byId.get('role:farmer').services.push(farmerOrders.id);link('role:farmer',farmerOrders.id,'staff','implemented');
+ for(const raw of ['wheat_seeds','carrot','potato','beetroot_seeds','water_bucket']){const r=res(raw,farmerOrders.group);farmerOrders.inputs.push(r.id);link(r.id,farmerOrders.id,'input','implemented');}
+ for(const raw of ['wheat','carrot','potato','beetroot','wheat_seeds','beetroot_seeds']){const r=res(raw,farmerOrders.group);farmerOrders.outputs.push(r.id);link(farmerOrders.id,r.id,'output','implemented');}
  const toolKinds={farmer:'hoe',miner:'mining_tool',lumberjack:'axe',town_guard:'sword',caravan_guard:'sword',raider:'sword',ranger:'bow'};
  for(const [role,tool] of Object.entries(toolKinds)){const n=add({id:'equipment:tool:'+tool,kind:'equipment',name:'Loaded workers with a usable '+(tool==='mining_tool'?'mining tool (pickaxe or shovel)':tool),group:byId.get('role:'+role).group,order:0,planned:false});const duty=byId.get('service:work:'+role);duty.equipment.push(n.id);link(n.id,duty.id,'equipment','implemented');}
  for(const [role,j] of Object.entries(JOBS))if(j.offers.length){const n=add({id:'equipment:workstation:'+role,kind:'equipment',name:j.name+' intact assigned workstation',group:byId.get('role:'+role).group,order:0,planned:false});byId.get('service:trade:'+role).equipment.push(n.id);link(n.id,'service:trade:'+role,'equipment','implemented');}
@@ -90,7 +96,7 @@ export function validateSupplyGraph(graph,{buildings=PROJECTS.map(b=>b.id),roles
  for(const n of graph.nodes){
   if(!['building','profession','special','service','resource','equipment'].includes(n.kind))fail('unknown node kind '+n.kind);
   if(n.kind==='resource'&&(!Array.isArray(n.items)||new Set(n.items).size!==n.items.length||n.items.some(id=>! /^[a-z0-9_]+:[a-z0-9_]+$/.test(id))||n.planned&&n.items.length))fail('invalid resource '+n.id);
-  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work'].includes(n.runtime))fail('unknown runtime service '+n.id);
+  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work','storekeeping'].includes(n.runtime))fail('unknown runtime service '+n.id);
  }
  const explanations=new Set(graph.cycles.filter(c=>c.explanation?.length>30).map(c=>c.id));
  for(const e of graph.edges)if(!ids.has(e.from)||!ids.has(e.to))fail('dangling edge '+e.from+' -> '+e.to);

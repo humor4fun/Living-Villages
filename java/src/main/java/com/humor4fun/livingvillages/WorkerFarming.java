@@ -29,6 +29,7 @@ public final class WorkerFarming {
   }
 
   public static void crop(ServerWorld w, JsonObject town, WorkerEntity worker) {
+    if(worker.work.getBoolean("cropOrders")){FarmerOrders.step(w,town,worker);return;}
     BlockPos site = WorkerEngine.site(w, town, worker);
     if (!WorkerEngine.go(worker, site)) return;
     if (!worker.work.getBoolean("surveyed")) {

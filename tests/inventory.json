@@ -208,6 +208,10 @@
     "weight": 1
   },
   {
+    "path": "tests/guidebook-commands.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/survey-preview.test.js",
     "weight": 1
   },
@@ -229,6 +233,18 @@
   },
   {
     "path": "tests/profession-insignia.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/farmer-orders.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/storekeeper.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/storekeeper-guide.test.js",
     "weight": 1
   }
 ]

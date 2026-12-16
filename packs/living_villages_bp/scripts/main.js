@@ -10,7 +10,7 @@ import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} fr
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed,constructionOrder,constructionBatches } from "./blueprints.js";
 import { resourceName } from "./economy.js";
@@ -844,7 +844,7 @@ workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getV
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),placedAt:p=>workerTrees?.placedAt(p)??false,discover:workerDiscovery,foundSettlement,
  protectedAt:p=>roads.protectedAt(p)||caravans.protectedAt(p)||settlementReserved(p),trailBlocked:p=>caravans.protectedAt(p)||settlementReserved(p)});
 workforce.api.colonies=createWorkerColonies(workforce.api);
-workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
+workforceUI=createWorkforceUI({world,system,ActionFormData,ModalFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
 createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,basicTorches:true,
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});
@@ -858,12 +858,21 @@ createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefi
 // are harmless if another add-on cancels the corresponding world change.
 world.beforeEvents.playerBreakBlock.subscribe(event=>{
   if(event.block.dimension.id!=="minecraft:overworld")return;
-  const at={...event.block.location};system.run(()=>{if(!disabled && state)roads.invalidate(at);});
+  const at={...event.block.location};if(workforce?.stores.farmerReservedAt(at)){event.cancel=true;return;}system.run(()=>{if(!disabled && state)roads.invalidate(at);});
 });
 world.beforeEvents.explosion.subscribe(event=>{
   if(event.dimension.id!=="minecraft:overworld")return;
+  event.setImpactedBlocks(event.getImpactedBlocks().filter(b=>!workforce?.stores.farmerReservedAt(b.location)));
   const affected=event.getImpactedBlocks().map(b=>({...b.location}));
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
 
 clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+
+// Stable interaction hook also guards placement/seed use into the one reserved
+// work face. Public chests and all unreserved field cells stay accessible.
+world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+ if(event.block.dimension.id!=="minecraft:overworld")return;
+ const p=event.block.location,offset={Up:[0,1,0],Down:[0,-1,0],North:[0,0,-1],South:[0,0,1],East:[1,0,0],West:[-1,0,0]}[event.blockFace]??[0,0,0];
+ if(workforce?.stores.farmerReservedAt(p)||(!event.block.getComponent("minecraft:inventory")||event.player.isSneaking)&&workforce?.stores.farmerReservedAt({x:p.x+offset[0],y:p.y+offset[1],z:p.z+offset[2]}))event.cancel=true;
+});

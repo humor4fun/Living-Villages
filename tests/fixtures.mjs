@@ -69,7 +69,7 @@ export function resetRuntime(saved) {
       if(++r.spawnCount===r.failSpawnAt) throw new Error("Injected resident spawn failure");
       const e={id:`entity-${r.entities.length}`,typeId,location,isValid:true,tags:new Set(),props:{},mode:"idle",events:[],addTag(t){this.tags.add(t);},remove(){this.isValid=false;},getDynamicProperty(k){return this.props[k];},setDynamicProperty(k,v){this.props[k]=v;},triggerEvent(event){this.events.push(event);this.mode=event.split(":")[1];}};
       e.dimension=r.dimension;e.removeTag=t=>e.tags.delete(t);e.setProperty=(k,v)=>{(e.properties ??= {})[k]=v;};e.teleport=p=>{e.location={...p};};
-      if(["living_villages:grave_inventory","living_villages:pump_packet"].includes(typeId)){
+      if(["living_villages:grave_inventory","living_villages:pump_packet","living_villages:farmer_custody"].includes(typeId)){
         const slots=new Map();e.inventory={size:typeId==="living_villages:pump_packet"?2:54,getItem(i){return slots.get(i)?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected cargo write failure");if(item)slots.set(i,item.clone());else slots.delete(i);},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected cargo move failure");const item=slots.get(i);if(!item)return;if(target.getItem(j))throw new Error("Occupied cargo destination");target.setItem(j,item);slots.delete(i);},transferItem(i,target){if(r.failTransfer)throw new Error("Injected native custody transfer failure");const item=slots.get(i);if(!item)return;let left=item.amount;for(const empty of [false,true])for(let j=0;j<target.size&&left;j++){const old=target.getItem(j);if(empty?!!old:!old||!old.isStackableWith(item))continue;const n=Math.min(left,item.maxAmount-(old?.amount??0));if(n<=0)continue;const next=old??item.clone();next.amount=(old?.amount??0)+n;target.setItem(j,next);left-=n;}if(left){const rest=item.clone();rest.amount=left;slots.set(i,rest);return rest.clone();}slots.delete(i);}};
         e.getComponent=name=>name==="minecraft:inventory" ? {container:e.inventory} : undefined;
       }
@@ -162,4 +162,20 @@ export class ActionFormData {
   constructor(){this.data={title:"",body:"",buttons:[]};}
   title(value){this.data.title=value;return this;}body(value){this.data.body=value;return this;}button(value){this.data.buttons.push(value);return this;}
   show(){runtime.forms.push(this.data);return Promise.resolve(runtime.formResponses.shift() ?? {canceled:true});}
+}
+
+// server-ui 2.0.0: options objects, ordered controls and asynchronous responses.
+// Values come from the test's queued user response, never invented defaults.
+export class ModalFormData {
+  constructor(){this.data={type:"modal",title:"",fields:[]};}
+  title(value){this.data.title=value;return this;}
+  dropdown(label,items,options={}){this.data.fields.push({type:"dropdown",label,items:[...items],options:{...options}});return this;}
+  textField(label,placeholderText,options={}){this.data.fields.push({type:"textField",label,placeholderText,options:{...options}});return this;}
+  slider(label,minimumValue,maximumValue,options={}){this.data.fields.push({type:"slider",label,minimumValue,maximumValue,options:{...options}});return this;}
+  toggle(label,options={}){this.data.fields.push({type:"toggle",label,options:{...options}});return this;}
+  divider(){this.data.fields.push({type:"divider"});return this;}
+  header(text){this.data.fields.push({type:"header",text});return this;}
+  label(text){this.data.fields.push({type:"label",text});return this;}
+  submitButton(text){this.data.submitButton=text;return this;}
+  show(player){runtime.forms.push({...structuredClone(this.data),playerId:player.id});return Promise.resolve(runtime.formResponses.shift() ?? {canceled:true});}
 }

@@ -7,9 +7,15 @@ export function supplyAnchor(node){return node.kind==='building'?'building-'+nod
 export function supplyProfile(kind,id,U){
  const h=U.h??(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
  const node=supplyNode((kind==='building'?'building:':'role:')+id);if(!node)throw Error('Missing economic profile '+id);
- const plan=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.planned&&n.kind==='service');
+ const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===node.id&&n.kind==='service');
+ if(services.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
+ const service=services[0],group=SUPPLY_GROUPS.find(g=>g.id===node.group);
+ if(!group||typeof group.name!=='string'||!group.name.trim()||typeof service.id!=='string'||!service.id.trim()||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
+ const status=service.planned?'planned':'implemented';
+ const description=service.planned?(service.name.split(': ').slice(1).join(': ')||service.name):service.description;
+ if(typeof description!=='string'||!description.trim())throw Error('Missing '+status+' economic service description for '+node.id);
  const links=supplyNeighbours(node.id,'upstream').filter(({node:n})=>['building','profession','special'].includes(n.kind)).slice(0,3);
- return `<p class="supply-profile" data-supply-profile="${h(node.id)}" data-economic-group="${node.group}"><a href="#economy-${node.group}">${h(SUPPLY_GROUPS.find(g=>g.id===node.group).name)}</a> · <strong>Planned:</strong> ${h(plan.name.split(': ').slice(1).join(': ')||plan.name)}.${links.length?' Linked to '+links.map(({node:n})=>`<a href="#${supplyAnchor(n)}">${h(n.name)}</a>`).join(', ')+'.':''}</p>`;
+ return `<p class="supply-profile" data-supply-profile="${h(node.id)}" data-economic-group="${h(node.group)}" data-supply-service="${h(service.id)}" data-supply-status="${status}"><a href="#economy-${h(node.group)}">${h(group.name)}</a> · <strong>${service.planned?'Planned':'Implemented'}:</strong> ${h(description)}${description.endsWith('.')?'':'.'}${links.length?' Linked to '+links.map(({node:n})=>`<a href="#${supplyAnchor(n)}">${h(n.name)}</a>`).join(', ')+'.':''}</p>`;
 }
 export function supplyPages(F,U){
  const {h,table,callout}=U;

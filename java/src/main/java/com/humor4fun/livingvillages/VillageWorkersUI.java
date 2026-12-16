@@ -50,12 +50,80 @@ public final class VillageWorkersUI {
     link(p, "[Read role catalog]", "/livingvillages rolecatalog");
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
+    link(p, "[Storekeeper stock / categories / targets]", "/livingvillages stock");
     services(p, t);
     p.sendMessage(
         Text.literal(
             "Use /livingvillages pack <number> near a worker, or /livingvillages storage <number>"
                 + " to link personal storage. Crops: wheat, carrot, potato, beetroot. Patterns:"
                 + " branch, gallery, straight."),
+        false);
+  }
+
+  public static void storekeeperStation(ServerPlayerEntity p, JsonObject town, int index) {
+    var hit =
+        p.getServerWorld()
+            .raycast(
+                new RaycastContext(
+                    p.getEyePos(),
+                    p.getEyePos().add(p.getRotationVec(1).multiply(6)),
+                    RaycastContext.ShapeType.OUTLINE,
+                    RaycastContext.FluidHandling.NONE,
+                    p));
+    if (hit.getType() != HitResult.Type.BLOCK)
+      throw new IllegalArgumentException("Look at a Storekeeper station within six blocks");
+    StorekeeperService.assignStation(
+        p.getServerWorld(), town, worker(p, town, index), hit.getBlockPos());
+    stock(p, town);
+  }
+
+  public static void stock(ServerPlayerEntity p, JsonObject town) {
+    int n = 0;
+    for (var row : StorekeeperService.observe(p.getServerWorld(), town, null)) {
+      p.sendMessage(
+          Text.literal(
+              (++n)
+                  + ". "
+                  + row.at().toShortString()
+                  + " · "
+                  + row.rule().get("category").getAsString()
+                  + " · "
+                  + (row.error() == null ? row.counts() : row.error())),
+          false);
+      for (var e : row.rule().getAsJsonArray("targets")) {
+        var t = e.getAsJsonObject();
+        int count = row.counts().getOrDefault(t.get("item").getAsString(), 0);
+        p.sendMessage(
+            Text.literal(
+                t.get("item").getAsString()
+                    + ": observed "
+                    + (row.error() == null ? count : "unknown")
+                    + ", shortage "
+                    + (row.error() == null
+                        ? Math.max(0, t.get("min").getAsInt() - count)
+                        : "unknown")
+                    + ", surplus "
+                    + (row.error() == null
+                        ? Math.max(0, count - t.get("max").getAsInt())
+                        : "unknown")
+                    + " (target "
+                    + t.get("min")
+                    + "–"
+                    + t.get("max")
+                    + ")"),
+            false);
+      }
+    }
+    p.sendMessage(
+        Text.literal(
+            "Live physical stock orders; no shop credit or reservation. /livingvillages"
+                + " storecategory <store> <all|food|wood|stone|metal|equipment|other>;"
+                + " /livingvillages storetarget <store> \"minecraft:wheat\" <minimum> <maximum>."
+                + " Zero/zero removes target. Link public stores with /livingvillages storage and"
+                + " the Storekeeper personal store with /livingvillages storage <worker>. Housed"
+                + " staff attend their assigned intact station; keep both stores within eight"
+                + " blocks. Whole stacks only; archive completed Service orders to renew history"
+                + " capacity."),
         false);
   }
 
@@ -103,9 +171,17 @@ public final class VillageWorkersUI {
         link(p, "[Archive]", "/livingvillages servicearchive " + o.get("id").getAsString());
     }
     var custody = ServiceCustody.journal(p.getServerWorld());
-    long retained = custody.ids().stream().filter(id -> NativeCustody.terminal(custody.get(id))).count();
-    p.sendMessage(Text.literal("Native capacity: " + (custody.ids().size() - retained + custody.reservations().size())
-        + " active/reserved, " + retained + " retained history / 256. History clears automatically with loaded original receipt chunks; archive finished JSON history separately."), false);
+    long retained =
+        custody.ids().stream().filter(id -> NativeCustody.terminal(custody.get(id))).count();
+    p.sendMessage(
+        Text.literal(
+            "Native capacity: "
+                + (custody.ids().size() - retained + custody.reservations().size())
+                + " active/reserved, "
+                + retained
+                + " retained history / 256. History clears automatically with loaded original"
+                + " receipt chunks; archive finished JSON history separately."),
+        false);
     p.sendMessage(
         Text.literal(
             "Use /livingvillages serviceorder <worker> <slot 1–54>. Moves that personal-store slot"
@@ -138,6 +214,13 @@ public final class VillageWorkersUI {
 
   public static void roles(ServerPlayerEntity p, JsonObject t, int index, int page) {
     var w = worker(p, t, index);
+    if(w.role().equals("farmer")) {
+      p.sendMessage(Text.literal("Crop orders: /livingvillages farmfield <number> centers a new 5 by 5 field at your feet. Link a single field chest/barrel with storage <number>, then /livingvillages farmorder <number> wheat,carrot 24 24 false. Crops are comma-separated; arguments are native produce quota, seed reserve (0–64), repeat true/false. Same-chunk store and field, real hoe, water bucket, seeds, intact home and accessible storage required. Old crops drain naturally. Shop stock is separate."),false);
+      if(w.work.getBoolean("cropOrders")) {
+        var e=FarmerFieldCustody.get(p.getServerWorld(),BlockPos.fromLong(w.work.getLong("site")),w.getUuidAsString());
+        if(!e.isEmpty())p.sendMessage(Text.literal(FarmerPlan.summary(FarmerOrders.plan(e))+(e.contains("pending")?" · Native output retained; inspect field and original store":"")),false);
+      }
+    }
     var jobs = NativeCatalog.index().getAsJsonArray("professions");
     int start = (page - 1) * 10;
     p.sendMessage(
@@ -259,7 +342,11 @@ public final class VillageWorkersUI {
     BlockPos at = hit.getBlockPos();
     if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
       throw new IllegalArgumentException("Choose storage near this settlement");
-    if (index != null) worker(p, town, index).work.putLong("store", at.asLong());
+    if (index != null) {
+      var staff=worker(p,town,index);
+      if(staff.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),staff)&&staff.work.getLong("store")!=at.asLong())throw new IllegalArgumentException("Configured Farmer fields retain their original store; restore that chest/barrel rather than replacing the link");
+      staff.work.putLong("store",at.asLong());
+    }
     else {
       if (!town.has("stores")) town.add("stores", new JsonArray());
       var list = town.getAsJsonArray("stores");

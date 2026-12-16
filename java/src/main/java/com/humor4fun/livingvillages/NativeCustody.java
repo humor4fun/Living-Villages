@@ -22,6 +22,11 @@ public final class NativeCustody {
     /** Checked inventory+receipt write, sync and saved receipt verification. */
     void prove(NbtCompound record, String side) throws IOException;
 
+    /** Prove extraction before ownership. Role adapters may complete additional checked inputs. */
+    default void own(NbtCompound record, boolean cancel) throws IOException {
+      prove(record, "source");
+    }
+
     /** Resolve a currently empty slot in the pinned original output (or source on return). */
     NbtCompound admission(NbtCompound record, boolean returning) throws IOException;
   }
@@ -99,7 +104,8 @@ public final class NativeCustody {
           // Source save did not debit. It may now have been edited; never guess a second debit.
           phase(id, r, "aborted", journal);
         } else {
-          adapter.prove(r, "source");
+          adapter.own(r, cancel);
+          if (cancel) r.putBoolean("returning", true);
           phase(id, r, "owned", journal);
         }
       }
