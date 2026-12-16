@@ -231,6 +231,7 @@ final class DurablePumpPackets {
     p.item = source.inventory().removeStack(source.index(), 1);
     source.inventory().markDirty();
     receipt(w, source.pos(), key(r, "extract"), true);
+    if (w.getBlockEntity(controller) instanceof MachineBlockEntity m) m.freshExtraction = true;
     p.phase = "prepared";
     p.status = r.getString("status");
     if (!w.spawnEntity(p)) r.putString("status", "Native projection missing; WAL custody retained");
@@ -462,6 +463,10 @@ final class DurablePumpPackets {
           r.putString("intent", "");
           r.putString("status", "One native item injected; source receipt durable");
           PacketJournal.checkpoint(w);
+          if (w.getBlockEntity(BlockPos.fromLong(r.getLong("controller"))) instanceof MachineBlockEntity m) {
+            if (m.freshExtraction) PumpAnimation.pulse(w, r, 1);
+            m.freshExtraction = false;
+          }
         } else {
           // Uncommitted extraction leaves the original source owner. Admission is retired ONLY
           // after a saved loaded receipt, or this flush's checked proof and live publication.
@@ -469,6 +474,8 @@ final class DurablePumpPackets {
           PacketJournal.checkpoint(w);
           if (w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) p.discard();
           cleanup(w, r);
+          if (phase.equals("arrival") && staged != null && !r.getBoolean("returning"))
+            PumpAnimation.pulse(w, r, 2);
         }
       }
       return true;

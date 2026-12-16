@@ -293,6 +293,30 @@ test("Native packets: interrupted physical movement resolves from the same carri
   finishPacket(s,api);assert.equal(source.getItem(0).amount,2);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);assert.equal(s.r.entities.filter(e=>e.typeId==="living_villages:pump_packet"&&e.isValid).length,0);
  }
 });
+test("Pump mechanism: committed extraction/admission pulses in six orientations, stopped waits and reload",async()=>{
+ const motion=s=>s.r.dimension.getBlock(s.p).permutation.getAllStates()["living_villages:motion"];
+ for(const direction of Object.keys(DIRECTIONS)) {
+  const s=await pipeSetup(direction),from=inventory(s.r,s.source),out=inventory(s.r,s.target);
+  s.api.tick();assert.equal(motion(s),"waiting");
+  from.setItem(0,stack("minecraft:iron_ingot",3,"Parcel"));s.api.tick();assert.equal(motion(s),"extracting");assert.equal(from.getItem(0).amount,2);
+  // A reload cannot replay the saved extraction pose or debit.
+  s.r.handlers={};s.r.extraIntervals=[];
+  const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
+  api.tick();assert.equal(motion(s),"waiting");assert.equal(from.getItem(0).amount,2);
+  for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:dirt",64));
+  api.tick();api.tick();assert.equal(motion(s),"waiting");assert(api.get("pump",s.p).packet);
+  make(s.r,s.pipe,"minecraft:air");api.tick();assert.equal(motion(s),"waiting");
+  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":direction});s.r.unloaded=new Set([posKey(s.target)]);api.tick();assert.equal(motion(s),"waiting");
+  s.r.unloaded=new Set();out.setItem(0,undefined);api.tick();assert.equal(motion(s),"pushing");assert.equal(out.getItem(0).amount,1);assert.equal(from.getItem(0).amount,2);
+  api.put(api.get("pump",s.p),{running:false});api.tick();assert.equal(motion(s),"idle");
+ }
+});
+test("Pump presentation failure cannot interrupt committed native transport",async()=>{
+ const s=await pipeSetup();inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:iron_ingot",2));
+ const original=s.r.dimension.getBlock.bind(s.r.dimension);let failures=0;
+ s.r.dimension.getBlock=p=>{const b=original(p);if(b?.typeId===MACHINE.pump)b.setPermutation=()=>{failures++;throw Error("visual unavailable");};return b;};
+ s.api.tick();finishPacket(s);assert(failures>0);assert.equal(inventory(s.r,s.source).getItem(0).amount,1);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);s.r.dimension.getBlock=original;
+});
 
 test("Drill bits: actual native slot preserves named opaque stacks, removable reuse and all capped cycle times",async()=>{
  for(let bits=0;bits<=8;bits++) {
@@ -391,4 +415,31 @@ test('Quarry unresolved removal intent after restart never re-mines identical re
  assert.equal(q.pending.phase,'removing');assert.equal(s.r.edits,edits);assert.equal(s.r.dimension.getBlock(target).typeId,'minecraft:stone');
  assert.equal(q.cursor,0);assert.equal(q.fuelCredit,0);assert.equal(inventory(s.r,s.fuelAt).getItem(0).amount,2);assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
  assert.match([...api.status.values()].join(' '),/Uncertain quarry removal/);
+});
+
+test('Pump/quarry scheduled union: five-tick quarry lift preserves twenty-tick committed pump pulses',async()=>{
+ const s=await setup(),intervals=[];
+ const scheduler=Object.create(system);scheduler.runInterval=(fn,period)=>intervals.push({fn,period});
+ s.r.handlers={};s.r.extraIntervals=[];
+ const api=installMachinery({world,system:scheduler,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
+ assert.deepEqual(intervals.map(i=>i.period),[1,5]);
+ const update=intervals.find(i=>i.period===5).fn;
+ const p={x:-4,y:64,z:0},source={x:-5,y:64,z:0},pipe={x:-3,y:64,z:0},output={x:-2,y:64,z:0};
+ make(s.r,p,MACHINE.pump,{'living_villages:direction':'east'});make(s.r,source,'minecraft:chest');
+ make(s.r,pipe,MACHINE.pipe,{'minecraft:block_face':'east'});make(s.r,output,'minecraft:chest');
+ const pump=api.get('pump',p,true);api.put(pump,{running:true,direction:'east'},true);
+ inventory(s.r,source).setItem(0,stack('minecraft:iron_ingot',3,'Parcel'));
+ const pose=()=>s.r.dimension.getBlock(p).permutation.getAllStates()['living_villages:motion'];
+ for(const tick of [5,10,15]){s.r.tick=tick;update();assert.equal(pump.packet,undefined);assert.equal(inventory(s.r,source).getItem(0).amount,3);}
+ s.r.tick=20;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);
+ for(const tick of [25,30,35]){s.r.tick=tick;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);}
+ const q=api.get('quarry',at);assert(q.pending);assert.equal(q.pending.phase,'harvested');
+ assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,'minecraft:air');assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
+ s.r.tick=40;update();assert.equal(q.cursor,1);assert.equal(q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
+ assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');assert.equal(inventory(s.r,output).getItem(0),undefined);
+ for(const tick of [45,50,55]){s.r.tick=tick;update();assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');}
+ s.r.tick=60;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);assert.equal(pose(),'waiting');
+ for(const tick of [65,70,75]){s.r.tick=tick;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);}
+ s.r.tick=80;update();assert.equal(pump.packet,null);assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(pose(),'pushing');
+ s.r.tick=85;update();assert.equal(pose(),'pushing');assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(inventory(s.r,source).getItem(0).amount,2);
 });

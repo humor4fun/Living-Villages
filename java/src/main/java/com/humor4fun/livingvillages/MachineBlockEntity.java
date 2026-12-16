@@ -17,6 +17,28 @@ import net.minecraft.world.World;
 
 public final class MachineBlockEntity extends BlockEntity
     implements Inventory, NamedScreenHandlerFactory {
+  // Presentation only: never serialized into inventory NBT or the packet WAL.
+  boolean freshExtraction;
+  private long strokeUntil;
+  private int stroke;
+
+  void pumpStroke(ServerWorld w, int pose) {
+    stroke = pose;
+    strokeUntil = w.getTime() + 10;
+    updatePumpPose(w);
+  }
+
+  static int pumpPose(long now, long until, int pulse, boolean paused) {
+    return now < until ? pulse : paused ? 0 : 3;
+  }
+
+  void updatePumpPose(ServerWorld w) {
+    var state = w.getBlockState(pos);
+    if (!state.isOf(VillageBlocks.PUMP)) return;
+    int pose = pumpPose(w.getTime(), strokeUntil, stroke, pumpPaused);
+    if (state.get(MachineBlock.STROKE) != pose)
+      w.setBlockState(pos, state.with(MachineBlock.STROKE, pose), Block.NOTIFY_LISTENERS);
+  }
   private final DefaultedList<ItemStack> fuel = DefaultedList.ofSize(18, ItemStack.EMPTY);
   // Existing fuel slots 0–8 retain their saved indices. Slot 9 alone is the
   // reusable upgrade slot; the remaining UI cells are disabled.
@@ -81,6 +103,9 @@ public final class MachineBlockEntity extends BlockEntity
     originalNbt=nbt.copy();
     super.readNbt(nbt, lookup);
     fuel.clear(); Inventories.readNbt(nbt, fuel, lookup);
+    freshExtraction = false;
+    strokeUntil = 0;
+    stroke = 0;
     pumpPaused = nbt.getBoolean("pumpPaused");
     quarryPaused = nbt.getBoolean("quarryPaused");
     energy = nbt.getInt("energy");
@@ -97,6 +122,7 @@ public final class MachineBlockEntity extends BlockEntity
   }
 
   public static void tick(World world, BlockPos pos, BlockState state, MachineBlockEntity machine) {
+    if (world instanceof ServerWorld sw) machine.updatePumpPose(sw);
     if (world instanceof ServerWorld w && world.getTime() % 5 == 0 && (!state.isOf(VillageBlocks.PUMP) || world.getTime()%20==0)) {
       try {
         machine.cycle(w);

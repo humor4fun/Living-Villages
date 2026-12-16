@@ -14,8 +14,14 @@ test("Machinery assets: craftable self-dropping blocks, bounded original models 
     assert.equal(b.description.identifier,id);assert(ids.has(b.components["minecraft:geometry"]));assert.equal(recipe.result.item,id);assert(recipe.tags.includes("crafting_table"));assert.equal(loot.pools[0].entries[0].name,id);
     assert(b.description.menu_category);for(const row of recipe.pattern)for(const token of row)if(token!==" ")assert(recipe.key[token]);
     if(kind==="pump") {
-      assert.deepEqual(b.description.states["living_villages:direction"],Object.keys(DIRECTIONS));assert.equal(b.permutations.length,6);
+      assert.deepEqual(b.description.states["living_villages:direction"],Object.keys(DIRECTIONS));assert.equal(b.permutations.length,24);
       for(const variant of b.permutations)assert(ids.has(variant.components["minecraft:geometry"]));
+      for(const d of Object.keys(DIRECTIONS)) {
+        const pose=state=>models.find(m=>m.description.identifier==='geometry.living_villages.item_pump_'+d+(state==='idle'?'':'_'+state)).bones[0].cubes.at(-2);
+        const a=pose('extracting'),b=pose('pushing'),axis=[...'xyz'].findIndex(c=>DIRECTIONS[d][c]);
+        assert.equal((b.origin[axis]-a.origin[axis])*DIRECTIONS[d]['xyz'[axis]],8, d+' collar travels toward outlet');
+        assert.deepEqual(pose('idle'),pose('waiting'));
+      }
     }
   }
   for(const model of models)for(const bone of model.bones)for(const c of bone.cubes) {
@@ -51,6 +57,16 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
   fs.mkdirSync(path.join(root,workers),{recursive:true});fs.copyFileSync(path.join(workers,sample),path.join(root,workers,sample));
   execFileSync(process.execPath,[exporter],{cwd:root,stdio:'pipe'});
   const out=path.join(root,'java/src/generated/resources'),json=file=>JSON.parse(fs.readFileSync(path.join(out,file),'utf8'));
+  const variants=json('assets/living_villages/blockstates/item_pump.json').variants;
+  assert.equal(Object.keys(variants).length,24);
+  for(const f of Object.keys(DIRECTIONS))for(const stroke of [0,1,2,3]) {
+    const v=variants[`facing=${f},stroke=${stroke}`];assert(v);
+    assert.equal(v.model,'living_villages:block/item_pump'+(stroke?'_'+stroke:''));
+    assert.equal(v.x,f==='up'?270:f==='down'?90:0);
+    assert.equal(v.y,({north:0,east:90,south:180,west:270,up:0,down:0})[f]);
+  }
+  const collar=n=>json('assets/living_villages/models/block/item_pump'+(n?'_'+n:'')+'.json').elements.at(-2);
+  assert(collar(1).from[2]>collar(2).from[2]); // north outlet is negative Z
   const model=json('assets/living_villages/models/block/item_pipe.json');assert.equal(model.elements.length,1);
   assert.deepEqual(model.elements[0].from,[5,0,5]);assert.deepEqual(model.elements[0].to,[11,16,11]);
   assert.equal(model.elements[0].faces.up.texture,'#port');assert.equal(model.elements[0].faces.down.texture,'#port');

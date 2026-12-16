@@ -15,12 +15,13 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.World;
 
 public final class MachineBlock extends BlockWithEntity {
+  public static final IntProperty STROKE = IntProperty.of("stroke", 0, 3);
   public static final DirectionProperty FACING = Properties.FACING;
   private static final MapCodec<MachineBlock> CODEC = createCodec(MachineBlock::new);
 
   public MachineBlock(Settings settings) {
     super(settings);
-    setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH));
+    setDefaultState(getStateManager().getDefaultState().with(FACING, Direction.NORTH).with(STROKE, 0));
   }
 
   @Override
@@ -30,7 +31,7 @@ public final class MachineBlock extends BlockWithEntity {
 
   @Override
   protected void appendProperties(StateManager.Builder<Block, BlockState> builder) {
-    builder.add(FACING);
+    builder.add(FACING, STROKE);
   }
 
   @Override
