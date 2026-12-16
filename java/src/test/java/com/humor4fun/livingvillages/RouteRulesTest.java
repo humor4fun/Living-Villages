@@ -41,6 +41,8 @@ class RouteRulesTest {
     assertEquals(RouteRules.KIT.size(), f.getAsJsonObject("kit").size());
     RouteRules.KIT.forEach(
         (id, n) -> assertEquals(n.intValue(), f.getAsJsonObject("kit").get(id).getAsInt(), id));
+    assertEquals(RouteRules.SITES_PER_TOWN, f.get("sitesPerTown").getAsInt());
+    assertEquals(RouteRules.BRIDGES, f.get("bridges").getAsInt());
     assertEquals(3, f.getAsJsonArray("strip").size());
     for (var e : f.getAsJsonArray("bridges")) {
       var b = e.getAsJsonObject();

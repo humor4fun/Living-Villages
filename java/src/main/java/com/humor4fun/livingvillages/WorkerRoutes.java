@@ -337,7 +337,12 @@ public final class WorkerRoutes {
   }
 
   static void survey(ServerWorld w, JsonObject town, WorkerEntity a, JsonObject trail, BlockPos p) {
-    if (rows(w, "sites").size() >= RouteRules.SITES
+    if (rows(w, "sites").asList().stream()
+                .map(JsonElement::getAsJsonObject)
+                .filter(s -> s.get("from").equals(town.get("id")))
+                .count()
+            >= RouteRules.SITES_PER_TOWN
+        || rows(w, "sites").size() >= RouteRules.SITES
         || rows(w, "sites").asList().stream()
             .map(JsonElement::getAsJsonObject)
             .anyMatch(s -> point(s, "at").isWithinDistance(p, 96))
@@ -521,6 +526,16 @@ public final class WorkerRoutes {
         Math.abs(dx) > Math.abs(dz)
             ? new int[] {Integer.signum(dx), 0}
             : new int[] {0, Integer.signum(dz)};
+    int bridges =
+        rows(w, "roads").asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .mapToInt(
+                route ->
+                    (route.has("bridges") ? number(route, "bridges") : 0)
+                        + (route.has("bridge") ? 1 : 0))
+            .sum();
+    if (bridges >= RouteRules.BRIDGES)
+      throw new IllegalArgumentException("World bridge record limit reached (512)");
     var b = new JsonObject();
     b.addProperty("from", p.asLong());
     b.addProperty("dx", d[0]);
@@ -718,6 +733,7 @@ public final class WorkerRoutes {
     }
     int n = number(b, "built");
     if (n > number(b, "length")) {
+      r.addProperty("bridges", (r.has("bridges") ? number(r, "bridges") : 0) + 1);
       r.remove("bridge");
       save(w);
       return;

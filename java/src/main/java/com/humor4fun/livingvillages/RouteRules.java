@@ -8,6 +8,8 @@ public final class RouteRules {
   public static final int TRAIL_LENGTH = 1024,
       TRAILS = 48,
       SITES = 24,
+      SITES_PER_TOWN = 12,
+      BRIDGES = 512,
       ROADS = 276,
       ROAD_LENGTH = 8192,
       BRIDGE_LENGTH = 4096,
