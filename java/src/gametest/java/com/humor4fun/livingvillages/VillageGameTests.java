@@ -750,7 +750,9 @@ public class VillageGameTests implements FabricGameTest {
         "Explosion preserves both blocks and attached labels");
     context.assertTrue(
         ItemStack.areEqual(a.getStack(0), original), "Explosion preserves native custody");
-    w.breakBlock(first, true);
+    w.setBlockState(first.down(), Blocks.STONE.getDefaultState());
+    w.setBlockState(first.up(), Blocks.AIR.getDefaultState());
+    context.assertTrue(GraveService.release(w, a), "Safe native release succeeds");
     context.assertTrue(
         w.getBlockEntity(first) == null, "Recovery removes block and renderer together");
     context.assertTrue(
@@ -774,8 +776,10 @@ public class VillageGameTests implements FabricGameTest {
                 e -> e.getStack().isOf(VillageBlocks.GRAVE.asItem()))
             .isEmpty(),
         "No collectible stone drops");
-    w.breakBlock(second, true);
-    context.assertTrue(w.getBlockEntity(second) == null, "Destruction removes the second renderer");
+    w.setBlockState(second.down(), Blocks.STONE.getDefaultState());
+    w.setBlockState(second.up(), Blocks.AIR.getDefaultState());
+    context.assertTrue(GraveService.release(w, b), "Second safe recovery succeeds");
+    context.assertTrue(w.getBlockEntity(second) == null, "Recovery removes the second renderer");
     context.complete();
   }
 
@@ -2059,8 +2063,11 @@ public class VillageGameTests implements FabricGameTest {
   public void naturalTreeMiningTakesThreeTimesAsLong(TestContext context) {
     var at = context.getAbsolutePos(new BlockPos(2, 2, 2));
     var w = context.getWorld();
+    w.setBlockState(at.down(), Blocks.DIRT.getDefaultState());
     w.setBlockState(at, Blocks.OAK_LOG.getDefaultState());
-    w.setBlockState(at.up(2), Blocks.OAK_LEAVES.getDefaultState());
+    w.setBlockState(at.up(), Blocks.OAK_LOG.getDefaultState());
+    for (Direction d : Direction.Type.HORIZONTAL)
+      w.setBlockState(at.up().offset(d), Blocks.OAK_LEAVES.getDefaultState());
     var player = context.createMockPlayer(GameMode.SURVIVAL);
     player.getInventory().setStack(0, new ItemStack(Items.DIAMOND_AXE));
     float tree = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);

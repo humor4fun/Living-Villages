@@ -16,6 +16,8 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
   private final DefaultedList<ItemStack> items = DefaultedList.ofSize(54, ItemStack.EMPTY);
   public String owner = "", token = "", death = "";
   public boolean ready = false;
+  // No item JSON: release receipts refer to guarded native ItemEntity UUIDs.
+  public NbtCompound releasePlan = new NbtCompound();
 
   public GraveBlockEntity(BlockPos p, BlockState s) {
     super(VillageBlocks.GRAVE_ENTITY, p, s);
@@ -43,6 +45,7 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
     nbt.putString("token", token);
     nbt.putString("death", death);
     nbt.putBoolean("ready", ready);
+    nbt.put("releasePlan", releasePlan.copy());
   }
 
   @Override
@@ -53,6 +56,7 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
     token = nbt.getString("token");
     death = nbt.getString("death");
     ready = nbt.getBoolean("ready");
+    releasePlan = nbt.getCompound("releasePlan");
   }
 
   public int[] getAvailableSlots(Direction side) {
