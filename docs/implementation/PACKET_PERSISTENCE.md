@@ -24,6 +24,8 @@ The active registry caps work at 64 packets and a pinned route at 128 pipes. Chu
 | `arrival` (including return) | present | Endpoint owns the item. Retire WAL only after saved receipt confirmation; carrier emptiness is irrelevant. |
 | no WAL record | any stale projection | Projection has no authority and is discarded. |
 
+Complete versioned records and native payload decoding are validated before UI UUID access, projection lease replacement or any journal checkpoint. Unsupported records return a repair refusal; UI calls leave both their raw NBT structure and saved WAL bytes intact.
+
 These decisions use the inventory's co-serialized receipt, never counts compared after player edits, guessed drops or a user waiver. An unsupported or conflicting record stays blocked. Legacy V1 prepared/ambiguous records retain their original no-replay recovery; they are not guessed into V2 snapshots.
 
 ## API evidence and acceptance limits

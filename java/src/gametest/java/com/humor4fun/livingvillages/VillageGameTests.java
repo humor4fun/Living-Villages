@@ -1153,6 +1153,104 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packet_validation")
+  public void nativePacketUiPreservesMalformedVersionedJournalBeforeMissingCarrierRecovery(
+      TestContext context) throws Exception {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var expected = new ItemStack(Items.DIAMOND_PICKAXE);
+    expected.setDamage(29);
+    expected.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Preserve journal"));
+    NativeInventories.at(w, source).setStack(0, expected.copy());
+    ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+    var projection = PumpPackets.carrier(w, pump);
+    PumpPackets.flushCompleted(w);
+    projection.discard();
+    var state = SettlementState.get(w);
+    int index = -1;
+    for (int n = 0; n < state.pumpPackets.size(); n++)
+      if (state.pumpPackets.getCompound(n).getLong("controller") == pump.asLong()) index = n;
+    var valid = state.pumpPackets.getCompound(index).copy();
+    var original = java.nio.file.Files.readAllBytes(PacketJournal.path(w));
+    try {
+      for (String field :
+          new String[] {
+            "packet", "payload", "version", "empty-payload", "native-count", "progress"
+          }) {
+        var malformed = valid.copy();
+        switch (field) {
+          case "packet", "payload" -> malformed.remove(field);
+          case "version" -> malformed.putInt("version", 99);
+          case "empty-payload" -> malformed.put("payload", new net.minecraft.nbt.NbtCompound());
+          case "native-count" ->
+              malformed
+                  .getCompound("payload")
+                  .getList("Items", 10)
+                  .getCompound(0)
+                  .putInt("count", 2);
+          case "progress" -> malformed.putInt("progress", -1);
+        }
+        malformed.putString("future-field", "keep this exact unsupported record");
+        state.pumpPackets.set(index, malformed);
+        // Simulate an already persisted unsupported journal, not a helper-only rejection.
+        PacketJournal.write(PacketJournal.path(w), PacketJournal.snapshot(state.pumpPackets));
+        var bytes = java.nio.file.Files.readAllBytes(PacketJournal.path(w));
+        var before = state.pumpPackets.copy();
+        context.assertTrue(
+            PumpPackets.describe(w, pump).contains("preserve"),
+            field + ": describe returns actionable refusal");
+        context.assertTrue(
+            PumpPackets.requestReturn(w, pump).contains("preserve"),
+            field + ": return refuses before projection mutation");
+        context.assertTrue(
+            PumpPackets.review(w, pump).contains("preserve"),
+            field + ": review cannot waive unsupported data");
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        player.setSneaking(true);
+        ((MachineBlock) VillageBlocks.PUMP)
+            .onUse(
+                w.getBlockState(pump),
+                w,
+                pump,
+                player,
+                new net.minecraft.util.hit.BlockHitResult(
+                    Vec3d.ofCenter(pump), Direction.EAST, pump, false));
+        context.assertTrue(
+            state.pumpPackets.equals(before),
+            field + ": raw journal structure and carrier lease unchanged");
+        context.assertTrue(
+            java.util.Arrays.equals(bytes, java.nio.file.Files.readAllBytes(PacketJournal.path(w))),
+            field + ": UI calls preserve saved journal bytes");
+        try {
+          PacketJournal.checkpoint(w);
+          throw new AssertionError("Unsupported record checkpoint must refuse");
+        } catch (IllegalStateException refused) {
+        }
+        context.assertTrue(
+            java.util.Arrays.equals(bytes, java.nio.file.Files.readAllBytes(PacketJournal.path(w))),
+            field + ": refused checkpoint preserves saved bytes");
+      }
+    } finally {
+      state.pumpPackets.set(index, valid);
+      java.nio.file.Files.write(PacketJournal.path(w), original);
+    }
+    finishNativePacket(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(NativeInventories.at(w, end).getStack(0), expected),
+        "After test corruption is undone, exact native custody still travels and delivers once");
+    context.complete();
+  }
+
   private static void finishNativePacket(
       net.minecraft.server.world.ServerWorld w, BlockPos controller) {
     for (int n = 0; n < 270; n++) {

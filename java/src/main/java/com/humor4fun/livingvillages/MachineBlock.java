@@ -62,6 +62,7 @@ public final class MachineBlock extends BlockWithEntity {
     if (!w.isClient && w.getBlockEntity(p) instanceof MachineBlockEntity machine) {
       if (s.isOf(VillageBlocks.PUMP)) {
         try {
+          PumpPackets.validateController((ServerWorld) w, p);
           if (!player.isSneaking()) {
             machine.pumpPaused = false;
             machine.markDirty();

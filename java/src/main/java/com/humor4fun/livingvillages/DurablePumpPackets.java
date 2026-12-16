@@ -51,7 +51,7 @@ final class DurablePumpPackets {
             PacketJournal.load(w);
             var active = new HashSet<String>();
             for (var e : SettlementState.get(w).pumpPackets) {
-              var r = PumpPackets.requireRecord(e);
+              var r = PumpPackets.requireRecord(w, e);
               if (v2(r)) active.add(r.getUuid("packet").toString());
             }
             var target = (AttachmentTarget) chunk;
@@ -155,15 +155,35 @@ final class DurablePumpPackets {
   }
 
   static void require(NbtCompound r) {
-    if (!r.containsUuid("packet")
+    if (r.getInt("version") != 2
+        || !r.containsUuid("packet")
         || !r.contains("source", 4)
         || !r.contains("destination", 4)
         || !r.contains("payload", 10)
         || !r.contains("progress", 3)
         || !r.contains("phase", 8)
+        || !r.contains("status", 8)
+        || (r.contains("returning") && !r.contains("returning", 1))
+        || !r.getCompound("payload").contains("Items", 9)
+        || r.getCompound("payload").getList("Items", 10).size() != 1
         || !Set.of("extract", "transit", "arrival").contains(r.getString("phase"))
         || (r.getString("phase").equals("arrival") && !r.contains("output", 4)))
       throw new IllegalStateException("Invalid native WAL record; preserve custody");
+    var controller = BlockPos.fromLong(r.getLong("controller"));
+    var destination = BlockPos.fromLong(r.getLong("destination"));
+    var direction = Direction.byName(r.getString("direction"));
+    int length = controller.getManhattanDistance(destination), progress = r.getInt("progress");
+    var phase = r.getString("phase");
+    if (direction == null
+        || length < 1
+        || length > 129
+        || progress < 0
+        || progress > length
+        || !controller.offset(direction, length).equals(destination)
+        || !controller.offset(direction, progress).equals(BlockPos.fromLong(r.getLong("location")))
+        || !(phase.equals("transit") ? "" : phase).equals(r.getString("intent"))
+        || (phase.equals("extract") && progress != 0))
+      throw new IllegalStateException("Invalid native WAL route/intent; preserve saved record");
   }
 
   static void inject(
@@ -212,6 +232,7 @@ final class DurablePumpPackets {
   }
 
   static PumpPacketEntity carrier(ServerWorld w, NbtCompound r) {
+    PumpPackets.requireRecord(w, r); // Before UUID access, lease rotation or checkpoint.
     if (w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p && !p.isRemoved()) return p;
     var at = BlockPos.fromLong(r.getLong("location"));
     if (!w.isChunkLoaded(at)) return null;
@@ -227,7 +248,7 @@ final class DurablePumpPackets {
   }
 
   static void hydrate(ServerWorld w, NbtCompound r, PumpPacketEntity p) {
-    require(r);
+    PumpPackets.requireRecord(w, r);
     p.controller = BlockPos.fromLong(r.getLong("controller"));
     p.destination = BlockPos.fromLong(r.getLong("destination"));
     p.direction = Direction.byName(r.getString("direction"));
@@ -289,7 +310,7 @@ final class DurablePumpPackets {
     var pending = new ArrayList<NbtCompound>();
     boolean transit = false;
     for (var e : state.pumpPackets) {
-      var r = PumpPackets.requireRecord(e);
+      var r = PumpPackets.requireRecord(w, e);
       if (!v2(r)) continue;
       require(r);
       var phase = r.getString("phase");

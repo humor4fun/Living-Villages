@@ -39,6 +39,7 @@ final class PacketJournal {
         state.markDirty();
       } else {
         if (state.unsupportedPacketRegistry()) throw new IOException("Unsupported legacy registry");
+        validate(w);
         write(file, snapshot(state.pumpPackets));
       }
       loaded.add(w);
@@ -74,8 +75,13 @@ final class PacketJournal {
     }
   }
 
+  private static void validate(ServerWorld w) {
+    for (var record : SettlementState.get(w).pumpPackets) PumpPackets.requireRecord(w, record);
+  }
+
   static void checkpoint(ServerWorld w) {
     load(w);
+    validate(w); // Unsupported raw data is never rewritten, even by an unrelated packet.
     try {
       write(path(w), snapshot(SettlementState.get(w).pumpPackets));
     } catch (IOException | RuntimeException ex) {

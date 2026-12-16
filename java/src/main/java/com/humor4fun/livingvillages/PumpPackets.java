@@ -38,21 +38,55 @@ public final class PumpPackets {
         || !Set.of("", "extract", "arrival").contains(r.getString("intent")))
       throw new IllegalStateException(
           "Unsupported native packet registry; saved metadata preserved, no handoff replayed");
+    if (DurablePumpPackets.v2(r)) DurablePumpPackets.require(r);
     return r;
+  }
+
+  static NbtCompound requireRecord(ServerWorld w, NbtElement value) {
+    var r = requireRecord(value);
+    if (DurablePumpPackets.v2(r)) {
+      try {
+        DurablePumpPackets.payload(w, r);
+      } catch (RuntimeException ex) {
+        throw new IllegalStateException(
+            "Invalid exact native packet payload; preserve saved journal and repair its record",
+            ex);
+      }
+    }
+    return r;
+  }
+
+  static void validateController(ServerWorld w, BlockPos controller) {
+    record(w, controller);
+  }
+
+  private static String refusal(IllegalStateException ex) {
+    return "Waiting: "
+        + ex.getMessage()
+        + "; preserve saved journal and repair unsupported packet data";
   }
 
   private static NbtCompound record(ServerWorld w, BlockPos controller) {
     PacketJournal.load(w);
     if (SettlementState.get(w).unsupportedPacketRegistry())
       throw new IllegalStateException("Unsupported saved packet registry; preserve world metadata");
+    NbtCompound found = null;
     for (NbtElement e : SettlementState.get(w).pumpPackets) {
-      NbtCompound r = requireRecord(e);
-      if (r.getLong("controller") == controller.asLong()) return r;
+      NbtCompound r = requireRecord(w, e);
+      if (r.getLong("controller") == controller.asLong()) found = r;
     }
-    return null;
+    return found;
   }
 
   public static String describe(ServerWorld w, BlockPos controller) {
+    try {
+      return describeValidated(w, controller);
+    } catch (IllegalStateException ex) {
+      return refusal(ex);
+    }
+  }
+
+  private static String describeValidated(ServerWorld w, BlockPos controller) {
     var r = record(w, controller);
     return r == null
         ? null
@@ -310,6 +344,14 @@ public final class PumpPackets {
   }
 
   public static String requestReturn(ServerWorld w, BlockPos at) {
+    try {
+      return requestReturnValidated(w, at);
+    } catch (IllegalStateException ex) {
+      return refusal(ex);
+    }
+  }
+
+  private static String requestReturnValidated(ServerWorld w, BlockPos at) {
     var p = carrier(w, at);
     if (p == null) return "Load saved packet before requesting return";
     if (!p.phase.equals("transit") || p.item.getCount() != 1)
@@ -328,6 +370,14 @@ public final class PumpPackets {
   }
 
   public static String review(ServerWorld w, BlockPos controller) {
+    try {
+      return reviewValidated(w, controller);
+    } catch (IllegalStateException ex) {
+      return refusal(ex);
+    }
+  }
+
+  private static String reviewValidated(ServerWorld w, BlockPos controller) {
     var r = record(w, controller);
     if (r == null) return "No native packet needs recovery";
     if (DurablePumpPackets.v2(r)) {
