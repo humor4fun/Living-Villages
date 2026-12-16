@@ -60,7 +60,9 @@ public final class ServiceEngine {
         || town.getAsJsonArray("stores").isEmpty())
       throw new IllegalArgumentException(
           "Link personal storage and a separate communal output store first");
-    if (staff.role().equals("citizen") || assigned(w, staff))
+    if (staff.role().equals("citizen")
+        || assigned(w, staff)
+        || WorkerRoutes.reserved(w, staff.getUuidAsString()))
       throw new IllegalArgumentException("Choose working staff without an active service order");
     if (orders(w, town).size() >= 32)
       throw new IllegalArgumentException(

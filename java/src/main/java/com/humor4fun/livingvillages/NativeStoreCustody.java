@@ -262,7 +262,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
         world, at, ChunkSerializer.serialize(world, world.getWorldChunk(at)), hook);
   }
 
-  private static NbtCompound persistSnapshot(
+  static NbtCompound persistSnapshot(
       ServerWorld world, BlockPos at, NbtCompound snapshot, CustodyJournal.IOHook hook)
       throws IOException {
     if (!world.isChunkLoaded(at)) throw new IOException("Custody chunk unloaded");

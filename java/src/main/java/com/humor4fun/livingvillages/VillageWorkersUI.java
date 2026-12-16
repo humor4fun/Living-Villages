@@ -203,6 +203,8 @@ public final class VillageWorkersUI {
           "Choose Ordinary Resident or a resident profession. Builders, foremen and caravan crew"
               + " have separate membership.");
     var worker = worker(p, t, index);
+    if (WorkerRoutes.reserved(p.getServerWorld(), worker.getUuidAsString()))
+      throw new IllegalArgumentException("This resident is reserved by a travelling founding team");
     worker.role(role);
     var record = t.getAsJsonArray("residents").get(index - 1).getAsJsonObject();
     record.remove("slot");
@@ -213,6 +215,10 @@ public final class VillageWorkersUI {
   }
 
   public static void pack(ServerPlayerEntity p, WorkerEntity worker) {
+    if (!RouteNativeCustody.packAvailable(worker))
+      throw new IllegalArgumentException(
+          "Carried items are in checked private custody; finish recovery before opening this worker"
+              + " pack");
     if (p.squaredDistanceTo(worker) > 36)
       throw new IllegalArgumentException("Walk within six blocks of this worker to open the pack");
     if (FactionCustody.busy(worker))
@@ -228,7 +234,9 @@ public final class VillageWorkersUI {
                     ScreenHandlerType.GENERIC_9X2, sync, inventory, worker.pack(), 2) {
                   @Override
                   public boolean canUse(net.minecraft.entity.player.PlayerEntity user) {
-                    return worker.isAlive() && user.squaredDistanceTo(worker) <= 36;
+                    return worker.isAlive()
+                        && RouteNativeCustody.packAvailable(worker)
+                        && user.squaredDistanceTo(worker) <= 36;
                   }
                 },
             worker.getName()));

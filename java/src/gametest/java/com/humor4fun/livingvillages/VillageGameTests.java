@@ -11,6 +11,18 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.GameMode;
 
 public class VillageGameTests implements FabricGameTest {
+  private static String cottageBuilderDescription(
+      net.minecraft.server.world.ServerWorld world, com.google.gson.JsonObject town) {
+    String id = town.get("builder").getAsString();
+    if (id.isEmpty()) return "unassigned";
+    try {
+      var entity = world.getEntity(java.util.UUID.fromString(id));
+      return entity == null ? "missing " + id : entity.getBlockPos().toString();
+    } catch (IllegalArgumentException invalid) {
+      return "invalid UUID " + id;
+    }
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "services")
   public void nativeServiceCapacityInputsAndEquipmentWaitWithoutCharges(TestContext context) {
     var w = context.getWorld();
@@ -2175,7 +2187,14 @@ public class VillageGameTests implements FabricGameTest {
     var p = context.createMockCreativeServerPlayerInWorld();
     p.refreshPositionAndAngles(center.getX() + .5, center.getY(), center.getZ() + .5, 0, 0);
     p.getInventory().clear();
+    context.assertTrue(SettlementRuntime.nearest(w, center, 96) == null,
+        "Cottage discovery fixture must not reuse another test's settlement");
     var t = SettlementRuntime.discover(w, center);
+    context.assertTrue(!t.get("builder").getAsString().isEmpty(),
+        "Real cottage discovery must assign a native builder UUID");
+    context.assertTrue(w.getEntity(java.util.UUID.fromString(t.get("builder").getAsString()))
+            instanceof WorkerEntity,
+        "The discovered builder must be a real loaded worker");
     SettlementRuntime.choose(w, t, "cottage", "parlor");
     boolean[] delivered = {false};
     context.runAtEveryTick(
@@ -2215,10 +2234,7 @@ public class VillageGameTests implements FabricGameTest {
               "Waiting for native builder walking and construction: "
                   + SettlementRuntime.status(t)
                   + " · builder "
-                  + (w.getEntity(java.util.UUID.fromString(t.get("builder").getAsString())) == null
-                      ? "missing"
-                      : w.getEntity(java.util.UUID.fromString(t.get("builder").getAsString()))
-                          .getBlockPos()));
+                  + cottageBuilderDescription(w, t));
           var b = t.getAsJsonArray("completed").get(0).getAsJsonObject();
           context.assertTrue(
               t.getAsJsonArray("residents").size() > 0,
