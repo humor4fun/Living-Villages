@@ -124,3 +124,17 @@ test('Service command instructions cover literal action-list registrations and r
   assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('Full roster: service staff at resident 128 stays reserved through bounded workforce visits',()=>{
+ const f=workerFixture(),staff={id:f.actor.id,role:'storekeeper',kind:'custom',home:null,work:null};
+ f.v.residents=Array.from({length:127},(_,n)=>({id:'unloaded:'+n,role:'farmer',kind:'custom',home:null,work:null}));f.v.residents.push(staff);
+ const source={x:0,y:64,z:0},destination={x:4,y:64,z:0};f.chest(source,[['coal',4]]);f.chest(destination);
+ const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
+ w.services.enqueue({id:'last-resident',village:f.v.id,staff:staff.id,role:staff.role,service:'native_delivery',definition:1,source,destination,slot:0});
+ for(let n=0;n<16;n++)w.tick();
+ assert.match(w.statuses.get(staff.id),/Assigned to a depot delivery/);
+ assert.equal(w.services.records.get('last-resident').staff,staff.id);
+ assert.equal(f.stores.container(source).getItem(0).amount,4);
+ assert.equal(f.stores.container(destination).getItem(0),undefined);
+ assert.equal(f.v.residents.length,128);
+});

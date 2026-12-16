@@ -9,6 +9,7 @@ import {createVillage,parseState,SCHEMA} from "../packs/living_villages_bp/scrip
 import {PALETTES} from "../packs/living_villages_bp/scripts/palettes.js";
 import {resetRuntime,world,permutation} from "./fixtures.mjs";
 import {navigate} from "./navigation.mjs";
+import {saveState,loadState,utf8Bytes} from "../packs/living_villages_bp/scripts/storage.js";
 const b=(id="cottage",variant="legacy",x=0)=>({id,variant,origin:{x,y:63,z:0},decorVersion:1});
 function setup(buildings=[b()]) {
   const r=resetRuntime(),v=createVillage({x:0,y:64,z:0});v.initialized=true;v.completed=buildings;
@@ -36,7 +37,7 @@ test("Specialist jobs: twenty useful profiles, five offers each and all jobs hav
   for(const [role,job] of Object.entries(SPECIALISTS)){assert(roles.has(role),role+" can be hired");assert.equal(job.offers.length,5);assert(job.offers.every(o=>o.n>0 && o.n<=64));}
 });
 test("Population: intact spare beds fill gradually, with unique homes, persisted cooldown and no endless arrivals",()=>{
-  const s=setup();assert.equal(populationLimit(s.v),32);assert(s.manager.immigrate(s.v));assert.equal(s.v.residents.length,1);assert.equal(s.manager.immigrate(s.v),false);
+  const s=setup();assert.equal(populationLimit(s.v),128);assert(s.manager.immigrate(s.v));assert.equal(s.v.residents.length,1);assert.equal(s.manager.immigrate(s.v),false);
   for(let i=0;i<10;i++){s.r.absoluteTime=(s.r.absoluteTime ?? world.getAbsoluteTime())+400;s.manager.reconcile(s.v);s.manager.immigrate(s.v);}
   assert.equal(s.v.residents.length,housingSlots(s.v.completed).length);assert.equal(new Set(s.v.residents.map(r=>r.home.building+":"+r.home.bed)).size,s.v.residents.length);
   const saved=parseState(s.r.props.get("resident_test"));assert.equal(saved.villages[0].lastResidentArrival,s.v.lastResidentArrival);assert.doesNotThrow(()=>validateResidents(s.v.completed,s.v.residents));
@@ -51,6 +52,12 @@ test("Population: broken or unloaded beds, construction and no housing do not ad
     }
     assert.equal(s.manager.immigrate(s.v),false,mode);assert.equal(s.v.residents.length,0);
   }
+});
+test("Population: original untagged villagers keep their identity, trades and native inventory",()=>{
+  const s=setup(),original=s.r.dimension.spawnEntity("minecraft:villager_v2",{x:50,y:64,z:0});
+  original.nameTag="Old friend";const inventory={precious:"named keepsake"};original.inventory=inventory;
+  s.manager.tick([s.v]);assert(!s.v.residents.some(r=>r.id===original.id));
+  assert.equal(original.nameTag,"Old friend");assert.equal(original.inventory,inventory);assert.deepEqual(original.events,[]);
 });
 test("Population: unloaded saved entities keep their beds and are not replaced as dead",()=>{
   const s=setup();s.manager.immigrate(s.v);const first=s.v.residents[0],actor=s.r.entities[0];actor.isValid=false;
@@ -90,17 +97,76 @@ test("Daily life: specialists visit work/gather/home and restock at their statio
   s.r.absoluteTime=world.getAbsoluteTime()+24000;s.r.timeOfDay=2000;s.manager.activities(s.v);assert.equal(actor.events.filter(e=>e==="living_villages:resupply").length,2);
   assert.deepEqual([0,2000,10000,14000].map(residentPhase),["home","work","gather","home"]);
 });
-test("Population limits: lowering a target never culls residents, and the loaded-world budget is enforced",()=>{
-  const s=setup();for(let i=0;i<4;i++) {
-    const town=createVillage({x:100+i*200,y:64,z:0});town.initialized=true;
-    town.residents=Array.from({length:32},()=>{const e=s.r.dimension.spawnEntity(CUSTOM_RESIDENT,{x:500,y:64,z:0});return {id:e.id,kind:"custom",role:"citizen",home:null,work:null};});s.state.villages.push(town);
+test("Population limits: two loaded settlements independently admit 128 and retain stable homes through reload",()=>{
+  const buildings=[];let beds=0;
+  for(const [id,variants] of Object.entries(CATALOG_VARIANTS))for(const variant of variants) {
+    if(beds>=132 || ["bunker","survival_vault"].includes(id))continue;
+    const building=b(id,variant,buildings.length*80);
+    const slots=housingSlots([building]);if(!slots.length)continue;
+    buildings.push(building);beds+=slots.length;
   }
-  assert.equal(s.manager.loadedCount(),POPULATION.activeMax);assert.equal(s.manager.immigrate(s.v),false);
-  s.r.entities[0].isValid=false;assert(s.manager.immigrate(s.v));s.v.populationLimit=16;assert.equal(s.v.residents.length,1);
-  const other=s.state.villages[1];other.populationLimit=16;assert.equal(other.residents.length,32);
+  const s=setup(buildings),other=createVillage({x:0,y:64,z:1000});other.id="second-town";other.initialized=true;
+  other.completed=buildings.map(building=>({...building,origin:{...building.origin,z:1000}}));other.completed.forEach(s.put);s.state.villages.push(other);
+  for(let n=0;n<128;n++) {
+    s.r.absoluteTime=n*400;
+    assert(s.manager.immigrate(s.v),"first settlement arrival "+n);
+    assert(s.manager.immigrate(other),"second settlement arrival "+n);
+  }
+  assert.deepEqual(s.state.villages.map(v=>v.residents.length),[128,128]);
+  assert.equal(s.manager.loadedCount(),256);s.r.absoluteTime+=400;
+  assert(!s.manager.immigrate(s.v));assert(!s.manager.immigrate(other));
+  const homes=s.state.villages.map(v=>v.residents.map(r=>r.home));
+  const reloaded=parseState(JSON.stringify(s.state));
+  assert.deepEqual(reloaded.villages.map(v=>v.residents.map(r=>r.home)),homes);
+  for(const v of s.state.villages)assert.equal(new Set(v.residents.map(r=>r.home.building+":"+r.home.bed)).size,128);
+  s.v.populationLimit=16;s.manager.reconcile(s.v);assert.equal(s.v.residents.length,128);assert(!s.manager.canAdd(s.v));
+  // Exercise real record sharding, including non-ASCII expansion and assigned
+  // home/work fields, rather than only the domain JSON parser.
+  for(const v of s.state.villages) {
+    v.name="村🌲".repeat(40);
+    for(const [n,r] of v.residents.entries())r.name=`住民🌲${n} ${"É".repeat(65)}`;
+    const resident=v.residents.find(r=>r.work)??v.residents[0];
+    if(!resident.work){const building=v.completed.find(b=>workplacesFor(b).length),job=workplacesFor(building)[0];resident.role=job.role;resident.work={building:`${building.id}:${building.variant}`,slot:job.slot};}
+    resident.manualRole=true;
+  }
+  const props=new Map(),cache=new Map();let maxBytes=0;
+  saveState(s.state,(key,value)=>{
+    if(typeof value==="string"){const bytes=utf8Bytes(value);assert(bytes<=32767,"Native string UTF-8 limit: "+key);maxBytes=Math.max(maxBytes,bytes);}
+    props.set(key,value);
+  },cache);
+  for(const v of s.state.villages)assert(JSON.parse(props.get(`living_villages:v_${v.id}`)).record.count>1,"Full Unicode roster uses actual record shards");
+  assert(maxBytes<=32767);assert([...props.keys()].some(key=>key.startsWith("living_villages:record_")));
+  const restored=loadState(key=>props.get(key),new Map());assert.deepEqual(restored,s.state);
+  assert.deepEqual(restored.villages.map(v=>v.residents.length),[128,128]);
+  assert.equal(populationLimit(restored.villages[0]),16);
+});
+test("Population targets: every previous explicit lower target survives migration and stops admission",()=>{
+  for(const target of [16,32,48,64]) {
+    const s=setup();s.v.populationLimit=target;
+    s.v.residents=Array.from({length:target},(_,n)=>({id:"saved-"+n,role:"resident",home:null,work:null}));
+    const loaded=parseState(JSON.stringify(s.state)).villages[0];assert.equal(populationLimit(loaded),target);
+    assert(!s.manager.immigrate(s.v));assert.equal(s.v.residents.length,target);
+  }
+});
+test("Resident scheduler: bounded town batches and activities eventually visit every saved resident",()=>{
+  const s=setup([]);s.state.villages=Array.from({length:5},(_,n)=>({...createVillage({x:n*200,y:64,z:0}),id:"town-"+n,initialized:true,residents:[]}));
+  for(const v of s.state.villages)for(let n=0;n<128;n++) {
+    const e=s.r.dimension.spawnEntity(CUSTOM_RESIDENT,{x:v.center.x,y:64,z:n});
+    v.residents.push({id:e.id,role:"citizen",kind:"custom",home:null,work:null});
+  }
+  // Missing native actors still consume their place in rotation without culling.
+  const first=s.state.villages[0].residents[0];s.r.entities.find(e=>e.id===first.id).isValid=false;
+  for(let tick=0;tick<20;tick++) {
+    const before=s.r.entities.filter(e=>e.events.includes("living_villages:work_citizen")||e.events.includes("living_villages:gather")).length;
+    s.manager.tick(s.state.villages);
+    const after=s.r.entities.filter(e=>e.events.includes("living_villages:gather")).length;
+    assert(after-before<=POPULATION.settlementsPerScan*POPULATION.activitiesPerScan);
+  }
+  assert.equal(s.r.entities.filter(e=>e.events.includes("living_villages:gather")).length,639);
+  assert(s.state.villages[0].residents.some(r=>r.id===first.id));
 });
 test("Saved populations: optional settings migrate implicitly while invalid limits and unknown custom roles fail closed",()=>{
-  const s=setup();assert.equal(populationLimit(parseState(JSON.stringify(s.state)).villages[0]),32);
+  const s=setup();assert.equal(populationLimit(parseState(JSON.stringify(s.state)).villages[0]),128);
   s.v.populationLimit=500;assert.throws(()=>parseState(JSON.stringify(s.state)));delete s.v.populationLimit;
   s.manager.immigrate(s.v);s.v.residents[0].role="unknown_job";assert.throws(()=>parseState(JSON.stringify(s.state)));
 });

@@ -97,24 +97,25 @@ public final class WorkerEngine {
         });
   }
 
+  static final int VISITS_PER_TICK = 8;
+  private static final Map<ServerWorld, RosterScheduler> schedules = new WeakHashMap<>();
+
   private static void tick(ServerWorld w) {
     if (w.getTime() % 20 != 0) return;
     ServiceEngine.tick(w);
-    var tasks = new ArrayList<Map.Entry<JsonObject, WorkerEntity>>();
-    for (JsonElement e : SettlementState.get(w).towns) {
-      var t = e.getAsJsonObject();
-      for (JsonElement r : t.getAsJsonArray("residents")) {
-        Entity entity = w.getEntity(UUID.fromString(r.getAsJsonObject().get("uuid").getAsString()));
-        if (entity instanceof WorkerEntity worker
-            && w.getPlayers().stream()
-                .anyMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96)))
-          tasks.add(Map.entry(t, worker));
-      }
-    }
-    for (int n = 0; n < Math.min(8, tasks.size()); n++) {
-      var job = tasks.get(Math.floorMod((int) (w.getTime() / 20) * 8 + n, tasks.size()));
-      var t = job.getKey();
-      var worker = job.getValue();
+    var towns = SettlementState.get(w).towns;
+    var schedule = schedules.computeIfAbsent(w, key -> new RosterScheduler());
+    Set<String> seen = new HashSet<>();
+    for (int n = 0; n < VISITS_PER_TICK; n++) {
+      var visit = schedule.next(towns);
+      if (visit == null) break;
+      var t = visit.town();
+      String id = visit.resident().get("uuid").getAsString();
+      if (!seen.add(id)) continue;
+      Entity entity = w.getEntity(UUID.fromString(id));
+      if (!(entity instanceof WorkerEntity worker)
+          || w.getPlayers().stream()
+              .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
         if (ServiceEngine.assigned(w, worker)) {

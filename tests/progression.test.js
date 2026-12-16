@@ -69,12 +69,12 @@ test("Autonomy: mega funding needs at least two active hours and incomplete larg
  assert.equal(v.autonomy.elapsed,AUTONOMY.megaMinimum);assert.doesNotThrow(()=>parseState(JSON.stringify({schema:SCHEMA,villages:[v]})));
  assert(Object.values(v.donations).some(n=>n>0));
 });
-test("Autonomy: housing priority, progressive targets, blocked retries and save failure rollback",()=>{
+test("Autonomy: housing priority, independent targets, blocked retries and save failure rollback",()=>{
  const v=fresh();assert(autonomousChoice(v).beds>=2);v.project=project();v.blocked=true;
  const m=createAutonomy({save(){}});m.step(v,0);for(let t=100;t<=5900;t+=100)m.step(v,t);assert(v.blocked);m.step(v,6000);assert(!v.blocked);
  const x=fresh(),before=JSON.stringify(x),bad=createAutonomy({save(){throw new Error("save");}});assert.throws(()=>bad.step(x,0));assert.throws(()=>bad.step(x,100));assert.equal(JSON.stringify(x),before);
- const large=town(10,24);assert.equal(populationLimit(large),48);large.populationLimit=16;assert.equal(populationLimit(large),16);
- large.faction="pillager";delete large.populationLimit;assert.equal(populationLimit(large),64);
+ const large=town(10,24);assert.equal(populationLimit(large),128);large.populationLimit=16;assert.equal(populationLimit(large),16);
+ large.faction="pillager";delete large.populationLimit;assert.equal(populationLimit(large),128);
 });
 test("Factions: old saves stay friendly, pillagers share building choice and malformed faction/autonomy data fail closed",()=>{
  const v=fresh();assert(!hostile(parseState(JSON.stringify({schema:SCHEMA,villages:[v]})).villages[0]));

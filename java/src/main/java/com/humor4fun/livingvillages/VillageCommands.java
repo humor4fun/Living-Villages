@@ -45,6 +45,30 @@ public final class VillageCommands {
               literal("livingvillages")
                   .executes(c -> run(c.getSource(), p -> SettlementRuntime.show(p, town(p))));
           root.then(
+              literal("population")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p ->
+                                  p.sendMessage(
+                                      Text.literal(SettlementPopulation.describe(town(p))), false)))
+                  .then(
+                      argument("target", IntegerArgumentType.integer(16, SettlementPopulation.MAX))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        var t = town(p);
+                                        SettlementPopulation.setTarget(
+                                            p.getServerWorld(),
+                                            t,
+                                            IntegerArgumentType.getInteger(c, "target"));
+                                        p.sendMessage(
+                                            Text.literal(SettlementPopulation.describe(t)), false);
+                                      }))));
+          root.then(
               literal("discover")
                   .executes(
                       c ->
@@ -133,7 +157,7 @@ public final class VillageCommands {
           root.then(
               literal("roles")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
                               argument("page", IntegerArgumentType.integer(1, 5))
                                   .executes(
@@ -150,7 +174,7 @@ public final class VillageCommands {
           root.then(
               literal("assign")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
                               argument("role", StringArgumentType.word())
                                   .executes(
@@ -166,7 +190,7 @@ public final class VillageCommands {
           root.then(
               literal("pack")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .executes(
                               c ->
                                   run(
@@ -180,7 +204,7 @@ public final class VillageCommands {
                   .executes(
                       c -> run(c.getSource(), p -> VillageWorkersUI.storage(p, town(p), null)))
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .executes(
                               c ->
                                   run(
@@ -193,7 +217,7 @@ public final class VillageCommands {
           root.then(
               literal("serviceorder")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
                               argument("slot", IntegerArgumentType.integer(1, 54))
                                   .executes(
@@ -228,7 +252,7 @@ public final class VillageCommands {
           root.then(
               literal("clear")
                   .then(
-                      argument("worker", IntegerArgumentType.integer(1, 64))
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .executes(
                               c ->
                                   run(
@@ -327,7 +351,7 @@ public final class VillageCommands {
       String field, Set<String> allowed) {
     return literal(field)
         .then(
-            argument("worker", IntegerArgumentType.integer(1, 64))
+            argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                 .then(
                     argument("value", StringArgumentType.word())
                         .suggests(

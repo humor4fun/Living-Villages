@@ -17,6 +17,38 @@ class CatalogTest {
   }
 
   @Test
+  void completedHistoricalCastleBedsKeepTheirFileAndSnapshotPrecedence() {
+    var historical = NativeCatalog.index().getAsJsonArray("historicalLayouts").asList().stream()
+        .map(JsonElement::getAsJsonObject)
+        .filter(row -> row.get("id").getAsString().equals("mega_neuschwanstein"))
+        .findFirst().orElseThrow();
+    var building = new JsonObject();
+    building.addProperty("file", historical.get("file").getAsString());
+    var expected = NativeCatalog.template(historical).getAsJsonArray("beds");
+    assertTrue(expected.isEmpty(), "Published historical castle payload has no catalog beds");
+    assertEquals(expected, SettlementPopulation.beds(building));
+    var snapshot = new JsonArray();
+    for (int n = 0; n < 128; n++) {
+      var bed = new JsonObject();
+      bed.addProperty("x", n % 16);
+      bed.addProperty("y", 0);
+      bed.addProperty("z", n / 16 * 2);
+      snapshot.add(bed);
+    }
+    building.add("beds", snapshot);
+    assertSame(snapshot, SettlementPopulation.beds(building));
+    assertEquals(128, SettlementPopulation.beds(building).size(),
+        "Completed bed metadata overrides the historical catalog for the whole roster");
+    assertFalse(SettlementPopulation.beds(building).isEmpty());
+    var saved = building.deepCopy();
+    SettlementPopulation.beds(building);
+    assertEquals(saved, building, "Recovery lookup never rewrites completed metadata");
+    building.add("beds", new JsonArray());
+    assertTrue(SettlementPopulation.beds(building).isEmpty(),
+        "An explicitly saved empty snapshot must not gain catalog beds");
+  }
+
+  @Test
   void roleCatalogKeepsSpecialIdentitiesOutOfResidentProfessionIds() {
     var roles = NativeCatalog.roleCatalog();
     assertEquals(1, roles.get("version").getAsInt());
@@ -171,6 +203,7 @@ class CatalogTest {
     SettlementState state = new SettlementState();
     state.clinicCooldowns.addProperty("patient", 1234L);
     JsonObject town = new JsonObject();
+    town.add("residents", new JsonArray());
     // A realistic mega-project before-image exceeds NBT's UTF string ceiling.
     String journal = "original-cell,".repeat(20000);
     town.addProperty("journal", journal);

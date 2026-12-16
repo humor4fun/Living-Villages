@@ -5,7 +5,7 @@ const supported=b=>!!b&&(b.isSolid||b.typeId==="minecraft:grass_path");
 const center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
 export function createWorkerNavigation({world,put,read}){
  const guides=new Map();
- function release(id){const g=guides.get(id);if(g?.entity?.isValid)g.entity.remove();guides.delete(id);}
+ function release(id){const g=guides.get(id);if(g?.entity?.isValid)g.entity.remove();guides.delete(id);if(g){let actor;try{actor=world.getEntity(id);}catch{}if(actor?.isValid)actor.triggerEvent("living_villages:worker_stop");}}
  function go(job,actor,target,now,followers=[]){
   if(!actor?.isValid)throw Error("Worker unloaded");
   let waypoint=target;const distance=workerDistance(actor.location,center(target));
