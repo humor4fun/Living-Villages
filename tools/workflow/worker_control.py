@@ -109,6 +109,7 @@ class WebSocket:
         self.serial = 0
         self.events = 0
         self.changed = set()
+        self.activity = set()
         try:
             self.budget()
             self.sock.connect(str(path))
@@ -209,7 +210,7 @@ class WebSocket:
             fragmented = True
 
     def rpc(self, method, params):
-        require(method in {'initialize', 'thread/read', 'turn/start'}, 'method outside allowlist')
+        require(method in {'initialize', 'thread/read', 'thread/turns/list', 'thread/resume', 'turn/start'}, 'method outside allowlist')
         self.serial += 1
         request = self.serial
         self.send({'id': request, 'method': method, 'params': params})
@@ -224,6 +225,8 @@ class WebSocket:
             params = value['params']
             if value['method'] in {'thread/status/changed', 'thread/queue/changed', 'turn/started'}:
                 self.changed.add(params.get('threadId'))
+                if value['method'] != 'thread/status/changed' or params.get('status') != {'type': 'idle'}:
+                    self.activity.add(params.get('threadId'))
             # Never log payloads, respond to approvals, or inspect unrelated thread data.
         raise ControlError('too many daemon notifications')
 
@@ -233,6 +236,10 @@ class WebSocket:
 
 def snapshot(ws, target):
     reply = ws.rpc('thread/read', {'threadId': target['thread_id'], 'includeTurns': False})
+    return thread_snapshot(reply, target)
+
+
+def thread_snapshot(reply, target):
     require(isinstance(reply, dict) and isinstance(reply.get('thread'), dict), 'malformed thread reply')
     thread = reply['thread']
     require(thread.get('id') == target['thread_id'] and thread.get('cwd') == target['cwd'], 'daemon thread identity/CWD mismatch')
@@ -249,6 +256,54 @@ def snapshot(ws, target):
         require(not flags, 'unexpected inactive flags')
         state = {'idle': 'idle', 'notLoaded': 'not-loaded', 'systemError': 'unknown'}.get(kind, 'unknown')
     return {'worker': target['worker'], 'thread_id': target['thread_id'], 'cwd': target['cwd'], 'state': state}
+
+
+def terminal_turn(ws, target, expected):
+    """Only the selected thread's newest turn metadata; never hydrate item/history pages."""
+    reply = ws.rpc('thread/turns/list', {'threadId': target['thread_id'], 'limit': 1,
+                   'sortDirection': 'desc', 'itemsView': 'notLoaded'})
+    require(isinstance(reply, dict) and isinstance(reply.get('data'), list) and len(reply['data']) == 1,
+            'latest terminal turn is unavailable or ambiguous')
+    turn = reply['data'][0]
+    require(isinstance(turn, dict) and turn.get('id') == expected and
+            turn.get('status') in {'completed', 'failed', 'interrupted'} and
+            type(turn.get('completedAt')) is int and turn['completedAt'] > 0 and
+            turn.get('itemsView') == 'notLoaded' and turn.get('items') == [],
+            'latest turn must match the expected authoritative terminal metadata; private work may still be active')
+    return {key: turn[key] for key in ('id', 'status', 'completedAt')}
+
+
+def verify_binding(args, target, ws):
+    require(selected(args.root, args.registry, args.worker) == target, 'ownership changed during status check')
+    require(trusted_socket(ws.path) == ws.identity, 'socket changed before mutation')
+
+
+def resume_for_start(args, target, ws, receipt, save):
+    expected = owners.owner_id(args.expected_terminal_turn)
+    terminal = terminal_turn(ws, target, expected)
+    require(snapshot(ws, target)['state'] == 'not-loaded' and target['thread_id'] not in ws.changed,
+            'worker changed before resume; not-loaded is not proof of stopped work')
+    require(terminal_turn(ws, target, expected) == terminal, 'latest terminal turn changed before resume')
+    require(target['thread_id'] not in ws.changed, 'worker activity observed during final terminal check; no resume sent')
+    verify_binding(args, target, ws)
+    receipt.update(outcome='ambiguous', stage='resume', terminal_turn=terminal)
+    save(receipt)
+    reply = ws.rpc('thread/resume', {'threadId': target['thread_id'], 'excludeTurns': True})
+    # No config/model/sandbox/reviewer overrides. Treat any invalid reply as ambiguous.
+    resumed = thread_snapshot(reply, target)
+    require(reply.get('cwd') == target['cwd'] and reply['thread'].get('turns') == [],
+            'resume returned foreign CWD or unexpected history')
+    receipt.update(outcome='resumed', stage='post-resume-validation', resume_acknowledged=True)
+    save(receipt)
+    require(reply.get('approvalPolicy') == 'on-request' and reply.get('approvalsReviewer') == 'auto_review' and
+            isinstance(reply.get('sandbox'), dict) and reply['sandbox'].get('type') == 'workspaceWrite' and
+            isinstance(reply.get('model'), str) and bool(reply['model']),
+            'resumed runtime does not confirm the project on-request auto_review workspace-write route; stop without changing permissions')
+    require(resumed['state'] == 'idle', 'resumed worker is not idle; no start sent')
+    require(terminal_turn(ws, target, expected) == terminal, 'latest turn changed after resume; no start sent')
+    require(snapshot(ws, target)['state'] == 'idle' and target['thread_id'] not in ws.activity,
+            'worker became active or queued after resume; no start sent')
+    verify_binding(args, target, ws)
 
 
 @contextmanager
@@ -316,8 +371,13 @@ def mutate(args, target, ws, first):
     text = owners.read_bytes(args.message_file).decode('utf-8')
     require(text.strip() and len(text.encode('utf-8')) <= MAX_TEXT, 'message must be nonempty UTF-8, at most 32 KiB')
     require(len(args.authorization) <= 512, 'authorization reference too long')
-    if args.action == 'start':
+    if args.action in {'start', 'resume-start'}:
         require(args.exclusive_control, 'start requires --exclusive-control; daemon has no atomic idle guard')
+    if args.action == 'resume-start':
+        require(getattr(args, 'expected_terminal_turn', None), 'resume-start requires --expected-terminal-turn')
+        owners.owner_id(args.expected_terminal_turn)
+    else:
+        require(not getattr(args, 'expected_terminal_turn', None), 'expected terminal turn is only valid for resume-start')
     with ledger(target, operation) as (save, receipt_path):
         receipt = {'version': 1, 'operation': operation, 'action': args.action,
                    'worker': target['worker'], 'thread_id': target['thread_id'], 'cwd': target['cwd'],
@@ -328,14 +388,16 @@ def mutate(args, target, ws, first):
             require(selected(args.root, args.registry, args.worker) == target, 'ownership changed before mutation')
             second = snapshot(ws, target)
             require(second == first and target['thread_id'] not in ws.changed, 'worker state changed before mutation')
-            allowed = {'idle'} if args.action == 'start' else {'active', 'idle'}
+            allowed = {'not-loaded'} if args.action == 'resume-start' else {'idle'} if args.action == 'start' else {'active', 'idle'}
             require(second['state'] in allowed, 'worker is not in an allowed state; unknown/approval is never idle')
-            require(selected(args.root, args.registry, args.worker) == target, 'ownership changed during status check')
-            require(trusted_socket(ws.path) == ws.identity, 'socket changed before mutation')
+            verify_binding(args, target, ws)
+            if args.action == 'resume-start':
+                resume_for_start(args, target, ws, receipt, save)
             # This write-ahead receipt also covers a process crash during delivery.
             receipt['outcome'] = 'ambiguous'
+            receipt['stage'] = 'start' if args.action in {'start', 'resume-start'} else 'queue'
             save(receipt)
-            if args.action == 'start':
+            if args.action in {'start', 'resume-start'}:
                 reply = ws.rpc('turn/start', {'threadId': target['thread_id'],
                                'input': [{'type': 'text', 'text': text}], 'effort': 'medium'})
                 turn = reply.get('turn') if isinstance(reply, dict) else None
@@ -361,7 +423,7 @@ def mutate(args, target, ws, first):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['status', 'queue', 'start'], nargs='?', default='status')
+    parser.add_argument('action', choices=['status', 'queue', 'start', 'resume-start'], nargs='?', default='status')
     parser.add_argument('--root', type=Path, default=Path.cwd())
     parser.add_argument('--registry', type=Path, required=True)
     parser.add_argument('--worker', required=True, help='exact key in repository workers registry')
@@ -372,11 +434,13 @@ def main(argv=None):
     parser.add_argument('--exclusive-control', action='store_true', help='attest no other client can start/steer this worker during invocation')
     parser.add_argument('--operation', help='new UUID; existing receipts are never retried')
     parser.add_argument('--message-file', type=Path)
+    parser.add_argument('--expected-terminal-turn', help='exact latest terminal turn UUID required only for resume-start')
     args = parser.parse_args(argv)
     ws = None
     try:
         if args.action == 'status':
-            require(not any([args.authorized_manager, args.authorization, args.exclusive_control, args.operation, args.message_file]),
+            require(not any([args.authorized_manager, args.authorization, args.exclusive_control, args.operation, args.message_file,
+                             args.expected_terminal_turn]),
                     'status does not accept mutation options')
         else:
             require(args.authorized_manager and args.authorization and args.operation and args.message_file,

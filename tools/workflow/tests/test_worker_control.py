@@ -587,5 +587,266 @@ class MutationTests(Fixture):
             self.assertEqual(json.loads(path.read_text())['outcome'], 'ambiguous')
 
 
+class ResumeStartTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.state = 'notLoaded'
+        self.args.action = 'resume-start'
+        self.args.expected_terminal_turn = OTHER
+        self.terminal = {'id': OTHER, 'status': 'completed', 'completedAt': 1234567890,
+                         'items': [], 'itemsView': 'notLoaded'}
+        self.resume_count = 0
+        self.turn_reads = 0
+        self.policy = {'approvalPolicy': 'on-request', 'approvalsReviewer': 'auto_review',
+                       'sandbox': {'type': 'workspaceWrite', 'writableRoots': [str(self.worktree)], 'networkAccess': False},
+                       'model': 'configured-default'}
+
+    def reply(self, daemon, sock, request):
+        method = request['method']
+        if method == 'thread/turns/list':
+            self.assertEqual(request['params'], {'threadId': OWNER, 'limit': 1,
+                             'sortDirection': 'desc', 'itemsView': 'notLoaded'})
+            self.turn_reads += 1
+            daemon.reply(sock, {'id': request['id'], 'result': {'data': [self.terminal], 'nextCursor': None}})
+        elif method == 'thread/resume':
+            self.assertEqual(request['params'], {'threadId': OWNER, 'excludeTurns': True})
+            self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+            self.assertEqual(self.receipt()['stage'], 'resume')
+            self.resume_count += 1
+            self.state = 'idle'
+            # This expected notification must not hide an intervening active/queue event.
+            sock.sendall(packet({'method': 'thread/status/changed',
+                                'params': {'threadId': OWNER, 'status': {'type': 'idle'}}}))
+            daemon.reply(sock, {'id': request['id'], 'result': {**self.policy, 'cwd': str(self.worktree),
+                         'thread': {'id': OWNER, 'cwd': str(self.worktree), 'status': {'type': 'idle'}, 'turns': []}}})
+        else:
+            super().reply(daemon, sock, request)
+
+    def receipt(self):
+        return json.loads((self.root / '.build-cache/management/worker-control' / (self.args.operation + '.json')).read_text())
+
+    def run_resume(self, handler=None):
+        with self.connected(handler) as (daemon, ws):
+            result = control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        return daemon, result
+
+    def test_completed_unloaded_resume_then_start_preserves_runtime(self):
+        daemon, result = self.run_resume()
+        self.assertEqual(result['outcome'], 'started')
+        self.assertTrue(result['resume_acknowledged'])
+        self.assertFalse(result['completed_work'])
+        self.assertEqual(result['terminal_turn'], {'id': OTHER, 'status': 'completed', 'completedAt': 1234567890})
+        methods = [r['method'] for r in daemon.requests]
+        self.assertEqual(methods.count('thread/resume'), 1)
+        self.assertEqual(methods.count('turn/start'), 1)
+        self.assertLess(methods.index('thread/resume'), methods.index('turn/start'))
+        self.assertEqual(self.turn_reads, 3)
+        self.assertEqual(self.reads, 4)
+        for request in daemon.requests:
+            if request['method'] in {'thread/resume', 'turn/start'}:
+                self.assertFalse({'model', 'sandbox', 'sandboxPolicy', 'approvalPolicy', 'approvalsReviewer', 'config'} & request['params'].keys())
+
+    def test_terminal_failures_and_interruptions_are_explicitly_resumable(self):
+        for status in ['failed', 'interrupted']:
+            self.args.operation = str(__import__('uuid').uuid4())
+            self.state = 'notLoaded'
+            self.terminal['status'] = status
+            with self.connected() as (_, ws):
+                result = control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+            self.assertEqual(result['outcome'], 'started')
+
+    def test_nonterminal_unknown_empty_or_stale_turn_never_resumes(self):
+        cases = [dict(self.terminal, status='inProgress'), dict(self.terminal, status='unknown'),
+                 dict(self.terminal, completedAt=None), dict(self.terminal, completedAt=True),
+                 dict(self.terminal, id=OP), dict(self.terminal, itemsView='full'),
+                 dict(self.terminal, items=[{'private': 'must not hydrate'}])]
+        for turn in cases:
+            self.args.operation = str(__import__('uuid').uuid4())
+            self.terminal = turn
+            with self.subTest(turn=turn), self.connected() as (daemon, ws):
+                with self.assertRaises(ValueError):
+                    control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+            self.assertFalse(any(r['method'] in {'thread/resume', 'turn/start'} for r in daemon.requests))
+
+    def test_missing_terminal_page_and_provider_read_error_refuse_before_resume(self):
+        for response in [{'result': {'data': []}}, {'error': {'code': -32600, 'message': 'synthetic provider mismatch', 'data': {'type': 'modelProviderMismatch'}}}]:
+            self.args.operation = str(__import__('uuid').uuid4())
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/turns/list':
+                    daemon.reply(sock, {'id': request['id'], **response})
+                else:
+                    self.reply(daemon, sock, request)
+            with self.subTest(response=response), self.connected(handler) as (daemon, ws):
+                with self.assertRaises(ValueError):
+                    control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+            self.assertFalse(any(r['method'] in {'thread/resume', 'turn/start'} for r in daemon.requests))
+
+    def test_resume_requires_explicit_terminal_and_exclusive_control(self):
+        for field in ['expected_terminal_turn', 'exclusive_control']:
+            args = argparse.Namespace(**vars(self.args))
+            setattr(args, field, None)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                control.mutate(args, self.target, None, {'state': 'not-loaded'})
+
+    def test_private_cli_inprogress_latest_refused_even_if_not_loaded(self):
+        self.terminal['status'] = 'inProgress'
+        with self.connected() as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        self.assertEqual(self.receipt()['outcome'], 'not-sent')
+        self.assertEqual(self.resume_count, 0)
+
+    def test_resume_provider_error_ambiguous_single_attempt(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'thread/resume':
+                daemon.reply(sock, {'id': request['id'], 'error': {'code': -32600, 'message': 'synthetic provider mismatch', 'data': {'type': 'modelProviderMismatch'}}})
+            else:
+                self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            first = control.snapshot(ws, self.target)
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, first)
+            with self.assertRaises(FileExistsError):
+                control.mutate(self.args, self.target, ws, first)
+        self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+        self.assertEqual(self.receipt()['stage'], 'resume')
+        self.assertEqual(sum(r['method'] == 'thread/resume' for r in daemon.requests), 1)
+        self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_resume_timeout_ambiguous_no_start(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'thread/resume':
+                time.sleep(0.12)
+            else:
+                self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            first = control.snapshot(ws, self.target)
+            ws.deadline = time.monotonic() + 0.09
+            with self.assertRaises(TimeoutError):
+                control.mutate(self.args, self.target, ws, first)
+        self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+        self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_resume_runtime_policy_mismatch_never_changes_permissions(self):
+        self.policy['approvalPolicy'] = 'never'
+        with self.connected() as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        self.assertEqual(self.receipt()['outcome'], 'resumed')
+        self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_activity_or_terminal_race_after_resume_never_starts_duplicate(self):
+        for race in ['active', 'approval', 'notification', 'queue', 'latest-turn']:
+            self.args.operation = str(__import__('uuid').uuid4())
+            self.state, self.resume_count, self.turn_reads = 'notLoaded', 0, 0
+            self.terminal = {'id': OTHER, 'status': 'completed', 'completedAt': 1234567890,
+                             'items': [], 'itemsView': 'notLoaded'}
+            def handler(daemon, sock, request):
+                if self.resume_count:
+                    if race == 'active':
+                        self.state = 'active'
+                    elif race == 'approval':
+                        self.state = 'waiting-approval'
+                    elif race in {'notification', 'queue'}:
+                        method = 'turn/started' if race == 'notification' else 'thread/queue/changed'
+                        sock.sendall(packet({'method': method, 'params': {'threadId': OWNER}}))
+                    elif race == 'latest-turn':
+                        self.terminal['id'] = OP
+                self.reply(daemon, sock, request)
+            with self.subTest(race=race), self.connected(handler) as (daemon, ws):
+                with self.assertRaises(ValueError):
+                    control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+            self.assertEqual(self.receipt()['outcome'], 'resumed')
+            self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_start_provider_error_after_resume_keeps_ambiguous_start(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'turn/start':
+                daemon.reply(sock, {'id': request['id'], 'error': {'code': -32600, 'message': 'synthetic provider mismatch', 'data': {'type': 'modelProviderMismatch'}}})
+            else:
+                self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        receipt = self.receipt()
+        self.assertEqual((receipt['outcome'], receipt['stage']), ('ambiguous', 'start'))
+        self.assertTrue(receipt['resume_acknowledged'])
+        self.assertEqual(sum(r['method'] == 'turn/start' for r in daemon.requests), 1)
+
+    def test_latest_turn_changes_before_resume(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'thread/turns/list' and self.turn_reads:
+                self.terminal['status'] = 'inProgress'
+            self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        self.assertEqual(self.receipt()['outcome'], 'not-sent')
+        self.assertFalse(any(r['method'] in {'thread/resume', 'turn/start'} for r in daemon.requests))
+
+    def test_activity_during_final_terminal_check_prevents_resume(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'thread/turns/list' and self.turn_reads:
+                sock.sendall(packet({'method': 'thread/status/changed',
+                                    'params': {'threadId': OWNER, 'status': {'type': 'active', 'activeFlags': []}}}))
+            self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        self.assertEqual(self.receipt()['outcome'], 'not-sent')
+        self.assertFalse(any(r['method'] in {'thread/resume', 'turn/start'} for r in daemon.requests))
+
+    def test_resume_reply_active_foreign_or_malformed_never_starts(self):
+        for case in ['active', 'foreign', 'history', 'malformed']:
+            self.state = 'notLoaded'
+            self.args.operation = str(__import__('uuid').uuid4())
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/resume':
+                    reply = {**self.policy, 'cwd': str(self.worktree), 'thread': {'id': OWNER,
+                             'cwd': str(self.worktree), 'status': {'type': 'idle'}, 'turns': []}}
+                    if case == 'active':
+                        reply['thread']['status'] = {'type': 'active', 'activeFlags': []}
+                    elif case == 'foreign':
+                        reply['cwd'] = str(self.root)
+                    elif case == 'history':
+                        reply['thread']['turns'] = [{'private': 'unexpected hydration'}]
+                    else:
+                        reply = {}
+                    daemon.reply(sock, {'id': request['id'], 'result': reply})
+                else:
+                    self.reply(daemon, sock, request)
+            with self.subTest(case=case), self.connected(handler) as (daemon, ws):
+                with self.assertRaises(ValueError):
+                    control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+            self.assertEqual(self.receipt()['outcome'], 'resumed' if case == 'active' else 'ambiguous')
+            self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_binding_changes_after_resume_never_starts(self):
+        def handler(daemon, sock, request):
+            if self.resume_count:
+                self.marker.write_text(json.dumps({'version': 1, 'ownerThreadId': OP}))
+            self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            with self.assertRaises(ValueError):
+                control.mutate(self.args, self.target, ws, control.snapshot(ws, self.target))
+        self.assertEqual(self.receipt()['outcome'], 'resumed')
+        self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_start_timeout_after_resume_retains_both_stages(self):
+        def handler(daemon, sock, request):
+            if request['method'] == 'turn/start':
+                time.sleep(0.25)
+            else:
+                self.reply(daemon, sock, request)
+        with self.connected(handler) as (daemon, ws):
+            first = control.snapshot(ws, self.target)
+            ws.deadline = time.monotonic() + 0.2
+            with self.assertRaises(TimeoutError):
+                control.mutate(self.args, self.target, ws, first)
+        self.assertEqual((self.receipt()['outcome'], self.receipt()['stage']), ('ambiguous', 'start'))
+        self.assertTrue(self.receipt()['resume_acknowledged'])
+        self.assertEqual(sum(r['method'] == 'turn/start' for r in daemon.requests), 1)
+
+
 if __name__ == '__main__':
     unittest.main()
