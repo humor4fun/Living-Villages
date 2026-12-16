@@ -9,6 +9,11 @@ export function buildingIllustrations(data){
   for(const v of variants)out.push(source(`${b.id}--${v.id}`,b.exampleTheme.id,{kind:'building',family:b.id,variant:v.id,faction:'friendly'}));
   if(['cottage','market','castle'].includes(b.id))out.push(source(`${b.id}--pillager`,b.exampleTheme.id,{kind:'building',family:b.id,variant:b.variants[0].id,faction:'pillager'}));
  }
+ // Dedicated views of one current saved-layout recipe; never a synthetic retrofit.
+ const fortress=data.buildings.find(b=>b.id==='moated_fortress');
+ const site={kind:'building',family:'moated_fortress',variant:'garden_citadel',faction:'friendly',layoutSeed:0,decorVersion:3};
+ out.push(source('fortress--whole-site',fortress.exampleTheme.id,{...site,camera:[1,4,-1.8],render:{size:[1800,1200],padding:0.08,crop:false}}));
+ out.push(source('fortress--front-entrance',fortress.exampleTheme.id,{...site,camera:[1,1.25,-2],cellCrop:{min:[15,0,0],max:[25,16,12]},render:{size:[1400,900],padding:0.08,crop:false}}));
  for(const id of ['bunker','survival_vault']){const b=data.buildings.find(b=>b.id===id);out.push(source('buried--'+id,b.exampleTheme.id,{kind:'building',family:id,variant:b.variants[0].id,faction:'friendly',cutaway:'buried'}));}
  out.push(source('estate--cutaway',themeFor('mansion',3).id,{kind:'building',family:'mansion',variant:'grand_estate',faction:'friendly',cutaway:'estate'}));
  // Dedicated views keep the atlas and every existing illustration camera intact.

@@ -94,3 +94,14 @@ figure[data-render-key]{position:relative}
 #builder .supply-progress-track{display:block;height:9px;border:1px solid #183b51;background:#d3d8dc;margin-top:3px}
 #builder .supply-progress-track i{display:block;height:100%;background:#28765e;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #builder .supply-flow p{margin:6px 0 0}
+/* One print-width site and a separate entrance crop; confined to the moat page. */
+#moats-and-gardens .fortress-site-art{display:grid;grid-template-columns:1fr;gap:9px}
+#moats-and-gardens .fortress-site-art figure{margin:0;min-width:0;background:#f3f6f2;padding:7px 10px;border-bottom:3px solid var(--accent);break-inside:avoid}
+#moats-and-gardens .fortress-site-art img{width:100%;object-fit:contain;display:block}
+#moats-and-gardens .fortress-whole img{height:260px}
+#moats-and-gardens .fortress-detail img{height:170px}
+#moats-and-gardens .fortress-site-art .biome-badge{position:static;display:inline-block;font-size:11px}
+#moats-and-gardens .fortress-site-art figcaption{font-size:12px;line-height:1.35;text-align:left}
+#moats-and-gardens .fortress-site-notes p{font-size:12px;line-height:1.4;margin:8px 0}
+#moats-and-gardens .callout{margin-top:9px;padding:9px 12px}
+#moats-and-gardens .callout p{font-size:12px;line-height:1.35}
