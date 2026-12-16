@@ -123,7 +123,7 @@ export function commandPages(F,U){
  <div class="appendix-note"><h3>Set up a Miner</h3><p>Assign the chosen resident with <code>/livingvillages assign 2 miner</code>. Supply a suitable pickaxe or shovel and torches. Use <code>/livingvillages pattern 2 branch</code> before a site is chosen. If the worker already has a task, use <code>/livingvillages clear 2</code> first.</p></div>
  ${callout('Stay with your workers','Field work needs loaded terrain, tools and storage space. If you travel too far, work may stop. Return to the area and check the worker’s status and supplies.')}`},
  {id:'commands-java-services',topic:'commands',appendix:true,className:'command-appendix',title:'Java: depot delivery orders',subtitle:'Appendix B · Move supplied goods through native storage.',body:`
- ${rows(JAVA_COMMANDS.slice(17))}
+ ${rows(JAVA_COMMANDS.filter(c=>['services','serviceorder','servicecancel','servicearchive'].includes(c.id)))}
  ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. No baking, repair or medicine recipes are registered.')}`}
  ];
 }
