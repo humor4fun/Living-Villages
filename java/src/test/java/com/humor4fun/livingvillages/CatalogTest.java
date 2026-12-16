@@ -17,6 +17,24 @@ class CatalogTest {
   }
 
   @Test
+  void completedHistoricalCastleBedsKeepTheirFileAndSnapshotPrecedence() {
+    var historical = NativeCatalog.index().getAsJsonArray("historicalLayouts").asList().stream()
+        .map(JsonElement::getAsJsonObject)
+        .filter(row -> row.get("id").getAsString().equals("castle"))
+        .findFirst().orElseThrow();
+    var building = new JsonObject();
+    building.addProperty("file", historical.get("file").getAsString());
+    var expected = NativeCatalog.template(historical).getAsJsonArray("beds");
+    assertFalse(expected.isEmpty());
+    assertEquals(expected, SettlementPopulation.beds(building));
+    var snapshot = new JsonArray();
+    building.add("beds", snapshot);
+    assertSame(snapshot, SettlementPopulation.beds(building));
+    assertTrue(SettlementPopulation.beds(building).isEmpty(),
+        "An explicitly saved empty snapshot must not gain catalog beds");
+  }
+
+  @Test
   void roleCatalogKeepsSpecialIdentitiesOutOfResidentProfessionIds() {
     var roles = NativeCatalog.roleCatalog();
     assertEquals(1, roles.get("version").getAsInt());

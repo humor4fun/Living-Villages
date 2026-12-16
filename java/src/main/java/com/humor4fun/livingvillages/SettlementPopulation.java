@@ -74,6 +74,14 @@ public final class SettlementPopulation {
         && head.get(BedBlock.FACING) == foot.get(BedBlock.FACING);
   }
 
+  // Completed snapshots take precedence; old file keys resolve through recovery history.
+  static JsonArray beds(JsonObject building) {
+    return building.has("beds")
+        ? building.getAsJsonArray("beds")
+        : NativeCatalog.template(NativeCatalog.byFile(building.get("file").getAsString()))
+            .getAsJsonArray("beds");
+  }
+
   public static void recruit(ServerWorld w, JsonObject t) {
     recruit(w, t, w.getTime());
   }
@@ -87,12 +95,7 @@ public final class SettlementPopulation {
       occupied.add(e.getAsJsonObject().get("bed").getAsLong());
     for (JsonElement e : t.getAsJsonArray("completed")) {
       JsonObject b = e.getAsJsonObject();
-      JsonArray beds =
-          b.has("beds")
-              ? b.getAsJsonArray("beds")
-              : NativeCatalog.template(
-                      NativeCatalog.byFile(b.get("file").getAsString()))
-                  .getAsJsonArray("beds");
+      JsonArray beds = beds(b);
       for (JsonElement be : beds) {
         JsonObject bed = be.getAsJsonObject();
         BlockPos at =

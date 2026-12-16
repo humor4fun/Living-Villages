@@ -135,7 +135,7 @@ export function createWorkforce(options){
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
    if(orders.length){stepBudget();services.step(orders[Math.floor(now/WORKER.interval)%orders.length].id);}
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
-   for(const v of eligible)administration(v,now);
+   for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
    // Prior guides have had a full interval to move their actors. Release their
    // bounded slots before the next batch so later crews can acquire them fairly.
    navigation.clean(new Set());

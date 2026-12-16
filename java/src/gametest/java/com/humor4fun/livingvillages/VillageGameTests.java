@@ -110,6 +110,14 @@ public class VillageGameTests implements FabricGameTest {
     var residents = new com.google.gson.JsonArray();
     var resident = new com.google.gson.JsonObject();
     resident.addProperty("uuid", staff.getUuidAsString());
+    // The staffed resident remains usable at the last position of a full roster.
+    for (int n = 0; n < 127; n++) {
+      var saved = new com.google.gson.JsonObject();
+      saved.addProperty("uuid", UUID.randomUUID().toString());
+      saved.addProperty("bed", n);
+      residents.add(saved);
+    }
+    resident.addProperty("bed", 127);
     residents.add(resident);
     town.add("residents", residents);
     var stores = new com.google.gson.JsonArray();
@@ -241,6 +249,7 @@ public class VillageGameTests implements FabricGameTest {
     var residents = new com.google.gson.JsonArray();
     var r = new com.google.gson.JsonObject();
     r.addProperty("uuid", staff.getUuidAsString());
+    r.addProperty("bed", at.asLong());
     residents.add(r);
     town.add("residents", residents);
     var stores = new com.google.gson.JsonArray();
@@ -296,6 +305,16 @@ public class VillageGameTests implements FabricGameTest {
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 200, batchId = "population")
   public void twoSettlementsRetain128NativeResidentsAndReservedHomes(TestContext context) {
     var w = context.getWorld();
+    var dispatcher = w.getServer().getCommandManager().getDispatcher();
+    for (int number : new int[] {65, 128}) {
+      var parsed = dispatcher.parse("livingvillages serviceorder " + number + " 1",
+          w.getServer().getCommandSource());
+      context.assertTrue(!parsed.getReader().canRead() && parsed.getExceptions().isEmpty(),
+          "Native service command accepts resident " + number);
+    }
+    var overflow = dispatcher.parse("livingvillages serviceorder 129 1",
+        w.getServer().getCommandSource());
+    context.assertTrue(overflow.getReader().canRead(), "Resident 129 exceeds the town capacity");
     var origin = context.getAbsolutePos(new BlockPos(1, 2, 1));
     var towns = new com.google.gson.JsonArray();
     var actors = new ArrayList<WorkerEntity>();
