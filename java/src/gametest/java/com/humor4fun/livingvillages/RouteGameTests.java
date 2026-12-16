@@ -9,6 +9,53 @@ import net.minecraft.test.*;
 import net.minecraft.util.math.*;
 
 public class RouteGameTests implements FabricGameTest {
+  private static final class FixtureScope {
+    final Set<String> towns = new HashSet<>();
+    final Set<UUID> entities = new HashSet<>();
+  }
+  private static final ThreadLocal<FixtureScope> FIXTURE = new ThreadLocal<>();
+
+  /** Synchronous scenarios clean up explicit ownership, never a whole global registry. */
+  @Override
+  public void invokeTestMethod(TestContext c, java.lang.reflect.Method method) {
+    var w = c.getWorld();
+    var state = SettlementState.get(w);
+    var scope = new FixtureScope();
+    FIXTURE.set(scope);
+    try {
+      FabricGameTest.super.invokeTestMethod(c, method);
+    } catch (RuntimeException | Error failure) {
+      var owned = new JsonArray();
+      for (var e : state.towns)
+        if (scope.towns.contains(e.getAsJsonObject().get("id").getAsString())) owned.add(e);
+      LivingVillages.LOGGER.error("Route test {} failed before cleanup; owned towns={}",
+          method.getName(), owned, failure);
+      throw failure;
+    } finally {
+      try {
+        for (var e : new ArrayList<>(state.towns.asList()))
+          if (scope.towns.contains(e.getAsJsonObject().get("id").getAsString())) {
+            NativeBlueprints.unload(e.getAsJsonObject());
+            state.towns.remove(e);
+          }
+        for (String key : List.of("trails", "sites", "roads", "teams")) {
+          var rows = WorkerRoutes.rows(w, key);
+          for (var e : new ArrayList<>(rows.asList()))
+            if (scope.towns.contains(e.getAsJsonObject().get("from").getAsString())) rows.remove(e);
+        }
+        for (var id : scope.entities) {
+          var entity = w.getEntity(id);
+          if (entity != null) entity.discard();
+        }
+        // Retain checked WALs, native files and receipts. Unrelated towns/entities, including
+        // preexisting unloaded ones that arrived during the case, are never removed.
+        state.markDirty();
+      } finally {
+        FIXTURE.remove();
+      }
+    }
+  }
+
   static JsonObject town(TestContext c, BlockPos at) {
     var t = new JsonObject();
     t.addProperty("id", UUID.randomUUID().toString());
@@ -26,6 +73,7 @@ public class RouteGameTests implements FabricGameTest {
     t.add("credit", new JsonObject());
     t.add("completed", new JsonArray());
     t.add("residents", new JsonArray());
+    FIXTURE.get().towns.add(t.get("id").getAsString());
     SettlementState.get(c.getWorld()).towns.add(t);
     return t;
   }
@@ -36,6 +84,7 @@ public class RouteGameTests implements FabricGameTest {
     a.membership(town);
     a.setPersistent();
     a.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+    FIXTURE.get().entities.add(a.getUuid());
     c.getWorld().spawnEntity(a);
     var r = new JsonObject();
     r.addProperty("uuid", a.getUuidAsString());
@@ -135,7 +184,7 @@ public class RouteGameTests implements FabricGameTest {
     return source;
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void detachedTerrainUsesNativePalettesSignsContainersAndFencePhysics(TestContext c) {
     var w = c.getWorld();
     var anchor = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -203,7 +252,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void terrainAdmissionFaultsCannotMintBlocksThroughAnIndependentThirdRecipient(
       TestContext c) {
     var w = c.getWorld();
@@ -211,6 +260,7 @@ public class RouteGameTests implements FabricGameTest {
     var p = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
     var town = town(c, p);
     var player = c.createMockCreativeServerPlayerInWorld();
+    FIXTURE.get().entities.add(player.getUuid());
     player.interactionManager.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);
     for (String boundary : List.of("write", "sync", "directory-force", "read"))
       for (boolean after : new boolean[] {false, true}) {
@@ -411,7 +461,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void detachedWorkerReturnFaultsNeverExposeUnprovenPackRemainders(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -498,7 +548,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void detachedDepotFaultsKeepOutputPrivateAndPreservePlayerEdits(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -609,7 +659,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void nativeTerrainIoFaultsReplayOnlyFromActualSavedChunkReceipts(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -700,7 +750,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void nativeEntityIoFaultsReconstructIndependentPackAndWalStates(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -817,7 +867,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void kitOutputAndWorkerPackReconstructFromSeparateActualNativeFiles(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -838,7 +888,8 @@ public class RouteGameTests implements FabricGameTest {
     var depot = p.west(3);
     w.setBlockState(depot, Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
     var output = NativeInventories.at(w, depot);
-    var order = road(c, town, actor, p);
+    // A Pioneer unload is a generic route action, not a Road Builder duty reservation.
+    var order = WorkerRoutes.record(town.get("id").getAsString());
     WorkerRoutes.action(w, order, actor, Map.of(), new JsonArray(), () -> {}, output, depot, 0);
     try {
       var source = RouteEntityIO.persist(w, actor, (name, after) -> {});
@@ -883,7 +934,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void terrainReceiptRoundTripsInsideTheActualNativeChunk(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -923,7 +974,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void explorerMakesOnlyANarrowLoadedNaturalTrail(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -950,7 +1001,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void suppliedRoadWidensAndKeepsPlayerChestAndNamedSupplies(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -979,7 +1030,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void roadUpgradesRepairAirAndPauseAtInterference(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -1011,7 +1062,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void aDeadOrMissingTeammatePausesWithSurvivingKit(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -1034,7 +1085,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void uncertainNativeHandoffSurvivesReloadWithoutReplay(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -1064,7 +1115,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void guardedBridgeUsesRealSuppliesAndSteppedApproaches(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -1097,7 +1148,7 @@ public class RouteGameTests implements FabricGameTest {
     c.complete();
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void pioneerTransfersExistingWorkersAndKitExactlyOnce(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -1139,8 +1190,22 @@ public class RouteGameTests implements FabricGameTest {
             .filter(r -> r.get("leader").getAsString().equals(leader.getUuidAsString()))
             .findFirst()
             .orElseThrow();
+    FIXTURE.get().towns.add(team.get("id").getAsString()); // This team owns the future camp.
+    c.assertTrue(SettlementRuntime.nearest(w, p, 160) == null,
+        "Loaded founding fixture must be isolated from all unrelated settlements");
     WorkerRoutes.team(w, source, leader, team);
     WorkerRoutes.team(w, source, leader, team);
+    var blocker = town(c, p.east(13));
+    int stockBefore = NativeInventories.count(leader.pack(), Items.COBBLESTONE);
+    var packBefore = RouteInventoryPlan.snapshot(w, leader.pack());
+    fails(c, () -> WorkerRoutes.team(w, source, leader, team), "nearby settlement");
+    c.assertEquals(NativeInventories.count(leader.pack(), Items.COBBLESTONE), stockBefore,
+        "Proximity refusal does not charge founding stock");
+    c.assertEquals(RouteInventoryPlan.snapshot(w, leader.pack()), packBefore,
+        "Proximity refusal preserves every founding-kit/tool component");
+    c.assertEquals(source.getAsJsonArray("residents").size(), people,
+        "Proximity refusal does not migrate any real worker");
+    SettlementState.get(w).towns.remove(blocker); // Only this case's deliberate obstruction.
     WorkerRoutes.team(w, source, leader, team);
     var camp = WorkerRoutes.find(SettlementState.get(w).towns, team.get("id").getAsString());
     c.assertTrue(camp != null, "Camp is founded from a stable token");

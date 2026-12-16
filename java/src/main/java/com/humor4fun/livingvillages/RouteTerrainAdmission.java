@@ -23,6 +23,12 @@ final class RouteTerrainAdmission {
           PalettedContainer.PaletteProvider.BLOCK_STATE,
           Blocks.AIR.getDefaultState());
 
+  static PalettedContainer<BlockState> privateStates(PalettedContainer<BlockState> source) {
+    // Pinned vanilla copy() preserves the source palette's resize listener. A writable copy
+    // must instead be decoded into a new native container whose palette owns its listener.
+    return RoutePaletteCopy.writable(STATES, source);
+  }
+
   record Prepared(
       WorldChunk live,
       List<JsonObject> edits,
@@ -122,13 +128,20 @@ final class RouteTerrainAdmission {
       throw new IllegalArgumentException("Route chunk receipt budget reached; preserve WAL");
     var snapshot = ChunkSerializer.serialize(world, live).copy();
     var detached = new WorldChunk(world, live.getPos());
-    // Only private palette copies are changed. WorldChunk.setBlockState is deliberately not used.
+    var touched = new HashSet<Integer>();
+    for (var edit : edits)
+      touched.add(live.getSectionIndex(WorkerRoutes.point(edit, "at").getY()));
+    // Only writable touched sections need independent resize ownership. Other copied sections
+    // are read-only inputs to native heightmap calculation; no native world callbacks run.
     for (int i = 0; i < live.getSectionArray().length; i++) {
       var section = live.getSection(i);
       detached.getSectionArray()[i] =
-          new ChunkSection(section.getBlockStateContainer().copy(), section.getBiomeContainer());
+          new ChunkSection(
+              touched.contains(i)
+                  ? privateStates(section.getBlockStateContainer())
+                  : section.getBlockStateContainer().copy(),
+              section.getBiomeContainer());
     }
-    var touched = new HashSet<Integer>();
     var entities = new LinkedHashMap<BlockPos, NbtCompound>();
     var blockEntities = snapshot.getList("block_entities", 10);
     for (var edit : edits) {
