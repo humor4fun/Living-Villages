@@ -329,9 +329,8 @@ public class RouteGameTests implements FabricGameTest {
           RouteChunkReceipts.of(live).addAll(RouteChunkReceipts.of(restored));
           for (var at : List.of(p.down(), p.north().down(), p.south().down()))
             w.setBlockState(at, restored.getBlockState(at), Block.FORCE_STATE);
-          var nativeWal = new CustodyJournal(RouteNativeCustody.path(w, id));
           c.assertEquals(
-              nativeWal.get(id).getString("phase"),
+              RouteCustodyIdentity.lookup(RouteNativeCustody.path(w, id), id).record().getString("phase"),
               "done",
               "Independent native source payment is already proved");
           var reopened =
@@ -437,8 +436,8 @@ public class RouteGameTests implements FabricGameTest {
           destination.putString("kind", "route-payment");
           var intent = NativeCustody.prepared(source(actor), destination, payload);
           var clean = new RouteNativeCustody.Adapter(w, id, journal, (name, atAfter) -> {});
-          NativeCustody.begin(id, intent, journal::put, clean);
-          NativeCustody.recover(id, journal.get(id), false, journal::put, clean);
+          var operation = RouteCustodyIdentity.begin(journal, id, intent, clean);
+          NativeCustody.recover(operation, journal.get(operation), false, journal::put, clean);
           var failing =
               new RouteNativeCustody.Adapter(
                   w,
@@ -449,7 +448,7 @@ public class RouteGameTests implements FabricGameTest {
                       throw new java.io.IOException("injected private return");
                   });
           try {
-            NativeCustody.recover(id, journal.get(id), false, journal::put, failing);
+            NativeCustody.recover(operation, journal.get(operation), false, journal::put, failing);
             throw new AssertionError("Expected private return failure");
           } catch (java.io.IOException expected) {
             c.assertTrue(
@@ -464,9 +463,11 @@ public class RouteGameTests implements FabricGameTest {
               w.spawnEntity(restored),
               "Fresh entity reconstructs actual before/after return receipt");
           var reopened = new CustodyJournal(RouteNativeCustody.path(w, id));
+          c.assertEquals(RouteCustodyIdentity.lookup(RouteNativeCustody.path(w, id), id).operation(),
+              operation, "Fresh native WAL retains the checked route/issued identity");
           var restarted = new RouteNativeCustody.Adapter(w, id, reopened, (name, atAfter) -> {});
           for (int phase = 0; phase < 4; phase++)
-            NativeCustody.recover(id, reopened.get(id), false, reopened::put, restarted);
+            NativeCustody.recover(operation, reopened.get(operation), false, reopened::put, restarted);
           c.assertEquals(
               NativeInventories.count(restored.pack(), Items.COBBLESTONE),
               1,
@@ -520,9 +521,9 @@ public class RouteGameTests implements FabricGameTest {
           payload.put("after", plan.after());
           payload.put("moving", axe.encode(w.getRegistryManager()));
           var clean = new RouteNativeCustody.Adapter(w, id, journal, (name, atAfter) -> {});
-          NativeCustody.begin(
-              id, NativeCustody.prepared(source(actor), destination, payload), journal::put, clean);
-          NativeCustody.recover(id, journal.get(id), false, journal::put, clean);
+          var operation = RouteCustodyIdentity.begin(
+              journal, id, NativeCustody.prepared(source(actor), destination, payload), clean);
+          NativeCustody.recover(operation, journal.get(operation), false, journal::put, clean);
           var failing =
               new RouteNativeCustody.Adapter(
                   w,
@@ -533,7 +534,7 @@ public class RouteGameTests implements FabricGameTest {
                       throw new java.io.IOException("injected private depot");
                   });
           try {
-            NativeCustody.recover(id, journal.get(id), false, journal::put, failing);
+            NativeCustody.recover(operation, journal.get(operation), false, journal::put, failing);
             throw new AssertionError("Expected depot failure");
           } catch (java.io.IOException expected) {
             c.assertTrue(
@@ -569,9 +570,11 @@ public class RouteGameTests implements FabricGameTest {
           restored.setStack(
               1, new ItemStack(Items.EMERALD, 3)); // Public stores remain editable during recovery.
           var reopened = new CustodyJournal(RouteNativeCustody.path(w, id));
+          c.assertEquals(RouteCustodyIdentity.lookup(RouteNativeCustody.path(w, id), id).operation(),
+              operation, "Fresh native WAL retains the checked route/issued identity");
           var restarted = new RouteNativeCustody.Adapter(w, id, reopened, (name, atAfter) -> {});
           for (int phase = 0; phase < 4; phase++)
-            NativeCustody.recover(id, reopened.get(id), false, reopened::put, restarted);
+            NativeCustody.recover(operation, reopened.get(operation), false, reopened::put, restarted);
           c.assertTrue(
               ItemStack.areEqual(axe, restored.getStack(0)),
               "Exact original kit arrives once after actual independent native reconstruction");
@@ -739,9 +742,9 @@ public class RouteGameTests implements FabricGameTest {
                     if (name.equals(boundary) && atAfter == after)
                       throw new java.io.IOException("injected " + boundary);
                   });
-          NativeCustody.begin(id, intent, journal::put, adapter);
+          var operation = RouteCustodyIdentity.begin(journal, id, intent, adapter);
           try {
-            NativeCustody.recover(id, journal.get(id), false, journal::put, adapter);
+            NativeCustody.recover(operation, journal.get(operation), false, journal::put, adapter);
             throw new AssertionError("Expected IO failure");
           } catch (java.io.IOException expected) {
             c.assertTrue(
@@ -772,10 +775,12 @@ public class RouteGameTests implements FabricGameTest {
               "A fresh worker object reconstructs the actual entity-region file without another"
                   + " UUID");
           var restarted = new CustodyJournal(RouteNativeCustody.path(w, id));
+          c.assertEquals(RouteCustodyIdentity.lookup(RouteNativeCustody.path(w, id), id).operation(),
+              operation, "Fresh native WAL retains the checked route/issued identity");
           var clean = new RouteNativeCustody.Adapter(w, id, restarted, (name, atAfter) -> {});
           for (int phase = 0; phase < 4; phase++)
-            NativeCustody.recover(id, restarted.get(id), false, restarted::put, clean);
-          boolean paid = restarted.get(id).getString("phase").equals("done");
+            NativeCustody.recover(operation, restarted.get(operation), false, restarted::put, clean);
+          boolean paid = restarted.get(operation).getString("phase").equals("done");
           c.assertEquals(
               NativeInventories.count(reconstructed.pack(), Items.COBBLESTONE),
               paid ? 1 : 4,

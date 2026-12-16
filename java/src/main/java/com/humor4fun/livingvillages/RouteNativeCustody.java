@@ -76,13 +76,17 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       var file = path(w, id);
       if (!Files.exists(file)
           && !Files.exists(file.resolveSibling(file.getFileName() + ".initialized"))) return false;
+      var entry = RouteCustodyIdentity.lookup(file, id);
+      RouteCustodyIdentity.recoverable(entry);
+      if (entry == null) return false;
+      if (entry.legacy()) return entry.record().getString("phase").equals("done");
       var journal = journal(w, id, false);
-      var r = journal.get(id);
-      if (r == null) return false;
+      var r = entry.record();
       var adapter = new Adapter(w, id, journal, (name, after) -> {});
       for (int phase = 0; phase < 4 && !NativeCustody.terminal(r); phase++) {
-        NativeCustody.recover(id, r, false, journal::put, adapter);
-        r = journal.get(id);
+        NativeCustody.recover(entry.operation(), r, false, journal::put, adapter);
+        entry = RouteCustodyIdentity.lookup(file, id);
+        r = entry.record();
       }
       return r.getString("phase").equals("done");
     } catch (IOException ex) {
@@ -96,8 +100,9 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       var file = path(w, id);
       if (!Files.exists(file)
           && !Files.exists(file.resolveSibling(file.getFileName() + ".initialized"))) return true;
-      var r = journal(w, id, false).get(id);
-      return r == null || r.getString("phase").equals("aborted");
+      var entry = RouteCustodyIdentity.lookup(file, id);
+      RouteCustodyIdentity.recoverable(entry);
+      return entry == null || entry.record().getString("phase").equals("aborted");
     } catch (IOException ex) {
       throw new IllegalArgumentException("Native route journal unavailable", ex);
     }
@@ -110,9 +115,8 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       var uuid = UUID.fromString(workerChange.address().substring("worker:".length()));
       var worker = WorkerRoutes.worker(w, uuid.toString());
       RouteEntityIO.validate(w, worker);
-      var journal = journal(w, id, true);
-      var previous = journal.get(id);
-      if (previous != null)
+      var file = path(w, id);
+      if (Files.exists(file) || Files.exists(file.resolveSibling(file.getFileName() + ".initialized")))
         throw new IOException("Native route intent already exists; recover its original identity");
       var source = new NbtCompound();
       source.putLong("pos", worker.getBlockPos().asLong());
@@ -155,9 +159,11 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
         NativeStoreCustody.persist(
             w, chosen.entity().getPos()); // Pin the actual physical half/incarnation before intent.
       }
+      // Capacity/incarnation checks and pinning do not create an empty ambiguous authority file.
+      var journal = journal(w, id, true);
       var record = NativeCustody.prepared(source, destination, payload);
-      NativeCustody.begin(
-          id, record, journal::put, new Adapter(w, id, journal, (name, after) -> {}));
+      RouteCustodyIdentity.begin(
+          journal, id, record, new Adapter(w, id, journal, (name, after) -> {}));
       if (!committed(w, id))
         throw new IOException("Native route custody aborted before durable payment");
     } catch (IOException ex) {
@@ -239,7 +245,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
         throw new IOException("Worker native components/count changed before payment");
       for (String key : worker.routePackReceipts.getKeys()) {
         String old = key.substring(0, key.lastIndexOf('/'));
-        if (!Files.isRegularFile(path(w, old)))
+        if (RouteCustodyIdentity.lookup(path(w, old), old) == null)
           throw new IOException("Orphan worker payment receipt; restore matching native WAL");
       }
       // Extract the whole original pack into private WAL custody. No unproven remainder/tool is

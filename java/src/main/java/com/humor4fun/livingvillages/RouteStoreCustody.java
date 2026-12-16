@@ -40,7 +40,7 @@ final class RouteStoreCustody {
     var all = receipts(slot.entity().getPos());
     for (var key : all.getKeys()) {
       var token = key.substring(0, key.lastIndexOf('/'));
-      if (RouteNativeCustody.journal(w, token, false).get(token) == null)
+      if (RouteCustodyIdentity.lookup(RouteNativeCustody.path(w, token), token) == null)
         throw new IOException("Orphan route depot receipt; restore matching WAL");
     }
     var address = new NbtCompound();
