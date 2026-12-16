@@ -26,10 +26,10 @@ Bedrock; the Java page and JAVA_EDITION.md describe native Java behavior.
 These remain absent until their own implementation lands; opening a settlement
 menu or assigning an outfit does not implement them:
 
-- Bridges, exploration trails, expeditions and Bedrock’s ten-member llama convoys, roadside cargo and multi-leg trade network. Native dry roads and guarded resident cargo runs are described below.
+- Bedrock’s ten-member llama convoys, roadside cargo and multi-leg trade network. Native loaded-world exploration, supplied roads/guarded bridges, route repair/upgrades and real-worker founding teams use the Routes controls described in [Java setup](JAVA_EDITION.md). Native route materials currently use oak/cobblestone rather than biome-remapped families; same-faction guarded resident cargo runs are separate controls.
 - Reinforcement/plaque delivery, street decoration, lighting retrofits and infrastructure upgrades.
 - Mayor administration services beyond these controls: [#73](https://github.com/humor4fun/Living-Villages/issues/73).
-- Explorer, Road Builder, Pioneer and Quarry Operator field services: their profession/system issues, including [#74](https://github.com/humor4fun/Living-Villages/issues/74), [#75](https://github.com/humor4fun/Living-Villages/issues/75) and [#77](https://github.com/humor4fun/Living-Villages/issues/77).
+- Quarry Operator field service and additional profession-specific enhancements remain tracked separately. Explorer, Road Builder and Pioneer now use native route orders; this does not claim the separate advanced profession enhancements.
 - Builder maintenance beyond this construction/recovery port: [#82](https://github.com/humor4fun/Living-Villages/issues/82).
 
 The historical output-bound audit at uint32 maximum seed covered all 273
@@ -95,7 +95,7 @@ illagers as allies; supplied defenders oppose players, villagers, golems and
 opposing managed workers. Creative/spectator players are excluded. The free
 friendly basic clinic and linked player stores retain their existing behavior.
 
-Road Builders select an active same-faction settlement within 512 blocks and
+Without pending Routes/Explorer work, Road Builders select an active same-faction settlement within 512 blocks and
 place a dry one-block cobblestone route, consuming real masonry and shovel
 wear. Obstacles, protected cells, water and unloaded terrain wait; this baseline
 does not route around obstacles or build bridges. A Trader carries one real

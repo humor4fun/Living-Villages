@@ -15,6 +15,7 @@
       "com.humor4fun.livingvillages.GravePersistenceGameTests",
       "com.humor4fun.livingvillages.FactionGameTests",
       "com.humor4fun.livingvillages.FactionCustodyGameTests",
+      "com.humor4fun.livingvillages.RouteGameTests",
       "com.humor4fun.livingvillages.QuarryGameTests"
     ]
   },

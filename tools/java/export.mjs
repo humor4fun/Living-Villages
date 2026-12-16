@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {routeFixtures} from './route-parity.mjs';
 import {SERVICE_DEFINITIONS} from '../../packs/living_villages_bp/scripts/service-orders.js';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -13,6 +14,7 @@ import {generatorSource} from './generator.mjs';
 import {JOBS} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {SUPPLY_GRAPH} from '../../packs/living_villages_bp/scripts/supply-graph.js';
 const root=path.resolve('java/src/generated/resources'),out=path.join(root,'data/living_villages/catalog');fs.mkdirSync(out,{recursive:true});
+fs.writeFileSync(path.join(out,'route-fixtures.json'),JSON.stringify(routeFixtures()));
 fs.writeFileSync(path.join(out,'generator.js'),generatorSource());
 fs.writeFileSync(path.join(out,'parity-fixtures.json'),JSON.stringify(parityFixtures()));
 fs.writeFileSync(path.join(out,'control-fixtures.json'),JSON.stringify(controlFixtures()));

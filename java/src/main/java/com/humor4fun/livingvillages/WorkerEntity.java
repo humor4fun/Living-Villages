@@ -39,6 +39,7 @@ public class WorkerEntity extends VillagerEntity {
   NbtCompound legacyFactionReceipts = new NbtCompound();
   private net.minecraft.nbt.NbtElement legacyFactionReceiptData;
   private final SimpleInventory workPack = new FactionPackInventory(this);
+  public NbtCompound routePackReceipts = new NbtCompound();
   public NbtCompound work = new NbtCompound();
 
   public WorkerEntity(EntityType<? extends VillagerEntity> type, World world) {
@@ -155,6 +156,7 @@ public class WorkerEntity extends VillagerEntity {
     nbt.putString("living_villages:faction", getDataTracker().get(FACTION));
     nbt.putString("living_villages:settlement", settlement);
     nbt.put("living_villages:work", work.copy());
+    nbt.put(RouteNativeCustody.RECEIPTS, routePackReceipts.copy());
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
     FactionCustody.inside(
         () -> {
@@ -187,6 +189,7 @@ public class WorkerEntity extends VillagerEntity {
     }
     settlement = nbt.getString("living_villages:settlement");
     work = nbt.getCompound("living_villages:work");
+    routePackReceipts = nbt.getCompound(RouteNativeCustody.RECEIPTS).copy();
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
     Inventories.readNbt(nbt.getCompound("living_villages:pack"), items, getRegistryManager());
     FactionCustody.inside(
