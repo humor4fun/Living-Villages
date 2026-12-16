@@ -2,7 +2,8 @@ import {MACHINE,DIRECTIONS,add,samePos,directionAxis,pipeAxis} from "./machinery
 export const PACKET_ENTITY="living_villages:pump_packet";
 // JSON records describe custody, never encode/rebuild an ItemStack. The native
 // carrier's two private slots are the authoritative payload through every phase.
-export function createPumpPackets({world,read,container,save,controllerReady,locked=()=>false}){
+export function createPumpPackets({world,read,container,save,controllerReady,locked=()=>false,visual=()=>{}}){
+ const show=(m,state)=>{try{visual(m,state);}catch{/* Presentation never participates in custody. */}};
  const center=p=>({x:p.x+.5,y:p.y+.5,z:p.z+.5});
  const at=(entity,p)=>samePos({x:Math.floor(entity.location.x),y:Math.floor(entity.location.y),z:Math.floor(entity.location.z)},p);
  const change=(m,patch)=>save(m,{packet:{...m.packet,...patch}});
@@ -23,7 +24,7 @@ export function createPumpPackets({world,read,container,save,controllerReady,loc
   // atomically, split only inside private native custody, and return the remainder
   // BEFORE the single-item packet can move. No player inventory is ever locked.
   source.moveItem(slot,0,c);
-  change(m,{phase:"split"});return step(m);
+  change(m,{phase:"split"});const result=step(m);show(m,"extracting");return result;
  }
  function step(m){
   const {e,c}=owner(m);let p=m.packet;
@@ -76,7 +77,7 @@ export function createPumpPackets({world,read,container,save,controllerReady,loc
   if(!capacity(target,item))throw Error("Output full; one native item waits at the destination end");
   change(m,{phase:"arrival"});c.transferItem(1,target);
   if(c.getItem(1)){change(m,{phase:"transit"});throw Error("Output capacity changed; native item remains in packet");}
-  return finish(m,e,c);
+  const result=finish(m,e,c);if(!p.returning)show(m,"pushing");return result;
  }
  function recover(m){
   const {e,c}=owner(m);

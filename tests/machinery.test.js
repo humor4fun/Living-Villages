@@ -287,3 +287,27 @@ test("Native packets: interrupted physical movement resolves from the same carri
   finishPacket(s,api);assert.equal(source.getItem(0).amount,2);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);assert.equal(s.r.entities.filter(e=>e.typeId==="living_villages:pump_packet"&&e.isValid).length,0);
  }
 });
+test("Pump mechanism: committed extraction/admission pulses in six orientations, stopped waits and reload",async()=>{
+ const motion=s=>s.r.dimension.getBlock(s.p).permutation.getAllStates()["living_villages:motion"];
+ for(const direction of Object.keys(DIRECTIONS)) {
+  const s=await pipeSetup(direction),from=inventory(s.r,s.source),out=inventory(s.r,s.target);
+  s.api.tick();assert.equal(motion(s),"waiting");
+  from.setItem(0,stack("minecraft:iron_ingot",3,"Parcel"));s.api.tick();assert.equal(motion(s),"extracting");assert.equal(from.getItem(0).amount,2);
+  // A reload cannot replay the saved extraction pose or debit.
+  s.r.handlers={};s.r.extraIntervals=[];
+  const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
+  api.tick();assert.equal(motion(s),"waiting");assert.equal(from.getItem(0).amount,2);
+  for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:dirt",64));
+  api.tick();api.tick();assert.equal(motion(s),"waiting");assert(api.get("pump",s.p).packet);
+  make(s.r,s.pipe,"minecraft:air");api.tick();assert.equal(motion(s),"waiting");
+  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":direction});s.r.unloaded=new Set([posKey(s.target)]);api.tick();assert.equal(motion(s),"waiting");
+  s.r.unloaded=new Set();out.setItem(0,undefined);api.tick();assert.equal(motion(s),"pushing");assert.equal(out.getItem(0).amount,1);assert.equal(from.getItem(0).amount,2);
+  api.put(api.get("pump",s.p),{running:false});api.tick();assert.equal(motion(s),"idle");
+ }
+});
+test("Pump presentation failure cannot interrupt committed native transport",async()=>{
+ const s=await pipeSetup();inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:iron_ingot",2));
+ const original=s.r.dimension.getBlock.bind(s.r.dimension);let failures=0;
+ s.r.dimension.getBlock=p=>{const b=original(p);if(b?.typeId===MACHINE.pump)b.setPermutation=()=>{failures++;throw Error("visual unavailable");};return b;};
+ s.api.tick();finishPacket(s);assert(failures>0);assert.equal(inventory(s.r,s.source).getItem(0).amount,1);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);s.r.dimension.getBlock=original;
+});

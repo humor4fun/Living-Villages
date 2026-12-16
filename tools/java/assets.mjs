@@ -19,8 +19,14 @@ block('quarry_frame',{textures:{metal:'minecraft:block/iron_block',particle:'min
 const pipeElement=cube([5,0,5],[11,16,11],'#metal');pipeElement.faces.up.texture='#port';pipeElement.faces.down.texture='#port';
 block('item_pipe',{textures:{metal:'minecraft:block/iron_block',port:'minecraft:block/gold_block',particle:'minecraft:block/iron_block'},elements:[pipeElement]},{id:'living_villages:item_pipe'});
 write('assets/living_villages/blockstates/item_pipe.json',{variants:{'axis=y':{model:'living_villages:block/item_pipe'},'axis=x':{model:'living_villages:block/item_pipe',x:90,y:90},'axis=z':{model:'living_villages:block/item_pipe',x:90}}});
-block('item_pump',{textures:{metal:'minecraft:block/iron_block',arrow:'minecraft:block/gold_block',particle:'minecraft:block/iron_block'},elements:[cube([1,1,1],[15,15,15],'#metal'),cube([6,5,0],[10,11,1],'#arrow'),cube([5,6,0],[11,10,1],'#arrow')]},{id:'living_villages:item_pump'});
-write('assets/living_villages/blockstates/item_pump.json',{variants:Object.fromEntries([['north',0,0],['east',90,0],['south',180,0],['west',270,0],['up',0,270],['down',0,90]].map(([f,y,x])=>['facing='+f,{model:'living_villages:block/item_pump',x,y}]))});
+const pumpTextures={metal:'minecraft:block/iron_block',arrow:'minecraft:block/gold_block',shaft:'minecraft:block/stone',particle:'minecraft:block/iron_block'};
+const pumpElements=[cube([3,3,3],[13,13,13],'#metal'),cube([5,5,0],[11,11,16],'#shaft'),cube([7,13,1],[9,14,15],'#arrow'),cube([5,13,3],[11,14,5],'#arrow')];
+for(const [stroke,z] of [[0,7],[1,11],[2,3],[3,7]]) {
+ const model={textures:pumpTextures,elements:[...pumpElements,cube([2,2,z],[14,14,z+2],'#arrow'),cube([14,stroke===3?11:6,7],[15,stroke===3?14:9,9],'#shaft')]};
+ if(stroke===0)block('item_pump',model,{id:'living_villages:item_pump'});
+ else write(`assets/living_villages/models/block/item_pump_${stroke}.json`,model);
+}
+write('assets/living_villages/blockstates/item_pump.json',{variants:Object.fromEntries([['north',0,0],['east',90,0],['south',180,0],['west',270,0],['up',0,270],['down',0,90]].flatMap(([f,y,x])=>[0,1,2,3].map(stroke=>['facing='+f+',stroke='+stroke,{model:'living_villages:block/item_pump'+(stroke?'_'+stroke:''),x,y}])))});
 block('quarry',{parent:'minecraft:block/cube',textures:{particle:'minecraft:block/iron_block',up:'minecraft:block/diamond_block',down:'minecraft:block/iron_block',north:'minecraft:block/furnace_front',south:'minecraft:block/furnace_side',east:'minecraft:block/furnace_side',west:'minecraft:block/furnace_side'}},{id:'living_villages:quarry'});
 for(const [id,file] of [['quarry','quarry'],['quarry_frame','frame'],['item_pipe','pipe'],['item_pump','pump']]){const r=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/'+file+'.json'))['minecraft:recipe_shaped'];write('data/living_villages/recipe/'+id+'.json',{type:'minecraft:crafting_shaped',category:'redstone',pattern:r.pattern,key:r.key,result:{id:r.result.item,count:r.result.count??1}});write('data/living_villages/advancement/recipes/'+id+'.json',{parent:'minecraft:recipes/root',criteria:{has_iron:{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:iron_ingot']}]}}},requirements:[['has_iron']],rewards:{recipes:['living_villages:'+id]}});}
 write('assets/living_villages/lang/en_us.json',lang);

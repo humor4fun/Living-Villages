@@ -24,13 +24,17 @@ function rotate(origin,size,direction) {
 }
 for(const direction of Object.keys(DIRECTIONS)) {
   const parts=[cube([-5,3,-5],[10,10,10]),cube([-3,5,-8],[6,6,16],"shaft"),cube([-1,13,-3],[2,1,7],"accent"),cube([-3,13,1],[6,1,2],"accent"),cube([-2,13,3],[4,1,2],"accent"),cube([-1,13,5],[2,1,2],"accent")];
-  geometries.push(model("item_pump_"+direction,parts.map(c=>({...c,...rotate(c.origin,c.size,direction)}))));
+  for(const [state,z] of [["idle",-1],["extracting",-5],["pushing",3],["waiting",-1]]) {
+    // External gold collar slides on the shaft; raised latch marks stopped waiting.
+    const mechanism=[cube([-6,2,z],[12,12,2],"accent"),cube([6,state==="waiting"?11:6,-1],[1,3,2],"shaft")];
+    geometries.push(model("item_pump_"+direction+(state==="idle"?"":"_"+state),[...parts,...mechanism].map(c=>({...c,...rotate(c.origin,c.size,direction)}))));
+  }
 }
 json("packs/living_villages_rp/models/blocks/machinery.geo.json",{format_version:"1.12.0","minecraft:geometry":geometries});
 const material=texture=>({texture,render_method:"opaque",ambient_occlusion:true,face_dimming:true});
 for(const [kind,id] of Object.entries(MACHINE)) {
   const name=id.split(":")[1],pump=kind==="pump";
-  const block={description:{identifier:id,menu_category:{category:"construction"},...(pump ? {states:{"living_villages:direction":Object.keys(DIRECTIONS)}} : {})},components:{
+  const block={description:{identifier:id,menu_category:{category:"construction"},...(pump ? {states:{"living_villages:direction":Object.keys(DIRECTIONS),"living_villages:motion":["idle","extracting","pushing","waiting"]}} : {})},components:{
     "minecraft:display_name":({quarry:"Framed Quarry",frame:"Quarry Frame",pipe:"Item Pipe",pump:"Directional Item Pump"})[kind],
     "minecraft:geometry":"geometry.living_villages."+(pump ? "item_pump_north" : name),
     "minecraft:material_instances":{"*":material("iron_block"),body:material("iron_block"),accent:material("gold_block"),shaft:material("stone")},
@@ -43,7 +47,7 @@ for(const [kind,id] of Object.entries(MACHINE)) {
     for(const name of ["minecraft:collision_box","minecraft:selection_box"])block.components[name]=pipeBoxes.y;
     block.permutations=Object.entries(PIPE_AXES).map(([axis,faces])=>({condition:faces.map(face=>`q.block_state('minecraft:block_face') == '${face}'`).join(" || "),components:{"minecraft:geometry":"geometry.living_villages."+(axis==="y"?"item_pipe":"item_pipe_"+axis),"minecraft:collision_box":pipeBoxes[axis],"minecraft:selection_box":pipeBoxes[axis]}}));
   }
-  if(pump)block.permutations=Object.keys(DIRECTIONS).map(d=>({condition:`q.block_state('living_villages:direction') == '${d}'`,components:{"minecraft:geometry":"geometry.living_villages.item_pump_"+d}}));
+  if(pump)block.permutations=Object.keys(DIRECTIONS).flatMap(d=>["idle","extracting","pushing","waiting"].map(state=>({condition:`q.block_state('living_villages:direction') == '${d}' && q.block_state('living_villages:motion') == '${state}'`,components:{"minecraft:geometry":"geometry.living_villages.item_pump_"+d+(state==="idle"?"":"_"+state)}})));
   json("packs/living_villages_bp/blocks/"+name+".json",{format_version:"1.21.90","minecraft:block":block});
   json("packs/living_villages_bp/loot_tables/blocks/"+name+".json",{pools:[{rolls:1,entries:[{type:"item",name:id,weight:1}]}]});
 }
