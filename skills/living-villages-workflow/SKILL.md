@@ -1,6 +1,6 @@
 ---
 name: living-villages-workflow
-description: Freeze and verify Living Villages local test evidence, resume identical preflights, and report the existing worker and GitHub queue. Use for worker readiness and manager status, not release generation or automatic integration.
+description: Freeze and verify Living Villages local test evidence, resume identical preflights, inspect repository worktree owners, and report the existing worker and GitHub queue. Use for worker readiness, manager status and isolated-fork recovery, not release generation or automatic integration.
 ---
 
 Use the tracked Python standard-library helper from the repository root:
@@ -10,6 +10,23 @@ python3 skills/living-villages-workflow/scripts/workflow.py --help
 ```
 
 Read `AGENTS.md` and the manager's current `.build-cache/management/builds/protocol.md`, `artifact-policy.json`, and `../effort-policy.json`. If these ignored local files are absent after cloning, read versioned `docs/implementation/PR_BATCHES.md` and [the master issue](https://github.com/humor4fun/Living-Villages/issues/1); request current policy/grants from the manager. Do not invent local management state. These files carry current cadence, artifact pauses, effort and slot policy; do not infer permission from old labels or this skill. Keep the configured model. Worker source and applicable checks must finish before ready/review. Owners fix their source and conflicts; managers review and integrate. Never merge, close, admit or cancel other workers through this helper.
+
+## Recover an approved isolated fork's owner
+
+Prefer purpose-built project/thread inventory tools when available. Save a repository-scoped snapshot before an explicitly authorized isolated fork. If that fork returns only a pending client ID, compare after its Git worktree appears:
+
+```bash
+python3 tools/workflow/worktree_owners.py --root . > /tmp/worktrees-before.json
+# Perform only the explicitly authorized fork with environment: {type: "worktree"}.
+python3 tools/workflow/worktree_owners.py --root . --before /tmp/worktrees-before.json
+# Optional: also compare the existing workers/workerWorktrees registry with --registry /absolute/worker-chats.json.
+```
+
+The read-only helper uses Git's registered worktrees and administrative directories to inspect `codex-thread.json` with the observed `{version: 1, ownerThreadId: UUID}` schema. This local format is not a guaranteed public API. It makes no network, task, message or Git mutations. Default inventory success only means observations completed; inspect each row's status. Comparison exposes `comparison.owner_thread_id` only for exactly one new, verified linked worktree; otherwise it exits nonzero with no selected owner. Missing/malformed/unsupported, symlinked, foreign, changed or ambiguous metadata requires inspection or a fresh snapshot. Multiple new worktrees never justify guessing, even if only one has a valid marker. Registry-only comparison finds unregistered worktrees, not proof of a new fork. The primary checkout is reported but is not an isolated-fork candidate.
+
+Review the candidate path/head and intended ownership before using its real UUID in an otherwise-authorized tool call. Never pass `client-new-thread:*` to a real-thread-ID parameter. A failed saved-project lookup does not authorize staging in the master checkout or a same-directory fork: preserve isolation and stop recovery if no unambiguous isolated owner is observable. Do not scan app databases, authentication/settings stores or global thread history. Keep snapshots/registries outside tracked source; ownership is neither readiness nor authorization.
+
+## Freeze and verify source evidence
 
 Prepare a JSON plan (an array of `{ "name": "npm", "argv": ["npm", "test"], "platform": "linux-mock" }` commands). Include the approved source checker and applicable native checks explicitly. The helper executes argv directly in the frozen worktree, so only use authorized test commands; it is not a command sandbox. Artifact generation remains governed by current policy. Bind external checker files with repeated `--tool /absolute/path`, or `--tool-binding` pointing to the manager's `tools_sha256` JSON or archived `bundle_path`/`tool_sha256` binding (archive and manifest hashes verified), plus `--tool-root /absolute/common/root`. Declare the complete runtime file closure, including relative imports/data; no automatic import scan claims completeness. Freeze copies that closure into the ignored evidence directory, preserving relative layout, rewrites matching absolute argv entries, and verifies the bundle inventory before/after execution. Invoke the copied checker via its original absolute argv entry in the plan, never embed its path inside shell strings. Later changes to the owner's live files do not change the bundle. This binds the checker, not approval of a provisional checker. Declare dependency refs with `--dependency label=ref`. Python and npm/Node runtime bytes are fingerprinted separately; use `--runtime NAME` for additional interpreters.
 
