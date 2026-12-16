@@ -22,6 +22,24 @@ class PopulationTest {
   }
 
   @Test
+  void unsupportedRosterShapesRemainRejectedWithoutChangingSavedData() {
+    var missing = new JsonObject();
+    for (var value : new JsonElement[] {JsonNull.INSTANCE, new JsonObject(), new JsonPrimitive(128)}) {
+      var invalid = new JsonObject();
+      invalid.add("residents", value);
+      var before = invalid.deepCopy();
+      assertThrows(IllegalArgumentException.class, () -> SettlementPopulation.validate(invalid));
+      assertEquals(before, invalid);
+    }
+    assertThrows(IllegalArgumentException.class, () -> SettlementPopulation.validate(missing));
+    assertFalse(missing.has("residents"), "Validation must not silently create or discard a roster");
+    var oversized = town("oversized", 129);
+    var before = oversized.deepCopy();
+    assertThrows(IllegalArgumentException.class, () -> SettlementPopulation.validate(oversized));
+    assertEquals(before, oversized);
+  }
+
+  @Test
   void lowerSavedTargetsAndFullRostersRemainIndependent() {
     var t = town("first", 128);
     assertEquals(128, SettlementPopulation.target(t));

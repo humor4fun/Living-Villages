@@ -52,6 +52,7 @@ class FairytaleCatalogTest {
     String file = TYPE + "--" + TYPE + "_heritage.json.gz";
     JsonObject town = new JsonObject();
     town.addProperty("project", file);
+    town.add("residents", new JsonArray());
     var job = JsonParser.parseString("{\"phase\":\"building\",\"cursor\":43123,\"before\":[0,1],\"beforePalette\":[\"minecraft:air\",\"minecraft:dirt\"],\"stocked\":[\"17_24_20\"]}").getAsJsonObject();
     var beforeCells = new JsonArray();
     for (int i = 0; i < 86387; i++) beforeCells.add(i == 43123 ? 1 : 0);

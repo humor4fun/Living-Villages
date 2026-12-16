@@ -27,8 +27,10 @@ public final class SettlementPopulation {
 
   public static void validate(JsonObject town) {
     target(town);
+    if (!town.has("residents") || !town.get("residents").isJsonArray())
+      throw new IllegalArgumentException("Missing or invalid settlement roster; saved data preserved");
     var residents = town.getAsJsonArray("residents");
-    if (residents == null || residents.size() > MAX)
+    if (residents.size() > MAX)
       throw new IllegalArgumentException(
           "Settlement roster exceeds 128 residents; saved data preserved");
     Set<String> ids = new HashSet<>();

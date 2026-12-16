@@ -297,6 +297,7 @@ class ServiceOrdersTest {
     var state = new SettlementState();
     var town = new JsonObject();
     town.addProperty("journal", "pending-construction");
+    town.add("residents", new JsonArray());
     var credit = new JsonObject();
     credit.addProperty("minecraft:oak_log", 12);
     town.add("credit", credit);
