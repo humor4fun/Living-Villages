@@ -61,3 +61,22 @@ body{background:#16394c;background-image:linear-gradient(135deg,#1e5360 0%,#1639
 #gravestones .grave-nameplate{display:inline-block;background:#252525bf;color:#fff;font:18px/1.15 monospace;padding:3px 7px;white-space:pre;text-shadow:1px 1px #333}
 #gravestones .grave-example .block-figure{margin-top:0}
 #gravestones .grave-example small{display:block;font-size:11px;line-height:1.3;color:#456376}
+
+/* Source badges are tied to model recipes, including sites outside the atlas. */
+figure[data-render-key]{position:relative}
+:where(figure[data-render-key])>.biome-badge{position:absolute;top:4px;left:4px;z-index:1}
+.cover-scene figure.cover-village{position:absolute;margin:0}
+.cover-scene figure.cover-village>img{inset:0;width:100%;height:100%}
+.cover-scene figure.cover-village>.biome-badge{top:16px;left:40px}
+.biome-comparison-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 10px}
+.biome-comparison-grid figure{min-width:0;padding:7px 6px 6px;border-bottom-width:3px}
+.biome-comparison-grid .biome-badge{position:static;width:100%;padding:4px 2px;font-size:12px;line-height:1.25;text-transform:none;letter-spacing:0;white-space:nowrap}
+.biome-comparison-grid img{height:100px;margin:3px 0}
+.biome-comparison-grid figcaption{font-size:11.5px;line-height:1.2;margin-top:3px}
+.biome-faction-comparison{display:grid;grid-template-columns:140px 140px 1fr;gap:12px;align-items:center;padding:8px;background:var(--wash);margin-bottom:12px}
+.biome-faction-comparison img{height:105px;width:100%}
+.biome-faction-comparison p,.biome-guidance p{font-size:13px;line-height:1.35;margin:0}
+.biome-guidance{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bridge-comparison{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+.bridge-comparison img{height:84px;width:100%}
+.bridge-comparison figcaption{font-size:12px;margin:0;text-align:center}

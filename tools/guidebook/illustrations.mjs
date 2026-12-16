@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {illustrationSources,sourceTheme} from './render-catalog.mjs';
+const generic=key=>/^(?:person--|llama(?:--|$)|block--|paver--|ingredient--|room--|layout--)/.test(key);
+const keyOf=file=>file.replace(/^assets\//,'').replace(/\.png$/,'');
+export function illustrationHelpers(data,h){
+ const sources=new Map(illustrationSources(data).map(s=>[s.key,s]));
+ const fig=(file,alt,cls='',after='')=>{
+  const key=keyOf(file),source=sources.get(key);assert(source||generic(key),'Register guide illustration source '+key);
+  const attrs=source?` data-render-key="${h(key)}" data-biome="${h(source.theme)}" data-source-biome="${h(source.biome)}"`:'';
+  const badge=source?`<span class="biome-badge">${h(sourceTheme(source.theme).name)}</span>`:'';
+  return `<figure class="${h(cls)}"${attrs}>${badge}<img src="assets/${h(file)}" alt="${h(alt)}" loading="lazy">${after}</figure>`;
+ };
+ return {fig,sourceFor:file=>sources.get(keyOf(file))};
+}
+export function verifyIllustrationBadges(data,html,manifestSources){
+ const expected=illustrationSources(data);assert.deepEqual(manifestSources,expected,'Keep illustration source metadata synchronized with model recipes');
+ const sources=new Map(expected.map(s=>[s.key,s])),seen=new Map(),all=new Map();
+ const attrs=tag=>Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
+ for(const [,file] of html.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.png)"/g)){const key=keyOf(file);assert(sources.has(key)||generic(key),'Register guide illustration source '+key);if(sources.has(key))all.set(key,(all.get(key)??0)+1);}
+ let badges=0;
+ for(const [,tag,body] of html.matchAll(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g)){
+  const images=[...body.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.png)"/g)],labels=[...body.matchAll(/<span class="biome-badge">([^<]+)<\/span>/g)];
+  const themed=images.map(([,file])=>sources.get(keyOf(file))).filter(Boolean);
+  if(!themed.length){assert.equal(labels.length,0,'Do not badge generic blocks or portraits');continue;}
+  assert.equal(themed.length,1,'Give each biome-specific illustration its own source badge');
+  const s=themed[0],a=attrs(tag);assert.equal(a['data-render-key'],s.key,'Missing illustration source binding '+s.key);assert.equal(a['data-biome'],s.theme,'Wrong illustration theme '+s.key);assert.equal(a['data-source-biome'],s.biome,'Wrong saved source biome '+s.key);
+  assert.deepEqual(labels.map(m=>m[1]),[sourceTheme(s.theme).name],'Missing or incorrect visible biome badge '+s.key);
+  seen.set(s.key,(seen.get(s.key)??0)+1);badges+=labels.length;
+ }
+ assert.deepEqual([...seen].sort(),[...all].sort(),'Badge every occurrence of biome-specific art, including cover, sites and appendices');
+ assert.equal([...html.matchAll(/class="biome-badge"/g)].length,badges,'Biome badges must belong to a registered illustration');
+ return {images:[...all.values()].reduce((a,b)=>a+b,0),sources:expected.length};
+}
+
+export function verifyBiomeComparison(data,html,pages){
+ assert.deepEqual(pages.filter(p=>p.topic==='biomes').map(p=>p.id),['local-materials'],'Keep the twelve-palette comparison on one authored page');
+ const page=html.match(/<article\b[^>]*id="local-materials"[^>]*>([\s\S]*?)<\/article>/)?.[1];assert(page,'Missing biome comparison page');
+ const palettes=[...page.matchAll(/data-render-key="biome--([^" ]+)"/g)].map(m=>m[1]);
+ assert.deepEqual(palettes.sort(),data.renderThemes.map(t=>t.id).sort(),'Show each of the twelve source palettes once');
+ const sources=illustrationSources(data),friendly=sources.find(s=>s.key==='cottage--parlor'),hostile=sources.find(s=>s.key==='cottage--pillager');
+ assert(friendly&&hostile,'Export both comparison models');
+ for(const field of ['family','variant','theme','biome'])assert.equal(hostile[field],friendly[field],'Compare the same underlying cottage source '+field);
+ assert.equal(hostile.faction,'pillager');assert(page.includes('data-render-key="'+hostile.key+'"'),'Use the textured pillager model in the comparison');
+}

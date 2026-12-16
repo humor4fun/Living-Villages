@@ -28,6 +28,16 @@ For a frozen checkout that predates this mode, run `node /absolute/path/to/bound
 
 Default `npm run check` and `npm run guidebook:check` still enforce the complete generated guide and PDF checks for the future artifact batch. A passing source gate does not establish rendered guide/PDF freshness or release readiness. Do not regenerate guides, print PDFs or package/publish releases while that work is paused. The verification workflow runs source validation without creating an import archive; release/artifact automation must retain its full gate when resumed.
 
+## Biome comparison and illustration sources
+
+The authored biome chapter is one page: twelve cottage palettes, a village/pillager comparison of the same cottage layout and short source-biome guidance. Biome names remain explicit labels; generic block (including six-face paver orientation), ingredient, room-layout and character art does not receive invented biome badges.
+
+`tools/guidebook/render-catalog.mjs` defines the lightweight source recipes shared by model export and guide markup. Building, cutaway, furnishing, landscape and bridge images carry the palette theme and canonical source-biome identifier used to construct their models. The common illustration helper places a visible badge on each occurrence, including the cover, atlas, setup appendix and other mechanic pages. Register a new site image before using it. Source checks reject missing/forged badges, unregistered site images, incorrect source metadata and labels on generic art. Full artifact checks also compare exported model metadata with the source registry.
+
+Pillager cottages are exported from the real cottage blueprint with the faction palette, preserving native block states, bars, cobwebs and standards. The old unexported chalet comparison is removed. The bridge chapter uses separate native-geometry examples for its Plains and Desert scenes, each with its own source badge; presentation water/banks cannot overwrite bridge cells. Cutaways filter local block arrays without replacing or changing cached full blueprint plans; full → cutaway → full source regressions protect later renders. Existing layouts and gameplay geometry are unchanged.
+
+During the artifact pause, source tests verify the one-page inventory, model recipes and badge associations only. Actual Letter fit, label readability, footer clearance, responsive behavior and native-texture appearance are **deferred** until the grouped guide/PDF verification. No generated HTML, artwork, manifest, proof or PDF is refreshed for this source change.
+
 ## Tools and preview
 
 The portable Ubuntu toolchain pins Node and Python in `tools/guidebook/node-version` and `python-version`. Install those versions, Python's `venv` support and the GitHub CLI (`gh`, needed for asset downloads and included on hosted Ubuntu runners), then run:
