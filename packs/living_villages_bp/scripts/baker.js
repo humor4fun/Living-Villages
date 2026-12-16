@@ -1,26 +1,8 @@
 import {housingSlots} from './housing.js';
 import {workplacesFor} from './jobs.js';
-import {workerItem} from './worker-stores.js';
 import {workerDistance} from './worker-catalog.js';
 
-// A direct crafting recipe: no fuel, flour, eggs or milk are accepted/substituted.
-// Native copies preserve the unconsumed remainder; no personal item is reconstructed.
-export function prepareBread({o,from,to,slot,ItemStack,ready}){
- const input=()=>{
-  const item=from.getItem(o.slot),plain=workerItem(item,ItemStack);
-  if(!plain||plain.typeId!=='minecraft:wheat'||plain.amount<3)throw Error('Bread needs 3 plain wheat in the selected ingredient slot');
-  return item;
- };
- input();
- return {reservation:{slot},commit(){
-  ready();const item=input();if(to.getItem(slot))throw Error('Bread output slot changed; clear an empty slot');
-  const remainder=item.amount>3?item.clone():undefined;if(remainder)remainder.amount=item.amount-3;
-  // Prepared intent is persisted by ServiceOrders BEFORE these synchronous calls.
-  // Debit first; any exception/uncertain restart pauses forever, never recreates food.
-  from.setItem(o.slot,remainder);
-  to.setItem(slot,new ItemStack('minecraft:bread',1));
- }};
-}
+export {prepareBread} from './baker-custody.js';
 
 export function bakerContext({v,r,actor,read,job,go,now}){
  if(r?.role!=='baker'||!r.home||!r.work)throw Error('Assign a housed Baker to a bakery workplace');

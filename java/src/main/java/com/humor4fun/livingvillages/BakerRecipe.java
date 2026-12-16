@@ -25,12 +25,18 @@ final class BakerRecipe {
 
   static void validate(ServerWorld w, NbtCompound record) {
     if (!record.contains("recipe")) return;
-    if (!record.getString("recipe").equals(ID))
+    if (!record.getString("recipe").equals(ID) || record.getInt("recipeCustody") != 2)
       throw new IllegalStateException("Unsupported production recipe; preserve WAL");
     if (NativeCustody.terminal(record)) return;
+    String stage = record.getString("recipeStage");
+    if (!stage.isEmpty()) {
+      if (!java.util.Set.of("remainder_admit", "remainder_done").contains(stage))
+        throw new IllegalStateException("Unsupported bakery remainder phase; preserve WAL");
+      NativeCustody.requireAddress(record.getCompound("remainder"));
+    }
     var before = decode(w, record.getCompound("inputSnapshot"));
     ingredient(before);
-    var paid = before.copyWithCount(3);
+    var paid = before;
     if (!paid.encode(w.getRegistryManager()).equals(record.getCompound("payload"))
         || !new ItemStack(Items.BREAD).encode(w.getRegistryManager()).equals(record.getCompound("creditPayload")))
       throw new IllegalStateException("Unsupported bakery recipe quantities; preserve WAL");
@@ -40,8 +46,10 @@ final class BakerRecipe {
     var before = NativeStoreCustody.payload(w, record);
     ingredient(before);
     record.putString("recipe", ID);
+    record.putInt("recipeCustody", 2);
     record.put("inputSnapshot", before.encode(w.getRegistryManager()));
-    record.put("payload", before.copyWithCount(3).encode(w.getRegistryManager()));
+    // Whole original stack is escrowed. No remainder is ever public before checked proof.
+    record.put("payload", before.encode(w.getRegistryManager()));
     record.put("creditPayload", new ItemStack(Items.BREAD).encode(w.getRegistryManager()));
     validate(w, record);
     return record;
@@ -49,8 +57,10 @@ final class BakerRecipe {
 
   static ItemStack credit(ServerWorld w, NbtCompound record) {
     validate(w, record);
-    return record.contains("recipe") && !record.getBoolean("returning")
-        ? decode(w, record.getCompound("creditPayload")) : NativeStoreCustody.payload(w, record);
+    if (!record.contains("recipe")) return NativeStoreCustody.payload(w, record);
+    if (!record.getBoolean("returning")) return decode(w, record.getCompound("creditPayload"));
+    var original = NativeStoreCustody.payload(w, record);
+    return record.getString("recipeStage").equals("remainder_done") ? original.copyWithCount(3) : original;
   }
 
   private BakerRecipe() {}

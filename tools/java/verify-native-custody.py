@@ -48,6 +48,7 @@ required_units = [
     "everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays",
 ]
 required_server = [
+    "bakerOldSourceFileAndIndependentRecipientsCannotDuplicateUnprovedRemainder",
     "bakerPaidBreadPickedUpBeforeDoneNeverReplaysAfterIndependentSave",
     "bakerEveryCheckedWalBoundaryReloadsPartialDebitAndOnePaidRecipe",
     "bakerPhysicalProofFailuresAndThirdRecipientsNeverEscapeUnpaidBread",

@@ -57,12 +57,14 @@ public class BakerGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-wal",tickLimit=400)
   public void bakerEveryCheckedWalBoundaryReloadsPartialDebitAndOnePaidRecipe(TestContext c) throws Exception {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(80000);var b=a.east(32);
-    for(String phase:List.of("extract","owned","admit","done"))
+    for(String phase:List.of("extract","owned","remainder_admit","remainder_done","admit","done"))
       for(String boundary:List.of("pending-write","pending-read","file-force","rename","directory-force"))
         for(boolean after:List.of(false,true)){
           stores(c,a,b);var j=journal();String id=j.issue();var r=recipe(c,a,b,id,j);
           var adapter=new NativeStoreCustody(w,id,j);
           if(!phase.equals("extract"))NativeCustody.begin(id,r,j::put,adapter);
+          if(!Set.of("extract","owned").contains(phase))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
+          if(Set.of("remainder_done","admit","done").contains(phase))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
           if(Set.of("admit","done").contains(phase))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
           if(phase.equals("done"))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
           var fired=new AtomicBoolean();
@@ -94,7 +96,7 @@ public class BakerGameTests implements FabricGameTest {
       var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();
       var j=journal();String id=j.issue();var normal=new NativeStoreCustody(w,id,j);
       NativeCustody.begin(id,recipe(c,a,b,id,j),j::put,normal);
-      if(side.equals("admission"))NativeCustody.recover(id,j.get(id),false,j::put,normal);
+      if(side.equals("admission"))for(int n=0;n<3;n++)NativeCustody.recover(id,j.get(id),false,j::put,normal);
       var fired=new AtomicBoolean();
       var fault=new NativeStoreCustody(w,id,j,(name,post)->{
         if(side.equals("admission")){
@@ -113,7 +115,9 @@ public class BakerGameTests implements FabricGameTest {
       // Preserve the independently saved staged target, rather than overwriting it with empty live state.
       var io=(net.minecraft.world.storage.StorageIoWorker)w.getChunkManager().getChunkIoWorker();io.completeAll(true).join();
       var saved=io.readChunkData(new ChunkPos(b)).join().orElseThrow();
-      var source=NativeStoreCustody.persist(w,a);
+      // Read the ACTUAL independent file. In particular a pre-write source failure leaves
+      // the original 12 wheat/no debit receipt. Never force-save the live after-state here.
+      var source=io.readChunkData(new ChunkPos(a)).join().orElseThrow();
       CustodyGameTests.reloadParticipant(w,a,source);CustodyGameTests.reloadParticipant(w,b,saved);
       j=new CustodyJournal(j.path());finish(c,a,b,j,id,false);player.discard();
     }
@@ -125,7 +129,7 @@ public class BakerGameTests implements FabricGameTest {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(88000);var b=a.east(32);stores(c,a,b);
     var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);
     NativeCustody.begin(id,recipe(c,a,b,id,j),j::put,adapter);
-    NativeCustody.recover(id,j.get(id),false,j::put,adapter);NativeCustody.recover(id,j.get(id),false,j::put,adapter);
+    for(int n=0;n<4;n++)NativeCustody.recover(id,j.get(id),false,j::put,adapter);
     var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();player.getInventory().insertStack(NativeInventories.at(w,b).removeStack(0));
     var playerData=new NbtCompound();playerData.put("Inventory",player.getInventory().writeNbt(new NbtList()));
     var file=Files.createTempDirectory("baker-paid-player-").resolve("player.nbt");CustodyJournal.write(file,playerData);reload(c,a,b);
@@ -135,6 +139,67 @@ public class BakerGameTests implements FabricGameTest {
     c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Consumed output never replays");
     c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Only three wheat paid");
     new NativeStoreCustody(w,id,j).retire(j.get(id));fresh.discard();player.discard();c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-source-escape",tickLimit=400)
+  public void bakerOldSourceFileAndIndependentRecipientsCannotDuplicateUnprovedRemainder(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(93000);var b=a.east(32);var third=a.east(64);
+    w.getChunk(third);w.setBlockState(third,Blocks.BARREL.getDefaultState());
+    for(String participant:List.of("source","remainder"))for(String stage:List.of("write","sync","directory-force","read","success"))for(boolean after:List.of(false,true)){
+      stores(c,a,b);w.setBlockState(a.down(),Blocks.HOPPER.getDefaultState());
+      var hopper=(net.minecraft.block.entity.HopperBlockEntity)w.getBlockEntity(a.down());hopper.clear();
+      var recipient=NativeInventories.at(w,third);recipient.clear();
+      var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();
+      var j=journal();String id=j.issue();var normal=new NativeStoreCustody(w,id,j);
+      recipient.setStack(1,NativeInventories.at(w,a).removeStack(1));NativeStoreCustody.persist(w,third);
+      var record=recipe(c,a,b,id,j); // prepare proved the ORIGINAL source file, before extraction.
+      var io=(net.minecraft.world.storage.StorageIoWorker)w.getChunkManager().getChunkIoWorker();
+      NativeCustody.begin(id,record,j::put,normal);
+      if(participant.equals("remainder"))NativeCustody.recover(id,j.get(id),false,j::put,normal);
+      var originalDisk=io.readChunkData(new ChunkPos(a)).join().orElseThrow();
+      c.assertTrue(NativeInventories.at(w,a).getStack(0).isEmpty(),"Whole native original, including remainder, is private escrow");
+      var playerFile=Files.createTempDirectory("baker-source-player-").resolve("player.nbt");
+      var fired=new AtomicBoolean();
+      var fault=new NativeStoreCustody(w,id,j,(name,post)->{
+        // Actual native player AND hopper reads/transfers of the SOURCE during every
+        // physical proof boundary. Only the unrelated metadata keepsake remains public.
+        player.getInventory().insertStack(NativeInventories.at(w,a).removeStack(0));
+        net.minecraft.block.entity.HopperBlockEntity.extract(w,hopper);
+        for(int n=0;n<hopper.size();n++){var item=hopper.removeStack(n);if(!item.isEmpty())recipient.setStack(n,item);}
+        NativeStoreCustody.persist(w,third);
+        var data=new NbtCompound();data.put("Inventory",player.getInventory().writeNbt(new NbtList()));CustodyJournal.write(playerFile,data);
+        c.assertEquals(NativeInventories.count(player.getInventory(),Items.WHEAT)+NativeInventories.count(recipient,Items.WHEAT),0,"No unproved remainder escapes to independently saved recipients");
+        if(name.equals(stage)&&post==after&&fired.compareAndSet(false,true))throw new java.io.IOException("source proof fault");
+      });
+      try{NativeCustody.recover(id,j.get(id),false,j::put,fault);}catch(java.io.IOException expected){}
+      c.assertTrue(fired.get()!=stage.equals("success"),"Actual source/remainder IO outcome exercised");
+      if(stage.equals("success")&&participant.equals("remainder")){
+        // Once proved, ordinary collection is allowed. Persist that completed collection
+        // independently and verify remainder receipts prevent every later replay.
+        player.getInventory().insertStack(NativeInventories.at(w,a).removeStack(0));
+        var data=new NbtCompound();data.put("Inventory",player.getInventory().writeNbt(new NbtList()));CustodyJournal.write(playerFile,data);
+        NativeStoreCustody.persist(w,a);
+      }
+      io.completeAll(true).join();
+      var sourceDisk=io.readChunkData(new ChunkPos(a)).join().orElseThrow();
+      if(stage.equals("write")&&!after)c.assertTrue(sourceDisk.equals(originalDisk),"Before-write failure retains exact old source file; no forced after-state save");
+      var targetDisk=io.readChunkData(new ChunkPos(b)).join().orElseThrow();var thirdDisk=io.readChunkData(new ChunkPos(third)).join().orElseThrow();
+      // NO persist(source) after the fault: reconstruct the actual original or new native file.
+      CustodyGameTests.reloadParticipant(w,a,sourceDisk);CustodyGameTests.reloadParticipant(w,b,targetDisk);CustodyGameTests.reloadParticipant(w,third,thirdDisk);
+      var freshPlayer=c.createMockCreativeServerPlayerInWorld();freshPlayer.getInventory().clear();freshPlayer.getInventory().readNbt(CustodyJournal.read(playerFile).getList("Inventory",10));
+      for(int n=0;n<10;n++){j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),false,j::put,new NativeStoreCustody(w,id,j));}
+      int wheat=0,bread=0;for(var inv:List.of(NativeInventories.at(w,a),NativeInventories.at(w,b),NativeInventories.at(w,third),freshPlayer.getInventory())){
+        wheat+=NativeInventories.count(inv,Items.WHEAT);bread+=NativeInventories.count(inv,Items.BREAD);
+      }
+      c.assertTrue(wheat==12&&bread==0||wheat==9&&bread==1,"Old source plus independently persisted recipients conserve exactly one unpaid/paid batch after repeated restart");
+      // Hopper may collect unrelated metadata; the native named tool is retained exactly once.
+      int tools=0;for(var inv:List.of(NativeInventories.at(w,a),NativeInventories.at(w,third)))for(int n=0;n<inv.size();n++)if(inv.getStack(n).isOf(Items.DIAMOND_PICKAXE)){
+        tools++;c.assertEquals(inv.getStack(n).getDamage(),37,"Opaque unrelated native item is preserved");
+      }
+      c.assertEquals(tools,1,"No unrelated metadata item discarded");
+      new NativeStoreCustody(w,id,j).retire(j.get(id));freshPlayer.discard();player.discard();
+    }
+    c.complete();
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-policy",tickLimit=400)
@@ -157,7 +222,7 @@ public class BakerGameTests implements FabricGameTest {
     try {
       var order=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID));
       for(int i=0;i<3;i++)ServiceOrders.step(order.get(),()->ServiceEngine.ready(w,order.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);order.set(o);});
-      for(int i=0;i<6;i++)ServiceCustody.reconcile(w);
+      for(int i=0;i<12;i++)ServiceCustody.reconcile(w);
       c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Real production engine pays exactly 3 wheat");
       c.assertTrue(NativeInventories.at(w,b).getStack(0).isOf(Items.BREAD),"Production output is bread, separate from trades");
       var second=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);

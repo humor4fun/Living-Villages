@@ -1,9 +1,9 @@
-import {prepareBread} from "./baker.js";
+import {prepareBread,recoverBread} from "./baker-custody.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
 export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,bakerReady=()=>{throw Error("Baker context unavailable");}}){
- function prepare(o){
+ function sites(o){
   for(const at of [o.source,o.destination]){
    if(locked(at))throw Error("Store is recovering another operation");
    const block=read(at);if(!block)throw Error("Source or output store is unloaded");
@@ -12,6 +12,9 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    const accessible=[[1,0],[-1,0],[0,1],[0,-1]].some(([x,z])=>{const p={x:at.x+x,y:at.y,z:at.z+z};return read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid;});
    if(!accessible)throw Error("Store needs a clear standing space");
   }
+ }
+ function prepare(o){
+  sites(o);
   const from=stores.container(o.source),to=stores.container(o.destination);
   if(workerKey(o.source)===workerKey(o.destination)||from===to||
    from.size>27&&Math.abs(o.source.x-o.destination.x)+Math.abs(o.source.y-o.destination.y)+Math.abs(o.source.z-o.destination.z)===1)throw Error("Choose separate stores; double-chest halves share one inventory");
@@ -30,5 +33,9 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    from.moveItem(o.slot,slot,to);
   }};
  }
- return {prepare};
+ return {prepare,recover(o){
+  if(o.service!=="baker_bread"||o.bedrockCustody!==2)throw Error("Legacy handoff has no native bundle custody; preserve records and inspect stores");
+  const from=stores.container(o.source),to=stores.container(o.destination);
+  return recoverBread(o,{from,to,validate:()=>{sites(o);bakerReady(o);}});
+ }};
 }

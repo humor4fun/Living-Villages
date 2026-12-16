@@ -22,6 +22,10 @@ public final class NativeCustody {
     /** Checked inventory+receipt write, sync and saved receipt verification. */
     void prove(NbtCompound record, String side) throws IOException;
 
+    /** Optional producer-owned checked phases before the ordinary final admission. */
+    default boolean beforeAdmission(String id, NbtCompound record, boolean cancel, Journal journal)
+        throws IOException { return false; }
+
     /** Resolve a currently empty slot in the pinned original output (or source on return). */
     NbtCompound admission(NbtCompound record, boolean returning) throws IOException;
   }
@@ -117,6 +121,7 @@ public final class NativeCustody {
           throw new IllegalStateException(
               "Durable source receipt missing; preserve journal/chunks and restore coherent"
                   + " backup");
+        if (adapter.beforeAdmission(id, r, cancel || r.getBoolean("returning"), journal)) return;
         var next = r.copy();
         next.putBoolean("returning", cancel || r.getBoolean("returning"));
         next.put("admission", adapter.admission(next, next.getBoolean("returning")));
