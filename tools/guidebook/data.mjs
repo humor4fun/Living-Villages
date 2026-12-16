@@ -37,9 +37,10 @@ export function renderSourceBytes(){return Buffer.concat(renderSourcePaths().map
 export function buildingIllustrationModel(source){
  const theme=sourceTheme(source.theme),palette=paletteForFaction(themePalette(theme),source.faction);
  const p=blueprint(source.family,source.variant,palette,0,3);
- if(source.cutaway==='buried')p.blocks=p.blocks.filter(b=>b.y<4&&b.x<21&&b.z>5&&b.z<12);
- if(source.cutaway==='estate')p.blocks=p.blocks.filter(b=>b.y<4);
- return {...source,width:p.width,depth:p.depth,height:source.cutaway==='buried'?4:p.height,blocks:p.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};
+ let blocks=p.blocks;
+ if(source.cutaway==='buried')blocks=blocks.filter(b=>b.y<4&&b.x<21&&b.z>5&&b.z<12);
+ if(source.cutaway==='estate')blocks=blocks.filter(b=>b.y<4);
+ return {...source,width:p.width,depth:p.depth,height:source.cutaway==='buried'?4:p.height,blocks:blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};
 }
 export function* illustrationModels(data=facts()){
  const model=(key,p,cut=false)=>({key,width:p.width,depth:p.depth,height:p.height,blocks:p.blocks.filter(b=>b.type!=='minecraft:air' && (!cut || b.y<4)).map(b=>[b.x,b.y,b.z,b.type,b.states??{}])});

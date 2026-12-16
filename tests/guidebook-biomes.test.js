@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {facts,buildingIllustrationModel} from '../tools/guidebook/data.mjs';
+import {facts,buildingIllustrationModel,sha} from '../tools/guidebook/data.mjs';
 import {illustrationSources,sourceTheme,sceneIllustrations} from '../tools/guidebook/render-catalog.mjs';
 import {illustrationHelpers,verifyIllustrationBadges,verifyBiomeComparison} from '../tools/guidebook/illustrations.mjs';
 import {showcaseModels} from '../tools/guidebook/render-scenes.mjs';
@@ -49,5 +49,16 @@ test('Site render recipes: each scene has truthful biome metadata and bridges re
   for(let n=0;n<=64;n++)if(bridgePierSection(b,n))b.piers[n]=deep&&n!==0&&n!==64?[null,null]:[n===0||n===64?62:31,n===0||n===64?62:31];
   const cells=new Map(model.blocks.map(b=>[b.slice(0,3).join(','),b.slice(3)]));
   for(let n=0;n<=64;n++)for(const op of bridgeSection(b,n))assert.deepEqual(cells.get([op.at.x,op.at.y-31,op.at.z+4].join(',')),[op.after[0],op.after[1]??{}],key+': context must not overwrite native bridge cells');
+ }
+});
+test('Cutaway rendering preserves cached full blueprints across full-cutaway-full calls',()=>{
+ for(const source of sources.filter(s=>s.cutaway)){
+  const full={...source,key:source.key+'--full-probe',cutaway:undefined};
+  const palette=paletteForFaction(themePalette(sourceTheme(source.theme)),source.faction);
+  const cached=blueprint(source.family,source.variant,palette,0,3),originalBlocks=cached.blocks;
+  const before=buildingIllustrationModel(full),cutaway=buildingIllustrationModel(source),after=buildingIllustrationModel(full);
+  assert(cutaway.blocks.length<before.blocks.length,'Cutaway should actually crop '+source.key);
+  assert.equal(cached.blocks===originalBlocks,true,'Do not replace the shared cached block array: '+source.key);
+  assert.equal(sha(JSON.stringify(after)),sha(JSON.stringify(before)),'Full render must remain identical after '+source.key);
  }
 });
