@@ -74,7 +74,7 @@ if links:
  assert len(links)>=len(manifest['buildings']), 'Missing book navigation links'
  # Chapter/category branches and named entries are easier to browse than
  # a flat list of repeated atlas and profession headings.
- labels={'welcome':'Welcome','editions':'Setup and editions','commands':'Commands','villages':'Start a settlement','people':'People and professions','buildings':'Building atlas','rooms':'Room directory','index':'Alphabetical index'}
+ labels={'welcome':'Welcome','editions':'Setup and editions','commands':'Commands','workshop':'Object directory','machinery':'Quarry machinery','villages':'Start a settlement','people':'People and professions','buildings':'Building atlas','rooms':'Room directory','index':'Alphabetical index'}
  parents={};categories={};appendix=None;index_parents={}
  for p in manifest['pages']:
   topic=p['topic']

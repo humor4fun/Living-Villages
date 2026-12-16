@@ -1,0 +1,25 @@
+/* Authored layout; actual browser/PDF measurements await the artifact batch. */
+.sheet[data-topic="workshop"] { --accent: #bd6b27; --wash: #fff5e9; }
+.object-group-heading { font-size: 14px; letter-spacing: .08em; border-bottom: 3px solid var(--accent); padding-bottom: 8px; }
+.workshop-objects { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 22px; }
+.workshop-object { min-width: 0; display: grid; grid-template-columns: 112px minmax(0,1fr); column-gap: 14px; padding: 12px; background: var(--wash); break-inside: avoid; }
+.workshop-object .block-figure { grid-row: span 3; }
+.workshop-object .block-figure img { width: 112px; height: 132px; }
+.workshop-object h3 { font-size: 17px; margin: 4px 0 6px; }
+.workshop-object p { font-size: 13px; line-height: 1.35; margin: 0 0 8px; }
+.object-instructions { font-size: 12px; align-self: end; }
+#machine-recipes .recipe { padding: 12px; min-height: 300px; }
+#machine-recipes .recipe > h3 { min-height: 22px; margin-bottom: 10px; }
+#machine-recipes .recipe-crafting { display: grid; grid-template-columns: 134px 18px minmax(0,1fr); gap: 8px; align-items: center; }
+#machine-recipes .recipe-output { min-width: 0; text-align: center; }
+#machine-recipes .recipe-output .block-figure img { height: 136px; width: 136px; max-width: 100%; margin: auto; }
+.recipe-arrow { font-size: 23px; color: var(--accent); }
+#machine-recipes .recipe-output .recipe-result { display: block; margin: 4px 0 0; }
+/* Preserve the 3×3 native ingredient grid; enlarge only the result beside it. */
+#machine-recipes .craft-grid { grid-template-columns: repeat(3,42px); gap: 4px; }
+#machine-recipes .craft-grid span { height: 42px; }
+#machine-recipes .craft-grid .ingredient-image { width: 35px; height: 35px; }
+.paver-output { width: 112px; }
+.paver-output .block-figure img { height: 112px; width: 112px; }
+.inline-art[data-recipe] .block-figure img { height: 112px; width: 112px; }
+.stump-profile figcaption { font-family: FieldDisplay; text-align: center; color: var(--ink); }
