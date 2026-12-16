@@ -4,11 +4,13 @@ import {PALETTES,selectPalette} from '../../packs/living_villages_bp/scripts/pal
 import {roomLoot} from '../../packs/living_villages_bp/scripts/room-loot.js';
 import {contributionCost} from '../../packs/living_villages_bp/scripts/economy.js';
 import {localPalette} from '../../packs/living_villages_bp/scripts/local-materials.js';
+import {paletteForFaction} from '../../packs/living_villages_bp/scripts/pillager-style.js';
 import {javaBlock,javaItem} from './block-map.mjs';
 
 export function nativeTemplate(input) {
- const {id,variant,layoutSeed,decorVersion=3,villageId='',palette:requested=PALETTES.plains,observations,special=false}=JSON.parse(input);
- const palette=observations?localPalette(selectPalette(observations),observations):requested;
+ const {id,variant,layoutSeed,decorVersion=3,villageId='',palette:requested=PALETTES.plains,observations,special=false,faction='friendly'}=JSON.parse(input);
+ if(!['friendly','pillager'].includes(faction))throw new Error('Invalid faction');
+ const palette=paletteForFaction(observations?localPalette(selectPalette(observations),observations):requested,faction);
  if(!Number.isInteger(layoutSeed)||layoutSeed<0||layoutSeed>0xffffffff)throw new Error('Invalid layout seed');
  const p=blueprint(id,variant,palette,layoutSeed,decorVersion),types=[],lookup=new Map();
  const blocks=constructionOrder(p.blocks).map(b=>{

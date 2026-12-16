@@ -15,20 +15,45 @@ import net.minecraft.village.*;
 import net.minecraft.world.World;
 
 /** Managed residents keep their entity, native trades and real carried work inventory. */
-public final class WorkerEntity extends VillagerEntity {
+public class WorkerEntity extends VillagerEntity {
   private static final TrackedData<String> ROLE =
       DataTracker.registerData(WorkerEntity.class, TrackedDataHandlerRegistry.STRING);
-  private final SimpleInventory workPack = new SimpleInventory(18);
+  private static final TrackedData<String> FACTION =
+      DataTracker.registerData(WorkerEntity.class, TrackedDataHandlerRegistry.STRING);
+  private String settlement = "";
+
+  public boolean hostile() {
+    return getDataTracker().get(FACTION).equals("pillager");
+  }
+
+  public String settlement() {
+    return settlement;
+  }
+
+  public void membership(JsonObject town) {
+    getDataTracker().set(FACTION, NativeFactions.faction(town));
+    settlement = town.get("id").getAsString();
+  }
+
+  public NbtCompound custodyReceipts = new NbtCompound();
+  NbtCompound legacyFactionReceipts = new NbtCompound();
+  private net.minecraft.nbt.NbtElement legacyFactionReceiptData;
+  private final SimpleInventory workPack = new FactionPackInventory(this);
   public NbtCompound work = new NbtCompound();
 
   public WorkerEntity(EntityType<? extends VillagerEntity> type, World world) {
     super(type, world);
+    String id = Registries.ENTITY_TYPE.getId(type).toString();
+    if (id.equals("living_villages:pillager_builder")
+        || id.equals("living_villages:pillager_resident"))
+      getDataTracker().set(FACTION, "pillager");
   }
 
   @Override
   protected void initDataTracker(DataTracker.Builder builder) {
     super.initDataTracker(builder);
     builder.add(ROLE, "citizen");
+    builder.add(FACTION, "friendly");
   }
 
   public String role() {
@@ -50,6 +75,13 @@ public final class WorkerEntity extends VillagerEntity {
             .noneMatch(e -> e.getAsJsonObject().get("id").getAsString().equals(role)))
       throw new IllegalArgumentException("Unknown profession");
     if (role.equals(role())) return;
+    FactionCustody.requireIdle(this);
+    if (work.getBoolean("handoffUncertain")
+        || work.getBoolean("roadUncertain")
+        || work.getBoolean("fundingUncertain")
+        || work.contains("cargoLoaded"))
+      throw new IllegalArgumentException(
+          "Finish or inspect the saved native cargo/supply operation before changing profession");
     getDataTracker().set(ROLE, role);
     if (role.equals("builder"))
       getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE)
@@ -67,6 +99,19 @@ public final class WorkerEntity extends VillagerEntity {
         getCustomName() == null ? "Rowan" : getCustomName().getString().replaceAll(" the .+$", "");
     setCustomName(Text.literal(name + " the " + label).formatted(Formatting.GOLD));
     setCustomNameVisible(true);
+  }
+
+  @Override
+  public ActionResult interactMob(net.minecraft.entity.player.PlayerEntity player, Hand hand) {
+    return hostile() ? ActionResult.FAIL : super.interactMob(player, hand);
+  }
+
+  @Override
+  public boolean isTeammate(Entity other) {
+    if (hostile() && other instanceof net.minecraft.entity.mob.IllagerEntity) return true;
+    if (other instanceof WorkerEntity worker && (hostile() || worker.hostile()))
+      return hostile() == worker.hostile();
+    return super.isTeammate(other);
   }
 
   public SimpleInventory pack() {
@@ -101,10 +146,21 @@ public final class WorkerEntity extends VillagerEntity {
   @Override
   public void writeCustomDataToNbt(NbtCompound nbt) {
     super.writeCustomDataToNbt(nbt);
+    if (getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld)
+      custodyReceipts = FactionCustody.prune(serverWorld, custodyReceipts);
+    nbt.put("living_villages:faction_custody", custodyReceipts.copy());
+    if (legacyFactionReceiptData != null)
+      nbt.put("living_villages:custody", legacyFactionReceiptData.copy());
     nbt.putString("living_villages:role", role());
+    nbt.putString("living_villages:faction", getDataTracker().get(FACTION));
+    nbt.putString("living_villages:settlement", settlement);
     nbt.put("living_villages:work", work.copy());
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
-    for (int i = 0; i < 18; i++) items.set(i, workPack.getStack(i));
+    FactionCustody.inside(
+        () -> {
+          for (int i = 0; i < 18; i++) items.set(i, workPack.getStack(i));
+          return null;
+        });
     NbtCompound bag = new NbtCompound();
     Inventories.writeNbt(bag, items, getRegistryManager());
     nbt.put("living_villages:pack", bag);
@@ -113,25 +169,53 @@ public final class WorkerEntity extends VillagerEntity {
   @Override
   public void readCustomDataFromNbt(NbtCompound nbt) {
     super.readCustomDataFromNbt(nbt);
+    if (nbt.contains("living_villages:faction_custody")
+        && !nbt.contains("living_villages:faction_custody", 10))
+      throw new IllegalStateException("Unsupported native custody receipt; preserve entity NBT");
+    custodyReceipts = nbt.getCompound("living_villages:faction_custody").copy();
+    legacyFactionReceiptData =
+        nbt.contains("living_villages:custody") ? nbt.get("living_villages:custody").copy() : null;
+    legacyFactionReceipts =
+        legacyFactionReceiptData instanceof NbtCompound legacy ? legacy.copy() : new NbtCompound();
     if (nbt.contains("living_villages:role"))
       getDataTracker().set(ROLE, nbt.getString("living_villages:role"));
+    if (nbt.contains("living_villages:faction")) {
+      String faction = nbt.getString("living_villages:faction");
+      if (!java.util.Set.of("friendly", "pillager").contains(faction))
+        throw new IllegalArgumentException("Unknown saved faction");
+      getDataTracker().set(FACTION, faction);
+    }
+    settlement = nbt.getString("living_villages:settlement");
     work = nbt.getCompound("living_villages:work");
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
     Inventories.readNbt(nbt.getCompound("living_villages:pack"), items, getRegistryManager());
-    for (int i = 0; i < 18; i++) workPack.setStack(i, items.get(i));
+    FactionCustody.inside(
+        () -> {
+          for (int i = 0; i < 18; i++) workPack.setStack(i, items.get(i));
+          return null;
+        });
   }
 
   @Override
   protected void mobTick() {
-    if (!WorkerEngine.FIELD.contains(role())) super.mobTick();
+    if (FactionCustody.busy(this)) {
+      getNavigation().stop();
+      return;
+    }
+    if (!hostile() && !WorkerEngine.FIELD.contains(role())) super.mobTick();
   }
 
   @Override
   protected void dropInventory() {
     super.dropInventory();
     if (!getWorld().isClient) {
-      ItemScatterer.spawn(getWorld(), getBlockPos(), workPack);
-      workPack.clear();
+      // Reserved native slots remain represented by the durable faction WAL. Never drop a
+      // provisional copy or throw from death; unrelated gear follows ordinary native drops.
+      var drops = new SimpleInventory(18);
+      for (int slot = 0; slot < 18; slot++)
+        if (!FactionCustody.reserved(workPack, slot))
+          drops.setStack(slot, workPack.removeStack(slot));
+      ItemScatterer.spawn(getWorld(), getBlockPos(), drops);
     }
   }
 }

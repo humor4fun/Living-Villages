@@ -25,8 +25,25 @@ public final class VillageEntities {
               .maxTrackingRange(4)
               .build("living_villages:pump_packet"));
 
+  public static final EntityType<WorkerEntity> PILLAGER_RESIDENT = hostile("pillager_resident");
+  public static final EntityType<WorkerEntity> PILLAGER_BUILDER = hostile("pillager_builder");
+
+  private static EntityType<WorkerEntity> hostile(String id) {
+    return Registry.register(
+        Registries.ENTITY_TYPE,
+        Identifier.of(LivingVillages.ID, id),
+        EntityType.Builder.create(WorkerEntity::new, SpawnGroup.MONSTER)
+            .dimensions(.6F, 1.95F)
+            .maxTrackingRange(10)
+            .build(LivingVillages.ID + ":" + id));
+  }
+
   public static void initialize() {
     FabricDefaultAttributeRegistry.register(WORKER, VillagerEntity.createVillagerAttributes());
+    FabricDefaultAttributeRegistry.register(
+        PILLAGER_RESIDENT, VillagerEntity.createVillagerAttributes());
+    FabricDefaultAttributeRegistry.register(
+        PILLAGER_BUILDER, VillagerEntity.createVillagerAttributes());
   }
 
   private VillageEntities() {}

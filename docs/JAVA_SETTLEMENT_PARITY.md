@@ -26,7 +26,7 @@ Bedrock; the Java page and JAVA_EDITION.md describe native Java behavior.
 These remain absent until their own implementation lands; opening a settlement
 menu or assigning an outfit does not implement them:
 
-- Roads, bridges, exploration trails, expeditions, caravans and hostile settlement development.
+- Bridges, exploration trails, expeditions and Bedrock’s ten-member llama convoys, roadside cargo and multi-leg trade network. Native dry roads and guarded resident cargo runs are described below.
 - Reinforcement/plaque delivery, street decoration, lighting retrofits and infrastructure upgrades.
 - Mayor administration services beyond these controls: [#73](https://github.com/humor4fun/Living-Villages/issues/73).
 - Explorer, Road Builder, Pioneer and Quarry Operator field services: their profession/system issues, including [#74](https://github.com/humor4fun/Living-Villages/issues/74), [#75](https://github.com/humor4fun/Living-Villages/issues/75) and [#77](https://github.com/humor4fun/Living-Villages/issues/77).
@@ -59,3 +59,68 @@ Xbox acceptance are separate and cannot be inferred from these tests.
 Guide rendering, PDF generation and release/archive production are deferred by
 the user's active batch policy. Authored guide instructions are updated here;
 no deferred artifact stage is reported as passed.
+
+## Issue #9: native hostile baseline
+
+Pillager clusters of at least three within 32 blocks found a hostile camp only
+beside the shared tall timber/masonry outpost heuristic. Patrols alone do not.
+The managed hostile entities retain the native worker/villager inventory and
+brain APIs, with illager geometry/texture and faction-directed supplied combat;
+they are not vanilla raid participants. Discovery saves the original founder
+UUIDs, faction and a new managed Pillager Foreman; it never converts vanilla villagers or raiders. Original entity IDs,
+pack UUIDs and old construction snapshots remain unchanged. Missing faction
+fields mean friendly. A missing native UUID lookup means unloaded/unknown;
+only actual death events release membership. Final confirmed death of all
+founders, foreman and managed residents defeats the camp. This is the baseline,
+not the future persistent spawn-site defeat system.
+
+The foreman walks to founding chests/barrels and consumes ordinary real supplies.
+Newly completed camp containers join that saved store list. No later player
+chest is automatically claimed. The foreman obtains its real supplies and tools from those camp containers;
+autonomous hostile field harvesting is not implemented.
+There is no ambient hostile construction credit. Missing tools, materials,
+loaded terrain or a clear approach stop work with a status/shortage message.
+The paid construction journal requires a loaded foreman and an intact axe;
+construction wears it. Shared `pillager_v1` generation applies gray/black trim,
+stone roofs, bars, cobwebs and decorative standards to actual cells and their
+material bill. Completed records pin the source palette. Existing snapshots
+are never restyled on load.
+
+Hostile status is read-only: `/lv` reports progress and supplies, while project,
+funding, role, pack and service commands reject hostile towns. Native entity
+interaction cannot open hostile trades or accept direct gifts. Camp containers
+remain ordinary accessible native inventories. Decorative standards cannot
+create captains, raids or faction changes. Managed pillagers recognize native
+illagers as allies; supplied defenders oppose players, villagers, golems and
+opposing managed workers. Creative/spectator players are excluded. The free
+friendly basic clinic and linked player stores retain their existing behavior.
+
+Road Builders select an active same-faction settlement within 512 blocks and
+place a dry one-block cobblestone route, consuming real masonry and shovel
+wear. Obstacles, protected cells, water and unloaded terrain wait; this baseline
+does not route around obstacles or build bridges. A Trader carries one real
+native stack over a completed route, with an existing Caravan Guard carrying an
+intact sword within 26 blocks. The guard follows and defends the trader. Both
+stores and every visited road tile must be loaded/intact. Cargo stays on the
+resident through unload/restart; death drops its native pack. Source and output
+containers stay accessible. Opposing or defeated towns cannot exchange supplies.
+This is a small native convoy, not Bedrock’s spawned ten-member crew/llama train,
+procedural cargo recipe, roadside cargo or multi-leg network. Those differences
+remain explicitly unimplemented rather than being called parity.
+
+Native inventory handoffs and road payment use a forced native NBT WAL and
+co-serialized chunk, entity and town receipts. Each native receipt is flushed and
+read back before the next custody step can start. Restart resumes the original
+identity from independent receipts; missing/changed/unsupported images or IO
+failures preserve the WAL for inspection. There is no atomic-save assumption
+across chunk/entity/town files. Only pending slot deltas are reserved; normal reads and unrelated public slots
+remain usable. Hoppers/player transfers skip those slots, removal waits before
+drops, and worker duties/death safely retain exact private custody. Unconfirmed
+road surfaces and legacy uncertain markers stay blocked. See [the exact protocol](implementation/FACTION_CUSTODY.md).
+
+Authored instructions were manually reviewed against the discovery, controls,
+construction, death-event and transport paths. Focused Node checks compare exact
+shared styled cells/bills. New native unit and GameTest cases are authored;
+execution and exact evidence remain pending manager admission. Rendering, PDF,
+packaging and publication remain deferred. No graphical/device/hosted acceptance
+is claimed.

@@ -67,3 +67,4 @@ await import('./guidebook-character.test.js');
 await import("./fortress-guide.test.js");
 
 await import("./growth-time-guide.test.js");
+await import('./java-factions.test.js');

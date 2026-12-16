@@ -31,6 +31,7 @@ public final class VillageCommands {
     JsonObject t = SettlementRuntime.nearest(p.getServerWorld(), p.getBlockPos(), 128);
     if (t == null)
       throw new IllegalArgumentException("Find a village, then use /livingvillages discover.");
+    NativeFactions.requireFriendly(t);
     return t;
   }
 
@@ -43,7 +44,15 @@ public final class VillageCommands {
         (dispatcher, access, environment) -> {
           var root =
               literal("livingvillages")
-                  .executes(c -> run(c.getSource(), p -> SettlementRuntime.show(p, town(p))));
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p ->
+                                  SettlementRuntime.show(
+                                      p,
+                                      SettlementRuntime.nearest(
+                                          p.getServerWorld(), p.getBlockPos(), 128))));
           root.then(
               literal("population")
                   .executes(
@@ -97,7 +106,10 @@ public final class VillageCommands {
                                             + " ordinary items. Named and enchanted keepsakes stay"
                                             + " with you."),
                                     false);
-                                SettlementRuntime.show(p, town(p));
+                                SettlementRuntime.show(
+                                    p,
+                                    SettlementRuntime.nearest(
+                                        p.getServerWorld(), p.getBlockPos(), 128));
                               })));
           root.then(
               literal("pause")
@@ -312,7 +324,10 @@ public final class VillageCommands {
                                             town(p),
                                             StringArgumentType.getString(c, "type"),
                                             null);
-                                        SettlementRuntime.show(p, town(p));
+                                        SettlementRuntime.show(
+                                            p,
+                                            SettlementRuntime.nearest(
+                                                p.getServerWorld(), p.getBlockPos(), 128));
                                       }))
                           .then(
                               argument("layout", StringArgumentType.word())
@@ -343,7 +358,10 @@ public final class VillageCommands {
                                                     town(p),
                                                     StringArgumentType.getString(c, "type"),
                                                     StringArgumentType.getString(c, "layout"));
-                                                SettlementRuntime.show(p, town(p));
+                                                SettlementRuntime.show(
+                                                    p,
+                                                    SettlementRuntime.nearest(
+                                                        p.getServerWorld(), p.getBlockPos(), 128));
                                               })))));
           root.then(
               literal("controls")

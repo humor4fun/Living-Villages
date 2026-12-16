@@ -77,6 +77,36 @@ public final class SettlementState extends PersistentState {
     return nbt;
   }
 
+  /** Native callbacks remain non-throwing; failed writes retain dirty state for repair/retry. */
+  @Override
+  public void save(java.io.File file, RegistryWrapper.WrapperLookup lookup) {
+    try {
+      saveChecked(file, lookup);
+    } catch (java.io.IOException | RuntimeException ex) {
+      setDirty(true);
+      LivingVillages.LOGGER.error(
+          "Settlement save paused; complete image and dirty state retained", ex);
+    }
+  }
+
+  /**
+   * Explicit checked barrier used only by custody, followed by its independent receipt readback.
+   */
+  void saveChecked(java.io.File file, RegistryWrapper.WrapperLookup lookup)
+      throws java.io.IOException {
+    if (!isDirty()) return;
+    NbtCompound root = new NbtCompound();
+    root.put("data", writeNbt(new NbtCompound(), lookup));
+    net.minecraft.nbt.NbtHelper.putDataVersion(root);
+    var bytes = new java.io.ByteArrayOutputStream();
+    net.minecraft.nbt.NbtIo.writeCompressed(root, bytes);
+    CustodyFile.write(file.toPath(), bytes.toByteArray(), CustodyFile.NONE);
+    if (!net.minecraft.nbt.NbtIo.readCompressed(
+            file.toPath(), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes())
+        .equals(root)) throw new java.io.IOException("Native settlement receipt readback mismatch");
+    setDirty(false);
+  }
+
   public void checkpoint(ServerWorld world) {
     markDirty();
     world.getPersistentStateManager().save();

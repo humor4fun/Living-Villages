@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {nativeTemplate} from '../tools/java/template.mjs';
+import {generatorSource} from '../tools/java/generator.mjs';
+import {blueprint,constructionOrder} from '../packs/living_villages_bp/scripts/blueprints.js';
+import {paletteForFaction} from '../packs/living_villages_bp/scripts/pillager-style.js';
+import {PALETTES} from '../packs/living_villages_bp/scripts/palettes.js';
+import {contributionCost} from '../packs/living_villages_bp/scripts/economy.js';
+import {javaBlock} from '../tools/java/block-map.mjs';
+const api=vm.runInNewContext(generatorSource());
+for (const theme of ['plains','desert','taiga']) test(`native hostile ${theme} request uses exact shared styled cells and bill`,()=>{
+ const input={id:'cottage',variant:'parlor',layoutSeed:42,decorVersion:3,faction:'pillager',palette:PALETTES[theme]};
+ const generated=JSON.parse(nativeTemplate(JSON.stringify(input)));
+ assert.deepEqual(generated,JSON.parse(api.nativeTemplate(JSON.stringify(input))));
+ const plan=blueprint(input.id,input.variant,paletteForFaction(input.palette,'pillager'),42,3);
+ assert.deepEqual(generated.blocks.map(([x,y,z,i])=>[x,y,z,generated.palette[i]]),constructionOrder(plan.blocks).map(b=>[b.x,b.y,b.z,javaBlock(b.type,b.states??{})]));
+ assert.equal(generated.sourcePalette.theme,'pillager_v1');
+ assert.ok(generated.palette.some(s=>s.startsWith('living_villages:pillager_standard')));
+ assert.ok(generated.palette.some(s=>s.startsWith('minecraft:iron_bars')));
+ const needs=Object.fromEntries(Object.entries(contributionCost(plan,false)).map(([k,v])=>[k==='logs'?'minecraft:oak_log':k==='wool'?'minecraft:white_wool':k,v]));
+ assert.deepEqual(generated.needs,needs);
+ assert.deepEqual(generated.beds,plan.beds);
+ const neutral=JSON.parse(nativeTemplate(JSON.stringify({...input,faction:'friendly'})));
+ assert.ok(!neutral.sourcePalette.theme);
+ assert.ok(!neutral.palette.some(s=>s.startsWith('living_villages:pillager_standard')));
+});
+test('faction inputs fail closed and saved hostile output remains unchanged by later requests',()=>{
+ const input={id:'cottage',variant:'parlor',layoutSeed:123,faction:'pillager'};
+ const saved=nativeTemplate(JSON.stringify(input));
+ assert.throws(()=>nativeTemplate(JSON.stringify({...input,faction:'unknown'})),/Invalid faction/);
+ nativeTemplate(JSON.stringify({...input,faction:'friendly'}));
+ assert.equal(nativeTemplate(JSON.stringify(input)),saved);
+});

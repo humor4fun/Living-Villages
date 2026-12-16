@@ -26,9 +26,11 @@ public final class SettlementPopulation {
   }
 
   public static void validate(JsonObject town) {
+    NativeFactions.validate(town);
     target(town);
     if (!town.has("residents") || !town.get("residents").isJsonArray())
-      throw new IllegalArgumentException("Missing or invalid settlement roster; saved data preserved");
+      throw new IllegalArgumentException(
+          "Missing or invalid settlement roster; saved data preserved");
     var residents = town.getAsJsonArray("residents");
     if (residents.size() > MAX)
       throw new IllegalArgumentException(
@@ -48,6 +50,7 @@ public final class SettlementPopulation {
   }
 
   public static void setTarget(ServerWorld world, JsonObject town, int target) {
+    NativeFactions.requireFriendly(town);
     if (!TARGETS.contains(target))
       throw new IllegalArgumentException("Population target must be 16, 32, 48, 64 or 128");
     town.addProperty("populationLimit", target);
@@ -89,7 +92,8 @@ public final class SettlementPopulation {
   }
 
   static void recruit(ServerWorld w, JsonObject t, long now) {
-    if (t.getAsJsonArray("residents").size() >= target(t)
+    if (NativeFactions.defeated(t)
+        || t.getAsJsonArray("residents").size() >= target(t)
         || t.has("lastResidentArrival") && now - t.get("lastResidentArrival").getAsLong() < 400)
       return;
     Set<Long> occupied = new HashSet<>();
@@ -106,12 +110,15 @@ public final class SettlementPopulation {
                 b.get("y").getAsInt() + bed.get("y").getAsInt(),
                 b.get("z").getAsInt() + bed.get("z").getAsInt());
         if (occupied.contains(at.asLong()) || !w.isChunkLoaded(at) || !intactBed(w, at)) continue;
-        WorkerEntity v = VillageEntities.WORKER.create(w);
+        WorkerEntity v =
+            (NativeFactions.hostile(t) ? VillageEntities.PILLAGER_RESIDENT : VillageEntities.WORKER)
+                .create(w);
         if (v == null) return;
         BlockPos entry =
             new BlockPos(t.get("x").getAsInt(), t.get("y").getAsInt(), t.get("z").getAsInt());
         v.refreshPositionAndAngles(entry.getX() + .5, entry.getY(), entry.getZ() + .5, 0, 0);
         v.setPersistent();
+        v.membership(t);
         v.addCommandTag("living_villages.resident");
         v.setCustomName(Text.literal("Resident " + (occupied.size() + 1)));
         if (!w.spawnEntity(v)) return;
