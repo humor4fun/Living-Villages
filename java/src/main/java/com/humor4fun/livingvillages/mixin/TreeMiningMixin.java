@@ -19,7 +19,7 @@ public abstract class TreeMiningMixin {
       BlockView world,
       BlockPos pos,
       CallbackInfoReturnable<Float> ci) {
-    if (player.getMainHandStack().getItem() instanceof AxeItem && TreeFelling.natural(world, pos))
+    if (!player.isCreative() && !player.isSpectator() && TreeFelling.natural(world, pos))
       ci.setReturnValue(ci.getReturnValue() / 3F);
   }
 }

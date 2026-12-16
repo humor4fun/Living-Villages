@@ -628,10 +628,13 @@ public class VillageGameTests implements FabricGameTest {
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void placedLogsStayProtectedFromTreeFelling(TestContext context) {
     var at = new BlockPos(3, 2, 3);
+    context.setBlockState(at.down(), Blocks.DIRT);
     context.setBlockState(at, Blocks.OAK_LOG);
     context.setBlockState(at.up(), Blocks.OAK_LOG);
-    context.setBlockState(
-        at.up(2), Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false));
+    var canopy = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false);
+    context.setBlockState(at.up(2), canopy);
+    for (Direction direction : Direction.Type.HORIZONTAL)
+      context.setBlockState(at.up(2).offset(direction), canopy);
     var absolute = context.getAbsolutePos(at);
     context.assertTrue(
         TreeFelling.natural(context.getWorld(), absolute),
@@ -647,7 +650,7 @@ public class VillageGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-  public void gravePreservesNativeItemsAndCannotDropItself(TestContext context) {
+  public void gravePreservesNativeItemsAndCannotDropItself(TestContext context) throws Exception {
     var w = context.getWorld();
     w.getGameRules().get(net.minecraft.world.GameRules.KEEP_INVENTORY).set(false, w.getServer());
     var player = context.createMockCreativeServerPlayerInWorld();
@@ -703,8 +706,8 @@ public class VillageGameTests implements FabricGameTest {
             .isEmpty(),
         "The stone itself is never collectible");
     context.assertTrue(
-        SettlementState.get(w).pendingGraves.isEmpty(),
-        "Durable outbox clears after the grave chunk flush");
+        GraveService.record(w, ((GraveOwner) player).livingVillages$deathToken()) != null,
+        "Checked native WAL retains ownership even after the marker projection exists");
     context.complete();
   }
 
@@ -750,7 +753,9 @@ public class VillageGameTests implements FabricGameTest {
         "Explosion preserves both blocks and attached labels");
     context.assertTrue(
         ItemStack.areEqual(a.getStack(0), original), "Explosion preserves native custody");
-    w.breakBlock(first, true);
+    w.setBlockState(first.down(), Blocks.STONE.getDefaultState());
+    w.setBlockState(first.up(), Blocks.AIR.getDefaultState());
+    context.assertTrue(GraveService.release(w, a), "Safe native release succeeds");
     context.assertTrue(
         w.getBlockEntity(first) == null, "Recovery removes block and renderer together");
     context.assertTrue(
@@ -774,8 +779,10 @@ public class VillageGameTests implements FabricGameTest {
                 e -> e.getStack().isOf(VillageBlocks.GRAVE.asItem()))
             .isEmpty(),
         "No collectible stone drops");
-    w.breakBlock(second, true);
-    context.assertTrue(w.getBlockEntity(second) == null, "Destruction removes the second renderer");
+    w.setBlockState(second.down(), Blocks.STONE.getDefaultState());
+    w.setBlockState(second.up(), Blocks.AIR.getDefaultState());
+    context.assertTrue(GraveService.release(w, b), "Second safe recovery succeeds");
+    context.assertTrue(w.getBlockEntity(second) == null, "Recovery removes the second renderer");
     context.complete();
   }
 
@@ -2059,8 +2066,11 @@ public class VillageGameTests implements FabricGameTest {
   public void naturalTreeMiningTakesThreeTimesAsLong(TestContext context) {
     var at = context.getAbsolutePos(new BlockPos(2, 2, 2));
     var w = context.getWorld();
+    w.setBlockState(at.down(), Blocks.DIRT.getDefaultState());
     w.setBlockState(at, Blocks.OAK_LOG.getDefaultState());
-    w.setBlockState(at.up(2), Blocks.OAK_LEAVES.getDefaultState());
+    w.setBlockState(at.up(), Blocks.OAK_LOG.getDefaultState());
+    for (Direction d : Direction.Type.HORIZONTAL)
+      w.setBlockState(at.up().offset(d), Blocks.OAK_LEAVES.getDefaultState());
     var player = context.createMockPlayer(GameMode.SURVIVAL);
     player.getInventory().setStack(0, new ItemStack(Items.DIAMOND_AXE));
     float tree = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);

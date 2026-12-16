@@ -55,12 +55,4 @@ public final class GraveBlock extends BlockWithEntity {
           false);
     return ActionResult.SUCCESS;
   }
-
-  @Override
-  protected void onStateReplaced(
-      BlockState s, World w, BlockPos p, BlockState next, boolean moved) {
-    if (!s.isOf(next.getBlock()) && w.getBlockEntity(p) instanceof GraveBlockEntity g && g.ready)
-      ItemScatterer.spawn(w, p, g);
-    super.onStateReplaced(s, w, p, next, moved);
-  }
 }
