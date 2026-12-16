@@ -75,18 +75,40 @@ A crash before a receipt is complete may leave an empty file; treat it as uncert
 
 ## Managed CLI worktree fallback
 
-Only create a new worker after the human-authorized manager explicitly assigns that issue. First save a repository-scoped owner snapshot using the existing helper:
+The app connector remains preferred when it works. During an outage, use the tracked `tools/workflow/launch_worker.py` only after the human-authorized manager assigns **one exact issue and task**. This is a fresh worker launch, not a queue consumer or a way to infer authority from issue text, labels or web content. The helper never reads GitHub or changes the worker registry/issue claim. Adopt this helper only after its tests and merge are verified; do not replace it with another untracked wrapper.
+
+Write the exact approved task to an absolute private regular UTF-8 file (current UID, mode 0600, one link, maximum 32 KiB). Supply the existing repository-local registry, a fresh operation UUID and a nonsecret human authorization reference. The registry uses the same repository/workers/workerWorktrees schema described above; all existing bindings must verify. These arguments attest authorization; they do not create a permission grant.
 
 ```bash
-python3 tools/workflow/worktree_owners.py --root . > /tmp/lv-workers-before.json
-# Run only after explicit task/creation authorization; local execution is required.
-codex --cd /absolute/registered/repository --worktree --approve-for-me \
-  -c model_reasoning_effort='"medium"' 'EXACT AUTHORIZED TASK'
-python3 tools/workflow/worktree_owners.py --root . \
-  --before /tmp/lv-workers-before.json
+python3 tools/workflow/launch_worker.py \
+  --root /absolute/registered/repository \
+  --registry /absolute/registered/repository/.build-cache/management/worker-chats.json \
+  --issue ISSUE_NUMBER --message-file /absolute/private/approved-task.txt \
+  --operation FRESH_OPERATION_UUID --authorized-manager \
+  --authorization 'human request reference for this exact task'
 ```
 
-The [official worktree guide](https://developers.openai.com/codex/app/worktrees) explains isolation and ownership. `codex fork EXACT_SESSION_UUID --worktree --approve-for-me` is another documented local managed-worktree route when a fork is specifically authorized; it copies conversation context and is not a replacement for a fresh task authorization. Do not use `--last`, fuzzy names, same-directory forks or global thread inventory to recover identity. Confirm exactly one new linked worktree and a verified real owner UUID; inspect its task, CWD and branch before registering it. Multiple or missing candidates require inspection or a fresh snapshot, never guessing from a pending client ID. Update only the authorized repository registry, not global app state; registration alone does not assign the task.
+The root must be an exact registered Living Villages checkout. The helper calls the tracked owner inventory directly and durably saves its repository-scoped **before** snapshot, then invokes exactly:
+
+```text
+codex --approve-for-me exec --worktree --json -c model_reasoning_effort="medium" APPROVED_PROMPT
+```
+
+There is no model/provider override, inherited Git environment override, bypass flag, trust change, same-directory fork or global settings/history/database scan. The configured default model is preserved. The message is present in process arguments while the CLI runs, so approved prompts must contain no secrets.
+
+A `thread.started` UUID is an acknowledged session start, not completed work. Before returning a verified identity, the helper compares the saved snapshot with Git's current linked worktrees using `worktree_owners.py`: exactly one new linked worktree must have the same version-1 owner UUID, administrative backreference and effective Git CWD. Primary checkouts, changed old ownership, foreign roots/registries, mismatched UUIDs, missing markers and multiple new worktrees never select a worker. Marker creation may lag the event; verification is attempted again at CLI exit. Review the reported CWD/branch/task before any separately authorized registration. No registration is automatic.
+
+The canonical primary checkout's ignored `.build-cache/management/worker-control/` ledger holds private launch receipts, immutable `OPERATION.before.json` snapshots and append-only `OPERATION.events.jsonl`. The existing ledger's directory handles, exclusive operation IDs, atomic/fsynced receipts and a repository-wide `launch` lock are reused. A permanent `launch-issue-N.json` token blocks a second launch for that issue even with a new operation ID. Do not delete tokens/receipts to retry. A failed pre-delivery reservation can leave a `not-sent` receipt; an empty/crashed receipt or a write-ahead `ambiguous` receipt requires inspection. Request scoped approval for the canonical management location instead of relocating it to evade coordination.
+
+Only normalized `thread.started`, `turn.started`, `turn.completed`, `turn.failed` and `error` events are persisted. Error payloads, usage, messages, reasoning, tool output, stderr and environment are discarded. JSON lines are bounded at 1 MiB, the stream at 64 MiB and 100,000 events; duplicate JSON keys, malformed/unknown events, invalid ordering and unterminated lines fail closed. After a parser limit/failure the collector drains and discards remaining output without retaining raw bytes. Receipts retain a message hash and the nonsecret authorization reference, not prompt contents.
+
+**Lifecycle:** this is a foreground collector for one child, not a daemon. Keep it in the manager's existing durable terminal job supervisor (or explicitly use `nohup` with private output files) for a long task. No PID is recorded or used for control. The child starts in its own session. A 30-second missing-ack timeout records `ack-timeout`; SIGINT/SIGTERM records `interrupted`. In either case the collector continues draining until that same child exits, without killing, interrupting, restarting or relaunching the worker. A hard-killed collector can lose subsequent observations; its write-ahead receipt remains uncertain. There is no global process discovery, approval answering or queue clearing.
+
+At exit, `completed` means a valid `turn.completed` event, exit zero and verified isolated identity; it does **not** prove the issue, PR or tests completed (`task_completion_verified` remains false). A nonzero exit or explicit failure/error with valid identity is `failed`; a missing terminal event is `pending`; malformed delivery or missing/mismatched identity is `ambiguous`. Interrupted/timeout observations remain recorded even if a later terminal event arrives. Only `completed` exits zero. No outcome triggers a retry.
+
+For reconciliation, preserve the original snapshot/hash, events and receipt. Run the read-only owner helper with `--root EXACT_ROOT --before OPERATION.before.json`, compare its sole selected owner with the receipt's CLI UUID, then inspect that exact worker's existing source/PR evidence through an authorized channel. Missing or multiple candidates require manual inspection; never guess from PIDs, pending client IDs or a global thread search. Reconciliation does not itself authorize another launch, registration or task. This helper deliberately offers no retry/unlock action.
+
+The [official noninteractive documentation](https://developers.openai.com/codex/noninteractive) describes JSONL thread/turn/item events; the [CLI reference](https://developers.openai.com/codex/cli/reference) documents managed `exec --worktree` and `--approve-for-me` as workspace-write/on-request automatic review. Creation semantics were also checked against installed `0.164.0-alpha.11.1` `codex --help` and `codex exec --help`. Offline tests substitute the CLI process and use temporary real Git linked worktrees; they never start a worker.
 
 The manager confirmed that the new CLI worker creation using `--approve-for-me` succeeded with the intended `on-request` and `auto_review` route. This project's CLI launch continues to use that flag for its established workspace-write automatic review route. Keep the configured default model; medium effort is the current human policy. Do not combine this flag with conflicting sandbox/approval flags, bypass flags or global config edits. Noninteractive `codex exec` may default to `never`; do not assume it can request already-authorized protected Git/network operations. Check effective runtime policy in the created worker. If it unexpectedly remains `never`, stop and report the launch/policy mismatch to the manager, preserving isolation. Scoped `require_escalated` requests still undergo approval review; authorization does not bypass review or change its result.
 
