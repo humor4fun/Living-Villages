@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -111,6 +112,94 @@ class PreflightTest(unittest.TestCase):
         self.tool.write_text('raise RuntimeError("live owner changed")')
         result = self.run_plan()
         self.assertEqual((self.state / result['results'][0]['log_path']).read_text().strip(), '42')
+
+    def prefix_collision_freeze(self):
+        paths = ['lib/cli.js', 'lib/cli/entry.js']
+        for name in paths:
+            path = self.tool.parent / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(name)
+        self.tool.write_text(
+            "from pathlib import Path; root = Path(__file__).parent; "
+            "print('|'.join((root / name).read_text() for name in " + repr(paths) + "))")
+        write(self.plan, [{'name': 'checker', 'argv': [sys.executable, str(self.tool)], 'platform': 'fixture'}])
+        self.cli('freeze', '--root', self.root, '--state', self.state, '--base', 'base', '--plan', self.plan,
+                 '--tool', self.tool, '--tool-root', self.tool.parent,
+                 *[arg for name in paths for arg in ('--tool', self.tool.parent / name)])
+        return workflow.read(self.state / 'freeze.json')
+
+    def test_prefix_collision_freeze_run_verify_preserves_binding_order(self):
+        frozen = self.prefix_collision_freeze()
+        inventory = frozen['binding']['bundle_inventory']
+        # Preserve the old Path-component inventory ordering and string closure ordering.
+        self.assertEqual([row['path'] for row in inventory],
+                         ['checker.py', 'lib/cli/entry.js', 'lib/cli.js'])
+        self.assertEqual([row['path'] for row in frozen['tool_bundle']['closure']],
+                         ['checker.py', 'lib/cli.js', 'lib/cli/entry.js'])
+        original_freeze = (self.state / 'freeze.json').read_bytes()
+        for path in (self.tool, self.tool.parent / 'lib/cli.js', self.tool.parent / 'lib/cli/entry.js'):
+            path.write_text('live owner changed')
+        result = self.run_plan()
+        self.assertEqual((self.state / result['results'][0]['log_path']).read_text().strip(),
+                         'lib/cli.js|lib/cli/entry.js')
+        self.assertEqual(self.cli('verify', '--state', self.state)['status'], 'passed')
+        self.assertTrue(self.run_plan('--resume')['results'][0]['reused'])
+        self.assertEqual((self.state / 'freeze.json').read_bytes(), original_freeze)
+
+    def test_prefix_collision_bundle_mutations_rejected_without_rewriting_evidence(self):
+        for mutation in ('tampered', 'missing', 'extra', 'symlink', 'directory_symlink'):
+            with self.subTest(mutation=mutation):
+                self.state = self.root / '.build-cache' / mutation
+                self.prefix_collision_freeze()
+                self.run_plan()
+                frozen_bytes = (self.state / 'freeze.json').read_bytes()
+                recorded = {p: p.read_bytes() for p in (self.state / 'attempts').glob('*.json')}
+                path = self.state / 'tool-bundle/lib/cli/entry.js'
+                if mutation == 'extra':
+                    path.with_name('undeclared.js').write_text('extra')
+                elif mutation == 'directory_symlink':
+                    (self.state / 'tool-bundle/alias').symlink_to(path.parent, target_is_directory=True)
+                else:
+                    path.chmod(0o644)
+                    path.unlink()
+                    if mutation == 'tampered':
+                        path.write_text('tampered')
+                    elif mutation == 'symlink':
+                        path.symlink_to(self.tool.parent / 'lib/cli/entry.js')
+                self.assertEqual(self.cli('verify', '--state', self.state, expected=1)['status'], 'superseded')
+                result = self.run_plan('--resume', expected=1)
+                self.assertEqual(result['status'], 'superseded')
+                self.assertEqual(result['results'], [])
+                self.assertEqual((self.state / 'freeze.json').read_bytes(), frozen_bytes)
+                self.assertEqual({p: p.read_bytes() for p in recorded}, recorded)
+
+    def test_freeze_comparison_rejects_inventory_membership_and_hash_mismatch(self):
+        # Inject copy/snapshot disagreement at the comparison boundary, not a set-only check.
+        for mutation in ('missing', 'extra', 'hash', 'duplicate'):
+            with self.subTest(mutation=mutation):
+                self.state = self.root / '.build-cache' / mutation
+                write(self.plan, [{'name': 'checker', 'argv': [sys.executable, '-c', "print('ok')"],
+                                   'platform': 'fixture'}])
+                inventory = workflow.bundle_inventory
+
+                def changed(frozen):
+                    rows = inventory(frozen)
+                    if mutation == 'missing':
+                        return []
+                    if mutation == 'extra':
+                        return rows + [{'path': 'extra', 'sha256': '0' * 64}]
+                    if mutation == 'duplicate':
+                        return rows + [dict(rows[0])]
+                    return [dict(row, sha256='0' * 64) for row in rows]
+
+                args = SimpleNamespace(root=self.root, state=self.state, base='base', plan=self.plan,
+                                       tool=[self.tool], tool_root=self.tool.parent, tool_binding=None,
+                                       runtime=[], dependency=[])
+                with patch.object(workflow, 'bundle_inventory', side_effect=changed):
+                    with self.assertRaisesRegex(ValueError, 'bundle inventory differs'):
+                        workflow.freeze(args)
+                self.assertFalse((self.state / 'freeze.json').exists())
+                self.assertTrue((self.state / 'tool-bundle-manifest.json').exists())
 
     def test_missing_tool_closure_fails_truthfully(self):
         self.tool.write_text('import missing_helper')

@@ -251,7 +251,9 @@ def freeze(args):
                   'tool_bundle': bundle, 'bundle_directory': str(state / 'tool-bundle'),
                   'runtime_names': sorted(runtime_names), 'environment': runtime_identity(runtime_names)}
         frozen['binding'] = snapshot(frozen)
-        if bundle and frozen['binding']['bundle_inventory'] != [
+        # Normalize only this comparison: inventory order is part of historical bindings.
+        # Keep every path/hash row (including duplicates) in the equality check.
+        if bundle and sorted(frozen['binding']['bundle_inventory'], key=lambda r: r['path']) != [
                 {'path': row['path'], 'sha256': row['sha256']} for row in sorted(bundle['closure'], key=lambda r: r['path'])]:
             raise ValueError('bundle inventory differs from declared dependency closure')
         frozen['manifest_sha256'] = digest({'binding': frozen['binding'], 'plan': plan, 'environment': frozen['environment']})
