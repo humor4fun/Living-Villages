@@ -27,6 +27,7 @@ final class ClearingHarvest {
   String begin(UUID order, WorkerEntity worker, BlockPos source, String expected,
       BlockPos output, Class<? extends Item> toolType) throws IOException {
     requireThread();
+    if (!RouteNativeCustody.packAvailable(worker)) throw new Wait("Native route custody holds this worker pack");
     if (worker.getWorld() != world || !worker.isAlive() || worker.isRemoved() || !Set.of("miner", "lumberjack").contains(worker.role()))
       throw new IOException("Assign a living loaded Miner or Lumberjack");
     if (!world.isChunkLoaded(source) || !NativeCatalog.encode(world.getBlockState(source)).equals(expected)
@@ -61,7 +62,7 @@ final class ClearingHarvest {
       var town = value.getAsJsonObject();
       if (town.get("id").getAsString().equals(worker.settlement())) own = town;
     }
-    if (ClearingProtection.placedAt(w, at) || SettlementRuntime.protectedAt(w, at, own)
+    if (ClearingProtection.placedAt(w, at) || FactionCustody.removalPending(w, at) || SettlementRuntime.protectedAt(w, at, own)
         || MachineBlockEntity.protectedAt(w, at) || WorkerEngine.sites(w, at, worker))
       throw new Wait("Player/foreign building, equipment or another crew protects the work face");
     var feet = worker.getBlockPos();

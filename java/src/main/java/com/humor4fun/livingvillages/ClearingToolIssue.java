@@ -87,54 +87,32 @@ final class ClearingToolIssue {
     if (!ItemStack.areEqual(worker.pack().getStack(slot), exact)) throw new IOException("Equipped native tool changed before issuance");
     r.putLong("toolChunk", worker.getChunkPos().toLong());
     journal.put(id, r); reservations(w, journal);
-    // Ask the pinned native manager to serialize ONLY the actual participant chunk.
-    // trySave's inspected bytecode refuses PENDING/FRESH data rather than guessing it empty.
-    var manager = ((CustodyWorldAccess) w).livingVillages$custodyEntities();
-    if (!((CustodyEntityAccess) manager).livingVillages$saveEntityChunk(worker.getChunkPos().toLong(), e -> {}))
-      throw new ClearingHarvest.Wait("Worker entity chunk is still loading; no tool debit");
-    storage(w).completeAll(true).join();
     var at = worker.getChunkPos();
-    var baseline = saved(w, at);
+    var manager = ((CustodyWorldAccess) w).livingVillages$custodyEntities();
+    if (!manager.isLoaded(at.toLong())) throw new ClearingHarvest.Wait("Worker entity chunk is still loading; no tool debit");
+    if (!RouteNativeCustody.packAvailable(worker)) throw new ClearingHarvest.Wait("Native route custody holds this pack; finish it before clearing");
+    RouteEntityIO.validate(w, worker);
     var liveBefore = liveImages(w, at);
-    var diskBefore = new HashMap<UUID, NbtCompound>();
-    for (var value : baseline.getList("Entities", 10)) {
-      var n = (NbtCompound) value;
-      if (!n.containsUuid("UUID") || diskBefore.put(n.getUuid("UUID"), n.copy()) != null)
-        throw new IOException("Invalid/duplicate native entity participant");
-    }
-    if (!diskBefore.equals(liveBefore)) throw new IOException("Complete native entity chunk preimage differs; preserve all foreign entities");
-    var staged = baseline.copy();
-    var entity = participant(staged, worker.getUuid());
-    var pack = new SimpleInventory(18);
-    FactionCustody.restore(pack, entity.getCompound("living_villages:pack"), w.getRegistryManager());
-    if (!ItemStack.areEqual(pack.getStack(slot), exact)) throw new IOException("Native worker preimage differs; no debit");
-    pack.setStack(slot, ItemStack.EMPTY);
-    entity.put("living_villages:pack", FactionCustody.inventoryNbt(pack, w.getRegistryManager()));
-    var escrow = entity.getCompound(KEY).copy();
-    if (escrow.contains(id) || escrow.getSize() >= ClearingJournal.LIMIT) throw new IOException("Worker private escrow occupied");
-    escrow.put(id, r.getCompound("tool").copy()); entity.put(KEY, escrow);
     CustodyJournal.IOHook checked = (name, after) -> {
       hook.boundary(name, after);
       if (!liveImages(w, at).equals(liveBefore)) throw new IOException("Native worker chunk changed during private tool proof; preserve foreign edits");
     };
-    try {
-      checked.boundary("worker-write", false); storage(w).set(at, staged).join(); checked.boundary("worker-write", true);
-      checked.boundary("worker-sync", false); storage(w).completeAll(true).join(); checked.boundary("worker-sync", true);
-      var dimension = net.minecraft.world.dimension.DimensionType.getSaveDirectory(w.getRegistryKey(), w.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT));
-      var directory = dimension.resolve("entities");
-      var external = directory.resolve("c." + at.x + "." + at.z + ".mcc");
-      if (java.nio.file.Files.exists(external))
-        try (var channel = java.nio.channels.FileChannel.open(external, java.nio.file.StandardOpenOption.WRITE)) { channel.force(true); }
-      checked.boundary("worker-directory-force", false);
-      for (var current = directory; current != null; current = current.getParent()) {
-        CustodyJournal.forceDirectory(current);
-        if (current.equals(w.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT))) break;
-      }
-      checked.boundary("worker-directory-force", true);
-      checked.boundary("worker-read", false);
-      if (!saved(w, at).equals(staged)) throw new IOException("Private tool debit/escrow native proof differs");
-      checked.boundary("worker-read", true);
-    } catch (java.util.concurrent.CompletionException ex) { throw new IOException("Checked worker issuance failed", ex); }
+    // The actual mainline serializer enumerates the complete loaded section cache,
+    // uses native saveNbt, clears the native empty-chunk cache and checks all IO.
+    RouteEntityIO.persist(w, worker, (name, after) -> checked.boundary("worker-baseline-" + name, after));
+    var confirmed = RouteEntityIO.persist(w, worker,
+        (name, after) -> checked.boundary("worker-" + name, after), entity -> {
+          var pack = new SimpleInventory(18);
+          FactionCustody.restore(pack, entity.getCompound("living_villages:pack"), w.getRegistryManager());
+          if (!ItemStack.areEqual(pack.getStack(slot), exact)) throw new IllegalStateException("Native worker tool preimage differs; no debit");
+          pack.setStack(slot, ItemStack.EMPTY);
+          entity.put("living_villages:pack", FactionCustody.inventoryNbt(pack, w.getRegistryManager()));
+          var next = entity.getCompound(KEY).copy();
+          if (next.contains(id) || next.getSize() >= ClearingJournal.LIMIT) throw new IllegalStateException("Worker private escrow occupied");
+          next.put(id, r.getCompound("tool").copy()); entity.put(KEY, next);
+        });
+    var escrow = confirmed.getCompound(KEY).copy();
+    if (!escrow.getCompound(id).equals(r.getCompound("tool"))) throw new IOException("Saved exact tool escrow proof differs");
     if (!ItemStack.areEqual(worker.pack().getStack(slot), exact) || !worker.isAlive()
         || !worker.getChunkPos().equals(at)) throw new IOException("Worker changed during tool proof; restart before reconciliation");
     worker.clearingTools = escrow.copy();
@@ -143,10 +121,13 @@ final class ClearingToolIssue {
   }
 
   private static Map<UUID, NbtCompound> liveImages(ServerWorld w, ChunkPos at) {
+    var manager = ((RouteWorldEntityAccessor) w).livingVillages$routeEntityManager();
     var result = new HashMap<UUID, NbtCompound>();
-    for (var e : w.iterateEntities()) if (e.getChunkPos().equals(at) && !e.isRemoved()) {
-      var raw = new NbtCompound(); if (e.saveSelfNbt(raw)) result.put(e.getUuid(), raw);
-    }
+    ((RouteEntityManagerAccessor) manager).livingVillages$routeEntityCache().getTrackingSections(at.toLong())
+        .flatMap(section -> section.stream()).forEach(entity -> {
+          var raw = new NbtCompound();
+          if (entity.saveNbt(raw) && result.put(entity.getUuid(), raw) != null) throw new IllegalStateException("Duplicate native entity identity");
+        });
     return result;
   }
 

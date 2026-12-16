@@ -56,7 +56,7 @@ final class RouteEntityIO {
         });
   }
 
-  private static NbtCompound persist(
+  static NbtCompound persist(
       ServerWorld world,
       WorkerEntity worker,
       CustodyJournal.IOHook hook,

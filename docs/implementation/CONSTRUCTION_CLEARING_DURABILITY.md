@@ -40,15 +40,17 @@ worker branch or class-name claim of certification:
   refusal and checked terminal retirement. Settlement/order JSON is a projection.
 - `ClearingToolIssue`: actual worker pack/tool preimage, native entity-file private
   afterimage removing the exact tool and retaining opaque escrow in the same entity
-  record, checked write/sync/force/readback before live publication. Other native
-  entities are preserved and their live set is checked at proof hooks. Pending tool
+  record, checked write/sync/force/readback before live publication. It reuses the
+  actual `RouteEntityIO` complete native serializer now merged on main, with a
+  clearing-specific detached transformation. Other native entities are preserved and their live set is checked at proof hooks. Pending tool
   issuance reserves its original slot at gameplay/death boundaries; accepted custody
   pauses ordinary duties. No tool is fabricated.
 - `ClearingAfterimage`: native loot/enchantments and the actual item's `postMine`
   behavior evaluate once on a private tool copy. Rewards/wear enter the WAL before
   a source attempt. A detached section palette edits one approved cell to air and
-  co-saves its receipt and exact loot/tool escrow in the same chunk. Palette growth
-  repacks neighbors; heightmap/light recomputation is requested. Checked native IO
+  co-saves its receipt and exact loot/tool escrow in the same chunk. The actual
+  `RouteTerrainAdmission` codec/private palette pattern now on main handles resize
+  ownership; a detached native chunk recomputes heightmaps and invalidates light. Checked native IO
   precedes live publication. Every proof hook compares the complete live chunk,
   including a newer durable foreign edit before write.
 - `ClearingStoreAdmission`: uses the extracted actual

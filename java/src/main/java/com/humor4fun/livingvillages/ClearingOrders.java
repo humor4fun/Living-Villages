@@ -99,7 +99,7 @@ final class ClearingOrders {
   }
 
   private static boolean protectedAt(ServerWorld w, JsonObject town, BlockPos at) {
-    if (ClearingProtection.placedAt(w, at) || SettlementRuntime.protectedAt(w, at, town)
+    if (ClearingProtection.placedAt(w, at) || FactionCustody.removalPending(w, at) || SettlementRuntime.protectedAt(w, at, town)
         || MachineBlockEntity.protectedAt(w, at)) return true;
     if (SettlementState.get(w).placedLogs.contains(new JsonPrimitive(at.asLong()))) return true;
     for (var entry : SettlementState.get(w).towns) {

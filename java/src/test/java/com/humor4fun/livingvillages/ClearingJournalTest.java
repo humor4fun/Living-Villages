@@ -74,7 +74,8 @@ class ClearingJournalTest {
     var image = new NbtCompound(); image.putInt("xPos", -1); image.putInt("zPos", 0);
     image.putString("foreign:metadata", "preserve exact value"); var sections = new NbtList(); var section = new NbtCompound(); section.putByte("Y", (byte) -1);
     var states = new NbtCompound(); var palette = new NbtList();
-    for (int i=0;i<16;i++) { var n = new NbtCompound(); n.putString("Name", "fixture:state_" + i); palette.add(n); }
+    var colors = new net.minecraft.block.Block[]{Blocks.WHITE_WOOL,Blocks.ORANGE_WOOL,Blocks.MAGENTA_WOOL,Blocks.LIGHT_BLUE_WOOL,Blocks.YELLOW_WOOL,Blocks.LIME_WOOL,Blocks.PINK_WOOL,Blocks.GRAY_WOOL,Blocks.LIGHT_GRAY_WOOL,Blocks.CYAN_WOOL,Blocks.PURPLE_WOOL,Blocks.BLUE_WOOL,Blocks.BROWN_WOOL,Blocks.GREEN_WOOL,Blocks.RED_WOOL,Blocks.BLACK_WOOL};
+    for (var color : colors) palette.add(NbtHelper.fromBlockState(color.getDefaultState()));
     long[] data = new long[256];
     for (int i=0;i<4096;i++) data[i/16] |= ((long)(i%16)) << ((i%16)*4);
     states.put("palette", palette); states.putLongArray("data", data); section.put("block_states", states); sections.add(section); image.put("sections", sections);
@@ -82,10 +83,8 @@ class ClearingJournalTest {
     var changed = ClearingAfterimage.remove(image, at, palette.getCompound(15));
     assertEquals("preserve exact value", changed.getString("foreign:metadata")); assertEquals(16, palette.size());
     var output = changed.getList("sections",10).getCompound(0).getCompound("block_states");
-    var expanded = output.getLongArray("data");
-    assertEquals(17,output.getList("palette",10).size());
-    for (int i=0;i<4096;i++) assertEquals(i==target?16:i%16,(expanded[i/12] >>> ((i%12)*5)) & 31L);
-    assertEquals(NbtHelper.fromBlockState(Blocks.AIR.getDefaultState()),output.getList("palette",10).getCompound(16));
+    var decoded = RouteTerrainAdmission.STATES.parse(NbtOps.INSTANCE, output).getOrThrow();
+    for (int i=0;i<4096;i++) assertEquals(i==target?Blocks.AIR.getDefaultState():colors[i%16].getDefaultState(),decoded.get(i&15,(i>>>8)&15,(i>>>4)&15));
     assertThrows(java.io.IOException.class, () -> ClearingAfterimage.remove(image, at, NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState())));
     assertThrows(java.io.IOException.class, () -> ClearingAfterimage.remove(image, at.east(), palette.getCompound(15)));
   }
