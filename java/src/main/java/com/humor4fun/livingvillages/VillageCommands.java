@@ -56,7 +56,7 @@ public final class VillageCommands {
           root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
-          for (String command : java.util.List.of("road", "found"))
+          for (String command : List.of("road", "found"))
             root.then(
                 literal(command)
                     .then(
