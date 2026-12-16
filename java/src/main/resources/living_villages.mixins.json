@@ -34,7 +34,8 @@
     "PublicDropItemMixin",
     "PublicDropHopperMixin",
     "MoatMutationMixin",
-    "MoatFlowMixin"
+    "MoatFlowMixin",
+    "MoatLavaFlowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

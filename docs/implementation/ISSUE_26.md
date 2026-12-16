@@ -58,7 +58,7 @@ be restaged because no unproven fluid was exposed. Player pickup/edits after
 admission do not erase the receipt or trigger a refill.
 
 Native WorldChunk mutation observation revokes ownership even on same-state
-write attempts, covering loaded A→B→A edits. FlowableFluid flow/scheduled-update
+write attempts, covering loaded A→B→A edits. FlowableFluid flow/scheduled-update and LavaFluid override
 hooks keep managed flow inside active claimed cells while allowing player edits.
 Drain restores captured prior native air only for still-owned matching fluid;
 player blocks, foreign fluid and exterior fluid remain. Collector receipts
