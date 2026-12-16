@@ -13,10 +13,14 @@ from render_geometry import (CACHE, ROOT, entity_faces, entity_geometry,
 from render_materials import LOCK, load_image
 
 
-def cameras():
- tree=ast.parse((ROOT/'tools/guidebook/illustrate.py').read_text())
+def cameras(source=None):
+ tree=ast.parse(source if source is not None else (ROOT/'tools/guidebook/illustrate.py').read_text())
  draw=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='draw')
- scene=ast.literal_eval(draw.args.defaults[-1])
+ # Defaults align with the final positional parameters, not a fixed index:
+ # new padding/crop parameters must not become the actual scene camera.
+ parameters=draw.args.posonlyargs+draw.args.args
+ defaults=dict(zip((a.arg for a in parameters[-len(draw.args.defaults):]),draw.args.defaults))
+ scene=ast.literal_eval(defaults['camera'])
  portrait=next(ast.literal_eval(k.value) for n in ast.walk(tree)
                if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='draw'
                for k in n.keywords if k.arg=='camera' and isinstance(k.value,ast.Tuple))
@@ -34,6 +38,13 @@ def blocks_ray(face,point,eye):
 
 
 class FarmerPoseTests(unittest.TestCase):
+ def test_camera_lookup_tracks_named_parameter_with_trailing_defaults(self):
+  source="def draw(key,camera=(.3,.8,-2),padding=.075,crop=True):pass\ndraw('portrait',camera=(.8,.45,-2.5))"
+  portrait,scene=cameras(source)
+  self.assertEqual(scene,(.3,.8,-2))
+  self.assertEqual(portrait,(.8,.45,-2.5))
+  self.assertNotEqual(cameras(source.replace('(.3,.8,-2)','(.4,.9,-3)'))[1],scene)
+
  def test_locked_native_inputs_and_layered_face_are_preserved(self):
   paths=['resource_pack/models/entity/villager_v2.geo.json',
          'resource_pack/animations/villager.animation.json']+[

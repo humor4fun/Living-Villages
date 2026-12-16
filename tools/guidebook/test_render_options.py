@@ -15,6 +15,17 @@ class RenderOptionsTests(unittest.TestCase):
         self.assertEqual(model_render_options(model),
                          dict(size=(1800, 1200), camera=(1, 4, -1.8), padding=.08, crop=False))
 
+    def test_producer_size_fallback_and_nested_override(self):
+        # Supply scene producers can specify a wide top-level canvas. Preserve
+        # it unless a view explicitly overrides it with nested render options.
+        model = dict(key='scene--supply-flow', size=[1800, 760])
+        self.assertEqual(model_render_options(model)['size'], (1800, 760))
+        model['render'] = dict(size=[1400, 900], crop=False)
+        self.assertEqual(model_render_options(model)['size'], (1400, 900))
+        self.assertFalse(model_render_options(model)['crop'])
+        with self.assertRaises(ValueError):
+            model_render_options(dict(key='scene--supply-flow', size=[0, 760]))
+
     def test_invalid_framing_fails_before_render(self):
         for override in [dict(camera=[0, 1, 0]), dict(camera=[1, float('nan'), 1]),
                          dict(render=dict(size=[0, 10])), dict(render=dict(padding=.5)),

@@ -48,6 +48,7 @@ test('Fortress page: dedicated print-width pair, truthful variant/crop/biome lab
  assert.equal((page.body.match(/class="biome-badge">Mangrove/g)??[]).length,2);
  for(const text of ['Garden Citadel','current layout v3, seed 0','cropped detail of the same site','rear approach','stone button','does not retrofit','dry ditch'])assert(page.body.includes(text),text);
  assert(!page.body.includes('landmark-panorama'));
+ assert.doesNotMatch(page.body.replace(/<[^>]*>/g,''),/[{}]/,'No template delimiters or stray braces in visible moat-page text');
  const css=fs.readFileSync('guidebook/showcase.css','utf8');
  assert(css.includes('#moats-and-gardens .fortress-whole img{height:260px}'));
  assert(css.includes('#moats-and-gardens .fortress-detail img{height:170px}'));

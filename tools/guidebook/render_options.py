@@ -10,7 +10,7 @@ def model_render_options(model):
     options = model.get('render', {})
     if set(options) - {'size', 'padding', 'crop'}:
         raise ValueError('Unknown render framing option')
-    size = options.get('size', (1500, 1100) if model['key'].startswith('scene--') else (1200, 900))
+    size = options.get('size', model.get('size', (1500, 1100) if model['key'].startswith('scene--') else (1200, 900)))
     padding = options.get('padding', .075)
     crop = options.get('crop', True)
     if len(size) != 2 or any(type(n) is not int or n <= 0 for n in size):
