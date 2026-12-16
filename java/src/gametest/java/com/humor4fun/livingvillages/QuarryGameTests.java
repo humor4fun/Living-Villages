@@ -256,4 +256,22 @@ public class QuarryGameTests implements FabricGameTest {
     }
     c.complete();
   }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
+  public void quarryDoubleChestCombinedCapacityKeepsNativePartialStacksAndReceipts(TestContext c) throws Exception {
+    var w=c.getWorld();var site=diskSite(c,300);var m=(MachineBlockEntity)w.getBlockEntity(site.corner());
+    var out=site.out();var other=out.west();w.getChunk(other);
+    w.setBlockState(out,Blocks.CHEST.getDefaultState().with(net.minecraft.block.ChestBlock.FACING,net.minecraft.util.math.Direction.NORTH).with(net.minecraft.block.ChestBlock.CHEST_TYPE,net.minecraft.block.enums.ChestType.RIGHT));
+    w.setBlockState(other,Blocks.CHEST.getDefaultState().with(net.minecraft.block.ChestBlock.FACING,net.minecraft.util.math.Direction.NORTH).with(net.minecraft.block.ChestBlock.CHEST_TYPE,net.minecraft.block.enums.ChestType.LEFT));
+    var combined=NativeInventories.at(w,out);c.assertEquals(combined.size(),54,"Actual native double-chest wrapper");
+    for(var slot:NativeStoreCustody.slots(w,out))slot.inventory().setStack(slot.index(),new ItemStack(Items.DIRT,64));
+    for(var slot:NativeStoreCustody.slots(w,out))if(slot.index()==0)slot.inventory().setStack(0,new ItemStack(Items.COBBLESTONE,63));
+    var drops=List.of(new ItemStack(Items.COBBLESTONE,2));c.assertTrue(NativeInventories.fits(combined,drops),"Original combined storage capacity is sufficient");
+    var path=java.nio.file.Files.createTempDirectory("quarry-double-capacity-").resolve("wal.nbt");var journal=new CustodyJournal(path);var q=new QuarryCustody(w,journal,(name,post)->{});QuarryCustody.installForTest(w,site.corner(),q);
+    var fuel=net.minecraft.util.collection.DefaultedList.ofSize(9,ItemStack.EMPTY);fuel.set(0,new ItemStack(Items.COAL));var planned=new NbtCompound();net.minecraft.inventory.Inventories.writeNbt(planned,fuel,w.getRegistryManager());
+    q.begin(m,site.face(),w.getBlockState(site.face()),drops,out,planned,1400);q.resume(m);
+    c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Both partial native stacks merge, preserving aggregate double-chest capacity");
+    c.assertEquals(m.getStack(0).getCount(),1,"Only one block fuel debit for split output");
+    var disk=disk(c,out);restore(c,out,disk,false);restore(c,other,disk,false);settle(c,site,path);
+    c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Co-saved receipt group never replays either half");c.complete();
+  }
 }
