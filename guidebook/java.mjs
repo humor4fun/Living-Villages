@@ -126,7 +126,7 @@ export function commandPages(F,U){
  ${rows(JAVA_COMMANDS.filter(c=>['livingvillages','discover','deliver','pause','retry','catalog','choose','population','survey'].includes(c.id)))}
  ${callout('Use the settlement you are standing near','Project commands act on the nearest settlement within 128 blocks. Move closer if the game asks you to find a village. Commands do not create supplies or clear a building plot for you.')}`},
  {id:'commands-java-workers',topic:'commands',appendix:true,className:'command-appendix',title:'Java: people & supplies',subtitle:'Appendix B · Start with workers to find the resident number used below.',body:`
- ${rows(JAVA_COMMANDS.filter(c=>['workers','workpause','roles','assign','pack','storage','rolecatalog','supply'].includes(c.id)))}
+ ${rows(JAVA_COMMANDS.filter(c=>['workers','workpause','roles','assign','pack','storage','storekeeperstation','stock','storecategory','storetarget','rolecatalog','supply'].includes(c.id)))}
  ${callout('Link the store you mean','Look directly at a chest or barrel within six blocks before using storage. Players can still open and use linked stores. Existing item names and enchantments stay with their items.')}`},
  {id:'commands-java-settlement',topic:'commands',appendix:true,className:'command-appendix',title:'Java: settlement planning',subtitle:'Appendix B · Saved homes, worker identities and recoverable projects.',body:`
  ${rows(JAVA_COMMANDS.filter(c=>['controls','roster','resurvey','resident','routes','road','found','routeupgrade'].includes(c.id)))}
