@@ -7,6 +7,7 @@ import {facts,renderSourcePaths} from '../tools/guidebook/data.mjs';
 import {showcaseModels} from '../tools/guidebook/render-scenes.mjs';
 import {STREET_DESIGNS,streetDecoration} from '../packs/living_villages_bp/scripts/streetscape.js';
 import {postBlocks} from '../packs/living_villages_bp/scripts/infrastructure.js';
+import {illustrationHelpers} from '../tools/guidebook/illustrations.mjs';
 import {mechanics} from '../guidebook/content.mjs';
 import {ROOM_TYPES} from '../packs/living_villages_bp/scripts/room-catalog.js';
 import {ROOM_SHOWCASE,roomDescription} from '../guidebook/rooms.mjs';
@@ -26,7 +27,7 @@ test('Street portraits retain every native furnishing block and state without a 
  }
 });
 test('Street cards show all designs once, with matching biome badges, Title Case names and shared instructions',()=>{
- const F=facts(),h=s=>String(s),U=new Proxy({h,fig:(file,alt)=>`<figure><img src="${file}" alt="${alt}"></figure>`,callout:(title,text)=>`<aside><h3>${title}</h3><p>${text}</p></aside>`},{get:(target,key)=>target[key]??(()=>'')});
+ const F=facts(),h=s=>String(s),U=new Proxy({h,fig:illustrationHelpers(F,h).fig,building:id=>id+'--'+F.buildings.find(b=>b.id===id).variants[0].id+'.png',pillager:id=>id+'--pillager.png',callout:(title,text)=>`<aside><h3>${title}</h3><p>${text}</p></aside>`},{get:(target,key)=>target[key]??(()=>'')});
  const pages=mechanics(F,U).filter(p=>['streetlights','street-decorations'].includes(p.id)),html=pages.map(p=>p.body).join('');
  for(const [i,d] of STREET_DESIGNS.entries()){
   const theme=RENDER_THEMES[i%RENDER_THEMES.length],title=d.name.replace(/(^|\s)[a-z]/g,c=>c.toUpperCase());

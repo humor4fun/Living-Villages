@@ -1,0 +1,23 @@
+// Lightweight source recipes shared by model export and guide badges. No rendering.
+import {RENDER_THEMES,themeFor} from './render-themes.mjs';
+export function sourceTheme(id){const t=RENDER_THEMES.find(t=>t.id===id);if(!t)throw Error('Unknown illustration source theme '+id);return t;}
+const source=(key,theme,extra={})=>({key,theme,biome:'minecraft:'+sourceTheme(theme).biome,...extra});
+export function buildingIllustrations(data){
+ const out=[];
+ for(const b of data.buildings){
+  const variants=b.id==='moated_fortress'?b.variants:[b.variants[0]];
+  for(const v of variants)out.push(source(`${b.id}--${v.id}`,b.exampleTheme.id,{kind:'building',family:b.id,variant:v.id,faction:'friendly'}));
+  if(['cottage','market','castle'].includes(b.id))out.push(source(`${b.id}--pillager`,b.exampleTheme.id,{kind:'building',family:b.id,variant:b.variants[0].id,faction:'pillager'}));
+ }
+ for(const id of ['bunker','survival_vault']){const b=data.buildings.find(b=>b.id===id);out.push(source('buried--'+id,b.exampleTheme.id,{kind:'building',family:id,variant:b.variants[0].id,faction:'friendly',cutaway:'buried'}));}
+ out.push(source('estate--cutaway',themeFor('mansion',3).id,{kind:'building',family:'mansion',variant:'grand_estate',faction:'friendly',cutaway:'estate'}));
+ return out;
+}
+export function sceneIllustrations(streetDesigns){
+ return [
+  ...RENDER_THEMES.map(t=>source('biome--'+t.id,t.id,{kind:'palette',family:'cottage',variant:'parlor',faction:'friendly'})),
+  ...streetDesigns.map((d,i)=>source('streetscape--'+d.id,RENDER_THEMES[i%RENDER_THEMES.length].id,{kind:'furnishing'})),
+  ...Object.entries({'streetscape--pillager':'dark_forest','scene--village':'plains','scene--infrastructure':'plains','scene--quarry':'plains','scene--caravan':'plains','scene--pillager-caravan':'badlands',tree:'plains','bridge--ocean':'plains','bridge--ravine':'plains','bridge--pillager':'desert'}).map(([key,theme])=>source(key,theme,{kind:'scene'}))
+ ];
+}
+export function illustrationSources(data){return [...buildingIllustrations(data),...sceneIllustrations(data.streetDesigns)];}

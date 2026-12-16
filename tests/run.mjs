@@ -50,3 +50,4 @@ await import("./source-check.test.js");
 await import('./light-paver.test.js');
 await import("./player-language.test.js");
 await import("./fairytale-roof.test.js");
+await import("./guidebook-biomes.test.js");
