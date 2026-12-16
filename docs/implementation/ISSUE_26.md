@@ -1,104 +1,166 @@
-# Issue 26 draft: moat claims, prices and transaction protocol
+# Issue 26 — native moat controls candidate
 
-This draft is **incomplete and not merge ready**. It does not implement full
-Bedrock/Java paid moat filling. In particular, previews and protocol mocks are
-not evidence that native transactions are safe. Do not close issue 26 from this
-draft. The PR uses a closing reference for eventual completion only.
+PR236 remains **draft, incomplete and not merge ready**. This followup rebases on
+`bb1388cadd10af32934203cb68bf1bff5c0a1bff`. The authoring hold is released; full
+npm, Gradle and server checks still need an explicit manager slot. Full Bedrock
+behavior lacks required exposed engine contracts, with reproducible witnesses
+below. Java code is authored; native compilation/server acceptance is **not passed**.
 
-## Implemented source in this initial benchmark-restricted turn
+## Java candidate implementation
 
-- Dedicated `moat-claims.js` derives version 1 fillable cells from the final
-  canonical, saved seed/decor/faction plan, intersected with authored basin
-  metadata. It excludes bridge piers, decks, lights and other final non-fluid
-  fixtures. Local water-to-air palette substitutions do not erase the basin.
-  Geometry generators, appearance IDs and pack UUIDs are unchanged.
-- Cost calculation: dry 0, water exactly 2, lava ceil(N/20). Forty lava cells cost
-  two filled lava buckets. The eventual refund must return the same paid vessels.
-- Legacy migration is explicitly `legacy-uncredited`: no ownership, paid credit
-  or refund is inferred from fluid equality. Existing water is reported as
-  uncredited/foreign, never deleted or silently adopted. Bedrock saves a claim
-  when its cost preview is opened. Java new generated snapshots retain exact
-  `moatBasin` on completion; historic Java snapshots without these cells are
-  preserved and reported unavailable, not regenerated with guessed seeds.
-- Dedicated protocol state machine: debit -> fill -> paid -> drain -> refund ->
-  done, with source-absent -> aborted. Per-claim reentrancy guard; overlapping
-  requests refuse while an operation exists; uncertain writer errors require
-  reload/reconciliation. Records contain opaque native participant references,
-  never reconstructed item JSON. This module has **no production native adapter**
-  and is intentionally not called by live paid controls.
-- Real read-only player cost previews: Bedrock building plaque; Java settlement
-  controls / `/livingvillages moat`. They report exact known counts, first six
-  problem coordinates, unloaded/foreign/blocked status, uncredited legacy fills
-  and the absence of paid actions. Unknown old Java claims report that limitation.
-- Authored illustrated guide source describes only these previews; existing
-  fortress images remain in place. No guide/PDF/catalog/package generated.
+`MoatControls`, `NativeMoats`, `MoatBucketCustody` and `MoatWorld` separate player
+commands, checked operation authority, native vessel custody and world receipts.
+Small generator/building hooks retain final basin metadata without changing
+canonical blueprints, UUIDs, appearance IDs, seeds, fixtures or old pending jobs.
 
-## Custody decision
+New Java jobs freeze `moatControlsVersion:1` at creation and commission a dry
+basin. Existing saved jobs without that flag keep their original automatic fill
+policy through generation/pricing/recovery. Claims use final canonical fluid
+cells, excluding bridge decks/piers/fixtures. Biome water-to-air substitutions do
+not erase the topology. Seeded old buildings recover the basin through the bounded
+blueprint queue using the saved seed/decor/faction. Pre-seeded buildings read the
+original historical exported file. Migration records `legacy-uncredited`, creates
+no paid credit and leaves legacy water untouched. Clear that water manually before
+a paid fill. Unknown/mismatched geometry refuses migration without modifying it.
 
-The intended checked adapter retains **the original whole filled native vessels**
-in private custody. It issues no empty buckets. Thus a refund returns the exact
-original vessels/components and cannot coexist with empty vessels issued by the
-control. Sources must provide the full required number of filled buckets before
-world mutation; there is no virtual type/count inventory or guessed native stack.
-Native item codec preservation is necessary but is not proof of checked custody.
+Commands: `/livingvillages moat`, `/livingvillages moat N dry`, and
+`/livingvillages moat N water X Y Z A B C` (or lava). N is the listed building
+number; X Y Z is the supply chest/barrel; A B C is a separate refund store.
+Both physical stores must be loaded, intact, within 96 blocks of the basin origin
+and have a clear standing space. The assigned living builder must be loaded
+nearby and free of active construction. The lining must be intact before new
+fluid admission. Shortages/unloaded cells/equipment/capacity produce actionable
+status. Dry/refund recovery does not require a living builder or lock stores.
 
-## Unresolved full acceptance scope
+Prices: dry 0; water exactly two filled buckets; lava ceil(N/20) filled buckets.
+Forty cells retain/refund exactly two lava buckets. No empty buckets are issued.
+The original whole native filled vessels remain in private escrow and return
+with their exact codec/components. JSON/type/count reconstruction is never a
+refund source.
 
-1. **Bedrock checked native custody is not implemented.** The merged service
-   foundation explicitly documents that `Container.moveItem` plus dynamic
-   properties has no checked disk-save barrier. Dynamic-property readback,
-   synchronous transfer, structure snapshots, `setItem` copies and a permanent
-   paused intent do not prove independent native source/collector saves. A real
-   recoverable native participant design is required before enabling fill/refund.
-2. **Java moat adapter is not implemented.** Existing `NativeStoreCustody` covers
-   whole chest/barrel delivery only. Moat escrow must keep exact filled buckets,
-   bind source incarnation, debit receipts and checked private refund admission,
-   and recover independently of settlement JSON and independently saved world
-   chunks. No delivery adapter admission is being treated as world-fill proof.
-3. **Source/flow ownership and world durability are not implemented.** Need
-   versioned prior states, per-cell revision/incarnation receipts, native flow
-   containment/ownership hooks and edit/ABA detection, checked chunk persistence,
-   safe staged publication and recovery for all source/flow chunks. A polling
-   equality check cannot detect ABA; a single callback or solid initial lining
-   cannot prove continued containment after edits. Foreign/player fluids and
-   exterior fluid must never be cleared. Unloaded cells must resume safely.
-4. **Legacy Java claim migration is incomplete.** Existing completed snapshots
-   may not retain an exact seeded basin. Recover canonical facts from authoritative
-   saved provenance without modifying geometry or inventing paid credit.
-5. Add live dry/water/lava actions only after the above adapters exist. Switching
-   modes must drain/refund the previous paid operation once, then independently
-   preflight and charge the next one. Handle multiplayer, edits, missing vessels,
-   blocked/unloaded cells, staff/equipment policy and full collector capacity with
-   actionable status. Do not use disabled/dry-only or permanent locks as completion.
-6. Extend native tests to actual fill/drain/refund, flow escapes, block and bucket
-   edits/ABA, cancellation, save interruptions, pickup/hopper collection and
-   independent source/world/collector saves at every proof boundary. Current
-   native test covers **preview-only** component/foreign-block preservation with
-   actual independently serialized chest/barrel/world chunks. Protocol mock tests
-   cover orchestration, not native correctness.
+`NativeStoreCustody` gains a separate moat receipt domain, preserving the service
+delivery default. Source incarnation, private native payload, checked source
+debit and private refund admission reuse the checked protocol. Live setItem or
+unchecked world saves are not barriers. A separate initialized checked NBT WAL
+owns monotonic moat operation IDs and references an independent native bucket
+WAL. It commits all bucket references before initial extraction; restart never
+starts another debit. Unstarted reservations retire; unknown orphan native
+payloads fail closed. Interrupted partial payments cancel back to the original
+source with no fill.
 
-## Evidence status and pending slot
+Native phases: payment → fill → paid → drain → refund → done; interrupted payment
+uses cancel. Every source debit is proved before public fluid. Each world chunk
+uses copied native block palettes in a detached serialization with ownership,
+prior states and receipts. It requires checked region write/sync/directory-force/
+readback equality before live publication. Failed proof exposes no new live
+fluid. A loaded saved-stage receipt prevents re-admission; an absent receipt can
+be restaged because no unproven fluid was exposed. Player pickup/edits after
+admission do not erase the receipt or trigger a refill.
 
-All Node/npm/Java/Gradle commands and all tests are **NOT_RUN**, per the explicit
-exclusive PR235 benchmark restriction. No freeze, dependency/cache copy, catalog
-export, guide/PDF rendering, packaging or release command was run. Authored tests
-are not passing evidence. Source/text inspection is not a native compile pass.
+Native WorldChunk mutation observation revokes ownership even on same-state
+write attempts, covering loaded A→B→A edits. FlowableFluid flow/scheduled-update
+hooks keep managed flow inside active claimed cells while allowing player edits.
+Drain restores captured prior native air only for still-owned matching fluid;
+player blocks, foreign fluid and exterior fluid remain. Collector receipts
+prevent repeat refunds after pickup. Checked terminal receipt reclamation retires
+history; unloaded original participants wait without force-loading or locking
+public stores.
 
-After root releases the benchmark and explicitly grants a slot, use the tracked
-workflow helper with a fresh exact-head freeze and manager-approved command plan:
+These are candidate code contracts. Actual Mixin sites, deserialization, world
+publication, flow and recovery require the native gate. Selective external file
+rollback/corruption is not ordinary restart: missing/mismatched authority requires
+coherent backup restoration, never guessed item creation/deletion.
 
-- `npm test`
-- `npm run check:source`
-- `bash tools/java/gradle.sh compileJava compileTestJava compileGametestJava test`
-- `bash tools/java/gradle.sh runGameTest`
+## Bedrock missing primitive review
 
-Java processResources invokes catalog export; do not run it during the benchmark.
-Geometry is unchanged, so no geometry catalog regeneration is claimed necessary.
-Generated Java payload freshness still needs the authorized native preparation.
-Guide/PDF/render/package/release remain deferred under the user's artifact pause.
-Hosted CI, graphical Minecraft, Android and Xbox playtests are unperformed.
+Pinned dependency: `@minecraft/server` **2.9.0**. Archive SHA-256:
+`38ae341eec6b0547a32e1fd6786da10749dab3a487b254fb1b81fa7328360b45`.
+Declaration SHA-256:
+`21abb5fe1b5d8a74e83c50267aa5eae4574699458c63114ca8be7a6c396ab9d2`.
+The tracked inspector validates the complete archive SHA-512 pin before reading
+its declarations, without installing/executing the package:
 
-Base: `5e34872b7e5bcdc736be4bae678b6d24a9656ee1`. Dependency #2 is already merged
-at this base. No pending 214/228/229/230/231 code is imported. Small hook conflicts
-are possible in main.js, Java settlement controls/runtime/commands, generator
-template, test registries and authored guide content; root owns cumulative review.
+```
+python3 tools/workflow/inspect_moat_bedrock_api.py /path/to/server-2.9.0.tgz
+```
+
+Observed public contracts include synchronous `Container.moveItem():void`, dynamic
+property setters/readback and `Structure.saveToWorld():void`. None supplies a
+checked source mutation+receipt commit or private collector credit+receipt
+write/sync/read before public item access. No universal mutation generation/flow
+callback covers script/command/native-flow ABA. Saving a structure alone cannot
+atomically debit a separately saved source inventory. Same-tick movement and
+property readback do not prove independent inventory/world persistence order.
+
+`tests/moat-barriers.test.js` supplies three executable counterexamples to these
+API-only shortcuts:
+
+1. Live refund and receipt/property readback succeed. An independent player/hopper
+   recipient saves the original two exact vessels. Older collector/journal files
+   restore absent receipt/refund-pending state. Replaying credit leaves four exact
+   filled vessels, with zero empty vessels involved.
+2. Native source→escrow movement/readback succeed; world/paid-state save, but source
+   and escrow restore older independent saves. Two original source buckets and an
+   uncharged public fill survive together.
+3. Untouched owned water and script/command water→air→same-water ABA have identical
+   polling/property/player-event observations. Equality-only clearing treats both
+   alike although foreign water must be preserved.
+
+These are **API-contract/independent-save model counterexamples**, not observed
+Bedrock disk/device traces. The exposed contract cannot exclude those save orders
+or provide the missing observations; this does not prove hidden engine internals.
+Root must review this primitive boundary instead of treating mocks as native
+certification. `tests/bedrock/moat-native-probe.js` is an opt-in disposable-world
+command-ABA probe, restoring the original empty cell. It is not shipped/imported
+and is **NOT_RUN in a native engine**. Actual disk-crash probes need Bedrock access.
+
+Missing contracts requiring engine support or a separately verified extension:
+
+- checked source inventory mutation+receipt durable acknowledgement;
+- private native refund+receipt commitment before players/hoppers see it;
+- complete mutation generations/callbacks covering commands, scripts and flow;
+- pre-mutation containment hooks for all managed source/flow cells.
+
+Bedrock keeps accurate cost/problem previews and uncredited legacy claims; no
+unsafe paid path, dry-only completion or permanent-lock substitute is enabled.
+Full parity and issue closure remain open.
+
+## Source-first test plan and evidence
+
+Canonical inventory is the union with current main, retaining main's serial
+runner and both moat mock modules. Focused mock checks passed under bounded Node
+execution. Pinned API inspection passed. A direct focused javac attempt **FAILED**:
+its ad hoc classpath lacked Mixin/Graal and Loom access widening. It peaked at
+**309728 KiB RSS (~302 MiB)**, above the authorized 256 MiB bound despite JVM caps.
+Native compilation was stopped and will not be retried before manager admission.
+This is not a compile pass. Exact logs/hashes/source are in the local handoff.
+
+Authored native coverage adds claim/price/version round trips; checked outer-WAL
+issuance and corrupt/missing authority preservation; actual forty-cell lava
+admission with two named/custom-component vessels; independently serialized
+source/world/collector/third-recipient chunks; native flow at a broken lining;
+player ABA/block and exterior-fluid preservation; repeat refunds and cleanup;
+every world proof IO fault before/after write/sync/directory/read; detached native
+chunk reconstruction and saved/absent receipt prefixes; interrupted payments
+with old/new independent source prefixes and exact original-vessel cancellation.
+
+Native compile/unit/server cases are **NOT_PASSED / pending slot**. Fresh reports
+must contain the new named cases; stale XML does not qualify. The ad hoc compile
+is not a replacement for the native Gradle gate. After explicit manager grants,
+freeze exact committed source using the tracked helper and approved tool bindings:
+
+1. `npm test` (full canonical inventory).
+2. `npm run check:source`.
+3. `bash tools/java/gradle.sh compileJava compileTestJava compileGametestJava test`.
+4. Fresh isolated `bash tools/java/gradle.sh runGameTest`, including existing
+   custody/clinic regressions and all moat cases. Native processResources may
+   export the current payload; stale generators are not evidence.
+5. Bedrock native crash/ABA/flow probes and root primitive review. API-model success
+   cannot satisfy native platform acceptance.
+
+No full npm/Gradle/server suite, guide/PDF generation, archive or release ran in
+this followup. No large cache copies. Existing classes/declarations were read for
+static inspection and the failed targeted compile. Generated guide/PDF/render/
+package/release freshness remains deferred. Graphical Minecraft, Android, Xbox
+and hosted CI have no passing claim. Free basic clinic, existing inventories and
+unrelated recovery remain unchanged. No dependency on pending 214/228/229/230/231.

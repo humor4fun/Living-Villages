@@ -23,6 +23,6 @@ export async function showMoatPreview({player,building,read,save,ActionFormData}
   `${building.name}\n${claim.fillableCount} fillable cells · claim v${claim.version}\n`+
   `Dry: free\nWater: 2 filled water buckets\nLava: ${cost.cost} filled lava buckets\n\n`+
   `Legacy automatic water has no paid refund credit.\n${cost.problems.length} blocked, uncredited or unloaded cells${problems?'\n'+problems:''}\n\n`+
-  'Paid fill and refund controls are not available in this draft. Checked native bucket custody and fluid ownership recovery are still under implementation. This preview takes no items and changes no blocks.'
+  'Paid fill and refund controls are unavailable on Bedrock. This preview takes no items and changes no blocks. Legacy water has no paid refund credit.'
  ).button('Close').show(player);
 }

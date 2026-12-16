@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {createMoatClaim,validateMoatClaim,moatCost,previewMoat,moatCellKey} from '../packs/living_villages_bp/scripts/moat-claims.js';
 import {createMoatJournal} from '../packs/living_villages_bp/scripts/moat-journal.js';
+import {nativeTemplate} from '../tools/java/template.mjs';
 const copy=x=>structuredClone(x);
 const fixture=()=>({version:1,id:'moat:1',origin:{x:0,y:0,z:0},cells:Array.from({length:40},(_,x)=>({x,y:1,z:0})),fillableCount:40,migration:'legacy-uncredited',revision:0});
 
@@ -90,4 +91,17 @@ test('Same-claim multiplayer requests and reentrant native callbacks cannot star
  assert.throws(()=>j.begin(c,'lava','source','collector'),/existing/);
  assert.throws(()=>j.dry(o.id),/pending fill/);
  assert.equal(r.get().source.buckets.length,2);
+});
+
+test('Only explicitly new Java commissions start dry; saved legacy generator inputs retain exact wet cells and fixtures',()=>{
+ const input={id:'moated_fortress',variant:'water_ring_hall',layoutSeed:79,decorVersion:3};
+ const legacy=JSON.parse(nativeTemplate(JSON.stringify(input)));
+ const managed=JSON.parse(nativeTemplate(JSON.stringify({...input,moatControlsVersion:1})));
+ const keys=new Set(managed.moatBasin.cells.map(([x,y,z])=>`${x},${y},${z}`));
+ assert.equal(managed.moatBasin.migration,'commissioned-dry');assert.equal(legacy.moatBasin.migration,'legacy-uncredited');
+ assert.equal(managed.blocks.length,legacy.blocks.length);assert.equal(managed.moatBasin.fillableCount,keys.size);
+ const state=(p,c)=>p.palette[c[3]],map=new Map(legacy.blocks.map(c=>[c.slice(0,3).join(','),state(legacy,c)]));
+ for(const c of managed.blocks){const k=c.slice(0,3).join(',');assert.equal(state(managed,c),keys.has(k)?'minecraft:air':map.get(k));}
+ assert.equal(legacy.blocks.filter(c=>state(legacy,c).startsWith('minecraft:water')).length,keys.size);
+ assert.throws(()=>nativeTemplate(JSON.stringify({...input,moatControlsVersion:2})),/Unsupported/);
 });
