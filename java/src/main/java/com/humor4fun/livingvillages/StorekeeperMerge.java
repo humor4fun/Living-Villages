@@ -69,6 +69,7 @@ final class StorekeeperMerge {
       throw new IllegalArgumentException("Incomplete sorting custody; preserve record");
     var from = adapter.slot(r.getCompound("source"));
     var to = adapter.slot(r.getCompound("destination"));
+    if(FactionCustody.reserved(to.inventory(),to.index()))throw new IllegalArgumentException("Merge base has pending faction custody; no base debit permitted");
     var a = decode(w, r.getCompound("sortInput"));
     var b = decode(w, r.getCompound("sortMerge"));
     var combined = a.copyWithCount(a.getCount() + b.getCount());
@@ -105,6 +106,7 @@ final class StorekeeperMerge {
       return;
     }
     var to = adapter.slot(r.getCompound("sortBase"));
+    if(FactionCustody.reserved(to.inventory(),to.index()))throw new IllegalArgumentException("Merge base has pending faction custody; original source retained privately");
     var base = decode(w, r.getCompound("sortMerge"));
     if (!ItemStack.areEqual(to.inventory().getStack(to.index()), base))
       throw new IllegalArgumentException(

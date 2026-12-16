@@ -16,7 +16,7 @@ Player edits remain ordinary native inventory operations. If the base changed, r
 
 Double-chest aliases are excluded; actual physical halves and store incarnations remain pinned. Staff readiness is revalidated before extraction. Walking returns an explicit waiting result, handled both by plan preparation and final commit; no goods move while staff approach the station.
 
-The Storekeeper engine runs before ambient field logistics and respects existing active service orders. Only `service:storekeeping` is marked implemented in the shared supply graph; other proposed profession expansions remain planned. No geometry, UUID, appearance, release version or layout changes are required.
+The Storekeeper engine runs before ambient field logistics and respects existing active service orders and faction custody. Planning skips faction-reserved slots; initial and delayed base extraction revalidate reservations, and private admission retains the merged faction guard. Both merged faction GameTest classes remain registered alongside Storekeeper tests. Only `service:storekeeping` is marked implemented in the shared supply graph; other proposed profession expansions remain planned. No geometry, UUID, appearance, release version or layout changes are required.
 
 ## Verification scope
 

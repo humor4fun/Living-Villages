@@ -128,6 +128,7 @@ public final class StorekeeperService {
     // One durable payload goes into one physical slot. Prefer compatible merges.
     for (boolean empty : merge ? new boolean[] {false, true} : new boolean[] {true})
       for (int n = 0; n < inv.size(); n++) {
+        if(FactionCustody.reserved(inv,n))continue;
         var old = inv.getStack(n);
         if (empty
             ? !old.isEmpty()
@@ -146,6 +147,7 @@ public final class StorekeeperService {
         for (var source : report)
           if (source.error() == null && !aliases(w, source.at(), dest.at()))
             for (int n = 0; n < source.inventory().size(); n++) {
+              if(FactionCustody.reserved(source.inventory(),n))continue;
               var item = source.inventory().getStack(n);
               if (item.isEmpty()) continue;
               String id = Registries.ITEM.getId(item.getItem()).toString(),
@@ -250,6 +252,7 @@ public final class StorekeeperService {
   }
 
   private static boolean attend(ServerWorld w, WorkerEntity staff) {
+    if(staff!=null&&FactionCustody.busy(staff))throw new IllegalArgumentException("Storekeeper has a pending faction transfer; no walking or extraction permitted");
     if (staff == null || !staff.isAlive() || !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Living Storekeeper required");
     if (staff.work.contains("station")) {
