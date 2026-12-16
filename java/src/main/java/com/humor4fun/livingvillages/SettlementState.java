@@ -13,6 +13,13 @@ public final class SettlementState extends PersistentState {
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
   public JsonArray serviceOrders = new JsonArray();
+  private net.minecraft.nbt.NbtElement unsupportedPumpPackets;
+
+  public boolean unsupportedPacketRegistry() {
+    return unsupportedPumpPackets != null;
+  }
+
+  public net.minecraft.nbt.NbtList pumpPackets = new net.minecraft.nbt.NbtList();
   public net.minecraft.nbt.NbtList machineZones = new net.minecraft.nbt.NbtList();
   public net.minecraft.nbt.NbtList pendingGraves = new net.minecraft.nbt.NbtList();
 
@@ -22,6 +29,11 @@ public final class SettlementState extends PersistentState {
 
   static SettlementState read(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
     SettlementState result = new SettlementState();
+    if (nbt.contains("pumpPackets")) {
+      var raw = nbt.get("pumpPackets");
+      if (raw instanceof net.minecraft.nbt.NbtList list) result.pumpPackets = list.copy();
+      else result.unsupportedPumpPackets = raw.copy();
+    }
     if (nbt.contains("machineZones")) result.machineZones = nbt.getList("machineZones", 10);
     if (nbt.contains("pendingGraves")) result.pendingGraves = nbt.getList("pendingGraves", 10);
     if (nbt.contains("townsData") || nbt.contains("towns")) {
@@ -46,6 +58,9 @@ public final class SettlementState extends PersistentState {
   @Override
   public NbtCompound writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
     JsonObject root = new JsonObject();
+    nbt.put(
+        "pumpPackets",
+        unsupportedPumpPackets != null ? unsupportedPumpPackets.copy() : pumpPackets.copy());
     nbt.put("pendingGraves", pendingGraves.copy());
     nbt.put("machineZones", machineZones.copy());
     root.addProperty("schema", 1);

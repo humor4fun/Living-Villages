@@ -1,3 +1,4 @@
+import {createPumpPackets} from "./pump-packets.js";
 import {MACHINE,DIRECTIONS,LIMITS,FUELS,add,posKey,samePos,validPos,distance,detectFrame,framePositions,volume,digPosition,overlapsDig,mineable,plainItem,sameItem,depositPlan,validateMachine,pipeRoutes,PIPE_AXES,pipeAxis} from "./machinery.js";
 import {designMetadata} from "./design-metadata.js";
 const PREFIX="living_villages:machine_";
@@ -106,38 +107,31 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     const pending={at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
     put(m,{pending});recover(m,true);
   }
+  const packets=createPumpPackets({world,read,container:nativeContainer,save:put,locked,controllerReady:(m,direction)=>read(m.at)?.typeId===MACHINE.pump&&read(m.at).permutation.getAllStates()["living_villages:direction"]===direction});
   function pump(m) {
+    if(m.packet){status.set(key(m),packets.step(m));return;}
     if(!m.running)return;if(!active(m))throw new Error("Pump area unloaded or no nearby player");
     if(read(m.at)?.typeId!==MACHINE.pump)throw new Error("Pump missing");
     if(read(m.at).permutation.getAllStates()["living_villages:direction"]!==m.direction)throw new Error("Pump arrow changed; choose its direction again");
-    const routes=pipeRoutes(read,m.at,m.direction),source=nativeContainer(routes.source);
-    if(locked(routes.source))throw new Error("Source reserved for quarry recovery");
-    const destinations=routes.containers.filter(p=>!aliases(p,routes.source) && !locked(p));
-    if(!destinations.length)throw new Error("Connect the arrow side to an output chest with aligned straight pipes; rotate old pipes with empty-hand sneak-use");
-    for(let slot=0;slot<source.size;slot++) {
-      const item=source.getItem(slot);if(!item)continue;
-      for(const p of destinations) {
-        const target=nativeContainer(p);
-        const canFit=Array.from({length:target.size},(_,i)=>target.getItem(i)).some(s=>!s || s.isStackableWith(item) && s.amount<s.maxAmount);
-        if(!canFit)continue;
-        source.transferItem(slot,target);status.set(key(m),"Transferred a stack toward "+m.direction);return;
-      }
-    }
-    throw new Error("Source empty or output storage full");
+    const routes=pipeRoutes(read,m.at,m.direction);
+    if(locked(routes.source))throw new Error("Source reserved for another recovery");
+    routes.containers=routes.containers.filter(p=>!aliases(p,routes.source)&&!locked(p));
+    if(!routes.containers.length)throw new Error("Connect the arrow side to an output chest with aligned straight pipes; rotate old pipes with empty-hand sneak-use");
+    status.set(key(m),packets.inject(m,routes));
   }
   function tick() {
     if(halted || !loaded)return;
-    for(const m of records.values())if(!m.pending && active(m)) {
+    for(const m of records.values())if(!m.pending && !m.packet && active(m)) {
       const b=read(m.at);
       if(b && b.typeId!==MACHINE[m.kind])try{remove(m);}catch(error){status.set(key(m),"Machine retirement will retry: "+error);}
     }
-    const eligible=[...records.values()].filter(m=>(m.running || m.pending) && active(m));
+    const eligible=[...records.values()].filter(m=>(m.running || m.pending || m.packet) && active(m));
     const quarries=eligible.filter(m=>m.kind==="quarry"),pumps=eligible.filter(m=>m.kind==="pump");
     for(const [list,start,run] of [[quarries,qTurn,quarry],[pumps,pTurn,pump]])for(let i=0;i<Math.min(4,list.length);i++) {
       const m=list[(start+i)%list.length];
-      if(!m.running && !m.pending)continue;
+      if(!m.running && !m.pending && !m.packet)continue;
       try {
-        if(!m.pending && read(m.at)?.typeId!==MACHINE[m.kind])throw new Error("Machine missing or unloaded");
+        if(!m.pending && !m.packet && read(m.at)?.typeId!==MACHINE[m.kind])throw new Error("Machine missing or unloaded");
         run(m);if(m.kind==="quarry" && m.running)status.set(key(m),"Mining");
       } catch(error){status.set(key(m),String(error.message ?? error));}
     }
@@ -155,10 +149,10 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     try {
       while(context(player,m) && !halted) {
         const revision=m.rev;
-        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six pump directions work. Pipes connect only through two opposite end ports along X, Y or Z; side stores and branches never connect. Place against the matching face or sneak-use an empty hand to rotate old pipes. Older pipes default to vertical. Rebuild old junctions as separate straight runs. Pumps transfer native stacks, including names/enchantments, without holding items inside pipes. Limit: 128 aligned pipe segments. Pumps need no fuel in this first version.`;
+        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six pump directions work. Pipes connect only through two opposite end ports along X, Y or Z; side stores and branches never connect. Place against the matching face or sneak-use an empty hand to rotate old pipes. Older pipes default to vertical. Rebuild old junctions as separate straight runs. One native item travels in persistent packet custody, one route cell per update. The original stack is briefly escrowed and its remainder returned before departure; a full/missing source pauses this return. Output merges compatible native stacks before empty slots. Repair the pinned route and replace a destroyed pump at its original coordinates; no automatic rerouting or uncertain-handoff replay. Packet: ${m.packet ? `${m.packet.id} · ${m.packet.phase} · ${m.packet.index}/${m.packet.path.length-1} at ${posKey(m.packet.path[m.packet.index])}` : "none"}. Limit: 128 aligned pipe segments. Pumps need no fuel in this first version.`;
         const form=new ActionFormData().title(m.kind==="quarry" ? "Framed quarry" : "Directional item pump").body(body).button(m.running ? "Pause" : "Start / retry");
         if(m.kind==="quarry")form.button("Detect rectangular frame").button("Link fuel chest").button("Link output chest").button("Change depth (before digging)");
-        else for(const direction of Object.keys(DIRECTIONS))form.button("Arrow: "+direction);
+        else {form.button("Review / recover packet");for(const direction of Object.keys(DIRECTIONS))form.button("Arrow: "+direction);form.button("Return packet to original source");}
         form.button("Close");const result=await form.show(player);if(result.canceled || !context(player,m))return;
         if(m.rev!==revision){note(player,"Another player changed this machine. Open it again.");return;}
         if(result.selection===0) {
@@ -175,8 +169,11 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
             if([...records.values()].some(o=>o!==m && o.kind==="quarry" && overlapsDig(next,o)))throw new Error("Depth would overlap another quarry");put(m,{depth},true);
           } else return;
         } else {
-          const direction=Object.keys(DIRECTIONS)[result.selection-1];if(!direction)return;
+          if(result.selection===8){if(m.packet)status.set(key(m),packets.cancel(m));continue;}
+          if(result.selection===1){if(m.packet)status.set(key(m),packets.recover(m));continue;}
+          const direction=Object.keys(DIRECTIONS)[result.selection-2];if(!direction)return;
           if(m.running)throw new Error("Pause the pump before changing direction");
+          if(m.packet&&direction!==m.packet.direction)throw new Error("Restore only the saved packet arrow; return or deliver custody before rerouting");
           put(m,{direction},true);read(m.at).setPermutation(BlockPermutation.resolve(MACHINE.pump,{"living_villages:direction":direction}));
         }
       }
@@ -227,7 +224,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     if(event.dimension.id!=="minecraft:overworld")return;
     for(const kind of ["quarry","pump"]) {
       const m=get(kind,event.block.location);if(!m)continue;
-      try {if(m.pending)put(m,{running:false},true);else remove(m);}catch(error){halted=true;console.error("[Living Villages] Machine removal save failed: "+error);}
+      try {if(m.pending||m.packet){put(m,{running:false},true);if(m.packet)note(event.player,`Packet journal retained. Replace the pump at ${posKey(m.at)} with arrow ${m.packet.direction}, repair its pipes and review custody.`);}else remove(m);}catch(error){halted=true;console.error("[Living Villages] Machine removal save failed: "+error);}
     }
   });
   system.run(()=>{
@@ -240,5 +237,5 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     } catch(error){halted=true;console.error("[Living Villages] Machinery paused; saved records preserved: "+error);}
   });
   system.runInterval(tick,10);
-  return {tick,records,status,get,put,menu,detect:ensureFrame,recover,isHalted:()=>halted};
+  return {tick,records,status,get,put,menu,detect:ensureFrame,recover,packets,isHalted:()=>halted};
 }

@@ -18,6 +18,7 @@ import net.minecraft.world.World;
 public final class MachineBlockEntity extends BlockEntity
     implements Inventory, NamedScreenHandlerFactory {
   private final DefaultedList<ItemStack> fuel = DefaultedList.ofSize(9, ItemStack.EMPTY);
+  public boolean pumpPaused;
   public int energy = 0, cursor = 0;
   public String status = "Provide a complete frame, fuel and adjacent output storage";
   private NbtCompound bounds = new NbtCompound();
@@ -30,6 +31,7 @@ public final class MachineBlockEntity extends BlockEntity
   protected void writeNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
     super.writeNbt(nbt, lookup);
     Inventories.writeNbt(nbt, fuel, lookup);
+    nbt.putBoolean("pumpPaused", pumpPaused);
     nbt.putInt("energy", energy);
     nbt.putInt("cursor", cursor);
     nbt.put("bounds", bounds.copy());
@@ -40,6 +42,7 @@ public final class MachineBlockEntity extends BlockEntity
   protected void readNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup lookup) {
     super.readNbt(nbt, lookup);
     Inventories.readNbt(nbt, fuel, lookup);
+    pumpPaused = nbt.getBoolean("pumpPaused");
     energy = nbt.getInt("energy");
     cursor = nbt.getInt("cursor");
     bounds = nbt.getCompound("bounds");
@@ -222,6 +225,15 @@ public final class MachineBlockEntity extends BlockEntity
   }
 
   private void pump(ServerWorld w, Direction facing) {
+    var activePacket = PumpPackets.describe(w, pos);
+    if (activePacket != null) {
+      status = activePacket;
+      return;
+    }
+    if (pumpPaused) {
+      status = "Paused after return; use pump to resume";
+      return;
+    }
     BlockPos sourcePos = pos.offset(facing.getOpposite()), front = pos.offset(facing);
     Inventory source = NativeInventories.at(w, sourcePos);
     if (source == null) {
@@ -269,13 +281,8 @@ public final class MachineBlockEntity extends BlockEntity
       status = "Destination storage unavailable";
       return;
     }
-    for (int slot = 0; slot < source.size(); slot++)
-      if (!source.getStack(slot).isEmpty()
-          && NativeInventories.move(source, destination, slot, 64) > 0) {
-        status = "Transferred a native stack toward " + facing.getName();
-        return;
-      }
-    status = "Source empty or destination full; only the straight end port connects";
+    PumpPackets.inject(w, pos, facing, source, destination, destinationPos);
+    status = PumpPackets.describe(w, pos);
   }
 
   public static boolean protectedAt(ServerWorld w, BlockPos p) {

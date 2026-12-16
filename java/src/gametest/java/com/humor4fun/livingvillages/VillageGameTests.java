@@ -816,6 +816,236 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")
+  public void nativePacketsRemoveOneAndMergeExactComponentsAfterRealTravel(TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var pipe = pump.east();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var from = NativeInventories.at(w, source);
+    var to = NativeInventories.at(w, end);
+    var item = new ItemStack(Items.GOLD_INGOT, 4);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Parcel"));
+    item.set(net.minecraft.component.DataComponentTypes.MAX_STACK_SIZE, 16);
+    var data = new net.minecraft.nbt.NbtCompound();
+    data.putString("unrecognized-addon", "exact native payload");
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+        net.minecraft.component.type.NbtComponent.of(data));
+    from.setStack(0, item.copy());
+    to.setStack(7, item.copyWithCount(15));
+    ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+    var packet = PumpPackets.carrier(w, pump);
+    context.assertTrue(packet != null, "Native carrier exists before arrival");
+    context.assertEquals(from.getStack(0).getCount(), 3, "Exactly one item was extracted");
+    context.assertEquals(to.getStack(7).getCount(), 15, "Destination is not credited instantly");
+    PumpPackets.step(w, packet);
+    context.assertTrue(
+        packet.getBlockPos().equals(pipe), "Native carrier actually advances to pipe cell");
+    context.assertEquals(to.getStack(7).getCount(), 15, "Item is still in transit");
+    for (int n = 0; n < to.size(); n++) to.setStack(n, new ItemStack(Items.DIRT, 64));
+    PumpPackets.step(w, packet);
+    try {
+      PumpPackets.step(w, packet);
+      throw new AssertionError("Full output must wait");
+    } catch (IllegalStateException expected) {
+    }
+    context.assertEquals(packet.item.getCount(), 1, "Full output retains native custody");
+    to.setStack(0, ItemStack.EMPTY);
+    to.setStack(7, item.copyWithCount(15));
+    finishNativePacket(w, pump);
+    context.assertTrue(to.getStack(0).isEmpty(), "Compatible stack precedes empty slot");
+    context.assertTrue(
+        ItemStack.areEqual(to.getStack(7), item.copyWithCount(16)),
+        "Real maximum and opaque native components preserved");
+    context.assertEquals(from.getStack(0).getCount(), 3, "No second injection during travel");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")
+  public void nativePacketReloadAndRemovedControllerPreserveEnchantedDamagedCustody(
+      TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var pipe = pump.east();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var item = new ItemStack(Items.DIAMOND_PICKAXE);
+    item.setDamage(51);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Family tool"));
+    var data = new net.minecraft.nbt.NbtCompound();
+    data.putString("unknown", "keep exactly");
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+        net.minecraft.component.type.NbtComponent.of(data));
+    item.addEnchantment(
+        w.getRegistryManager()
+            .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+            .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+        2);
+    NativeInventories.at(w, source).setStack(0, item.copy());
+    ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+    var p = PumpPackets.carrier(w, pump);
+    var id = p.getUuid();
+    var saved = new net.minecraft.nbt.NbtCompound();
+    p.writeCustomDataToNbt(saved);
+    p.item = ItemStack.EMPTY;
+    p.readCustomDataFromNbt(saved);
+    context.assertTrue(
+        ItemStack.areEqual(p.item, item), "Native entity NBT preserves all components");
+    // Unknown registry data must stop handoffs without crashing native callbacks.
+    var badRecord = new net.minecraft.nbt.NbtCompound();
+    badRecord.putString("version", "unsupported");
+    SettlementState.get(w).pumpPackets.add(0, badRecord);
+    PumpPackets.observe(w, p);
+    context.assertTrue(p.status.contains("registry"), "Malformed registry shows repair status");
+    var registryPlayer = context.createMockPlayer(GameMode.SURVIVAL);
+    ((MachineBlock) VillageBlocks.PUMP)
+        .onUse(
+            w.getBlockState(pump),
+            w,
+            pump,
+            registryPlayer,
+            new net.minecraft.util.hit.BlockHitResult(
+                Vec3d.ofCenter(pump), Direction.EAST, pump, false));
+    context.assertTrue(
+        ((MachineBlockEntity) w.getBlockEntity(pump)).pumpPaused,
+        "Malformed saved registry pauses review without changing native custody");
+    w.setBlockState(source, Blocks.AIR.getDefaultState());
+    w.setBlockState(pump, Blocks.AIR.getDefaultState());
+    context.assertTrue(
+        SettlementState.get(w).pumpPackets.get(0).equals(badRecord),
+        "Controller removal preserves unsupported saved metadata");
+    SettlementState.get(w).pumpPackets.remove(0);
+    try {
+      PumpPackets.step(w, p);
+      throw new AssertionError("Missing controller must pause");
+    } catch (IllegalStateException expected) {
+    }
+    context.assertTrue(
+        ItemStack.areEqual(p.item, item),
+        "Controller destruction does not scatter or erase packet");
+    var stateNbt =
+        SettlementState.get(w)
+            .writeNbt(new net.minecraft.nbt.NbtCompound(), w.getRegistryManager());
+    var reload = SettlementState.read(stateNbt, w.getRegistryManager());
+    boolean savedOwner = false;
+    for (var entry : reload.pumpPackets)
+      if (((net.minecraft.nbt.NbtCompound) entry).getUuid("carrier").equals(id)) savedOwner = true;
+    context.assertTrue(savedOwner, "Registry preserves exact native owner UUID through reload");
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.NORTH));
+    var repairPlayer = context.createMockPlayer(GameMode.SURVIVAL);
+    repairPlayer.setSneaking(true);
+    ((MachineBlock) VillageBlocks.PUMP)
+        .onUse(
+            w.getBlockState(pump),
+            w,
+            pump,
+            repairPlayer,
+            new net.minecraft.util.hit.BlockHitResult(
+                Vec3d.ofCenter(pump), Direction.EAST, pump, false));
+    context.assertTrue(
+        w.getBlockState(pump).get(MachineBlock.FACING) == Direction.EAST,
+        "Replacement restores saved arrow without rerouting custody");
+    w.setBlockState(
+        pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.Y));
+    try {
+      PumpPackets.step(w, p);
+      throw new AssertionError("Misaligned route must pause");
+    } catch (IllegalStateException expected) {
+    }
+    w.setBlockState(
+        pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    var journal =
+        SettlementState.get(w)
+            .pumpPackets
+            .getCompound(SettlementState.get(w).pumpPackets.size() - 1);
+    journal.putString("intent", "arrival");
+    PumpPackets.step(w, p);
+    context.assertTrue(p.phase.equals("paused"), "Prepared arrival never replays automatically");
+    context.assertTrue(
+        NativeInventories.at(w, end).isEmpty(), "No duplicate delivery from old intent");
+    NativeInventories.at(w, end).setStack(0, new ItemStack(Items.DIRT, 7));
+    PumpPackets.review(w, pump);
+    finishNativePacket(w, pump);
+    context.assertEquals(
+        NativeInventories.at(w, end).getStack(0).getCount(),
+        7,
+        "Concurrent player output edit retained");
+    context.assertTrue(
+        ItemStack.areEqual(NativeInventories.at(w, end).getStack(1), item),
+        "Retained native tool delivered exactly once");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")
+  public void nativePacketCancellationReturnsAlongPinnedRouteAndPauses(TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var item = new ItemStack(Items.COAL, 3);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Return"));
+    NativeInventories.at(w, source).setStack(0, item.copy());
+    var machine = (MachineBlockEntity) w.getBlockEntity(pump);
+    machine.cycle(w);
+    var p = PumpPackets.carrier(w, pump);
+    PumpPackets.step(w, p);
+    context.assertEquals(p.progress, 1, "Packet moved before cancellation");
+    PumpPackets.requestReturn(w, pump);
+    finishNativePacket(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(NativeInventories.at(w, source).getStack(0), item),
+        "Returned original native item merges back exactly");
+    context.assertTrue(
+        NativeInventories.at(w, end).isEmpty(), "Cancellation never credits destination");
+    machine.cycle(w);
+    context.assertTrue(
+        PumpPackets.carrier(w, pump) == null && machine.pumpPaused,
+        "No immediate reinjection after return");
+    context.complete();
+  }
+
+  private static void finishNativePacket(
+      net.minecraft.server.world.ServerWorld w, BlockPos controller) {
+    for (int n = 0; n < 270; n++) {
+      var p = PumpPackets.carrier(w, controller);
+      if (p == null) return;
+      PumpPackets.step(w, p);
+      PumpPackets.flushCompleted(w);
+    }
+    throw new AssertionError(
+        "Native packet did not settle: " + PumpPackets.describe(w, controller));
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void pumpPreservesMetadataAndOnlyMovesInItsOutputDirection(TestContext context) {
     var w = context.getWorld();
@@ -837,6 +1067,7 @@ public class VillageGameTests implements FabricGameTest {
     NativeInventories.at(w, source).setStack(0, item.copy());
     var machine = (MachineBlockEntity) w.getBlockEntity(pump);
     machine.cycle(w);
+    finishNativePacket(w, pump);
     context.assertTrue(
         NativeInventories.at(w, source).isEmpty(), "Source loses exactly the moved stack");
     context.assertTrue(
@@ -908,6 +1139,7 @@ public class VillageGameTests implements FabricGameTest {
       NativeInventories.at(w, source).setStack(0, item.copy());
       var machine = (MachineBlockEntity) w.getBlockEntity(pump);
       machine.cycle(w);
+      finishNativePacket(w, pump);
       context.assertTrue(
           NativeInventories.at(w, source).isEmpty(), "Aligned end port transfers once");
       context.assertTrue(
@@ -977,6 +1209,7 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(
         pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
     reload.cycle(w);
+    finishNativePacket(w, pump);
     context.assertTrue(NativeInventories.at(w, source).isEmpty(), "Reloaded repaired run resumes");
     context.assertTrue(
         ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),

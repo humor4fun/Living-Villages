@@ -1,0 +1,83 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "living_villages:pump_packet",
+      "is_spawnable": false,
+      "is_summonable": false
+    },
+    "component_groups": {
+      "living_villages:guarded": {
+        "minecraft:damage_sensor": {
+          "triggers": [
+            {
+              "cause": "all",
+              "deals_damage": "no"
+            }
+          ]
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": [
+          "living_villages_packet"
+        ]
+      },
+      "minecraft:health": {
+        "value": 20,
+        "max": 20
+      },
+      "minecraft:collision_box": {
+        "width": 0,
+        "height": 0.85
+      },
+      "minecraft:nameable": {
+        "always_show": false,
+        "allow_name_tag_renaming": false
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:persistent": {},
+      "minecraft:fire_immune": {},
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:inventory": {
+        "inventory_size": 2,
+        "container_type": "inventory",
+        "private": true,
+        "can_be_siphoned_from": false
+      },
+      "minecraft:loot": {
+        "table": "loot_tables/empty.json"
+      }
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": [
+            "living_villages:guarded"
+          ]
+        }
+      },
+      "living_villages:guard": {
+        "add": {
+          "component_groups": [
+            "living_villages:guarded"
+          ]
+        }
+      },
+      "living_villages:release": {
+        "remove": {
+          "component_groups": [
+            "living_villages:guarded"
+          ]
+        }
+      }
+    }
+  }
+}

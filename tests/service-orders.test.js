@@ -102,7 +102,9 @@ test('Workforce lifecycle checks death, reassignment, unload and old journals us
  f.actor.isValid=true;r.role='farmer';w.tick();assert.match(w.services.records.get('lifecycle').reason,/profession/);
  r.role='storekeeper';const job=w.getJob(f.v,r);w.api.put({...job,pending:{slots:[],blocks:[],next:{}}});
  w.tick();assert.match(w.services.records.get('lifecycle').reason,/recovering/);
- // Previous worker recovery is still owned by its original journal and proceeds.
+ // Explicitly model an older engine without native moveItem; other fixtures now
+ // support the packet transport API. Existing recovery still owns its journal.
+ delete f.stores.container(source).moveItem;
  assert.equal(w.records.get(r.id).pending,null);w.tick();assert.match(w.services.records.get('lifecycle').reason,/unsupported/);
  assert.equal(f.stores.container(source).getItem(0).amount,4);assert.equal(f.stores.container(destination).getItem(0),undefined);
  w.services.cancel('lifecycle');w.tick();assert.equal(w.services.records.get('lifecycle').state,'cancelled');
@@ -129,6 +131,8 @@ test('Full roster: service staff at resident 128 stays reserved through bounded 
  const f=workerFixture(),staff={id:f.actor.id,role:'storekeeper',kind:'custom',home:null,work:null};
  f.v.residents=Array.from({length:127},(_,n)=>({id:'unloaded:'+n,role:'farmer',kind:'custom',home:null,work:null}));f.v.residents.push(staff);
  const source={x:0,y:64,z:0},destination={x:4,y:64,z:0};f.chest(source,[['coal',4]]);f.chest(destination);
+ // Keep this order pending to exercise reservation across the bounded roster.
+ delete f.stores.container(source).moveItem;
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
  w.services.enqueue({id:'last-resident',village:f.v.id,staff:staff.id,role:staff.role,service:'native_delivery',definition:1,source,destination,slot:0});
  for(let n=0;n<16;n++)w.tick();

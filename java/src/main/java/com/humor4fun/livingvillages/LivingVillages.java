@@ -13,6 +13,7 @@ public final class LivingVillages implements ModInitializer {
     NativeStoreCustody.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
+    PumpPackets.initialize();
     SettlementRuntime.initialize();
     SurveyPreview.initialize();
     VillageCommands.initialize();
