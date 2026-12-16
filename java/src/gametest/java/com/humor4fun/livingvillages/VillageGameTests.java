@@ -849,6 +849,10 @@ public class VillageGameTests implements FabricGameTest {
     context.assertEquals(from.getStack(0).getCount(), 3, "Exactly one item was extracted");
     context.assertEquals(to.getStack(7).getCount(), 15, "Destination is not credited instantly");
     PumpPackets.step(w, packet);
+    context.assertEquals(
+        packet.progress, 0, "Extraction cannot travel before durable source receipt");
+    PumpPackets.flushCompleted(w);
+    PumpPackets.step(w, packet);
     context.assertTrue(
         packet.getBlockPos().equals(pipe), "Native carrier actually advances to pipe cell");
     context.assertEquals(to.getStack(7).getCount(), 15, "Item is still in transit");
@@ -905,11 +909,14 @@ public class VillageGameTests implements FabricGameTest {
     var p = PumpPackets.carrier(w, pump);
     var id = p.getUuid();
     var saved = new net.minecraft.nbt.NbtCompound();
+    PumpPackets.flushCompleted(w);
     p.writeCustomDataToNbt(saved);
     p.item = ItemStack.EMPTY;
     p.readCustomDataFromNbt(saved);
+    PumpPackets.step(w, p);
     context.assertTrue(
-        ItemStack.areEqual(p.item, item), "Native entity NBT preserves all components");
+        ItemStack.areEqual(p.item, item),
+        "Native WAL, not the independently saved projection, preserves all components");
     // Unknown registry data must stop handoffs without crashing native callbacks.
     var badRecord = new net.minecraft.nbt.NbtCompound();
     badRecord.putString("version", "unsupported");
@@ -981,12 +988,20 @@ public class VillageGameTests implements FabricGameTest {
             .pumpPackets
             .getCompound(SettlementState.get(w).pumpPackets.size() - 1);
     journal.putString("intent", "arrival");
-    PumpPackets.step(w, p);
-    context.assertTrue(p.phase.equals("paused"), "Prepared arrival never replays automatically");
+    try {
+      PumpPackets.step(w, p);
+      throw new AssertionError("Conflicting intent must pause");
+    } catch (IllegalStateException expected) {
+    }
+    context.assertTrue(
+        !journal.getString("intent").isEmpty(), "Unknown prepared intent is preserved");
     context.assertTrue(
         NativeInventories.at(w, end).isEmpty(), "No duplicate delivery from old intent");
     NativeInventories.at(w, end).setStack(0, new ItemStack(Items.DIRT, 7));
     PumpPackets.review(w, pump);
+    context.assertTrue(
+        !journal.getString("intent").isEmpty(), "Review cannot waive conflicting intent");
+    journal.putString("intent", ""); // undo only this test's synthetic corrupt intent
     finishNativePacket(w, pump);
     context.assertEquals(
         NativeInventories.at(w, end).getStack(0).getCount(),
@@ -1018,6 +1033,7 @@ public class VillageGameTests implements FabricGameTest {
     var machine = (MachineBlockEntity) w.getBlockEntity(pump);
     machine.cycle(w);
     var p = PumpPackets.carrier(w, pump);
+    PumpPackets.flushCompleted(w);
     PumpPackets.step(w, p);
     context.assertEquals(p.progress, 1, "Packet moved before cancellation");
     PumpPackets.requestReturn(w, pump);
@@ -1031,6 +1047,109 @@ public class VillageGameTests implements FabricGameTest {
     context.assertTrue(
         PumpPackets.carrier(w, pump) == null && machine.pumpPaused,
         "No immediate reinjection after return");
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packet_restart")
+  public void nativePacketRecoversIndependentChunkAndMissingCarrierPersistence(TestContext context)
+      throws Exception {
+    var w = context.getWorld();
+    var origin = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    // Source and carrier deliberately lie on opposite sides of a chunk boundary.
+    var pump = new BlockPos((origin.getX() & ~15) + 16, origin.getY(), origin.getZ());
+    var source = pump.west();
+    var end = pump.east(2);
+    var temp = java.nio.file.Files.createTempDirectory("lv-packet-restart-");
+    for (boolean debitSaved : new boolean[] {false, true}) {
+      w.setBlockState(source, Blocks.BARREL.getDefaultState());
+      w.setBlockState(end, Blocks.BARREL.getDefaultState());
+      w.setBlockState(
+          pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+      w.setBlockState(
+          pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+      NativeInventories.at(w, source).clear();
+      NativeInventories.at(w, end).clear();
+      var expected = new ItemStack(Items.DIAMOND_PICKAXE);
+      expected.setDamage(43);
+      expected.set(
+          net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+          net.minecraft.text.Text.literal("Restart heirloom"));
+      expected.addEnchantment(
+          w.getRegistryManager()
+              .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+              .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+          2);
+      var opaque = new net.minecraft.nbt.NbtCompound();
+      opaque.putString("other-mod", "unchanged");
+      expected.set(
+          net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+          net.minecraft.component.type.NbtComponent.of(opaque));
+      NativeInventories.at(w, source).setStack(0, expected.copy());
+      var beforeSource =
+          w.getBlockEntity(source).createNbtWithIdentifyingData(w.getRegistryManager());
+      ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+      var carrier = PumpPackets.carrier(w, pump);
+      var state = SettlementState.get(w);
+      net.minecraft.nbt.NbtCompound live = null;
+      for (var e : state.pumpPackets)
+        if (((net.minecraft.nbt.NbtCompound) e).getLong("controller") == pump.asLong())
+          live = (net.minecraft.nbt.NbtCompound) e;
+      var key = DurablePumpPackets.key(live, "extract");
+      var packetId = live.getUuid("packet");
+      var serialized = net.minecraft.world.ChunkSerializer.serialize(w, w.getWorldChunk(source));
+      context.assertTrue(
+          serialized
+              .getCompound("fabric:attachments")
+              .getCompound(DurablePumpPackets.ATTACHMENT_ID)
+              .getBoolean(key),
+          "Debit receipt is inside the actual source chunk NBT, not entity/persistent state");
+      var sourceNbt =
+          debitSaved
+              ? w.getBlockEntity(source).createNbtWithIdentifyingData(w.getRegistryManager())
+              : beforeSource;
+      var persistedSource = new net.minecraft.nbt.NbtCompound();
+      persistedSource.put("blockEntity", sourceNbt);
+      persistedSource.put("chunk", serialized);
+      PacketJournal.write(temp.resolve("source.nbt"), persistedSource);
+      PacketJournal.write(temp.resolve("wal.nbt"), PacketJournal.read(PacketJournal.path(w)));
+      carrier.discard(); // model missing/pre-extraction entity persistence
+      w.removeBlockEntity(source);
+      var fresh =
+          net.minecraft.block.entity.BlockEntity.createFromNbt(
+              source,
+              w.getBlockState(source),
+              PacketJournal.read(temp.resolve("source.nbt")).getCompound("blockEntity"),
+              w.getRegistryManager());
+      w.addBlockEntity(fresh);
+      DurablePumpPackets.receipt(w, source, key, debitSaved);
+      net.minecraft.nbt.NbtCompound restored = null;
+      for (var e : PacketJournal.read(temp.resolve("wal.nbt")).getList("packets", 10))
+        if (((net.minecraft.nbt.NbtCompound) e).containsUuid("packet")
+            && ((net.minecraft.nbt.NbtCompound) e).getUuid("packet").equals(packetId))
+          restored = (net.minecraft.nbt.NbtCompound) e;
+      state.pumpPackets.remove(live);
+      state.pumpPackets.add(restored);
+      PumpPackets.flushCompleted(w);
+      if (debitSaved) {
+        // Rebuild from exact WAL custody with a new projection lease, then actually travel.
+        PumpPackets.flushCompleted(w);
+        finishNativePacket(w, pump);
+        context.assertTrue(
+            ItemStack.areEqual(NativeInventories.at(w, end).getStack(0), expected),
+            "Saved debit recovers exact native payload without carrier");
+      } else
+        context.assertTrue(
+            NativeInventories.at(w, end).isEmpty(), "Unsaved debit is canceled; no replay");
+      context.assertEquals(
+          NativeInventories.at(w, source).getStack(0).getCount()
+              + NativeInventories.at(w, end).getStack(0).getCount(),
+          1,
+          "Exactly one recoverable owner after fresh-object/disk reconstruction");
+    }
+    try (var files = java.nio.file.Files.list(temp)) {
+      for (var file : files.toList()) java.nio.file.Files.delete(file);
+    }
+    java.nio.file.Files.delete(temp);
     context.complete();
   }
 

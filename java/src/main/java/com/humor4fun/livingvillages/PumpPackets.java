@@ -11,6 +11,7 @@ import net.minecraft.util.math.*;
 /** One loaded native carrier per controller; prepared handoffs never replay on restart. */
 public final class PumpPackets {
   public static void initialize() {
+    DurablePumpPackets.initialize();
     net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(
         w -> {
           if (w.getTime() % 20 == 0) {
@@ -27,7 +28,7 @@ public final class PumpPackets {
   static NbtCompound requireRecord(NbtElement value) {
     if (!(value instanceof NbtCompound r)
         || !r.contains("version", 3)
-        || r.getInt("version") != 1
+        || (r.getInt("version") != 1 && r.getInt("version") != 2)
         || !r.contains("controller", 4)
         || !r.contains("location", 4)
         || !r.containsUuid("carrier")
@@ -41,6 +42,7 @@ public final class PumpPackets {
   }
 
   private static NbtCompound record(ServerWorld w, BlockPos controller) {
+    PacketJournal.load(w);
     if (SettlementState.get(w).unsupportedPacketRegistry())
       throw new IllegalStateException("Unsupported saved packet registry; preserve world metadata");
     for (NbtElement e : SettlementState.get(w).pumpPackets) {
@@ -56,7 +58,7 @@ public final class PumpPackets {
         ? null
         : r.getString("status")
             + " · packet "
-            + r.getUuid("carrier")
+            + r.getUuid(DurablePumpPackets.v2(r) ? "packet" : "carrier")
             + " at "
             + BlockPos.fromLong(r.getLong("location")).toShortString();
   }
@@ -70,6 +72,14 @@ public final class PumpPackets {
       if (w.getBlockEntity(p.controller) instanceof MachineBlockEntity m) m.status = p.status;
       return;
     }
+    if (r != null && DurablePumpPackets.v2(r)) {
+      if (r.getUuid("carrier").equals(p.getUuid())) {
+        r.putString("status", p.status);
+        if (w.getBlockEntity(p.controller) instanceof MachineBlockEntity m)
+          m.status = describe(w, p.controller);
+      }
+      return;
+    }
     if (r != null && r.getUuid("carrier").equals(p.getUuid())) {
       r.putString("status", p.status);
       r.putLong("location", p.getBlockPos().asLong());
@@ -81,6 +91,7 @@ public final class PumpPackets {
 
   static PumpPacketEntity carrier(ServerWorld w, BlockPos at) {
     var r = record(w, at);
+    if (r != null && DurablePumpPackets.v2(r)) return DurablePumpPackets.carrier(w, r);
     return r != null && w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p ? p : null;
   }
 
@@ -107,56 +118,10 @@ public final class PumpPackets {
     if (record(w, controller) != null) return;
     if (SettlementState.get(w).pumpPackets.size() >= 64)
       throw new IllegalStateException("World packet limit reached; recover existing packets first");
-    int input = -1;
-    for (int i = 0; i < from.size(); i++)
-      if (!from.getStack(i).isEmpty() && admission(to, from.getStack(i)) >= 0) {
-        input = i;
-        break;
-      }
-    if (input < 0)
-      throw new IllegalStateException("Source empty or output full; free compatible capacity");
-    var p = new PumpPacketEntity(VillageEntities.PUMP_PACKET, w);
-    p.controller = controller.toImmutable();
-    p.destination = destination.toImmutable();
-    p.direction = facing;
-    p.setPosition(Vec3d.ofCenter(controller));
-    route(w, p);
-    if (!w.spawnEntity(p))
-      throw new IllegalStateException("Native carrier unavailable; source untouched");
-    var r = new NbtCompound();
-    r.putInt("version", 1);
-    r.putLong("controller", controller.asLong());
-    r.putUuid("carrier", p.getUuid());
-    r.putLong("location", controller.asLong());
-    r.putString("status", p.status);
-    r.putString("intent", "extract");
-    r.putString("direction", facing.getName());
-    var state = SettlementState.get(w);
-    state.pumpPackets.add(r);
-    try {
-      state.checkpoint(w);
-    } catch (RuntimeException ex) {
-      state.pumpPackets.remove(r);
-      p.discard();
-      throw ex;
-    }
-    // Only vanilla chest/barrel inventories enter this method. One synchronous
-    // removal returns the actual component-bearing item directly to our private
-    // carrier field, with no yield, serialization or fallible destination setter.
-    p.item = from.removeStack(input, 1);
-    from.markDirty();
-    if (p.item.getCount() != 1) {
-      p.phase = "paused";
-      throw new IllegalStateException(
-          "Native extraction uncertain; inspect source and carrier; no replay");
-    }
-    r.putString("intent", "");
-    state.checkpoint(w);
-    p.phase = "transit";
-    p.status = "One native item injected; 0/" + controller.getManhattanDistance(destination);
+    DurablePumpPackets.inject(w, controller, facing, destination);
   }
 
-  private static Inventory route(ServerWorld w, PumpPacketEntity p) {
+  static Inventory route(ServerWorld w, PumpPacketEntity p) {
     if (!w.isChunkLoaded(p.controller)
         || !w.getBlockState(p.controller).isOf(VillageBlocks.PUMP)
         || w.getBlockState(p.controller).get(MachineBlock.FACING) != p.direction)
@@ -197,6 +162,15 @@ public final class PumpPackets {
   }
 
   static void step(ServerWorld w, PumpPacketEntity p) {
+    if (p.journalVersion == 2) {
+      var r = record(w, p.controller);
+      if (r == null || !r.getUuid("carrier").equals(p.getUuid())) {
+        p.discard();
+        return;
+      }
+      DurablePumpPackets.step(w, r, p);
+      return;
+    }
     int length = p.controller.getManhattanDistance(p.destination);
     if (length < 1
         || length > 129
@@ -250,7 +224,7 @@ public final class PumpPackets {
     var after = before.isEmpty() ? p.item.copy() : before.copy();
     if (!before.isEmpty()) after.increment(1);
     durable.putString("intent", "arrival");
-    SettlementState.get(w).checkpoint(w);
+    PacketJournal.checkpoint(w);
     p.phase = "arrival";
     // Consume private custody before the vanilla setter. On a setter failure,
     // distinguish before/after synchronously; never infer a replay on reload.
@@ -275,11 +249,14 @@ public final class PumpPackets {
   }
 
   static void flushCompleted(ServerWorld w) {
+    PacketJournal.load(w);
     var state = SettlementState.get(w);
     if (state.unsupportedPacketRegistry()) return;
+    boolean nativeFlushed = DurablePumpPackets.flush(w);
     var completed = new ArrayList<PumpPacketEntity>();
     for (NbtElement e : state.pumpPackets) {
       var r = requireRecord(e);
+      if (DurablePumpPackets.v2(r)) continue;
       var entity = w.getEntity(r.getUuid("carrier"));
       if (entity instanceof PumpPacketEntity p && p.phase.equals("completed") && p.item.isEmpty())
         completed.add(p);
@@ -287,7 +264,7 @@ public final class PumpPackets {
     if (completed.isEmpty()) return;
     // At most one native flush per world/second, batched across completed packets.
     // The prepared receipt survives until native stores and carriers are flushed.
-    w.getChunkManager().save(true);
+    if (!nativeFlushed) w.getChunkManager().save(true);
     var removed = new ArrayList<NbtCompound>();
     state.pumpPackets.removeIf(
         e -> {
@@ -297,7 +274,7 @@ public final class PumpPackets {
           return done;
         });
     try {
-      state.checkpoint(w);
+      PacketJournal.checkpoint(w);
     } catch (RuntimeException ex) {
       for (var r : removed) state.pumpPackets.add(r);
       throw ex;
@@ -338,6 +315,11 @@ public final class PumpPackets {
     if (!p.phase.equals("transit") || p.item.getCount() != 1)
       return "Review uncertain intent before return";
     p.returning = true;
+    var r = record(w, at);
+    if (DurablePumpPackets.v2(r)) {
+      r.putBoolean("returning", true);
+      PacketJournal.checkpoint(w);
+    }
     if (w.getBlockEntity(at) instanceof MachineBlockEntity m) {
       m.pumpPaused = true;
       m.markDirty();
@@ -348,6 +330,11 @@ public final class PumpPackets {
   public static String review(ServerWorld w, BlockPos controller) {
     var r = record(w, controller);
     if (r == null) return "No native packet needs recovery";
+    if (DurablePumpPackets.v2(r)) {
+      DurablePumpPackets.require(r);
+      return "Native WAL custody retained; load receipt chunks and repair pinned route. "
+          + r.getString("status");
+    }
     var entity = w.getEntity(r.getUuid("carrier"));
     if (!(entity instanceof PumpPacketEntity p))
       return "Load saved carrier location; never replace missing native custody";
@@ -359,7 +346,7 @@ public final class PumpPackets {
       }
       if (p.item.getCount() != 1) return "Preserve conflicting native custody; do not restart";
       r.putString("intent", "");
-      SettlementState.get(w).checkpoint(w);
+      PacketJournal.checkpoint(w);
       p.phase = "transit";
       return "Retained native item acknowledged for a new admission attempt";
     }

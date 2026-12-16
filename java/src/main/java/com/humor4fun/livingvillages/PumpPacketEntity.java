@@ -16,6 +16,7 @@ public final class PumpPacketEntity extends Entity {
   BlockPos controller = BlockPos.ORIGIN, destination = BlockPos.ORIGIN;
   Direction direction = Direction.NORTH;
   int progress;
+  int journalVersion = 1;
   boolean returning;
   String phase = "prepared", status = "Native extraction prepared; never replay";
 
@@ -32,8 +33,10 @@ public final class PumpPacketEntity extends Entity {
   @Override
   protected void writeCustomDataToNbt(NbtCompound nbt) {
     var payload = DefaultedList.ofSize(1, ItemStack.EMPTY);
-    payload.set(0, item);
+    // V2 authority is the atomic native WAL, not independently saved entity NBT.
+    payload.set(0, journalVersion == 2 ? ItemStack.EMPTY : item);
     Inventories.writeNbt(nbt, payload, getRegistryManager());
+    nbt.putInt("journalVersion", journalVersion);
     nbt.putLong("controller", controller.asLong());
     nbt.putLong("destination", destination.asLong());
     nbt.putString("direction", direction.getName());
@@ -45,6 +48,7 @@ public final class PumpPacketEntity extends Entity {
 
   @Override
   protected void readCustomDataFromNbt(NbtCompound nbt) {
+    journalVersion = nbt.contains("journalVersion", 3) ? nbt.getInt("journalVersion") : 1;
     var payload = DefaultedList.ofSize(1, ItemStack.EMPTY);
     Inventories.readNbt(nbt, payload, getRegistryManager());
     item = payload.get(0);
