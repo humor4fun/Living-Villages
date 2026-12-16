@@ -1251,6 +1251,369 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packet_admission")
+  public void nativeAdmissionProofPreventsPlayerHopperEscapeAcrossIndependentRestart(
+      TestContext context) throws Exception {
+    var w = context.getWorld();
+    var origin = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var pump = new BlockPos((origin.getX() & ~15) + 13, origin.getY(), origin.getZ());
+    var source = pump.west();
+    var end = pump.east(2);
+    var hopperPos = end.down();
+    var third = end.east();
+    var temp = java.nio.file.Files.createTempDirectory("lv-private-admission-");
+    var expected = new ItemStack(Items.DIAMOND_PICKAXE);
+    expected.setDamage(37);
+    expected.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Private proof heirloom"));
+    expected.addEnchantment(
+        w.getRegistryManager()
+            .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+            .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+        2);
+    var opaque = new net.minecraft.nbt.NbtCompound();
+    opaque.putString("foreign-components", "retain exactly");
+    expected.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+        net.minecraft.component.type.NbtComponent.of(opaque));
+    try {
+      for (String failure :
+          new String[] {
+            "before-write", "after-write-readback", "unconfirmed-proof", "stale-proof"
+          }) {
+        w.setBlockState(source, Blocks.BARREL.getDefaultState());
+        w.setBlockState(end, Blocks.BARREL.getDefaultState());
+        w.setBlockState(third, Blocks.BARREL.getDefaultState());
+        w.setBlockState(hopperPos, Blocks.HOPPER.getDefaultState());
+        w.setBlockState(
+            pump.east(),
+            VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+        w.setBlockState(
+            pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+        var from = NativeInventories.at(w, source);
+        var output = NativeInventories.at(w, end);
+        var external = NativeInventories.at(w, third);
+        from.clear();
+        output.clear();
+        external.clear();
+        from.setStack(0, expected.copy());
+        output.setStack(7, new ItemStack(Items.DIRT, 16));
+        var hopper = (net.minecraft.block.entity.HopperBlockEntity) w.getBlockEntity(hopperPos);
+        hopper.clear();
+        var player = context.createMockPlayer(GameMode.SURVIVAL);
+        ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+        PumpPackets.flushCompleted(w);
+        var packet = PumpPackets.carrier(w, pump);
+        PumpPackets.step(w, packet);
+        PumpPackets.step(w, packet);
+        PumpPackets.step(w, packet);
+        // This is the real production step boundary used at tick10, BEFORE the tick20 flush.
+        context.assertTrue(
+            output.getStack(0).isEmpty(), "Step never publishes an unproved native item");
+        var state = SettlementState.get(w);
+        net.minecraft.nbt.NbtCompound journal = null;
+        for (var e : state.pumpPackets)
+          if (((net.minecraft.nbt.NbtCompound) e).getLong("controller") == pump.asLong())
+            journal = (net.minecraft.nbt.NbtCompound) e;
+        final var savedJournal = journal;
+        final var admissionKey = DurablePumpPackets.key(journal, "arrival");
+        Runnable consumers =
+            () -> {
+              player.getInventory().insertStack(output.removeStack(0, 1));
+              context.assertEquals(
+                  packetCount(player.getInventory(), expected),
+                  0,
+                  "Player cannot extract provisional cargo");
+              net.minecraft.block.entity.HopperBlockEntity.extract(w, hopper);
+              for (int n = 0; n < hopper.size(); n++)
+                if (!hopper.getStack(n).isEmpty()) {
+                  var left =
+                      net.minecraft.block.entity.HopperBlockEntity.transfer(
+                          hopper, external, hopper.removeStack(n), null);
+                  context.assertTrue(
+                      left.isEmpty(), "Ordinary unrelated hopper cargo remains movable");
+                }
+              context.assertEquals(
+                  packetCount(external, expected),
+                  0,
+                  "Cross-chunk hopper recipient cannot receive provisional cargo");
+              context.assertTrue(
+                  external.getStack(0).isOf(Items.DIRT), "Unrelated public slots remain usable");
+              try {
+                PacketJournal.write(temp.resolve("third.nbt"), packetInventoryNbt(external, w));
+                PacketJournal.write(
+                    temp.resolve("player.nbt"), packetInventoryNbt(player.getInventory(), w));
+              } catch (java.io.IOException ex) {
+                throw new RuntimeException(ex);
+              }
+            };
+        consumers.run();
+        DurablePumpPackets.proofTests.put(
+            w,
+            new DurablePumpPackets.AdmissionProof() {
+              public void beforeSave(net.minecraft.server.world.ServerWorld world) {
+                consumers.run();
+                if (failure.equals("before-write"))
+                  throw new IllegalStateException("Injected pre-write failure");
+              }
+
+              public void afterSave(net.minecraft.server.world.ServerWorld world) {
+                consumers.run();
+                if (failure.equals("after-write-readback") || failure.equals("stale-proof"))
+                  throw new IllegalStateException("Injected saved-image/readback failure");
+              }
+
+              public boolean proved(
+                  net.minecraft.server.world.ServerWorld world, BlockPos at, String key) {
+                if (key.equals(admissionKey)) {
+                  consumers.run();
+                  return false;
+                }
+                return DurablePumpPackets.savedReceipt(world, at, key);
+              }
+            });
+        try {
+          PumpPackets.flushCompleted(w);
+        } catch (IllegalStateException injected) {
+          context.assertTrue(
+              failure.equals("before-write")
+                  || failure.equals("after-write-readback")
+                  || failure.equals("stale-proof"),
+              "Only injected IO failure expected");
+        } finally {
+          DurablePumpPackets.proofTests.remove(w);
+        }
+        if (failure.equals("stale-proof")) {
+          DurablePumpPackets.proofTests.put(
+              w,
+              new DurablePumpPackets.AdmissionProof() {
+                public void save(net.minecraft.server.world.ServerWorld world) {
+                  consumers.run();
+                } // swallowed write: old proof remains
+              });
+          try {
+            PumpPackets.flushCompleted(w);
+          } finally {
+            DurablePumpPackets.proofTests.remove(w);
+          }
+          context.assertTrue(
+              output.getStack(0).isEmpty(),
+              "Old durable receipt nonce cannot prove a new private image");
+        }
+        context.assertTrue(
+            output.getStack(0).isEmpty(), "Every proof failure leaves live cargo private");
+        context.assertTrue(
+            ItemStack.areEqual(DurablePumpPackets.payload(w, journal), expected),
+            "Exact native WAL survives failed proof");
+        context.assertTrue(
+            journal.getString("phase").equals("arrival"),
+            "Unproved arrival is never blindly re-armed");
+        context.assertEquals(
+            packetCountNbt(PacketJournal.read(temp.resolve("third.nbt")), w, expected),
+            0,
+            "Saved third recipient owns no escaped item");
+        context.assertEquals(
+            packetCountNbt(PacketJournal.read(temp.resolve("player.nbt")), w, expected),
+            0,
+            "Saved player owns no escaped item");
+        // Independently persist source/output/WAL and rebuild fresh native inventories/records.
+        // For one case retain the saved credited after-image; for the other two an ordinary save
+        // overwrites the unconfirmed image with the still-empty live output/no receipt.
+        if (!failure.equals("after-write-readback") && !failure.equals("stale-proof")) {
+          w.getWorldChunk(end).setNeedsSaving(true);
+          w.getChunkManager().save(true);
+        }
+        var collector = new net.minecraft.nbt.scanner.NbtCollector();
+        w.getChunkManager()
+            .getChunkIoWorker()
+            .scanChunk(new net.minecraft.util.math.ChunkPos(end), collector)
+            .join();
+        PacketJournal.write(
+            temp.resolve("output-chunk.nbt"), (net.minecraft.nbt.NbtCompound) collector.getRoot());
+        PacketJournal.write(
+            temp.resolve("source.nbt"),
+            w.getBlockEntity(source).createNbtWithIdentifyingData(w.getRegistryManager()));
+        PacketJournal.write(temp.resolve("wal.nbt"), PacketJournal.read(PacketJournal.path(w)));
+        packet.discard();
+        var diskChunk = PacketJournal.read(temp.resolve("output-chunk.nbt"));
+        net.minecraft.nbt.NbtCompound diskOutput = null;
+        for (var e : diskChunk.getList("block_entities", 10)) {
+          var n = (net.minecraft.nbt.NbtCompound) e;
+          if (n.getInt("x") == end.getX()
+              && n.getInt("y") == end.getY()
+              && n.getInt("z") == end.getZ()) diskOutput = n;
+        }
+        restorePacketStore(w, source, PacketJournal.read(temp.resolve("source.nbt")));
+        restorePacketStore(w, end, diskOutput);
+        DurablePumpPackets.receipt(w, end, admissionKey, false);
+        PacketAdmissionProjection.deserialize(
+            (net.fabricmc.fabric.api.attachment.v1.AttachmentTarget) w.getWorldChunk(end),
+            diskChunk);
+        net.minecraft.nbt.NbtCompound freshRecord = null;
+        for (var e : PacketJournal.read(temp.resolve("wal.nbt")).getList("packets", 10)) {
+          var n = (net.minecraft.nbt.NbtCompound) e;
+          if (n.containsUuid("packet")
+              && n.getUuid("packet").equals(savedJournal.getUuid("packet"))) freshRecord = n;
+        }
+        state.pumpPackets.remove(savedJournal);
+        state.pumpPackets.add(freshRecord);
+        finishNativePacket(w, pump);
+        var restoredOutput = NativeInventories.at(w, end);
+        context.assertTrue(
+            ItemStack.areEqual(restoredOutput.getStack(0), expected),
+            "Restart exposes exactly one proven native item");
+        net.minecraft.block.entity.HopperBlockEntity.extract(w, hopper);
+        context.assertTrue(
+            ItemStack.areEqual(hopper.getStack(0), expected),
+            "Normal hopper collection works after checked proof");
+        player.getInventory().insertStack(hopper.removeStack(0, 1));
+        context.assertEquals(
+            packetCount(player.getInventory(), expected),
+            1,
+            "Normal player collection works after proof");
+        PacketJournal.write(
+            temp.resolve("player.nbt"), packetInventoryNbt(player.getInventory(), w));
+        for (int restart = 0; restart < 2; restart++) {
+          PacketJournal.write(
+              temp.resolve("output-live.nbt"),
+              w.getBlockEntity(end).createNbtWithIdentifyingData(w.getRegistryManager()));
+          restorePacketStore(w, source, PacketJournal.read(temp.resolve("source.nbt")));
+          restorePacketStore(w, end, PacketJournal.read(temp.resolve("output-live.nbt")));
+          restoredOutput = NativeInventories.at(w, end);
+          for (var e : PacketJournal.read(PacketJournal.path(w)).getList("packets", 10))
+            context.assertTrue(
+                !((net.minecraft.nbt.NbtCompound) e).containsUuid("packet")
+                    || !((net.minecraft.nbt.NbtCompound) e)
+                        .getUuid("packet")
+                        .equals(savedJournal.getUuid("packet")),
+                "Independent durable WAL has retired the proven admission");
+          ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+          PumpPackets.flushCompleted(w);
+          context.assertTrue(
+              NativeInventories.at(w, source).isEmpty(),
+              "No additional source debit after restart/repeat");
+          context.assertEquals(
+              packetCount(restoredOutput, expected)
+                  + packetCount(external, expected)
+                  + packetCountNbt(PacketJournal.read(temp.resolve("player.nbt")), w, expected),
+              1,
+              "Exactly one item across independently saved source/output/third/player after"
+                  + " repeated recovery");
+          context.assertTrue(
+              PumpPackets.carrier(w, pump) == null,
+              "No WAL replay after consumer saved proven item");
+        }
+      }
+    } finally {
+      DurablePumpPackets.proofTests.remove(w);
+      try (var files = java.nio.file.Files.list(temp)) {
+        for (var f : files.toList()) java.nio.file.Files.delete(f);
+      }
+      java.nio.file.Files.delete(temp);
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packet_admission")
+  public void nativeLegacyRetainedTransitUpgradesToPrivateProofWithoutSecondDebit(
+      TestContext context) {
+    var w = context.getWorld();
+    var pump = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var source = pump.west();
+    var end = pump.east(2);
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(end, Blocks.BARREL.getDefaultState());
+    w.setBlockState(
+        pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+    w.setBlockState(
+        pump, VillageBlocks.PUMP.getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+    var expected = new ItemStack(Items.DIAMOND_PICKAXE);
+    expected.setDamage(19);
+    expected.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Legacy retained custody"));
+    NativeInventories.at(w, source).setStack(0, expected.copy());
+    ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+    PumpPackets.flushCompleted(w);
+    var packet = PumpPackets.carrier(w, pump);
+    PumpPackets.step(w, packet);
+    PumpPackets.step(w, packet);
+    var state = SettlementState.get(w);
+    int index = -1;
+    for (int n = 0; n < state.pumpPackets.size(); n++)
+      if (state.pumpPackets.getCompound(n).getLong("controller") == pump.asLong()) index = n;
+    var old = new net.minecraft.nbt.NbtCompound();
+    old.putInt("version", 1);
+    old.putLong("controller", pump.asLong());
+    old.putLong("location", end.asLong());
+    old.putUuid("carrier", packet.getUuid());
+    old.putString("direction", "east");
+    old.putString("intent", "");
+    old.putString("status", "Retained old native transit");
+    old.putString("legacy-addon", "preserve raw field");
+    state.pumpPackets.set(index, old);
+    PacketJournal.checkpoint(w);
+    packet.journalVersion = 1;
+    packet.phase = "transit";
+    var raw = old.copy();
+    PumpPackets.step(w, packet);
+    context.assertTrue(
+        NativeInventories.at(w, end).isEmpty(),
+        "Legacy arrival cannot bypass private proof staging");
+    context.assertTrue(
+        state.pumpPackets.getCompound(index).getCompound("legacyRecord").equals(raw),
+        "Upgrade retains the complete legacy journal");
+    context.assertTrue(
+        ItemStack.areEqual(packet.item, expected), "Exact retained native payload remains private");
+    finishNativePacket(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(NativeInventories.at(w, end).getStack(0), expected),
+        "Legacy item publishes once after checked proof");
+    context.assertTrue(
+        NativeInventories.at(w, source).isEmpty(),
+        "Legacy upgrade never performs another source debit");
+    context.complete();
+  }
+
+  private static int packetCount(net.minecraft.inventory.Inventory inventory, ItemStack expected) {
+    int count = 0;
+    for (int i = 0; i < inventory.size(); i++)
+      if (ItemStack.areItemsAndComponentsEqual(inventory.getStack(i), expected))
+        count += inventory.getStack(i).getCount();
+    return count;
+  }
+
+  private static net.minecraft.nbt.NbtCompound packetInventoryNbt(
+      net.minecraft.inventory.Inventory inventory, net.minecraft.server.world.ServerWorld w) {
+    var items =
+        net.minecraft.util.collection.DefaultedList.ofSize(inventory.size(), ItemStack.EMPTY);
+    for (int i = 0; i < inventory.size(); i++) items.set(i, inventory.getStack(i).copy());
+    var nbt = new net.minecraft.nbt.NbtCompound();
+    net.minecraft.inventory.Inventories.writeNbt(nbt, items, w.getRegistryManager());
+    return nbt;
+  }
+
+  private static int packetCountNbt(
+      net.minecraft.nbt.NbtCompound nbt,
+      net.minecraft.server.world.ServerWorld w,
+      ItemStack expected) {
+    var items = net.minecraft.util.collection.DefaultedList.ofSize(64, ItemStack.EMPTY);
+    net.minecraft.inventory.Inventories.readNbt(nbt, items, w.getRegistryManager());
+    int count = 0;
+    for (var item : items)
+      if (ItemStack.areItemsAndComponentsEqual(item, expected)) count += item.getCount();
+    return count;
+  }
+
+  private static void restorePacketStore(
+      net.minecraft.server.world.ServerWorld w, BlockPos pos, net.minecraft.nbt.NbtCompound nbt) {
+    w.removeBlockEntity(pos);
+    w.addBlockEntity(
+        net.minecraft.block.entity.BlockEntity.createFromNbt(
+            pos, w.getBlockState(pos), nbt, w.getRegistryManager()));
+  }
+
   private static void finishNativePacket(
       net.minecraft.server.world.ServerWorld w, BlockPos controller) {
     for (int n = 0; n < 270; n++) {

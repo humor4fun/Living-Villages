@@ -196,13 +196,15 @@ public final class PumpPackets {
   }
 
   static void step(ServerWorld w, PumpPacketEntity p) {
-    if (p.journalVersion == 2) {
-      var r = record(w, p.controller);
-      if (r == null || !r.getUuid("carrier").equals(p.getUuid())) {
+    var current = record(w, p.controller);
+    // The durable record is authoritative even if an old native entity file predates upgrade.
+    if (p.journalVersion == 2 || (current != null && DurablePumpPackets.v2(current))) {
+      if (current == null || !current.getUuid("carrier").equals(p.getUuid())) {
         p.discard();
         return;
       }
-      DurablePumpPackets.step(w, r, p);
+      p.journalVersion = 2;
+      DurablePumpPackets.step(w, current, p);
       return;
     }
     int length = p.controller.getManhattanDistance(p.destination);
@@ -251,35 +253,9 @@ public final class PumpPackets {
       p.status = "Native packet " + p.progress + "/" + length;
       return;
     }
-    int slot = admission(output, p.item);
-    if (slot < 0)
-      throw new IllegalStateException("Output full; one native item waits at the end port");
-    var before = output.getStack(slot).copy();
-    var after = before.isEmpty() ? p.item.copy() : before.copy();
-    if (!before.isEmpty()) after.increment(1);
-    durable.putString("intent", "arrival");
-    PacketJournal.checkpoint(w);
-    p.phase = "arrival";
-    // Consume private custody before the vanilla setter. On a setter failure,
-    // distinguish before/after synchronously; never infer a replay on reload.
-    var held = p.item;
-    p.item = ItemStack.EMPTY;
-    try {
-      output.setStack(slot, after);
-      output.markDirty();
-    } catch (RuntimeException ex) {
-      if (ItemStack.areEqual(output.getStack(slot), before)) p.item = held;
-      else if (!ItemStack.areEqual(output.getStack(slot), after)) {
-        p.item = held;
-        p.phase = "paused";
-      }
-      throw ex;
-    }
-    p.phase = "completed";
-    p.status =
-        p.returning
-            ? "Native item returned; pump paused"
-            : "One native item delivered; awaiting durable receipt";
+    // Never publish an old retained packet through the former live-slot-then-later-save path.
+    // Upgrade only its already-owned native payload, without another source debit or reroute.
+    DurablePumpPackets.stageLegacy(w, durable, p);
   }
 
   static void flushCompleted(ServerWorld w) {

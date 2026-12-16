@@ -129,9 +129,10 @@ final class DurablePumpPackets {
     var collector = new NbtCollector();
     w.getChunkManager().getChunkIoWorker().scanChunk(new ChunkPos(at), collector).join();
     return collector.getRoot() instanceof NbtCompound root
-        && root.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY)
-            .getCompound(ATTACHMENT_ID)
-            .getBoolean(key);
+        && (root.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY)
+                .getCompound(ATTACHMENT_ID)
+                .getBoolean(key)
+            || root.getCompound(PacketAdmissionProjection.PROOF_KEY).containsUuid(key));
   }
 
   static void payload(ServerWorld w, NbtCompound r, ItemStack item) {
@@ -164,6 +165,9 @@ final class DurablePumpPackets {
         || !r.contains("phase", 8)
         || !r.contains("status", 8)
         || (r.contains("returning") && !r.contains("returning", 1))
+        || (r.contains("admissionAttempt") && !r.containsUuid("admissionAttempt"))
+        || (r.contains("admissionProtocol")
+            && (!r.contains("admissionProtocol", 3) || r.getInt("admissionProtocol") != 1))
         || !r.getCompound("payload").contains("Items", 9)
         || r.getCompound("payload").getList("Items", 10).size() != 1
         || !Set.of("extract", "transit", "arrival").contains(r.getString("phase"))
@@ -217,6 +221,7 @@ final class DurablePumpPackets {
     r.putString("phase", "extract");
     r.putString("intent", "extract");
     r.putInt("progress", 0);
+    r.putInt("admissionProtocol", 1);
     r.putString("status", "Waiting for durable source receipt; packet has not departed");
     payload(w, r, source.inventory().getStack(source.index()).copyWithCount(1));
     state.pumpPackets.add(r);
@@ -288,90 +293,200 @@ final class DurablePumpPackets {
             p.item);
     if (output == null)
       throw new IllegalStateException("Output full; exact native custody waits at end port");
+    // Stage intent only. In particular the tick10 step must NOT expose a public item before
+    // the tick20 flush. A private serialized after-image will be proved before live publication.
+    r.putInt("admissionProtocol", 1);
     r.putString("phase", "arrival");
     r.putString("intent", "arrival");
     r.putLong("output", output.pos().asLong());
-    r.putString("status", "Waiting for durable admission receipt");
+    r.putString("status", "Private arrival waiting for checked durable admission proof");
     PacketJournal.checkpoint(w);
-    var old = output.inventory().getStack(output.index());
-    var after = old.isEmpty() ? p.item.copy() : old.copy();
-    if (!old.isEmpty()) after.increment(1);
-    output.inventory().setStack(output.index(), after);
-    output.inventory().markDirty();
-    receipt(w, output.pos(), key(r, "arrival"), true);
-    // Payload snapshot remains in the WAL until the destination's own chunk receipt is durable.
-    p.item = ItemStack.EMPTY;
     p.phase = "arrival";
     p.status = r.getString("status");
   }
 
+  static void stageLegacy(ServerWorld w, NbtCompound r, PumpPacketEntity p) {
+    PumpPackets.requireRecord(w, r);
+    if (p.item.getCount() != 1)
+      throw new IllegalStateException("Preserve conflicting legacy native custody");
+    var legacy =
+        r
+            .copy(); // Keep every prior journal field; only a valid retained native transit can
+                     // upgrade.
+    r.put("legacyRecord", legacy);
+    r.putInt("version", 2);
+    r.putUuid("packet", p.getUuid());
+    r.putLong("source", p.controller.offset(p.direction.getOpposite()).asLong());
+    r.putLong("destination", p.destination.asLong());
+    r.putLong("location", p.getBlockPos().asLong());
+    r.putInt("progress", p.progress);
+    r.putBoolean("returning", p.returning);
+    r.putInt("admissionProtocol", 1);
+    r.putString("phase", "arrival");
+    r.putString("intent", "arrival");
+    r.putLong(
+        "output",
+        (p.returning ? p.controller.offset(p.direction.getOpposite()) : p.destination).asLong());
+    r.putString("status", "Retained legacy item staged privately for checked admission");
+    payload(w, r, p.item);
+    PacketJournal.checkpoint(w);
+    p.journalVersion = 2;
+    p.phase = "arrival";
+    p.status = r.getString("status");
+  }
+
+  interface AdmissionProof {
+    default void beforeSave(ServerWorld w) {}
+
+    default void save(ServerWorld w) {
+      w.getChunkManager().save(true);
+    }
+
+    default void afterSave(ServerWorld w) {}
+
+    default boolean proved(ServerWorld w, BlockPos at, String key) {
+      return savedReceipt(w, at, key);
+    }
+  }
+
+  // Fault/consumer probes exercise the production flush section; never installed by gameplay.
+  static final Map<ServerWorld, AdmissionProof> proofTests = new WeakHashMap<>();
+  private static final AdmissionProof NATIVE_PROOF = new AdmissionProof() {};
+
   static boolean flush(ServerWorld w) {
     var state = SettlementState.get(w);
-    var pending = new ArrayList<NbtCompound>();
+    // Validate the entire versioned registry before any projection/lease/checkpoint mutation.
+    for (var e : state.pumpPackets) PumpPackets.requireRecord(w, e);
+    var checks = new ArrayList<NbtCompound>();
+    var privateArrivals = new IdentityHashMap<NbtCompound, PacketAdmissionProjection.Pending>();
+    var reserved = new HashSet<BlockPos>();
     boolean transit = false;
-    for (var e : state.pumpPackets) {
-      var r = PumpPackets.requireRecord(w, e);
-      if (!v2(r)) continue;
-      require(r);
-      var phase = r.getString("phase");
-      if (phase.equals("transit")) {
-        transit = true;
-        if (!(w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) || p.isRemoved())
-          carrier(w, r);
-        continue;
+    var proof = proofTests.getOrDefault(w, NATIVE_PROOF);
+    try {
+      for (var e : state.pumpPackets) {
+        var r = (NbtCompound) e;
+        if (!v2(r)) continue;
+        var phase = r.getString("phase");
+        if (phase.equals("transit")) {
+          transit = true;
+          if (!(w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) || p.isRemoved())
+            carrier(w, r);
+          continue;
+        }
+        var at = BlockPos.fromLong(r.getLong(phase.equals("extract") ? "source" : "output"));
+        if (!w.isChunkLoaded(at)) continue;
+        if (phase.equals("extract") || receipt(w, at, key(r, "arrival"))) {
+          checks.add(r);
+          continue;
+        }
+        if (r.getInt("admissionProtocol") != 1) {
+          r.putString(
+              "status",
+              "Legacy unproved public arrival is ambiguous; preserve native WAL, no replay");
+          continue;
+        }
+        // An arrival without a live receipt remains PRIVATE. Never infer ownership from absence
+        // of a disk receipt after a credit has been made collectible.
+        var p = carrier(w, r);
+        if (p == null) continue;
+        hydrate(w, r, p);
+        try {
+          PumpPackets.route(w, p);
+        } catch (IllegalStateException waiting) {
+          r.putString("status", waiting.getMessage());
+          continue;
+        }
+        var slot =
+            admission(
+                w,
+                p.returning ? p.controller.offset(p.direction.getOpposite()) : p.destination,
+                p.item);
+        if (slot == null) {
+          r.putString("status", "Output full; exact native arrival remains private");
+          continue;
+        }
+        // Bound a batch to one staged delta per physical inventory, avoiding competing
+        // after-images.
+        if (!reserved.add(slot.pos())) continue;
+        r.putLong("output", slot.pos().asLong());
+        var staged = PacketAdmissionProjection.stage(w, slot, p.item, key(r, "arrival"));
+        r.putUuid("admissionAttempt", staged.attempt());
+        privateArrivals.put(r, staged);
+        checks.add(r);
       }
-      var at = BlockPos.fromLong(r.getLong(phase.equals("extract") ? "source" : "output"));
-      if (!w.isChunkLoaded(at)) continue;
-      pending.add(r);
-    }
-    if (pending.isEmpty()) {
-      if (transit) PacketJournal.checkpoint(w);
-      return false;
-    }
-    for (var r : pending)
-      if (r.getBoolean("returning")
-          && w.getBlockEntity(BlockPos.fromLong(r.getLong("controller")))
-              instanceof MachineBlockEntity m) {
-        m.pumpPaused = true;
-        m.markDirty();
+      if (checks.isEmpty()) {
+        if (transit) PacketJournal.checkpoint(w);
+        return false;
       }
-    // Once per world/second, bounded by the 64 active packet cap. No entity flush is assumed.
-    for (var r : pending) {
-      var phase = r.getString("phase");
-      var at = BlockPos.fromLong(r.getLong(phase.equals("extract") ? "source" : "output"));
-      w.getWorldChunk(at).setNeedsSaving(true); // Retry a previous chunk IO failure too.
-    }
-    w.getChunkManager().save(true);
-    for (var r : pending) {
-      var phase = r.getString("phase");
-      var at = BlockPos.fromLong(r.getLong(phase.equals("extract") ? "source" : "output"));
-      if (receipt(w, at, key(r, phase)) && !savedReceipt(w, at, key(r, phase)))
-        throw new IllegalStateException(
-            "Chunk receipt not confirmed after flush; retain native WAL");
-      var decision = resolve(phase, receipt(w, at, key(r, phase)));
-      if (phase.equals("extract") && decision == Decision.PACKET_OWNS) {
-        r.putString("phase", "transit");
-        r.putString("intent", "");
-        r.putString("status", "One native item injected; source receipt durable");
-        PacketJournal.checkpoint(w);
-      } else if (phase.equals("arrival") && decision == Decision.PACKET_OWNS) {
-        // The admission chunk did not save. Re-arm retained WAL custody; no already-saved credit
-        // can exist without its receipt, even if the store was edited or destroyed afterwards.
-        r.putString("phase", "transit");
-        r.putString("intent", "");
-        r.remove("output");
-        r.putString("status", "Unsaved admission recovered; native WAL item retained");
-        PacketJournal.checkpoint(w);
-      } else {
-        // Extraction without receipt never committed: source owns its original item. Arrival
-        // with receipt committed: output owns it. In either case the private replica is obsolete.
-        state.pumpPackets.remove(r);
-        PacketJournal.checkpoint(w);
-        if (w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) p.discard();
-        cleanup(w, r);
+      PacketJournal.checkpoint(w); // Rebind a changed physical chest half before creating an image.
+      for (var r : checks) {
+        if (r.getBoolean("returning")
+            && w.getBlockEntity(BlockPos.fromLong(r.getLong("controller")))
+                instanceof MachineBlockEntity m) {
+          m.pumpPaused = true;
+          m.markDirty();
+        }
+        var at =
+            BlockPos.fromLong(
+                r.getLong(r.getString("phase").equals("extract") ? "source" : "output"));
+        w.getWorldChunk(at).setNeedsSaving(true);
       }
+      proof.beforeSave(w);
+      proof.save(w); // One bounded batch; only serialized images contain new credits.
+      proof.afterSave(w);
+      for (var r : checks) {
+        var phase = r.getString("phase");
+        var at = BlockPos.fromLong(r.getLong(phase.equals("extract") ? "source" : "output"));
+        var staged = privateArrivals.get(r);
+        if (staged != null) {
+          if (!proof.proved(w, at, key(r, "arrival"))
+              || !PacketAdmissionProjection.saved(w, staged)) {
+            r.putString(
+                "status", "Admission proof failed; item remains private, repair storage and retry");
+            continue;
+          }
+          // Consumers saw only the old inventory throughout save/readback, including on failure.
+          // With proof now checked, publish exactly this after-image without yielding a tick.
+          if (!PacketAdmissionProjection.publish(w, staged)) {
+            r.putString(
+                "status",
+                "Store changed during proof; private arrival waits for a new checked image");
+            continue;
+          }
+        } else if (receipt(w, at, key(r, phase)) && !proof.proved(w, at, key(r, phase))) {
+          r.putString("status", "Receipt proof unavailable; preserve custody and repair storage");
+          continue;
+        }
+        if (phase.equals("extract") && receipt(w, at, key(r, phase))) {
+          r.putString("phase", "transit");
+          r.putString("intent", "");
+          r.putString("status", "One native item injected; source receipt durable");
+          PacketJournal.checkpoint(w);
+        } else {
+          // Uncommitted extraction leaves the original source owner. Admission is retired ONLY
+          // after a saved loaded receipt, or this flush's checked proof and live publication.
+          state.pumpPackets.remove(r);
+          PacketJournal.checkpoint(w);
+          if (w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) p.discard();
+          cleanup(w, r);
+        }
+      }
+      return true;
+    } catch (RuntimeException ex) {
+      for (var r : privateArrivals.keySet())
+        if (state.pumpPackets.contains(r)
+            && !receipt(w, BlockPos.fromLong(r.getLong("output")), key(r, "arrival")))
+          r.putString(
+              "status",
+              "Admission IO/proof failed; exact cargo stays private. Repair storage before retry: "
+                  + ex.getMessage());
+      throw ex;
+    } finally {
+      // Failure before write, after write, readback or acknowledgment never leaves provisional
+      // cargo in any public live slot. Removing a failed image may overwrite its saved credit
+      // on a later ordinary save; the same WAL snapshot remains private until proof/publication.
+      PacketAdmissionProjection.clear(w);
     }
-    return true;
   }
 
   static void cleanup(ServerWorld w, NbtCompound r) {
