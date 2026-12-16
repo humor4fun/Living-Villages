@@ -1,0 +1,330 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.util.*;
+import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;
+import net.minecraft.block.*;
+import net.minecraft.item.*;
+import net.minecraft.test.*;
+import net.minecraft.util.math.*;
+
+public class RouteGameTests implements FabricGameTest {
+  static JsonObject town(TestContext c, BlockPos at) {
+    var t = new JsonObject();
+    t.addProperty("id", UUID.randomUUID().toString());
+    t.addProperty("name", "Route fixture");
+    t.addProperty("x", at.getX());
+    t.addProperty("y", at.getY());
+    t.addProperty("z", at.getZ());
+    t.addProperty("builder", "");
+    t.addProperty("paused", true);
+    t.addProperty("bank", 0L);
+    t.addProperty("age", 0L);
+    t.addProperty("last", c.getWorld().getTime());
+    t.addProperty("project", NativeCatalog.find("cottage", null).get("file").getAsString());
+    t.add("credit", new JsonObject());
+    t.add("completed", new JsonArray());
+    t.add("residents", new JsonArray());
+    SettlementState.get(c.getWorld()).towns.add(t);
+    return t;
+  }
+
+  static WorkerEntity person(TestContext c, JsonObject town, BlockPos at, String role) {
+    var a = VillageEntities.WORKER.create(c.getWorld());
+    a.role(role);
+    a.setPersistent();
+    a.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
+    c.getWorld().spawnEntity(a);
+    var r = new JsonObject();
+    r.addProperty("uuid", a.getUuidAsString());
+    r.addProperty("role", role);
+    r.addProperty("manual", true);
+    town.getAsJsonArray("residents").add(r);
+    return a;
+  }
+
+  static void ground(TestContext c, BlockPos p, int radius) {
+    var w = c.getWorld();
+    for (int x = -radius; x <= radius; x++)
+      for (int z = -radius; z <= radius; z++) {
+        var q = p.add(x, 0, z);
+        w.setBlockState(q.down(), Blocks.GRASS_BLOCK.getDefaultState(), Block.FORCE_STATE);
+        for (int y = 0; y < 10; y++)
+          w.setBlockState(q.up(y), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+      }
+  }
+
+  static JsonObject road(TestContext c, JsonObject town, WorkerEntity a, BlockPos at) {
+    var r = WorkerRoutes.record(town.get("id").getAsString());
+    r.addProperty("staff", a.getUuidAsString());
+    r.addProperty("to", UUID.randomUUID().toString());
+    r.addProperty("goal", at.east(40).asLong());
+    r.addProperty("cursor", 0);
+    r.addProperty("audit", 0);
+    r.addProperty("level", 0);
+    r.addProperty("ready", false);
+    var pts = new JsonArray();
+    pts.add(at.asLong());
+    pts.add(at.east().asLong());
+    r.add("points", pts);
+    r.add("tiles", new JsonArray());
+    WorkerRoutes.rows(c.getWorld(), "roads").add(r);
+    return r;
+  }
+
+  static void fails(TestContext c, Runnable action, String reason) {
+    try {
+      action.run();
+      throw new AssertionError("Expected waiting: " + reason);
+    } catch (IllegalArgumentException ex) {
+      c.assertTrue(ex.getMessage().contains(reason), ex.getMessage());
+    }
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void explorerMakesOnlyANarrowLoadedNaturalTrail(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 5);
+    var t = town(c, p);
+    var a = person(c, t, p, "explorer");
+    a.pack().setStack(0, new ItemStack(Items.IRON_SHOVEL));
+    WorkerRoutes.explore(w, t, a);
+    var trail =
+        WorkerRoutes.rows(w, "trails").asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .filter(r -> r.get("staff").getAsString().equals(a.getUuidAsString()))
+            .findFirst()
+            .orElseThrow();
+    c.assertEquals(trail.getAsJsonArray("points").size(), 2, "Exactly one bounded trail step");
+    var next = BlockPos.fromLong(trail.getAsJsonArray("points").get(1).getAsLong());
+    c.assertTrue(
+        w.getBlockState(next.down()).isOf(Blocks.DIRT_PATH), "Trail converts natural soil");
+    int paths = 0;
+    for (int x = -1; x <= 1; x++)
+      for (int z = -1; z <= 1; z++)
+        if (w.getBlockState(p.add(x, -1, z)).isOf(Blocks.DIRT_PATH)) paths++;
+    c.assertEquals(paths, 1, "Explorer never widens or bridges");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void suppliedRoadWidensAndKeepsPlayerChestAndNamedSupplies(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 5);
+    var t = town(c, p);
+    var a = person(c, t, p, "road_builder");
+    var r = road(c, t, a, p);
+    var named = new ItemStack(Items.COBBLESTONE, 3);
+    named.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Keepsake"));
+    a.pack().setStack(0, named);
+    fails(c, () -> WorkerRoutes.pave(w, a, r, p, 0, false), "ordinary cobblestone");
+    c.assertTrue(ItemStack.areEqual(named, a.pack().getStack(0)), "Named supplies not consumed");
+    a.pack().setStack(1, new ItemStack(Items.COBBLESTONE, 3));
+    w.setBlockState(p.north(), Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
+    fails(c, () -> WorkerRoutes.pave(w, a, r, p, 0, false), "preserved");
+    c.assertEquals(
+        NativeInventories.count(a.pack(), Items.COBBLESTONE), 3, "Obstruction spends nothing");
+    w.setBlockState(p.north(), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+    WorkerRoutes.pave(w, a, r, p, 0, false);
+    for (var q : List.of(p, p.north(), p.south()))
+      c.assertTrue(w.getBlockState(q.down()).isOf(Blocks.DIRT_PATH), "Three-wide supplied road");
+    c.assertEquals(
+        NativeInventories.count(a.pack(), Items.COBBLESTONE), 0, "Real road supply debit");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void roadUpgradesRepairAirAndPauseAtInterference(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 4);
+    var town = town(c, p);
+    var a = person(c, town, p, "road_builder");
+    var r = road(c, town, a, p);
+    a.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 12));
+    WorkerRoutes.pave(w, a, r, p, 0, false);
+    r.addProperty("ready", true);
+    WorkerRoutes.upgrade(w, town, r.get("id").getAsString(), 1);
+    WorkerRoutes.pave(w, a, r, p, 0, true);
+    c.assertTrue(
+        w.getBlockState(p.down()).isOf(Blocks.COBBLESTONE),
+        "Real upgrade order changes the surface");
+    w.setBlockState(p.north().down(), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+    // Air left by a broken road is recoverable, while changed player construction is not.
+    r.addProperty("audit", 0);
+    WorkerRoutes.audit(w, a, r);
+    w.setBlockState(p.south().down(), Blocks.DIAMOND_BLOCK.getDefaultState(), Block.FORCE_STATE);
+    fails(c, () -> WorkerRoutes.pave(w, a, r, p, 0, true), "preserved");
+    c.assertTrue(
+        w.getBlockState(p.south().down()).isOf(Blocks.DIAMOND_BLOCK),
+        "Player repair interference remains intact");
+    var distant = new BlockPos(29000000, 80, 29000000);
+    c.assertTrue(!w.isChunkLoaded(distant), "Unloaded fixture is not ticketed");
+    fails(c, () -> WorkerRoutes.loaded(w, distant), "unloaded");
+    c.assertTrue(!w.isChunkLoaded(distant), "Checking a route never forces chunks");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void aDeadOrMissingTeammatePausesWithSurvivingKit(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 2);
+    var town = town(c, p);
+    var leader = person(c, town, p, "pioneer");
+    var member = person(c, town, p, "farmer");
+    leader.pack().setStack(0, new ItemStack(Items.IRON_AXE));
+    var team = WorkerRoutes.record(town.get("id").getAsString());
+    team.addProperty("leader", leader.getUuidAsString());
+    var members = new JsonArray();
+    members.add(member.getUuidAsString());
+    team.add("members", members);
+    member.kill();
+    fails(c, () -> WorkerRoutes.team(w, town, leader, team), "dead, missing or unloaded");
+    c.assertEquals(
+        NativeInventories.count(leader.pack(), Items.IRON_AXE),
+        1,
+        "Surviving original equipment is retained");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void uncertainNativeHandoffSurvivesReloadWithoutReplay(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 3);
+    var t = town(c, p);
+    var a = person(c, t, p, "road_builder");
+    var r = road(c, t, a, p);
+    a.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 9));
+    r.add("prepared", new JsonObject());
+    var state = SettlementState.get(w);
+    var loaded =
+        SettlementState.read(
+            state.writeNbt(new net.minecraft.nbt.NbtCompound(), w.getRegistryManager()),
+            w.getRegistryManager());
+    var restored =
+        WorkerRoutes.find(loaded.routes.getAsJsonArray("roads"), r.get("id").getAsString());
+    fails(
+        c,
+        () ->
+            WorkerRoutes.action(
+                w, restored, a, Map.of("cobblestone", 3), new JsonArray(), () -> {}),
+        "will not replay");
+    c.assertEquals(
+        NativeInventories.count(a.pack(), Items.COBBLESTONE), 9, "Uncertain debit cannot replay");
+    c.assertTrue(
+        w.getBlockState(p.down()).isOf(Blocks.GRASS_BLOCK), "Uncertain edit cannot replay");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void guardedBridgeUsesRealSuppliesAndSteppedApproaches(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 5);
+    var t = town(c, p);
+    var a = person(c, t, p, "road_builder");
+    var r = road(c, t, a, p);
+    r.getAsJsonArray("points").remove(1);
+    var b = new JsonObject();
+    b.addProperty("from", p.asLong());
+    b.addProperty("dx", 1);
+    b.addProperty("dz", 0);
+    b.addProperty("length", 8);
+    b.addProperty("toY", p.getY());
+    b.addProperty("built", 0);
+    b.addProperty("verify", 9);
+    r.add("bridge", b);
+    a.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 16));
+    a.pack().setStack(1, new ItemStack(Items.OAK_LOG, 4));
+    WorkerRoutes.bridge(w, a, r);
+    WorkerRoutes.bridge(w, a, r);
+    c.assertTrue(w.getBlockState(p.north(2)).isOf(Blocks.COBBLESTONE), "Guarded abutment");
+    c.assertTrue(
+        w.getBlockState(p.east().up().north(2).up()).isOf(Blocks.OAK_FENCE),
+        "Continuous raised edge guard");
+    c.assertTrue(w.getBlockState(p.east()).isOf(Blocks.COBBLESTONE), "Approach rises one block");
+    c.assertEquals(
+        NativeInventories.count(a.pack(), Items.COBBLESTONE), 0, "Two real bridge supply debits");
+    c.assertEquals(NativeInventories.count(a.pack(), Items.OAK_LOG), 0, "Bridge timber consumed");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void pioneerTransfersExistingWorkersAndKitExactlyOnce(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c, p, 5);
+    var source = town(c, p.west(200));
+    var leader = person(c, source, p, "pioneer");
+    for (String role : List.of("farmer", "lumberjack", "miner", "arborist"))
+      person(c, source, p, role);
+    for (var e : RouteRules.KIT.entrySet()) {
+      int n = e.getValue();
+      while (n > 0) {
+        int batch = Math.min(n, WorkerRoutes.item(e.getKey()).getMaxCount());
+        NativeInventories.add(
+            leader.pack(), List.of(new ItemStack(WorkerRoutes.item(e.getKey()), batch)));
+        n -= batch;
+      }
+    }
+    var trail = WorkerRoutes.record(source.get("id").getAsString());
+    trail.addProperty("staff", UUID.randomUUID().toString());
+    trail.addProperty("complete", true);
+    trail.addProperty("goal", p.asLong());
+    var pts = new JsonArray();
+    pts.add(p.asLong());
+    trail.add("points", pts);
+    WorkerRoutes.rows(w, "trails").add(trail);
+    var site = WorkerRoutes.record(source.get("id").getAsString());
+    site.addProperty("at", p.asLong());
+    site.addProperty("index", 0);
+    site.addProperty("trail", trail.get("id").getAsString());
+    site.addProperty("marked", true);
+    site.addProperty("marker", p.east(2).asLong());
+    w.setBlockState(p.east(2), Blocks.OAK_SIGN.getDefaultState(), Block.FORCE_STATE);
+    WorkerRoutes.rows(w, "sites").add(site);
+    int people = source.getAsJsonArray("residents").size();
+    WorkerRoutes.send(w, source, leader, site.get("id").getAsString());
+    var team =
+        WorkerRoutes.rows(w, "teams").asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .filter(r -> r.get("leader").getAsString().equals(leader.getUuidAsString()))
+            .findFirst()
+            .orElseThrow();
+    WorkerRoutes.team(w, source, leader, team);
+    WorkerRoutes.team(w, source, leader, team);
+    WorkerRoutes.team(w, source, leader, team);
+    var camp = WorkerRoutes.find(SettlementState.get(w).towns, team.get("id").getAsString());
+    c.assertTrue(camp != null, "Camp is founded from a stable token");
+    c.assertEquals(source.getAsJsonArray("residents").size(), 0, "Existing residents leave source");
+    c.assertEquals(
+        camp.getAsJsonArray("residents").size(), people, "Real UUIDs transfer without spawning");
+    for (int i = 0; i < 24 && WorkerRoutes.reserved(w, leader.getUuidAsString()); i++)
+      WorkerRoutes.team(w, camp, leader, team);
+    c.assertTrue(
+        !WorkerRoutes.reserved(w, leader.getUuidAsString()), "Completed team releases reservation");
+    var depot = NativeInventories.at(w, p.west(3));
+    c.assertEquals(
+        NativeInventories.count(depot, Items.WATER_BUCKET), 2, "Real equipment deposited");
+    c.assertEquals(
+        NativeInventories.count(depot, Items.BREAD), 16, "Remaining real food deposited");
+    c.assertEquals(
+        camp.getAsJsonObject("credit").get("minecraft:cobblestone").getAsInt(),
+        128,
+        "Founding stock funded once");
+    fails(c, () -> WorkerRoutes.send(w, source, leader, site.get("id").getAsString()), "pioneer");
+    c.assertEquals(
+        SettlementState.get(w).towns.asList().stream()
+            .filter(e -> e.getAsJsonObject().get("id").equals(camp.get("id")))
+            .count(),
+        1L,
+        "No duplicate camp");
+    c.complete();
+  }
+}

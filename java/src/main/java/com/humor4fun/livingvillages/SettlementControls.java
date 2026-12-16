@@ -66,6 +66,7 @@ public final class SettlementControls {
         Text.literal(town.get("name").getAsString() + " · Settlement controls")
             .formatted(Formatting.GOLD),
         false);
+    link(p, "Routes and founding teams", "/livingvillages routes");
     link(p, "Project and shared supplies", "/livingvillages");
     link(p, "Choose building / layout", "/livingvillages catalog");
     link(p, "Homes and workplaces", "/livingvillages roster");

@@ -54,6 +54,52 @@ public final class VillageCommands {
                                       SettlementRuntime.nearest(
                                           p.getServerWorld(), p.getBlockPos(), 128))));
           root.then(
+              literal("routes")
+                  .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+          for (String command : java.util.List.of("road", "found"))
+            root.then(
+                literal(command)
+                    .then(
+                        argument("worker", IntegerArgumentType.integer(1, 128))
+                            .then(
+                                argument("destination", StringArgumentType.word())
+                                    .executes(
+                                        c ->
+                                            run(
+                                                c.getSource(),
+                                                p -> {
+                                                  var t = town(p);
+                                                  var worker =
+                                                      VillageWorkersUI.worker(p, t, number(c));
+                                                  var destination =
+                                                      StringArgumentType.getString(
+                                                          c, "destination");
+                                                  if (command.equals("road"))
+                                                    WorkerRoutes.orderRoad(
+                                                        p.getServerWorld(), t, worker, destination);
+                                                  else
+                                                    WorkerRoutes.send(
+                                                        p.getServerWorld(), t, worker, destination);
+                                                  WorkerRoutes.show(p, t);
+                                                })))));
+          root.then(
+              literal("routeupgrade")
+                  .then(
+                      argument("route", StringArgumentType.word())
+                          .then(
+                              argument("level", IntegerArgumentType.integer(1, 2))
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p ->
+                                                  WorkerRoutes.upgrade(
+                                                      p.getServerWorld(),
+                                                      town(p),
+                                                      StringArgumentType.getString(c, "route"),
+                                                      IntegerArgumentType.getInteger(
+                                                          c, "level")))))));
+          root.then(
               literal("population")
                   .executes(
                       c ->

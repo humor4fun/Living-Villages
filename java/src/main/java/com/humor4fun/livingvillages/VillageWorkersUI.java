@@ -203,6 +203,8 @@ public final class VillageWorkersUI {
           "Choose Ordinary Resident or a resident profession. Builders, foremen and caravan crew"
               + " have separate membership.");
     var worker = worker(p, t, index);
+    if (WorkerRoutes.reserved(p.getServerWorld(), worker.getUuidAsString()))
+      throw new IllegalArgumentException("This resident is reserved by a travelling founding team");
     worker.role(role);
     var record = t.getAsJsonArray("residents").get(index - 1).getAsJsonObject();
     record.remove("slot");
