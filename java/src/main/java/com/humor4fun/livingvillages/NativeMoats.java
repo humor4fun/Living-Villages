@@ -165,7 +165,7 @@ final class NativeMoats {
         if(MoatWorld.apply(w,id,claim,MoatClaims.Mode.valueOf(o.getString("mode")),false,(n,a)->{})){o.putString("phase","paid");s.save(o);}
       }
       case "drain"->{if(MoatWorld.apply(w,id,claim,MoatClaims.Mode.valueOf(o.getString("mode")),true,(n,a)->{})){o.putString("phase","refund");s.save(o);}}
-      case "refund","cancel"->{if(custody.refund(buckets,phase.equals("cancel"))){o.putString("phase","done");s.save(o);}}
+      case "refund","cancel"->{if(custody.refund(buckets,phase.equals("cancel"),o.contains("recoveryStore",4)?BlockPos.fromLong(o.getLong("recoveryStore")):null)){o.putString("phase","done");s.save(o);}}
       case "done"->{
         custody.retire(buckets);MoatWorld.retire(w,id,claim);
         var next=s.root.copy();next.getCompound("operations").remove(id);s.commit(next);
@@ -173,6 +173,24 @@ final class NativeMoats {
       case "paid"->MoatWorld.maintain(w,claim); // schedule real native fluid; never refill player edits
       default->throw new IOException("Unsupported moat phase");
     }
+  }
+
+  static void recoveryStore(ServerPlayerEntity player,JsonObject town,int building,BlockPos at){
+    var w=player.getServerWorld();
+    if(!BUSY.add(w))throw new IllegalArgumentException("Another moat request is in progress");
+    try{
+      NativeFactions.requireFriendly(town);
+      if(building<1||building>town.getAsJsonArray("completed").size())throw new IllegalArgumentException("Choose a listed building number");
+      var claim=MoatControls.resolve(w,town,town.getAsJsonArray("completed").get(building-1).getAsJsonObject());
+      if(claim==null)throw new IllegalArgumentException("No saved managed basin");
+      var s=state(w);var o=current(s,claim.id());
+      if(o==null||!Set.of("cancel","drain","refund").contains(o.getString("phase")))
+        throw new IllegalArgumentException("Choose dry first, then redirect retained refund vessels");
+      if(at.getSquaredDistance(claim.origin())>96*96)throw new IllegalArgumentException("Recovery store must be within 96 blocks of basin");
+      NativeStoreCustody.slots(w,at);o.putLong("recoveryStore",at.asLong());s.save(o);
+      player.sendMessage(net.minecraft.text.Text.literal("Recovery store saved. Previously admitted refunds will not replay; load any original receipt chunk if requested."),false);
+    }catch(IOException ex){FAILED.put(w,ex.getMessage());throw new IllegalArgumentException("Moat recovery IO uncertain; preserve journals and restart after repair",ex);}
+    finally{BUSY.remove(w);}
   }
 
   static String status(ServerWorld w,MoatClaims.Claim claim){

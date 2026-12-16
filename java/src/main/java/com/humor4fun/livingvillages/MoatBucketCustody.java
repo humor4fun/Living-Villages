@@ -103,6 +103,10 @@ final class MoatBucketCustody {
   }
 
   boolean refund(NbtList buckets, boolean cancelToSource) throws IOException {
+    return refund(buckets,cancelToSource,null);
+  }
+
+  boolean refund(NbtList buckets, boolean cancelToSource, BlockPos recoveryStore) throws IOException {
     boolean done = true;
     for (var e : buckets) {
       String id = ((NbtCompound)e).getString("id");
@@ -110,7 +114,7 @@ final class MoatBucketCustody {
       if (r == null) continue; // An unstarted/retired ID is never extracted again.
       if (!NativeCustody.terminal(r)) {
         NativeStoreCustody.payload(world, r); // decode before all recovery writes
-        NativeCustody.recover(id, r, cancelToSource, journal::put, adapter(id));
+        NativeCustody.recover(id, r, cancelToSource, journal::put, adapter(id).moatRecoveryStore(recoveryStore));
         r = journal.get(id);
       }
       if (!NativeCustody.terminal(r)) done = false;

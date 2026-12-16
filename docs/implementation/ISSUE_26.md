@@ -31,6 +31,11 @@ and have a clear standing space. The assigned living builder must be loaded
 nearby and free of active construction. The lining must be intact before new
 fluid admission. Shortages/unloaded cells/equipment/capacity produce actionable
 status. Dry/refund recovery does not require a living builder or lock stores.
+Use `/livingvillages moat N refundstore X Y Z` after choosing dry to redirect
+retained original vessels to a loaded replacement chest/barrel. A previous
+admission must first reconcile its original chunk receipt; an already committed
+credit is never replayed into the new store. Missing original equipment therefore
+does not require recreating its UUID just to recover unadmitted vessels.
 
 Prices: dry 0; water exactly two filled buckets; lava ceil(N/20) filled buckets.
 Forty cells retain/refund exactly two lava buckets. No empty buckets are issued.
@@ -139,7 +144,9 @@ Authored native coverage adds claim/price/version round trips; checked outer-WAL
 issuance and corrupt/missing authority preservation; actual forty-cell lava
 admission with two named/custom-component vessels; independently serialized
 source/world/collector/third-recipient chunks; native flow at a broken lining;
-player ABA/block and exterior-fluid preservation; repeat refunds and cleanup;
+player ABA/block and exterior-fluid preservation; multiplayer single-payment
+admission, dead-builder/broken-store recovery to an explicit replacement native
+store; repeat refunds and cleanup;
 every world proof IO fault before/after write/sync/directory/read; detached native
 chunk reconstruction and saved/absent receipt prefixes; interrupted payments
 with old/new independent source prefixes and exact original-vessel cancellation.
@@ -149,6 +156,9 @@ must contain the new named cases; stale XML does not qualify. The ad hoc compile
 is not a replacement for the native Gradle gate. After explicit manager grants,
 freeze exact committed source using the tracked helper and approved tool bindings:
 
+0. Manager-admitted `node tools/java/export.mjs` prepares ignored native source
+   payloads in the exact frozen source. This is source generation, not a guide or
+   release build, and has NOT_RUN during the authoring-only grant.
 1. `npm test` (full canonical inventory).
 2. `npm run check:source`.
 3. `bash tools/java/gradle.sh compileJava compileTestJava compileGametestJava test`.

@@ -100,6 +100,7 @@ final class MoatControls {
       player.sendMessage(Text.literal(NativeMoats.status(player.getServerWorld(),claim)),false);
       SettlementControls.link(player,"Dry / refund","/livingvillages moat "+index+" dry");
       player.sendMessage(Text.literal("Fill: /livingvillages moat "+index+" water <source x y z> <refund x y z> (or lava). Filled vessels stay in custody; no empty buckets issued. Keep the living builder nearby and both stores intact and accessible."),false);
+      player.sendMessage(Text.literal("Missing/full refund equipment: choose dry, then /livingvillages moat "+index+" refundstore <x y z>. Original admission receipt chunks must still load before redirecting an uncertain credit."),false);
       problems.stream().limit(6).forEach(p -> player.sendMessage(Text.literal(
           p.at().toShortString() + ": " + switch (p.problem()) {
             case UNLOADED -> "Load this basin chunk";
@@ -120,6 +121,12 @@ final class MoatControls {
     building.then(net.minecraft.server.command.CommandManager.literal("dry").executes(c->{
       var p=c.getSource().getPlayerOrThrow();try{NativeMoats.request(p,town(p),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c,"building"),MoatClaims.Mode.DRY,BlockPos.ORIGIN,BlockPos.ORIGIN);return 1;}catch(IllegalArgumentException ex){c.getSource().sendError(Text.literal(ex.getMessage()));return 0;}
     }));
+    building.then(net.minecraft.server.command.CommandManager.literal("refundstore").then(
+      net.minecraft.server.command.CommandManager.argument("recovery",net.minecraft.command.argument.BlockPosArgumentType.blockPos()).executes(c->{
+        var p=c.getSource().getPlayerOrThrow();try{
+          NativeMoats.recoveryStore(p,town(p),com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c,"building"),net.minecraft.command.argument.BlockPosArgumentType.getLoadedBlockPos(c,"recovery"));return 1;
+        }catch(IllegalArgumentException ex){c.getSource().sendError(Text.literal(ex.getMessage()));return 0;}
+      })));
     for(var mode:List.of(MoatClaims.Mode.WATER,MoatClaims.Mode.LAVA))building.then(
       net.minecraft.server.command.CommandManager.literal(mode.name().toLowerCase(Locale.ROOT)).then(
         net.minecraft.server.command.CommandManager.argument("source",net.minecraft.command.argument.BlockPosArgumentType.blockPos()).then(
