@@ -1449,13 +1449,69 @@ public class VillageGameTests implements FabricGameTest {
     context.assertTrue(
         ItemStack.areEqual(cargo.copyWithCount(7), NativeInventories.at(w, source).getStack(0)),
         "Partial native transfer retains exact remainder components");
+    var pending = PumpPackets.carrier(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(1), pending.item),
+        "Only one exact native item entered custody; seven remain at source");
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(63), output.getStack(0)),
+        "Injection does not instantly fill the compatible stack");
     w.setBlockState(pipe, w.getBlockState(pipe).with(PipeBlock.AXIS, Direction.Axis.Z));
     output.setStack(1, ItemStack.EMPTY);
     reload.cycle(w);
+    PumpPackets.flushCompleted(w); // Confirm extraction; route repair is a separate condition.
+    try {
+      PumpPackets.step(w, pending);
+      throw new AssertionError("Misaligned pipe must stop the existing packet");
+    } catch (IllegalStateException expected) {
+    }
+    context.assertTrue(
+        pending.progress == 0 && ItemStack.areEqual(cargo.copyWithCount(1), pending.item),
+        "Broken pinned route retains the one-item packet at its recorded cell");
     context.assertTrue(
         output.getStack(1).isEmpty(), "Changed orientation cannot deliver the queued remainder");
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(7), NativeInventories.at(w, source).getStack(0)),
+        "Broken route never debits the seven-item source remainder again");
     w.setBlockState(pipe, w.getBlockState(pipe).with(PipeBlock.AXIS, Direction.Axis.X));
     reload.cycle(w);
+    context.assertTrue(output.getStack(1).isEmpty(), "Repair does not bypass packet travel");
+    PumpPackets.step(w, pending);
+    context.assertTrue(
+        pending.progress == 1 && pending.getBlockPos().equals(pipe),
+        "The repaired packet physically resumes into the pipe cell");
+    finishNativePacket(w, pump);
+    context.assertTrue(
+        ItemStack.areEqual(cargo.copyWithCount(64), output.getStack(0)),
+        "First repaired packet fills the compatible stack with exact native components");
+    context.assertTrue(output.getStack(1).isEmpty(), "Seven-item remainder is still at source");
+    for (int delivered = 1; delivered <= 7; delivered++) {
+      reload.cycle(w);
+      var next = PumpPackets.carrier(w, pump);
+      context.assertTrue(
+          next != null && ItemStack.areEqual(cargo.copyWithCount(1), next.item),
+          "Each remainder injection owns exactly one component-bearing item");
+      context.assertEquals(
+          NativeInventories.at(w, source).getStack(0).getCount(),
+          7 - delivered,
+          "Each injection removes exactly one from the native source remainder");
+      context.assertEquals(
+          output.getStack(1).getCount(),
+          delivered - 1,
+          "The next packet is not instantly credited at injection");
+      finishNativePacket(w, pump);
+      context.assertTrue(
+          ItemStack.areEqual(cargo.copyWithCount(delivered), output.getStack(1)),
+          "Every traveled packet merges its exact components into the remainder stack");
+      context.assertEquals(
+          output.getStack(0).getCount()
+              + output.getStack(1).getCount()
+              + NativeInventories.at(w, source).getStack(0).getCount(),
+          71,
+          "Source plus output conserves all 71 native items after each receipt");
+    }
+    context.assertTrue(
+        NativeInventories.at(w, source).isEmpty(), "All seven remainder packets left source once");
     context.assertTrue(
         ItemStack.areEqual(cargo.copyWithCount(7), output.getStack(1)),
         "Realigned route resumes exact remainder once");
