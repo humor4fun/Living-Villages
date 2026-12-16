@@ -1,6 +1,6 @@
 # Checked native store custody (#217)
 
-This is the reusable Java whole-stack protocol behind generic `native_delivery`, not a profession recipe engine. Java 1.21.1/Yarn build.3 and Fabric attachment API 1.4.5 are the inspected participants. No entity/player/grave adapter is implemented or certified by this protocol. Bedrock uses its existing private native escrow; Script API does not expose these checked region-write barriers. No independent Bedrock disk durability is claimed.
+This is the reusable Java whole-stack protocol behind generic `native_delivery`, not a profession recipe engine. Java 1.21.1/Yarn build.3 and Fabric attachment API 1.4.5 are the inspected participants. No entity/player/grave adapter is implemented or certified by this protocol. Bedrock service delivery keeps its existing synchronous native `Container.moveItem` whole-stack handoff and no-replay JSON intent; Script API does not expose these checked region-write barriers. No independent Bedrock disk durability is claimed.
 
 ## Authority and bounded storage
 
