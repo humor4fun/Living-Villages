@@ -282,6 +282,108 @@ class PreflightTest(unittest.TestCase):
 
 
 class QueueTest(unittest.TestCase):
+    def historical_fixture(self):
+        return workflow.read(Path(__file__).parent / 'fixtures/queue-historical.json')
+
+    def report_fixture(self, fixture, fmt='json', previous=None, corrupt=None):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            management = root / 'management'
+            for key, relative in [('queue', 'builds/queue.json'), ('registry', 'worker-chats.json'),
+                                  ('admissions', 'builds/preflights/admissions.json'), ('policy', 'builds/artifact-policy.json')]:
+                write(management / relative, fixture[key])
+            if corrupt:
+                (management / corrupt).write_text('{invalid JSON')
+            remote = root / 'github.json'
+            write(remote, fixture['github'])
+            command = [sys.executable, str(CLI), 'queue', '--management', str(management),
+                       '--github-fixture', str(remote), '--format', fmt]
+            if previous is not None:
+                write(root / 'previous.json', previous)
+                command += ['--previous', str(root / 'previous.json')]
+            before = {str(p.relative_to(management)): p.read_bytes() for p in management.rglob('*') if p.is_file()}
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stderr, '')
+            self.assertEqual(before, {str(p.relative_to(management)): p.read_bytes() for p in management.rglob('*') if p.is_file()})
+            return json.loads(result.stdout) if fmt == 'json' else result.stdout
+
+    def test_realistic_historical_records_remain_observations_not_evidence_or_grants(self):
+        # Sanitized shapes from current queue PR190/191 prose and PR188/177 mappings.
+        result = self.report_fixture(self.historical_fixture())
+        rows = {row['pr']: row for row in result['observations']['entries']}
+        self.assertEqual(rows[190]['worker_preflight']['kind'], 'legacy_summary')
+        self.assertIn('own2648npm/source/diff passed', rows[190]['worker_preflight']['reported'])
+        self.assertEqual(rows[191]['worker_preflight']['kind'], 'legacy_summary')
+        self.assertEqual(rows[188]['worker_preflight']['kind'], 'mapping')
+        self.assertEqual(rows[177]['worker_preflight']['reported']['source_head'], 'head177')
+        self.assertEqual(rows[177]['blockers'], [])  # No drift reported, never readiness approval.
+        for number in [190, 191, 188, 201, 202]:
+            self.assertIn('evidence head stale or unspecified', rows[number]['blockers'])
+        self.assertEqual(rows[201]['worker_preflight']['kind'], 'missing')
+        self.assertEqual(rows[202]['worker_preflight']['kind'], 'invalid')
+        self.assertIn('own preflight pending', rows[202]['blockers'])
+        self.assertTrue(any('dependency' in b for b in rows[202]['blockers']))
+        slots = result['observations']['regular_admissions']
+        for key in ['R1', 'R3', 'R4']:
+            self.assertEqual(slots[key]['state'], 'unknown')
+        self.assertEqual(slots['R2']['state'], 'running_reconciled_frozen_fullnpm')
+        self.assertTrue(any('stale' in warning for warning in result['warnings']))
+        self.assertTrue(any('legacy summary' in warning for warning in result['warnings']))
+        self.assertTrue(any('no slot availability inferred' in warning for warning in result['warnings']))
+        self.assertIsNone(result['observations']['worker_status'][1]['chat'])
+        self.assertTrue(result['read_only'])
+        self.assertIn('not verified evidence', result['note'])
+        markdown = self.report_fixture(self.historical_fixture(), 'markdown')
+        self.assertIn('legacy_summary', markdown)
+        self.assertIn('old0cee passes historical only', markdown)
+        self.assertIn('Labels do not grant slots or readiness', markdown)
+
+    def test_preflight_type_variants_fail_closed_even_with_matching_head_and_pass_flag(self):
+        for value in [None, 'passed', [], ['passed'], True, 17, {}, {'source_head': ['head177']},
+                      {'source_head': 'head177', 'evidence': {'status': 'passed'}},
+                      {'source_head': 'head177', 'status': None}]:
+            with self.subTest(preflight=value):
+                fixture = self.historical_fixture()
+                row = fixture['queue']['entries'][3]
+                row['worker_preflight'] = value
+                fixture['queue']['entries'] = [row]
+                report = self.report_fixture(fixture)
+                result = report['observations']['entries'][0]
+                self.assertTrue(result['blockers'])
+                self.assertIn('evidence head stale or unspecified', result['blockers'])
+                self.assertTrue(report['warnings'])
+
+    def test_malformed_containers_remote_records_and_previous_snapshot_report_safely(self):
+        variants = [
+            ('queue', None), ('registry', 'historical registry'), ('admissions', []),
+            ('policy', None), ('github', None),
+            ('admissions', {'schema_version': 999, 'slots': {'R1': {'state': 'free'}}}),
+        ]
+        for key, value in variants:
+            with self.subTest(record=key):
+                fixture = self.historical_fixture()
+                fixture[key] = value
+                report = self.report_fixture(fixture, previous='historical report')
+                self.assertTrue(report['warnings'])
+                if key == 'admissions':
+                    self.assertEqual(report['observations']['admissions'], {})
+        fixture = self.historical_fixture()
+        fixture['github']['prs'] = [None, 'old PR', {'number': 177, 'head': None, 'state': []},
+                                   {'number': 190, 'head': {'sha': 'head190'}, 'state': 'closed', 'merged_at': True},
+                                   {'number': 201, 'head': {'sha': 'head201'}, 'state': 'open'},
+                                   {'number': 201, 'head': {'sha': 'other'}, 'state': 'open'}]
+        report = self.report_fixture(fixture)
+        rows = {row['pr']: row for row in report['observations']['entries']}
+        self.assertEqual(rows[177]['github_state'], 'unknown')
+        self.assertEqual(rows[190]['github_state'], 'closed')
+        self.assertEqual(rows[201]['github_state'], 'missing')
+        self.assertTrue(rows[177]['blockers'])
+        self.assertIn('Queue: read-only', self.report_fixture(fixture, 'markdown'))
+        report = self.report_fixture(self.historical_fixture(), corrupt='builds/preflights/admissions.json')
+        self.assertEqual(report['observations']['admissions'], {})
+        self.assertTrue(any('missing/unreadable JSON' in warning for warning in report['warnings']))
+
     def test_github_pagination_works_without_new_gh_flags(self):
         def fake(command):
             self.assertEqual(command[:2], ['gh', 'api'])
