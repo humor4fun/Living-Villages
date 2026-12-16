@@ -163,3 +163,19 @@ export class ActionFormData {
   title(value){this.data.title=value;return this;}body(value){this.data.body=value;return this;}button(value){this.data.buttons.push(value);return this;}
   show(){runtime.forms.push(this.data);return Promise.resolve(runtime.formResponses.shift() ?? {canceled:true});}
 }
+
+// server-ui 2.0.0: options objects, ordered controls and asynchronous responses.
+// Values come from the test's queued user response, never invented defaults.
+export class ModalFormData {
+  constructor(){this.data={type:"modal",title:"",fields:[]};}
+  title(value){this.data.title=value;return this;}
+  dropdown(label,items,options={}){this.data.fields.push({type:"dropdown",label,items:[...items],options:{...options}});return this;}
+  textField(label,placeholderText,options={}){this.data.fields.push({type:"textField",label,placeholderText,options:{...options}});return this;}
+  slider(label,minimumValue,maximumValue,options={}){this.data.fields.push({type:"slider",label,minimumValue,maximumValue,options:{...options}});return this;}
+  toggle(label,options={}){this.data.fields.push({type:"toggle",label,options:{...options}});return this;}
+  divider(){this.data.fields.push({type:"divider"});return this;}
+  header(text){this.data.fields.push({type:"header",text});return this;}
+  label(text){this.data.fields.push({type:"label",text});return this;}
+  submitButton(text){this.data.submitButton=text;return this;}
+  show(player){runtime.forms.push({...structuredClone(this.data),playerId:player.id});return Promise.resolve(runtime.formResponses.shift() ?? {canceled:true});}
+}

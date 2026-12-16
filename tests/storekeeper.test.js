@@ -77,11 +77,49 @@ test('Supply graph marks only Storekeeper service implemented; other profession 
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:baker').planned,true);
 });
 
-test('Mayor native UI exposes category and numeric stock targets using server-ui 2.0 options',async()=>{
- const f=runtimeFixture(),player=f.r.player('storekeeper-manager'),choices=[10,0],fields=[];
- class Action {title(){return this;}body(){return this;}button(){return this;}async show(){return {selection:choices.shift()};}}
- class Modal {title(){return this;}dropdown(label,items,options){assert.equal(options.defaultValueIndex,1);return this;}textField(label,placeholder,options){fields.push({label,options});return this;}async show(){return {formValues:[1,'minecraft:wheat','32','80']};}}
- const ui=createWorkforceUI({world:f.api.world,system:f.api.system,ActionFormData:Action,ModalFormData:Modal,workforce:f.w,getVillages:()=>[f.v]});
- await ui.menu(player,f.v);const rule=f.w.config(f.v).stockRules[0];assert.equal(rule.category,'food');assert.deepEqual(rule.targets,[{item:'minecraft:wheat',min:32,max:80}]);assert.equal(fields[1].options.defaultValue,'16');
- assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0).amount,40,'Configuration never materializes or purchases stock');
+// Shared server-ui adapter is also used by both actual main.js loaders.
+import {ActionFormData,ModalFormData} from './fixtures.mjs';
+function dialogFixture(){
+ const f=runtimeFixture(),mock=f.r,player=f.r.player('storekeeper-manager');
+ const ui=createWorkforceUI({world:f.api.world,system:f.api.system,ActionFormData,ModalFormData,workforce:f.w,getVillages:()=>[f.v]});
+ const open=async response=>{mock.formResponses.push({canceled:false,selection:10},{canceled:false,selection:0},response);await ui.menu(player,f.v);};
+ const snapshot=()=>JSON.stringify({config:f.w.config(f.v),properties:[...f.r.props],a:f.a.getItem(0),b:f.b.getItem(0)});
+ return {...f,mock,player,open,snapshot};
+}
+test('Mayor stock dialog records pinned API controls and applies queued targets without moving stock',async()=>{
+ const f=dialogFixture();await f.open({canceled:false,formValues:[1,'minecraft:wheat','32','80']});
+ assert.deepEqual(f.w.config(f.v).stockRules[0].targets,[{item:'minecraft:wheat',min:32,max:80}]);
+ const form=f.mock.forms.at(-1);assert.equal(form.title,'Storekeeper public stock');assert.equal(form.playerId,f.player.id);
+ assert.deepEqual(form.fields.map(x=>x.type),['dropdown','textField','textField','textField']);
+ assert.equal(form.fields[0].options.defaultValueIndex,1);assert.deepEqual(form.fields[0].items,['all','food','wood','stone','metal','equipment','other']);
+ assert.equal(form.fields[1].placeholderText,'minecraft:wheat');assert.equal(form.fields[2].options.defaultValue,'16');assert.equal(form.fields[3].options.defaultValue,'64');
+ assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0).amount,40);assert.equal(f.mock.formResponses.length,0);
+});
+for(const [name,response] of [
+ ['cancel',{canceled:true,cancelationReason:'UserClosed'}],
+ ['non numeric',{canceled:false,formValues:[1,'minecraft:wheat','bad','80']}],
+ ['negative',{canceled:false,formValues:[1,'minecraft:wheat','-1','80']}],
+ ['fractional',{canceled:false,formValues:[1,'minecraft:wheat','1.5','80']}],
+ ['reversed',{canceled:false,formValues:[1,'minecraft:wheat','81','80']}],
+ ['non finite',{canceled:false,formValues:[1,'minecraft:wheat','0','Infinity']}],
+ ['invalid removal',{canceled:false,formValues:[1,'minecraft:wheat','1','0']}],
+ ['invalid category',{canceled:false,formValues:[99,'minecraft:wheat','1','80']}]
+])test('Mayor stock dialog '+name+' leaves saved rules and native inventories unchanged',async()=>{
+ const f=dialogFixture(),before=f.snapshot();await f.open(response);assert.equal(f.snapshot(),before);
+ if(!response.canceled)assert.match(f.r.messages.at(-1),/Invalid (public stock rule|stock target)|Minimum must/);
+ // A cancelled/failed dialog releases the per-player menu guard.
+ await f.open({canceled:false,formValues:[1,'minecraft:wheat','0','0']});assert.deepEqual(f.w.config(f.v).stockRules[0].targets,[]);
+});
+test('Blank native item changes category only and preserves targets',async()=>{
+ const f=dialogFixture(),targets=structuredClone(f.w.config(f.v).stockRules[0].targets);
+ await f.open({canceled:false,formValues:[2,'','0','0']});assert.equal(f.w.config(f.v).stockRules[0].category,'wood');assert.deepEqual(f.w.config(f.v).stockRules[0].targets,targets);
+});
+
+import fs from 'node:fs';
+import * as engine from './fixtures.mjs';
+test('Every direct Minecraft loader maps main native imports to real fixture exports',()=>{
+ const loaders=fs.readdirSync(new URL('.',import.meta.url)).filter(n=>/\.(js|mjs)$/.test(n)).filter(n=>fs.readFileSync(new URL(n,import.meta.url),'utf8').includes('data:text/'+'javascript;base64'));
+ assert.deepEqual(loaders.sort(),['runtime.test.js','survey-preview.test.js']);
+ const main=fs.readFileSync(new URL('../packs/living_villages_bp/scripts/main.js',import.meta.url),'utf8');
+ for(const match of main.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server(?:-ui)?["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof engine[name],name==='world'||name==='system'||name==='BlockPermutation'||name==='SignSide'?'object':'function',name);
 });
