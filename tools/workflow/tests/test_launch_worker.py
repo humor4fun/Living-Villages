@@ -60,7 +60,7 @@ class LaunchTests(unittest.TestCase):
                 {'type': 'turn.completed', 'usage': {'secret': SECRET}}]) + '\n'
         def popen(argv, **kwargs):
             self.assertEqual(argv, ['codex', '--approve-for-me', 'exec', '--worktree', '--json',
-                                    '-c', 'model_reasoning_effort="medium"', self.message.read_text()])
+                                    '-c', 'model_reasoning_effort="medium"', '--', self.message.read_text()])
             self.assertEqual(kwargs['cwd'], self.root)
             self.assertEqual(kwargs['stderr'], subprocess.DEVNULL)
             self.assertEqual(kwargs['stdin'], subprocess.DEVNULL)
@@ -84,6 +84,26 @@ class LaunchTests(unittest.TestCase):
     def run_fake(self, **kwargs):
         with self.fake(**kwargs):
             return launch.launch(self.args)
+
+    def test_option_looking_prompts_are_one_literal_argument(self):
+        for prompt in ('--help', '--model=unrequested-model',
+                       '--config=sandbox_mode="danger-full-access"'):
+            with self.subTest(prompt=prompt):
+                self.message.write_text(prompt)
+                with self.fake() as process:
+                    result = launch.launch(self.args)
+                process.assert_called_once()
+                argv = process.call_args.args[0]
+                separator = argv.index('--')
+                self.assertEqual(argv[:separator], [
+                    'codex', '--approve-for-me', 'exec', '--worktree', '--json',
+                    '-c', 'model_reasoning_effort="medium"'])
+                self.assertEqual(argv[separator + 1:], [prompt])
+                self.assertEqual(argv.count('--'), 1)
+                self.assertEqual(result['outcome'], 'completed')
+                self.args.issue += 1
+                self.args.operation = str(uuid.uuid4())
+                self.git('worktree', 'remove', '--force', str(Path(self.temp.name) / 'worker'))
 
     def test_verified_identity_private_redacted_receipts(self):
         result = self.run_fake()

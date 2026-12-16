@@ -91,10 +91,10 @@ python3 tools/workflow/launch_worker.py \
 The root must be an exact registered Living Villages checkout. The helper calls the tracked owner inventory directly and durably saves its repository-scoped **before** snapshot, then invokes exactly:
 
 ```text
-codex --approve-for-me exec --worktree --json -c model_reasoning_effort="medium" APPROVED_PROMPT
+codex --approve-for-me exec --worktree --json -c model_reasoning_effort="medium" -- APPROVED_PROMPT
 ```
 
-There is no model/provider override, inherited Git environment override, bypass flag, trust change, same-directory fork or global settings/history/database scan. The configured default model is preserved. The message is present in process arguments while the CLI runs, so approved prompts must contain no secrets.
+There is no model/provider override, inherited Git environment override, bypass flag, trust change, same-directory fork or global settings/history/database scan. The configured default model is preserved. The literal `--` ends option parsing so an approved prompt beginning with `--help`, `--model=...` or `--config=...` remains one unchanged task argument. The message is present in process arguments while the CLI runs, so approved prompts must contain no secrets.
 
 A `thread.started` UUID is an acknowledged session start, not completed work. Before returning a verified identity, the helper compares the saved snapshot with Git's current linked worktrees using `worktree_owners.py`: exactly one new linked worktree must have the same version-1 owner UUID, administrative backreference and effective Git CWD. Primary checkouts, changed old ownership, foreign roots/registries, mismatched UUIDs, missing markers and multiple new worktrees never select a worker. Marker creation may lag the event; verification is attempted again at CLI exit. Review the reported CWD/branch/task before any separately authorized registration. No registration is automatic.
 

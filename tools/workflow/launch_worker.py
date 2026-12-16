@@ -234,7 +234,7 @@ def launch(args):
         events = directory / (operation + '.events.jsonl')
         with os.fdopen(os.open(events, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600), 'w') as log:
             process = launch_process(['codex', '--approve-for-me', 'exec', '--worktree', '--json',
-                                        '-c', 'model_reasoning_effort="medium"', message],
+                                        '-c', 'model_reasoning_effort="medium"', '--', message],
                                        cwd=args.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                        stderr=subprocess.DEVNULL, start_new_session=True,
                                        env={k: v for k, v in os.environ.items() if not k.startswith('GIT_')})
