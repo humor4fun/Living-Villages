@@ -345,7 +345,7 @@ class ServiceOrdersTest {
         "townsData", root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     assertTrue(SettlementState.read(encoded, null).serviceOrders.isEmpty());
     var unknown = order();
-    unknown.addProperty("version", 2);
+    unknown.addProperty("version", 3);
     assertFalse(ServiceEngine.supported(unknown));
   }
 }
