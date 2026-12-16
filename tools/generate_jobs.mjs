@@ -64,8 +64,18 @@ json("packs/living_villages_rp/render_controllers/pillager.render_controllers.js
 const pv=JSON.parse(output.get("packs/living_villages_rp/entity/pillager_resident.entity.json"));pv["minecraft:client_entity"].description.materials={default:"villager_v2",masked:"villager_v2_masked"};Object.assign(pv["minecraft:client_entity"].description.textures,Object.fromEntries(roles.map(r=>[r,"textures/entity/workers/pillager_"+r])));pv["minecraft:client_entity"].description.render_controllers=["controller.render.living_villages.pillager","controller.render.living_villages.pillager_worker"];
 json("packs/living_villages_rp/entity/pillager_resident.entity.json",pv);
 const pc=JSON.parse(output.get("packs/living_villages_rp/render_controllers/pillager.render_controllers.json"));pc.render_controllers["controller.render.living_villages.pillager_worker"]={arrays:{textures:{"Array.jobs":roles.map(r=>"Texture."+r)}},geometry:"Geometry.default",materials:[{"*":"Material.masked"}],textures:["Texture.default","Array.jobs[query.variant]"]};json("packs/living_villages_rp/render_controllers/pillager.render_controllers.json",pc);
+// Special roles retain entity/faction identities and use a separate masked outfit pass.
+for(const [entity,mark] of [["builder","builder"],["pillager_builder","foreman"]]){
+ const file="packs/living_villages_rp/entity/"+entity+".entity.json";
+ const data=entity==="builder"?JSON.parse(fs.readFileSync(file,"utf8")):JSON.parse(output.get(file));
+ const d=data["minecraft:client_entity"].description;
+ d.materials.masked="villager_v2_masked";d.textures.insignia="textures/entity/workers/"+mark;
+ d.render_controllers=d.render_controllers.filter(c=>c!=="controller.render.living_villages.special_insignia");
+ d.render_controllers.push("controller.render.living_villages.special_insignia");json(file,data);
+}
+json("packs/living_villages_rp/render_controllers/special_insignia.render_controllers.json",{format_version:"1.8.0",render_controllers:{"controller.render.living_villages.special_insignia":{geometry:"Geometry.default",materials:[{"*":"Material.masked"}],textures:["Texture.default","Texture.insignia"]}}});
 const biomeTextures=["plains","desert","jungle","savanna","snow","swamp","taiga"];
-const textures={base:"textures/entity/villager2/villager",...Object.fromEntries(biomeTextures.map(b=>[b,"textures/entity/villager2/biomes/biome_"+b])),citizen:"textures/entity/villager2/professions/unskilled",...Object.fromEntries(Object.entries(JOBS).map(([role,j])=>[role,"textures/entity/workers/"+role]))};
+const textures={base:"textures/entity/villager2/villager",...Object.fromEntries(biomeTextures.map(b=>[b,"textures/entity/villager2/biomes/biome_"+b])),citizen:"textures/entity/workers/citizen",...Object.fromEntries(Object.entries(JOBS).map(([role,j])=>[role,"textures/entity/workers/"+role]))};
 json("packs/living_villages_rp/entity/resident.entity.json",{format_version:"1.10.0","minecraft:client_entity":{description:{identifier:CUSTOM_RESIDENT,materials:{default:"villager_v2",masked:"villager_v2_masked"},textures,geometry:{default:"geometry.villager_v2"},animations:{general:"animation.villager.general",move:"animation.villager.move",look:"animation.common.look_at_target"},scripts:{scale:"0.9375",animate:["general","move","look"]},render_controllers:["controller.render.living_villages.resident_base","controller.render.living_villages.resident_clothes"],spawn_egg:{base_color:"#8d6e4a",overlay_color:"#75a46a"}}}});
 json("packs/living_villages_rp/render_controllers/resident.render_controllers.json",{format_version:"1.8.0",render_controllers:{
   "controller.render.living_villages.resident_base":{geometry:"Geometry.default",materials:[{"*":"Material.default"}],textures:["Texture.base"]},

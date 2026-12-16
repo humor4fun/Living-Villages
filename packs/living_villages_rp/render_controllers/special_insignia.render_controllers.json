@@ -1,0 +1,17 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.living_villages.special_insignia": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.masked"
+        }
+      ],
+      "textures": [
+        "Texture.default",
+        "Texture.insignia"
+      ]
+    }
+  }
+}

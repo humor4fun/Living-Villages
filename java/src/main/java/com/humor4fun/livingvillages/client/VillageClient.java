@@ -6,6 +6,9 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
 import net.minecraft.client.render.entity.*;
 import net.minecraft.client.render.entity.feature.VillagerClothingFeatureRenderer;
+import net.minecraft.client.render.entity.feature.FeatureRenderer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.entity.model.*;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.util.Identifier;
@@ -31,6 +34,7 @@ public final class VillageClient implements ClientModInitializer {
       extends MobEntityRenderer<WorkerEntity, HostileModel> {
     HostileWorkerRenderer(EntityRendererFactory.Context context) {
       super(context, new HostileModel(), .5F);
+      addFeature(new HostileWorkerOutfit(this));
     }
 
     @Override
@@ -39,7 +43,7 @@ public final class VillageClient implements ClientModInitializer {
     }
   }
 
-  private static final class HostileModel extends SinglePartEntityModel<WorkerEntity> {
+  static final class HostileModel extends SinglePartEntityModel<WorkerEntity> {
     private final net.minecraft.client.model.ModelPart root =
         IllagerEntityModel.getTexturedModelData().createModel();
 
@@ -74,15 +78,49 @@ public final class VillageClient implements ClientModInitializer {
     WorkerRenderer(EntityRendererFactory.Context context) {
       super(context);
       features.removeIf(f -> f instanceof VillagerClothingFeatureRenderer);
+      addFeature(new WorkerOutfit(this));
     }
 
     @Override
     public Identifier getTexture(VillagerEntity entity) {
-      if (entity instanceof WorkerEntity hostile && hostile.hostile())
+      // Preserve the producer's fallback for legacy hostile-faction original worker entities.
+      if (entity instanceof WorkerEntity worker && worker.hostile())
         return Identifier.of("minecraft", "textures/entity/illager/pillager.png");
+      return super.getTexture(entity);
+    }
+  }
+
+  // Match the existing semantic identity; hostile builders wear the foreman standard.
+  static Identifier outfitTexture(String role, boolean hostile) {
+    String texture = hostile ? (role.equals("builder") ? "foreman" : "pillager_" + role) : role;
+    return Identifier.of(LivingVillages.ID, "textures/entity/workers/" + texture + ".png");
+  }
+
+  // Use each renderer's actual model and retain its native skin beneath transparent clothing.
+  private static final class WorkerOutfit
+      extends FeatureRenderer<VillagerEntity, VillagerResemblingModel<VillagerEntity>> {
+    WorkerOutfit(WorkerRenderer renderer) { super(renderer); }
+
+    @Override
+    public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light,
+        VillagerEntity entity, float limbAngle, float limbDistance, float tickDelta,
+        float animationProgress, float headYaw, float headPitch) {
       String role = entity instanceof WorkerEntity worker ? worker.role() : "citizen";
-      if (role.equals("builder")) role = "carpenter";
-      return Identifier.of(LivingVillages.ID, "textures/entity/workers/" + role + ".png");
+      boolean hostile = entity instanceof WorkerEntity worker && worker.hostile();
+      renderModel(getContextModel(), outfitTexture(role, hostile),
+          matrices, vertices, light, entity, -1);
+    }
+  }
+
+  private static final class HostileWorkerOutfit extends FeatureRenderer<WorkerEntity, HostileModel> {
+    HostileWorkerOutfit(HostileWorkerRenderer renderer) { super(renderer); }
+
+    @Override
+    public void render(MatrixStack matrices, VertexConsumerProvider vertices, int light,
+        WorkerEntity entity, float limbAngle, float limbDistance, float tickDelta,
+        float animationProgress, float headYaw, float headPitch) {
+      renderModel(getContextModel(), outfitTexture(entity.role(), true),
+          matrices, vertices, light, entity, -1);
     }
   }
 }

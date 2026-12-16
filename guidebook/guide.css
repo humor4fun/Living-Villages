@@ -18,3 +18,5 @@
 #contents .toc a{padding:4px 0;font-size:12px}#contents .welcome-note{margin:12px 0;font-size:13px}
 
 .workforce-pair{height:auto;grid-template-columns:1fr 1fr;margin-bottom:22px}.workforce-pair figure img,.workforce-pair .person img{height:185px}
+
+.insignia-example{display:flex;gap:7px;align-items:center;margin:4px 0;font-size:10px}.insignia-example span{display:grid;text-align:center}.insignia-example svg{max-height:54px;width:24px}.insignia-example figcaption{max-width:110px}.insignia-directory{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}

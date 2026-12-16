@@ -66,6 +66,7 @@ execFileSync(process.execPath,["tools/generate_rooms.mjs","--check"],{stdio:"pip
 execFileSync(process.execPath,["tools/generate_stumps.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_machinery.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_jobs.mjs","--check"],{stdio:"pipe"});
+execFileSync(process.execPath,["tools/generate_insignia.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_pillager_style.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_gravestones.mjs","--check"],{stdio:"pipe"});
 execFileSync(process.execPath,["tools/generate_caravans.mjs","--check"],{stdio:"pipe"});
