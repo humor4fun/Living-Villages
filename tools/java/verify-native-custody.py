@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import re
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -65,6 +66,15 @@ required_server = [
     "serviceHandoffPreservesNativeEnchantedCustomEquipmentAndNeverReplays",
     "clinicAssignsHealerAtRealStationAndTreatsWithoutTakingItems",
 ]
+# Every merged registered server case must remain in the fresh report, including
+# faction private-pack/home provenance, grave, harvest/forestry and Baker cases.
+registration = json.loads(Path("java/src/gametest/resources/fabric.mod.json").read_text())
+for entry in registration["entrypoints"]["fabric-gametest"]:
+    source = Path("java/src/gametest/java") / (entry.replace(".", "/") + ".java")
+    declared = re.findall(r"@GameTest\b.*?\bpublic\s+void\s+(\w+)\s*\(", source.read_text(), re.S)
+    assert declared, f"No native cases for registered class: {entry}"
+    required_server.extend(name for name in declared if name not in required_server)
+
 for names, reports in [(required_units, unit_cases), (required_server, server_cases)]:
     for name in names:
         assert any(name.lower() in case.get("name", "").lower() for case in reports), f"Required case missing: {name}"

@@ -202,6 +202,33 @@ public class BakerGameTests implements FabricGameTest {
     c.complete();
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-faction-union",tickLimit=400)
+  public void bakerActiveServiceKeepsHostileHomeAndNativePackBeforeAmbientDuties(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(97000);var b=a.east(4);stores(c,a,b);
+    var town=JsonParser.parseString("{\"id\":\"baker-faction-union\",\"faction\":\"pillager\",\"residents\":[],\"stores\":[]}").getAsJsonObject();
+    var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.membership(town);
+    staff.work.putLong("store",a.asLong());w.spawnEntity(staff);
+    var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
+    var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.setDamage(17);tool.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Family pack"));staff.pack().setStack(4,tool.copy());
+    var state=SettlementState.get(w);state.towns.add(town);
+    JsonObject order=null;
+    try {
+      order=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);
+      c.assertTrue(staff.hostile(),"Actual native Baker keeps merged hostile faction membership");
+      c.assertEquals(staff.settlement(),"baker-faction-union","Native home provenance remains attached to original settlement");
+      c.assertTrue(WorkerEngine.pauseForServiceOrder(w,staff),"Real service-order duty boundary reserves hostile staff before ambient combat/transport");
+      c.assertTrue(ItemStack.areEqual(tool,staff.pack().getStack(4)),"Reserved service does not rewrite merged private native pack metadata");
+      c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),12,"Duty boundary itself neither consumes supplies nor performs ambient work");
+      ServiceOrders.cancel(order,next->ServiceEngine.save(w,next));
+      c.assertTrue(!WorkerEngine.pauseForServiceOrder(w,staff),"Cancelled pre-debit order releases ordinary faction duties");
+      ServiceCustody.reconcile(w);
+    } finally {
+      if(order!=null){String id=order.get("id").getAsString();state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("id").getAsString().equals(id));}
+      state.towns.remove(town);staff.discard();state.markDirty();
+    }
+    c.complete();
+  }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-policy",tickLimit=400)
   public void bakerNativeEngineChecksHousingStaffStationEditsAndRecoverableCancellation(TestContext c) throws Exception {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(90000);var b=a.east(4);stores(c,a,b);

@@ -28,7 +28,7 @@ if(fs.existsSync(base+'NativeStoreCustody.java')) {
 }
 if(fs.existsSync(base+'ServiceCustody.java')) {
  const engine=fs.readFileSync(base+'ServiceEngine.java','utf8');
- assert.match(engine,/new ServiceOrders\.Plan\(output, \(\) -> ServiceCustody\.begin\(w, o, reserved\), true\)/);
+ assert.match(engine,/new ServiceOrders\.Plan\(output, \(\) -> ServiceCustody\.begin\(w, o, reserved\), true(?:\)|, \(\) -> \{)/);
  assert.ok(engine.includes('ServiceCustody.reconcile(w)'));
  assert.ok(engine.includes('journal.get(o.get("id").getAsString()) == null'));
  assert.ok(mixins.includes('DoubleInventoryAccessor'));
