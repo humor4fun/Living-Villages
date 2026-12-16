@@ -219,7 +219,8 @@ npm test -- --isolated \
   --budget-file /absolute/shared/npm-process-budget.json \
   --slot-grant MANAGER-GRANT --workers 2 \
   --timeout 900 --admission-timeout 30 --rss-limit-mib 4096 \
-  --wrapper-reservation /absolute/manager/npm-wrapper-reservation.json
+  --wrapper-reservation /absolute/manager/npm-wrapper-reservation.json \
+  --runtime-binding /absolute/issue238/npm-freeze/freeze.json
 ```
 
 This is a command template, not a grant. The manager must separately reserve
@@ -248,7 +249,21 @@ coordinator outcome even after failed/interrupted execution that created output.
 hash, bridge hashes, bounds and the separate wrapper reservation/hash.
 
 The dispatcher pins the repository to its own location, resolves caller evidence
-paths, and spawns the existing Python runner with argv and no shell. Exit zero
+paths, and spawns the existing Python runner with argv and no shell. The required
+`--runtime-binding` names the tracked workflow helper's schema-1 freeze JSON.
+Its `binding.runtime.python_path` must be a canonical absolute executable path,
+and `binding.runtime.python_sha256` must match that executable's bytes before
+launch. The dispatcher resolves this declaration once and uses that exact path
+for both the coordinator and verifier, never bare `python3` or PATH selection.
+It rehashes the executable and binding before each launch and after each child
+closes; mutation fails closed, including mutation after verifier success. The
+verifier independently requires its own executable and the report's Python to
+match the declared path/hash. Freeze and manager-review this binding and the
+exact command first; supplying a file is not admission. `npm-admission.json` and
+`npm-verification.json` include the selected executable and runtime-binding hash.
+A verification receipt is usable only with dispatcher exit zero, including its
+final runtime rehash; retain nonzero exits/logs even if a verifier receipt exists.
+Exit zero
 alone is insufficient: a second, sequential Python invocation uses the existing
 strict verifier to rehash logs and reparse all cases, then checks fresh timestamps,
 current clean HEAD/tree/source hashes, runtime bytes, root, canonical full-file
@@ -277,7 +292,8 @@ python3 -m unittest discover -s tools/test-runner/tests -p test_npm_bridge.py -v
 
 These fixtures create private temporary ledgers/reservations only. They check
 serial order/portability, strict flags/inventory, missing Python/platform, fake
-exit-zero and corrupted evidence, real child failure, and real timeout/SIGINT/
+exit-zero and corrupted evidence, PATH shadow rejection, pinned-runtime and
+binding mutation, real child failure, and real timeout/SIGINT/
 SIGTERM cleanup with a sleeping grandchild and unrelated sentinel. Fixture
 success does not verify the actual repository's full npm opt-in.
 

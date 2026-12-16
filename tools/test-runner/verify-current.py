@@ -29,7 +29,14 @@ def invalid_constant(value):
 
 
 def verify(output, started, node, ledger, grant, reservation, reservation_hash,
-           timeout, admission_timeout, rss_limit):
+           timeout, admission_timeout, rss_limit, python, python_hash, binding, binding_hash):
+    r.require(r.digest(binding) == binding_hash, 'Frozen runtime binding changed')
+    frozen = json.loads(binding.read_text(), object_pairs_hook=unique_object)
+    r.require(frozen['schema_version'] == 1 and
+              frozen['binding']['runtime']['python_path'] == python and
+              frozen['binding']['runtime']['python_sha256'] == python_hash, 'Wrong declared Python binding')
+    r.require(str(Path(sys.executable).resolve()) == python and r.digest(sys.executable) == python_hash,
+              'Wrong pinned Python runtime')
     report_file = output / 'report.json'
     r.require(report_file.is_file() and not report_file.is_symlink() and
               0 < report_file.stat().st_size <= r.MAX_REPORT, 'Missing/nonregular/oversized report')
@@ -80,6 +87,8 @@ def verify(output, started, node, ledger, grant, reservation, reservation_hash,
     r.write_json(output / 'npm-verification.json', {
         'schema': 1, 'status': 'passed', 'report_sha256': r.digest(report_file),
         'source': {'head': source['head'], 'tree': source['tree']},
+        'pinned_python': {'path': python, 'sha256': python_hash,
+                          'binding': str(binding), 'binding_sha256': binding_hash},
         'wrapper_reservation': wrappers, 'wrapper_reservation_sha256': reservation_hash,
         'wrapper_reservation_path': str(reservation), 'passive_outer_node_wrappers': 2,
         'wrapper_memory_scope': 'Separately manager-reserved; not sampled by direct runner RSS',
@@ -91,9 +100,11 @@ def verify(output, started, node, ledger, grant, reservation, reservation_hash,
 
 if __name__ == '__main__':
     try:
-        output, started, node, ledger, grant, reservation, reservation_hash, timeout, admission, rss = sys.argv[1:]
+        (output, started, node, ledger, grant, reservation, reservation_hash, timeout, admission, rss,
+         python, python_hash, binding, binding_hash) = sys.argv[1:]
         verify(Path(output), float(started), node, Path(ledger), grant, Path(reservation), reservation_hash,
-               r.positive_finite(timeout), r.positive_finite(admission), r.positive_finite(rss))
+               r.positive_finite(timeout), r.positive_finite(admission), r.positive_finite(rss),
+               python, python_hash, Path(binding), binding_hash)
     except (Exception, KeyboardInterrupt) as exc:
         print(f'FAIL CLOSED: {type(exc).__name__}: {exc}', file=sys.stderr)
         sys.exit(1)
