@@ -19,6 +19,7 @@ public final class VillageClient implements ClientModInitializer {
   public void onInitializeClient() {
     EntityRendererRegistry.register(VillageEntities.PUMP_PACKET, EmptyEntityRenderer::new);
     BlockEntityRendererFactories.register(VillageBlocks.GRAVE_ENTITY, GraveRenderer::new);
+    BlockEntityRendererFactories.register(VillageBlocks.HOSTILE_MARKER_ENTITY, HostileMarkerRenderer::new);
     EntityRendererRegistry.register(
         VillageEntities.WORKER, context -> (EntityRenderer) new WorkerRenderer(context));
     EntityRendererRegistry.register(VillageEntities.PILLAGER_RESIDENT, HostileWorkerRenderer::new);

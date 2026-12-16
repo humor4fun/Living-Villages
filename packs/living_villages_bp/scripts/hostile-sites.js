@@ -1,3 +1,4 @@
+import {createHostileMarkers,HOSTILE_MARKER} from './hostile-markers.js';
 import {hostile} from './factions.js';
 export const SPAWN_SITE='living_villages:hostile_spawn_site',VICTORY='living_villages:victory_monument';
 export const REPLACEMENT_INTERVAL=400;
@@ -15,13 +16,14 @@ export function validateHostileSites(v){
 /** All callbacks are synchronous: native mutation and receipt publication share one script turn. */
 export function createHostileSites({world,BlockPermutation,save,getVillages,reserved=()=>false}){
  const dimension=()=>world.getDimension('overworld');
+ const markers=createHostileMarkers({world}),missing=new Map();
+ const available=p=>!!block(p)&&!!block({...p,y:p.y+1});
  const block=p=>{try{return dimension().getBlock(p);}catch{return undefined;}};
- const matches=(b,type,slot)=>b?.typeId===type&&b.permutation.getState('living_villages:identity')===slot;
- const clear=p=>{const b=block(p),above=block({...p,y:p.y+1}),below=block({...p,y:p.y-1});return b?.isAir&&above?.isAir&&below?.isSolid&&!below.isWaterlogged&&!hazard(below.typeId)&&!reserved(p);};
- const put=(p,type,slot)=>{const b=block(p);if(!b)return false;b.setPermutation(BlockPermutation.resolve(type,{'living_villages:identity':slot}));return matches(block(p),type,slot);};
+ const clear=p=>{const b=block(p),above=block({...p,y:p.y+1}),below=block({...p,y:p.y-1});return b?.isAir&&above?.isAir&&below?.isSolid&&!below.getComponent("minecraft:inventory")&&!below.isWaterlogged&&!hazard(below.typeId)&&!reserved(p)&&!dimension().getEntities({location:{x:p.x+.5,y:p.y,z:p.z+.5},maxDistance:.8}).some(e=>e.isValid&&e.typeId!=='minecraft:item'&&!(e.typeId===HOSTILE_MARKER&&e.getProperty('living_villages:retired')));};
+ function newJournal(v){return v.hostileSites={version:1,slot:getVillages().indexOf(v),sites:[],nextSpawn:0,dead:[],vacancies:[]};}
  function init(v){
   if(!hostile(v)||v.defeated)return;
-  if(!v.hostileSites){v.hostileSites={version:1,slot:getVillages().indexOf(v),sites:[],nextSpawn:0,dead:[],vacancies:[]};save();}
+  if(!v.hostileSites){newJournal(v);save();}
   const s=v.hostileSites;
   // One founding site. New buildings never resurrect a destroyed site or create
   // an endless moving goalpost during an assault.
@@ -42,14 +44,15 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
   const s=init(v);if(!s)return;
   for(const r of s.sites){
    if(r.phase==='destroyed')continue;
-   const b=block(r.at);if(!b)continue;
-   if(r.phase==='planned'){
-    save(); // retry the reservation before any native mutation
-    if(matches(b,SPAWN_SITE,s.slot)){r.phase='intact';save();}
-    else if(clear(r.at)&&put(r.at,SPAWN_SITE,s.slot)){r.phase='intact';save();}
-    // A foreign obstruction does not become a hidden immortal spawn site.
-    else if(!b.isAir){r.phase='destroyed';save();}
-   }else if(!matches(b,SPAWN_SITE,s.slot)){r.phase='destroyed';save();}
+   if(!available(r.at))continue;
+   const own=markers.find('site',r.id,v.id)[0];
+   if(own){markers.show(own);r.entity=own.id;r.phase=markers.retired(own)?'destroyed':'intact';save();}
+   else if(r.phase==='planned'){
+    save();
+    if(!clear(r.at)){r.phase='destroyed';save();continue;}
+    const e=markers.publish({version:1,kind:'site',id:r.id,town:v.id,at:r.at,inscription:'Hostile Spawn Site\n'+String(v.name).slice(0,48)});
+    r.entity=e.id;r.phase='intact';save();
+   }else {r.phase='destroyed';save();}
   }
   // A saved death tombstone also suppresses an older independently restored
   // native actor. remove() emits no second death loot.
@@ -59,7 +62,7 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
  function point(v){
   inspect(v);const s=v.hostileSites;
   if(v.defeated||!s||world.getAbsoluteTime()<s.nextSpawn)return;
-  for(const r of s.sites.filter(r=>r.phase==='intact'))if(matches(block(r.at),SPAWN_SITE,s.slot)){
+  for(const r of s.sites.filter(r=>r.phase==='intact'))if(markers.find('site',r.id,v.id).some(e=>!markers.retired(e))){
    for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){const p={...r.at,x:r.at.x+x,z:r.at.z+z};if(clear(p))return {x:p.x+.5,y:p.y,z:p.z+.5};}
   }
  }
@@ -93,10 +96,18 @@ export function createHostileSites({world,BlockPermutation,save,getVillages,rese
   s.nextSpawn=world.getAbsoluteTime()+REPLACEMENT_INTERVAL;save();return recover(v);
  }
  function broken(at,player){for(const v of getVillages()){
-  const reward=v.hostileSites?.reward;if(reward?.phase==='placing'&&same(reward.at,at)){reward.phase='placed';save();}
-const s=v.hostileSites;if(!s||v.defeated)continue;const r=s.sites.find(r=>r.phase!=='destroyed'&&same(r.at,at));if(r){r.phase='destroyed';credit(v,player);save();transition(v);}}}
+  const s=v.hostileSites;if(!s||v.defeated)continue;
+  const r=s.sites.find(r=>r.phase!=='destroyed'&&same(r.at,at));
+  if(r){for(const e of markers.find('site',r.id,v.id))markers.retire(e);r.phase='destroyed';credit(v,player);save();transition(v);}
+ }}
+ function struck(e,player){const r=markers.read(e);if(!r)return false;
+  const v=getVillages().find(v=>v.id===r.town);if(!v)return false;
+  if(r.kind==='site'){markers.retire(e);credit(v,player);broken(r.at,player);}
+  else markers.retire(e);
+  return true;
+ }
  function death(v,id,player){
-  if(!hostile(v)||v.defeated)return false;init(v);
+  if(!hostile(v)||v.defeated)return false;if(!v.hostileSites)newJournal(v);
   if(!livingMembers(v).has(id))return false;
   if(v.builderId===id)v.builderId=null;
   const old=v.residents.find(r=>r.id===id);if(old)(v.hostileSites.vacancies??=[]).push({...old});
@@ -118,26 +129,34 @@ const s=v.hostileSites;if(!s||v.defeated)continue;const r=s.sites.find(r=>r.phas
  }
  function reward(v){
   const s=v.hostileSites,r=s?.reward;if(!r)return;
+  // A complete native identity is authoritative, including its dismantled
+  // tombstone. Never adopt an appearance-only block or another town's marker.
+  const physical=markers.find('reward',r.id,v.id);
+  if(physical.length){
+   const e=physical[0],proof=markers.read(e);
+   for(const duplicate of physical.slice(1))markers.retire(duplicate);
+   markers.show(e);r.at=proof.at;r.entity=e.id;r.owner=proof.owner;r.name=proof.name;r.phase='placed';r.message=true;save();return;
+  }
   const player=world.getAllPlayers().find(p=>p.id===r.owner);
-  if(r.phase==='pending'&&player?.dimension.id==='minecraft:overworld'){
-   const at=cell(player.location),d=player.getViewDirection(),length=Math.hypot(d.x,d.z);if(length<.01)return;
-   for(let distance=3;distance<=8;distance++){
-    const p={x:Math.floor(at.x+d.x/length*distance),y:at.y,z:Math.floor(at.z+d.z/length*distance)};if(!clear(p))continue;
-    r.at=p;r.phase='placing';save();break;
-   }
+  if(r.at){
+   if(!available(r.at))return;
+   // Allow native actor loading to catch up before treating a missing projection
+   // as an incomplete placement. Markers never travel or enter inventories.
+   const n=(missing.get(r.id)??0)+1;missing.set(r.id,n);if(n<3)return;
   }
-  if(r.phase==='placing'){
-   save();
-   const b=block(r.at);if(!b)return;
-   if(matches(b,VICTORY,s.slot)){r.phase='placed';save();}
-   else if(clear(r.at)){
-    if(!put(r.at,VICTORY,s.slot))return;r.phase='placed';save();
-   }else {delete r.at;r.phase='pending';save();return;}
+  if(!player||player.dimension.id!=='minecraft:overworld')return;
+  const origin=cell(player.location),d=player.getViewDirection(),length=Math.hypot(d.x,d.z);if(length<.01)return;
+  let target=r.at&&clear(r.at)?r.at:undefined;
+  if(!target)for(let distance=3;distance<=8;distance++){
+   const p={x:Math.floor(origin.x+d.x/length*distance),y:origin.y,z:Math.floor(origin.z+d.z/length*distance)};
+   if(clear(p)){target=p;break;}
   }
-  // This flag limits automatic attempts only. It is NOT a delivery receipt.
-  // notice() remains readable after any interruption, independent of this flag.
-  // Exactly-once chat needs the missing primitive documented in ISSUE_30_DURABILITY.md.
-  if(r.phase==='placed'&&!r.message&&player){r.message=true;try{save();}catch(error){r.message=false;throw error;}player.sendMessage(`§6Permanent victory! ${v.name} has no surviving people or spawn sites. Your achievement monument stands at ${r.at.x}, ${r.at.y}, ${r.at.z}.`);}
+  if(!target)return;
+  r.at=target;r.phase='placing';save(); // a failed reservation must precede publish
+  if(!clear(target))return;
+  const inscription=`Permanent victory!\n${String(v.name).slice(0,48)}\n${String(r.name).slice(0,32)}`;
+  const e=markers.publish({version:1,kind:'reward',id:r.id,town:v.id,owner:r.owner,name:r.name,at:target,inscription});
+  r.entity=e.id;r.phase='placed';r.message=true;missing.delete(r.id);save();
  }
- return {init,inspect,point,admit,broken,death,transition,reward,credit,claim,notice};
+ return {init,inspect,point,admit,broken,struck,death,transition,reward,credit,claim,notice,markers};
 }

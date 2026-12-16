@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHostileSites,SPAWN_SITE,VICTORY,livingMembers} from '../packs/living_villages_bp/scripts/hostile-sites.js';
+import {HOSTILE_MARKER,MARKER_META} from '../packs/living_villages_bp/scripts/hostile-markers.js';
 import {createVillage,SCHEMA,parseState} from '../packs/living_villages_bp/scripts/domain.js';
 import {saveState,loadState} from '../packs/living_villages_bp/scripts/storage.js';
 import {resetRuntime,world,permutation} from './fixtures.mjs';
@@ -12,7 +13,7 @@ function setup(){
  const api=createHostileSites({world,BlockPermutation,save,getVillages:()=>state.villages});
  api.inspect(v);return {r,v,state,api,save,fail:x=>fail=x,reload(){const copy=loadState(k=>r.props.get(k));state.villages=copy.villages;return copy.villages[0];}};
 }
-const typeCount=(r,type)=>[...r.blocks.values()].filter(b=>b.typeId===type).length;
+const typeCount=(r,type)=>r.entities.filter(e=>e.isValid&&e.typeId===HOSTILE_MARKER&&e.getProperty('living_villages:shown')&&!e.getProperty('living_villages:retired')&&JSON.parse(e.getDynamicProperty(MARKER_META)).kind===(type===VICTORY?'reward':'site')).length;
 test('Hostile sites: founders, registered settlers, workers, foreman and unloaded identities prevent defeat',()=>{
  const {v,api}=setup();v.builderId='foreman';v.residents=[{id:'settler',role:'resident'},{id:'worker',role:'farmer'}];
  const site=v.hostileSites.sites[0];api.broken(site.at);assert.equal(site.phase,'destroyed');
@@ -22,7 +23,7 @@ test('Hostile sites: founders, registered settlers, workers, foreman and unloade
 });
 test('Hostile sites: marked identity and destroyed tombstone survive save/reload without reseeding',()=>{
  const s=setup(),site=s.v.hostileSites.sites[0];assert.equal(typeCount(s.r,SPAWN_SITE),1);
- s.r.dimension.getBlock(site.at).setType('minecraft:air');s.api.inspect(s.v);assert.equal(site.phase,'destroyed');
+ s.api.struck(s.r.entities.find(e=>e.id===site.entity));s.api.inspect(s.v);assert.equal(site.phase,'destroyed');
  const copy=s.reload();s.api.inspect(copy);assert.equal(copy.hostileSites.sites[0].id,site.id);assert.equal(typeCount(s.r,SPAWN_SITE),0);assert(!s.api.point(copy));
 });
 test('Hostile sites: intact site replenishes one role per 400 ticks and keeps saved role/home/faction/supplies',()=>{
@@ -40,31 +41,31 @@ for(const order of ['kill-first','site-first'])test('Hostile sites: '+order+' jo
  else{s.api.broken(site.at,alice);assert(!s.v.defeated);s.api.death(s.v,'founder',bob);}
  assert(s.v.defeated);assert.equal(s.v.hostileSites.reward.owner,bob.id);
  s.api.reward(s.v);s.api.reward(s.v);s.api.death(s.v,'founder',alice);s.api.reward(s.v);
- assert.equal(typeCount(s.r,VICTORY),1);assert.equal(s.r.messages.filter(x=>x.includes('Permanent victory!')).length,1);
- const copy=s.reload();s.api.reward(copy);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(s.r.messages.filter(x=>x.includes('Permanent victory!')).length,1);
+ assert.equal(typeCount(s.r,VICTORY),1);assert.equal(s.r.messages.length,0);assert.match(s.r.entities.find(e=>e.id===s.v.hostileSites.reward.entity).nameTag,/Permanent victory!/);
+ const copy=s.reload();s.api.reward(copy);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(s.r.messages.length,0);assert.match(s.r.entities.find(e=>e.id===s.v.hostileSites.reward.entity).nameTag,/Permanent victory!/);
 });
 test('Hostile reward: blocked/unloaded placement retries, preserves native inventories and foreign blocks',()=>{
  const s=setup(),p=s.r.player('winner');s.api.death(s.v,'founder',p);s.api.broken(s.v.hostileSites.sites[0].at,p);
  const chest=s.r.dimension.getBlock({x:0,y:64,z:3});chest.setType('minecraft:chest');const inventory=chest.getComponent('minecraft:inventory').container;
  for(let z=4;z<=8;z++)s.r.dimension.getBlock({x:0,y:64,z}).setType('minecraft:stone');
  s.api.reward(s.v);assert.equal(s.v.hostileSites.reward.phase,'pending');assert.equal(chest.typeId,'minecraft:chest');assert.equal(chest.getComponent('minecraft:inventory').container,inventory);
- s.r.dimension.getBlock({x:0,y:64,z:4}).setType('minecraft:air');s.r.failEditAt=s.r.edits+1;
+ s.r.dimension.getBlock({x:0,y:64,z:4}).setType('minecraft:air');s.r.failSpawnAt=s.r.spawnCount+1;
  assert.throws(()=>s.api.reward(s.v));const at=s.v.hostileSites.reward.at;s.r.unloaded=new Set([`${at.x},${at.y},${at.z}`]);s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),0);
- s.r.unloaded.clear();s.r.failEditAt=-1;s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(chest.typeId,'minecraft:chest');
+ s.r.unloaded.clear();s.r.failSpawnAt=-1;for(let n=0;n<3;n++)s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(chest.typeId,'minecraft:chest');
 });
-test('Hostile reward: physical placement before town commit recovers same footprint; collector never receives a second monument',()=>{
+test('Hostile reward: native marker retained before town commit recovers same footprint; dismantling never creates another monument',()=>{
  const s=setup(),p=s.r.player('winner');s.api.death(s.v,'founder',p);s.api.broken(s.v.hostileSites.sites[0].at,p);
  // Physical block and old town image are independent native save domains.
  s.api.reward(s.v);const r=s.v.hostileSites.reward;const copy=JSON.parse(JSON.stringify(s.v));copy.hostileSites.reward.phase='placing';copy.hostileSites.reward.message=false;
  s.state.villages=[copy];s.api.reward(copy);assert.equal(typeCount(s.r,VICTORY),1);
- s.r.dimension.getBlock(r.at).setType('minecraft:air');s.api.reward(copy);assert.equal(typeCount(s.r,VICTORY),0);
+ s.api.struck(s.r.entities.find(e=>e.id===r.entity));s.api.reward(copy);assert.equal(typeCount(s.r,VICTORY),0);
 });
 test('Hostile sites: legacy defeated saves stay defeated without new sites or rewards',()=>{
  const s=setup();delete s.v.hostileSites;s.v.defeated=true;s.api.inspect(s.v);s.api.reward(s.v);assert(!s.v.hostileSites);assert(parseState(JSON.stringify(s.state)).villages[0].defeated);
 });
 test('Hostile spawn: failed native spawn retries the reserved operation without a permanent failure latch',()=>{
  const s=setup();s.r.failSpawnAt=s.r.spawnCount+1;assert.throws(()=>s.api.admit(s.v,{builder:true,type:'living_villages:pillager_builder'}));
- assert(s.v.hostileSites.pending);s.r.failSpawnAt=-1;s.api.inspect(s.v);assert(s.v.builderId);assert(!s.v.hostileSites.pending);assert.equal(s.r.entities.filter(e=>e.isValid).length,1);
+ assert(s.v.hostileSites.pending);s.r.failSpawnAt=-1;s.api.inspect(s.v);assert(s.v.builderId);assert(!s.v.hostileSites.pending);assert.equal(s.r.entities.filter(e=>e.isValid&&e.typeId==='living_villages:pillager_builder').length,1);
 });
 
 test('Hostile victory: environmental defeat has explicit nearby first-claim path and immutable multiplayer credit',()=>{

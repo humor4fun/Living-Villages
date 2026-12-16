@@ -83,9 +83,11 @@ public final class NativeHostileSites {
   }
 
   static boolean safe(ServerWorld w, BlockPos at) {
+    for (var p : List.of(at, at.up(), at.down()))
+      if (SettlementRuntime.protectedAt(w,p) || MachineBlockEntity.protectedAt(w,p) || FactionCustody.removalPending(w,p)) return false;
     if (!w.isChunkLoaded(at) || !w.isChunkLoaded(at.up()) || !w.isChunkLoaded(at.down())
         || !w.getBlockState(at).isAir() || !w.getBlockState(at.up()).isAir()
-        || w.getBlockEntity(at) != null || !w.getFluidState(at.down()).isEmpty()) return false;
+        || w.getBlockEntity(at) != null || w.getBlockEntity(at.down()) != null || !w.getFluidState(at.down()).isEmpty()) return false;
     var ground = w.getBlockState(at.down());
     if (!ground.isSolidBlock(w, at.down()) || ground.isOf(Blocks.MAGMA_BLOCK)
         || ground.isOf(Blocks.CACTUS) || ground.isOf(Blocks.CAMPFIRE)
@@ -116,13 +118,59 @@ public final class NativeHostileSites {
     var r = ((AttachmentTarget) w.getWorldChunk(at)).getAttached(RECEIPTS);
     return r == null ? new NbtCompound() : r.copy();
   }
+  private static final ThreadLocal<Boolean> internal = ThreadLocal.withInitial(() -> false);
+  static boolean place(ServerWorld w, BlockPos at, net.minecraft.block.Block block) {
+    internal.set(true);
+    try { return w.setBlockState(at,block.getDefaultState(),Block.NOTIFY_LISTENERS|Block.FORCE_STATE); }
+    finally { internal.set(false); }
+  }
+  static boolean owns(ServerWorld w, BlockPos at, String key) {
+    return w.getBlockEntity(at) instanceof HostileMarkerBlockEntity be && be.key.equals(key)
+        && be.generation.equals(key) && be.dimension.equals(w.getRegistryKey().getValue().toString());
+  }
   static void receipt(ServerWorld w, BlockPos at, String key) {
-    var chunk = w.getWorldChunk(at); var r = receipts(w, at); r.putBoolean(key, true);
-    ((AttachmentTarget) chunk).setAttached(RECEIPTS, r); chunk.setNeedsSaving(true);
+    if (!(w.getBlockEntity(at) instanceof HostileMarkerBlockEntity be) || !owns(w,at,key))
+      throw new IllegalStateException("Missing physical hostile marker identity");
+    var chunk=w.getWorldChunk(at);var root=receipts(w,at);var r=new NbtCompound();
+    r.putInt("version",1);r.putString("key",key);r.putLong("pos",at.asLong());r.putString("dimension",be.dimension);
+    r.putString("generation",be.generation);r.putString("owner",be.owner);r.putString("inscription",be.inscription);
+    r.putString("block",net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(at).getBlock()).toString());r.putString("phase","issued");
+    root.put(key,r);((AttachmentTarget)chunk).setAttached(RECEIPTS,root);chunk.setNeedsSaving(true);
+  }
+  /** Called after actual native replacement; historical identity never gets pruned. */
+  public static void removed(net.minecraft.world.World world, BlockPos at) {
+    if (!(world instanceof ServerWorld w) || internal.get()) return;
+    var root=receipts(w,at);boolean changed=false;
+    for(var key:root.getKeys())if(root.contains(key,10)){
+      var r=root.getCompound(key);
+      if(r.getLong("pos")==at.asLong()&&r.getString("phase").equals("issued")&&!owns(w,at,key)){r.putString("phase","retired");changed=true;}
+    }
+    if(changed){((AttachmentTarget)w.getWorldChunk(at)).setAttached(RECEIPTS,root);w.getWorldChunk(at).setNeedsSaving(true);}
+  }
+  static String savedBlock(NbtCompound chunk, BlockPos at) {
+    for(var e:chunk.getList("sections",10)){
+      var section=(NbtCompound)e;if(section.getByte("Y")!=(at.getY()>>4))continue;
+      var states=section.getCompound("block_states");var palette=states.getList("palette",10);if(palette.isEmpty())return "";
+      int index=((at.getY()&15)<<8)|((at.getZ()&15)<<4)|(at.getX()&15),entry=0;
+      if(palette.size()>1){int bits=Math.max(4,32-Integer.numberOfLeadingZeros(palette.size()-1)),per=64/bits;
+        var words=states.getLongArray("data");if(index/per>=words.length)return "";
+        entry=(int)((words[index/per]>>>((index%per)*bits))&((1L<<bits)-1));}
+      return entry<palette.size()?palette.getCompound(entry).getString("Name"):"";
+    }return "";
   }
   static boolean diskReceipt(ServerWorld w, BlockPos at, String key) throws IOException {
-    var saved = GraveDisk.chunk(w, new ChunkPos(at), false);
-    return saved.getCompound("fabric:attachments").getCompound(ATTACHMENT_ID).getBoolean(key);
+    var saved=GraveDisk.chunk(w,new ChunkPos(at),false);
+    var r=saved.getCompound("fabric:attachments").getCompound(ATTACHMENT_ID).getCompound(key);
+    if(r.getInt("version")!=1||!r.getString("key").equals(key)||r.getLong("pos")!=at.asLong()
+        ||!r.getString("dimension").equals(w.getRegistryKey().getValue().toString())||!r.getString("generation").equals(key))return false;
+    if(r.getString("phase").equals("retired"))return true;
+    if(!r.getString("phase").equals("issued")||!savedBlock(saved,at).equals(r.getString("block")))return false;
+    for(var e:saved.getList("block_entities",10)){
+      var be=(NbtCompound)e;if(be.getInt("x")!=at.getX()||be.getInt("y")!=at.getY()||be.getInt("z")!=at.getZ())continue;
+      if(!be.getString("id").equals("living_villages:hostile_marker"))return false;
+      for(var field:List.of("key","dimension","generation","owner","inscription"))if(!be.getString(field).equals(r.getString(field)))return false;
+      return true;
+    }return false;
   }
   static void flushReceipt(ServerWorld w, BlockPos at, String key) throws IOException {
     FAULT.get().at("before-marker-flush");
@@ -132,21 +180,23 @@ public final class NativeHostileSites {
     storage.completeAll(true).join();
     if (!diskReceipt(w, at, key)) throw new IOException("Hostile marker receipt not persisted; retry retained journal");
     durable.computeIfAbsent(w, keyWorld -> new HashSet<>()).add(key);
+    if(key.startsWith("reward:")&&owns(w,at,key)){
+      var marker=(HostileMarkerBlockEntity)w.getBlockEntity(at);
+      if(!marker.shown){marker.shown=true;marker.markDirty();w.updateListeners(at,w.getBlockState(at),w.getBlockState(at),Block.NOTIFY_LISTENERS);}
+    }
     FAULT.get().at("after-marker-flush");
   }
 
   /** Prevent collection of provisional output until independent region readback proves it. */
   public static boolean removalPending(net.minecraft.world.World world, BlockPos at) {
-    if (!(world instanceof ServerWorld w)) return false;
+    if (!(world instanceof ServerWorld w) || internal.get()) return false;
     for (var e : SettlementState.get(w).towns) {
       var t = e.getAsJsonObject(); if (!t.has("hostileSites") || !journal(t).has("reward")) continue;
       var r = journal(t).getAsJsonObject("reward");
       if (!r.get("phase").getAsString().equals("placing") || !r.has("pos") || r.get("pos").getAsLong() != at.asLong()) continue;
       String key = "reward:" + r.get("id").getAsString();
-      // Live provenance only selects our provisional projection for protection;
-      // it NEVER authorizes completion or collection. Only disk proof does that.
-      if (w.isChunkLoaded(at) && receipts(w, at).getBoolean(key)
-          && !durable.getOrDefault(w, Set.of()).contains(key)) return true;
+      // The checked reservation protects its footprint even before native placement.
+      if (!durable.getOrDefault(w, Set.of()).contains(key)) return true;
     }
     return false;
   }
@@ -160,14 +210,16 @@ public final class NativeHostileSites {
       String key = "site:" + s.get("id").getAsString();
       if (phase.equals("planned")) {
         checkpoint(w); // retry a failed reservation write before native mutation
-        if (!receipts(w, at).getBoolean(key)) {
+        if (!receipts(w, at).contains(key,10)) {
           if (!safe(w, at)) { s.addProperty("phase", "destroyed"); checkpoint(w); continue; }
-          if (!w.setBlockState(at, VillageBlocks.SPAWN_SITE.getDefaultState(), Block.NOTIFY_ALL)) continue;
+          if (!place(w,at,VillageBlocks.SPAWN_SITE)) continue;
+          var marker=(HostileMarkerBlockEntity)w.getBlockEntity(at);
+          marker.identity(key,w.getRegistryKey().getValue().toString(),"","Hostile Spawn Site\n"+t.get("name").getAsString());marker.shown=true;
           receipt(w, at, key);
         }
         flushReceipt(w, at, key); s.addProperty("phase", "intact"); checkpoint(w);
       }
-      if (!w.getBlockState(at).isOf(VillageBlocks.SPAWN_SITE)) {
+      if (!w.getBlockState(at).isOf(VillageBlocks.SPAWN_SITE) || !owns(w,at,key)) {
         s.addProperty("phase", "destroyed"); checkpoint(w);
       }
     }
@@ -259,19 +311,23 @@ public final class NativeHostileSites {
     if (r.get("phase").getAsString().equals("placing")) {
       checkpoint(w); // reservation must be durable even after a previous write failure
       var at = BlockPos.fromLong(r.get("pos").getAsLong()); if (!w.isChunkLoaded(at)) return;
-      if (!receipts(w, at).getBoolean(key)) {
+      if (!receipts(w, at).contains(key,10)) {
         if (!safe(w, at)) { r.remove("pos"); r.addProperty("phase", "pending"); checkpoint(w); return; }
-        if (!w.setBlockState(at, VillageBlocks.VICTORY.getDefaultState(), Block.NOTIFY_LISTENERS | Block.FORCE_STATE)
-            || !w.getBlockState(at).isOf(VillageBlocks.VICTORY)) return;
+        if (!place(w,at,VillageBlocks.VICTORY)) return;
+        var marker=(HostileMarkerBlockEntity)w.getBlockEntity(at);
+        marker.identity(key,w.getRegistryKey().getValue().toString(),r.getAsJsonObject("credit").get("id").getAsString(),
+            "Permanent victory!\n"+t.get("name").getAsString()+"\n"+r.getAsJsonObject("credit").get("name").getAsString());
         receipt(w, at, key);
       }
       flushReceipt(w, at, key); r.addProperty("phase", "placed"); checkpoint(w);
     }
-    if (r.get("phase").getAsString().equals("placed") && !r.get("message").getAsBoolean() && p != null) {
-      // Attempt marker only: the durable notice remains readable without trusting delivery.
-      r.addProperty("message", true);
-      try { checkpoint(w); } catch (IOException ex) { r.addProperty("message", false); throw ex; }
-      p.sendMessage(Text.literal("Permanent victory! " + t.get("name").getAsString() + " has no surviving people or spawn sites. Achievement monument: " + BlockPos.fromLong(r.get("pos").getAsLong()).toShortString()), false);
+    if (r.get("phase").getAsString().equals("placed")) {
+      var at=BlockPos.fromLong(r.get("pos").getAsLong());
+      if(w.isChunkLoaded(at)&&owns(w,at,key)){
+        var marker=(HostileMarkerBlockEntity)w.getBlockEntity(at);
+        if(!marker.shown){marker.shown=true;marker.markDirty();w.updateListeners(at,w.getBlockState(at),w.getBlockState(at),Block.NOTIFY_LISTENERS);flushReceipt(w,at,key);}
+      }
+      if(!r.get("message").getAsBoolean()){r.addProperty("message",true);checkpoint(w);}
     }
   }
 

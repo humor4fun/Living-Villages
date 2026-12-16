@@ -1,3 +1,4 @@
+import {HOSTILE_MARKER,MARKER_META} from '../packs/living_villages_bp/scripts/hostile-markers.js';
 // Executes the real entry point against a small engine adapter. This verifies
 // orchestration and rollback; it does not validate Bedrock rendering or schemas.
 import test from "node:test";
@@ -572,7 +573,8 @@ test("Runtime: pillagers construct housing, keep hostile residents on reload, an
  for(const id of [...v.residents.map(r=>r.id),foreman]){const e=r.entities.find(e=>e.id===id);e.isValid=false;r.entityDie({deadEntity:e});}
  v=parseState(r.saved).villages[0];assert(!v.defeated,"Intact spawn site still prevents permanent defeat");
  for(const site of v.hostileSites.sites){r.dimension.getBlock(site.at).setType("minecraft:air");r.playerBreakBlock({block:r.dimension.getBlock(site.at),dimension:r.dimension,player:p});}
- v=parseState(r.saved).villages[0];assert(v.defeated);const count=r.entities.length;r.absoluteTime=world.getAbsoluteTime()+24000;r.scan();await r.drain();assert.equal(r.entities.length,count);assert.equal(parseState(r.saved).villages[0].completed.length,1);
+ v=parseState(r.saved).villages[0];assert(v.defeated);const count=r.entities.filter(e=>e.typeId!==HOSTILE_MARKER).length;r.absoluteTime=world.getAbsoluteTime()+24000;r.scan();await r.drain();assert.equal(r.entities.filter(e=>e.typeId!==HOSTILE_MARKER).length,count);assert.equal(parseState(r.saved).villages[0].completed.length,1);
+ const awards=r.entities.filter(e=>e.typeId===HOSTILE_MARKER&&JSON.parse(e.getDynamicProperty(MARKER_META)??'null')?.kind==='reward');assert.equal(awards.length,1);assert.match(awards[0].nameTag,/Permanent victory!/);
 });
 for(const faction of ["friendly","pillager"])test(`Runtime: a new ${faction} settlement builds, stocks, and reloads a mega monument without population milestones`,async()=>{
  const r=await setup({funded:false}),p=r.player();const s=parseState(r.saved),v=s.villages[0];

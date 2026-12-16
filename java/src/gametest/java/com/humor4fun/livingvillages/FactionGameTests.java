@@ -43,6 +43,7 @@ public class FactionGameTests implements FabricGameTest {
   public void patrolsDoNotFoundButOutpostClusterCreatesOnePersistentForeman(TestContext c) {
     var w = c.getWorld();
     var at = c.getAbsolutePos(new BlockPos(1, 2, 1));
+    for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++)w.setBlockState(at.add(x,-1,z),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
     var existing = SettlementState.get(w).towns.deepCopy();
     SettlementState.get(w).towns = new JsonArray();
     var actors = new ArrayList<PillagerEntity>();

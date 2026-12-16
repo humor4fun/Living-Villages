@@ -621,7 +621,7 @@ const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.fin
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Break every glowing purple Hostile Spawn Site and eliminate every founder, settler, worker and foreman for permanent victory. Unloaded members still count. Intact sites replace missing roles gradually. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button(v.defeated&&v.hostileSites?.reward ? "Victory record / claim" : "Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);
+    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Dismantle every labeled purple Hostile Spawn Site and eliminate every founder, settler, worker and foreman for permanent victory. Unloaded members still count. Intact sites replace missing roles gradually. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button(v.defeated&&v.hostileSites?.reward ? "Victory record / claim" : "Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);
       if(!inspection.canceled&&inspection.selection===1&&v.defeated&&v.hostileSites?.reward){
         const result=await new ActionFormData().title("Permanent victory").body(hostileSites.notice(v)).button(v.hostileSites.reward.owner?"Close":"Claim victory").show(player);
         if(!result.canceled&&!v.hostileSites.reward.owner&&result.selection===0){hostileSites.claim(v,player);await new ActionFormData().title("Victory record").body(hostileSites.notice(v)).button("Close").show(player);}
@@ -822,6 +822,8 @@ system.run(()=>{
   try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();network.init();caravans.init();}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
+world.afterEvents.projectileHitEntity.subscribe(event=>{if(state&&!disabled)hostileSites.struck(event.getEntityHit().entity,event.source);});
+world.afterEvents.entityHitEntity.subscribe(event=>{if(state&&!disabled)hostileSites.struck(event.hitEntity,event.damagingEntity);});
 world.afterEvents.playerBreakBlock.subscribe(event=>{if(state&&!disabled&&event.dimension.id==="minecraft:overworld")hostileSites.broken(event.block.location,event.player);});
 system.runInterval(scan,100);
 system.runInterval(()=>previews.step(),20);

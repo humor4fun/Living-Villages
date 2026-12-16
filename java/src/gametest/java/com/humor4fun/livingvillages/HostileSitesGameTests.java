@@ -190,4 +190,34 @@ public class HostileSitesGameTests implements FabricGameTest {
     cleanup(c,t);c.complete();
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeMarkersRejectProtectedCompletedAndPendingBuildingFootprints(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);var center=SettlementRuntime.pos(t);var at=center.south(3);
+    var building=new JsonObject();building.addProperty("x",center.getX()-10);building.addProperty("y",center.getY()-1);building.addProperty("z",center.getZ()-10);
+    building.addProperty("w",21);building.addProperty("h",3);building.addProperty("d",21);t.getAsJsonArray("completed").add(building);
+    c.assertTrue(!NativeHostileSites.safe(w,at),"Clear protected building volume is unsafe for marker/reward");
+    NativeHostileSites.init(w,t);c.assertTrue(NativeHostileSites.sites(t).isEmpty(),"No spawn marker appears in clear protected footprint");
+    t.getAsJsonArray("completed").remove(building);
+    var job=new JsonObject();job.addProperty("x",at.getX());job.addProperty("y",at.getY());job.addProperty("z",at.getZ());t.add("job",job);
+    c.assertTrue(!NativeHostileSites.safe(w,at),"Pending native construction reservation is unsafe");
+    t.remove("job");c.assertTrue(NativeHostileSites.safe(w,at),"Independent unprotected air/support remains eligible");cleanup(c,t);c.complete();
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void nativeInscriptionAndStructuredReceiptAreOneAutomaticOwnedProjection(TestContext c)throws Exception{
+    var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);var player=c.createMockCreativeServerPlayerInWorld();var center=SettlementRuntime.pos(t);
+    player.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+    NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString(),player);
+    var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
+    NativeHostileSites.reward(w,t);var r=NativeHostileSites.journal(t).getAsJsonObject("reward");var at=BlockPos.fromLong(r.get("pos").getAsLong());
+    var marker=(HostileMarkerBlockEntity)w.getBlockEntity(at);String text=marker.inscription;
+    c.assertTrue(marker.shown&&text.startsWith("Permanent victory!"),"Message is automatically visible on actual native reward");
+    NativeHostileSites.reward(w,t);c.assertTrue(w.getBlockEntity(at)==marker&&marker.inscription.equals(text),"Retry upserts same inscription, no extra message entity");
+    var receipt=NativeHostileSites.receipts(w,at).getCompound(marker.key);
+    c.assertTrue(receipt.getInt("version")==1&&receipt.getString("phase").equals("issued")&&receipt.getString("inscription").equals(text),"Structured identity+message receipt");
+    c.assertTrue(NativeHostileSites.diskReceipt(w,at,marker.key),"Independent physical palette and native BE identity proved");
+    String key=marker.key;w.breakBlock(at,true,player);w.getChunkManager().save(true);
+    c.assertTrue(NativeHostileSites.receipts(w,at).getCompound(key).getString("phase").equals("retired"),"Actual removal retains historical retirement receipt");
+    NativeHostileSites.reward(w,t);c.assertTrue(w.getBlockEntity(at)==null,"Historical receipt prevents remint");cleanup(c,t);c.complete();
+  }
+
 }
