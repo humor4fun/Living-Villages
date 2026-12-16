@@ -34,7 +34,19 @@ test('Funding recipe camera, dimensions and native hopper are serialized inputs;
  const digest=m=>createHash('sha256').update(JSON.stringify(m)).digest('hex');
  assert.notEqual(digest(model),digest({...model,camera:[1,1,1]}));
  assert.equal(digest(models.find(m=>m.key==='scene--village')),'acba1d97dbaecc11f37d59e4be403effafe9f19ae96eabcd7c0f586290efe07a');
- assert.equal(digest(models.filter(m=>m.key!==source.key)),'4270b1753dcc5a51231eea149be46998218030f30a0164d11f88f5f17f62c14b','Every pre-existing scene recipe remains byte-identical to the base');
+ // Issue35 intentionally adds one upgrade barrel and the operational assembly.
+ // Assert that exact delta, then retain the original whole-collection golden.
+ const quarry=models.find(m=>m.key==='scene--quarry');
+ assert.deepEqual(quarry.blocks.filter(b=>b[3]==='minecraft:barrel'),[[3,1,8,'minecraft:barrel',{}]]);
+ assert.deepEqual(quarry.entities,[
+  ...Array.from({length:5},(_,i)=>({kind:'quarry_beam',position:[5.5+i,2.25,5.5]})),
+  ...Array.from({length:4},(_,i)=>({kind:'quarry_arm',position:[7.5,-2+i,5.5]})),
+  {kind:'quarry_drill',position:[7.5,-2.5,5.5]},
+  {kind:'quarry_load',position:[7.5,.25,5.5]},
+  {kind:'resident',role:'quarry_operator',position:[12,1,5]}
+ ]);
+ const originalScenes=models.filter(m=>m.key!==source.key).map(m=>m===quarry?{...m,blocks:m.blocks.filter(b=>b[3]!=='minecraft:barrel'),entities:[m.entities.at(-1)]}:m);
+ assert.equal(digest(originalScenes),'4270b1753dcc5a51231eea149be46998218030f30a0164d11f88f5f17f62c14b','Every original scene recipe, including the quarry terrain, frame, stores and operator, remains byte-identical after removing the explicitly asserted issue35 additions');
  for(const path of ['tools/guidebook/supply-flow.mjs','tools/guidebook/render_scene.py'])assert(renderSourcePaths().includes(path));
  const lock=JSON.parse(fs.readFileSync('tools/guidebook/render-assets.lock.json'));
  for(const alias of ['hopper_top','hopper_inside','hopper_outside']){
