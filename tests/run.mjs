@@ -61,3 +61,5 @@ await import("./supply-guide.test.js");
 
 
 await import("./survey-preview.test.js");
+
+await import('./guidebook-character.test.js');
