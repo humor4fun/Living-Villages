@@ -162,6 +162,7 @@ public final class SettlementSupplyGraph {
       Entity actor=entity(world,uuid);
       String role=string(r,"role", actor instanceof WorkerEntity w?w.role():"citizen");
       s.getAsJsonArray("roster").add(member(town,uuid,role,actor));
+      if(actor==null)s.addProperty("resourceSurveyLimited",true);
       if (!(actor instanceof WorkerEntity worker) || !worker.isAlive() || !worker.role().equals(role)) continue;
       if(inventories.size()<96)inventories.add(worker.pack());
       else s.addProperty("resourceSurveyLimited",true);
@@ -187,8 +188,10 @@ public final class SettlementSupplyGraph {
       boolean observed=List.of("Planting","Tending","Fed a pair","Cutting","Excavating","Advancing","Patrolling","Protecting","Defending").stream().anyMatch(status::startsWith);
       boolean site=worker.work.contains("site")&&world.isChunkLoaded(BlockPos.fromLong(worker.work.getLong("site"))) || Set.of("town_guard","ranger","raider","caravan_guard").contains(role);
       boolean needsOutput=Set.of("farmer","miner","lumberjack").contains(role);
-      boolean ready=observed&&site&&tool&&(!needsOutput||space)&&!flag(town,"workersPaused")&&world.getTimeOfDay()%24000<12000;
-      service(s,"service:work:"+role,ready,!tool?"Supply a usable "+requiredTool(role)+(role.equals("ranger")?" and arrows":"")+" in this worker’s pack.":needsOutput&&!space?"Free output capacity in the worker pack.":status.isBlank()?"Awaiting a verified current field duty.":status,uuid,null);
+      // Reuse the same read-only supported-order predicate as WorkerEngine.
+      boolean reserved=ServiceEngine.assigned(world,worker);
+      boolean ready=!reserved&&observed&&site&&tool&&(!needsOutput||space)&&!flag(town,"workersPaused")&&world.getTimeOfDay()%24000<12000;
+      service(s,"service:work:"+role,ready,reserved?"Assigned to a depot delivery; see Service orders.":!tool?"Supply a usable "+requiredTool(role)+(role.equals("ranger")?" and arrows":"")+" in this worker’s pack.":needsOutput&&!space?"Free output capacity in the worker pack.":status.isBlank()?"Awaiting a verified current field duty.":status,uuid,null);
     }
     for (JsonElement e:array(town,"stores"))stores.add(BlockPos.fromLong(e.getAsLong()));
     List<BlockPos> counted=new ArrayList<>();

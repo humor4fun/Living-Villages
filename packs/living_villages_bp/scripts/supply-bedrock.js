@@ -24,7 +24,7 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
  function slots(b){const id=key(b)+':'+(b.layoutSeed??0)+':'+(b.decorVersion??0);if(!slotsByBuilding.has(id))slotsByBuilding.set(id,workplacesFor(b));return slotsByBuilding.get(id);}
  for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(s=>s.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType)equipment('equipment:clinic_station',at.x+','+at.y+','+at.z);}
  for(const r of v.residents??[]){if(r.id===v.builderId||seenActors.has(r.id))continue;seenActors.add(r.id);const e=entity(r.id),alive=living(e),row={id:r.id,role:r.role==='resident'?'citizen':r.role,settlement:v.id,loaded:!!alive,dead:e?.isValid&&e.getComponent?.('minecraft:health')?.currentValue===0};snapshot.roster.push(row);
-  if(!alive)continue;if(e.dimension.id!=='minecraft:overworld')continue;
+  if(!alive){if(!row.dead)snapshot.resourceSurveyLimited=true;continue;}if(e.dimension.id!=='minecraft:overworld'){snapshot.resourceSurveyLimited=true;continue;}
   addInventory(e.getComponent?.('minecraft:inventory')?.container,{key:'entity:'+r.id});
   const job=workforce?.records.get(r.id);if(job?.village===v.id&&job.store)addStore(job.store);
   let stationReady=false;
@@ -37,8 +37,10 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    let gearReady=true;if(combat.has(r.role)){try{const held=e.getComponent('minecraft:equippable')?.getEquipment('Mainhand');gearReady=r.role==='ranger'?held?.typeId==='minecraft:bow'&&items.includes('minecraft:arrow'):held?.typeId?.endsWith('_sword');}catch{gearReady=false;}}
    const observedTool=r.role==='miner'?'mining_tool':tools[r.role]??(combat.has(r.role)?r.role==='ranger'?'bow':'sword':null);if(observedTool&&(combat.has(r.role)?gearReady:hasTool))equipment('equipment:tool:'+observedTool,r.id);
    const taskReady=combat.has(r.role)||!!job.task||['explorer','road_builder','pioneer'].includes(r.role);
-   const ready=status==='Working'&&config.enabled&&!v.defeated&&!v.pending&&!job.pending&&!job.birth&&hasTool&&gearReady&&outputReady&&(combat.has(r.role)||world.getTimeOfDay()<12000)&&taskReady&&!!read(job.task?.site??job.task?.root??v.center);
-   const reason=v.pending?'Construction/recovery currently pauses settlement workers.':!config.enabled?'Enable working professions at the Mayor.':!hasTool?'Supply a usable '+tool+' in this worker’s pack.':!gearReady?'Equip the guard with its native weapon; Rangers also need carried arrows.':!outputReady?'Free output capacity in the worker pack.':job.pending?'Worker is recovering an operation.':status&&status!=='Working'?status:'Awaiting a verified loaded work site and working observation; real supplies and native safety checks still apply.';
+   // Match the workforce reservation guard without stepping or rewriting journals.
+   const reserved=[...(workforce.services?.records?.values()??[])].some(o=>o.staff===r.id&&!['completed','cancelled','paused'].includes(o.state));
+   const ready=!reserved&&status==='Working'&&config.enabled&&!v.defeated&&!v.pending&&!job.pending&&!job.birth&&hasTool&&gearReady&&outputReady&&(combat.has(r.role)||world.getTimeOfDay()<12000)&&taskReady&&!!read(job.task?.site??job.task?.root??v.center);
+   const reason=reserved?'Assigned to a depot delivery; see Service orders.':v.pending?'Construction/recovery currently pauses settlement workers.':!config.enabled?'Enable working professions at the Mayor.':!hasTool?'Supply a usable '+tool+' in this worker’s pack.':!gearReady?'Equip the guard with its native weapon; Rangers also need carried arrows.':!outputReady?'Free output capacity in the worker pack.':job.pending?'Worker is recovering an operation.':status&&status!=='Working'?status:'Awaiting a verified loaded work site and working observation; real supplies and native safety checks still apply.';
    service('service:work:'+r.role,ready,reason,r.id);
   }
  }

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resetRuntime,world,stack} from './fixtures.mjs';
-import {SupplyItem} from './worker-fixtures.mjs';
+import {SupplyItem,workerFixture} from './worker-fixtures.mjs';
+import {createWorkforce} from '../packs/living_villages_bp/scripts/workforce-runtime.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {observeBedrockSupply} from '../packs/living_villages_bp/scripts/supply-bedrock.js';
 import {settlementSupply} from '../packs/living_villages_bp/scripts/supply-status.js';
@@ -31,4 +32,22 @@ test('Bedrock special role counts keep foremen and origin-owned convoy membershi
 test('Bedrock supply observations conservatively deduplicate linked double chest aliases',()=>{
  const f=fixture(),a={x:20,y:64,z:0},b={x:21,y:64,z:0};for(const at of [a,b])f.r.dimension.getBlock(at).setType('minecraft:chest');const inv={size:54,getItem:i=>i===0?new SupplyItem('minecraft:wheat',10):undefined};f.r.inventories.set('20,64,0',inv);f.r.inventories.set('21,64,0',inv);
  const snapshot=observeBedrockSupply(f.a,{world,read:p=>f.r.dimension.getBlock(p),ItemStack:SupplyItem,workforce:{records:new Map(),publicStores:()=>[a,b,a]}});assert.equal(snapshot.resources['minecraft:wheat'],15);assert(snapshot.resourceSurveyLimited);assert.equal(f.writes(),0);
+});
+
+test('Bedrock inspection excludes newly reserved field duty before the next workforce tick without rewriting journals',()=>{
+ const f=workerFixture(),r={id:f.actor.id,role:'farmer',kind:'custom',home:null,work:null};f.v.residents=[r];
+ const rawKey='living_villages:service_future',raw=JSON.stringify({version:99,staff:r.id,state:'queued',opaque:{retain:['unknown','journal']}});world.setDynamicProperty(rawKey,raw);
+ const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[]});
+ const job={...w.getJob(f.v,r),task:{kind:'farm',site:{x:2,y:64,z:2}},pending:null};w.records.set(r.id,job);w.statuses.set(r.id,'Working');f.give('iron_hoe');f.give('wheat',7);
+ const observe=()=>settlementSupply(observeBedrockSupply(f.v,{world,read:f.read,workforce:w,ItemStack:SupplyItem}));
+ assert.equal(observe().states['service:work:farmer'].operational,1,'Unsupported raw records are preserved, not interpreted as reservations');
+ w.services.enqueue({id:'before-next-tick',village:f.v.id,staff:r.id,role:r.role,service:'native_delivery',definition:1,source:{x:4,y:64,z:0},destination:{x:6,y:64,z:0},slot:0});
+ const before=JSON.stringify({v:f.v,job,orders:[...w.services.records],properties:world.getDynamicPropertyIds().map(k=>[k,world.getDynamicProperty(k)])}),writes=f.r.containerWrites;
+ const report=observe();assert.equal(w.statuses.get(r.id),'Working','No bounded tick has refreshed the cached status');assert.equal(report.states['role:farmer'].count,1);assert.equal(report.states['role:farmer'].loaded,1);assert.equal(report.states['service:work:farmer'].operational,0);assert.match(report.states['service:work:farmer'].shortages.join(' '),/depot delivery/);assert.equal(report.states['resource:minecraft:wheat'].count,7);
+ assert.equal(JSON.stringify({v:f.v,job,orders:[...w.services.records],properties:world.getDynamicPropertyIds().map(k=>[k,world.getDynamicProperty(k)])}),before);assert.equal(f.r.containerWrites,writes);assert.equal(world.getDynamicProperty(rawKey),raw);
+ for(const state of ['waiting','working','prepared','completed','cancelled','paused']){const order={...w.services.records.get('before-next-tick'),state};w.services.records.set(order.id,order);const saved=JSON.stringify(order);assert.equal(observe().states['service:work:farmer'].operational,['completed','cancelled','paused'].includes(state)?1:0,state);assert.equal(JSON.stringify(order),saved);}
+});
+test('Bedrock unloaded owned pack alone makes stock totals incomplete without loading or inventing items',()=>{
+ const f=fixture();f.a.completed=[];delete f.a.pending;f.r.unloadedEntities=new Set([f.healer.id]);const before=JSON.stringify(f.a),snapshot=f.observe(f.a),report=settlementSupply(snapshot);
+ assert.equal(report.states['role:healer'].count,1);assert.equal(report.states['role:healer'].loaded,0);assert.equal(report.states['resource:minecraft:wheat'].count,0);assert.equal(snapshot.resourceSurveyLimited,true);assert.match(report.states['resource:minecraft:wheat'].shortages.join(' '),/lower bounds/);assert.equal(JSON.stringify(f.a),before);assert.equal(f.writes(),0);assert(f.r.unloadedEntities.has(f.healer.id));
 });

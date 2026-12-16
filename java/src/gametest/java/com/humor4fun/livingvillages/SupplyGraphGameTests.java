@@ -38,4 +38,72 @@ public class SupplyGraphGameTests implements FabricGameTest {
     context.assertEquals(healer.pack().getStack(0).getCount(),5,"Inspection never spends supplies");context.assertTrue(ItemStack.areItemsAndComponentsEqual(healer.pack().getStack(1),keepsake),"Named damaged equipment stays intact");context.assertEquals(alpha.toString(),saved,"Inspection never rewrites a saved full snapshot or project");
     world.setBlockState(at,Blocks.AIR.getDefaultState());var broken=SettlementSupplyGraph.evaluate(SettlementSupplyGraph.observe(world,alpha),SettlementSupplyGraph.graph());context.assertEquals(broken.getAsJsonObject("service:clinic").get("operational").getAsInt(),0,"Destroyed equipment removes operational readiness");healer.discard();baker.discard();context.complete();
   }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void newlyEnqueuedDepotOrderExcludesCachedFieldDutyWithoutInspectionWrites(TestContext context) {
+    var world=context.getWorld();
+    var at=context.getAbsolutePos(new BlockPos(1,2,1));
+    var town=town("graph-reservation");
+    var farmer=VillageEntities.WORKER.create(world);
+    context.assertTrue(farmer!=null,"Create native Farmer");
+    farmer.role("farmer");
+    farmer.refreshPositionAndAngles(at.getX(),at.getY(),at.getZ(),0,0);
+    farmer.work.putString("status","Planting supplied crops");
+    farmer.work.putLong("site",at.asLong());
+    farmer.work.putLong("store",at.add(2,0,0).asLong());
+    farmer.pack().setStack(0,new ItemStack(Items.IRON_HOE));
+    farmer.pack().setStack(1,new ItemStack(Items.WHEAT,7));
+    world.spawnEntity(farmer);
+    resident(town,farmer,"farmer");
+    var stores=new JsonArray();stores.add(at.add(4,0,0).asLong());town.add("stores",stores);
+    var state=SettlementState.get(world);
+    var previousOrders=state.serviceOrders.deepCopy();
+    long previousTime=world.getTimeOfDay();
+    try {
+      world.setTimeOfDay(2000);
+      var unsupported=new JsonObject();unsupported.addProperty("version",99);unsupported.addProperty("staff",farmer.getUuidAsString());unsupported.addProperty("state","queued");unsupported.addProperty("opaque","preserve this unsupported journal");state.serviceOrders.add(unsupported);
+      var initial=SettlementSupplyGraph.evaluate(SettlementSupplyGraph.observe(world,town),SettlementSupplyGraph.graph());
+      context.assertEquals(initial.getAsJsonObject("service:work:farmer").get("operational").getAsInt(),1,"Unsupported raw journal does not reserve staff");
+      // Enqueue synchronously; do not run WorkerEngine or ServiceEngine before inspection.
+      var order=ServiceEngine.enqueue(world,town,farmer,0);
+      String journals=state.serviceOrders.toString(),saved=town.toString(),work=farmer.work.toString();
+      var report=SettlementSupplyGraph.evaluate(SettlementSupplyGraph.observe(world,town),SettlementSupplyGraph.graph());
+      context.assertEquals(farmer.work.getString("status"),"Planting supplied crops","Cached status still predates enqueue");
+      context.assertEquals(report.getAsJsonObject("role:farmer").get("count").getAsInt(),1,"Reserved staff remains counted");
+      context.assertEquals(report.getAsJsonObject("role:farmer").get("loaded").getAsInt(),1,"Reserved staff remains loaded");
+      context.assertEquals(report.getAsJsonObject("service:work:farmer").get("operational").getAsInt(),0,"Reservation immediately prohibits field readiness");
+      context.assertTrue(report.getAsJsonObject("service:work:farmer").get("shortages").toString().contains("depot delivery"),"Explain the live reservation");
+      context.assertEquals(state.serviceOrders.toString(),journals,"Inspection preserves all raw service journals");
+      context.assertEquals(town.toString(),saved,"Inspection preserves town records");
+      context.assertEquals(farmer.work.toString(),work,"Inspection does not refresh cached worker status");
+      context.assertEquals(farmer.pack().getStack(1).getCount(),7,"Inspection preserves real pack stock");
+      for(String status:java.util.List.of("waiting","working","prepared","completed","cancelled","paused")) {
+        order.addProperty("state",status);journals=state.serviceOrders.toString();
+        var observed=SettlementSupplyGraph.evaluate(SettlementSupplyGraph.observe(world,town),SettlementSupplyGraph.graph());
+        context.assertEquals(observed.getAsJsonObject("service:work:farmer").get("operational").getAsInt(),ServiceOrders.TERMINAL.contains(status)?1:0,"Mirror native reservation state "+status);
+        context.assertEquals(state.serviceOrders.toString(),journals,"Inspection preserves "+status+" journal");
+      }
+    } finally {
+      state.serviceOrders=previousOrders;
+      world.setTimeOfDay(previousTime);
+      farmer.discard();
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  public void unloadedOwnedPackAloneMakesStockALowerBound(TestContext context) {
+    var town=town("graph-unloaded-pack");
+    var resident=new JsonObject();resident.addProperty("uuid",java.util.UUID.randomUUID().toString());resident.addProperty("role","farmer");town.getAsJsonArray("residents").add(resident);
+    String saved=town.toString();
+    var snapshot=SettlementSupplyGraph.observe(context.getWorld(),town);
+    var report=SettlementSupplyGraph.evaluate(snapshot,SettlementSupplyGraph.graph());
+    context.assertTrue(snapshot.get("resourceSurveyLimited").getAsBoolean(),"Unknown pack alone makes stock survey incomplete");
+    context.assertEquals(report.getAsJsonObject("role:farmer").get("count").getAsInt(),1,"Keep recorded unloaded staff");
+    context.assertEquals(report.getAsJsonObject("role:farmer").get("loaded").getAsInt(),0,"Do not force-load staff");
+    context.assertEquals(report.getAsJsonObject("resource:minecraft:wheat").get("count").getAsInt(),0,"Do not invent unloaded stock");
+    context.assertTrue(report.getAsJsonObject("resource:minecraft:wheat").get("shortages").toString().contains("lower bounds"),"Warn that totals are lower bounds");
+    context.assertEquals(town.toString(),saved,"Inspection preserves unloaded roster");
+    context.complete();
+  }
+
 }
