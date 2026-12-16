@@ -42,3 +42,16 @@ export function verifyBiomeComparison(data,html,pages){
  for(const field of ['family','variant','theme','biome'])assert.equal(hostile[field],friendly[field],'Compare the same underlying cottage source '+field);
  assert.equal(hostile.faction,'pillager');assert(page.includes('data-render-key="'+hostile.key+'"'),'Use the textured pillager model in the comparison');
 }
+
+export function verifyArchitectureComparison(data,html){
+ const page=html.match(/<article\b[^>]*id="building-character"[^>]*>([\s\S]*?)<\/article>/)?.[1];assert(page,'Missing architectural character comparison');
+ const sources=illustrationSources(data);
+ for(const family of ['house_timber','house_modern']){
+  const key='character--'+family,s=sources.find(s=>s.key===key);
+  assert(s&&s.family===family&&s.variant==='low','Keep contrasting real blueprint recipes');
+  assert(page.includes('src="assets/'+key+'.png"'),'Use dedicated character views '+key);
+ }
+ assert.deepEqual(sources.find(s=>s.key==='character--house_timber').camera,[0,0,-1],'Keep the front elevation perpendicular');
+ assert(page.includes('Perpendicular front elevation:')&&page.includes('Oblique view:'),'Describe both camera views');
+ assert.equal([...page.matchAll(/<figcaption>/g)].length,2,'Caption both architecture examples');
+}

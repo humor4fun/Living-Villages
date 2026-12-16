@@ -13,7 +13,7 @@ const {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART}=await 
 const {BUILDING_NOTES,PROFESSION_NOTES}=await sourceModule('guidebook/reference.mjs');
 const {ROOM_SHOWCASE,roomDescription}=await sourceModule('guidebook/rooms.mjs');
 const {verifyCommandReference}=await sourceModule('tools/guidebook/commands.mjs');
-const {verifyIllustrationBadges,verifyBiomeComparison}=await sourceModule('tools/guidebook/illustrations.mjs');
+const {verifyIllustrationBadges,verifyBiomeComparison,verifyArchitectureComparison}=await sourceModule('tools/guidebook/illustrations.mjs');
 const {verifySupplyGuide}=await sourceModule('tools/guidebook/supply.mjs');
 const {ROOT,files,sha,illustrationModels,renderSourceBytes}=await sourceModule('tools/guidebook/data.mjs');
 for(const folder of ['guidebook','tools/guidebook'])for(const file of files(path.join(ROOT,folder)).filter(f=>/\.(mjs|js)$/.test(f)))execFileSync(process.execPath,['--check',file],{stdio:'pipe'});
@@ -45,7 +45,7 @@ for(const file of files(path.join(ROOT,'packs/living_villages_bp/scripts')).filt
 const topic=id=>assert(manifest.topics.includes(id),'Missing reader-facing topic '+id);
 for(const [folder,key,map] of [['entities','minecraft:entity',ENTITY_TOPICS],['blocks','minecraft:block',BLOCK_TOPICS]])for(const file of files(path.join(ROOT,'packs/living_villages_bp',folder))){const def=JSON.parse(fs.readFileSync(file))[key],id=def.description.identifier.replace('living_villages:','');assert(Object.hasOwn(map,id),`Document the new ${folder} content ${id}`);topic(map[id]);if(folder==='entities'){assert(Object.hasOwn(ENTITY_ART,id),'Provide guidebook artwork or explicitly mark an internal entity '+id);if(ENTITY_ART[id])assert(html.includes('assets/'+ENTITY_ART[id]),'Missing visible entity artwork '+id);}}
 for(const file of files(path.join(ROOT,'packs/living_villages_bp/recipes'))){const recipe=Object.values(JSON.parse(fs.readFileSync(file))).find(v=>v?.description?.identifier);const id=recipe.description.identifier.replace('living_villages:','');assert(RECIPE_TOPICS[id],'Document new recipe '+id);topic(RECIPE_TOPICS[id]);assert(html.includes('data-recipe="living_villages:'+id+'"'),'Missing visible crafting instruction '+id);}
-const F=generated.F;verifySupplyGuide(F,html,manifest);verifyIllustrationBadges(F,html,manifest.illustrations);verifyBiomeComparison(F,html,manifest.pages);assert.equal(manifest.buildings.length,F.buildings.length);assert.equal(manifest.jobs.length,F.jobs.length);assert.equal(manifest.rooms.length,F.rooms.length);
+const F=generated.F;verifyArchitectureComparison(F,html);verifySupplyGuide(F,html,manifest);verifyIllustrationBadges(F,html,manifest.illustrations);verifyBiomeComparison(F,html,manifest.pages);assert.equal(manifest.buildings.length,F.buildings.length);assert.equal(manifest.jobs.length,F.jobs.length);assert.equal(manifest.rooms.length,F.rooms.length);
 const coverStats={buildingFamilies:F.buildings.length,buildingLayouts:F.buildings.reduce((n,b)=>n+b.variants.length,0),roomLayouts:F.rooms.length*F.roomLayouts.length,professions:F.jobs.length,megaFamilies:F.buildings.filter(b=>b.mega).length,biomeThemes:F.renderThemes.length};
 assert.deepEqual(manifest.coverStats,coverStats,'Cover statistics must be generated from the actual catalog');
 for(const [id,n] of Object.entries(coverStats))assert(new RegExp(`data-cover-stat="${id}">${n}<`).test(html),'Show the correct cover count for '+id);

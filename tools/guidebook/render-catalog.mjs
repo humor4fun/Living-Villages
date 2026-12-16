@@ -11,6 +11,11 @@ export function buildingIllustrations(data){
  }
  for(const id of ['bunker','survival_vault']){const b=data.buildings.find(b=>b.id===id);out.push(source('buried--'+id,b.exampleTheme.id,{kind:'building',family:id,variant:b.variants[0].id,faction:'friendly',cutaway:'buried'}));}
  out.push(source('estate--cutaway',themeFor('mansion',3).id,{kind:'building',family:'mansion',variant:'grand_estate',faction:'friendly',cutaway:'estate'}));
+ // Dedicated views keep the atlas and every existing illustration camera intact.
+ for(const [family,camera] of [['house_timber',[0,0,-1]],['house_modern',[1,.85,-1.35]]]){
+  const b=data.buildings.find(b=>b.id===family);
+  out.push(source('character--'+family,b.exampleTheme.id,{kind:'building',family,variant:'low',faction:'friendly',camera}));
+ }
  return out;
 }
 export function sceneIllustrations(streetDesigns){
