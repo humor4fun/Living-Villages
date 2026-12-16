@@ -1,3 +1,4 @@
+import {PAVER_ROTATIONS} from '../../packs/living_villages_bp/scripts/light-paver.js';
 import {MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -7,6 +8,7 @@ function block(id,model,loot){write(`assets/living_villages/models/block/${id}.j
 const faces=t=>Object.fromEntries(['up','down','north','south','east','west'].map(f=>[f,{texture:t}]));
 const cube=(from,to,t)=>({from,to,faces:faces(t)});
 block('light_paver',{textures:{stone:'minecraft:block/stone_bricks',light:'minecraft:block/glowstone',particle:'minecraft:block/stone_bricks'},elements:[cube([0,0,0],[16,15,16],'#stone'),cube([0,15,0],[16,16,2],'#stone'),cube([0,15,14],[16,16,16],'#stone'),cube([0,15,2],[2,16,14],'#stone'),cube([14,15,2],[16,16,14],'#stone'),cube([2,15,2],[14,16,14],'#light')]},{id:'living_villages:light_paver'});
+write('assets/living_villages/blockstates/light_paver.json',{variants:Object.fromEntries(Object.entries(PAVER_ROTATIONS).map(([face,[x,y]])=>['facing='+face,{model:'living_villages:block/light_paver',x,y}]))});
 for(const w of ['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry']){lang[`block.living_villages.${w}_stump`]=w.replaceAll('_',' ').replace(/\b\w/g,x=>x.toUpperCase())+' Stump';const model={textures:{side:`minecraft:block/${w}_log`,top:`minecraft:block/${w}_log_top`,particle:`minecraft:block/${w}_log`},elements:[cube([0,0,0],[16,3,16],'#side'),cube([1,3,1],[15,12,15],'#side')]};for(const c of model.elements){c.faces.up.texture='#top';c.faces.down.texture='#top';}block(w+'_stump',model,{id:`minecraft:${w}_planks`,count:2});}
 block('pillager_standard',{textures:{wood:'minecraft:block/dark_oak_planks',cloth:'minecraft:block/gray_wool',dark:'minecraft:block/black_wool',particle:'minecraft:block/gray_wool'},elements:[cube([7,0,7],[9,16,9],'#wood'),cube([3,13,7],[13,15,9],'#wood'),cube([4,3,6],[12,13,7],'#cloth'),cube([5,9,5.9],[7,10,6],'#dark'),cube([9,9,5.9],[11,10,6],'#dark'),cube([7,5,5.9],[9,8,6],'#dark')]},{id:'living_villages:pillager_standard'});
 lang['block.living_villages.gravestone']='Gravestone';

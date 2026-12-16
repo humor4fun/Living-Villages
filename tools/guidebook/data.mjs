@@ -47,6 +47,7 @@ export function* illustrationModels(data=facts()){
  for(const raider of [false,true])yield {key:raider?'llama--pillager':'llama',type:'entity',parameters:{kind:'caravan_llama',raider,cargo:3}};
  for(const [id,texture] of Object.entries(CRAFT_INGREDIENTS))yield {key:'ingredient--'+id,type:'item',source:'resource_pack/textures/items/'+texture+'.png'};
  for(const id of ['furnace','piston','glass','stone_bricks','glowstone'])yield model('ingredient--'+id,{width:1,height:1,depth:1,blocks:[{x:0,y:0,z:0,type:'minecraft:'+id}]});
+ for(const face of ['up','down','north','south','west','east'])yield {...model('paver--'+face,{width:1,height:1,depth:1,blocks:[{x:0,y:0,z:0,type:'living_villages:light_paver',states:{'living_villages:light_face':face}}]}),camera:[face==='west'?-1:1,face==='down'?-.85:.85,face==='south'?1.35:-1.35]};
  for(const name of ['quarry','quarry_frame','item_pipe','item_pump','oak_stump','gravestone','pillager_standard','construction_site','light_paver'])yield {key:'block--'+name,type:'custom-block',identifier:'living_villages:'+name};
 }
 if(process.argv.includes('--export')){

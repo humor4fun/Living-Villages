@@ -42,6 +42,18 @@ class AssetGeometryTests(unittest.TestCase):
  def test_stump_uses_the_authored_three_quarter_height(self):
   from render_geometry import custom_block
   faces=list(custom_block('living_villages:oak_stump',(0,0,0)));v=np.concatenate([f['v'] for f in faces]);self.assertAlmostEqual(v[:,1].max(),.75);self.assertAlmostEqual(v[:,0].max()-v[:,0].min(),1);self.assertGreater(len(np.unique(np.asarray(faces[0]['texture']).reshape(-1,4),axis=0)),4)
+ def test_paver_inset_points_at_all_six_faces_without_leaving_the_full_cube(self):
+  from unittest.mock import patch
+  from render_geometry import custom_block,NORMALS
+  # Identify the actual light material, independent of its texture colors.
+  stone=Image.new('RGBA',(16,16),'gray');light=Image.new('RGBA',(16,16),'yellow')
+  for direction,normal in NORMALS.items():
+   with patch('render_geometry.native_texture',side_effect=lambda alias:light if alias=='glowstone' else stone):
+    faces=list(custom_block('living_villages:light_paver',(2,3,4),{'living_villages:light_face':direction}))
+   vertices=np.concatenate([f['v'] for f in faces]);np.testing.assert_allclose(vertices.min(axis=0),[2,3,4],atol=1e-9);np.testing.assert_allclose(vertices.max(axis=0),[3,4,5],atol=1e-9)
+   inset=[f for f in faces if f['texture'] is light and np.dot(f['n'],normal)>.99]
+   self.assertEqual(len(inset),1)
+   np.testing.assert_allclose(inset[0]['v'].mean(axis=0),np.array([2.5,3.5,4.5])+np.array(normal)*.5,atol=1e-9)
  def test_native_general_pose_puts_folded_arms_in_front(self):
   from render_geometry import entity_faces
   vertices=np.concatenate([f['v'] for f in entity_faces('resident','explorer')]);arms=vertices[(vertices[:,1]>.9)&(vertices[:,1]<1.4)];self.assertLess(arms[:,2].min(),-.3)

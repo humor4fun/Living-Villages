@@ -40,7 +40,7 @@ for line in (Path(os.environ.get('GUIDEBOOK_WORK_DIR','/tmp/living-villages-guid
    world={tuple(b[:3]):b[3] for b in model['blocks']}
    for b in model['blocks']:yield from block_faces(b,world,model.get('theme','plains'))
    for e in model.get('entities',[]):yield from entity_faces(**e)
-  draw(model['key'],line.encode(),faces,size=(1500,1100) if model['key'].startswith('scene--') else (1200,900))
+  draw(model['key'],line.encode(),faces,size=(1500,1100) if model['key'].startswith('scene--') else (1200,900),camera=model.get('camera',(1,.85,-1.35)))
 cache_file.write_text(json.dumps(cache,sort_keys=True,indent=2)+'\n')
 (OUT/'render-provenance.json').write_text(json.dumps({'kind':'textured-model-renders','not_game_screenshots':True,'repository':LOCK['repository'],'commit':LOCK['commit'],'asset_count':len(LOCK['assets']),'source_sha256':hashlib.sha256(SOURCE).hexdigest(),'render_count':count,'native_assets_notice':'Minecraft textures and base entity meshes © Mojang AB. Source files remain in an external cache; not bundled in the add-on.','limits':['Orthographic studio lighting, not the Bedrock runtime renderer.','Hardcoded vanilla fixtures are reconstructed shape profiles; custom cuboids and UVs come directly from the pack.','Static idle poses; no gameplay or platform acceptance is implied.']},indent=2)+'\n')
 print(f'Verified {count} textured model renders.',flush=True)

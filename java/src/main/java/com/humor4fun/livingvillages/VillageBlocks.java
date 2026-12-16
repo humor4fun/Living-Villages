@@ -13,7 +13,7 @@ public final class VillageBlocks {
   public static final Block LIGHT_PAVER =
       register(
           "light_paver",
-          new Block(
+          new LightPaverBlock(
               AbstractBlock.Settings.copy(Blocks.STONE_BRICKS)
                   .luminance(s -> 15)
                   .strength(1.5F, 3F)));

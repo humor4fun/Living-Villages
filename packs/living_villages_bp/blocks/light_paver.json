@@ -3,11 +3,96 @@
   "minecraft:block": {
     "description": {
       "identifier": "living_villages:light_paver",
+      "states": {
+        "living_villages:light_face": [
+          "up",
+          "down",
+          "north",
+          "south",
+          "west",
+          "east"
+        ]
+      },
       "menu_category": {
         "category": "construction"
       }
     },
+    "permutations": [
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'up'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'down'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              180,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'north'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              90,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'south'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              90,
+              180,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'west'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              90,
+              270,
+              0
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:light_face') == 'east'",
+        "components": {
+          "minecraft:transformation": {
+            "rotation": [
+              90,
+              90,
+              0
+            ]
+          }
+        }
+      }
+    ],
     "components": {
+      "living_villages:orient_light_paver": {},
       "minecraft:display_name": "Village Light Paver",
       "minecraft:geometry": "geometry.living_villages.light_paver",
       "minecraft:material_instances": {
