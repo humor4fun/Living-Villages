@@ -49,3 +49,16 @@ The migrated `python3 tools/workflow/publish_queue.py` validates the canonical p
 `queue --management /absolute/.build-cache/management --repo humor4fun/Living-Villages --format markdown` reads GitHub and the existing local registry/slots. `builds/preflights/admissions.json` owns current slots; `queue.json` aliases may lag. Missing or old observations are warnings, never free-slot grants. `--previous /tmp/prior-report.json` adds changes; save JSON output outside tracked source if wanted. Historical `worker_preflight` strings are preserved as `legacy_summary` observations, never parsed into passing evidence. Structured mappings remain reported claims; missing/malformed preflights and nested records produce warnings and blockers, with unknown slot states rather than free-slot inference. No report verifies evidence files or grants readiness/authorization. Malformed or unreadable local JSON is reported as unknown without rewriting it. It reports drift and blockers, never changes admissions or GitHub. Treat platform results separately: mock/Linux evidence never establishes graphical Minecraft, Android, Xbox or hosted/macOS acceptance.
 
 Install only after validation and confirmed merge, using the tracked directory (no local state): `cp -R skills/living-villages-workflow "${CODEX_HOME:-$HOME/.codex}/skills/"`. Validate with the skill-creator `scripts/quick_validate.py` and run `python3 -m unittest discover -s skills/living-villages-workflow/tests` before delivery.
+
+## Opt-in npm profiling (issue 234)
+
+For an explicitly admitted same-source serial/isolated comparison, read the
+tracked [runner policy](../../tools/test-runner/README.md). Keep `npm test` serial
+by default. The isolated runner starts at most two file workers and needs one
+manager-owned shared weighted-process ledger across all outer jobs, including
+external reservations for legacy npm/source checks and nested validators. An
+empty/new local ledger is not a manager grant. Freeze new commands and runtime
+bindings in a new evidence directory; never change active freezes. Require exact
+full case-path/name/count/status multiset parity and measured timing/RSS, plus the
+ordinary full source gates, before readiness or any proposed adoption. Bounded
+fixture tests do not establish full-suite parity or speedup.
