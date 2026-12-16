@@ -16,6 +16,8 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
   private final DefaultedList<ItemStack> items = DefaultedList.ofSize(54, ItemStack.EMPTY);
   public String owner = "", token = "", death = "";
   public boolean ready = false;
+  public boolean journalOwned = false;
+  public String adoptionReceipt = "", journalGeneration = "";
   // No item JSON: release receipts refer to guarded native ItemEntity UUIDs.
   public NbtCompound releasePlan = new NbtCompound();
 
@@ -45,6 +47,9 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
     nbt.putString("token", token);
     nbt.putString("death", death);
     nbt.putBoolean("ready", ready);
+    nbt.putBoolean("journalOwned", journalOwned);
+    nbt.putString("adoptionReceipt", adoptionReceipt);
+    nbt.putString("journalGeneration", journalGeneration);
     nbt.put("releasePlan", releasePlan.copy());
   }
 
@@ -56,6 +61,9 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
     token = nbt.getString("token");
     death = nbt.getString("death");
     ready = nbt.getBoolean("ready");
+    adoptionReceipt = nbt.getString("adoptionReceipt");
+    journalGeneration = nbt.getString("journalGeneration");
+    journalOwned = nbt.getBoolean("journalOwned") || !adoptionReceipt.isEmpty();
     releasePlan = nbt.getCompound("releasePlan");
   }
 
@@ -80,16 +88,18 @@ public final class GraveBlockEntity extends BlockEntity implements SidedInventor
   }
 
   public ItemStack getStack(int slot) {
-    return items.get(slot);
+    return journalOwned ? GraveService.projectedStack(this, slot) : items.get(slot);
   }
 
   public ItemStack removeStack(int slot, int amount) {
+    if (journalOwned) return ItemStack.EMPTY;
     var out = Inventories.splitStack(items, slot, amount);
     markDirty();
     return out;
   }
 
   public ItemStack removeStack(int slot) {
+    if (journalOwned) return ItemStack.EMPTY;
     var out = Inventories.removeStack(items, slot);
     markDirty();
     return out;

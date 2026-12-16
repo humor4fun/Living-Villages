@@ -11,6 +11,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerEntity.class)
 public abstract class PlayerGraveMixin implements GraveOwner {
   @Unique private boolean livingVillages$keepXp;
+  @Unique private boolean livingVillages$keepGraveInventory;
+
+  public boolean livingVillages$keepGraveInventory() {
+    return livingVillages$keepGraveInventory;
+  }
+
+  public void livingVillages$keepGraveInventory(boolean keep) {
+    livingVillages$keepGraveInventory = keep;
+  }
+
   @Unique private int livingVillages$levels, livingVillages$total;
   @Unique private float livingVillages$progress;
 
@@ -59,6 +69,7 @@ public abstract class PlayerGraveMixin implements GraveOwner {
   private void livingVillages$saveReceipt(NbtCompound nbt, CallbackInfo ci) {
     nbt.putString("living_villages:death_token", livingVillages$token);
     nbt.putBoolean("living_villages:keep_xp", livingVillages$keepXp);
+    nbt.putBoolean("living_villages:keep_grave_inventory", livingVillages$keepGraveInventory);
     nbt.putInt("living_villages:xp_levels", livingVillages$levels);
     nbt.putInt("living_villages:xp_total", livingVillages$total);
     nbt.putFloat("living_villages:xp_progress", livingVillages$progress);
@@ -68,6 +79,7 @@ public abstract class PlayerGraveMixin implements GraveOwner {
   private void livingVillages$readReceipt(NbtCompound nbt, CallbackInfo ci) {
     livingVillages$token = nbt.getString("living_villages:death_token");
     livingVillages$keepXp = nbt.getBoolean("living_villages:keep_xp");
+    livingVillages$keepGraveInventory = nbt.getBoolean("living_villages:keep_grave_inventory");
     livingVillages$levels = nbt.getInt("living_villages:xp_levels");
     livingVillages$total = nbt.getInt("living_villages:xp_total");
     livingVillages$progress = nbt.getFloat("living_villages:xp_progress");

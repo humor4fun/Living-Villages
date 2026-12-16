@@ -36,22 +36,13 @@ suppresses death XP orbs, including with an empty inventory. Grave payloads use
 native registry-aware inventory NBT, preserving all components, armor and offhand.
 Legacy grave fields and capture records remain readable.
 
-Capture reserves native payloads durably, clears/saves the player with a receipt,
-then materializes and flushes a matching-token stone before retiring its outbox.
-Unavailable dimensions/chunks wait. Occupied targets are retired and surveyed
-again without overwriting their occupants. Forced marker removal returns custody
-to the outbox; a matching old marker on replay is authoritative, avoiding a second
-payload. Original owner/death labels survive relocation.
-
-Release requires a dry supported cell with headroom and no damaging floor. A saved
-release plan assigns each native item entity a UUID before spawning. Staged items
-cannot merge, despawn, take damage, fall or be collected; a native hopper mixin
-also prevents hopper collection (pickup delay alone does not protect against it).
-The world flushes staged native entities before clearing/flushing the grave's
-inventory. Only then are entities unlocked, flushed and the receipt/marker retired.
-Replay reuses UUIDs and preserves ambiguous/interfered-with custody for inspection.
-A displaced staging marker carries its release plan into recovery. Released items
-resume normal pickup, despawn and hazard behavior. There is no collectible stone.
+Checked grave persistence is specified in [JAVA_GRAVE_DURABILITY.md](JAVA_GRAVE_DURABILITY.md).
+The full native payload remains in a dedicated fsynced WAL while blocks and guarded
+entities are projections. Player debit and legacy adoption require receipts read
+from forced native files. Release candidates are saved and verified while live
+items remain locked; only checked WAL retirement enables native pickup. Both active
+release phases recreate missing UUIDs instead of retiring unverified custody. A
+storage error pauses the protocol and preserves source/reserved data for restart.
 
 The native GameTests exercise woods, tools/hands, leaf blocks, stumps, construction,
 soil, persistent/foreign canopy, placed/protected timber, save reloads, native

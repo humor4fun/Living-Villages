@@ -8,4 +8,8 @@ public interface GraveOwner {
   void livingVillages$retainExperience();
 
   void livingVillages$restoreExperience(net.minecraft.server.network.ServerPlayerEntity target);
+
+  boolean livingVillages$keepGraveInventory();
+
+  void livingVillages$keepGraveInventory(boolean keep);
 }

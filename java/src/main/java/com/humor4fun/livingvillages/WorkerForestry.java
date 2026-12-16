@@ -113,12 +113,12 @@ public final class WorkerForestry {
     if (!WorkerEngine.go(worker, approach)) return;
     ItemStack axe = WorkerEngine.tool(worker, AxeItem.class, b);
     if (axe.isEmpty()) throw new IllegalArgumentException("Supply an axe");
-    boolean stump =
+    boolean isRoot =
         worker.work.contains("treeRoots")
             ? Arrays.stream(worker.work.getLongArray("treeRoots"))
                 .anyMatch(value -> value == p.asLong())
             : p.equals(root);
-    if (stump) {
+    if (isRoot) {
       String wood =
           worker.work.contains("treeWood")
               ? worker.work.getString("treeWood")

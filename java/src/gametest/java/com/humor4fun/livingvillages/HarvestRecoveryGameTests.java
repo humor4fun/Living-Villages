@@ -142,7 +142,7 @@ public class HarvestRecoveryGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "harvest-recovery")
-  public void graveOutboxInterferenceMetadataAndSafeRelease(TestContext c) {
+  public void graveOutboxInterferenceMetadataAndSafeRelease(TestContext c) throws Exception {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
     var player = c.createMockCreativeServerPlayerInWorld();
@@ -167,35 +167,45 @@ public class HarvestRecoveryGameTests implements FabricGameTest {
     for (BlockPos at : BlockPos.iterate(p.add(-4, 0, -4), p.add(4, 3, 4)))
       w.setBlockState(at, Blocks.STONE.getDefaultState());
     c.assertTrue(GraveService.capture(player), "Blocked placement still captures safely");
-    var pending = SettlementState.get(w).pendingGraves;
-    c.assertFalse(pending.isEmpty(), "Outbox waits for loaded safe space");
-    var persisted = SettlementState.get(w).writeNbt(new NbtCompound(), w.getRegistryManager());
-    c.assertFalse(
-        SettlementState.read(persisted, w.getRegistryManager()).pendingGraves.isEmpty(),
-        "Outbox survives reload");
+    String token = ((GraveOwner) player).livingVillages$deathToken();
+    var retained = GraveService.record(w, token);
+    c.assertTrue(
+        retained != null && retained.getString("phase").equals("grave"),
+        "Checked WAL owns captured items without a projection");
+    var reopened =
+        new GraveJournal(
+            w.getServer()
+                .getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+                .resolve("living_villages/graves.nbt"));
+    c.assertTrue(
+        reopened.record(token).getCompound("payload").equals(retained.getCompound("payload")),
+        "Fresh disk reader retains complete native payload");
     w.setBlockState(p, Blocks.AIR.getDefaultState());
     w.setBlockState(p.up(), Blocks.AIR.getDefaultState());
-    pending.getCompound(0).putLong("target", p.east().asLong());
-    pending.getCompound(0).putString("dimension", w.getRegistryKey().getValue().toString());
-    GraveService.recover(w);
-    c.assertFalse(
-        pending.getCompound(0).contains("target"),
-        "Interference retires the occupied target without overwriting it");
+    retained.putLong("marker", p.east().asLong());
+    retained.putString("markerDimension", w.getRegistryKey().getValue().toString());
+    GraveService.journal(w).put(retained);
     GraveService.recover(w);
     var g = (GraveBlockEntity) w.getBlockEntity(p);
-    c.assertTrue(g != null && g.ready, "Retry materializes captured payload");
+    c.assertTrue(
+        g != null && g.ready, "Occupied projection retargets without replacing construction");
+    c.assertTrue(w.getBlockState(p.east()).isOf(Blocks.STONE), "Interfering block survives");
     c.assertTrue(ItemStack.areEqual(stack, g.getStack(0)), "All native components retained");
+    c.assertTrue(
+        g.getStack(39).isOf(Items.DIAMOND_HELMET) && g.getStack(40).isOf(Items.SHIELD),
+        "Armor and offhand remain owned");
     GraveService.recover(w);
-    c.assertTrue(pending.isEmpty(), "Retired outbox cannot copy payload twice");
-    // Non-player replacement (commands/wither/interference) returns native custody
-    // to the persistent outbox rather than scattering into hazards.
+    c.assertTrue(
+        GraveService.record(w, token) != null, "Materialization never retires payload custody");
     w.setBlockState(p, Blocks.AIR.getDefaultState());
-    c.assertFalse(pending.isEmpty(), "Displaced stone returns its inventory to recovery");
+    c.assertTrue(
+        GraveService.record(w, token) != null,
+        "Displacement does not need a second successful outbox write");
     GraveService.recover(w);
     g = (GraveBlockEntity) w.getBlockEntity(p);
     c.assertTrue(
         g != null && ItemStack.areEqual(stack, g.getStack(0)),
-        "Displacement restores exact native components");
+        "Missing marker is rebuilt from authoritative WAL");
     for (BlockPos at : BlockPos.iterate(p.add(-5, -3, -5), p.add(5, -1, 5)))
       w.setBlockState(at, Blocks.AIR.getDefaultState());
     c.assertFalse(GraveService.release(w, g), "No dry footing retains inventory");
@@ -216,7 +226,7 @@ public class HarvestRecoveryGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "harvest-recovery")
-  public void stagedNativeReleaseCannotLeakThroughHoppersAndReload(TestContext c) {
+  public void stagedNativeReleaseCannotLeakThroughHoppersAndReload(TestContext c) throws Exception {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
     w.setBlockState(p.down(), Blocks.STONE.getDefaultState());
@@ -229,9 +239,24 @@ public class HarvestRecoveryGameTests implements FabricGameTest {
     heirloom.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Staged recovery heirloom"));
     grave.setStack(0, heirloom.copy());
     var id = UUID.randomUUID();
-    grave.releasePlan.putLong("drop", p.asLong());
-    grave.releasePlan.putString("phase", "staging");
-    grave.releasePlan.putUuid("item0", id);
+    var r = new NbtCompound();
+    r.putString("token", grave.token);
+    r.putString("name", "Replay");
+    r.putString("phase", "staging");
+    r.putString("dimension", w.getRegistryKey().getValue().toString());
+    r.putLong("death", p.asLong());
+    r.putLong("marker", p.asLong());
+    r.putString("markerDimension", w.getRegistryKey().getValue().toString());
+    r.putLong("drop", p.asLong());
+    r.putString("releaseDimension", w.getRegistryKey().getValue().toString());
+    r.put("payload", GraveService.payload(w, java.util.List.of(heirloom)));
+    var ids = new NbtCompound();
+    ids.putUuid("item0", id);
+    r.put("entities", ids);
+    GraveService.journal(w).put(r);
+    grave.journalOwned = true;
+    grave.journalGeneration = r.getString("generation");
+    grave.clear();
     var staged =
         new net.minecraft.entity.ItemEntity(
             w, p.getX() + .5, p.getY() + .2, p.getZ() + .5, heirloom.copy());
@@ -241,21 +266,34 @@ public class HarvestRecoveryGameTests implements FabricGameTest {
     staged.setInvulnerable(true);
     staged.setNoGravity(true);
     staged.addCommandTag("living_villages:grave_staging");
+    staged.addCommandTag(GraveService.LEASE + grave.token + "/0");
+    staged.addCommandTag(GraveService.GENERATION + r.getString("generation"));
     w.spawnEntity(staged);
     var hopper = new net.minecraft.inventory.SimpleInventory(5);
     c.assertFalse(
         net.minecraft.block.entity.HopperBlockEntity.extract(hopper, staged),
         "Hopper cannot steal a staged copy");
     c.assertTrue(hopper.isEmpty(), "Native staged ownership stays guarded");
-    var saved = grave.createNbt(w.getRegistryManager());
-    grave.readNbt(saved, w.getRegistryManager());
-    c.assertTrue(GraveService.release(w, grave), "Reloaded release resumes its UUID receipt");
+    // Drop the live projection while its checked WAL remains, then rebuild it.
+    // The independently saved entity region is permitted to have no projection.
+    staged.discard();
+    c.assertTrue(
+        GraveService.release(w, grave),
+        "Missing staged entity is regenerated before checked native handoff");
+    staged = (net.minecraft.entity.ItemEntity) w.getEntity(id);
+    c.assertTrue(staged != null, "Original UUID lease resumes without losing payload");
     c.assertEquals(
         w.getEntitiesByType(EntityType.ITEM, e -> ItemStack.areEqual(heirloom, e.getStack()))
             .size(),
         1,
         "Staged replay does not duplicate an item");
-    c.assertFalse(staged.cannotPickup(), "Committed native item becomes collectible");
+    c.assertFalse(
+        staged.getCommandTags().contains(GraveService.GUARD),
+        "Committed native item has ordinary pickup behavior");
+    var nativeData = new NbtCompound();
+    staged.writeCustomDataToNbt(nativeData);
+    c.assertEquals(
+        nativeData.getShort("PickupDelay"), (short) 10, "Native default pickup delay is preserved");
     c.assertFalse(
         staged.getCommandTags().contains("living_villages:grave_staging"),
         "Staging guard retires only after commit");

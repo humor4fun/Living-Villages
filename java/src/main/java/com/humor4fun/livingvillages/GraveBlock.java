@@ -55,13 +55,4 @@ public final class GraveBlock extends BlockWithEntity {
           false);
     return ActionResult.SUCCESS;
   }
-
-  @Override
-  protected void onStateReplaced(
-      BlockState s, World w, BlockPos p, BlockState next, boolean moved) {
-    if (!s.isOf(next.getBlock())
-        && w instanceof net.minecraft.server.world.ServerWorld sw
-        && w.getBlockEntity(p) instanceof GraveBlockEntity grave) GraveService.displaced(sw, grave);
-    super.onStateReplaced(s, w, p, next, moved);
-  }
 }

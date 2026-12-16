@@ -647,7 +647,7 @@ public class VillageGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
-  public void gravePreservesNativeItemsAndCannotDropItself(TestContext context) {
+  public void gravePreservesNativeItemsAndCannotDropItself(TestContext context) throws Exception {
     var w = context.getWorld();
     w.getGameRules().get(net.minecraft.world.GameRules.KEEP_INVENTORY).set(false, w.getServer());
     var player = context.createMockCreativeServerPlayerInWorld();
@@ -703,8 +703,8 @@ public class VillageGameTests implements FabricGameTest {
             .isEmpty(),
         "The stone itself is never collectible");
     context.assertTrue(
-        SettlementState.get(w).pendingGraves.isEmpty(),
-        "Durable outbox clears after the grave chunk flush");
+        GraveService.record(w, ((GraveOwner) player).livingVillages$deathToken()) != null,
+        "Checked native WAL retains ownership even after the marker projection exists");
     context.complete();
   }
 

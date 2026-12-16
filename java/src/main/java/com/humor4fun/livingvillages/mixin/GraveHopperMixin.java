@@ -16,6 +16,7 @@ public abstract class GraveHopperMixin {
       cancellable = true)
   private static void livingVillages$guardRelease(
       Inventory target, ItemEntity item, CallbackInfoReturnable<Boolean> ci) {
+    com.humor4fun.livingvillages.GraveService.guard(item);
     if (item.getCommandTags().contains("living_villages:grave_staging")) ci.setReturnValue(false);
   }
 }
