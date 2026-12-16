@@ -228,7 +228,7 @@ public final class MachineBlockEntity extends BlockEntity
       status = "Place source chest/barrel behind the output arrow";
       return;
     }
-    Set<BlockPos> visited = new HashSet<>(), sourceCells = new HashSet<>();
+    Set<BlockPos> sourceCells = new HashSet<>();
     sourceCells.add(sourcePos);
     var sourceState = w.getBlockState(sourcePos);
     if (sourceState.getBlock() instanceof ChestBlock)
@@ -239,35 +239,43 @@ public final class MachineBlockEntity extends BlockEntity
             && w.getBlockState(q).get(ChestBlock.CHEST_TYPE)
                 != net.minecraft.block.enums.ChestType.SINGLE) sourceCells.add(q);
       }
-    ArrayDeque<BlockPos> queue = new ArrayDeque<>();
-    queue.add(front);
-    int pipes = 0;
-    boolean unloaded = false;
-    while (!queue.isEmpty()) {
-      BlockPos p = queue.removeFirst();
-      if (!visited.add(p) || sourceCells.contains(p) || p.equals(pos)) continue;
-      if (!w.isChunkLoaded(p)) {
-        unloaded = true;
-        continue;
-      }
-      var b = w.getBlockState(p);
-      Inventory destination = NativeInventories.at(w, p);
-      if (destination != null && destination != source)
-        for (int slot = 0; slot < source.size(); slot++)
-          if (!source.getStack(slot).isEmpty()
-              && NativeInventories.move(source, destination, slot, 64) > 0) {
-            status = "Transferred a native stack toward " + facing.getName();
-            return;
-          }
-      if (b.isOf(VillageBlocks.PIPE)) {
-        if (++pipes > 64) {
-          status = "Pipe network exceeds 64 segments";
-          return;
-        }
-        for (Direction d : Direction.values()) queue.add(p.offset(d));
-      }
+    final BlockPos destinationPos;
+    try {
+      destinationPos =
+          PipeRoutes.destination(
+              p -> {
+                if (!w.isChunkLoaded(p)) return null;
+                BlockState block = w.getBlockState(p);
+                if (block.isOf(VillageBlocks.PIPE))
+                  return new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, block.get(PipeBlock.AXIS));
+                return new PipeRoutes.Cell(
+                    NativeInventories.at(w, p) != null
+                        ? PipeRoutes.Kind.INVENTORY
+                        : PipeRoutes.Kind.BLOCKED,
+                    null);
+              },
+              front,
+              facing);
+    } catch (IllegalStateException ex) {
+      status = ex.getMessage();
+      return;
     }
-    status = unloaded ? "A pipe branch is unloaded" : "Destination storage is missing or full";
+    if (sourceCells.contains(destinationPos) || destinationPos.equals(pos)) {
+      status = "Source and output must be separate inventories";
+      return;
+    }
+    Inventory destination = NativeInventories.at(w, destinationPos);
+    if (destination == null || destination == source) {
+      status = "Destination storage unavailable";
+      return;
+    }
+    for (int slot = 0; slot < source.size(); slot++)
+      if (!source.getStack(slot).isEmpty()
+          && NativeInventories.move(source, destination, slot, 64) > 0) {
+        status = "Transferred a native stack toward " + facing.getName();
+        return;
+      }
+    status = "Source empty or destination full; only the straight end port connects";
   }
 
   public static boolean protectedAt(ServerWorld w, BlockPos p) {

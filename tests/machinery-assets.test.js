@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import {MACHINE,DIRECTIONS} from "../packs/living_villages_bp/scripts/machinery.js";
+import path from "node:path";
+import os from "node:os";
+import {execFileSync} from "node:child_process";
+import {MACHINE,DIRECTIONS,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
+import {javaBlock} from '../tools/java/block-map.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL("../packs/"+p,import.meta.url),"utf8"));
 test("Machinery assets: craftable self-dropping blocks, bounded original models and six arrow directions",()=>{
   const models=read("living_villages_rp/models/blocks/machinery.geo.json")["minecraft:geometry"],ids=new Set(models.map(m=>m.description.identifier));
@@ -17,4 +21,46 @@ test("Machinery assets: craftable self-dropping blocks, bounded original models 
   for(const model of models)for(const bone of model.bones)for(const c of bone.cubes) {
     assert(c.size.every(n=>n>0));for(let axis=0;axis<3;axis++){assert(c.origin[axis]>=(axis===1 ? 0 : -8));assert(c.origin[axis]+c.size[axis]<=(axis===1 ? 16 : 8));}
   }
+});
+
+test("Straight pipe assets: all axes expose only two opposite end faces and exact matching collision/selection bounds",()=>{
+ const block=read("living_villages_bp/blocks/item_pipe.json")["minecraft:block"],models=read("living_villages_rp/models/blocks/machinery.geo.json")["minecraft:geometry"];
+ assert.deepEqual(block.description.traits["minecraft:placement_position"].enabled_states,["minecraft:block_face"]);assert.equal(block.permutations.length,3);
+ for(const [axis,faces] of Object.entries(PIPE_AXES)) {
+  const variant=block.permutations.find(p=>faces.every(f=>p.condition.includes("'"+f+"'"))),components=variant.components,model=models.find(m=>m.description.identifier===components["minecraft:geometry"]);
+  assert.equal(model.bones[0].cubes.length,1);const part=model.bones[0].cubes[0],box={origin:part.origin,size:part.size};
+  assert.equal(part.size['xyz'.indexOf(axis)],16);assert.equal(part.size.filter(n=>n===6).length,2);
+  assert.deepEqual(components["minecraft:collision_box"],box);assert.deepEqual(components["minecraft:selection_box"],box);
+  assert.deepEqual(Object.entries(part.uv).filter(([,uv])=>uv.material_instance==='accent').map(([f])=>f).sort(),[...faces].sort());
+ }
+ assert.equal(block.components["minecraft:geometry"],"geometry.living_villages.item_pipe");
+});
+
+test("Straight pipe export: native Java axis follows each Bedrock end face and safe legacy defaults",()=>{
+ for(const [axis,faces] of Object.entries(PIPE_AXES))for(const face of faces)assert.equal(javaBlock(MACHINE.pipe,{"minecraft:block_face":face}),MACHINE.pipe+'[axis='+axis+']');
+ assert.equal(javaBlock(MACHINE.pipe),MACHINE.pipe+'[axis=y]');
+ assert.throws(()=>javaBlock(MACHINE.pipe,{"minecraft:block_face":"invalid"}),/Invalid pipe orientation/);
+});
+
+test("Native machinery exporter executes real imports and preserves pipe/paver models, recipes, loot and textures",()=>{
+ const exporter=path.resolve('tools/java/assets.mjs'),root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-pipe-assets-'));
+ try {
+  const inputs=['package.json',...['quarry','frame','pipe','pump'].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
+  for(const file of inputs){const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);}
+  const workers='packs/living_villages_rp/textures/entity/workers',sample=fs.readdirSync(workers).find(f=>f.endsWith('.png')&&!f.startsWith('pillager_'));
+  fs.mkdirSync(path.join(root,workers),{recursive:true});fs.copyFileSync(path.join(workers,sample),path.join(root,workers,sample));
+  execFileSync(process.execPath,[exporter],{cwd:root,stdio:'pipe'});
+  const out=path.join(root,'java/src/generated/resources'),json=file=>JSON.parse(fs.readFileSync(path.join(out,file),'utf8'));
+  const model=json('assets/living_villages/models/block/item_pipe.json');assert.equal(model.elements.length,1);
+  assert.deepEqual(model.elements[0].from,[5,0,5]);assert.deepEqual(model.elements[0].to,[11,16,11]);
+  assert.equal(model.elements[0].faces.up.texture,'#port');assert.equal(model.elements[0].faces.down.texture,'#port');
+  assert.deepEqual(Object.keys(json('assets/living_villages/blockstates/item_pipe.json').variants).sort(),['axis=x','axis=y','axis=z']);
+  assert.deepEqual(Object.keys(json('assets/living_villages/blockstates/light_paver.json').variants).sort(),['down','east','north','south','up','west'].map(f=>'facing='+f).sort());
+  for(const id of ['item_pipe','quarry','quarry_frame','item_pump']){
+   assert.equal(json('data/living_villages/recipe/'+id+'.json').result.id,'living_villages:'+id);
+   assert.equal(json('data/living_villages/loot_table/blocks/'+id+'.json').pools[0].entries[0].name,'living_villages:'+id);
+  }
+  assert.equal(json('data/living_villages/recipe/item_pipe.json').result.count,16);
+  assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/entity/workers',sample)),fs.readFileSync(path.join(workers,sample)));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

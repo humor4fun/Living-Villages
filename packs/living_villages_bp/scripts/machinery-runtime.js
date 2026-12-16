@@ -1,4 +1,4 @@
-import {MACHINE,DIRECTIONS,LIMITS,FUELS,add,posKey,samePos,validPos,distance,detectFrame,framePositions,volume,digPosition,overlapsDig,mineable,plainItem,sameItem,depositPlan,validateMachine,pipeRoutes} from "./machinery.js";
+import {MACHINE,DIRECTIONS,LIMITS,FUELS,add,posKey,samePos,validPos,distance,detectFrame,framePositions,volume,digPosition,overlapsDig,mineable,plainItem,sameItem,depositPlan,validateMachine,pipeRoutes,PIPE_AXES,pipeAxis} from "./machinery.js";
 import {designMetadata} from "./design-metadata.js";
 const PREFIX="living_villages:machine_";
 const containers=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
@@ -113,7 +113,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     const routes=pipeRoutes(read,m.at,m.direction),source=nativeContainer(routes.source);
     if(locked(routes.source))throw new Error("Source reserved for quarry recovery");
     const destinations=routes.containers.filter(p=>!aliases(p,routes.source) && !locked(p));
-    if(!destinations.length)throw new Error("Connect the arrow side to an output chest through pipes");
+    if(!destinations.length)throw new Error("Connect the arrow side to an output chest with aligned straight pipes; rotate old pipes with empty-hand sneak-use");
     for(let slot=0;slot<source.size;slot++) {
       const item=source.getItem(slot);if(!item)continue;
       for(const p of destinations) {
@@ -155,7 +155,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     try {
       while(context(player,m) && !halted) {
         const revision=m.rev;
-        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six directions work. Pumps transfer native stacks, including their names/enchantments, without holding items inside pipes. Branched runs use the first destination with space. Limit: 128 pipe segments. Pumps need no fuel in this first version.`;
+        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six pump directions work. Pipes connect only through two opposite end ports along X, Y or Z; side stores and branches never connect. Place against the matching face or sneak-use an empty hand to rotate old pipes. Older pipes default to vertical. Rebuild old junctions as separate straight runs. Pumps transfer native stacks, including names/enchantments, without holding items inside pipes. Limit: 128 aligned pipe segments. Pumps need no fuel in this first version.`;
         const form=new ActionFormData().title(m.kind==="quarry" ? "Framed quarry" : "Directional item pump").body(body).button(m.running ? "Pause" : "Start / retry");
         if(m.kind==="quarry")form.button("Detect rectangular frame").button("Link fuel chest").button("Link output chest").button("Change depth (before digging)");
         else for(const direction of Object.keys(DIRECTIONS))form.button("Arrow: "+direction);
@@ -185,6 +185,18 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   }
   world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
     if(halted || !loaded || event.player.dimension.id!=="minecraft:overworld")return;
+    const repair=event.block.typeId===MACHINE.pipe && event.player.isSneaking && !event.itemStack;
+    if(repair) {
+      event.cancel=true;if(event.isFirstEvent===false)return;
+      const player=event.player,at={...event.block.location},before=event.block.permutation.getAllStates();
+      system.run(()=>{try {
+        if(!player.isValid || player.dimension.id!=="minecraft:overworld" || distance(player.location,at)>8)return;
+        const block=read(at);if(block?.typeId!==MACHINE.pipe || JSON.stringify(block.permutation.getAllStates())!==JSON.stringify(before))return;
+        const axes=Object.keys(PIPE_AXES),axis=axes[(axes.indexOf(pipeAxis(block))+1)%axes.length];
+        block.setPermutation(BlockPermutation.resolve(MACHINE.pipe,{...before,"minecraft:block_face":PIPE_AXES[axis][0]}));
+        note(player,`Pipe axis: ${axis.toUpperCase()}. Only its two end ports connect; old branches need separate straight runs.`);
+      }catch(error){note(player,String(error.message ?? error));}});return;
+    }
     const player=event.player,block=event.block,kind=block.typeId===MACHINE.quarry ? "quarry" : block.typeId===MACHINE.pump ? "pump" : undefined,link=links.get(player.id);
     if(!kind && !(link && containers.has(block.typeId)))return;
     if(kind && player.isSneaking && event.itemStack)return;

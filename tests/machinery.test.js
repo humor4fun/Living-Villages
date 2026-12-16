@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine} from "../packs/living_villages_bp/scripts/machinery.js";
+import {MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 import {installMachinery} from "../packs/living_villages_bp/scripts/machinery-runtime.js";
 import {resetRuntime,world,system,BlockPermutation,ItemStack,ActionFormData,permutation,stack} from "./fixtures.mjs";
 const at={x:0,y:64,z:0},frame={minX:0,maxX:3,minZ:0,maxZ:3,y:64};
@@ -94,7 +94,7 @@ test("Quarry saves: corruption fails closed without touching saved records or te
 });
 async function pipeSetup(direction="east") {
   const r=resetRuntime(),player=r.player(),p={...at},vector=DIRECTIONS[direction],source=add(p,vector,-1),pipe=add(p,vector),target=add(p,vector,2);
-  make(r,p,MACHINE.pump,{"living_villages:direction":direction});make(r,source,"minecraft:chest");make(r,pipe,MACHINE.pipe);make(r,target,"minecraft:barrel");
+  make(r,p,MACHINE.pump,{"living_villages:direction":direction});make(r,source,"minecraft:chest");make(r,pipe,MACHINE.pipe,{"minecraft:block_face":direction});make(r,target,"minecraft:barrel");
   const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await r.flush();const m=api.get("pump",p,true);api.put(m,{direction,running:true},true);return {r,player,api,m,p,vector,source,pipe,target};
 }
 test("Pumps: all six directions transfer native named, enchanted and lore-bearing items without reversing",async()=>{
@@ -110,14 +110,57 @@ test("Pumps: full destinations, broken pipes, unloads and native transfer failur
     if(failure==="full")for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:cobblestone",64));
     if(failure==="pipe")make(s.r,s.pipe,"minecraft:air");if(failure==="unloaded")s.r.unloaded=new Set([posKey(s.target)]);if(failure==="transfer")s.r.failTransfer=true;
     s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,12,failure);
-    s.r.failTransfer=false;s.r.unloaded=new Set();make(s.r,s.pipe,MACHINE.pipe);if(failure==="full")out.setItem(0,undefined);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0),undefined,failure);
+    s.r.failTransfer=false;s.r.unloaded=new Set();make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});if(failure==="full")out.setItem(0,undefined);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0),undefined,failure);
   }
 });
-test("Pumps: branches use available destinations, cycles are bounded and oversized networks pause",async()=>{
+test("Straight pipes: side contacts and old loops never bypass a full end store; bounds reject 129 segments",async()=>{
   const s=await pipeSetup(),full=inventory(s.r,s.target);for(let i=0;i<full.size;i++)full.setItem(i,new ItemStack("minecraft:dirt",64));
-  const branch=add(s.pipe,DIRECTIONS.south);make(s.r,branch,MACHINE.pipe);const next=add(branch,DIRECTIONS.south);make(s.r,next,"minecraft:chest");inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:gold_ingot",3));s.api.tick();assert.equal(inventory(s.r,next).getItem(0).amount,3);
-  for(const p of [{x:2,y:64,z:1},{x:2,y:64,z:0}])make(s.r,p,MACHINE.pipe);assert(pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east").pipes.length<=4);
-  for(let x=1;x<=129;x++)make(s.r,{x,y:64,z:0},MACHINE.pipe);assert.throws(()=>pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east"),/128/);
+  const branch=add(s.pipe,DIRECTIONS.south);make(s.r,branch,MACHINE.pipe,{"minecraft:block_face":"south"});const next=add(branch,DIRECTIONS.south);make(s.r,next,"minecraft:chest");
+  inventory(s.r,s.source).setItem(0,new ItemStack("minecraft:gold_ingot",3));
+  for(const p of [{x:2,y:64,z:1},{x:3,y:64,z:1}])make(s.r,p,MACHINE.pipe,{"minecraft:block_face":"east"});
+  s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).amount,3);assert.equal(inventory(s.r,next).getItem(0),undefined);
+  const visited=[];const route=pipeRoutes(p=>{visited.push(posKey(p));return s.r.dimension.getBlock(p);},s.p,"east");
+  assert.equal(route.pipes.length,1);assert.deepEqual(visited,[posKey(s.pipe),posKey(s.target)]);
+  // Unloaded side branches are not ports and cannot affect this complete line.
+  s.r.unloaded=new Set([posKey(branch)]);full.setItem(0,undefined);s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0),undefined);
+  s.r.unloaded.clear();for(let x=1;x<=129;x++)make(s.r,{x,y:64,z:0},MACHINE.pipe,{"minecraft:block_face":"east"});
+  assert.throws(()=>pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east"),/128/);
+  make(s.r,{x:129,y:64,z:0},"minecraft:barrel");assert.equal(pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east").pipes.length,128);
+});
+test("Straight pipes: each axis rejects side entry and non-port inventories, retaining native items",async()=>{
+  for(const direction of Object.keys(DIRECTIONS)) {
+    const s=await pipeSetup(direction),item=stack("minecraft:diamond_sword",1,"Do not reroute");item.lore=["Custody remains native"];item.enchantments=["mending"];
+    inventory(s.r,s.source).setItem(0,item);
+    const axis=pipeAxis(s.r.dimension.getBlock(s.pipe)),wrong=Object.keys(PIPE_AXES).find(a=>a!==axis);
+    make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":PIPE_AXES[wrong][0]});s.api.tick();
+    assert.equal(inventory(s.r,s.source).getItem(0).nameTag,item.nameTag);assert.equal(inventory(s.r,s.target).getItem(0),undefined);
+    assert.match(s.api.status.get([...s.api.records.keys()][0]),/misaligned/);
+    make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":direction});make(s.r,s.target,"minecraft:air");
+    const side=Object.values(DIRECTIONS).find(v=>!v[axis]),sideStore=add(s.pipe,side);make(s.r,sideStore,"minecraft:barrel");s.api.tick();
+    assert.equal(inventory(s.r,sideStore).getItem(0),undefined);assert.deepEqual(inventory(s.r,s.source).getItem(0).lore,item.lore);
+  }
+});
+test("Straight pipes: legacy defaults pause safely, empty-hand repair survives reload with the original pump save",async()=>{
+  const s=await pipeSetup(),item=stack("minecraft:diamond_sword",1,"Saved blade");item.enchantments=["mending"];item.lore=["Legacy source inventory"];
+  inventory(s.r,s.source).setItem(0,item);make(s.r,s.pipe,MACHINE.pipe);assert.equal(pipeAxis(s.r.dimension.getBlock(s.pipe)),"y");
+  s.api.tick();assert.equal(inventory(s.r,s.source).getItem(0).nameTag,item.nameTag);
+  s.player.isSneaking=true;const event={player:s.player,block:s.r.dimension.getBlock(s.pipe),isFirstEvent:true};s.r.blockInteract(event);await s.r.flush();assert(event.cancel);
+  assert.equal(pipeAxis(s.r.dimension.getBlock(s.pipe)),"x");
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
+  assert.equal(inventory(s.r,s.source).getItem(0),undefined);const moved=inventory(s.r,s.target).getItem(0);assert.equal(moved.nameTag,item.nameTag);assert.deepEqual(moved.lore,item.lore);assert.deepEqual(moved.enchantments,item.enchantments);
+  assert.equal(api.get("pump",s.p).schema,1);assert.equal(api.get("pump",s.p).direction,"east");api.tick();assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+});
+test("Straight pipes: orientation changes between partial transfers and reload never reroute remaining custody",async()=>{
+  const s=await pipeSetup(),item=new ItemStack("minecraft:gold_ingot",8),target=inventory(s.r,s.target);
+  inventory(s.r,s.source).setItem(0,item);for(let i=0;i<target.size;i++)target.setItem(i,new ItemStack("minecraft:dirt",64));
+  const partial=item.clone();partial.amount=63;target.setItem(0,partial);s.api.tick();
+  assert.equal(inventory(s.r,s.source).getItem(0).amount,7);assert.equal(target.getItem(0).amount,64);
+  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"south"});target.setItem(1,undefined);s.api.tick();
+  assert.equal(inventory(s.r,s.source).getItem(0).amount,7);assert.equal(target.getItem(1),undefined);
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();api.tick();
+  assert.equal(inventory(s.r,s.source).getItem(0).amount,7);
+  make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});api.tick();api.tick();
+  assert.equal(inventory(s.r,s.source).getItem(0),undefined);assert.equal(target.getItem(1).amount,7);assert.equal(target.getItem(1).typeId,item.typeId);
 });
 test("Storage plans: multi-item drops fit atomically, never partly mine into insufficient space",()=>{
   const r=resetRuntime(),p={...at};make(r,p,"minecraft:chest");const c=inventory(r,p);for(let i=0;i<26;i++)c.setItem(i,new ItemStack("minecraft:dirt",64));
@@ -126,7 +169,7 @@ test("Storage plans: multi-item drops fit atomically, never partly mine into ins
 });
 test("Quarry and pump: saved operations lock their chests until recovery, then normal pumping resumes",async()=>{
   const s=await setup(),p={x:1,y:64,z:-1},pipe={x:2,y:64,z:-1},target={x:3,y:64,z:-1};
-  make(s.r,p,MACHINE.pump,{"living_villages:direction":"east"});make(s.r,pipe,MACHINE.pipe);make(s.r,target,"minecraft:chest");const pump=s.api.get("pump",p,true);s.api.put(pump,{direction:"east",running:true},true);
+  make(s.r,p,MACHINE.pump,{"living_villages:direction":"east"});make(s.r,pipe,MACHINE.pipe,{"minecraft:block_face":"east"});make(s.r,target,"minecraft:chest");const pump=s.api.get("pump",p,true);s.api.put(pump,{direction:"east",running:true},true);
   const set=world.setDynamicProperty;let writes=0;world.setDynamicProperty=(id,value)=>{if(id.startsWith("living_villages:machine_q") && ++writes===2)throw new Error("Injected final save failure");set(id,value);};
   try{s.api.tick();}finally{world.setDynamicProperty=set;}
   assert(s.q.pending);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);assert.equal(inventory(s.r,target).getItem(0),undefined);
