@@ -143,76 +143,17 @@ final class RoutePersistence {
       WorkerRoutes.loaded(w, at);
       groups.computeIfAbsent(new ChunkPos(at), key -> new ArrayList<>()).add(edit);
     }
+    var planned = RouteTerrainAdmission.states(w, record.getAsJsonArray("edits"));
     for (var group : groups.entrySet()) {
       var chunk = w.getChunk(group.getKey().x, group.getKey().z);
-      var receipts = RouteChunkReceipts.of(chunk);
-      if (receipts.contains(id)) {
-        if (RouteChunkReceipts.unproven(chunk).contains(id))
-          proveTerrain(w, group.getValue().getFirst(), id, hook);
-        continue;
-      }
-      if (receipts.size() >= 4096)
-        throw new IllegalArgumentException(
-            "Route chunk receipt budget reached; keep WAL for review");
-      for (var edit : group.getValue()) {
-        var p = WorkerRoutes.point(edit, "at");
-        if (!NativeCatalog.encode(w.getBlockState(p)).equals(edit.get("beforeState").getAsString())
-            || w.getBlockEntity(p) != null)
-          throw new IllegalArgumentException(
-              "Unreceipted route terrain changed; preserve blocks and inspect WAL");
-      }
-      var applied = new ArrayList<JsonObject>();
+      if (RouteChunkReceipts.of(chunk).contains(id)) continue;
+      var prepared = RouteTerrainAdmission.prepare(w, chunk, group.getValue(), planned, id);
       try {
-        for (var edit : group.getValue()) {
-          var p = WorkerRoutes.point(edit, "at");
-          if (!w.setBlockState(
-              p, NativeCatalog.state(edit.get("afterState").getAsString()), Block.NOTIFY_ALL))
-            throw new IllegalArgumentException("Native route terrain placement failed");
-          applied.add(edit);
-          if (edit.has("lines"))
-            WorkerRoutes.sign(
-                w,
-                p,
-                edit.getAsJsonArray("lines").asList().stream()
-                    .map(JsonElement::getAsString)
-                    .toList());
-        }
-        for (var edit : group.getValue()) {
-          var p = WorkerRoutes.point(edit, "at");
-          w.setBlockState(p, Block.postProcessState(w.getBlockState(p), w, p), Block.NOTIFY_ALL);
-        }
-        // Same native serialized chunk contains edits, sign/container NBT and this receipt.
-        receipts.add(id);
-        RouteChunkReceipts.unproven(chunk).add(id);
-        chunk.setNeedsSaving(true);
-        proveTerrain(w, group.getValue().getFirst(), id, hook);
-
-      } catch (RuntimeException ex) {
-        // No receipt has escaped. Roll back only this invocation's cells before returning to
-        // players.
-        if (receipts.contains(id)) throw ex;
-        Collections.reverse(applied);
-        for (var edit : applied)
-          w.setBlockState(
-              WorkerRoutes.point(edit, "at"),
-              NativeCatalog.state(edit.get("beforeState").getAsString()),
-              Block.NOTIFY_ALL);
-        throw ex;
+        RouteTerrainAdmission.admit(w, prepared, id, hook);
+      } catch (IOException ex) {
+        throw new IllegalArgumentException(
+            "Private terrain admission failed; no unproven blocks published", ex);
       }
-    }
-  }
-
-  private static void proveTerrain(
-      ServerWorld w, JsonObject edit, String id, CustodyJournal.IOHook hook) {
-    var at = WorkerRoutes.point(edit, "at");
-    try {
-      var saved = NativeStoreCustody.persist(w, at, hook);
-      if (!saved.getList("living_villages:route_receipts", 8).stream()
-          .anyMatch(receipt -> receipt.asString().equals(id)))
-        throw new java.io.IOException("Checked native terrain receipt readback missing");
-      RouteChunkReceipts.unproven(w.getWorldChunk(at)).remove(id);
-    } catch (java.io.IOException ex) {
-      throw new IllegalArgumentException("Native terrain IO failed; retain WAL and receipt", ex);
     }
   }
 

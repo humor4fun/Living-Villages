@@ -133,6 +133,283 @@ public class RouteGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void detachedTerrainUsesNativePalettesSignsContainersAndFencePhysics(TestContext c) {
+    var w = c.getWorld();
+    var anchor = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    var p = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
+    ground(c, p, 4);
+    var existing = p.west(2);
+    w.setBlockState(existing, Blocks.CHEST.getDefaultState(), Block.FORCE_STATE);
+    var oldStore = NativeInventories.at(w, existing);
+    var keepsake = new ItemStack(Items.DIAMOND_AXE);
+    keepsake.setDamage(19);
+    keepsake.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Existing player equipment"));
+    oldStore.setStack(0, keepsake.copy());
+    var edits = new JsonArray();
+    edits.add(WorkerRoutes.edit(w, p, Blocks.OAK_FENCE));
+    edits.add(WorkerRoutes.edit(w, p.east(), Blocks.COBBLESTONE));
+    var marker = WorkerRoutes.edit(w, p.south(2), Blocks.OAK_SIGN);
+    var lines = new JsonArray();
+    lines.add("Surveyed route");
+    lines.add("Native after-image");
+    marker.add("lines", lines);
+    edits.add(marker);
+    edits.add(WorkerRoutes.edit(w, p.north(2), Blocks.CHEST));
+    var id = UUID.randomUUID().toString();
+    var planned = RouteTerrainAdmission.states(w, edits);
+    var prepared =
+        RouteTerrainAdmission.prepare(
+            w,
+            w.getWorldChunk(p),
+            edits.asList().stream().map(JsonElement::getAsJsonObject).toList(),
+            planned,
+            id);
+    c.assertTrue(
+        w.getBlockState(p).isAir() && w.getBlockEntity(p.south(2)) == null,
+        "Private native section/BE construction publishes no block or callback");
+    c.assertTrue(
+        !RouteChunkReceipts.of(w.getWorldChunk(p)).contains(id),
+        "No private receipt leaks to the live chunk");
+    c.assertTrue(
+        planned.get(p).get(FenceBlock.EAST),
+        "Native fence connection uses the detached neighboring support");
+    c.assertTrue(
+        prepared.snapshot().getList("block_entities", 10).size() >= 3,
+        "Native existing and planned block entities are encoded together");
+    try {
+      RouteTerrainAdmission.admit(w, prepared, id, (name, after) -> {});
+    } catch (java.io.IOException ex) {
+      throw new AssertionError(ex);
+    }
+    c.assertTrue(
+        w.getBlockState(p).get(FenceBlock.EAST),
+        "Published fencing keeps native connected collision geometry");
+    var sign = (net.minecraft.block.entity.SignBlockEntity) w.getBlockEntity(p.south(2));
+    c.assertEquals(
+        sign.getFrontText().getMessage(0, false).getString(),
+        "Surveyed route",
+        "Actual native sign text survives private admission");
+    c.assertTrue(sign.isWaxed(), "Native survey sign remains waxed");
+    c.assertTrue(
+        NativeInventories.at(w, p.north(2)) != null, "Admitted depot is a usable native container");
+    c.assertTrue(
+        ItemStack.areEqual(keepsake, oldStore.getStack(0)),
+        "Existing player storage/components remain accessible and intact");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void terrainAdmissionFaultsCannotMintBlocksThroughAnIndependentThirdRecipient(
+      TestContext c) {
+    var w = c.getWorld();
+    var anchor = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    var p = new BlockPos((anchor.getX() & ~15) + 8, anchor.getY(), (anchor.getZ() & ~15) + 8);
+    var town = town(c, p);
+    var player = c.createMockCreativeServerPlayerInWorld();
+    player.interactionManager.changeGameMode(net.minecraft.world.GameMode.SURVIVAL);
+    for (String boundary : List.of("write", "sync", "directory-force", "read"))
+      for (boolean after : new boolean[] {false, true}) {
+        ground(c, p, 4);
+        player.getInventory().clear();
+        player.setStackInHand(
+            net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+        player.refreshPositionAndAngles(p.getX() + 1.5, p.getY(), p.getZ() + .5, 0, 0);
+        var actor = person(c, town, p, "road_builder");
+        actor.pack().setStack(0, new ItemStack(Items.COBBLESTONE, 3));
+        actor.pack().setStack(1, new ItemStack(Items.IRON_SHOVEL));
+        actor.pack().setStack(2, new ItemStack(Items.IRON_PICKAXE));
+        var road = road(c, town, actor, p);
+        try {
+          var targetBefore = NativeStoreCustody.persist(w, p);
+          var before = RoutePersistence.capture(SettlementState.get(w));
+          road.addProperty("cursor", 1);
+          var next = RoutePersistence.capture(SettlementState.get(w));
+          RoutePersistence.restore(SettlementState.get(w), before);
+          var edits = new JsonArray();
+          for (var at : List.of(p.down(), p.north().down(), p.south().down()))
+            edits.add(WorkerRoutes.edit(w, at, Blocks.COBBLESTONE));
+          var record =
+              RouteJournal.prepare(
+                  RoutePersistence.disk(w), edits, before, next, road.get("id").getAsString());
+          RoutePersistence.record(w, record);
+          var id = record.get("id").getAsString();
+          var plan =
+              RouteInventoryPlan.plan(w, actor, Map.of("cobblestone", 3), true, null, null, -1);
+          RouteJournal.commit(
+              RoutePersistence.disk(w), record, () -> new RouteNativeCustody().commit(w, id, plan));
+          var recipientFile =
+              w.getServer()
+                  .getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+                  .resolve("route-test-recipients")
+                  .resolve(id + ".dat");
+          CustodyJournal.createDirectoriesChecked(recipientFile.getParent());
+          boolean[] consumed = {false};
+          try {
+            RoutePersistence.terrain(
+                w,
+                record,
+                (name, atAfter) -> {
+                  if (!name.equals(boundary) || atAfter != after) return;
+                  var prior =
+                      w
+                          .getEntitiesByClass(
+                              net.minecraft.entity.ItemEntity.class,
+                              new Box(p.down()).expand(2),
+                              e -> true)
+                          .stream()
+                          .map(net.minecraft.entity.Entity::getUuid)
+                          .collect(java.util.stream.Collectors.toSet());
+                  c.assertTrue(
+                      player.interactionManager.tryBreakBlock(p.down()),
+                      "Real survival player/native break runs while target admission is unproved");
+                  for (var dropped :
+                      w.getEntitiesByClass(
+                          net.minecraft.entity.ItemEntity.class,
+                          new Box(p.down()).expand(2),
+                          e -> !prior.contains(e.getUuid()))) {
+                    c.assertTrue(
+                        player.getInventory().insertStack(dropped.getStack()),
+                        "Native drops enter the third participant's actual inventory");
+                    c.assertTrue(
+                        dropped.getStack().isEmpty(),
+                        "Native pickup fully consumes each physical item entity");
+                    dropped.discard();
+                  }
+                  // Test-only checked save of the full native player record. It is a different
+                  // file/IO domain,
+                  // and cannot force the target region. This does not add/certify a production
+                  // player adapter.
+                  var recipient =
+                      net.minecraft.nbt.NbtHelper.putDataVersion(
+                          player.writeNbt(new net.minecraft.nbt.NbtCompound()));
+                  CustodyJournal.write(recipientFile, recipient);
+                  consumed[0] = true;
+                  var third = new net.minecraft.entity.player.PlayerInventory(player);
+                  third.readNbt(CustodyJournal.read(recipientFile).getList("Inventory", 10));
+                  c.assertEquals(
+                      NativeInventories.count(third, Items.DIRT),
+                      1,
+                      "The real before-image can still be mined and saved; no world lock");
+                  c.assertEquals(
+                      NativeInventories.count(third, Items.COBBLESTONE),
+                      0,
+                      "No unproved route output is available to a native third consumer");
+                  c.assertTrue(
+                      !RouteChunkReceipts.of(w.getWorldChunk(p)).contains(id),
+                      "No RAM receipt masquerades as target durability");
+                  throw new java.io.IOException(
+                      "injected terrain admission " + boundary + " " + after);
+                });
+            throw new AssertionError("Expected target admission failure");
+          } catch (IllegalArgumentException expected) {
+            c.assertTrue(
+                expected.getCause() instanceof java.io.IOException,
+                "Production terrain IO failure reached");
+          }
+          c.assertTrue(
+              consumed[0], "Third recipient was actually consumed/saved before the target proof");
+          // Independently restore the ACTUAL old target file/no receipt, while retaining the saved
+          // third participant and paid native WAL. This is the original duplication counterexample.
+          NativeStoreCustody.persistSnapshot(w, p, targetBefore, (name, atAfter) -> {});
+          var raw =
+              (net.minecraft.world.storage.StorageIoWorker) w.getChunkManager().getChunkIoWorker();
+          var saved = raw.readChunkData(new ChunkPos(p)).join().orElseThrow();
+          var restored =
+              net.minecraft.world.ChunkSerializer.deserialize(
+                  w,
+                  w.getPointOfInterestStorage(),
+                  new net.minecraft.world.storage.StorageKey(
+                      "third-recipient-restart", w.getRegistryKey(), "chunk"),
+                  new ChunkPos(p),
+                  saved.copy());
+          var live = w.getWorldChunk(p);
+          RouteChunkReceipts.of(live).clear();
+          RouteChunkReceipts.of(live).addAll(RouteChunkReceipts.of(restored));
+          for (var at : List.of(p.down(), p.north().down(), p.south().down()))
+            w.setBlockState(at, restored.getBlockState(at), Block.FORCE_STATE);
+          var nativeWal = new CustodyJournal(RouteNativeCustody.path(w, id));
+          c.assertEquals(
+              nativeWal.get(id).getString("phase"),
+              "done",
+              "Independent native source payment is already proved");
+          var reopened =
+              new RouteJournal.Files(((RouteJournal.Files) RoutePersistence.disk(w)).directory());
+          var restart =
+              reopened.read().stream()
+                  .filter(r -> r.get("id").getAsString().equals(id))
+                  .findFirst()
+                  .orElseThrow();
+          RoutePersistence.recover(w, restart);
+          RoutePersistence.recover(w, restart);
+          var third = new net.minecraft.entity.player.PlayerInventory(player);
+          third.readNbt(CustodyJournal.read(recipientFile).getList("Inventory", 10));
+          int terrain = 0;
+          for (var at : List.of(p.down(), p.north().down(), p.south().down()))
+            if (w.getBlockState(at).isOf(Blocks.COBBLESTONE)) terrain++;
+          c.assertEquals(
+              terrain + NativeInventories.count(third, Items.COBBLESTONE),
+              3,
+              "Three paid materials produce exactly three blocks across independent"
+                  + " target/WAL/recipient restarts");
+          c.assertEquals(
+              NativeInventories.count(actor.pack(), Items.COBBLESTONE),
+              0,
+              "Recovery never recharges or refunds the original invoice");
+          c.assertEquals(
+              WorkerRoutes.rows(w, "roads").asList().stream()
+                  .map(JsonElement::getAsJsonObject)
+                  .filter(r -> r.get("id").getAsString().equals(road.get("id").getAsString()))
+                  .findFirst().orElseThrow().get("cursor").getAsInt(),
+              1,
+              "The paid cursor commits once after actual terrain proof");
+          // Normal public mining after admission remains available and keeps the co-saved receipt.
+          player.getInventory().clear();
+          player.setStackInHand(
+              net.minecraft.util.Hand.MAIN_HAND, new ItemStack(Items.DIAMOND_PICKAXE));
+          c.assertTrue(
+              player.interactionManager.tryBreakBlock(p.down()),
+              "Proved route blocks remain freely mineable");
+          for (var dropped :
+              w.getEntitiesByClass(
+                  net.minecraft.entity.ItemEntity.class,
+                  new Box(p.down()).expand(2),
+                  e -> e.getStack().isOf(Items.COBBLESTONE))) {
+            player.getInventory().insertStack(dropped.getStack());
+            if (dropped.getStack().isEmpty()) dropped.discard();
+          }
+          CustodyJournal.write(
+              recipientFile,
+              net.minecraft.nbt.NbtHelper.putDataVersion(
+                  player.writeNbt(new net.minecraft.nbt.NbtCompound())));
+          NativeStoreCustody.persist(w, p);
+          RoutePersistence.recover(w, restart);
+          RoutePersistence.recover(w, restart);
+          var finalThird = new net.minecraft.entity.player.PlayerInventory(player);
+          finalThird.readNbt(CustodyJournal.read(recipientFile).getList("Inventory", 10));
+          c.assertTrue(
+              w.getBlockState(p.down()).isAir(),
+              "Repeated recovery preserves a player's post-admission break");
+          c.assertEquals(
+              NativeInventories.count(finalThird, Items.COBBLESTONE),
+              1,
+              "Proved public mining admits one original output, never another replay");
+          int remaining = 0;
+          for (var at : List.of(p.down(), p.north().down(), p.south().down()))
+            if (w.getBlockState(at).isOf(Blocks.COBBLESTONE)) remaining++;
+          c.assertEquals(
+              remaining + NativeInventories.count(finalThird, Items.COBBLESTONE),
+              3,
+              "Normal physics/player access conserves all three paid route outputs");
+        } catch (java.io.IOException ex) {
+          throw new AssertionError(ex);
+        }
+      }
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void detachedWorkerReturnFaultsNeverExposeUnprovenPackRemainders(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
@@ -386,8 +663,6 @@ public class RouteGameTests implements FabricGameTest {
           var live = w.getWorldChunk(p);
           RouteChunkReceipts.of(live).clear();
           RouteChunkReceipts.of(live).addAll(RouteChunkReceipts.of(recreated));
-          RouteChunkReceipts.unproven(live).clear();
-          if (RouteChunkReceipts.of(live).contains(id)) RouteChunkReceipts.unproven(live).add(id);
           w.setBlockState(p.down(), recreated.getBlockState(p.down()), Block.FORCE_STATE);
           RoutePersistence.recover(w, record);
           RoutePersistence.recover(w, record);

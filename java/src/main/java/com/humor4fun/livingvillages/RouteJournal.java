@@ -54,6 +54,10 @@ final class RouteJournal {
       index = directory.resolve("index.json");
     }
 
+    Path directory() {
+      return directory;
+    }
+
     private void ensure(boolean create) throws IOException {
       if (failed) throw new IOException("Route WAL writer uncertain; repair storage and restart");
       if (loaded) {
