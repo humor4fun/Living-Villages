@@ -513,6 +513,21 @@
       "sha256": "76c7e0d0ca02643d3fd99874b6cf1157413948d37b6278a027f1c490667d7636"
     },
     {
+      "path": "resource_pack/textures/blocks/hopper_inside.png",
+      "blob": "29e141babcccef732842c94185be8fb9ffd78a25",
+      "sha256": "a1334424422f5bc55466be660bf01f167c8c061da27e724ea55ff3b5ed14b88d"
+    },
+    {
+      "path": "resource_pack/textures/blocks/hopper_outside.png",
+      "blob": "4f9ae07faf68703b9b7647c15fd6a4a4fc7d8cc1",
+      "sha256": "d736dcb8cf8449be984bfe299ef514b41dfa0ad7e87a41bf48a546134f46340d"
+    },
+    {
+      "path": "resource_pack/textures/blocks/hopper_top.png",
+      "blob": "6c2ad11c9587a0fb59699a0c48e91fdc64d98c4e",
+      "sha256": "9865c7fd959ef2acaa9632547e3965d0717ee04a94e49cc9677202bbf0cbea79"
+    },
+    {
       "path": "resource_pack/textures/blocks/iron_bars.png",
       "blob": "dce24199d2100733ec3131f9858999934140996e",
       "sha256": "d072c06995628023f994d8fbc522969a74d37b5dfb27f6fc79292438a72c3b21"

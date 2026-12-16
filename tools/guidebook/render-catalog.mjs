@@ -22,7 +22,7 @@ export function sceneIllustrations(streetDesigns){
  return [
   ...RENDER_THEMES.map(t=>source('biome--'+t.id,t.id,{kind:'palette',family:'cottage',variant:'parlor',faction:'friendly'})),
   ...streetDesigns.map((d,i)=>source('streetscape--'+d.id,RENDER_THEMES[i%RENDER_THEMES.length].id,{kind:'furnishing'})),
-  ...Object.entries({'streetscape--pillager':'dark_forest','scene--village':'plains','scene--infrastructure':'plains','scene--quarry':'plains','scene--caravan':'plains','scene--pillager-caravan':'badlands',tree:'plains','bridge--ocean':'plains','bridge--ravine':'plains','bridge--pillager':'desert'}).map(([key,theme])=>source(key,theme,{kind:'scene'}))
+  ...Object.entries({'streetscape--pillager':'dark_forest','scene--supply-flow':'plains','scene--village':'plains','scene--infrastructure':'plains','scene--quarry':'plains','scene--caravan':'plains','scene--pillager-caravan':'badlands',tree:'plains','bridge--ocean':'plains','bridge--ravine':'plains','bridge--pillager':'desert'}).map(([key,theme])=>source(key,theme,{kind:'scene'}))
  ];
 }
 export function illustrationSources(data){return [...buildingIllustrations(data),...sceneIllustrations(data.streetDesigns)];}

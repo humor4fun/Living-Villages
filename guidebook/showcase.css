@@ -83,3 +83,14 @@ figure[data-render-key]{position:relative}
 
 /* Architectural character: scoped captions for the existing comparison page. */
 .architecture-comparison figcaption{font-size:12px;line-height:1.35;margin-top:8px}.architecture-comparison figcaption strong{display:block;font:14px/1.3 FieldDisplay;margin-bottom:5px}
+
+/* Funding metaphor: labels and progress remain selectable browser/PDF text. */
+#builder .supply-flow figure{margin:0 0 10px;padding:6px 8px;background:#f2f5f7}
+#builder .supply-flow img{display:block;width:100%;height:240px;object-fit:contain}
+#builder .supply-flow figcaption{font-size:12px;line-height:1.35;text-align:left}
+#builder .supply-flow-labels{display:grid;grid-template-columns:17fr 15fr 31fr 37fr;gap:8px;text-align:center;font-size:12px;color:#183b51}
+#builder .supply-flow-labels b+b:before{content:'→ ';color:#28765e}
+#builder .supply-progress{margin:8px 0 6px auto;width:48%;font-size:12px;font-weight:700;color:#183b51}
+#builder .supply-progress-track{display:block;height:9px;border:1px solid #183b51;background:#d3d8dc;margin-top:3px}
+#builder .supply-progress-track i{display:block;height:100%;background:#28765e;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#builder .supply-flow p{margin:6px 0 0}

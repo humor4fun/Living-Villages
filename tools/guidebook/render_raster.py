@@ -21,15 +21,17 @@ def render(faces,path,size=(1200,900),camera=(1,.85,-1.35),shadow=True,padding=.
   (blend if np.any((tex[:,:,3]>0)&(tex[:,:,3]<250)) else opaque).append(f)
  for f in opaque+sorted(blend,key=lambda f:float(f['v'].mean(axis=0)@eye)):
   verts=f['v'];p=np.stack([verts@right,-verts@up],axis=1)*scale+shift
-  a=p[1]-p[0];b=p[3]-p[0];det=a[0]*b[1]-a[1]*b[0]
+  last=2 if f.get('triangle') else 3
+  a=p[1]-p[0];b=p[last]-p[0];det=a[0]*b[1]-a[1]*b[0]
   if abs(det)<1e-7:continue
   x0=max(0,math.floor(p[:,0].min()));x1=min(W,math.ceil(p[:,0].max()));y0=max(0,math.floor(p[:,1].min()));y1=min(H,math.ceil(p[:,1].max()))
   if x0>=x1 or y0>=y1:continue
   yy,xx=np.mgrid[y0:y1,x0:x1];dx=xx+.5-p[0,0];dy=yy+.5-p[0,1]
   s=(dx*b[1]-dy*b[0])/det;t=(a[0]*dy-a[1]*dx)/det
   inside=(s>=0)&(s<=1)&(t>=0)&(t<=1)
-  z=verts[0]@eye+s*((verts[1]-verts[0])@eye)+t*((verts[3]-verts[0])@eye)
-  uv=f['uv'];u=uv[0,0]+s*(uv[1,0]-uv[0,0])+t*(uv[3,0]-uv[0,0]);v=uv[0,1]+s*(uv[1,1]-uv[0,1])+t*(uv[3,1]-uv[0,1])
+  if f.get('triangle'):inside &= s+t<=1
+  z=verts[0]@eye+s*((verts[1]-verts[0])@eye)+t*((verts[last]-verts[0])@eye)
+  uv=f['uv'];u=uv[0,0]+s*(uv[1,0]-uv[0,0])+t*(uv[last,0]-uv[0,0]);v=uv[0,1]+s*(uv[1,1]-uv[0,1])+t*(uv[last,1]-uv[0,1])
   pixels=f['pixels'];tx=np.floor(u).astype(np.int32)%pixels.shape[1];ty=np.floor(v).astype(np.int32)%pixels.shape[0];samples=pixels[ty,tx].astype(np.float32)/255
   mask=inside&(samples[:,:,3]>.02)&(z>=depth[y0:y1,x0:x1]-.00001)
   if not mask.any():continue
