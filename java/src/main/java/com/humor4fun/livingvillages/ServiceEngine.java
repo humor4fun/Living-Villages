@@ -1,0 +1,199 @@
+package com.humor4fun.livingvillages;
+
+import com.google.gson.*;
+import java.util.*;
+import net.minecraft.block.Blocks;
+import net.minecraft.inventory.Inventory;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.*;
+
+/** Bounded whole-stack native delivery; processing recipes must be implemented separately. */
+public final class ServiceEngine {
+  public static boolean supported(JsonElement e) {
+    try {
+      ServiceOrders.validate(e.getAsJsonObject());
+      return true;
+    } catch (RuntimeException ex) {
+      return false;
+    }
+  }
+
+  static void save(ServerWorld w, JsonObject order) {
+    ServiceOrders.validate(order);
+    var state = SettlementState.get(w);
+    int index = -1;
+    for (int i = 0; i < state.serviceOrders.size(); i++)
+      if (supported(state.serviceOrders.get(i))
+          && state.serviceOrders.get(i).getAsJsonObject().get("id").equals(order.get("id")))
+        index = i;
+    if (index < 0) state.serviceOrders.add(order);
+    else state.serviceOrders.set(index, order);
+    state.checkpoint(w);
+  }
+
+  public static List<JsonObject> orders(ServerWorld w, JsonObject town) {
+    return SettlementState.get(w).serviceOrders.asList().stream()
+        .filter(ServiceEngine::supported)
+        .map(JsonElement::getAsJsonObject)
+        .filter(o -> o.get("village").getAsString().equals(town.get("id").getAsString()))
+        .toList();
+  }
+
+  public static boolean assigned(ServerWorld w, WorkerEntity staff) {
+    return SettlementState.get(w).serviceOrders.asList().stream()
+        .filter(ServiceEngine::supported)
+        .map(JsonElement::getAsJsonObject)
+        .anyMatch(
+            o ->
+                o.get("staff").getAsString().equals(staff.getUuidAsString())
+                    && !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()));
+  }
+
+  public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
+    if (SettlementState.get(w).serviceOrders.size() >= 256)
+      throw new IllegalArgumentException(
+          "World service history full (256); archive finished orders first");
+    if (!staff.work.contains("store")
+        || !town.has("stores")
+        || town.getAsJsonArray("stores").isEmpty())
+      throw new IllegalArgumentException(
+          "Link personal storage and a separate communal output store first");
+    if (staff.role().equals("citizen") || assigned(w, staff))
+      throw new IllegalArgumentException("Choose working staff without an active service order");
+    if (orders(w, town).size() >= 32)
+      throw new IllegalArgumentException(
+          "Service history full (32); archive finished orders first");
+    var o = new JsonObject();
+    o.addProperty("version", 1);
+    o.addProperty("id", UUID.randomUUID().toString());
+    o.addProperty("village", town.get("id").getAsString());
+    o.addProperty("staff", staff.getUuidAsString());
+    o.addProperty("role", staff.role());
+    o.addProperty("service", "native_delivery");
+    o.addProperty("definition", 1);
+    o.addProperty("source", staff.work.getLong("store"));
+    o.addProperty("destination", town.getAsJsonArray("stores").get(0).getAsLong());
+    o.addProperty("slot", slot);
+    o.addProperty("progress", 0);
+    o.addProperty("state", "queued");
+    o.addProperty("reason", "Waiting for assigned staff");
+    save(w, o);
+    return o;
+  }
+
+  static void ready(ServerWorld w, JsonObject o) {
+    var town =
+        SettlementState.get(w).towns.asList().stream()
+            .map(JsonElement::getAsJsonObject)
+            .filter(t -> o.get("village").equals(t.get("id")))
+            .findFirst()
+            .orElse(null);
+    if (town == null
+        || town.getAsJsonArray("residents").asList().stream()
+            .noneMatch(r -> r.getAsJsonObject().get("uuid").equals(o.get("staff"))))
+      throw new IllegalArgumentException("Assigned staff is absent or dead");
+    var entity = w.getEntity(UUID.fromString(o.get("staff").getAsString()));
+    if (!(entity instanceof WorkerEntity staff) || !staff.isAlive())
+      throw new IllegalArgumentException("Assigned staff is absent, dead or unloaded");
+    if (!staff.role().equals(o.get("role").getAsString()) || staff.role().equals("citizen"))
+      throw new IllegalArgumentException(
+          "Assigned staff changed profession; cancel and create a new order");
+    if (town.has("workersPaused") && town.get("workersPaused").getAsBoolean()
+        || town.has("pending") && !town.get("pending").isJsonNull())
+      throw new IllegalArgumentException("Settlement work is paused");
+  }
+
+  static Inventory store(ServerWorld w, BlockPos at, WorkerEntity staff) {
+    if (!w.isChunkLoaded(at))
+      throw new IllegalArgumentException("Source or output store is unloaded");
+    var block = w.getBlockState(at);
+    if (!block.isOf(Blocks.CHEST)
+        && !block.isOf(Blocks.TRAPPED_CHEST)
+        && !block.isOf(Blocks.BARREL))
+      throw new IllegalArgumentException("Storage equipment is missing, broken or unsupported");
+    var inv = NativeInventories.at(w, at);
+    if (inv == null) throw new IllegalArgumentException("Storage equipment is missing or broken");
+    if (!at.isWithinDistance(staff.getPos(), 8))
+      throw new IllegalArgumentException(
+          "Assigned staff must be within eight blocks of both stores");
+    boolean access = false;
+    for (var d : Direction.Type.HORIZONTAL) {
+      var p = at.offset(d);
+      if (w.isChunkLoaded(p)
+          && w.getBlockState(p).isAir()
+          && w.getBlockState(p.up()).isAir()
+          && w.getBlockState(p.down()).isSolidBlock(w, p.down())) access = true;
+    }
+    if (!access) throw new IllegalArgumentException("Store needs a clear standing space");
+    return inv;
+  }
+
+  public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) {
+    var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
+    var source = BlockPos.fromLong(o.get("source").getAsLong());
+    var destination = BlockPos.fromLong(o.get("destination").getAsLong());
+    var from = store(w, source, staff);
+    var to = store(w, destination, staff);
+    // Double chest instances are wrappers; adjacent halves are conservatively aliases.
+    if (source.equals(destination)
+        || from == to
+        || from.size() > 27 && source.getManhattanDistance(destination) == 1)
+      throw new IllegalArgumentException(
+          "Choose separate stores; double-chest halves share one inventory");
+    int input = o.get("slot").getAsInt();
+    if (input >= from.size() || from.getStack(input).isEmpty())
+      throw new IllegalArgumentException("Missing input: selected source slot is empty");
+    int output = -1;
+    for (int i = 0; i < to.size(); i++)
+      if (to.getStack(i).isEmpty()) {
+        output = i;
+        break;
+      }
+    if (output < 0)
+      throw new IllegalArgumentException("Output storage is full; needs an empty slot");
+    if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+      throw new IllegalArgumentException(
+          "Native stack exceeds output capacity; original remains in source");
+    int reserved = output;
+    return new ServiceOrders.Plan(output, () -> handoff(from, to, input, reserved));
+  }
+
+  public static void handoff(Inventory from, Inventory to, int input, int output) {
+    if (from == to || from.getStack(input).isEmpty() || !to.getStack(output).isEmpty())
+      throw new IllegalArgumentException("Reserved storage changed");
+    if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+      throw new IllegalArgumentException("Native stack exceeds output capacity");
+    // Transfer the actual native object including all components, no ID/count codec.
+    var original = from.removeStack(input);
+    try {
+      to.setStack(output, original);
+    } catch (RuntimeException ex) {
+      // No guessed compensation if an inventory implementation wrote then threw.
+      // Vanilla chest/barrel setStack is synchronous. Retain native custody at source
+      // only when output is still empty; otherwise pause with the native locations.
+      if (to.getStack(output).isEmpty() && from.getStack(input).isEmpty())
+        from.setStack(input, original);
+      throw ex;
+    }
+    from.markDirty();
+    to.markDirty();
+  }
+
+  public static void tick(ServerWorld w) {
+    var active =
+        SettlementState.get(w).serviceOrders.asList().stream()
+            .filter(ServiceEngine::supported)
+            .map(JsonElement::getAsJsonObject)
+            .filter(o -> !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()))
+            .toList();
+    if (active.isEmpty()) return;
+    var o = active.get(Math.floorMod((int) (w.getTime() / 20), active.size()));
+    try {
+      ServiceOrders.step(o, () -> ready(w, o), order -> prepare(w, order), next -> save(w, next));
+    } catch (RuntimeException ex) {
+      LivingVillages.LOGGER.warn("Service order paused; native stores preserved", ex);
+    }
+  }
+
+  private ServiceEngine() {}
+}

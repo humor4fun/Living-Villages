@@ -10,6 +10,9 @@ import {designMetadata} from "./design-metadata.js";
 import {hostile} from "./factions.js";
 import {createWorkerUpgrades} from './worker-upgrades.js';
 import {roadPoints} from './roads.js';
+import {createServiceOrders,validateServiceOrder} from './service-orders.js';
+import {createNativeServiceAdapter} from './service-native.js';
+const SERVICE="living_villages:service_";
 const JOB="living_villages:worker_",SETTINGS="living_villages:workforce_";
 const key=b=>`${b.id}:${b.variant}`,floor=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
 const plants=new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:snow_layer","minecraft:poppy","minecraft:dandelion"]);
@@ -41,6 +44,18 @@ export function createWorkforce(options){
  const navigation=createWorkerNavigation({world,put,read});
  const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
  const production=createWorkerProduction(api),exploration=createWorkerExploration({...api,production}),quarries=createWorkerQuarries({...api,production}),upgrades=createWorkerUpgrades(api);
+ const serviceRecords=new Map(),serviceErrors=[];
+ const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{
+  if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
+  const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
+  world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
+ },adapter:createNativeServiceAdapter({stores,read,entity,locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
+  const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
+  if(!r||!a?.isValid||(a.getComponent("minecraft:health")?.currentValue??1)<=0)throw Error("Assigned staff is absent, dead or unloaded");
+  if(r.role!==o.role||r.role==="citizen")throw Error("Assigned staff changed profession; cancel and create a new order");
+  if(!config(v).enabled||v.pending||v.defeated)throw Error("Settlement work is paused");
+  const j=records.get(o.staff);if(j?.pending||j?.infraReceipt||j?.birth||j?.colony)throw Error("Assigned staff is recovering another operation");
+ }});
  function getJob(v,r){let job=records.get(r.id);if(!job)job=put({version:1,id:r.id,village:v.id,role:r.role,...(v.founding&&r.role==="farmer"?{crop:"wheat"}:{}),index:v.residents.findIndex(t=>t.id===r.id),store:personalStore(v,r)??null,task:null,pending:null});
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;
@@ -116,11 +131,14 @@ export function createWorkforce(options){
  function crewAt(r,p){if(!r.crewVillage)return true;return [...records.values()].some(j=>j.village===r.crewVillage&&j.role==="road_builder"&&entity(j.id)?.isValid&&workerDistance(entity(j.id).location,p)<6&&(r.ready&&!r.dirty||j.roadCredit?.stamp===roads.workStamp(r)));}
  function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages(),active=[];
   try{
+   const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
+   if(orders.length){stepBudget();services.step(orders[Math.floor(now/WORKER.interval)%orders.length].id);}
    for(const v of villages)if(!v.pending&&!v.defeated){administration(v,now);if(config(v).enabled)for(const r of v.residents)if(r.kind==="custom"&&r.role!=="citizen"&&entity(r.id)?.isValid)active.push({v,r});}
    const selected=new Set();let visited=0;for(let n=0;n<Math.min(WORKER.active,active.length);n++){
     const {v,r}=active[(turn+n)%active.length],actor=entity(r.id);selected.add(r.id);visited++;let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
+     if([...serviceRecords.values()].some(o=>o.staff===r.id&&!["completed","cancelled","paused"].includes(o.state))){statuses.set(r.id,"Assigned to a depot delivery; see Service orders");continue;}
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}
      if(job.birth){production.birth(job,now);continue;}
@@ -149,10 +167,12 @@ export function createWorkforce(options){
  }
  function init(){try{
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(JOB)){const r=JSON.parse(world.getDynamicProperty(key));validateWorker(r);if(key!==JOB+r.id)throw Error("Invalid worker save");records.set(r.id,r);}else if(key.startsWith(SETTINGS)){const s=JSON.parse(world.getDynamicProperty(key));validateWorkforce(s);if(key!==SETTINGS+s.village)throw Error("Invalid workforce settings key");settings.set(s.village,s);}
+  for(const key of world.getDynamicPropertyIds())if(key.startsWith(SERVICE)){try{const o=validateServiceOrder(JSON.parse(world.getDynamicProperty(key)));if(key!==SERVICE+o.id)throw Error("Invalid service key");serviceRecords.set(o.id,o);}catch{serviceErrors.push(key);console.warn("[Living Villages] Unsupported service record preserved: "+key);}}
   exploration.init();navigation.init();upgrades.init();initialized=true;
  }catch(error){disabled=true;console.error("[Living Villages] Workforce paused; saved records preserved: "+error);}}
  system.run(init);system.runInterval(tick,WORKER.interval);
  world.afterEvents.entitySpawn?.subscribe(event=>{system.run(()=>{const projectile=event.entity;if(!projectile?.isValid||projectile.typeId!=="minecraft:arrow")return;let owner;try{owner=projectile.getComponent("minecraft:projectile")?.owner;}catch{return;}const job=owner&&records.get(owner.id);if(job?.role!=="ranger")return;try{if(job.pending)throw Error("Busy");const slots=stores.plan([{entity:job.id}],{arrow:1}).slots;stores.commit(job,{slots});}catch{projectile.remove();}});});
  Object.assign(api,{records,configure,config,exploration,navigation,upgrades});
- return {tick,init,records,statuses,config,configure,assign,getJob,publicStores,stores,production,navigation,exploration,upgrades,api,read,surface,inventoryLocked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1)),protectedAt,collides:(o,p)=>[...records.values()].some(j=>j.task?.site&&protectedAt(j.task.site)&&j.task.site.x>=o.x-10&&j.task.site.x<o.x+p.width+10&&j.task.site.z>=o.z-10&&j.task.site.z<o.z+p.depth+10),crewAt,refreshBudget:()=>{reads=0;operations=0;},roadIds:()=>roads.all().filter(r=>r.crewVillage).map(r=>r.id),isDisabled:()=>disabled};
+ services.errors=serviceErrors;
+ return {tick,init,records,services,statuses,config,configure,assign,getJob,publicStores,stores,production,navigation,exploration,upgrades,api,read,surface,inventoryLocked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1)),protectedAt,collides:(o,p)=>[...records.values()].some(j=>j.task?.site&&protectedAt(j.task.site)&&j.task.site.x>=o.x-10&&j.task.site.x<o.x+p.width+10&&j.task.site.z>=o.z-10&&j.task.site.z<o.z+p.depth+10),crewAt,refreshBudget:()=>{reads=0;operations=0;},roadIds:()=>roads.all().filter(r=>r.crewVillage).map(r=>r.id),isDisabled:()=>disabled};
 }

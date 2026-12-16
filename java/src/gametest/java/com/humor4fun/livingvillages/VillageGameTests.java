@@ -11,6 +11,288 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.GameMode;
 
 public class VillageGameTests implements FabricGameTest {
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "services")
+  public void nativeServiceCapacityInputsAndEquipmentWaitWithoutCharges(TestContext context) {
+    var w = context.getWorld();
+    var a = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    var b = a.east(4);
+    for (int x = -1; x <= 5; x++)
+      for (int z = -1; z <= 1; z++) {
+        w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
+        w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
+        w.setBlockState(a.add(x, 1, z), Blocks.AIR.getDefaultState());
+      }
+    w.setBlockState(a, Blocks.BARREL.getDefaultState());
+    w.setBlockState(b, Blocks.BARREL.getDefaultState());
+    var source = NativeInventories.at(w, a);
+    var output = NativeInventories.at(w, b);
+    source.setStack(0, new ItemStack(Items.COAL, 4));
+    for (int n = 0; n < output.size(); n++) output.setStack(n, new ItemStack(Items.DIAMOND, 64));
+    var staff = VillageEntities.WORKER.create(w);
+    staff.refreshPositionAndAngles(a.getX() + 2.5, a.getY(), a.getZ() + .5, 0, 0);
+    w.spawnEntity(staff);
+    var order = new com.google.gson.JsonObject();
+    order.addProperty("staff", staff.getUuidAsString());
+    order.addProperty("source", a.asLong());
+    order.addProperty("destination", b.asLong());
+    order.addProperty("slot", 0);
+    try {
+      assertServiceWait(context, w, order, "full");
+      context.assertEquals(source.getStack(0).getCount(), 4, "Full output preserves native input");
+      output.clear();
+      source.clear();
+      assertServiceWait(context, w, order, "Missing input");
+      source.setStack(0, new ItemStack(Items.COAL, 4));
+      w.setBlockState(b, Blocks.STONE.getDefaultState());
+      assertServiceWait(context, w, order, "equipment");
+      context.assertEquals(source.getStack(0).getCount(), 4, "Broken equipment takes no supplies");
+      order.addProperty("destination", new BlockPos(12000000, 64, 12000000).asLong());
+      assertServiceWait(context, w, order, "unloaded");
+      context.assertEquals(source.getStack(0).getCount(), 4, "Unloaded output takes no supplies");
+    } finally {
+      staff.discard();
+    }
+    context.complete();
+  }
+
+  private static void assertServiceWait(
+      TestContext context,
+      net.minecraft.server.world.ServerWorld w,
+      com.google.gson.JsonObject o,
+      String reason) {
+    try {
+      ServiceEngine.prepare(w, o);
+      throw new AssertionError("Expected service shortage: " + reason);
+    } catch (IllegalArgumentException ex) {
+      context.assertTrue(
+          ex.getMessage().contains(reason), "Actionable native shortage: " + ex.getMessage());
+    }
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "services")
+  public void serviceHandoffPreservesNativeEnchantedCustomEquipmentAndNeverReplays(
+      TestContext context) {
+    var w = context.getWorld();
+    var source = context.getAbsolutePos(new BlockPos(1, 2, 1));
+    var destination = source.east(4);
+    for (int x = -1; x <= 5; x++)
+      for (int z = -1; z <= 1; z++) {
+        w.setBlockState(source.add(x, -1, z), Blocks.STONE.getDefaultState());
+        w.setBlockState(source.add(x, 0, z), Blocks.AIR.getDefaultState());
+        w.setBlockState(source.add(x, 1, z), Blocks.AIR.getDefaultState());
+      }
+    w.setBlockState(source, Blocks.BARREL.getDefaultState());
+    w.setBlockState(destination, Blocks.BARREL.getDefaultState());
+    var item = new ItemStack(Items.DIAMOND_PICKAXE);
+    item.setDamage(47);
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+        net.minecraft.text.Text.literal("Family tool"));
+    var custom = new net.minecraft.nbt.NbtCompound();
+    custom.putString("addon:custom", "keep");
+    item.set(
+        net.minecraft.component.DataComponentTypes.CUSTOM_DATA,
+        net.minecraft.component.type.NbtComponent.of(custom));
+    item.addEnchantment(
+        w.getRegistryManager()
+            .getWrapperOrThrow(net.minecraft.registry.RegistryKeys.ENCHANTMENT)
+            .getOrThrow(net.minecraft.enchantment.Enchantments.UNBREAKING),
+        3);
+    var expected = item.copy();
+    NativeInventories.at(w, source).setStack(0, item);
+    var staff = VillageEntities.WORKER.create(w);
+    staff.refreshPositionAndAngles(source.getX() + 2.5, source.getY(), source.getZ() + .5, 0, 0);
+    staff.role("storekeeper");
+    staff.work.putLong("store", source.asLong());
+    w.spawnEntity(staff);
+    var town = new com.google.gson.JsonObject();
+    town.addProperty("id", java.util.UUID.randomUUID().toString());
+    var residents = new com.google.gson.JsonArray();
+    var resident = new com.google.gson.JsonObject();
+    resident.addProperty("uuid", staff.getUuidAsString());
+    residents.add(resident);
+    town.add("residents", residents);
+    var stores = new com.google.gson.JsonArray();
+    stores.add(destination.asLong());
+    town.add("stores", stores);
+    var state = SettlementState.get(w);
+    state.towns.add(town);
+    try {
+      var ref =
+          new java.util.concurrent.atomic.AtomicReference<>(
+              ServiceEngine.enqueue(w, town, staff, 0));
+      for (int n = 0; n < 8; n++)
+        ServiceOrders.step(
+            ref.get(),
+            () -> ServiceEngine.ready(w, ref.get()),
+            o -> ServiceEngine.prepare(w, o),
+            ref::set);
+      context.assertTrue(
+          NativeInventories.at(w, source).isEmpty(), "Input has one owner after handoff");
+      context.assertTrue(
+          ItemStack.areEqual(expected, NativeInventories.at(w, destination).getStack(0)),
+          "Names, wear, enchantments and custom data survive actual native inventories");
+      // Exercise both sides of each handoff journal boundary against real native
+      // stores and the settlement NBT decoder. This models order restart, not a
+      // claim that independent chunk/property saves form an atomic database.
+      for (String stop : new String[] {"prepared", "completed"}) {
+        for (boolean after : new boolean[] {false, true}) {
+          NativeInventories.at(w, source).setStack(0, expected.copy());
+          NativeInventories.at(w, destination).clear();
+          var initial = ref.get().deepCopy();
+          initial.addProperty("state", "working");
+          initial.addProperty("progress", 2);
+          ServiceEngine.save(w, initial);
+          ref.set(initial);
+          var fired = new java.util.concurrent.atomic.AtomicBoolean();
+          try {
+            ServiceOrders.step(
+                ref.get(),
+                () -> ServiceEngine.ready(w, ref.get()),
+                o -> ServiceEngine.prepare(w, o),
+                next -> {
+                  boolean fail =
+                      next.get("state").getAsString().equals(stop)
+                          && fired.compareAndSet(false, true);
+                  if (fail && !after) throw new IllegalStateException("Injected order restart");
+                  ServiceEngine.save(w, next);
+                  ref.set(next);
+                  if (fail) throw new IllegalStateException("Injected order restart");
+                });
+          } catch (IllegalStateException ex) {
+            context.assertEquals(
+                ex.getMessage(), "Injected order restart", "Expected interruption");
+          }
+          context.assertTrue(fired.get(), "The selected native journal boundary was interrupted");
+          var decoded =
+              SettlementState.read(
+                  state.writeNbt(new net.minecraft.nbt.NbtCompound(), w.getRegistryManager()),
+                  w.getRegistryManager());
+          String id = initial.get("id").getAsString();
+          ref.set(
+              decoded.serviceOrders.asList().stream()
+                  .map(com.google.gson.JsonElement::getAsJsonObject)
+                  .filter(o -> o.get("id").getAsString().equals(id))
+                  .findFirst()
+                  .orElseThrow());
+          for (int n = 0; n < 8; n++)
+            ServiceOrders.step(
+                ref.get(),
+                () -> ServiceEngine.ready(w, ref.get()),
+                o -> ServiceEngine.prepare(w, o),
+                next -> {
+                  ServiceEngine.save(w, next);
+                  ref.set(next);
+                });
+          var input = NativeInventories.at(w, source).getStack(0);
+          var output = NativeInventories.at(w, destination).getStack(0);
+          context.assertEquals(
+              (input.isEmpty() ? 0 : 1) + (output.isEmpty() ? 0 : 1),
+              1,
+              "Exactly one native owner after " + stop + "/" + after);
+          context.assertTrue(
+              ItemStack.areEqual(expected, input.isEmpty() ? output : input),
+              "Every native component survives interrupted intent/completion and repeated"
+                  + " recovery");
+        }
+      }
+      var interrupted = ref.get().deepCopy();
+      interrupted.addProperty("state", "prepared");
+      ref.set(interrupted);
+      for (int n = 0; n < 8; n++)
+        ServiceOrders.step(
+            ref.get(),
+            () -> {
+              throw new AssertionError(
+                  "Prepared recovery must not execute staff or inventory adapters");
+            },
+            o -> {
+              throw new AssertionError("No replay");
+            },
+            ref::set);
+      context.assertEquals(
+          ref.get().get("state").getAsString(), "paused", "Uncertain native handoff pauses");
+      context.assertTrue(
+          ItemStack.areEqual(expected, NativeInventories.at(w, destination).getStack(0)),
+          "Recovery never rebuilds or duplicates equipment");
+    } finally {
+      state
+          .serviceOrders
+          .asList()
+          .removeIf(o -> o.getAsJsonObject().get("village").equals(town.get("id")));
+      state.towns.remove(town);
+      staff.discard();
+    }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "services")
+  public void serviceShortagesAndReassignmentPreserveNativeSource(TestContext context) {
+    var w = context.getWorld();
+    var at = context.getAbsolutePos(new BlockPos(2, 2, 2));
+    w.setBlockState(at, Blocks.BARREL.getDefaultState());
+    NativeInventories.at(w, at).setStack(0, new ItemStack(Items.DIAMOND, 4));
+    var staff = VillageEntities.WORKER.create(w);
+    staff.role("storekeeper");
+    staff.work.putLong("store", at.asLong());
+    w.spawnEntity(staff);
+    var town = new com.google.gson.JsonObject();
+    town.addProperty("id", UUID.randomUUID().toString());
+    var residents = new com.google.gson.JsonArray();
+    var r = new com.google.gson.JsonObject();
+    r.addProperty("uuid", staff.getUuidAsString());
+    residents.add(r);
+    town.add("residents", residents);
+    var stores = new com.google.gson.JsonArray();
+    stores.add(at.east(4).asLong());
+    town.add("stores", stores);
+    var state = SettlementState.get(w);
+    state.towns.add(town);
+    try {
+      var ref =
+          new java.util.concurrent.atomic.AtomicReference<>(
+              ServiceEngine.enqueue(w, town, staff, 0));
+      staff.role("farmer");
+      ServiceOrders.step(
+          ref.get(),
+          () -> ServiceEngine.ready(w, ref.get()),
+          o -> ServiceEngine.prepare(w, o),
+          ref::set);
+      context.assertEquals(ref.get().get("state").getAsString(), "waiting", "Reassignment waits");
+      context.assertTrue(
+          ref.get().get("reason").getAsString().contains("profession"),
+          "Actionable reassignment reason");
+      staff.role("storekeeper");
+      staff.setHealth(0);
+      ServiceOrders.step(
+          ref.get(),
+          () -> ServiceEngine.ready(w, ref.get()),
+          o -> ServiceEngine.prepare(w, o),
+          ref::set);
+      context.assertTrue(
+          ref.get().get("reason").getAsString().contains("dead"),
+          "Dead staff cannot consume supplies");
+      residents.remove(r);
+      ServiceOrders.step(
+          ref.get(),
+          () -> ServiceEngine.ready(w, ref.get()),
+          o -> ServiceEngine.prepare(w, o),
+          ref::set);
+      context.assertTrue(
+          ref.get().get("reason").getAsString().contains("absent"), "Absent staff waits");
+      context.assertEquals(
+          NativeInventories.at(w, at).getStack(0).getCount(), 4, "No charge across staff changes");
+    } finally {
+      state
+          .serviceOrders
+          .asList()
+          .removeIf(o -> o.getAsJsonObject().get("village").equals(town.get("id")));
+      state.towns.remove(town);
+      staff.discard();
+    }
+    context.complete();
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void newSettlementCanChooseGrandLandmarkWithoutBuildingsOrResidents(TestContext context) {
     var town = new com.google.gson.JsonObject();

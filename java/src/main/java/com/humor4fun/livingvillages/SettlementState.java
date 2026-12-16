@@ -12,6 +12,7 @@ public final class SettlementState extends PersistentState {
   public JsonObject clinicCooldowns = new JsonObject();
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
+  public JsonArray serviceOrders = new JsonArray();
   public net.minecraft.nbt.NbtList machineZones = new net.minecraft.nbt.NbtList();
   public net.minecraft.nbt.NbtList pendingGraves = new net.minecraft.nbt.NbtList();
 
@@ -36,6 +37,7 @@ public final class SettlementState extends PersistentState {
       if (root.has("clinicCooldowns"))
         result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
+      if (root.has("serviceOrders")) result.serviceOrders = root.getAsJsonArray("serviceOrders");
     }
     return result;
   }
@@ -49,6 +51,7 @@ public final class SettlementState extends PersistentState {
     root.add("towns", towns);
     root.add("clinicCooldowns", clinicCooldowns);
     root.add("placedLogs", placedLogs);
+    root.add("serviceOrders", serviceOrders);
     // NBT strings use a 65,535-byte modified UTF limit. Large construction
     // journals must be byte arrays; the native persistent-state file compresses them.
     nbt.remove("towns");
