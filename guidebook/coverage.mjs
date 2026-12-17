@@ -11,7 +11,9 @@ export const TOPIC_SOURCES={
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
  // Farmer plans/reserves and native pending ownership: #field-and-forest,
  // #farmer-crop-plans, #farmer-seed-reserves, #farmer-harvest-recovery.
- forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody'],
+ // Gardener explicit planting, reserves, demand and native recovery:
+ // #gardener-public-plots on the same field-and-forest reader-facing page.
+ forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody','gardener'],
  machinery:['machinery','machinery-runtime','pump-packets','pump-tiers','quarry-cargo','quarry-visuals'],
  roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
  supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
