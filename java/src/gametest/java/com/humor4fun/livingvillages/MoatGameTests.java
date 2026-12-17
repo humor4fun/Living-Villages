@@ -15,6 +15,28 @@ import net.minecraft.util.math.BlockPos;
 
 /** Native read-only preview evidence only; NOT proof of paid fill/refund custody. */
 public class MoatGameTests implements FabricGameTest {
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=40,batchId="moat-commission")
+  public void moatDryCommissionPreservesNativeOrnamentalWaterAndBridge(TestContext c) {
+    var template=com.google.gson.JsonParser.parseString("""
+      {"palette":["minecraft:water","minecraft:oak_planks","minecraft:air"],
+       "blocks":[[0,0,0,0],[1,0,0,1],[2,0,0,0]],"layoutSeed":79,
+       "moatBasin":{"version":1,"fillableCount":1,"migration":"legacy-uncredited","cells":[[0,0,0]]}}
+      """).getAsJsonObject();
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(2,2,2));
+    w.setBlockState(at,Blocks.WATER.getDefaultState(),3);
+    w.setBlockState(at.east(),Blocks.OAK_PLANKS.getDefaultState(),3);
+    w.setBlockState(at.east(2),Blocks.WATER.getDefaultState(),3);
+    MoatControls.dryCommission(template);
+    for(var e:template.getAsJsonArray("blocks")){
+      var p=e.getAsJsonArray();var name=template.getAsJsonArray("palette").get(p.get(3).getAsInt()).getAsString();
+      w.setBlockState(at.add(p.get(0).getAsInt(),p.get(1).getAsInt(),p.get(2).getAsInt()),
+          name.equals("minecraft:air")?Blocks.AIR.getDefaultState():name.equals("minecraft:water")?Blocks.WATER.getDefaultState():Blocks.OAK_PLANKS.getDefaultState(),3);
+    }
+    c.assertTrue(w.getBlockState(at).isAir(),"Only the declared new basin commissions dry");
+    c.assertTrue(w.getBlockState(at.east()).isOf(Blocks.OAK_PLANKS),"Bridge fixture stays intact");
+    c.assertTrue(w.getBlockState(at.east(2)).isOf(Blocks.WATER),"Ornamental water outside the basin stays water");
+    c.complete();
+  }
   private static Inventory reconstructed(net.minecraft.server.world.ServerWorld w, BlockPos at, NbtCompound saved) {
     for (var e : saved.getList("block_entities", 10)) {
       var n = (NbtCompound)e;

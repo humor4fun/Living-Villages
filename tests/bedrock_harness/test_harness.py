@@ -34,6 +34,61 @@ NATIVE_WARN = '[2026-12-17 02:02:37:786 WARN] [Scripting] '
 
 
 class HarnessTests(unittest.TestCase):
+    def api_fixture(self,root):
+        identity={**IDENTITY,'source_tree':'c'*40,'declared_module':'2.9.0','stage':'smoke'}
+        original={'typeId':'minecraft:water_bucket','amount':1,'maxAmount':1,'weight':64,'nameTag':'fixture'}
+        records=[{**identity,'phase':'initial','tick':0,'kind':kind,**extra} for kind,extra in [
+            ('READY',{}),('CASE_START',{'case':'stable_import'}),
+            ('CASE_END',{'case':'stable_import','status':'observed','observation':{'sample':original,'clone':original,
+             'method':{'type':'function'},'consoleSourceEntityPresent':False}}),('END',{'status':'observed'})]]
+        log=root/'actual-run/evidence/initial.log';log.parent.mkdir(parents=True)
+        log.write_text('[LV26-NET] {"host_inode":1,"net_inode":2,"interfaces":["lo"],"loopback_up":true}\nVersion: 1.26.71.1\n'+''.join(NATIVE_WARN+'[LV26] '+json.dumps(r)+'\n' for r in records))
+        result={'status':'OBSERVED_LINUX_BDS_ONLY','engine_version':'1.26.71.1','identity':identity,'postguards':{'source':True},
+                'phases':[{'exit':0,'error':None,'clean_stop_waited':True,'records':records,'log_sha256':runner.digest(log)}]}
+        evidence={'scope':'ACTUAL_LINUX_BDS_STABLE_2_9_IMPORT_AND_NATIVE_ITEM_CLONE_SMOKE_ONLY','actual_outer_exit':0,
+                  'owned_waited':True,'actual_result':result,'archive':[{'path':str(log),'sha256':runner.digest(log)}]}
+        path=root/'qualified.json';path.write_text(json.dumps(evidence));return path,evidence,log
+
+    def test_pinned_prior_api_evidence_is_explicit_lineage_never_new_source_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path,evidence,log=self.api_fixture(Path(tmp));pin=runner.digest(path)
+            q=runner.qualified_api(path,pin,'1.26.71.1','b'*64)
+            self.assertEqual(q['qualified_source_head'],'a'*40);self.assertTrue(q['new_source_requires_native_run'])
+            self.assertFalse(q['minimum_engine_qualified'])
+            for version,binary in [('1.26.40.1','b'*64),('1.26.71.1','c'*64)]:
+                with self.assertRaises(EvidenceError):runner.qualified_api(path,pin,version,binary)
+            with self.assertRaises(EvidenceError):runner.qualified_api(path,'f'*64,'1.26.71.1','b'*64)
+            log.write_text(log.read_text()+'changed\n')
+            with self.assertRaisesRegex(EvidenceError,'log changed'):runner.qualified_api(path,pin,'1.26.71.1','b'*64)
+
+    def test_api_qualification_cannot_hide_failed_exit_guards_or_non_clone_evidence(self):
+        for change in ['exit','guard','clone','scope']:
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as tmp:
+                path,evidence,log=self.api_fixture(Path(tmp))
+                if change=='exit':evidence['actual_result']['phases'][0]['exit']=3
+                if change=='guard':evidence['actual_result']['postguards']['source']=False
+                if change=='clone':evidence['actual_result']['phases'][0]['records'][2]['observation']['clone']={}
+                if change=='scope':evidence['scope']='device/full-paid-service'
+                path.write_text(json.dumps(evidence))
+                with self.assertRaises(EvidenceError):runner.qualified_api(path,runner.digest(path),'1.26.71.1','b'*64)
+
+    def test_capacity_and_ordinary_reload_preparation_bind_new_production_helpers_without_actor(self):
+        for stage,cases,restart in [('capacity',['capacity','native_vessel_staging'],[]),('custody-reload',['native_custody_checkpoint'],['native_custody_reload'])]:
+            with self.subTest(stage=stage),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);engine,inv,_=self.fake_engine(root);run=root/'private'
+                args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
+                    readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),
+                    inventory=str(inv),stage=stage,fixture=None,fixture_manifest=None,gametest_version=None,api_qualification='PINNED ROOT RECEIPT',api_qualification_sha='f'*64)
+                with patch.object(runner,'source_binding',return_value={'head':'d'*40,'tree':'e'*40,'files':[]}),\
+                     patch.object(runner,'qualified_api',return_value={'new_source_requires_native_run':True}),patch.object(runner,'output_path',return_value=run):
+                    p=runner.prepare(args)
+                self.assertEqual(p['cases'],cases);self.assertEqual(p['restart_cases'],restart)
+                self.assertLessEqual(p['limits']['overall_alarm_seconds']+p['limits']['cleanup_reserve_seconds'],600)
+                scripts=run/'behavior_packs/lv26_probe/scripts'
+                for name in ['moat-vessels.js','moat-claims.js']:
+                    self.assertEqual(runner.digest(scripts/name),runner.digest(runner.PROJECT/'packs/living_villages_bp/scripts'/name))
+                self.assertEqual(json.loads((scripts.parent/'manifest.json').read_text())['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
+                self.assertFalse(p['executed']);self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
     def test_protocol_requires_identity_cases_and_terminal_without_assuming_observation_values(self):
         p = Protocol(IDENTITY,"1.26.71.1",["x"],"initial")
         def send(kind, **kw):

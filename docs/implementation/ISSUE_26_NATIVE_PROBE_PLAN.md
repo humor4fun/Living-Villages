@@ -210,3 +210,23 @@ Source/no-op/engine review and new UUID/world/preparation/grant remain separate;
 worker runs no BDS/Gradle/heavy/artifact jobs or actual namespace probe this turn.
 Literal base remainscbd2219; exact head/tree/commands/exits/hashes/full plans in
 handoff. Full moat/API mechanics remain incomplete/unqualified.
+
+## After actual0dc API smoke: production staging and separate native stages
+
+Root68558 finished exit0/clean waited stop with READY/CASE/END; water_bucket
+clone preserved observed amount1/max1/weight64/name/lore/dynamic property and
+consoleSourceEntityPresent=false. Qualification SHA5f83814dbed1e10b31cf9d9f37c5e63cb8f4786f4ac07d9397258d7f38db3140.
+Failed1481 was pre-Popen preparation, not a native run. No paid/flow/player/GT/
+minimum-version acceptance transfers. Production manifest target remains2.9/ui2
+/minengine1.26.40, UUIDs unchanged.
+
+New production native vessel survey/staging preserves opaque Native ItemStacks
+and uses independent per-vessel storage, never JSON credits/public debit/empty
+issuance. Bedrock controls show actual carried filled counts. Java commission
+now dries only declared saved-basin cells, preserving ornamental water/fixtures,
+with authored unit and actual headless GameTest regression pending native slots.
+New capacity/custody-reload stages and exact lineage/closure/bounds are declared
+in ISSUE_26_NEXT_NATIVE_PROBES.json. No engine preparation/execution by worker.
+After source hold, manager binds new source/runtime/world and separate root grant.
+Public Bedrock paid/source/flow/refund authority and completeboth-edition scope
+still require implementation and actual independent-barrier/mutation evidence.
