@@ -204,3 +204,32 @@ event stream, raw logs, ledger and a hashed `failure-diagnostics.json` inventory
 the path appears in the unittest log. This avoids losing nonenumerable Error
 messages to the native JSON event serializer or deleting evidence during teardown.
 Old failed runs remain failed evidence; fresh gates must use the rebased source.
+
+## Exact JUnit injected-parameter identities (inventory version 2)
+
+New inventories retain each unit method's source-derived `parameter_types` and
+`display_name`. The supported authored forms are `@Test void method()` and a
+single fully qualified
+`@org.junit.jupiter.api.io.TempDir java.nio.file.Path parameter` injection. The
+latter has type `java.nio.file.Path` and JUnit display `method(Path)`. Short imported
+parameter spellings, unknown annotations/types, varargs, annotation arguments,
+multiple parameters and overloaded/colliding methods are unsupported and fail
+closed; extend this conservative grammar only with reviewed source/runtime evidence.
+Qualified unsupported test annotations are counted, so they cannot silently vanish
+from an otherwise supported source file.
+
+Unit XML must match the exact source-derived display, including method/type case,
+parentheses and parameter count, together with the Java classname guard. The
+verifier does not strip arbitrary parameters or infer a source type from XML.
+No-arg `method()` cannot stand in for `method(Path)`. Fabric qualified/template
+matching remains server-only. Existing duplicate/missing/unsuccessful-case,
+raw-report hash, freshness and unchanged-source checks continue to apply.
+Regenerate **new** version-2 manifests after review/merge; never rewrite an active
+or historical version-1 manifest or upgrade a failed run to passed.
+
+For archived native compatibility proof, verify the manager's immutable input and
+archive inventories before/after, compare the entire relevant Java-source manifest
+with the originally qualified freeze, then run the checker against the original
+report paths/hashes and original native start bound. Do not touch report mtimes or
+replace that lower bound with the proof's current time. Record this as a new
+read-only checker proof, not a new native execution or reuse of prior failed gates.

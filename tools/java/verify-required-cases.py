@@ -24,6 +24,16 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def unit_parameters(raw):
+    """Only the reviewed JUnit authored styles; never infer types from XML."""
+    if not raw.strip():
+        return []
+    require(re.fullmatch(r'\s*@org\.junit\.jupiter\.api\.io\.TempDir\s+'
+                         r'java\.nio\.file\.Path\s+[A-Za-z_$][\w$]*\s*', raw) is not None,
+            'Unsupported/ambiguous JUnit parameter signature')
+    return ['java.nio.file.Path']
+
+
 def inventory(root, units=()):
     root = Path(root)
     registration = root / 'java/src/gametest/resources/fabric.mod.json'
@@ -46,15 +56,23 @@ def inventory(root, units=()):
         if kind == 'server':
             registered.append(clazz)
         annotation = 'GameTest' if kind == 'server' else 'Test'
-        marks = re.findall(r'@' + annotation + r'\b', text)
-        names = re.findall(r'@' + annotation + r'\b\s*(?:\([^)]*\)\s*)?(?:public\s+)?void\s+(\w+)\s*\(', text)
+        marks = re.findall(r'@(?:[\w$]+\.)*' + annotation + r'\b', text)
+        methods = re.findall(r'@' + annotation + r'\b\s*(?:\([^)]*\)\s*)?(?:public\s+)?void\s+'
+                             r'(\w+)\s*\(([^()]*)\)', text)
+        names = [name for name, _ in methods]
         require(names and len(names) == len(marks) and len(names) == len(set(names)), 'Unsupported/missing/duplicate source cases')
         sources.append({'kind': kind, 'path': path.relative_to(root).as_posix(), 'sha256': sha(path)})
-        cases.extend({'kind': kind, 'class': clazz, 'name': name} for name in names)
+        for name, parameters in methods:
+            case = {'kind': kind, 'class': clazz, 'name': name}
+            if kind == 'unit':
+                case['parameter_types'] = unit_parameters(parameters)
+                case['display_name'] = name + '(' + ', '.join(
+                    p.rsplit('.', 1)[-1] for p in case['parameter_types']) + ')'
+            cases.append(case)
     require(set(entries) == set(registered) and len(registered) == len(set(registered)), 'Registration/source drift')
     identities = [(c['kind'], c['class'].lower(), c['name'].lower()) for c in cases]
     require(len(identities) == len(set(identities)), 'Colliding native case identity')
-    return {'version': 1, 'registration_sha256': sha(registration), 'sources': sources, 'cases': cases}
+    return {'version': 2, 'registration_sha256': sha(registration), 'sources': sources, 'cases': cases}
 
 
 def verify(root, manifest, reports, not_before):
@@ -87,13 +105,18 @@ def verify(root, manifest, reports, not_before):
         for case in actual:
             require(case.get('status', '').lower() in ('', 'run', 'passed') and
                     not any(list(case.iter(tag)) for tag in ('failure', 'error', 'skipped')), 'Unsuccessful case')
-            name = case.get('name', '').lower().removesuffix('()')
+            reported_name = case.get('name', '')
             clazz = case.get('classname', '').lower()
             matches = []
             for i, wanted in enumerate(expected):
                 if wanted['kind'] != row['kind']:
                     continue
                 full, short, method = wanted['class'].lower(), wanted['class'].rsplit('.', 1)[-1].lower(), wanted['name'].lower()
+                if row['kind'] == 'unit':
+                    if clazz in (full, short) and reported_name == wanted['display_name']:
+                        matches.append(i)
+                    continue
+                name = reported_name.lower().removesuffix('()')
                 # Fabric classname is a structure template, not a Java class.
                 # Support only the observed pinned template and an exact qualified
                 # name; the common len(matches) check still rejects short-class
@@ -104,7 +127,7 @@ def verify(root, manifest, reports, not_before):
                 if (clazz in (full, short) and name == method) or (
                         qualified and (clazz in ('', full, short) or fabric_template)):
                     matches.append(i)
-            require(len(matches) == 1, 'Missing/ambiguous/unexpected case identity: ' + name)
+            require(len(matches) == 1, 'Missing/ambiguous/unexpected case identity: ' + reported_name)
             seen[matches[0]] += 1
         records.append(row)
     require(seen == Counter({i: 1 for i in range(len(expected))}), 'Missing/duplicate required case')
@@ -121,7 +144,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['inventory', 'verify'])
     parser.add_argument('--root', type=Path, default=Path('.'))
-    parser.add_argument('--unit', action='append', default=[], help='Unit source relative to root; supported @Test void methods')
+    parser.add_argument('--unit', action='append', default=[],
+                        help='Unit source: @Test void no-arg or reviewed fully qualified @TempDir Path signature')
     parser.add_argument('--manifest')
     parser.add_argument('--manifest-sha256')
     parser.add_argument('--reports')

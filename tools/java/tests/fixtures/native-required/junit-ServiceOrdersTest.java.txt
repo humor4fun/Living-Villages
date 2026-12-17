@@ -1,0 +1,15 @@
+package com.humor4fun.livingvillages;
+import org.junit.jupiter.api.Test;
+class ServiceOrdersTest {
+ @Test void nativeNbtKeepsServiceHistoryAlongsideOldConstructionCreditsAndJournals() {}
+ @Test void malformedJournalNumbersAndTypesCannotSelectAnotherSlotOrAddress() {}
+ @Test void everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays() {}
+ @Test void nativeSetFailurePreservesOriginalCustodyBeforeOrAfterDestinationWrite() {}
+ @Test void fullOutputAndInterferenceCannotOverwritePlayerItems() {}
+ @Test void futureDefinitionCannotWrapIntoImplementedVersionOrReachCustody() {}
+ @Test
+ void validVersionTwoJsonRequiresLiveCheckedIssuanceAuthority(
+     @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {}
+ @Test void exactIntegralRepresentationsAndPackedLongExtremesRetainTheirOriginalJson() {}
+ @Test void cancellationAndAbsentStaffKeepOriginalNativeStack() {}
+}

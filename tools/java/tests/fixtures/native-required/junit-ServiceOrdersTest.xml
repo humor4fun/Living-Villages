@@ -1,0 +1,11 @@
+<testsuite name="com.humor4fun.livingvillages.ServiceOrdersTest" tests="9" skipped="0" failures="0" errors="0" time="0.053">
+  <testcase name="nativeNbtKeepsServiceHistoryAlongsideOldConstructionCreditsAndJournals()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.005" />
+  <testcase name="malformedJournalNumbersAndTypesCannotSelectAnotherSlotOrAddress()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.021" />
+  <testcase name="everyJournalBoundaryPreservesOneNativeOwnerAndNeverReplays()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.014" />
+  <testcase name="nativeSetFailurePreservesOriginalCustodyBeforeOrAfterDestinationWrite()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.001" />
+  <testcase name="fullOutputAndInterferenceCannotOverwritePlayerItems()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.001" />
+  <testcase name="futureDefinitionCannotWrapIntoImplementedVersionOrReachCustody()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.001" />
+  <testcase name="validVersionTwoJsonRequiresLiveCheckedIssuanceAuthority(Path)" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.004" />
+  <testcase name="exactIntegralRepresentationsAndPackedLongExtremesRetainTheirOriginalJson()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.0" />
+  <testcase name="cancellationAndAbsentStaffKeepOriginalNativeStack()" classname="com.humor4fun.livingvillages.ServiceOrdersTest" time="0.001" />
+</testsuite>

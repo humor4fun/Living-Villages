@@ -173,4 +173,87 @@ class FabricReportTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsuccessful'): self.verify()
 
 
+class JunitSignatureTests(unittest.TestCase):
+    FIXTURES = Path(__file__).resolve().parent / 'fixtures/native-required'
+
+    def setUp(self):
+        RequiredTests.setUp(self)
+        self.units = []
+        self.unit_reports = []
+        for short in ('FarmerPlanTest', 'ServiceOrdersTest'):
+            source = self.root / (short + '.java')
+            source.write_bytes((self.FIXTURES / ('junit-' + short + '.java.txt')).read_bytes())
+            self.units.append(source.name)
+            report = self.root / (short + '.xml')
+            report.write_bytes((self.FIXTURES / ('junit-' + short + '.xml')).read_bytes())
+            self.unit_reports.append(report)
+        self.manifest = v.inventory(self.root, self.units)
+
+    def reports(self):
+        return [{'kind': kind, 'path': str(path), 'sha256': v.sha(path)} for kind, path in
+                [('server', self.server), *[('unit', path) for path in self.unit_reports]]]
+
+    def check(self): return v.verify(self.root, self.manifest, self.reports(), self.start)
+
+    def alter_path_case(self, change):
+        xml = v.ET.parse(self.unit_reports[0])
+        case = next(c for c in xml.getroot().iter('testcase') if c.get('name').endswith('(Path)'))
+        change(xml.getroot(), case)
+        xml.write(self.unit_reports[0])
+
+    def test_both_real_injected_displays_and_noarg_cases(self):
+        self.assertEqual(self.check()['required_cases'], 13)  # 11 units and 2 server fixtures.
+        units = [c for c in self.manifest['cases'] if c['kind'] == 'unit']
+        injected = [c for c in units if c['parameter_types']]
+        self.assertEqual(len(injected), 2)
+        self.assertTrue(all(c['parameter_types'] == ['java.nio.file.Path'] and
+                            c['display_name'] == c['name'] + '(Path)' for c in injected))
+        self.assertTrue(all(c['display_name'] == c['name'] + '()' for c in units if not c['parameter_types']))
+
+    def test_wrong_omitted_extra_or_qualified_display_types_rejected(self):
+        path = self.unit_reports[0]; original = path.read_bytes()
+        for suffix in ('()', '', '(File)', '(String)', '(Path, Path)', '(java.nio.file.Path)', '(path)', '(Path[])'):
+            path.write_bytes(original)
+            self.alter_path_case(lambda root, case: case.set('name', case.get('name').split('(')[0] + suffix))
+            with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+
+    def test_wrong_class_duplicate_missing_and_failed_unit_rejected(self):
+        path = self.unit_reports[0]; original = path.read_bytes()
+        for action in ('wrong-class', 'duplicate', 'missing', 'failure', 'error', 'skipped'):
+            path.write_bytes(original)
+            def change(root, case):
+                if action == 'wrong-class': case.set('classname', 'another.FarmerPlanTest')
+                elif action == 'duplicate': root.append(copy.deepcopy(case)); root.set('tests', '3')
+                elif action == 'missing': root.remove(case); root.set('tests', '1')
+                else: v.ET.SubElement(case, action)
+            self.alter_path_case(change)
+            with self.subTest(action=action), self.assertRaises(ValueError): self.check()
+
+    def test_unsupported_source_parameters_and_overloads_fail_closed(self):
+        path = self.root / self.units[0]; original = path.read_text()
+        for parameter in ('java.nio.file.Path dir', '@TempDir Path dir',
+                          '@org.junit.jupiter.api.io.TempDir java.io.File dir',
+                          '@org.junit.jupiter.api.io.TempDir java.nio.file.Path... dir',
+                          '@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir, String more',
+                          '@org.junit.jupiter.api.io.TempDir(cleanup=NEVER) java.nio.file.Path dir'):
+            path.write_text(original.replace('@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir', parameter))
+            with self.subTest(parameter=parameter), self.assertRaises(ValueError): v.inventory(self.root, self.units)
+        path.write_text(original.replace('class FarmerPlanTest {',
+            'class FarmerPlanTest { @Test void orderBoundsAndCropIdentitiesPreserveInvalidRecords(@org.junit.jupiter.api.io.TempDir java.nio.file.Path other) {}'))
+        with self.assertRaises(ValueError): v.inventory(self.root, self.units)
+        path.write_text(original.replace('@Test', '@unsupported.Test', 1))
+        with self.assertRaises(ValueError): v.inventory(self.root, self.units)
+
+    def test_display_source_drift_and_stale_or_changed_raw_unit_refused(self):
+        forged = copy.deepcopy(self.manifest)
+        next(c for c in forged['cases'] if c['kind'] == 'unit' and c['parameter_types'])['display_name'] = 'forged(Path)'
+        with self.assertRaisesRegex(ValueError, 'manifest drift'):
+            v.verify(self.root, forged, self.reports(), self.start)
+        rows = self.reports(); path = self.unit_reports[0]
+        path.write_bytes(path.read_bytes() + b'\n')
+        with self.assertRaisesRegex(ValueError, 'changed'): v.verify(self.root, self.manifest, rows, self.start)
+        os.utime(path, (1, 1))
+        with self.assertRaisesRegex(ValueError, 'Stale'): self.check()
+
+
 if __name__ == '__main__': unittest.main()

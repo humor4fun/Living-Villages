@@ -28,3 +28,21 @@ identifier. The `name` attribute identifies the Java class and method. Supportin
 the observed template never permits method-only matching, substring matching,
 unknown classes, duplicate identities or unsuccessful results. Unit reports do
 not use this Fabric template fallback.
+
+The JUnit XML fixtures are sanitized complete FarmerPlanTest (2 cases) and
+ServiceOrdersTest (9 cases) reports from the separately qualified Baker archive.
+Original raw SHA-256 values:
+
+- FarmerPlanTest: `70454dfce43eb43aec0cb54c33718e89ca86d10012f5193fb8486f82b1dce799`
+- ServiceOrdersTest: `51530ac9111b0ce00e6c44f0f54ffc19fbdc30dd9df2c7ccf90f42c5a0cc3940`
+
+Case names, Java classnames, durations, suite counts and successful status are
+retained. Hostname/timestamp, properties and empty output sections are omitted.
+The `.java.txt` files retain only the independently authored source declarations
+needed to match those reports: no gameplay assertions are copied or executed.
+Both actual injected methods have a fully qualified
+`@org.junit.jupiter.api.io.TempDir java.nio.file.Path` parameter; JUnit displays
+that signature as `method(Path)`. No-argument cases display `method()`.
+These static fixture copies do not confer freshness on any archived native run.
+The separate read-only original-report proof uses original paths, hashes and the
+original native attempt's freshness bound, with unchanged-Java-source evidence.
