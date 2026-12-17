@@ -1,7 +1,7 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`48f379cc081536f9a5177efa3859dde2754580a6`. Merged Route/pump/outfit assets and the
+`cbd2219e9e8d3c585fb885114689c7ebd757084e`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
 
@@ -67,8 +67,9 @@ The source-reviewed tree-fixture delta from `e2511dc` is adopted only in
 `VillageGameTests.placedLogsStayProtectedFromTreeFelling`: a loaded unprotected
 survey envelope, actual natural/placed assertions, preserved prior placement bits,
 owned-ticket cleanup and diagnostics. Review `5f206c…` and terminal geometry
-packet `ce676f…` define that test-only scope. No Baker production code or dependency
-was adopted; this fixture edit is not Native passing evidence.
+packet `ce676f…` define that test-only scope. That extracted fixture delta adopted no Baker production code or dependency.
+Baker is now inherited through its actual merged main commit. This fixture edit
+is still not Native passing evidence.
 
 ## Source-first gate plan
 
