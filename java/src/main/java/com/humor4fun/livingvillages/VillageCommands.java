@@ -403,6 +403,15 @@ public final class VillageCommands {
                                                     serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          for (String product : List.of("bread", "cookies", "pie", "cake")) root.then(
+              literal("bakery" + product).then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
+                  .then(argument("slot", IntegerArgumentType.integer(1, 54)).executes(c -> run(c.getSource(), p -> {
+                    p.sendMessage(Text.literal(BakeryBatchRecipe.description("bakery_"+product)),false);
+                    var t=town(p);var batch=ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),
+                        IntegerArgumentType.getInteger(c,"slot")-1,"bakery_"+product);
+                    batch.addProperty("customer",p.getName().getString());ServiceEngine.save(p.getServerWorld(),batch);
+                    VillageWorkersUI.services(p,t);
+                  })))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

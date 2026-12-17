@@ -144,4 +144,16 @@ class BakerCustodyProtocolTest {
     t.wholeTwelveCancellationBeforeProofAndOnlyThreeAfterProofRemainDistinct();t.authorityMutationsAndGenericSamePhaseRemainRefusedWithBytesIntact();
     t.malformedReopenAndInitialLaterPhasesPreserveRawFile();System.out.println("Baker actual CustodyJournal/reopen checks passed: " + checks);
   }
+
+  @Test void packagedCakeWalReopensExactFoodAndBucketsAndRejectsCreditTampering() throws Exception {
+    try(var w=new Wal()){
+      var input=BakeryBatchRecipeTest.box("bakery_cake");
+      var r=NativeCustody.prepared(address(1,0),address(2,0),input);
+      r.putString("recipe","bakery_cake");r.putInt("recipeCustody",3);r.put("inputSnapshot",input.copy());r.put("creditPayload",BakeryBatchRecipe.bake(input,"bakery_cake"));
+      w.put(r);w.put(phase(w.get(),"owned"));
+      var changed=w.get();changed.getCompound("creditPayload").putString("id","minecraft:blue_shulker_box");w.refuse(changed);
+      w.refuse(intent(w.get(),1));w.put(finalIntent(w.get(),false));w.put(phase(w.get(),"owned"));w.put(finalIntent(w.get(),false));w.put(phase(w.get(),"done"));
+      var replay=w.get();replay.putString("phase","owned");w.refuse(replay);
+    }
+  }
 }
