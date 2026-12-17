@@ -96,41 +96,7 @@ public final class WorkerFarming {
   }
 
   public static void animals(ServerWorld w, JsonObject town, WorkerEntity worker) {
-    var animals =
-        w.getEntitiesByClass(
-            AnimalEntity.class,
-            new Box(SettlementRuntime.pos(town)).expand(32),
-            a -> a.isAlive() && !a.isBaby());
-    if (animals.size() >= 24)
-      throw new IllegalArgumentException("Animal population is at its local limit");
-    for (AnimalEntity first : animals)
-      if (first.canEat() && !first.isInLove())
-        for (AnimalEntity second : animals)
-          if (second != first
-              && second.getType() == first.getType()
-              && second.canEat()
-              && !second.isInLove()
-              && first.squaredDistanceTo(second) < 64) {
-            ItemStack food = ItemStack.EMPTY;
-            for (int i = 0; i < worker.pack().size(); i++) {
-              var s = worker.pack().getStack(i);
-              if (NativeInventories.ordinary(s)
-                  && first.isBreedingItem(s)
-                  && NativeInventories.count(worker.pack(), s.getItem()) >= 2) {
-                food = s;
-                break;
-              }
-            }
-            if (food.isEmpty())
-              throw new IllegalArgumentException("Supply food for two adult animals");
-            if (!WorkerEngine.go(worker, first.getBlockPos())) return;
-            NativeInventories.take(worker.pack(), food.getItem(), 2);
-            first.lovePlayer(null);
-            second.lovePlayer(null);
-            WorkerEngine.status(worker, "Fed a pair; native breeding now takes over");
-            return;
-          }
-    WorkerEngine.status(worker, "Waiting for two ready adult animals");
+    RancherService.step(w,town,worker);
   }
 
   private WorkerFarming() {}
