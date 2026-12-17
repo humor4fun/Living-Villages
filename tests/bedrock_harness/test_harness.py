@@ -199,6 +199,17 @@ class HarnessTests(unittest.TestCase):
         self.assertLess(len(raw),70000);self.assertIn(struct.pack('<i',8192),raw)
         self.assertIn(b'block_indices',raw);self.assertIn(b'structure_world_origin',raw)
 
+    def test_official_archive_directory_rows_are_verified_without_relaxing_paths(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);engine,_,rows=self.fake_engine(root)
+            dirs=[{'path':p+'/', 'bytes':0,'original_mode':'0o40755'} for p in runner.runtime_directories(engine)]
+            pins=[runner.digest(engine/'bedrock_server'),runner.digest(engine/'bedrock_server_how_to.html')]
+            self.assertEqual(runner.verify_engine(engine,{'files':rows+dirs},*pins),rows)
+            for bad in [dirs[:-1],dirs+[dirs[0]],dirs+[{'path':'../escape/','bytes':0,'original_mode':'0o40755'}],
+                        [{**d,'bytes':1} for d in dirs],[{**d,'original_mode':'0o100644'} for d in dirs]]:
+                with self.subTest(rows=bad),self.assertRaises(EvidenceError):
+                    runner.verify_engine(engine,{'files':rows+bad},*pins)
+
     def test_whole_world_checkpoint_detects_any_mutation_not_mixed_backup_restore(self):
         with tempfile.TemporaryDirectory() as tmp:
             world=Path(tmp);(world/'db').mkdir();(world/'db/000001.ldb').write_bytes(b'actual saved bytes')
