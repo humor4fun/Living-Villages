@@ -212,8 +212,8 @@ paid-moat, GameTest, restart or device result follows from loopback/layout check
 
 ### Offline disposable configuration and one typed native output
 
-Only this private harness uses `online-mode=false`. Keep its empty enabled
-allow-list, LAN disabled, loopback-only namespace, read-only host/engine and
+Only this private harness uses `online-mode=false` and `allow-list=false`. Keep
+its sealed empty allowlist.json, LAN disabled, loopback-only namespace, read-only host/engine and
 query-only require-UP guard. This removes the documented authentication-service
 requirement relevant to the failed44962 startup; it is not proof a new API smoke
 will succeed. No production/server/global setting changes. File content logging
@@ -247,3 +247,29 @@ this exact output path and validates its capture while preserving all namespace,
 RO/write-denial, private-RW and waited-cleanup assertions. No real engine is used.
 All previous actual failed attempts remain immutable; manager prepares any next
 real BDS UUID/world/plan in its intended context after source/probe review.
+
+### Offline allow-list correction and sealed empty directory tree
+
+Actual59774 startup rejected online-mode=false with allow-list=true and exited2
+before READY/API. The private harness now requires **false+false** and still seals
+empty allowlist.json. This actual engine observation supersedes the prior enabled-
+empty-allow-list assumption; it does not establish that the next API smoke passes.
+No authentication/network/capability or host setting is changed outside the run.
+
+Preparation creates and seals exactly eight owned nonsymlink directory nodes:
+`development_behavior_packs`, `development_resource_packs`,
+`development_skin_packs`, `minecraftpe`, `premium_cache`, `world_templates`,
+`treatments` and `treatments/treatment_packs2`. The first six and nested leaf must
+be empty; treatments contains only its declared child. These are **immutable
+inputs**, not optional outputs or layout exceptions. Every directory is lstat-
+checked for ownership/type/exact child membership before, during and after the
+owned process. Missing/nondirectory/symlink/foreign/populated nodes fail; unknown
+root siblings and other source/config/link edits still fail the full layout hash.
+No user/development/cache packs are loaded by creating these empty placeholders.
+
+The full fake-engine no-op exercises these directory checks plus source, host-
+tools, immutable layout, RO boundaries, private RW, loopback/PID/proc, typed log
+and waited cleanup postguards. Dedicated_Server.txt keeps its separate unchanged
+1MiB owned-regular/single-link/absent-preflight policy. Old59774 and earlier failed
+attempts remain FAILED and untouched; manager owns a fresh intended-context plan
+and separate root grant, never a retry of those attempts.

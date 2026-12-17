@@ -15,12 +15,17 @@ print('[LV26-NET] ' + json.dumps({"host_inode": 1, "net_inode": 2, "interfaces":
 print("Version: " + ("9.9.9.9" if mode == "version" else "1.26.71.1"), flush=True)
 if mode == "loader":
     print("[Scripting][error] Missing required module", flush=True); sys.exit(1)
-if mode in ['native-output','native-service-error','native-oversize']:
+if mode in ['native-output','native-service-error','native-oversize','native-allowlist-error','native-empty-tree']:
     Path('Dedicated_Server.txt').write_text('OFFLINE FAKE NATIVE OUTPUT\n' if mode!='native-oversize' else 'x'*(1024*1024+1))
 if mode=='native-symlink':Path('Dedicated_Server.txt').symlink_to('foreign-fixture')
 if mode=='native-directory':Path('Dedicated_Server.txt').mkdir()
 if mode=='native-hardlink':
     Path('foreign-fixture').write_text('preserve');os.link('foreign-fixture','Dedicated_Server.txt')
+if mode=='native-empty-tree':
+    for name in ['development_behavior_packs','development_resource_packs','development_skin_packs','minecraftpe','premium_cache','treatments/treatment_packs2','world_templates']:
+        Path(name).mkdir(parents=True,exist_ok=True)
+if mode=='native-allowlist-error':
+    print('[2026-12-17 01:21:06:361 ERROR] Using an allowlist without online authentication can be dangerous and is not allowed.',flush=True);sys.exit(2)
 if mode=='native-service-error':
     print('[2026-12-16 23:54:29:066 ERROR] Could not connect to Minecraft services. This is required to accept connections in online mode.',flush=True)
     sys.exit(3)

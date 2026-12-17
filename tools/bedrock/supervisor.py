@@ -8,6 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 from .protocol import EvidenceError
+from .native_directories import validate_native_directories
 from .native_output import inspect_native_output
 
 
@@ -72,6 +73,7 @@ def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_na
     if not argv or not all(isinstance(x, str) and "\0" not in x for x in argv):
         raise EvidenceError("invalid fixed argv")
     inspect_native_output(cwd, require_absent=not allow_existing_native_output)
+    validate_native_directories(cwd)
     wall, rss, maxlog = limits["wall_seconds"], limits["rss_kib"], limits["log_bytes"]
     if not (0 < wall <= 600 and 0 < rss <= 4 * 1024 * 1024 and 0 < maxlog <= 16 * 1024 * 1024):
         raise EvidenceError("invalid finite resource limits")
@@ -103,6 +105,7 @@ def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_na
                 if elapsed > wall:
                     raise EvidenceError("wall timeout")
                 inspect_native_output(cwd)
+                validate_native_directories(cwd)
                 peak = max(peak, process_rss_kib(proc.pid))
                 if peak > rss:
                     raise EvidenceError("owned process-tree RSS limit")
@@ -150,6 +153,10 @@ def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_na
             except OSError as exc:
                 cleanup_errors.append(str(exc))
                 error = error or "owned stream close failed: " + str(exc)
+    native_directories = []; native_directory_error = None
+    try: native_directories = validate_native_directories(cwd)
+    except Exception as exc:
+        native_directory_error = str(exc); error = error or native_directory_error
     native_outputs = []; native_output_error = None
     try: native_outputs = inspect_native_output(cwd, capture=True)
     except Exception as exc:
@@ -161,5 +168,7 @@ def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_na
               "records": protocol.records, "cleanup_action": cleanup,
               "cleanup_errors": cleanup_errors,
               "native_outputs": native_outputs, "native_output_error": native_output_error}
+    result["native_directories"] = native_directories
+    result["native_directory_error"] = native_directory_error
     result["native_output_absent_preflight"] = not allow_existing_native_output
     return result

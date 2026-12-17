@@ -165,7 +165,8 @@ execution grant. No engine preparation/execution by this worker.
 Actual1.26.71.1 banner and private loUP were observed, then required-online-service
 startup failed (exit3, no READY/API/case/end and not a clean stop). Preserve the
 attempt and its2442-byte Dedicated_Server.txt archive; it is not a source input.
-The private harness now sets online-mode=false, allow-list=true/empty, LANfalse,
+That candidate set online-mode=false, allow-list=true/empty, LANfalse; the later59774
+observation below supersedes the allow-list setting. It used
 content-log-file-enabled=false and consoletrue, without network/capability changes.
 Only exact run-root Dedicated_Server.txt is declared mutable output: initially
 absent, owned regular nonsymlink/single-link, <=1MiB, sampled during execution and
@@ -175,3 +176,21 @@ negative cases and independent failure postguards remain required. Root permits
 one fresh full fake-engine-only no-op of this revision; actual results/hashes are
 in the handoff. Worker prepares/runs no final BDS plan; manager owns new intended-
 context preparation and root separate exact execution grant. Full issue incomplete.
+
+## Failed59774: exact offline configuration and eight sealed directories
+
+Actual native exit2/0.451s rejected allow-list=true with offline authentication;
+no READY/CASE/END/API. Keep that failed run and its evidence unchanged. Private
+harness now requires online-mode=false AND allow-list=false, with empty sealed
+allowlist.json, LANfalse and all existing namespace/loUP/RO/no-fallback bounds.
+Precreate eight exact owned nonsymlink directory rows before sealing: three
+development_*_packs roots, minecraftpe, premium_cache, world_templates, treatments
+and treatments/treatment_packs2. Seven leaves empty; treatments contains ONLY its
+declared child. No blanket skip or mutable prefix. Every node's type/owner/child
+set is checked before/during/after; layout still seals all rows and unrelated
+inputs. Existing1MiB typed Dedicated_Server.txt capture is unchanged. Offline
+fixtures cover each node's wrong type/missing/symlink, populated leaves, siblings,
+false+false config and allow-list ERROR before READY with otherwise valid layout.
+Full fake-no-op evidence and literal base/head/tree are in the durable handoff.
+No BDS/Gradle/heavy suites/artifacts or retry; manager reviews new source, prepares
+fresh new UUID/world/plan, then root grants one exact invocation separately.

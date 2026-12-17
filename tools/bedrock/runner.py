@@ -20,6 +20,7 @@ if __package__ in (None, ""):
 from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
+from tools.bedrock.native_directories import TREE as NATIVE_DIRECTORY_TREE, prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, POLICY as OUTPUT_POLICY, inspect_native_output
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -128,6 +129,7 @@ def write_json(path, value):
 
 
 def layout_inventory(run):
+    validate_native_directories(run)
     inspect_native_output(run)
     rows = []
     # World files evolve only while this run's native process owns them. Seal
@@ -153,7 +155,7 @@ def validate_private_properties(text):
         key, value = (s.strip() for s in line.split("=", 1))
         if key in values: raise EvidenceError("duplicate private property: " + key)
         values[key] = value
-    for key, expected in {"online-mode":"false", "allow-list":"true", "enable-lan-visibility":"false",
+    for key, expected in {"online-mode":"false", "allow-list":"false", "enable-lan-visibility":"false",
                           "server-ip":"127.0.0.1", "content-log-file-enabled":"false",
                           "content-log-console-output-enabled":"true"}.items():
         if values.get(key) != expected: raise EvidenceError("unsafe private property: " + key)
@@ -217,11 +219,13 @@ def prepare(args):
         smoke = qualified_smoke(args.smoke_receipt, args.version, args.binary_sha, source)
     run.mkdir(parents=True, mode=0o700)
     inspect_native_output(run, require_absent=True)
+    prepare_native_directories(run)
     probe = str(uuid.uuid4()); pack, script, data = (str(uuid.uuid4()) for _ in range(3))
     world_name = "moat_" + probe.replace("-", "")
     for name in ["engine", "home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]: (run / name).mkdir(parents=True, exist_ok=True)
     for child in engine.iterdir():
         if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
+        if child.name in {p.split("/")[0] for p in NATIVE_DIRECTORY_TREE}: raise EvidenceError("runtime asset collides with sealed native directory")
         if child.name == NATIVE_OUTPUT: raise EvidenceError("runtime contains pretend native output input")
         (run / child.name).symlink_to("/run/engine/" + child.name, target_is_directory=child.is_dir())
     for child in (engine / "behavior_packs").iterdir():
@@ -267,6 +271,8 @@ def prepare(args):
             "executed": False}
     inspect_native_output(run, require_absent=True)
     plan["native_output_policy"] = OUTPUT_POLICY
+    plan["native_directory_policy"] = NATIVE_DIRECTORY_TREE
+    plan["native_directories"] = validate_native_directories(run)
     if args.stage == "smoke":
         plan["expected_evidence"] = {
             "version": args.version, "declared_module": "@minecraft/server@2.9.0",
@@ -310,6 +316,8 @@ def execute(args):
     plan = json.loads(path.read_text()); admission = json.loads(plain(args.admission).read_text())
     if plan["limits"] != runtime_limits(plan["stage"]) or plan["native_argv"] != execution_argv(plan):
         raise EvidenceError("execution bounds/namespace invocation changed")
+    if plan["native_directory_policy"] != NATIVE_DIRECTORY_TREE or validate_native_directories(run) != plan["native_directories"]:
+        raise EvidenceError("sealed native directory policy/tree changed")
     if plan["native_output_policy"] != OUTPUT_POLICY: raise EvidenceError("native output policy changed")
     inspect_native_output(run, require_absent=True)
     validate_private_properties((run / "server.properties").read_text())
@@ -350,6 +358,12 @@ def execute(args):
     # Capture postguards on failure too. A service/loader failure never becomes
     # success merely because its native log is a permitted output.
     receipt["postguards"] = {}
+    try:
+        receipt["native_directories"] = validate_native_directories(run)
+        receipt["postguards"]["native_directories"] = receipt["native_directories"] == plan["native_directories"]
+    except Exception as exc:
+        receipt["postguards"]["native_directories"] = False
+        receipt.setdefault("postguard_errors", {})["native_directories"] = str(exc)
     for name, check in {"source":lambda: source_binding()==plan["source"],
                         "layout":lambda: layout_hash(run)==plan["layout_sha256"],
                         "host_tools":lambda: host_tools()==plan["host_tools"],
