@@ -145,7 +145,7 @@ public final class WorkerRoutes {
   }
 
   static Item item(String id) {
-    return Registries.ITEM.get(Identifier.ofVanilla(id));
+    return Registries.ITEM.get(id.contains(":") ? Identifier.of(id) : Identifier.ofVanilla(id));
   }
 
   static void supplies(Inventory bag, Map<String, Integer> costs) {
@@ -432,6 +432,7 @@ public final class WorkerRoutes {
       ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
     NativeFactions.requireFriendly(town);
     role(a, "road_builder");
+    if (PublicSpaces.assigned(w,a)) throw new IllegalArgumentException("Finish the assigned public work first");
     if (reserved(w, a.getUuidAsString()))
       throw new IllegalArgumentException("Worker is reserved by a founding team");
     var to = find(SettlementState.get(w).towns, destination);
@@ -465,6 +466,7 @@ public final class WorkerRoutes {
     pts.add(p.asLong());
     r.add("points", pts);
     r.add("tiles", new JsonArray());
+    PublicSpaces.roadMaterial(w,town,r,0);
     rows(w, "roads").add(r);
     save(w);
     return r;
@@ -603,10 +605,7 @@ public final class WorkerRoutes {
       WorkerEngine.status(a, "Walking to road work order");
       return;
     }
-    Block material =
-        number(r, "level") == 0
-            ? Blocks.DIRT_PATH
-            : number(r, "level") == 1 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS;
+    Block material = PublicSpaces.roadMaterial(w, find(SettlementState.get(w).towns,text(r,"from")), r, number(r,"level"));
     var edits = new JsonArray();
     for (var q : strip(p, prev)) {
       loaded(w, q);
@@ -644,7 +643,8 @@ public final class WorkerRoutes {
         w,
         r,
         a,
-        Map.of(number(r, "level") < 2 ? "cobblestone" : "stone_bricks", 3),
+        Map.of(number(r,"level") == 0 ? "cobblestone" : Registries.BLOCK.getId(material).toString(),
+            (int) edits.asList().stream().filter(e -> !text(e.getAsJsonObject(),"after").equals("minecraft:air")).count()),
         edits,
         () -> {
           for (var e : edits)

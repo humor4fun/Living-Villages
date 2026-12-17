@@ -26,8 +26,8 @@ Bedrock; the Java page and JAVA_EDITION.md describe native Java behavior.
 These remain absent until their own implementation lands; opening a settlement
 menu or assigning an outfit does not implement them:
 
-- Bedrock’s ten-member llama convoys, roadside cargo and multi-leg trade network. Native loaded-world exploration, supplied roads/guarded bridges, route repair/upgrades and real-worker founding teams use the Routes controls described in [Java setup](JAVA_EDITION.md). Native route materials currently use oak/cobblestone rather than biome-remapped families; same-faction guarded resident cargo runs are separate controls.
-- Reinforcement/plaque delivery, street decoration, lighting retrofits and infrastructure upgrades.
+- Bedrock’s ten-member llama convoys, roadside cargo and multi-leg trade network. Native loaded-world exploration, supplied roads/guarded bridges, route repair/upgrades and real-worker founding teams use the Routes controls described in [Java setup](JAVA_EDITION.md). Native bridge materials retain oak/cobblestone; road surface upgrades now use a saved native source palette; same-faction guarded resident cargo runs are separate controls.
+- Additional profession-specific production services; public-space orders now have the native paths described below, with exact-source full gates still pending admission.
 - Mayor administration services beyond these controls: [#73](https://github.com/humor4fun/Living-Villages/issues/73).
 - Quarry Operator field service and additional profession-specific enhancements remain tracked separately. Explorer, Road Builder and Pioneer now use native route orders; this does not claim the separate advanced profession enhancements.
 - Builder maintenance beyond this construction/recovery port: [#82](https://github.com/humor4fun/Living-Villages/issues/82).
@@ -124,3 +124,68 @@ shared styled cells/bills. New native unit and GameTest cases are authored;
 execution and exact evidence remain pending manager admission. Rendering, PDF,
 packaging and publication remain deferred. No graphical/device/hosted acceptance
 is claimed.
+
+## Issue 10 public-space source coverage
+
+`PublicSpaces` owns external plaques, paid reinforcement, supplied building light
+and paver audits, all twelve shared furnishing designs and level-one lightpost
+upgrades. `PublicSpaceRules` validates layer budgets/donations and native plaque
+line lengths. `PublicBlastLedger` persists spent blast budget independently of
+settlement caches. `PublicBlastRecovery` retains pending native decisions with
+receipt-token replay and a ledger-bound companion identity. `PublicSpaceCommands`
+exposes the player controls. `PublicExplosionMixin` intercepts native explosion
+destruction only; `PublicBlastMutationMixin` observes successful cell replacement
+without cancelling mining. Their reader
+coverage is the illustrated Java public-spaces command page and the existing
+reinforcement/village chapters. No new entities, blocks or recipes are registered;
+the existing native light-paver block/item/recipe remain unchanged.
+
+The shared generator exports full-bill reinforcement and public furnishing modes;
+its furnishing mode freezes source-biome observations and delegates to actual
+`streetDecoration`, `postBlocks` and `postSupplies` rather than parallel geometry.
+Legacy building templates are read with their saved native palette; seeded ones
+use the saved layout/decor version and complete source palette. Paid protection
+pins the authored cell/material map in an additive save field so an explosion
+immediately after reload does not depend on generator latency. Existing layout,
+stock, migration and construction journal keys are preserved.
+
+Bounded development fixture/API checks do not establish engine crash acceptance.
+New native tests are authored for physical signs, real pack payments and metadata,
+blast versus player mining, lighting/paver costs, old stock preservation, saved
+site palettes and native entity-file proof interruption with a fresh participant
+and journal. Native runtime execution and full source gates remain unrun pending
+an explicit frozen manager grant; physical Minecraft/Android/Xbox, hosted and
+macOS evidence are separate and unclaimed. Generated guide/PDF/artifact verification
+is deferred under the current user pause.
+
+Public blast proof failures retain a separate native decision intent before attempting
+a receipt-token debit. A repaired matching before/after ledger image is forced and
+read back before retry can confirm spending. Replayed original block effects do not
+repeat entity damage; changed/mined cells cancel their pending effects. Successful
+native replacement is observed without cancelling player mining, so a same-material
+replacement does not inherit old deferred blast damage. Saved unplaced plaques use
+the same complete safety predicate on initial selection and every placement retry.
+
+Deferred exhausted-cell retry keeps its checked record before invoking the native
+callback. The record pins source identity, effect owner and cell generation;
+owned native mutation records its post-state for reconciliation after a callback
+exception. Callback return or a matching owned generation confirms that cell
+before retirement. External edits, ABA replacement or lost source ownership
+invalidate the old cell effect. The callback's normal drop channel is staged
+until cell confirmation. Each queued stack then receives a stable native item UUID
+and an exact component/position/decision-bound publication intent. A private candidate
+blocks player/hopper collection and merging until its public afterimage is forced,
+read from the physical native entity region and checked as a typed item receipt.
+Only that positive receipt releases the item and advances the queue cursor; a
+collected released item is never recreated from entity absence. Fresh readers
+reconcile an interrupted write/publication with the same UUID and payload. Earned
+queued loot can finish after a later player cell edit without repeating cell damage.
+These are receipts for this explicit normal-drop channel, not transactions for
+global explosion side effects, native entity transport or arbitrary backups.
+The targeted production-hook regression covers the former retirement/callback gap,
+actual pre/post/drop callback exceptions, fresh decision readers, later completion
+and source/player-generation changes. The publication regressions inject actual
+spawn/native-write/native-read/proof/release failures, reconstruct items from
+physical region bytes and exercise native player/hopper collection with opaque
+item components and later foreign cell edits. These cases remain authored/typechecked
+until the manager admits the full native run.

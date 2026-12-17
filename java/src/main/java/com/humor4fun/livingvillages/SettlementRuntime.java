@@ -562,6 +562,7 @@ public final class SettlementRuntime {
         reject(job);
         return;
       }
+      if (PublicSpaces.fixtureOverlap(SettlementState.get(w).towns,o,template)) { reject(job); return; }
       if (template.has("nativeSnapshot")) {
         if (NativePlots.collidesWithCompleted(SettlementState.get(w).towns, o, template)) {
           reject(job);
@@ -932,6 +933,7 @@ public final class SettlementRuntime {
             + String.format("%02d", number));
     b.add("stocked", t.getAsJsonObject("job").get("stocked").deepCopy());
     b.add("palette", t.getAsJsonObject("job").get("palette").deepCopy());
+    PublicSpaces.uniqueName(w,t,b);
     t.getAsJsonArray("completed").add(b);
     if (NativeFactions.hostile(t)) {
       if (!t.has("stores")) t.add("stores", new JsonArray());

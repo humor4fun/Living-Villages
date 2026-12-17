@@ -5,7 +5,8 @@ const source=(key,theme,extra={})=>({key,theme,biome:'minecraft:'+sourceTheme(th
 export function buildingIllustrations(data){
  const out=[];
  for(const b of data.buildings){
-  const variants=b.id==='moated_fortress'?b.variants:[b.variants[0]];
+  // The public-works appendix uses the actual reinforced armory, alongside its atlas view.
+  const variants=b.id==='moated_fortress'?b.variants:b.id==='armory'?b.variants.filter(v=>v.id===b.variants[0].id||v.id==='reinforced'):[b.variants[0]];
   for(const v of variants)out.push(source(`${b.id}--${v.id}`,b.exampleTheme.id,{kind:'building',family:b.id,variant:v.id,faction:'friendly'}));
   if(['cottage','market','castle'].includes(b.id))out.push(source(`${b.id}--pillager`,b.exampleTheme.id,{kind:'building',family:b.id,variant:b.variants[0].id,faction:'pillager'}));
  }

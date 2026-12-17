@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {commandPages,JAVA_COMMANDS,JAVA_COMMAND_SECTIONS} from '../guidebook/java.mjs';
 import {verifyCommandReference} from '../tools/guidebook/commands.mjs';
 const h=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const pages=()=>commandPages({}, {h,callout:(title,body)=>`<aside><b>${title}</b>${body}</aside>`});
+const pages=()=>commandPages({}, {h,fig:(file,alt,cls,after)=>`<figure><img src="assets/${h(file)}" alt="${h(alt)}">${after}</figure>`,callout:(title,body)=>`<aside><b>${title}</b>${body}</aside>`});
 test('Actual authored command pages cover every registered Java and Bedrock command exactly once',()=>{
  const html=pages().map(p=>p.body).join('\n');
  const result=verifyCommandReference(process.cwd(),html);assert.equal(result.java,JAVA_COMMANDS.length);assert.equal(result.bedrock,3);

@@ -94,17 +94,53 @@ public class HostileSitesGameTests implements FabricGameTest {
   public void nativeRewardPreservesForeignInventoryAndRetriesPlacementFailure(TestContext c)throws Exception{
     var w=c.getWorld();var t=camp(c);NativeHostileSites.inspect(w,t);var player=c.createMockCreativeServerPlayerInWorld();var center=SettlementRuntime.pos(t);
     player.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
-    for(int n=3;n<=8;n++)w.setBlockState(center.south(n),Blocks.CHEST.getDefaultState(),Block.FORCE_STATE);
-    var inv=NativeInventories.at(w,center.south(3));var item=new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND);
-    item.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Preserve exact inventory"));inv.setStack(0,item);
+    // Pinned LivingEntity.getYaw(1) reads headYaw, which refreshPositionAndAngles does not set.
+    player.setHeadYaw(0);player.setBodyYaw(0);player.setPitch(0);
+    var facing=player.getRotationVec(1);double length=Math.hypot(facing.x,facing.z);
+    c.assertTrue(length>=.01,"Actual native reward ray has a horizontal direction");
+    var candidates=new ArrayList<BlockPos>();var chests=new HashMap<BlockPos,net.minecraft.block.entity.BlockEntity>();
+    for(int distance=3;distance<=8;distance++){
+      var at=BlockPos.ofFloored(player.getX()+facing.x/length*distance,player.getY(),player.getZ()+facing.z/length*distance);
+      candidates.add(at);w.setBlockState(at,Blocks.CHEST.getDefaultState(),Block.FORCE_STATE);chests.put(at,w.getBlockEntity(at));
+    }
+    c.assertEquals(new HashSet<>(candidates).size(),6,"Six distinct actual production-ray candidate cells");
+    var foreign=candidates.get(0);var inv=NativeInventories.at(w,foreign);var item=new net.minecraft.item.ItemStack(net.minecraft.item.Items.DIAMOND);
+    item.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Preserve exact inventory"));inv.setStack(0,item.copy());
     NativeFactions.death(w,t.getAsJsonArray("founders").get(0).getAsString(),player);
     var site=BlockPos.fromLong(NativeHostileSites.sites(t).get(0).getAsJsonObject().get("pos").getAsLong());w.setBlockState(site,Blocks.AIR.getDefaultState());NativeHostileSites.broken(w,site,player);
-    NativeHostileSites.reward(w,t);var r=NativeHostileSites.journal(t).getAsJsonObject("reward");
-    c.assertTrue(r.get("phase").getAsString().equals("pending"),"Blocked footprint defers");
+    var r=NativeHostileSites.journal(t).getAsJsonObject("reward");var credited=UUID.fromString(r.getAsJsonObject("credit").get("id").getAsString());
+    var resolved=w.getServer().getPlayerManager().getPlayer(credited);
+    if(resolved==null&&w.getEntity(credited) instanceof net.minecraft.server.network.ServerPlayerEntity loaded)resolved=loaded;
+    c.assertTrue(credited.equals(player.getUuid())&&resolved==player&&resolved.getServerWorld()==w,"Production resolves the exact credited fixture actor in this world");
+    var actual=resolved.getRotationVec(1);double actualLength=Math.hypot(actual.x,actual.z);
+    String diagnostic="credited="+credited+" actor="+resolved.getUuidAsString()+" bodyYaw="+resolved.getYaw()+" headYaw="+resolved.getHeadYaw()
+        +" pitch="+resolved.getPitch()+" rotationVec="+actual+" candidates="+candidates;
+    LivingVillages.LOGGER.info("Hostile blocked reward BEFORE {}",diagnostic);
+    c.assertTrue(actualLength>=.01,"Resolved production ray remains horizontal: "+diagnostic);
+    for(int distance=3;distance<=8;distance++){
+      var at=BlockPos.ofFloored(resolved.getX()+actual.x/actualLength*distance,resolved.getY(),resolved.getZ()+actual.z/actualLength*distance);
+      c.assertEquals(at,candidates.get(distance-3),"Exact resolved-actor production candidate: "+diagnostic);
+      c.assertTrue(w.isChunkLoaded(at)&&w.getBlockState(at).isOf(Blocks.CHEST)&&w.getBlockEntity(at)==chests.get(at)
+          &&chests.get(at)!=null&&w.getBlockState(at.down()).isSolidBlock(w,at.down())&&!NativeHostileSites.safe(w,at),
+          "Every one of the six actual reward candidates is a supported blocked native chest: "+at+" "+diagnostic);
+    }
+    NativeHostileSites.reward(w,t);
+    c.assertTrue(r.get("phase").getAsString().equals("pending"),"Blocked footprint defers: "+diagnostic+" reward="+r);
     c.assertTrue(net.minecraft.item.ItemStack.areEqual(item,inv.getStack(0)),"Named native item and foreign chest unchanged");
-    w.setBlockState(center.south(4),Blocks.AIR.getDefaultState());NativeHostileSites.reward(w,t);
-    c.assertTrue(r.get("phase").getAsString().equals("placed"),"Cleared forward position retries successfully");cleanup(c,t);c.complete();
+    var selected=candidates.get(1);w.setBlockState(selected,Blocks.AIR.getDefaultState());
+    c.assertTrue(NativeHostileSites.safe(w,selected),"Selected actual production candidate becomes genuinely eligible: "+diagnostic);
+    NativeHostileSites.reward(w,t);
+    c.assertTrue(r.get("phase").getAsString().equals("placed"),"Cleared forward position retries successfully");
+    c.assertEquals(BlockPos.fromLong(r.get("pos").getAsLong()),selected,"Retry places at the one cleared actual ray candidate");
+    c.assertTrue(w.getBlockState(selected).isOf(VillageBlocks.VICTORY)&&NativeHostileSites.diskReceipt(w,selected,"reward:"+r.get("id").getAsString()),
+        "Original reward has a real monument and independently read durable native receipt");
+    c.assertEquals(candidates.stream().filter(at->w.getBlockState(at).isOf(VillageBlocks.VICTORY)).count(),1L,"Exactly one original reward projection");
+    for(var at:candidates)if(!at.equals(selected))c.assertTrue(w.getBlockState(at).isOf(Blocks.CHEST)&&w.getBlockEntity(at)==chests.get(at),"All other original foreign chest identities remain intact");
+    c.assertTrue(net.minecraft.item.ItemStack.areEqual(item,inv.getStack(0)),"Retry preserves the exact original named diamond and count");
+    for(int slot=1;slot<inv.size();slot++)c.assertTrue(inv.getStack(slot).isEmpty(),"No extra item credits in the original foreign chest");
+    cleanup(c,t);c.complete();
   }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
   public void nativeSpawnReservationAndPhysicalEntitySaveRetryWithoutDuplicatingIdentity(TestContext c)throws Exception{
     var w=c.getWorld();

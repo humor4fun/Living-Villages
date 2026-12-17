@@ -17,3 +17,15 @@ export function parityFixtures(){
   return {input,sha256:crypto.createHash('sha256').update(nativeTemplate(input)).digest('hex')};
  });
 }
+
+// Exact historical faction requests: keep omitted decorVersion/villageId defaults identical in Node/Graal.
+export function factionParityFixtures(){
+ return [
+  '{"id":"cottage","variant":"parlor","layoutSeed":42,"faction":"pillager"}',
+  '{"id":"cottage","variant":"parlor","layoutSeed":42,"faction":"friendly"}'
+ ].map(input=>{
+  const output=nativeTemplate(input),{reinforcement,...canonicalBuilding}=JSON.parse(output);
+  const hash=value=>crypto.createHash('sha256').update(value).digest('hex');
+  return {input,output,sha256:hash(output),canonicalBuildingSha256:hash(JSON.stringify(canonicalBuilding)),reinforcement};
+ });
+}

@@ -30,9 +30,9 @@ For multiplayer, every Java client and the Java server need this mod, matching M
 | Gravestones | With `keepInventory` off, native inventory, armor and offhand move into a persistent custom stone. The recorded owner is visible on both broad stone faces before interaction, including loaded older saves. Display text strips formatting and uses up to two eight-character lines, with an ellipsis past sixteen characters; interacting still shows the full recorded name. Breaking it releases contents only beside dry, safe footing; build a platform if asked. The stone never drops and hoppers cannot drain it. Native inventory codecs preserve every item component. A checked native-NBT journal retains custody across unloaded/occupied targets and failed IO. Guarded UUID projections and verified native file receipts recover interrupted releases before contents become collectible. Storage errors retain source/reserved data and ask for repair/restart. Include `living_villages/graves.nbt` and its `.identity` companion in world backups. All XP levels and fractional progress stay with the player through respawn, including deaths with an empty inventory. With `keepInventory` on, vanilla keeps the items and no grave is created. |
 | Lighting and safety | New templates include their designed lights, windows, guardrails, gates and exits. Native block-state finalization joins adjacent fences. The paver emits light level 15 and crafts in batches of 16. |
 
-Native route controls: `/livingvillages routes` lists stable settlement, site and road IDs. Give an Explorer a shovel for one-block natural trails and periodic settlement surveys. Give a Road Builder a shovel, pickaxe, cobblestone and oak logs. Completed Explorer connections queue supplied three-block roads; `/livingvillages road <worker> <settlement-id>` can order a connection to an already known settlement. Changed strips spend three cobblestone. Road Builders mark founding sites using one oak log and create directional signs at three-way route intersections. Finished roads are audited; `/livingvillages routeupgrade <road-id> <1|2>` orders cobblestone or stone-brick surfacing (three supplied blocks per changed strip).
+Native route controls: `/livingvillages routes` lists stable settlement, site and road IDs. Give an Explorer a shovel for one-block natural trails and periodic settlement surveys. Give a Road Builder a shovel, pickaxe, cobblestone and oak logs. Completed Explorer connections queue supplied three-block roads; `/livingvillages road <worker> <settlement-id>` can order a connection to an already known settlement. Changed strips spend three cobblestone. Road Builders mark founding sites using one oak log and create directional signs at three-way route intersections. Finished roads are audited; `/livingvillages routeupgrade <road-id> <1|2>` orders rough or dressed source-biome surfacing, spending the actual surface item for each changed cell.
 
-Loaded gap surveys create five-block bridge decks with three walking lanes, stepped approaches, guard edges, stays and foundation piers. A section spends eight cobblestone and two oak logs. Native bridges use oak/cobblestone rather than a source-biome palette; roads offer dirt path, cobblestone and stone brick surfaces. These native material differences are explicit; Bedrock retains its biome palettes and additional paving families. No route forces chunks or clears structures/containers. A route pauses at missing supplies/tools, changed terrain, protected sites or unloaded areas. The cursor remains saved.
+Loaded gap surveys create five-block bridge decks with three walking lanes, stepped approaches, guard edges, stays and foundation piers. A section spends eight cobblestone and two oak logs. Native bridges use oak/cobblestone rather than a source-biome palette; roads begin with dirt path and offer rough/dressed surfaces from a saved native source palette. New roads pin that palette at their source settlement; older roads pin it on their first subsequent work without replacing existing tiles. Bridge material differences remain explicit; Bedrock retains additional paving families. No route forces chunks or clears structures/containers. A route pauses at missing supplies/tools, changed terrain, protected sites or unloaded areas. The cursor remains saved.
 
 For `/livingvillages found <worker> <site-id>`, supply a Pioneer with the kit shown in Routes: 64 oak logs, 128 cobblestone, 32 bread, 24 white wool, a chest, iron pickaxe/axe/shovel/hoe, 16 torches, 16 wheat seeds, eight oak saplings and two water buckets. Assemble existing Farmer, Lumberjack, Miner and Arborist residents within 16 blocks. At most two teams travel. All five residents walk the saved trail together, waiting for missing or unloaded teammates. The camp uses the saved team token, transfers the existing UUIDs, credits real founding supplies and deposits remaining native items intact into an accessible starter chest. The Pioneer becomes its Builder. No residents or tools are spawned for this operation. Death leaves original native packs/drops under the normal worker death rules; a surviving team waits rather than recruiting replacements or duplicating the kit.
 
@@ -42,7 +42,9 @@ Founded workers keep explicit source/team/previous-home provenance. They have no
 
 The [settlement control and recovery matrix](JAVA_SETTLEMENT_PARITY.md) lists concrete supported controls and independent gaps.
 
-The following Bedrock systems are **not yet ported to Java**: Bedrock’s ten-member llama caravans and roadside cargo, stackable explosion reinforcement/plaque controls, public street decoration, retrofitting existing buildings, and autonomous infrastructure upgrades. Quarry Operator field service remains unimplemented. Explorer trails, supplied roads/guarded bridges and real-worker Pioneer founding use Routes. Guarded Traders carry real stacks between same-faction stores; Raiders defend locally against opposing factions. No feature in the main Bedrock chapters should be assumed to work in Java unless included above.
+Java now has stackable paid reinforcement, saved external plaques, supplied public furnishings, lighting audits for existing buildings/native structures, and supplied paver/lightpost/road improvements. These use the public-space controls below; an idle supplied Road Builder starts native-structure lighting audits automatically. This does not add Bedrock's complete autonomous improvement selection to every native road crew.
+
+The following systems remain **planned or unported**: Bedrock's ten-member llama caravans and roadside cargo, additional autonomous infrastructure selection/paving families, and Quarry Operator field service. Native bridge materials still use oak/cobblestone. Explorer trails, supplied roads/guarded bridges and real-worker Pioneer founding use Routes. Guarded Traders carry real stacks between same-faction stores; Raiders defend locally against opposing factions. Other profession-specific economic services remain owned by their separate issues; assigning a profession alone does not implement them. The illustrated Java public-space pages describe implemented controls; full source/native acceptance remains pending manager admission.
 
 ## Build and verify
 
@@ -131,3 +133,53 @@ stores need an empty slot for each whole native stack. A paused transfer reserve
 only its affected slots; other slots stay accessible. Container removal waits
 before drops, and worker death drops unrelated gear while retaining pending
 cargo in the recovery record. See [the detailed native differences](JAVA_SETTLEMENT_PARITY.md).
+
+## Existing buildings and public works
+
+Use `/lv publicspaces` for building numbers, saved names, extra blast protection,
+next-layer supplies and public order IDs. Old completed Java buildings qualify
+without reconstruction or new room stock. Names remain saved; external plaques
+use at most four short native sign lines. Existing blocks or player-edited signs
+at a claimed plaque position remain intact. A saved unplaced claim repeats the full
+headroom, access, reservation and completed-footprint checks before placement; new
+player obstructions defer it without overwriting them. Exact armor statistics are in chat.
+
+An available Road Builder accepts `/lv reinforce <worker> <building>`, with a
+real pickaxe and carried logs/common masonry. A layer costs ten percent of the
+full timber/masonry bill, rounded down per resource. Partial donations persist.
+Each layer adds one protection point per original non-air/non-water cell. One
+point prevents one matching authored material's native explosion destruction;
+foreign player materials, normal mining, entity damage and other explosion
+behavior remain ordinary. When ledger proof is missing, corrupt or uncertain, a known paid/authored block's blast decision remains pending rather than falling through to destruction. The separate checked decision file retains its original cell and blast context. Its identity is bound in the ledger before new reinforcement orders accept payment; a known missing or foreign companion is never silently recreated. Repair the matching authority; a receipt token confirms an existing debit or spends once. Exhausted protection resumes that original native block effect without replaying entity damage. Deferred retries retain their decision through callback return or an observed same-cell mutation owned by that decision. A failed callback retries only the unchanged original source/generation; an already observed owned mutation is reconciled without invoking the cell effect twice. Normal callback drops stay staged during an unconfirmed attempt. Confirmed queued loot uses stable native item identities and exact component-bound receipts from forced physical entity-region bytes. Private candidates cannot merge or enter player/hopper inventories before the receipt commits; the cursor advances afterward. Retry reconciles the same item, and a positively published item that was collected is not recreated. Later cell edits cannot replay cell damage or erase already earned queued loot. This is a cell-effect rule, not an exactly-once guarantee for an entire explosion or unrelated native entities/chunks. Mining or editing the cell invalidates the pending effect, including replacement with the same material. Pending decisions are not confirmed protection credits.
+
+Spent protection has its own checked monotone ledger;
+it is neither a remaining-block count nor an instruction to rebuild anything.
+
+`/lv lightaudit <worker> <building>` scans the saved footprint and six-block
+apron, including buried floors. Building number 0 audits crafted native structures within 64 blocks, scanning from their roofs to 32 blocks below. An otherwise idle Road Builder with a shovel and torches begins this native audit automatically. Supply an intact shovel and real torches.
+`/lv pavers <worker> <building>` spends actual crafted pavers to replace safe
+floor torches, returning each torch. Audits avoid doors, ladders, beds,
+containers, farmland, crops, rails, wet cells, pending sites and protected work
+areas. Paver conversions check original authored floors inside buildings.
+
+`/lv furnish <worker> <design> <x> <y> <z> <level> <rotation>` queues one of all
+twelve shared public furnishings on a clear, level 7×7 site. The origin is the
+lower northwest ground cell; rotation is 0–3. The order freezes source-filtered
+native observations at the site center and uses shared Bedrock compositions and
+whole crafting batches, returning surplus to the actual pack. Supply an axe,
+materials shown by the order and space for returns. Keep clear of buildings and
+work areas. Level-one lightposts can later receive supplied pavers through
+`/lv fixtureupgrade <order-id>`; this reuses their saved palette and checks all
+original fixture cells. `/lv publiccancel <order-id>` cancels unpaid work after
+pending custody reconciles; it does not refund completed donations or erase a
+fixture. `/lv publicarchive <order-id>` releases completed/cancelled history and its site claim without deleting blocks or paid protection. Work obeys the field-worker switch and daytime schedule.
+
+Payments and paid terrain/state effects reuse route native pack custody and
+chunk afterimage admission, including the codec-isolated writable palette copy.
+Recovery uses exact native before/after packs, independent entity/chunk receipts
+and route state patches. Ordinary player stores stay accessible. Keep route WAL,
+route-custody, native world files and `living_villages/public-blasts` together in
+backups; missing authority or failed storage proof pauses the affected operation
+for repair. This code path has bounded development checks only at authoring;
+full exact-source native/unit/server and mock/source gates remain pending manager
+admission. Guide/PDF rendering and package/release work remain deferred.

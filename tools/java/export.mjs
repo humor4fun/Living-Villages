@@ -9,7 +9,7 @@ import {CATALOG_VARIANTS} from '../../packs/living_villages_bp/scripts/blueprint
 import {materialRecipe,MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
 import {ROLE_CATALOG} from '../../packs/living_villages_bp/scripts/role-catalog.js';
 import {controlFixtures} from './control-parity.mjs';
-import {parityFixtures} from './parity.mjs';
+import {parityFixtures,factionParityFixtures} from './parity.mjs';
 import {generatorSource} from './generator.mjs';
 import {JOBS} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {SUPPLY_GRAPH} from '../../packs/living_villages_bp/scripts/supply-graph.js';
@@ -18,6 +18,7 @@ const write=(name,bytes)=>writeGenerated('data/living_villages/catalog/'+name,by
 write('route-fixtures.json',JSON.stringify(routeFixtures()));
 write('generator.js',generatorSource());
 write('parity-fixtures.json',JSON.stringify(parityFixtures()));
+write('faction-fixtures.json',JSON.stringify(factionParityFixtures()));
 write('control-fixtures.json',JSON.stringify(controlFixtures()));
 const index=[],historicalLayouts=[],types=new Set();
 function writeLayout(id,variant,rows){
