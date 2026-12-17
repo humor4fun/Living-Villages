@@ -71,3 +71,13 @@ test('Real workforce tick and Mayor pantry form expose and apply food targets wi
 test('Bedrock reload never silently adopts a replacement player chest at an old pantry coordinate',()=>{
  const f=fixture();const saved=f.make();assert.equal(saved.confirmed(f.first.id),false);f.moveTo(f.source);saved.step(f.v,f.staff,f.actor,f.job,100);assert.equal(f.a.getItem(0).amount,8);assert.match(saved.records.get(f.first.id).reason,/reapproval/);assert.throws(()=>saved.confirm(f.first.id,f.destination2,'player'),/exact location/);saved.confirm(f.first.id,f.destination,'player');saved.step(f.v,f.staff,f.actor,f.job,100);assert.equal(f.a.getItem(0),undefined);assert.equal(f.actor.inventory.getItem(0).amount,8);
 });
+
+test('Bedrock unknown/unloaded staff retain custody; confirmed native death clears obsolete reservations without refunding food',()=>{
+ const f=fixture();f.moveTo({x:0,y:64,z:0});f.step();assert.equal(f.row(f.first.id).flight.phase,'reserved');f.actor.isValid=false;f.reload();assert.equal(f.row(f.first.id).flight.phase,'reserved');
+ f.p.staffDied(f.actor.id);assert.equal(f.row(f.first.id).flight,null);assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0),undefined);
+ const g=fixture();g.moveTo(g.source);g.step();const actualDrop=g.actor.inventory.getItem(0);g.actor.inventory.setItem(0,undefined);g.actor.isValid=false;g.p.staffDied(g.actor.id);assert.match(g.row(g.first.id).reason,/death confirmed/);g.reload();assert.equal(g.row(g.first.id).flight,null);assert.equal(g.a.getItem(0),undefined);assert.equal(g.b.getItem(0),undefined);assert.equal(actualDrop.amount,8);
+});
+
+test('Bedrock permanent-removal uncertainty can release only a retired explicitly inspected intent, never native food',()=>{
+ const f=fixture();f.moveTo(f.source);f.step();f.actor.isValid=false;f.reload();assert.throws(()=>f.p.inspect(f.first.id,'player'),/not proven dead/);assert.equal(f.actor.inventory.getItem(0).amount,8);f.p.retire(f.first.id);assert.throws(()=>f.p.inspect(f.first.id),/not proven dead/);f.p.inspect(f.first.id,'player');assert.equal(f.row(f.first.id).flight,null);assert.equal(f.actor.inventory.getItem(0).amount,8);assert.equal(f.a.getItem(0),undefined);assert.equal(f.b.getItem(0),undefined);f.reload();assert.equal(f.row(f.first.id).flight,null);
+});

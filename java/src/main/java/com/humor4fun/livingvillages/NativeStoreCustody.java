@@ -137,7 +137,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   private String key(String side) {
-    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : side.equals("sortBase") ? "base" : "credit");
+    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : side.equals("sortBase") ? "base" : side.equals(PantryRecovery.RETURN) ? "pantry-return" : "credit");
   }
 
   private NbtCompound receipts(BlockPos at) {

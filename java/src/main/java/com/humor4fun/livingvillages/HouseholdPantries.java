@@ -96,15 +96,42 @@ public final class HouseholdPantries {
     var journal=ServiceCustody.journal(w);var result=new ArrayList<Map.Entry<String,NbtCompound>>();for(var id:journal.ids()){var r=journal.get(id);if(PantryCustody.is(r))result.add(Map.entry(id,r));}return result;
   }
   static boolean assigned(ServerWorld w,WorkerEntity worker){if(!worker.role().equals("storekeeper")&&worker.pantryPackReceipts.isEmpty())return false;return transfers(w).stream().anyMatch(e->e.getValue().getUuid("staff").equals(worker.getUuid())&&active(e.getValue()));}
-  static boolean active(NbtCompound r){return !NativeCustody.terminal(r)||r.getString("phase").equals("done")&&r.getString("pantryLeg").equals("pickup")&&!r.getBoolean("settled");}
+  static boolean active(NbtCompound r){return PantryRecovery.pending(r)||!NativeCustody.terminal(r)||r.getString("phase").equals("done")&&r.getString("pantryLeg").equals("pickup")&&!r.getBoolean("settled");}
   static boolean reserved(ServerWorld w,BlockPos at,int slot) {
     NativeStoreCustody.Slot physical;
     try {var slots=NativeStoreCustody.slots(w,at);if(slot<0||slot>=slots.size())return false;physical=slots.get(slot);}catch(IllegalArgumentException ex){return true;}
     for(var e:transfers(w)){var r=e.getValue();var source=r.getCompound("source");if(r.getString("phase").equals("extract")&&!PantryCustody.pack(source)&&source.getLong("pos")==physical.entity().getPos().asLong()&&source.getInt("slot")==physical.index())return true;}return false;
   }
   static boolean inFlight(ServerWorld w,String pantry){return transfers(w).stream().anyMatch(e->e.getValue().getString("pantry").equals(pantry)&&active(e.getValue()));}
+  static boolean hasRequests(JsonObject town) {
+    return rows(town).asList().stream().map(JsonElement::getAsJsonObject)
+        .anyMatch(p->!p.get("retired").getAsBoolean()&&!p.getAsJsonArray("targets").isEmpty());
+  }
+  /** No ordinary work permission is waived: only the original paid payload after
+   * checked permanent-removal/source-prefix proof can use this return resolver. */
+  static NbtCompound recoveryStore(ServerWorld w,NbtCompound r,NativeStoreCustody adapter)throws IOException {
+    var item=ItemStack.fromNbt(w.getRegistryManager(),r.getCompound(PantryRecovery.LOSS).getCompound("payload"))
+        .orElseThrow(()->new IOException("Preserve original pantry recovery components"));
+    var originals=new ArrayList<NbtCompound>();
+    if(!PantryCustody.pack(r.getCompound("source")))originals.add(r.getCompound("source"));
+    String parent=r.getString("parent");var old=parent.isEmpty()?null:ServiceCustody.journal(w).get(parent);
+    if(old!=null&&!PantryCustody.pack(old.getCompound("source")))originals.add(old.getCompound("source"));
+    for(var address:originals)try{
+      var slot=adapter.slot(address);ServiceEngine.store(w,slot.entity().getPos(),null,false);
+      for(int n=0;n<slot.inventory().size();n++)if(!FactionCustody.reserved(slot.inventory(),n)&&slot.inventory().getStack(n).isEmpty()&&item.getCount()<=slot.inventory().getMaxCount(item)){var out=address.copy();out.putInt("slot",n);return out;}
+    }catch(IllegalArgumentException ex){/* Pinned original missing/full: try current explicitly linked communal storage. */}
+    var town=SettlementState.get(w).towns.asList().stream().map(JsonElement::getAsJsonObject)
+        .filter(t->t.get("id").getAsString().equals(r.getString("village"))).findFirst().orElse(null);
+    if(town!=null)for(var at:StorekeeperService.publicStores(town))try{
+      if(isPantry(w,at))continue;ServiceEngine.store(w,at,null,false);
+      for(var slot:NativeStoreCustody.slots(w,at))if(!FactionCustody.reserved(slot.inventory(),slot.index())&&slot.inventory().getStack(slot.index()).isEmpty()&&item.getCount()<=slot.inventory().getMaxCount(item)){
+        var address=adapter.address(slot);NativeStoreCustody.persist(w,slot.entity().getPos());return address;
+      }
+    }catch(IllegalArgumentException ex){/* Unknown/unloaded/full stores retain exact private payload. */}
+    throw new IOException("Removed Storekeeper's original food retained: load original/approved communal store and clear an accessible empty slot");
+  }
   static BlockPos stand(ServerWorld w,BlockPos at,WorkerEntity worker){ServiceEngine.store(w,at,worker,false);if(w.getBlockState(at).getBlock() instanceof net.minecraft.block.ChestBlock&&w.getBlockState(at.up()).isSolidBlock(w,at.up()))throw new IllegalArgumentException("Blocked chest lid: clear the block above pantry/source");for(var d:Direction.Type.HORIZONTAL){var p=at.offset(d);if(w.isChunkLoaded(p)&&w.getBlockState(p).isAir()&&w.getBlockState(p.up()).isAir()&&w.getBlockState(p.down()).isSolidBlock(w,p.down()))return p;}throw new IllegalArgumentException("Blocked food store: clear a standing space and walking route");}
-  static boolean walk(ServerWorld w,WorkerEntity worker,BlockPos at){var p=stand(w,at,worker);if(!p.isWithinDistance(worker.getPos(),1.8)){WorkerEngine.go(worker,p);WorkerEngine.status(worker,"Carrying/reserving household food: walking to "+at.toShortString()+"; clear route if blocked");return false;}return true;}
+  static boolean walk(ServerWorld w,WorkerEntity worker,BlockPos at){var p=stand(w,at,worker);if(!p.isWithinDistance(worker.getPos(),1.8)){worker.getNavigation().startMovingTo(p.getX()+.5,p.getY(),p.getZ()+.5,.65);WorkerEngine.status(worker,"Carrying/reserving household food: walking to "+at.toShortString()+"; clear route if blocked");return false;}worker.getNavigation().stop();return true;}
   record Move(BlockPos source,BlockPos destination,int slot,boolean surplus){}
   static Move next(ServerWorld w,JsonObject town,JsonObject p,WorkerEntity staff) {
     homeReady(w,town,p);var at=BlockPos.fromLong(p.get("at").getAsLong());var inv=inventory(w,p);var have=counts(inv);
@@ -134,6 +161,7 @@ public final class HouseholdPantries {
     var all=transfers(w);
     var pending=all.stream().filter(e->e.getValue().getUuid("staff").equals(worker.getUuid())&&active(e.getValue())).toList();
     try{
+      if(town.has("workersPaused")&&town.get("workersPaused").getAsBoolean()||town.has("pending")&&!town.get("pending").isJsonNull())throw new IllegalArgumentException("Settlement work paused; original carried pantry food retained");
       StorekeeperService.credentials(w,town,worker);
       if(!pending.isEmpty()){
         var entry=pending.getFirst();var r=entry.getValue();

@@ -29,6 +29,7 @@ final class PantryCustody implements NativeCustody.Adapter {
   static void validate(NbtCompound r) {
     if(!Set.of("pickup","drop").contains(r.getString("pantryLeg"))||!r.containsUuid("staff")||!r.contains("pantry",8)||!r.contains("home",8)||!r.contains("village",8)||!r.contains("foodSource",4)||!r.contains("foodDestination",4)||!r.contains("parent",8)||!r.contains("pantrySnapshot",8)||r.getInt("packSlot")<0||r.getInt("packSlot")>=18||!HouseholdPantries.food(r.getString("item"))||r.getInt("count")<1||r.getInt("count")>64)throw new IllegalStateException("Unsupported native pantry custody; preserve WAL");
     for(String key:List.of("recipe","sortBase","sortMerge","sortInput"))if(r.contains(key))throw new IllegalStateException("Pantry cannot combine producer custody authorities");
+    PantryRecovery.validate(r);
     boolean pickup=r.getString("pantryLeg").equals("pickup");
     if(pack(r.getCompound("source"))==pickup||pack(r.getCompound("destination"))!=pickup)throw new IllegalStateException("Unsupported pantry custody endpoints");
     var a=r.getCompound(pickup?"destination":"source");
@@ -40,7 +41,8 @@ final class PantryCustody implements NativeCustody.Adapter {
   }
   static void immutable(NbtCompound before,NbtCompound after) throws IOException {
     if(before==null)return;
-    if(!Objects.equals(before.get("settled"),after.get("settled"))&&!settledTransition(before,after))throw new IOException("Only terminal pantry pickup settlement may change");
+    for(String key:List.of(PantryRecovery.LOSS,PantryRecovery.CHUNKS,PantryRecovery.RETURN,PantryRecovery.EVENTS))if(!Objects.equals(before.get(key),after.get(key))&&!PantryRecovery.transition(before,after))throw new IOException("Invalid pantry recovery authority transition");
+    if(!Objects.equals(before.get("settled"),after.get("settled"))&&!settledTransition(before,after)&&!PantryRecovery.transition(before,after))throw new IOException("Only terminal pantry pickup settlement may change");
     for(String key:List.of("pantryLeg","pantry","home","village","staff","packSlot","foodSource","foodDestination","surplus","parent","item","count","pantrySnapshot"))if(!Objects.equals(before.get(key),after.get(key)))throw new IOException("Pantry native lifecycle binding changed after debit");
     if(before.getBoolean("settled")&&!after.getBoolean("settled"))throw new IOException("Pantry settlement cannot be reversed");
   }
@@ -82,7 +84,8 @@ final class PantryCustody implements NativeCustody.Adapter {
   @Override public void prove(NbtCompound r,String side) throws IOException {
     if(!pack(r.getCompound(side))){stores.prove(r,side);return;}
     if(!receipt(r,side))throw new IOException("Native pantry pack receipt missing; retain private payload");
-    var saved=RouteEntityIO.persist(w,worker(r),hook);
+    var staff=worker(r);PantryRecovery.track(w,id,r,staff,journal);
+    var saved=RouteEntityIO.persist(w,staff,hook);
     if(!saved.getCompound(RECEIPTS).getCompound(id+(side.equals("source")?"/debit":"/credit")).equals(r.getCompound(side)))throw new IOException("Checked pantry entity receipt readback mismatch");
   }
   @Override public NbtCompound admission(NbtCompound r,boolean returning) throws IOException {
@@ -104,6 +107,7 @@ final class PantryCustody implements NativeCustody.Adapter {
     var item=NativeStoreCustody.payload(w,r);
     var after=RouteInventoryPlan.copy(worker.pack());after.setStack(slot,item);
     var raw=RouteInventoryPlan.snapshot(w,after);
+    PantryRecovery.track(w,id,r,worker,journal);
     var saved=RouteEntityIO.admitPantry(w,worker,hook,id,raw,r.getCompound("admission"));
     if(!saved.getCompound(RECEIPTS).getCompound(id+"/credit").equals(r.getCompound("admission")))throw new IOException("Detached pantry pack receipt missing");
     // Checked complete native entity image is durable before publication. Never set
@@ -118,6 +122,7 @@ final class PantryCustody implements NativeCustody.Adapter {
     var endpoint=pickup?source:destination;
     if(!HouseholdPantries.walk(w,staff,endpoint))throw new IOException("Storekeeper must reach food endpoint before native debit");
     if(FactionCustody.busy(staff)||!RouteNativeCustody.packAvailable(staff))throw new IOException("Storekeeper pack has another native custody owner");
+    staff.getNavigation().stop();
     var journal=ServiceCustody.journal(w);String id=journal.issue();
     var adapter=new PantryCustody(w,id,journal);
     var physical=NativeStoreCustody.slots(w,pickup?source:destination);
@@ -132,6 +137,7 @@ final class PantryCustody implements NativeCustody.Adapter {
     var raw=(NbtCompound)item.encode(w.getRegistryManager());
     var r=NativeCustody.prepared(pickup?storeAddress:packAddress,pickup?packAddress:storeAddress,raw);
     r.putString("pantryLeg",pickup?"pickup":"drop");r.putString("pantry",pantry);r.putString("pantrySnapshot",HouseholdPantries.row(town,pantry).toString());r.putString("home",home);r.putString("village",town.get("id").getAsString());r.putUuid("staff",staff.getUuid());r.putInt("packSlot",packSlot);r.putLong("foodSource",source.asLong());r.putLong("foodDestination",destination.asLong());r.putBoolean("surplus",returning);r.putString("parent",parent==null?"":parent);r.putString("item",net.minecraft.registry.Registries.ITEM.getId(item.getItem()).toString());r.putInt("count",item.getCount());
+    var ioChunks=new net.minecraft.nbt.NbtList();ioChunks.add(net.minecraft.nbt.NbtLong.of(new net.minecraft.util.math.ChunkPos(staff.getBlockPos()).toLong()));r.put(PantryRecovery.CHUNKS,ioChunks);
     // The service history is informational; the WAL carries every lifecycle binding.
     var o=new com.google.gson.JsonObject();o.addProperty("version",2);o.addProperty("id",id);o.addProperty("village",town.get("id").getAsString());o.addProperty("staff",staff.getUuidAsString());o.addProperty("role","storekeeper");o.addProperty("service","household_pantry");o.addProperty("definition",1);o.addProperty("source",source.asLong());o.addProperty("destination",destination.asLong());o.addProperty("slot",slot);o.addProperty("progress",2);o.addProperty("state","prepared");o.addProperty("reason","Native pantry "+(pickup?"pickup":"delivery")+" custody");
     ServiceEngine.save(w,o);
@@ -141,18 +147,20 @@ final class PantryCustody implements NativeCustody.Adapter {
   /** All source/admission receipt cleanups are checked before retiring issuance. */
   void retire(NbtCompound r) throws IOException {
     if(!NativeCustody.terminal(r)||!r.equals(journal.get(id)))throw new IOException("Exact terminal pantry custody required");
+    if(PantryRecovery.pending(r))throw new IOException("Finish checked pantry removal recovery before receipt cleanup");
     if(r.getString("pantryLeg").equals("pickup")&&!r.getBoolean("settled")&&!r.getString("phase").equals("aborted"))return;
     var positions=new LinkedHashSet<BlockPos>();boolean entity=false;
-    for(String side:List.of("source","admission"))if(r.contains(side,10)) {
-      var a=r.getCompound(side);String key=id+(side.equals("source")?"/debit":"/credit");
+    for(String side:List.of("source","admission",PantryRecovery.RETURN))if(r.contains(side,10)) {
+      var a=r.getCompound(side);String key=id+(side.equals("source")?"/debit":side.equals(PantryRecovery.RETURN)?"/pantry-return":"/credit");
       if(pack(a)){
+        if(PantryRecovery.complete(r))continue;
         var worker=worker(r);var receipt=worker.pantryPackReceipts.get(key);
         if(receipt!=null&&!receipt.equals(a))throw new IOException("Terminal pantry pack receipt mismatch");
         worker.pantryPackReceipts.remove(key);entity=true;
       }else positions.add(BlockPos.fromLong(a.getLong("pos")));
     }
     for(var at:positions){if(!w.isChunkLoaded(at))throw new IOException("Load retained pantry receipt chunk");var target=(AttachmentTarget)w.getWorldChunk(at);var original=target.getAttached(NativeStoreCustody.RECEIPTS);var next=original==null?new NbtCompound():original.copy();
-      for(String side:List.of("source","admission")){String key=id+(side.equals("source")?"/debit":"/credit");if(next.contains(key)){if(!next.getCompound(key).equals(r.getCompound(side)))throw new IOException("Terminal pantry chunk receipt mismatch");next.remove(key);}}
+      for(String side:List.of("source","admission",PantryRecovery.RETURN)){String key=id+(side.equals("source")?"/debit":side.equals(PantryRecovery.RETURN)?"/pantry-return":"/credit");if(next.contains(key)){if(!next.getCompound(key).equals(r.getCompound(side)))throw new IOException("Terminal pantry chunk receipt mismatch");next.remove(key);}}
       target.setAttached(NativeStoreCustody.RECEIPTS,next);var snapshot=net.minecraft.world.ChunkSerializer.serialize(w,w.getWorldChunk(at));if(!NativeStoreCustody.persistSnapshot(w,at,snapshot,hook).equals(snapshot))throw new IOException("Pantry chunk cleanup readback differs");
     }
     if(entity)RouteEntityIO.persist(w,worker(r),hook);
@@ -160,10 +168,11 @@ final class PantryCustody implements NativeCustody.Adapter {
   }
   static void reconcile(ServerWorld w,String id,NbtCompound r) throws IOException {
     var journal=ServiceCustody.journal(w);var adapter=new PantryCustody(w,id,journal);
+    if(PantryRecovery.pending(r)){PantryRecovery.recover(w,id,r,journal,adapter.hook);r=journal.get(id);if(PantryRecovery.pending(r))return;}
     if(!NativeCustody.terminal(r))NativeCustody.recover(id,r,HouseholdPantries.cancelDrop(w,r),journal::put,adapter);
     r=journal.get(id);
     if(NativeCustody.terminal(r)) {
-      if(r.getString("phase").equals("done")&&r.getString("pantryLeg").equals("drop")&&!r.getBoolean("returning")){
+      if(r.getString("phase").equals("done")&&r.getString("pantryLeg").equals("drop")&&(!r.getBoolean("returning")||PantryRecovery.complete(r))){
         String parent=r.getString("parent");var pickup=journal.get(parent);if(pickup!=null&&!pickup.getBoolean("settled")){pickup.putBoolean("settled",true);journal.put(parent,pickup);}
       }
       for(var e:SettlementState.get(w).serviceOrders)if(ServiceEngine.supported(e)&&e.getAsJsonObject().get("id").getAsString().equals(id)){

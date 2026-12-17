@@ -94,15 +94,77 @@ communal return. A changed target during an unadmitted drop returns that paid st
 to its original pack for replanning; a previously admitted output becomes a new real
 surplus request, never a refund. Admissions revalidate housed/equipped staff and
 actual endpoint attendance. Full/unloaded/blocked destinations retain the original
-pack or private WAL payload. Staff loss pauses on the original identity; any native
-death drops remain real, and no replacement staff or food is fabricated.
+pack or private WAL payload. Unknown/unloaded staff and temporary health-zero still pause normal admissions.
+Confirmed `KILLED`/`DISCARDED` removal follows the separate checked recovery below;
+no replacement staff or food is fabricated.
 
 Pantry fields are immutable across custody transitions. Only an exact one-way
 terminal pickup settlement may change the `settled` bit. Receipt cleanup proves
 all affected chunk/entity removals before retiring issued authority and never moves
 food. Retained custody/history capacity remains bounded; archive completed service
-history and load original receipt participants to renew capacity. Missing original
-staff or a storage-proof failure is an actionable recovery hold, not a native pass.
+history and load original receipt participants to renew capacity. Unknown/unloaded staff or a storage-proof failure is an actionable recovery hold, not a native pass.
+
+## Permanent staff removal and navigation repair (PR256 P1/P2)
+
+`PantryRecovery` observes actual native entity unload/load events. Only a removed
+entity whose native reason is `KILLED` or `DISCARDED` grants permanent-removal
+authority. Missing UUID lookup, `UNLOADED_TO_CHUNK`, dimension change and health
+zero do not grant it. The original issued WAL records immutable removal evidence,
+actual pack receipt/cargo observations, and an append-only list of every pantry
+entity-IO chunk before writes. A parent pickup delegates a still-active drop's
+pack slot, so two journals cannot salvage the same physical stack.
+
+Recovery proves complete native entity-region images without that actor in all
+known receipt/IO chunks, using the existing write/sync/directory-force/full-readback
+boundaries. A registered/reloaded original actor blocks alternate output. Actual
+saved pack images loaded before removal proof become physical owners; bounded
+append-only load/removal observations preserve their later receipts instead of
+reusing the pre-restart observation. A recipient's existing credit is completed,
+not refunded. An unpublished physical admission afterimage is checked absent
+before rerouting. An unspent input remains its original owner's responsibility.
+
+Only the original owed native payload (or actual captured removed-pack cargo)
+can enter recovery. Its original source incarnation is preferred; an explicitly
+linked communal store is an allowed alternative when accessible and empty. That
+new physical address is pinned in the same WAL before private-before-proof native
+admission, with a distinct `/pantry-return` receipt. Full/unloaded/blocked return
+storage waits without consuming food. After durable return or already-published
+ownership, terminal receipt cleanup no longer needs a nonexistent actor. Ordinary
+hauling retains living/housed/station/site and pause checks; this is a paid-payload
+recovery path, not a global staff-readiness bypass.
+
+Bedrock has no private item payload in request JSON: actual native containers,
+carried inventory or recipient/drop entities are the only owners. `entityDie`
+clears the obsolete haul intent without recreating anything. A generic removal or
+invalid lookup is not treated as death. A player may retire the assignment,
+inspect its native stores/pack/drops and explicitly release only an unavailable
+staff intent, with no item moves or refund. Later reloading that actual pack does
+not replay a cleared request. Actual Bedrock death/drop semantics remain subject
+to separately admitted BDS qualification; the mock fixture does not prove them.
+
+The prior Java pantry approach radius was 1.8 blocks but the general worker helper
+stopped within 3.5. Pantry walking now starts/stops native navigation with the same
+1.8-block arrival boundary; other professions keep their existing navigation.
+Explicit pantry work can dispatch in an already entity-ticking loaded chunk without
+requiring a nearby player; it never loads a chunk, and all ordinary staging,
+faction-custody, housing, station, pause and endpoint checks remain in force.
+
+New native regression sources retain the old temporary health-zero pause and
+isolated adapter tests. They add real death/removal before pack/store admission,
+every before/after entity/store admission IO prefix, full-source alternate returns,
+actual saved entity/chunk reads, external pickup, fresh WAL and multiple recovery,
+actual unload/reload, and a saved-prefix-reloaded recipient with no refund. A
+separate bounded acceptance configures catalog housing/station data and observes
+normal registered world ticks/navigation: it never teleports to journey endpoints
+or manually steps/pumps the journey. A blocked pantry remains empty while the real
+pack retains food, then clearing the obstruction lets the same actor deliver.
+All of these native tests are authored and discovered, **not run**, under the
+current focused-only grant.
+
+The master's source-only preflight76348/source-qualified packet passed only old
+head `1f859662bf16ff7790bb6a8531049fe5952e3662` on base `a2293a3`. That historical
+source-only result is not semantic, npm or Native approval and does not transfer
+to the repaired head or newly adopted main `6d829a7`.
 
 ## Source verification and remaining admission
 

@@ -48,4 +48,33 @@ class HouseholdPantriesTest {
   @Test void householdIdentityUsesSavedBuildingOriginAndExistingBedWithoutChangingLegacyRecord(){
     var town=JsonParser.parseString("{\"completed\":[{\"file\":\"cottage--legacy\",\"x\":10,\"y\":64,\"z\":20,\"beds\":[{\"x\":1,\"y\":0,\"z\":2}]}]}").getAsJsonObject();var resident=new JsonObject();resident.addProperty("bed",new net.minecraft.util.math.BlockPos(11,64,22).asLong());String before=town.toString();assertEquals("cottage--legacy@10,64,20",HouseholdPantries.home(town,resident));assertEquals(before,town.toString());resident.remove("bed");assertNull(HouseholdPantries.home(town,resident));
   }
+  static NbtCompound loss(String reason){
+    var loss=new NbtCompound();loss.putInt("version",1);loss.putLong("at",2);loss.putString("reason",reason);loss.put("receipts",new NbtCompound());loss.putString("delegate","");loss.putString("state","observed");return loss;
+  }
+  @Test void unavailableAndUnloadedAreNotPermanentRemovalAuthority(){
+    for(String reason:List.of("UNLOADED_TO_CHUNK","UNLOADED_WITH_PLAYER","CHANGED_DIMENSION","UNKNOWN")){
+      var r=pantryRecord();r.put(PantryRecovery.LOSS,loss(reason));assertThrows(IllegalStateException.class,()->NativeCustody.require(r));
+    }
+    for(String reason:List.of("KILLED","DISCARDED")){var r=pantryRecord();r.put(PantryRecovery.LOSS,loss(reason));NativeCustody.require(r);}
+  }
+  @Test void removedFoodRetainsIssuedPrefixAndOnlyCheckedTypedReturnCanRetirePayload()throws Exception {
+    var path=directory.resolve("removed.nbt");var journal=new CustodyJournal(path);String id=journal.issue();var start=pantryRecord();journal.put(id,start);
+    var owned=start.copy();owned.putString("phase","owned");journal.put(id,owned);
+    var observed=owned.copy();observed.put(PantryRecovery.LOSS,loss("DISCARDED"));journal.put(id,observed);
+    var forged=observed.copy();forged.put("source",start.getCompound("destination").copy());assertThrows(java.io.IOException.class,()->journal.put(id,forged));
+    var proved=observed.copy();var owner=proved.getCompound(PantryRecovery.LOSS);owner.putString("state","proved");owner.putString("owner","wal");owner.put("payload",owned.getCompound("payload").copy());journal.put(id,proved);
+    var reopened=new CustodyJournal(path);assertEquals(owned.getCompound("payload"),reopened.get(id).getCompound(PantryRecovery.LOSS).getCompound("payload"));
+    var planned=proved.copy();planned.getCompound(PantryRecovery.LOSS).putString("state","planned");planned.put(PantryRecovery.RETURN,start.getCompound("source").copy());reopened.put(id,planned);
+    var retarget=planned.copy();retarget.getCompound(PantryRecovery.RETURN).putInt("slot",5);assertThrows(java.io.IOException.class,()->reopened.put(id,retarget));
+    var done=planned.copy();done.getCompound(PantryRecovery.LOSS).putString("state","done");done.getCompound(PantryRecovery.LOSS).remove("payload");done.remove("payload");done.putString("phase","done");done.put("admission",start.getCompound("destination").copy());done.putBoolean("settled",true);reopened.put(id,done);
+    assertFalse(new CustodyJournal(path).get(id).contains("payload"));assertThrows(java.io.IOException.class,()->reopened.put(id,planned));
+  }
+  @Test void entityIoClosureIsAppendOnlyAndCannotDiscardAnEarlierNativePrefix()throws Exception {
+    var journal=new CustodyJournal(directory.resolve("chunks.nbt"));String id=journal.issue();var r=pantryRecord();journal.put(id,r);
+    var first=r.copy();var chunks=new net.minecraft.nbt.NbtList();chunks.add(net.minecraft.nbt.NbtLong.of(1));first.put(PantryRecovery.CHUNKS,chunks);journal.put(id,first);
+    var next=first.copy();next.getList(PantryRecovery.CHUNKS,4).add(net.minecraft.nbt.NbtLong.of(2));journal.put(id,next);
+    var truncated=next.copy();truncated.getList(PantryRecovery.CHUNKS,4).remove(0);assertThrows(java.io.IOException.class,()->journal.put(id,truncated));
+    assertEquals(2,journal.get(id).getList(PantryRecovery.CHUNKS,4).size());
+  }
+
 }

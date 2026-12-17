@@ -119,9 +119,10 @@ public final class WorkerEngine {
       String id = visit.resident().get("uuid").getAsString();
       if (!seen.add(id)) continue;
       Entity entity = w.getEntity(UUID.fromString(id));
-      if (!(entity instanceof WorkerEntity worker)
-          || w.getPlayers().stream()
-              .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
+      if (!(entity instanceof WorkerEntity worker))continue;
+      boolean pantryDuty=worker.role().equals("storekeeper")&&HouseholdPantries.hasRequests(t)
+          &&w.shouldTickEntity(new ChunkPos(worker.getBlockPos()).getStartPos());
+      if(!pantryDuty&&w.getPlayers().stream().noneMatch(p->p.getBlockPos().isWithinDistance(worker.getBlockPos(),96)))continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive() || NativeHostileSites.staged(t, id)) continue;
         if (!RouteNativeCustody.packAvailable(worker)) {
