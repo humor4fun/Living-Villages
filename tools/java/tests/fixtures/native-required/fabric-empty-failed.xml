@@ -1,0 +1,7 @@
+<testsuite>
+  <testcase classname="fabric-gametest-api-v1:empty" name="custodygametests.storekeepermergerejectsmetadatachangescrosschunkinputsandfulloutputretainscustody" time="0.161" />
+  <testcase classname="fabric-gametest-api-v1:empty" name="custodygametests.storekeepersamechunkmergeeveryextractionandadmissionfaultrestartandthirdrecipient" time="3.015" />
+  <testcase classname="fabric-gametest-api-v1:empty" name="villagegametests.farmerusesrealseedswaterandhoe" time="0.003">
+    <failure message="Farm needs clear loaded ground" />
+  </testcase>
+</testsuite>

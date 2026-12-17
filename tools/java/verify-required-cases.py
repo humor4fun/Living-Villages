@@ -94,9 +94,15 @@ def verify(root, manifest, reports, not_before):
                 if wanted['kind'] != row['kind']:
                     continue
                 full, short, method = wanted['class'].lower(), wanted['class'].rsplit('.', 1)[-1].lower(), wanted['name'].lower()
-                # Qualified name is authoritative when classname is absent (Fabric).
+                # Fabric classname is a structure template, not a Java class.
+                # Support only the observed pinned template and an exact qualified
+                # name; the common len(matches) check still rejects short-class
+                # collisions across registered packages. Never allow unit fallback.
                 qualified = name in (full + '.' + method, short + '.' + method)
-                if (clazz in (full, short) and name == method) or (qualified and clazz in ('', full, short)):
+                fabric_template = (row['kind'] == 'server' and
+                                   case.get('classname') == 'fabric-gametest-api-v1:empty')
+                if (clazz in (full, short) and name == method) or (
+                        qualified and (clazz in ('', full, short) or fabric_template)):
                     matches.append(i)
             require(len(matches) == 1, 'Missing/ambiguous/unexpected case identity: ' + name)
             seen[matches[0]] += 1

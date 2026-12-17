@@ -111,7 +111,15 @@ command/data in a fresh postrun verification freeze. Never derive it from a stal
 report. Require unchanged source/registration, bounded regular hash-matching fresh
 reports, nonempty well-formed XML, truthful suite counts, no failure/error/skip,
 and every required class/method identity exactly once across unit/server reports.
-Short Fabric names are allowed only with one unambiguous class match. Missing,
+Fabric's `classname="fabric-gametest-api-v1:empty"` describes the structure
+template, **not** the Java test class. That observed pinned template is accepted
+for server cases only when `name` exactly matches a qualified class-and-method
+identity from the source/registration inventory. Other template identifiers are
+unsupported until reviewed against runtime evidence. Java classname matching and
+absent classname support remain available. Short qualified names such as
+`villagegametests.method` require exactly one class/method match across the entire
+inventory; method-only names, substrings and ambiguous short-class identities
+cannot use the template fallback. Missing,
 extra, colliding or duplicate identities fail. Retain existing custody, quarry,
 Storekeeper and route verifiers as additional mechanic-specific gates; this helper
 supplies common complete accounting and does not copy their assertion frameworks.
