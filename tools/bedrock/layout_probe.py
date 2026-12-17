@@ -19,7 +19,7 @@ from tools.bedrock.ns_exec import verify_private_loopback
 from tools.bedrock.protocol import EvidenceError, structured_payload
 from tools.bedrock.supervisor import supervise
 from tools.bedrock.native_directories import prepare_native_directories, validate_native_directories
-from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, inspect_native_output
+from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, STATS_NAME, NAMES, inspect_native_output
 
 PREFIX = '[LV26-LAYOUT] '
 CHECKS = ['private_net', 'loopback_up', 'private_pid', 'private_proc', 'engine_readonly',
@@ -79,10 +79,11 @@ def inside(args, *, run=Path('/run'), private_tmp=Path('/tmp')):
     # A small clearly labelled FAKE output exercises the exact typed-log path.
     # It is never an engine log or evidence of native API startup.
     with (run/NATIVE_OUTPUT).open('x') as stream: stream.write('FAKE NO-OP OUTPUT '+token+'\n')
+    with (run/STATS_NAME).open('x') as stream: stream.write('FAKE NO-OP STATISTICS -nan% '+token+'\n')
     output=inspect_native_output(run,capture=True)
     directories=validate_native_directories(run)
     checks['sealed_native_directories']=len(directories)==8
-    checks['typed_output_validated']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
+    checks['typed_output_validated']={row['path'] for row in output}==set(NAMES)
     if not all(checks.values()): raise EvidenceError('actual namespace/layout invariant failed')
     def emit(kind, **extra): print(PREFIX+json.dumps({'token':token,'kind':kind,**extra}),flush=True)
     emit('READY',checks=checks,network=network,native_output_fixture=output,native_directories=directories,
@@ -142,7 +143,7 @@ def probe(attempt):
             'host_tools_unchanged':runner.host_tools()==receipt['host_tools'],
             'immutable_layout_unchanged':[row for row in runner.layout_inventory(run) if row['path']!='private-write']==immutable_layout,
             'sealed_native_directories_unchanged':validate_native_directories(run)==result['native_directories'],
-            'typed_output_fixture_captured':len(result['native_outputs'])==1 and result['native_outputs'][0]['sha256']==runner.digest(run/NATIVE_OUTPUT) if result['error'] is None else False,
+            'typed_output_fixture_captured':{row['path'] for row in result['native_outputs']}==set(NAMES) and all(row['sha256']==runner.digest(run/row['path']) for row in result['native_outputs']) if result['error'] is None else False,
             'run_writes_match':all((run/p).read_text()==token for p in ['private-write','home/private-write']) if result['error'] is None else False}
         receipt['status']='PASS_NOOP_ONLY' if not result['error'] and all(receipt['postguards'].values()) else 'FAILED_OR_UNSUPPORTED'
     except Exception as exc:

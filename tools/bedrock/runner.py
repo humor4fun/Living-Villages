@@ -21,7 +21,7 @@ from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
 from tools.bedrock.native_directories import TREE as NATIVE_DIRECTORY_TREE, prepare_native_directories, validate_native_directories
-from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, POLICY as OUTPUT_POLICY, inspect_native_output
+from tools.bedrock.native_output import NAMES as NATIVE_OUTPUTS, POLICIES as OUTPUT_POLICIES, inspect_native_output
 
 PROJECT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
@@ -136,7 +136,7 @@ def layout_inventory(run):
     # all preparation files/links separately from the ordinary whole-world hash.
     for p in sorted(run.rglob("*")):
         rel = p.relative_to(run).as_posix()
-        if rel.startswith(("worlds/", "evidence/", "home/", "cache/")) or rel in ("plan.json", "plan.sha256", NATIVE_OUTPUT):
+        if rel.startswith(("worlds/", "evidence/", "home/", "cache/")) or rel in ("plan.json", "plan.sha256", *NATIVE_OUTPUTS):
             continue
         if p.is_symlink(): rows.append({"path": rel, "link": os.readlink(p)})
         elif p.is_file(): rows.append({"path": rel, "sha256": digest(p)})
@@ -226,7 +226,7 @@ def prepare(args):
     for child in engine.iterdir():
         if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
         if child.name in {p.split("/")[0] for p in NATIVE_DIRECTORY_TREE}: raise EvidenceError("runtime asset collides with sealed native directory")
-        if child.name == NATIVE_OUTPUT: raise EvidenceError("runtime contains pretend native output input")
+        if child.name in NATIVE_OUTPUTS: raise EvidenceError("runtime contains pretend native output input")
         (run / child.name).symlink_to("/run/engine/" + child.name, target_is_directory=child.is_dir())
     for child in (engine / "behavior_packs").iterdir():
         if child.name == "lv26_probe": raise EvidenceError("reserved probe pack name in runtime")
@@ -270,7 +270,7 @@ def prepare(args):
             "layout_sha256": layout_hash(run), "layout_files": layout_inventory(run), "host_tools": tools,
             "executed": False}
     inspect_native_output(run, require_absent=True)
-    plan["native_output_policy"] = OUTPUT_POLICY
+    plan["native_output_policy"] = OUTPUT_POLICIES
     plan["native_directory_policy"] = NATIVE_DIRECTORY_TREE
     plan["native_directories"] = validate_native_directories(run)
     if args.stage == "smoke":
@@ -318,7 +318,7 @@ def execute(args):
         raise EvidenceError("execution bounds/namespace invocation changed")
     if plan["native_directory_policy"] != NATIVE_DIRECTORY_TREE or validate_native_directories(run) != plan["native_directories"]:
         raise EvidenceError("sealed native directory policy/tree changed")
-    if plan["native_output_policy"] != OUTPUT_POLICY: raise EvidenceError("native output policy changed")
+    if plan["native_output_policy"] != OUTPUT_POLICIES: raise EvidenceError("native output policy changed")
     inspect_native_output(run, require_absent=True)
     validate_private_properties((run / "server.properties").read_text())
     if admission.get("plan_sha256") != args.plan_sha or admission.get("authority") != "manager" or not admission.get("grant"):
@@ -335,7 +335,7 @@ def execute(args):
     if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
     receipt = {"plan_sha256": args.plan_sha, "grant": admission, "phases": [], "status": "STARTED",
                "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only",
-               "native_output_absent_preflight": True, "native_output_policy": OUTPUT_POLICY}
+               "native_output_absent_preflight": True, "native_output_policy": OUTPUT_POLICIES}
     write_json(run / "evidence/execution.json", receipt)
     try:
         for phase, cases in [("initial", plan["cases"])] + ([("restart", plan["restart_cases"])] if plan["restart_cases"] else []):

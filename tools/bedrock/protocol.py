@@ -8,6 +8,9 @@ PREFIX = "[LV26] "
 # wrappers containing a marker fail rather than being stripped heuristically.
 TIMESTAMP = r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3} INFO\] "
 SCRIPT_RECORD = re.compile(r"(?:" + TIMESTAMP + r")?\[Scripting\]\[warning\]-(\[LV26\] .*)")
+# Exact additional transport observed in failed native42613. Accepting this
+# wrapper does not retroactively qualify its incomplete READY-only attempt.
+NATIVE_WARN_RECORD = re.compile(r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3} WARN\] \[Scripting\] (\[LV26\] .*)")
 NATIVE_ERROR = re.compile(r"\[Scripting\]\[(?:error|fatal)\]|Unhandled (?:exception|rejection)|SyntaxError:|\[ERROR\]|\[[^\]\r\n]* (?:ERROR|FATAL)\]", re.I)
 
 
@@ -61,7 +64,7 @@ class Protocol:
                 raise EvidenceError("wrong native version banner")
             return
         if not line.startswith(PREFIX):
-            wrapped = SCRIPT_RECORD.fullmatch(line)
+            wrapped = SCRIPT_RECORD.fullmatch(line) or NATIVE_WARN_RECORD.fullmatch(line)
             if not wrapped: raise EvidenceError("unqualified script marker wrapper")
             line = wrapped[1]
         row = structured_payload(line[len(PREFIX):])

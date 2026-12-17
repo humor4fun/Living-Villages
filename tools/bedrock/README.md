@@ -139,7 +139,8 @@ installed manager README/properties/inventory remain the exact runtime inputs.
 Protocol transport accepts raw `[LV26] {JSON object}` records and exactly
 `[Scripting][warning]-[LV26] {JSON object}`, optionally preceded by
 `[YYYY-MM-DD HH:MM:SS:mmm INFO] ` (fixed-width numeric date/time fields).
-These finite wrapper patterns are **unqualified candidates** until the admitted
+The additional observed millisecond/WARN `[Scripting]` wrapper is specified below.
+Older finite wrapper patterns remain **unqualified candidates** until the admitted
 API smoke records the actual engine format. An unexpected marker wrapper fails;
 never add substring stripping or silently broaden the grammar to obtain a pass.
 The namespace helper emits only raw `[LV26-NET] {JSON object}`. Each payload is
@@ -210,7 +211,7 @@ not establish missing network capability. They remain failed historical evidence
 Fresh full-no-op results and raw hashes live in the durable handoff. No API,
 paid-moat, GameTest, restart or device result follows from loopback/layout checks.
 
-### Offline disposable configuration and one typed native output
+### Offline disposable configuration and typed native outputs
 
 Only this private harness uses `online-mode=false` and `allow-list=false`. Keep
 its sealed empty allowlist.json, LAN disabled, loopback-only namespace, read-only host/engine and
@@ -223,7 +224,8 @@ private settings. See [Microsoft's properties documentation](https://learn.micro
 and the exact shipped1.26.71.1 README/properties; unrelated old public port prose
 never replaces the pinned runtime's networking layout.
 
-Only exact run-root `Dedicated_Server.txt` is typed mutable native output. It
+Exact run-root `Dedicated_Server.txt` is typed mutable native output (the separate
+64KiB packet statistics policy is specified below). It
 must be absent at fresh preparation and initial execution. It must remain a
 regular nonsymlink file owned by the current user, link count1, <=1MiB. The
 supervisor checks type/size during execution and captures bounded SHA256/size
@@ -273,3 +275,32 @@ and waited cleanup postguards. Dedicated_Server.txt keeps its separate unchanged
 1MiB owned-regular/single-link/absent-preflight policy. Old59774 and earlier failed
 attempts remain FAILED and untouched; manager owns a fresh intended-context plan
 and separate root grant, never a retry of those attempts.
+
+### Observed native WARN transport and exact packet statistics
+
+Failed42613 emitted READY as exactly
+`[YYYY-MM-DD HH:MM:SS:mmm WARN] [Scripting] [LV26] {JSON}`. The parser adds only
+this explicit full-match alternative alongside raw records and previously
+supported warning wrappers. Unknown severity/module/spacing/timestamp/prefix or
+trailing/malformed JSON still fails. Native/script errors are checked first;
+identity, finite JSON, phase/tick/order/status and terminal checks are unchanged.
+The raw emitted READY was rejected in that old attempt; zero accepted records,
+no CASE/END and clean_stop_waited=false mean **no successful API qualification**.
+
+Only one further exact run-root name is typed mutable output:
+`packet-statistics.txt`, <=64KiB, initially absent, owned regular nonsymlink and
+single-link, bounded/no-follow/inode/stable capture after owned wait. It has its
+own type/policy and is sealed with the existing Dedicated_Server.txt1MiB policy;
+that log policy and the exact eight immutable directories are unchanged. Both
+outputs are monitored within the unchanged128MiB smoke disk/2MiB console budget.
+No wildcard, suffix or statistics-directory exemption. Unknown output names or
+input mutations still fail layout checks. Native plain `-nan%` is raw file data,
+not marker JSON; it never relaxes finite-number validation.
+
+Tracked failed42613 fixtures cover the captured transport, a complete real owned
+**offline fake process** start/OBS/end/stop sequence, both outputs together, raw
+stats hash, and wrapper/error/state/type/link/owner/size/replacement negatives.
+The reusable no-op creates labelled fake versions of both typed files; actual
+namespace qualification and engine execution remain separately manager-authorized.
+No real no-op/BDS runs occur in these offline fixture checks. Root preserves the
+old failed packet/world/log and owns new preparation/qualification/grant steps.
