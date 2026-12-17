@@ -147,6 +147,10 @@ def capture(root, kind, platform, output):
         validate_addon(file.read_bytes(), root)
     else:
         file = root / "java/build/libs" / ("living-villages-java-" + meta["javaVersion"] + ".jar")
+        from native import verify as verify_native, STATE
+        recorded = verify_native(root, root / STATE)
+        require(Path(recorded['path']).resolve() == file.resolve()
+                and recorded['sha256'] == sha256(file.read_bytes()), 'Captured JAR differs from verified fresh native output')
         validate_jar(file.read_bytes(), meta)
     (output / file.name).write_bytes(file.read_bytes())
     write_inventory(output, {"kind": kind, "commit": commit, "version": meta["version"], "javaVersion": meta["javaVersion"], "platform": platform, "runId": os.environ.get("GITHUB_RUN_ID", "local"), "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT", "local")})

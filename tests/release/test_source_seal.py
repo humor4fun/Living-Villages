@@ -24,7 +24,7 @@ class SourceSealTests(unittest.TestCase):
         self.write('tools/guidebook/data.mjs', "export function* illustrationModels(){yield {key:'fixture--new'};yield {key:'fixture--added'};}\n")
         for path in ['packs/living_villages_bp/content.txt', 'guidebook/content.mjs',
                      'guidebook/assets/body.ttf', 'guidebook/assets/display.ttf',
-                     'guidebook/assets/FONT-LICENSE.txt', 'guidebook/assets/authored.svg']:
+                     'guidebook/assets/FONT-LICENSE.txt', 'guidebook/assets/authored.svg', 'java/licenses/license.txt']:
             self.write(path, 'tracked source\n')
         self.write('guidebook/assets/fixture--new.png', 'old generated fixture\n')
         self.git('add', '.')
@@ -37,7 +37,8 @@ class SourceSealTests(unittest.TestCase):
     def write(self, path, data):
         target = self.root / path; target.parent.mkdir(parents=True, exist_ok=True); target.write_text(data)
 
-    def verify(self, mutation=None, expected_gates=1):
+    def verify(self, mutation=None, expected_gates=None):
+        if expected_gates is None: expected_gates = len(execution.GATES['java'])
         self.output = self.output.parent / (self.output.name + '-attempt')
         def gate(argv, root, stream):
             stream.write(b'offline fixture gate output\n')
@@ -59,12 +60,12 @@ class SourceSealTests(unittest.TestCase):
                 captured.assert_not_called()
                 self.assertFalse(self.output.exists())
                 raise
-            self.assertEqual(gates.call_count, 1)
+            self.assertEqual(gates.call_count, len(execution.GATES['java']))
             self.assertEqual(captured.call_count, 1)
         return json.loads((self.output / 'artifact-manifest.json').read_text())
 
     def test_initial_untracked_pack_and_authored_inputs_fail_before_any_gate(self):
-        for path in ['packs/living_villages_bp/extra.txt', 'guidebook/extra.mjs']:
+        for path in ['packs/living_villages_bp/extra.txt', 'guidebook/extra.mjs', 'java/licenses/__pycache__/extra.txt']:
             with self.subTest(path=path):
                 self.write(path, 'untracked fixture')
                 self.assertEqual(self.git('diff', 'HEAD'), '')  # Original seal missed it.
@@ -106,7 +107,7 @@ class SourceSealTests(unittest.TestCase):
                     change = lambda: self.write(path, 'changed fixture')
                     if when == 'initial': change()
                     with self.assertRaisesRegex(ValueError, 'Source input differs from HEAD'):
-                        self.verify(change if when == 'gate' else None, expected_gates=1 if when == 'gate' else 0)
+                        self.verify(change if when == 'gate' else None, expected_gates=len(execution.GATES['java']) if when == 'gate' else 0)
             (self.root / path).write_text('tracked source\n')
 
     def test_unchanged_clean_checkout_passes(self):

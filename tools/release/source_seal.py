@@ -22,7 +22,7 @@ GENERATED_GUIDE = {
 }
 # These roots are recursively consumed by pack/guide/native inventories. Even an
 # ignored Python cache inside them is an input, not an output allowance.
-CONSUMED_ROOTS = ('packs/', 'guidebook/', 'java/src/', 'tools/java/')
+CONSUMED_ROOTS = ('packs/', 'guidebook/', 'java/src/', 'java/licenses/', 'tools/java/')
 
 
 def head_inventory(root, commit):

@@ -1,8 +1,9 @@
+import {writeGenerated,finishGenerated} from './generated-output.mjs';
 import {PAVER_ROTATIONS} from '../../packs/living_villages_bp/scripts/light-paver.js';
 import {MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
 import fs from 'node:fs';
 import path from 'node:path';
-const root='java/src/generated/resources',write=(p,o)=>{const f=path.join(root,p);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,JSON.stringify(o));};
+const write=(p,o)=>writeGenerated(p,JSON.stringify(o));
 const lang={'block.living_villages.light_paver':'Village Light Paver','block.living_villages.pillager_standard':'Pillager Standard'};
 function block(id,model,loot){write(`assets/living_villages/models/block/${id}.json`,model);write(`assets/living_villages/models/item/${id}.json`,{parent:'living_villages:block/'+id});write(`assets/living_villages/blockstates/${id}.json`,{variants:{'':{model:'living_villages:block/'+id}}});write(`data/living_villages/loot_table/blocks/${id}.json`,{type:'minecraft:block',pools:loot?[{rolls:1,entries:[{type:'minecraft:item',name:loot.id,functions:loot.count?[{function:'minecraft:set_count',count:loot.count}]:[]}],conditions:[{condition:'minecraft:survives_explosion'}]}]:[]});}
 const faces=t=>Object.fromEntries(['up','down','north','south','east','west'].map(f=>[f,{texture:t}]));
@@ -38,6 +39,8 @@ write('data/minecraft/tags/block/mineable/pickaxe.json',{replace:false,values:['
 write('data/minecraft/tags/block/mineable/axe.json',{replace:false,values:['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry'].map(w=>'living_villages:'+w+'_stump')});
 console.log('Generated native Java block models, loot, translations and 16-paver recipe.');
 
-const workers='packs/living_villages_rp/textures/entity/workers';const target=root+'/assets/living_villages/textures/entity/workers';fs.mkdirSync(target,{recursive:true});for(const file of fs.readdirSync(workers).filter(f=>f.endsWith('.png')))fs.copyFileSync(path.join(workers,file),path.join(target,file));
+const workers='packs/living_villages_rp/textures/entity/workers';for(const file of fs.readdirSync(workers).filter(f=>f.endsWith('.png')))writeGenerated('assets/living_villages/textures/entity/workers/'+file,fs.readFileSync(path.join(workers,file)));
 
 write('data/living_villages/tags/item/builder_masonry.json',{replace:false,values:MASONRY});
+
+finishGenerated();

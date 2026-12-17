@@ -174,7 +174,7 @@ class RunnerTests(unittest.TestCase):
                         execution.verify(Path(tmp), 'java', 'ubuntu-latest', output)
                         manifest = json.loads((output / 'artifact-manifest.json').read_text())
                         execution.validate_execution(manifest, 'java', 'ubuntu-latest')
-                        self.assertEqual(runner.call_args.args[0], execution.GATES['java'][0])
+                        self.assertEqual([c.args[0] for c in runner.call_args_list], execution.GATES['java'])
                         self.assertEqual((output / 'verification/0.log').read_bytes(), b'fixture actual command output')
 
     def test_linux_cannot_produce_mac_evidence(self):
