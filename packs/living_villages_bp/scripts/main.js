@@ -1,4 +1,5 @@
 import {buildingMoatClaim,showMoatPreview} from "./moat-controls.js";
+import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
 import {installLightPaver} from './light-paver.js';
@@ -55,7 +56,8 @@ const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value
 let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
-const residents=createResidents({world,save,getState:()=>state,serviceAssigned:id=>!!workforce&&[...workforce.services.records.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state))});
+const hostileSites=createHostileSites({world,BlockPermutation,save,getVillages:()=>state?.villages??[],reserved:p=>settlementReserved(p)});
+const residents=createResidents({world,save,getState:()=>state,hostileSites,serviceAssigned:id=>!!workforce&&[...workforce.services.records.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state))});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});
@@ -102,6 +104,7 @@ function ensureBuilder(v) {
     }
     return builder;
   }
+  if(hostile(v))return hostileSites.admit(v,{builder:true,type:PILLAGER_BUILDER});
   const legacy=dim().getEntities({type:builderType(v),tags:[`lv_home:${v.id}`]})[0];
   if(legacy) {
     legacy.triggerEvent("living_villages:finish");
@@ -325,6 +328,7 @@ async function placeBuilding(origin,plan,edits) {
 }
 
 function spawnArrivals(v,plan,origin) {
+  if(hostile(v))return []; // Hostile admission belongs to marked, bounded sites.
   const spawned=[];
   try {
     for(const at of plan.arrivals) {
@@ -618,7 +622,12 @@ const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.fin
 async function menu(player,v) {
   if(hostile(v)) {
     if(forms.has(player.id))return;forms.add(player.id);
-    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Its existing structures and loot remain after defeat.\n\n${network.describe(v)}`).button("Supply graph (read only)").button("Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);}finally{forms.delete(player.id);}return;
+    try{const inspection=await new ActionFormData().title(v.name+" — pillager settlement").body(`${v.defeated ? "Defeated" : "Hostile"} · ${stage(v)}\n${v.completed.length} added buildings · ${v.residents.length} managed pillagers\n\nPillager foremen build and develop this settlement autonomously. Their catalog includes every landmark, without building or population requirements. You cannot direct or fund a hostile settlement. Dismantle every labeled purple Hostile Spawn Site and eliminate every founder, settler, worker and foreman for permanent victory. Unloaded members still count. Intact sites replace missing roles gradually. Its existing structures and loot remain after defeat.\n\n${hostileSites.recoveryStatus(v)}\n${network.describe(v)}`).button("Supply graph (read only)").button(v.defeated&&v.hostileSites?.reward ? "Victory record / claim" : "Close").show(player);if(!inspection.canceled&&inspection.selection===0)await supplyUI(player,v.id);
+      if(!inspection.canceled&&inspection.selection===1&&v.defeated&&v.hostileSites?.reward){
+        const result=await new ActionFormData().title("Permanent victory").body(hostileSites.notice(v)).button(v.hostileSites.reward.owner?"Close":"Claim victory").show(player);
+        if(!result.canceled&&!v.hostileSites.reward.owner&&result.selection===0){hostileSites.claim(v,player);await new ActionFormData().title("Victory record").body(hostileSites.notice(v)).button("Close").show(player);}
+      }
+    }finally{forms.delete(player.id);}return;
   }
   if(forms.has(player.id) || disabled) return;
   forms.add(player.id);
@@ -712,7 +721,8 @@ async function scan() {
         const cluster=pillagers.filter(e=>distance2(e.location,raider.location)<32**2);for(const e of cluster)surveyed.add(e.id);if(cluster.length<3)continue;
         const center=cluster.reduce((p,e)=>({x:p.x+e.location.x/cluster.length,y:p.y+e.location.y/cluster.length,z:p.z+e.location.z/cluster.length}),{x:0,y:0,z:0});
         if(!outpostAnchor(blockAt,center))continue;
-        const camp=createVillage(center);camp.faction="pillager";camp.name="Blackbanner "+camp.name;camp.founders=cluster.slice(0,32).map(e=>e.id);camp.initialTarget=hash(camp.id+":pillager")%3;
+        if(state.villages.some(v=>cluster.some(e=>(v.founders??[]).includes(e.id)||(v.hostileSites?.dead??[]).includes(e.id))))continue;
+        const camp=createVillage(center);camp.faction="pillager";camp.name="Blackbanner "+camp.name;camp.founders=cluster.slice(0,32).map(e=>e.id);for(const founder of cluster)if(!founder.nameTag)founder.nameTag="Blackbanner Founder";camp.initialTarget=hash(camp.id+":pillager")%3;
         state.villages.push(camp);save();
       }
       const v=closestVillage(state.villages,player.location);
@@ -724,6 +734,7 @@ async function scan() {
     refreshPlaques();
     const populationBatch=new Set(residents.select(state.villages.filter(v=>!v.defeated&&nearby(v).length)));
     for(const v of state.villages) {
+      if(hostile(v)){hostileSites.inspect(v);hostileSites.reward(v);}
       if(!nearby(v).length){autonomy.step(v,world.getAbsoluteTime(),{away:true});continue;}
       if(v.defeated){autonomy.step(v,world.getAbsoluteTime(),{suspended:true});continue;}
       if(constructing)autonomy.step(v,world.getAbsoluteTime(),{away:constructingVillage!==v.id,suspended:constructingVillage===v.id});
@@ -796,13 +807,12 @@ world.beforeEvents.playerInteractWithEntity.subscribe(event => {
 });
 world.afterEvents.entityDie.subscribe(event=>{
   if(!state || disabled) return;
-  const v=state.villages.find(v=>v.builderId===event.deadEntity.id);
-  if(v)v.builderId=null;
+  const id=event.deadEntity.id,player=event.damageSource?.damagingEntity;
   for(const village of state.villages) {
-    const resident=village.residents.some(r=>r.id===event.deadEntity.id),founder=village.founders?.includes(event.deadEntity.id);
-    if(resident)village.residents=village.residents.filter(r=>r.id!==event.deadEntity.id);
-    if(founder)village.founders=village.founders.filter(id=>id!==event.deadEntity.id);
-    if(v===village || resident || founder){if(hostile(village) && !village.builderId && !village.residents.length && !village.founders?.length)village.defeated=true;save();}
+    if(hostile(village)){hostileSites.death(village,id,player);continue;}
+    const changed=village.builderId===id||village.residents.some(r=>r.id===id);
+    if(village.builderId===id)village.builderId=null;
+    village.residents=village.residents.filter(r=>r.id!==id);if(changed)save();
   }
 });
 system.afterEvents.scriptEventReceive.subscribe(event => {
@@ -817,6 +827,9 @@ system.run(()=>{
   try {state=loadState(id=>world.getDynamicProperty(id),saveCache);if(ensureBuildingNames(state.villages))save();network.init();caravans.init();}
   catch(error) {disabled=true; console.error(`[Living Villages] Save not loaded: ${error}`);}
 });
+world.afterEvents.projectileHitEntity.subscribe(event=>{if(state&&!disabled)hostileSites.struck(event.getEntityHit().entity,event.source);});
+world.afterEvents.entityHitEntity.subscribe(event=>{if(state&&!disabled)hostileSites.struck(event.hitEntity,event.damagingEntity);});
+world.afterEvents.playerBreakBlock.subscribe(event=>{if(state&&!disabled&&event.dimension.id==="minecraft:overworld")hostileSites.broken(event.block.location,event.player);});
 system.runInterval(scan,100);
 system.runInterval(()=>previews.step(),20);
 caravans.start();

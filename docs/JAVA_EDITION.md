@@ -91,8 +91,25 @@ discover a hostile settlement. A patrol alone does not qualify. `/lv` near the
 camp reports its project and shortages; hostile controls are read-only. Its
 foreman uses real supplies and intact tools from the founding stores, then the
 shared pillager-styled layout is constructed. Containers remain accessible.
-Unloaded members keep their identity; only confirmed deaths count toward defeat.
-Existing buildings and loot remain after defeat. Standards are decorative.
+Unloaded members keep their identity; only confirmed deaths remove them from the
+saved roster. Permanent defeat needs both zero living members and zero surviving
+marked spawn sites. Mine the purple site block to stop replacements; decorative
+standards do not count. A surviving intact site can replenish the foreman and
+missing professions without refilling stores or copying carried items.
+
+The credited player receives one physical achievement monument with an automatic
+visible victory inscription when safe loaded ground is available three to eight
+blocks in front of them. Existing buildings, foreign blocks and inventories remain.
+An environmental defeat can leave the victory unclaimed. As a player within 128
+blocks of that camp in the same dimension, use
+`/livingvillages claimvictory <settlement-id>` (or `/lv claimvictory <settlement-id>`).
+Copy the actual settlement ID from its read-only `/lv` victory record. No operator
+permission or cheats are required. A successful checked save claims the unowned
+record and prints it; the credited player may read it again with the same command.
+Another player cannot take it. Unknown IDs, active camps, absent victory records
+and distant claims are rejected. Retry the same claim after a checked-save failure.
+Claiming does not bypass blocked monument placement or issue another monument.
+Previously defeated legacy camps receive no retroactive victory record or award.
 
 Explicit Routes orders, completed Explorer connections and surveyed sites take priority for their Road Builder; unrelated faction cargo routes remain saved. For the separate automatic friendly dry road, assign a Road Builder and give that resident an intact
 shovel and cobblestone. Discover another active friendly settlement within 512

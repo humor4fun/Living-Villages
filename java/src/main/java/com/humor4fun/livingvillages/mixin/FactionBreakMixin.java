@@ -1,6 +1,7 @@
 package com.humor4fun.livingvillages.mixin;
 
 import com.humor4fun.livingvillages.FactionCustody;
+import com.humor4fun.livingvillages.NativeHostileSites;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -17,6 +18,6 @@ public abstract class FactionBreakMixin {
       cancellable = true)
   private void faction$break(
       BlockPos pos, boolean drop, Entity entity, int depth, CallbackInfoReturnable<Boolean> cir) {
-    if (FactionCustody.removalPending((World) (Object) this, pos)) cir.setReturnValue(false);
+    if (FactionCustody.removalPending((World) (Object) this, pos) || NativeHostileSites.removalPending((World) (Object) this, pos)) cir.setReturnValue(false);
   }
 }

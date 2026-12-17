@@ -203,6 +203,28 @@ public class WorkerEntity extends VillagerEntity {
         });
   }
 
+  /** Only newly reserved hostile actors carry this staging flag. It is not a duty/pack lock. */
+  @Override
+  public void tick() {
+    if (work.contains("hostileSpawnAnchor")) {
+      var at = net.minecraft.util.math.BlockPos.fromLong(work.getLong("hostileSpawnAnchor"));
+      setVelocity(net.minecraft.util.math.Vec3d.ZERO);
+      setPosition(at.getX() + .5, at.getY(), at.getZ() + .5);
+      return; // do not fall, enter portals or migrate entity files before the checked receipt
+    }
+    super.tick();
+  }
+
+  @Override
+  public void move(net.minecraft.entity.MovementType type, net.minecraft.util.math.Vec3d movement) {
+    if (!work.contains("hostileSpawnAnchor")) super.move(type, movement);
+  }
+
+  @Override
+  public boolean isPushable() {
+    return !work.contains("hostileSpawnAnchor") && super.isPushable();
+  }
+
   @Override
   protected void mobTick() {
     if (FactionCustody.busy(this)) {
