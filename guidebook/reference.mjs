@@ -2,7 +2,7 @@
 // New families and professions require a deliberate reader-facing explanation.
 const building=(use,rule)=>({use,rule});
 export const BUILDING_NOTES={
- cottage:building('A first home that adds beds for a growing settlement. Spare housing lets citizens arrive and take nearby jobs.','Choose a larger layout when beds become scarce.'),
+ cottage:building('A first home that adds beds for a growing settlement. Explicitly assign a separate household chest/barrel for pantry food targets and real Storekeeper carried deliveries.','Use Household pantries in Mayor controls, or Java pantries/pantryassign/pantrytarget. No container is claimed automatically; read shortages and retain clear loaded walking routes. Choose a larger layout when beds become scarce.'),
  apartment:building('Several households share a building, making apartments useful when the town needs more residents without many separate houses.','Keep stairs and the exits on each floor clear.'),
  hut:building('A modest shelter with separate living and sleeping areas. Useful for a smaller settlement or a simple new neighborhood.','Raised designs need supported approaches.'),
  house_timber:building('A timber-framed home with distinct living spaces and beds for incoming residents.','Choose a plot in the biome whose timber you want for the frame.'),

@@ -140,12 +140,13 @@ public final class CustodyJournal {
       throw new IOException("Extraction already issued; never debit twice");
     if (previous != null && !previous.equals(operation)) {
       String before = previous.getString("phase"), after = operation.getString("phase");
+      PantryCustody.immutable(previous,operation);
       boolean allowed =
           switch (before) {
             case "extract" -> java.util.Set.of("owned", "aborted").contains(after);
             case "owned" -> after.equals("admit") || bakerStep;
             case "admit" -> java.util.Set.of("owned", "done").contains(after);
-            default -> false;
+            default -> PantryCustody.settledTransition(previous,operation);
           };
       // Optional Storekeeper inputs are immutable authority, never editable after debit.
       for (String key : new String[] {"sortInput", "sortMerge", "sortBase"})

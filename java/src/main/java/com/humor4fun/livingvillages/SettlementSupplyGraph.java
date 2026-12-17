@@ -176,6 +176,18 @@ public final class SettlementSupplyGraph {
         try { StorekeeperService.ready(world,town,worker);operational=true; }
         catch(RuntimeException ex){reason=ex.getMessage();}
         service(s,"service:storekeeping",operational,reason,uuid,null);
+        boolean pantryReady=false;String pantryReason="Explicitly assign household pantry and food targets; see /livingvillages pantries";
+        try {
+          StorekeeperService.credentials(world,town,worker);
+          for(var raw:HouseholdPantries.rows(town)){
+            var p=raw.getAsJsonObject();if(!HouseholdPantries.occupied(town,p)||p.getAsJsonArray("targets").isEmpty())continue;
+            HouseholdPantries.homeReady(world,town,p);var counts=HouseholdPantries.counts(HouseholdPantries.inventory(world,p));boolean stocked=true;
+            for(var value:p.getAsJsonArray("targets")){var target=value.getAsJsonObject();String item=target.get("item").getAsString();int missing=target.get("count").getAsInt()-counts.getOrDefault(item,0);if(missing>0){stocked=false;pantryReason="Pantry shortage: "+missing+" "+item+"; see pantry food orders";}}
+            if(stocked){pantryReady=true;service(s,"service:household_pantry",true,null,uuid,p.get("home").getAsString().replace('@',':'));}
+          }
+        }catch(IllegalArgumentException ex){pantryReason=ex.getMessage();}
+        if(!pantryReady)service(s,"service:household_pantry",false,pantryReason,uuid,null);
+
         if(operational)for(int i=0;i<3;i++)equipmentMembers.computeIfAbsent("equipment:profession:storekeeper:"+i,k->new HashSet<>()).add(uuid);
       }
       if(role.equals("healer")){

@@ -1,4 +1,5 @@
 import {GARDEN_PLANTS} from './gardener.js';
+import {PANTRY_FOOD,pantryHome} from './household-pantry.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
 import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
 import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
@@ -72,6 +73,17 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   rule.category=STORE_CATEGORIES[categoryIndex];if(item){new workforce.api.ItemStack(item,1);rule.targets=rule.targets.filter(t=>t.item!==item);if(max!==0)rule.targets.push({item,min,max});else if(min!==0)throw Error('Minimum must be zero when removing a target');}
   if(!rules.includes(rule))rules.push(rule);validateStockRules(rules);workforce.configure(v,{stockRules:rules});say(player,'Stock rules saved. Zero/zero removes an item target. Whole stacks stay put when the target cannot accept all items.');
  }
+ async function pantryMenu(player,v){
+  const rows=workforce.pantries.stock(v);
+  const selected=await select(player,'Household pantries',[null,...rows],p=>p?`${p.home}: ${p.reason}\n${p.error??p.orders.map(t=>`${t.item} ${t.observed??'?'} / ${t.count}, shortage ${t.shortage??'?'}, reserved ${t.reserved}`).join('; ')}`:'Assign a household chest/barrel (explicit approval)');
+  if(selected===undefined||!context(player,v))return;
+  if(selected===null){const resident=await select(player,'Choose housed household',v.residents.filter(r=>r.home),r=>`${r.name??r.id} — ${pantryHome(v,r)}`);if(!resident||!context(player,v))return;bindings.set(player.id,{village:v.id,pantry:resident.id,expires:world.getAbsoluteTime()+2400});say(player,'You authorize this household pantry only: sneak/interact with a separate single chest or barrel within 32 blocks of its home. Set food targets afterward. Players retain free access.');return;}
+  const action=await select(player,'Pantry controls',['target','confirm','retire','inspect','release'],s=>({target:'Set food target (0 removes)',confirm:'Reapprove saved pantry container after reload',retire:'Retire pantry and return all food',inspect:'I inspected uncertain stores and carried slot',release:'Release drained retired assignment'})[s]);if(!action||!context(player,v))return;
+  if(action==='confirm'){bindings.set(player.id,{village:v.id,pantryConfirm:selected.id,expires:world.getAbsoluteTime()+2400});say(player,'Inspect the original saved pantry, then sneak/interact with that exact chest/barrel to reapprove it. Saved household identity and food targets stay unchanged.');return;}
+  if(action==='target'){const item=await select(player,'Approved food',PANTRY_FOOD,String);if(!item||!context(player,v))return;const result=await new ModalFormData().title('Household food target').textField('Target 0–3456 (0 removes)','16',{defaultValue:String(selected.targets.find(t=>t.item===item)?.count??16)}).show(player);if(result.canceled||!context(player,v))return;workforce.pantries.target(selected.id,item,Number(result.formValues[0]));}
+  else workforce.pantries[action](selected.id);
+  say(player,'Pantry instruction saved. Only real native food moves; no automatic meal consumption. Whole stacks must fit targets; surplus stacks return intact. Load original staff and endpoints to resume.');
+ }
  async function serviceMenu(player,v){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");
   const orders=[...workforce.services.records.values()].filter(o=>o.village===v.id);
@@ -100,7 +112,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{
-   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").show(player);
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").button("Household pantries / food orders").show(player);
    if(result.canceled||!context(player,v))return;
    if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
    else if(result.selection===1)bind(player,v,null);
@@ -123,6 +135,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    else if(result.selection===8){const role=await select(player,"Role catalog — read only",[...ROLE_CATALOG.roles.filter(role=>role.kind==="special"),...ROLE_CATALOG.roles.filter(role=>role.kind==="profession")],role=>role.name+(role.kind==="special"?" — special role":" — profession"));if(role&&context(player,v))await new ActionFormData().title(role.name).body(`${role.assignment}\n\n${role.bedrock.description}\n\nJava preview: ${role.java.description}`).button("Close").show(player);}
    else if(result.selection===9)await serviceMenu(player,v);
    else if(result.selection===10)await stockMenu(player,v);
+   else if(result.selection===11)await pantryMenu(player,v);
   }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
  }
  function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);
@@ -134,8 +147,10 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  function blockInteraction(event){const binding=bindings.get(event.player.id);if(!binding||!event.player.isSneaking)return false;event.cancel=true;
   const at={...event.block.location},player=event.player;system.run(()=>{try{
    bindings.delete(player.id);if(world.getAbsoluteTime()>binding.expires)throw Error("Supply link expired; speak to the Mayor again");const v=getVillages().find(v=>v.id===binding.village);if(!context(player,v)||!v||Math.hypot(at.x-v.center.x,at.z-v.center.z)>192)throw Error("Choose a store near this settlement");
-   workforce.refreshBudget();workforce.stores.container(at);
-   if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending||job.garden)throw Error("Registered gardens retain the original recovery store; finish pending custody first");workforce.api.put({...job,store:at});}
+   workforce.refreshBudget();workforce.stores.container(at);if(!binding.pantry&&!binding.pantryConfirm&&workforce.pantries.isPantry(at))throw Error("Assigned pantry: choose a separate supply store");
+   if(binding.pantryConfirm){workforce.pantries.confirm(binding.pantryConfirm,at,player.id);}
+   else if(binding.pantry){const r=v.residents.find(r=>r.id===binding.pantry);if(!r)throw Error('Household resident moved');workforce.pantries.assign(v,r,at,player.id);}
+   else if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending||job.garden)throw Error("Registered gardens retain the original recovery store; finish pending custody first");workforce.api.put({...job,store:at});}
    else{const list=workforce.publicStores(v);if(!list.some(p=>workerKey(p)===workerKey(at)))list.push(at);workforce.configure(v,{public:list});}
    say(player,"Supply store linked. Its native contents remain freely accessible.");
   }catch(error){say(player,String(error.message??error));}});return true;

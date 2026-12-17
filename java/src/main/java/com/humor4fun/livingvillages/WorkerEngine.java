@@ -131,6 +131,8 @@ public final class WorkerEngine {
           continue;
         }
         if (pauseForFactionCustody(worker)) continue;
+        if(PantryCustody.busy(w,worker)){status(worker,"Native pantry custody pending; original food retained");continue;}
+        if(worker.role().equals("storekeeper")&&HouseholdPantries.assigned(w,worker)){HouseholdPantries.step(w,t,worker);continue;}
         WorkerRoutes.reconcileMembership(w, t, worker);
         if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
         if(worker.role().equals("gardener"))GardenerOrders.assigned(w,worker);
@@ -175,7 +177,7 @@ public final class WorkerEngine {
         }
         if (worker.role().equals("storekeeper")) {
           restock(w, worker);
-          StorekeeperService.tick(w, t, worker);
+          if(!HouseholdPantries.step(w,t,worker))StorekeeperService.tick(w, t, worker);
           continue;
         }
         if (PublicSpaces.step(w, t, worker)) continue;
@@ -336,7 +338,7 @@ public final class WorkerEngine {
     if (town.has("stores"))
       for (JsonElement e : town.getAsJsonArray("stores"))
         positions.add(BlockPos.fromLong(e.getAsLong()));
-    return positions.stream().distinct().toList();
+    return positions.stream().distinct().filter(at->!(worker.getWorld() instanceof ServerWorld world)||!HouseholdPantries.isPantry(world,at)).toList();
   }
 
   private static Map<Item, Integer> keep(WorkerEntity worker) {

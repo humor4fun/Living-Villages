@@ -56,6 +56,16 @@ final class RouteEntityIO {
         });
   }
 
+  static NbtCompound admitPantry(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, String id, NbtCompound after, NbtCompound address)
+      throws IOException {
+    return persist(world, worker, hook, nbt -> {
+      var pack=after.copy();pack.remove("size");nbt.put("living_villages:pack",pack);
+      var receipts=nbt.getCompound(PantryCustody.RECEIPTS).copy();
+      receipts.put(id+"/credit",address.copy());nbt.put(PantryCustody.RECEIPTS,receipts);
+    });
+  }
+
   private static NbtCompound persist(
       ServerWorld world,
       WorkerEntity worker,

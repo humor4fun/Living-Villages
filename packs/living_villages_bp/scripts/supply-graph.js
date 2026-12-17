@@ -54,8 +54,8 @@ export function createSupplyGraph(){
  for(const p of SUPPLY_PLANS){
   if(['profession:farmer','profession:gardener','profession:baker','building:bakery'].includes(p.key))continue; // Replaced below by the implemented crop-order service.
   const [kind,key]=p.key.split(':'),building=kind==='building',owner=(building?'building:':'role:')+key,group=byId.get(owner).group;
-  const implemented=p.key==='profession:storekeeper';
-  const service=add({id:implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:"storekeeping",role:"storekeeper",description:"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits. Shortage and surplus orders reflect current native contents, and players can freely open linked stores."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
+  const pantry=p.key==='building:cottage',implemented=p.key==='profession:storekeeper'||pantry;
+  const service=add({id:pantry?'service:household_pantry':implemented?'service:storekeeping':'service:planned:'+p.key,key:p.key,kind:'service',...(pantry?{building:'cottage'}:{}),name:p.title.replace(/^\[[^\]]+\] /,''),group,order:byId.get(owner).order,planned:!implemented,...(implemented?{runtime:pantry?"household_pantry":"storekeeping",role:"storekeeper",description:pantry?"Player-authorized household pantries with bounded food targets, real source-slot reservations and walking native carried delivery. Live shortages, full/unloaded/blocked pauses and real surplus returns remain visible. Rehousing clears obsolete requests without inventing food. No automatic meal consumption. Players retain free access.":"Live native category sorting and public stock targets. Whole-stack transfers use only explicit links. Physical stock is separate from shop credits. Shortage and surplus orders reflect current native contents, and players can freely open linked stores."}:{issue:p.issue}),owner,requirements:byId.get(owner).requirements,inputs:[],outputs:[],staff:[],equipment:[]});
   byId.get(owner).services.push(service.id);link(owner,service.id,building?'hosts':'performs',implemented?'implemented':'planned');
   if(building)for(const r of SUPPLY_HOSTS[key]??[])link(owner,'role:'+r,'layout-dependent workplace','implemented');
   const roles=building?p.staff:[key];
@@ -106,7 +106,7 @@ export function validateSupplyGraph(graph,{buildings=PROJECTS.map(b=>b.id),roles
  for(const n of graph.nodes){
   if(!['building','profession','special','service','resource','equipment'].includes(n.kind))fail('unknown node kind '+n.kind);
   if(n.kind==='resource'&&(!Array.isArray(n.items)||new Set(n.items).size!==n.items.length||n.items.some(id=>! /^[a-z0-9_]+:[a-z0-9_]+$/.test(id))||n.planned&&n.items.length))fail('invalid resource '+n.id);
-  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work','baker','storekeeping'].includes(n.runtime))fail('unknown runtime service '+n.id);
+  if(n.kind==='service'&&!n.planned&&!['trade','clinic','construction','work','baker','storekeeping','household_pantry'].includes(n.runtime))fail('unknown runtime service '+n.id);
  }
  const explanations=new Set(graph.cycles.filter(c=>c.explanation?.length>30).map(c=>c.id));
  for(const e of graph.edges)if(!ids.has(e.from)||!ids.has(e.to))fail('dangling edge '+e.from+' -> '+e.to);
