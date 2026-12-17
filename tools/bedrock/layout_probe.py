@@ -10,6 +10,7 @@ import signal
 import sys
 import uuid
 import traceback
+from string import Template
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -17,11 +18,12 @@ from tools.bedrock import runner
 from tools.bedrock.ns_exec import verify_private_loopback
 from tools.bedrock.protocol import EvidenceError, structured_payload
 from tools.bedrock.supervisor import supervise
+from tools.bedrock.native_directories import prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, inspect_native_output
 
 PREFIX = '[LV26-LAYOUT] '
 CHECKS = ['private_net', 'loopback_up', 'private_pid', 'private_proc', 'engine_readonly',
-          'host_readonly', 'original_run_alias_readonly', 'run_writable', 'home_writable', 'tmp_writable', 'typed_output_validated']
+          'host_readonly', 'original_run_alias_readonly', 'run_writable', 'home_writable', 'tmp_writable', 'typed_output_validated','sealed_native_directories','private_config_validated']
 
 
 class LayoutProtocol:
@@ -69,6 +71,8 @@ def inside(args):
               'loopback_up': network['loopback_up'], 'private_pid': private_pid, 'private_proc': private_proc,
               'engine_readonly': denied(marker), 'host_readonly': denied(sentinel),
               'original_run_alias_readonly': denied(Path(original_run)/'alias-sentinel')}
+    runner.validate_private_properties(Path('/run/server.properties').read_text())
+    checks['private_config_validated']=json.loads(Path('/run/allowlist.json').read_text())==[]
     for name, path in [('run_writable',Path('/run/private-write')),('home_writable',Path('/run/home/private-write')),
                        ('tmp_writable',Path('/tmp')/('lv26-layout-'+token))]:
         path.write_text(token); checks[name] = path.read_text() == token
@@ -76,10 +80,10 @@ def inside(args):
     # It is never an engine log or evidence of native API startup.
     with (Path('/run')/NATIVE_OUTPUT).open('x') as stream: stream.write('FAKE NO-OP OUTPUT '+token+'\n')
     output=inspect_native_output('/run',capture=True)
-    checks['typed_output_validated']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
+    checks['typed_output_validated','sealed_native_directories']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
     if not all(checks.values()): raise EvidenceError('actual namespace/layout invariant failed')
     def emit(kind, **extra): print(PREFIX+json.dumps({'token':token,'kind':kind,**extra}),flush=True)
-    emit('READY',checks=checks,network=network,native_output_fixture=output,
+    emit('READY',checks=checks,network=network,native_output_fixture=output,native_directories=directories,
          pid_inode=os.stat('/proc/self/ns/pid').st_ino,pid=os.getpid(),marker_sha256=marker_sha,
          scope='REAL NO-OP MOUNT LAYOUT ONLY; NO ENGINE/API EVIDENCE')
     if sys.stdin.readline().strip() != 'layout_go': raise EvidenceError('no-op start command mismatch')
@@ -96,14 +100,19 @@ def probe(attempt):
         if p.is_symlink(): raise EvidenceError('symlink output ancestor')
     scratch=root/attempt;scratch.mkdir(parents=True,mode=0o700)
     run=scratch/'run';engine=scratch/'fake-engine';engine.mkdir();run.mkdir()
+    prepare_native_directories(run)
     for directory in ['engine','home','cache']: (run/directory).mkdir()
     marker=engine/'marker.txt';marker.write_text('LV26 FAKE READONLY MARKER\n')
     sentinel=scratch/'host-sentinel';sentinel.write_text('UNRELATED OWNED SENTINEL\n')
     (run/'alias-sentinel').write_text('ORIGINAL ALIAS READONLY\n')
+    (run/'server.properties').write_text(Template((runner.TOOLS/'templates/server.properties').read_text()).substitute(WORLD_NAME='noop_only_not_an_engine_world'))
+    runner.validate_private_properties((run/'server.properties').read_text())
+    runner.write_json(run/'allowlist.json',[])
     inspect_native_output(run,require_absent=True)
     token=str(uuid.uuid4());tmp=Path('/tmp')/('lv26-layout-'+token)
     if tmp.exists(): raise EvidenceError('unexpected host tmp collision')
     before={str(p):runner.digest(p) for p in [marker,sentinel,run/'alias-sentinel']}
+    immutable_layout=[row for row in runner.layout_inventory(run) if row['path']!='private-write']
     plan={'engine':str(engine),'run':str(run)}
     argv=runner.mount_argv(plan)+['/usr/bin/python3',str(Path(__file__).resolve()),'--inside',token,
           str(os.stat('/proc/self/ns/net').st_ino),str(os.stat('/proc/self/ns/pid').st_ino),str(sentinel),str(run),runner.digest(marker)]
@@ -127,6 +136,10 @@ def probe(attempt):
         receipt['postguards']={'sentinels_unchanged':all(runner.digest(Path(p))==h for p,h in before.items()),
             'engine_mountpoint_still_empty':not list((run/'engine').iterdir()),'fake_engine_only_marker':sorted(p.name for p in engine.iterdir())==['marker.txt'],
             'host_tmp_absent':not tmp.exists(),
+            'source_unchanged':runner.source_binding()==receipt['source'],
+            'host_tools_unchanged':runner.host_tools()==receipt['host_tools'],
+            'immutable_layout_unchanged':[row for row in runner.layout_inventory(run) if row['path']!='private-write']==immutable_layout,
+            'sealed_native_directories_unchanged':validate_native_directories(run)==result['native_directories'],
             'typed_output_fixture_captured':len(result['native_outputs'])==1 and result['native_outputs'][0]['sha256']==runner.digest(run/NATIVE_OUTPUT) if result['error'] is None else False,
             'run_writes_match':all((run/p).read_text()==token for p in ['private-write','home/private-write']) if result['error'] is None else False}
         receipt['status']='PASS_NOOP_ONLY' if not result['error'] and all(receipt['postguards'].values()) else 'FAILED_OR_UNSUPPORTED'

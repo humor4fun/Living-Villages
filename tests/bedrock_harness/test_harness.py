@@ -4,6 +4,7 @@ import errno
 import json
 import os
 import signal
+import shutil
 from pathlib import Path
 import struct
 import sys
@@ -19,6 +20,7 @@ from tools.bedrock.supervisor import supervise
 from tools.bedrock import supervisor
 from tools.bedrock import ns_exec
 from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
+from tools.bedrock.native_directories import TREE, prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, MAX_BYTES, inspect_native_output
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
@@ -127,6 +129,7 @@ class HarnessTests(unittest.TestCase):
 
     def test_rss_accounting_failure_cleans_up_owned_popen(self):
         with tempfile.TemporaryDirectory() as tmp,patch.object(supervisor,'process_rss_kib',side_effect=EvidenceError('confirmed owned RSS denied')):
+            prepare_native_directories(tmp)
             r=supervise([sys.executable,FAKE,'sleep'],tmp,Path(tmp)/'denied.log',
                 Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
                 {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
@@ -137,6 +140,7 @@ class HarnessTests(unittest.TestCase):
         # Every fixture is an explicitly started small Python Popen. Never calls
         # bwrap, BDS, a host socket, a saved PID, or any real world/cache.
         with tempfile.TemporaryDirectory() as tmp:
+            prepare_native_directories(tmp)
             for mode in ['good','version','network','loader','mixederror','spoofwrapper','missing','unsupported','truncated','flood','sleep','rss','exit']:
                 with self.subTest(mode=mode):
                     limits={'wall_seconds':.6 if mode=='sleep' else 2,'rss_kib':24000 if mode=='rss' else 128*1024,
@@ -166,6 +170,7 @@ class HarnessTests(unittest.TestCase):
         previous=signal.signal(signal.SIGALRM,interrupted)
         try:
             with tempfile.TemporaryDirectory() as tmp:
+                prepare_native_directories(tmp)
                 signal.setitimer(signal.ITIMER_REAL,.1)
                 result=supervise([sys.executable,FAKE,'sleep'],tmp,Path(tmp)/'interrupted.log',
                     Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
@@ -205,6 +210,10 @@ class HarnessTests(unittest.TestCase):
                 self.assertEqual(manifest['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
                 props=(run/'server.properties').read_text();self.assertIn('enable-lan-visibility=false',props)
                 self.assertEqual(runner.validate_private_properties(props)['online-mode'],'false')
+                self.assertEqual(runner.validate_private_properties(props)['allow-list'],'false')
+                self.assertEqual(p['native_directory_policy'],TREE)
+                self.assertEqual(p['native_directories'],validate_native_directories(run))
+                self.assertEqual(len(p['native_directories']),8)
                 self.assertIn('content-log-file-enabled=false',props);self.assertIn('content-log-console-output-enabled=true',props)
                 self.assertEqual(json.loads((run/'allowlist.json').read_text()),[])
                 self.assertEqual(inspect_native_output(run,require_absent=True),[])
@@ -251,12 +260,12 @@ class HarnessTests(unittest.TestCase):
         for modified in [text+'\nonline-mode=true\n',text.replace('online-mode=false','online-mode=true'),
                          text.replace('content-log-file-enabled=false','content-log-file-enabled=true'),
                          text.replace('content-log-console-output-enabled=true','content-log-console-output-enabled=false'),
-                         text.replace('allow-list=true','allow-list=false'),text.replace('enable-lan-visibility=false','enable-lan-visibility=true')]:
+                         text.replace('allow-list=false','allow-list=true'),text.replace('enable-lan-visibility=false','enable-lan-visibility=true')]:
             with self.subTest(config=modified),self.assertRaises(EvidenceError):runner.validate_private_properties(modified)
 
     def test_only_exact_typed_native_log_is_mutable_and_other_layout_changes_fail(self):
         with tempfile.TemporaryDirectory() as tmp:
-            run=Path(tmp);(run/'server.properties').write_text('immutable input')
+            run=Path(tmp);prepare_native_directories(run);(run/'server.properties').write_text('immutable input')
             before=runner.layout_hash(run);self.assertEqual(inspect_native_output(run,require_absent=True),[])
             log=run/NATIVE_OUTPUT;log.write_bytes(b'native fixture output')
             self.assertEqual(runner.layout_hash(run),before)
@@ -271,7 +280,7 @@ class HarnessTests(unittest.TestCase):
             (run/'server.properties').write_text('changed input');self.assertNotEqual(runner.layout_hash(run),before)
         for kind in ['symlink','directory','hardlink','oversize']:
             with self.subTest(kind=kind),tempfile.TemporaryDirectory() as tmp:
-                run=Path(tmp);log=run/NATIVE_OUTPUT
+                run=Path(tmp);prepare_native_directories(run);log=run/NATIVE_OUTPUT
                 if kind=='symlink':log.symlink_to('missing')
                 if kind=='directory':log.mkdir()
                 if kind=='hardlink':
@@ -282,18 +291,19 @@ class HarnessTests(unittest.TestCase):
                 with self.assertRaises(EvidenceError):runner.layout_hash(run)
 
     def test_fake_native_output_service_errors_and_output_limits_reap_owned_process(self):
-        for mode in ['native-output','native-service-error','native-oversize','native-symlink','native-directory','native-hardlink']:
+        for mode in ['native-output','native-service-error','native-oversize','native-symlink','native-directory','native-hardlink','native-allowlist-error','native-empty-tree']:
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                prepare_native_directories(tmp)
                 result=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/'console.log',
                     Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
                     {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
                 self.assertIsNotNone(result['exit'])
-                if mode=='native-output':
+                if mode in ['native-output','native-empty-tree']:
                     self.assertIsNone(result['error']);self.assertTrue(result['clean_stop_waited'])
                     self.assertEqual(result['native_outputs'][0]['sha256'],runner.digest(Path(tmp)/NATIVE_OUTPUT))
                 else:
                     self.assertIsNotNone(result['error']);self.assertFalse(result['clean_stop_waited'])
-                if mode=='native-service-error':
+                if mode in ['native-service-error','native-allowlist-error']:
                     self.assertIn('native loader/script error',result['error']);self.assertEqual(result['records'],[])
                     self.assertTrue(result['native_outputs'])  # Allowed output never suppresses ERROR.
         with tempfile.TemporaryDirectory() as tmp:
@@ -330,8 +340,52 @@ class HarnessTests(unittest.TestCase):
                 self.assertEqual(receipt['status'],'FAILED');self.assertTrue(receipt['native_output_absent_preflight'])
                 self.assertEqual(receipt['native_outputs'][0]['sha256'],runner.digest(run/NATIVE_OUTPUT))
                 self.assertEqual(receipt['postguards']['layout'],interference=='none')
-                for guard in ['source','host_tools','runtime_directories','engine_full_runtime','archive','native_output']:
+                for guard in ['source','host_tools','runtime_directories','engine_full_runtime','archive','native_output','native_directories']:
                     self.assertTrue(receipt['postguards'][guard],receipt)
+
+    def test_eight_native_directories_are_exact_sealed_inputs_not_layout_exceptions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp);rows=prepare_native_directories(run)
+            self.assertEqual(len(rows),8);self.assertEqual(sum(not row['children'] for row in rows),7)
+            self.assertEqual(next(row['children'] for row in rows if row['path']=='treatments'),['treatment_packs2'])
+            self.assertTrue(all(row['owned_by_current_user'] for row in rows))
+            before=runner.layout_hash(run)
+            (run/NATIVE_OUTPUT).write_text('bounded native output fixture')
+            self.assertEqual(runner.layout_hash(run),before)
+            for name in ['unexpected-directory','Other.txt']:
+                path=run/name
+                if name.endswith('.txt'):path.write_text('unexpected')
+                else:path.mkdir()
+                self.assertNotEqual(runner.layout_hash(run),before)
+                if path.is_dir():path.rmdir()
+                else:path.unlink()
+                self.assertEqual(runner.layout_hash(run),before)
+
+    def test_every_native_directory_rejects_missing_file_symlink_and_foreign_owner(self):
+        for name in TREE:
+            for kind in ['missing','file','symlink']:
+                with self.subTest(name=name,kind=kind),tempfile.TemporaryDirectory() as tmp:
+                    run=Path(tmp);prepare_native_directories(run);path=run/name
+                    shutil.rmtree(path)
+                    if kind=='file':path.write_text('not a directory')
+                    if kind=='symlink':path.symlink_to(run/'foreign',target_is_directory=True)
+                    with self.assertRaises(EvidenceError):validate_native_directories(run)
+                    with self.assertRaises(EvidenceError):runner.layout_hash(run)
+        with tempfile.TemporaryDirectory() as tmp:
+            prepare_native_directories(tmp);uid=os.getuid()
+            with patch('tools.bedrock.native_directories.os.getuid',return_value=uid+1):
+                with self.assertRaisesRegex(EvidenceError,'owned nonsymlink'):validate_native_directories(tmp)
+
+    def test_seven_empty_native_leaves_and_treatments_only_child_are_enforced(self):
+        for name,children in TREE.items():
+            for kind in ['file','subdirectory']:
+                with self.subTest(name=name,kind=kind),tempfile.TemporaryDirectory() as tmp:
+                    run=Path(tmp);prepare_native_directories(run);before=runner.layout_hash(run)
+                    path=run/name/'unexpected-sibling'
+                    if kind=='file':path.write_text('do not load')
+                    else:path.mkdir()
+                    with self.assertRaisesRegex(EvidenceError,'children differ'):validate_native_directories(run)
+                    with self.assertRaises(EvidenceError):runner.layout_hash(run)
 
     def test_mount_layout_requires_private_empty_mountpoint_and_noop_invariants(self):
         with tempfile.TemporaryDirectory() as tmp:
