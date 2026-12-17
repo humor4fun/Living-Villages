@@ -22,9 +22,9 @@ public final class MachineBlockEntity extends BlockEntity
   private long strokeUntil;
   private int stroke;
 
-  void pumpStroke(ServerWorld w, int pose) {
+  void pumpStroke(ServerWorld w, int pose, int tier) {
     stroke = pose;
-    strokeUntil = w.getTime() + 10;
+    strokeUntil = w.getTime() + PumpTiers.strokeTicks(tier);
     updatePumpPose(w);
   }
 
@@ -34,7 +34,7 @@ public final class MachineBlockEntity extends BlockEntity
 
   void updatePumpPose(ServerWorld w) {
     var state = w.getBlockState(pos);
-    if (!state.isOf(VillageBlocks.PUMP)) return;
+    if (!VillageBlocks.isPump(state)) return;
     int pose = pumpPose(w.getTime(), strokeUntil, stroke, pumpPaused);
     if (state.get(MachineBlock.STROKE) != pose)
       w.setBlockState(pos, state.with(MachineBlock.STROKE, pose), Block.NOTIFY_LISTENERS);
@@ -123,7 +123,7 @@ public final class MachineBlockEntity extends BlockEntity
 
   public static void tick(World world, BlockPos pos, BlockState state, MachineBlockEntity machine) {
     if (world instanceof ServerWorld sw) machine.updatePumpPose(sw);
-    if (world instanceof ServerWorld w && world.getTime() % 5 == 0 && (!state.isOf(VillageBlocks.PUMP) || world.getTime()%20==0)) {
+    if (world instanceof ServerWorld w && world.getTime() % 5 == 0 && (!VillageBlocks.isPump(state) || world.getTime()%20==0)) {
       try {
         machine.cycle(w);
       } catch (Exception ex) {
@@ -135,7 +135,7 @@ public final class MachineBlockEntity extends BlockEntity
   }
 
   void cycle(ServerWorld w) {
-    if (getCachedState().isOf(VillageBlocks.PUMP))
+    if (VillageBlocks.isPump(getCachedState()))
       pump(w, getCachedState().get(MachineBlock.FACING));
     else try {mine(w);}catch(IllegalArgumentException ex){status="Waiting: "+ex.getMessage();}catch(java.io.IOException ex){throw new IllegalStateException("Checked quarry custody paused; preserve WAL/chunks and restart after storage repair",ex);}
   }
@@ -392,7 +392,7 @@ public final class MachineBlockEntity extends BlockEntity
   void clearQuarryProjection() { outputAt=null; }
 
   public int size() {
-    return getCachedState().isOf(VillageBlocks.PUMP) ? 0 : fuel.size();
+    return VillageBlocks.isPump(getCachedState()) ? 0 : fuel.size();
   }
 
   public boolean isEmpty() {

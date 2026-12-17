@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "living_villages:item_pump_tier2"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "MRM",
+      "RPR",
+      "MRM"
+    ],
+    "key": {
+      "M": {
+        "item": "minecraft:iron_ingot"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "P": {
+        "item": "living_villages:item_pump"
+      }
+    },
+    "unlock": [
+      {
+        "item": "living_villages:item_pump"
+      }
+    ],
+    "result": {
+      "item": "living_villages:item_pump_tier2",
+      "count": 1
+    }
+  }
+}

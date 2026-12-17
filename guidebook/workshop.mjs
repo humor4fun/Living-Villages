@@ -15,6 +15,7 @@ export const WORKSHOP_GROUPS=[
  ]}
 ];
 export const workshopBlockTargets=Object.fromEntries(WORKSHOP_GROUPS.flatMap(group=>group.objects.map(([id])=>[id,{page:group.page,target:'object-'+id}])));
+for(let tier=2;tier<=8;tier++)workshopBlockTargets['item_pump_tier'+tier]={page:'pump-tiers',target:'pump-tiers'};
 for(const wood of ['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'])workshopBlockTargets[wood+'_stump']=workshopBlockTargets.oak_stump;
 export function workshopPages(F,U){
  const {h,icon,callout}=U;

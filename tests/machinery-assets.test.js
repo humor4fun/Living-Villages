@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import crypto from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {MACHINE,DIRECTIONS,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 import {javaBlock} from '../tools/java/block-map.mjs';
@@ -51,12 +52,18 @@ test("Straight pipe export: native Java axis follows each Bedrock end face and s
 test("Native machinery exporter executes real imports and preserves pipe/paver models, recipes, loot and textures",()=>{
  const exporter=path.resolve('tools/java/assets.mjs'),root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-pipe-assets-'));
  try {
-  const inputs=['package.json',...['quarry','frame','pipe','pump','upgrade_drill_bit'].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
+  const inputs=['package.json',...['quarry','frame','pipe','pump','upgrade_drill_bit',...Array.from({length:7},(_,i)=>'pump_tier'+(i+2))].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
   for(const file of inputs){const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);}
   const workers='packs/living_villages_rp/textures/entity/workers',sample=fs.readdirSync(workers).find(f=>f.endsWith('.png')&&!f.startsWith('pillager_'));
   fs.mkdirSync(path.join(root,workers),{recursive:true});fs.copyFileSync(path.join(workers,sample),path.join(root,workers,sample));
   execFileSync(process.execPath,[exporter],{cwd:root,stdio:'pipe'});
   const out=path.join(root,'java/src/generated/resources'),json=file=>JSON.parse(fs.readFileSync(path.join(out,file),'utf8'));
+  // All source-derived tier/material/recipe writes must be in the shared writer
+  // inventory. Compare the complete emitted tree, not a second output allowlist.
+  const emitted=folder=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(e=>e.isDirectory()?emitted(path.join(folder,e.name)):[path.join(folder,e.name)]);
+  const actual=Object.fromEntries(emitted(out).map(file=>[path.relative(out,file).split(path.sep).join('/'),crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')]));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'java/build/lv-generated.json'),'utf8')),actual);
+
   const variants=json('assets/living_villages/blockstates/item_pump.json').variants;
   assert.equal(Object.keys(variants).length,24);
   for(const f of Object.keys(DIRECTIONS))for(const stroke of [0,1,2,3]) {
@@ -76,6 +83,12 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
    assert.equal(json('data/living_villages/recipe/'+id+'.json').result.id,'living_villages:'+id);
    assert.equal(json('data/living_villages/loot_table/blocks/'+id+'.json').pools[0].entries[0].name,'living_villages:'+id);
   }
+  for(let tier=2;tier<=8;tier++) {
+   const id='item_pump_tier'+tier,r=read('living_villages_bp/recipes/pump_tier'+tier+'.json')['minecraft:recipe_shaped'];
+   const native=json('data/living_villages/recipe/'+id+'.json');assert.deepEqual(native.pattern,r.pattern);assert.deepEqual(native.key,r.key);assert.deepEqual(native.result,{id:r.result.item,count:1});
+   assert.equal(json('data/living_villages/loot_table/blocks/'+id+'.json').pools[0].entries[0].name,r.result.item);
+   assert.equal(Object.keys(json('assets/living_villages/blockstates/'+id+'.json').variants).length,24);
+  }
   assert.equal(json('data/living_villages/recipe/item_pipe.json').result.count,16);
   assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/entity/workers',sample)),fs.readFileSync(path.join(workers,sample)));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
@@ -93,4 +106,64 @@ test('Drill bit recipe: four alternating pipes/redstone around one diamond block
   assert.deepEqual(entity.components['minecraft:loot'],{table:'loot_tables/empty.json'});
   assert(entity.components['minecraft:timer']);
  }
+});
+
+test('Pump tier recipes: exact native supplies and prior-tier quantities output exactly one self-dropping distinguishable pump',async()=>{
+ const {PUMP_IDS,PUMP_SPEEDS,PUMP_MATERIALS}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ const expected=[{'minecraft:piston':1,'minecraft:redstone':2,'minecraft:iron_ingot':6},
+ {'living_villages:item_pump':1,'minecraft:iron_ingot':4,'minecraft:redstone':4},
+ {'living_villages:item_pump_tier2':1,'minecraft:iron_block':8},
+ {'living_villages:item_pump_tier3':1,'minecraft:gold_ingot':4,'minecraft:redstone':4},
+ {'living_villages:item_pump_tier4':1,'minecraft:gold_block':8},
+ {'living_villages:item_pump_tier5':1,'minecraft:diamond':4,'minecraft:redstone':4},
+ {'living_villages:item_pump_tier6':1,'minecraft:diamond_block':8},
+ {'living_villages:item_pump_tier7':4}];
+ for(const [i,id] of PUMP_IDS.entries()) {
+  const name=id.split(':')[1],r=read('living_villages_bp/recipes/'+(i?'pump_tier'+(i+1):'pump')+'.json')['minecraft:recipe_shaped'],actual={};
+  for(const symbol of r.pattern.join(''))if(symbol!==' '){const key=r.key[symbol].item;actual[key]=(actual[key]??0)+1;}
+  assert.deepEqual(actual,expected[i]);assert.deepEqual(r.result,{item:id,count:1});assert.deepEqual(r.tags,['crafting_table']);
+  const b=read('living_villages_bp/blocks/'+name+'.json')['minecraft:block'];
+  assert(b.components['minecraft:display_name'].includes(`Tier ${i+1}`));assert(b.components['minecraft:display_name'].includes(`${PUMP_SPEEDS[i]} blocks/s`));
+  assert.equal(b.components['minecraft:material_instances'].body.texture,PUMP_MATERIALS[i]);assert.equal(b.permutations.length,24);
+  assert.equal(read('living_villages_bp/loot_tables/blocks/'+name+'.json').pools[0].entries[0].name,id);
+  for(const d of Object.keys(DIRECTIONS))assert.equal(javaBlock(id,{'living_villages:direction':d}),id+'[facing='+d+']');
+ }
+ assert.equal(new Set(PUMP_MATERIALS).size,8);
+});
+
+test('Pump packet tracer: visible beside opaque pipes without adding another item owner',()=>{
+ const entity=read('living_villages_rp/entity/pump_packet.entity.json')['minecraft:client_entity'].description;
+ assert.equal(entity.geometry.default,'geometry.living_villages.pump_packet');assert.equal(entity.textures.default,'textures/blocks/gold_block');
+ const cube=read('living_villages_rp/models/entity/pump_packet.geo.json')['minecraft:geometry'][0].bones[0].cubes[0];
+ assert.deepEqual(cube.origin,[4,4,4]);assert.deepEqual(cube.size,[2,2,2]); // Outside each pipe's 3-pixel perpendicular radius.
+ const carrier=read('living_villages_bp/entities/pump_packet.json')['minecraft:entity'].components;
+ assert.equal(carrier['minecraft:inventory'].inventory_size,2);assert.equal(carrier['minecraft:inventory'].private,true);assert.equal(carrier['minecraft:inventory'].can_be_siphoned_from,false);
+});
+
+test('Native elapsed fixture source guard keeps automatic scheduling separate from manual custody checks',()=>{
+ const source=fs.readFileSync(new URL('../java/src/gametest/java/com/humor4fun/livingvillages/PumpTierGameTests.java',import.meta.url),'utf8');
+ const elapsed=source.slice(source.indexOf('  public void automaticProductionTravelMeasuresAllEightRatesAcrossElapsedWorldTicks'),source.indexOf('  private static NbtCompound record('));
+ assert(elapsed.includes('int[] expectedSpeeds = {1, 2, 3, 5, 6, 8, 10, 15}'));
+ assert.equal((elapsed.match(/c\.runAtTick\(/g)??[]).length,1);
+ assert(elapsed.includes('for (int sample = 1; sample <= 560; sample++)'));
+ assert(!/\.tick\(|\.cycle\(|\.teleport\(|\.setPosition\(|PumpPackets\.(step|inject|carrier|flushCompleted)\(/.test(elapsed),'Observers must not drive the machinery or carrier');
+ assert(!/runAtEveryTick\(|waitAndRun\(/.test(elapsed),'No callback-map mutation from an executing observer');
+ assert(elapsed.includes('now - started'));assert(elapsed.includes('now - boundary'));
+ assert(elapsed.includes('elapsed == 40'));assert(elapsed.includes('elapsed == 20'));
+ assert(elapsed.includes('p.getX() - position.x - displacement'));
+ assert(elapsed.includes('p == carrier'));assert(elapsed.includes('ItemStack.areEqual(p.item, expected)'));
+ assert(source.includes('nativeTickTravelPinnedTierReloadWaitMergeAndReturnConserveComponents'));
+ // This guard checks fixture structure only; an admitted real server run must
+ // earn the elapsed-time/production-scheduling evidence.
+});
+
+test('Native fresh projection source guard hydrates captured WAL before spawn without moving custody boundaries',()=>{
+ const source=fs.readFileSync(new URL('../java/src/main/java/com/humor4fun/livingvillages/DurablePumpPackets.java',import.meta.url),'utf8');
+ const inject=source.slice(source.indexOf('  static void inject('),source.indexOf('  static PumpPacketEntity carrier('));
+ const boundaries=['PacketJournal.checkpoint(w);','source.inventory().removeStack(source.index(), 1)','source.inventory().markDirty();','receipt(w, source.pos(), key(r, "extract"), true);','hydrate(w, r, p);','w.spawnEntity(p)'];
+ let previous=-1;for(const boundary of boundaries){const position=inject.indexOf(boundary);assert(position>previous,boundary+' must retain write-ahead/debit/receipt/hydration/spawn order');previous=position;}
+ const tests=fs.readFileSync(new URL('../java/src/gametest/java/com/humor4fun/livingvillages/PumpTierGameTests.java',import.meta.url),'utf8');
+ assert(tests.includes('freshLiveProjectionMatchesCapturedWalBeforeFirstTickAcrossTierSwitchAndReload'));
+ assert(tests.includes('c.assertEquals(returning.tier,newTier,"Next item adopts new tier");returning.tick();'));
+ // Structural regression guard only. Native coherence still needs the admitted server test.
 });
