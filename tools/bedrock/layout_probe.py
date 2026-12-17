@@ -13,6 +13,7 @@ import socket
 import struct
 import sys
 import uuid
+import traceback
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -37,6 +38,7 @@ class LayoutProtocol:
         if not line.startswith(PREFIX): raise EvidenceError('unexpected no-op output: ' + line[:300])
         row = structured_payload(line[len(PREFIX):])
         if row.get('token') != self.token or self.terminal: raise EvidenceError('wrong no-op identity/terminal')
+        if row.get('kind') == 'FATAL': raise EvidenceError('no-op child failure: '+str(row.get('error'))+' '+str(row.get('traceback')))
         if row.get('kind') == 'READY' and not self.ready:
             if row.get('checks') != {k: True for k in CHECKS}: raise EvidenceError('no-op invariant failed')
             self.ready = self.isolated = True
@@ -142,7 +144,12 @@ def probe(attempt):
 
 if __name__=='__main__':
     if len(sys.argv)>1 and sys.argv[1]=='--inside':
-        inside(sys.argv[2:])
+        try:
+            inside(sys.argv[2:])
+        except Exception as exc:
+            print(PREFIX+json.dumps({'token':sys.argv[2],'kind':'FATAL','error':str(exc),
+                                    'traceback':traceback.format_exc(limit=8)}),flush=True)
+            raise SystemExit(1)
     else:
         parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--attempt',required=True)
         raise SystemExit(probe(parser.parse_args().attempt))
