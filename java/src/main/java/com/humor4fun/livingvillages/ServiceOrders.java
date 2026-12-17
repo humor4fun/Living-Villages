@@ -12,7 +12,8 @@ public final class ServiceOrders {
           + " This order will not replay.";
   public static final Set<String> TERMINAL = Set.of("completed", "cancelled", "paused");
 
-  public record Plan(int slot, Runnable commit, boolean durable) {
+  public record Plan(int slot, Runnable commit, boolean durable, Runnable attend) {
+    public Plan(int slot, Runnable commit, boolean durable) { this(slot, commit, durable, () -> {}); }
     public Plan(int slot, Runnable commit) {
       this(slot, commit, false);
     }
@@ -93,6 +94,10 @@ public final class ServiceOrders {
       String reason = ex.getMessage();
       if (state.equals("waiting") && o.get("reason").getAsString().equals(reason)) return o;
       return write(o, save, "waiting", reason);
+    }
+    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
+      var reserved = o.deepCopy();reserved.addProperty("outputSlot", plan.slot());save.accept(reserved);o=reserved;
+      try { plan.attend().run(); } catch (IllegalArgumentException ex) { return write(o, save, "waiting", ex.getMessage()); }
     }
     int progress = o.get("progress").getAsInt();
     if (progress < definition.get("steps").getAsInt()) {

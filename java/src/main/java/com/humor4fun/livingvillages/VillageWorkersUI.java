@@ -136,7 +136,7 @@ public final class VillageWorkersUI {
                   + " be recreated or moved."),
           false);
     p.sendMessage(
-        Text.literal("Service orders · Depot delivery moves one whole native stack."), false);
+        Text.literal("Service orders · Depot delivery or bread food orders: 3 real wheat → 1 bread."), false);
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
       n++;
@@ -161,7 +161,8 @@ public final class VillageWorkersUI {
                   + " slot "
                   + (o.get("slot").getAsInt() + 1)
                   + " → "
-                  + BlockPos.fromLong(o.get("destination").getAsLong()).toShortString()),
+                  + BlockPos.fromLong(o.get("destination").getAsLong()).toShortString()
+                  + (o.has("outputSlot") ? " reserved slot " + (o.get("outputSlot").getAsInt() + 1) : "")),
           false);
       link(
           p,
@@ -184,7 +185,7 @@ public final class VillageWorkersUI {
         false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages serviceorder <worker> <slot 1–54>. Moves that personal-store slot"
+            "Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"

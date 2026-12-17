@@ -56,7 +56,7 @@ let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
 const hostileSites=createHostileSites({world,BlockPermutation,save,getVillages:()=>state?.villages??[],reserved:p=>settlementReserved(p)});
-const residents=createResidents({world,save,getState:()=>state,hostileSites});
+const residents=createResidents({world,save,getState:()=>state,hostileSites,serviceAssigned:id=>!!workforce&&[...workforce.services.records.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state))});
 const plaques=createBuildingPlaques({dimension:dim,BlockPermutation,SignSide,save});
 const refreshPlaques=()=>{if(state && !disabled)plaques.refreshAll(state.villages,v=>nearby(v).length>0);};
 const styles=createBiomeStyles({world,system,BlockPermutation});

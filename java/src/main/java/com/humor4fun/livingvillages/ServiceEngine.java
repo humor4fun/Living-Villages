@@ -50,17 +50,19 @@ public final class ServiceEngine {
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
-    return enqueue(w, town, staff, slot, "native_delivery", null, null);
+    return enqueue(w, town, staff, slot, "native_delivery");
   }
 
-  static JsonObject enqueue(
-      ServerWorld w,
-      JsonObject town,
-      WorkerEntity staff,
-      int slot,
-      String service,
-      BlockPos source,
-      BlockPos destination) {
+  public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot, String service) {
+    return enqueue(w, town, staff, slot, service, null, null);
+  }
+
+  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
+      String service, BlockPos source, BlockPos destination) {
+    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
+        || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
+        || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
+      throw new IllegalArgumentException("Choose assigned staff for the selected service");
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -130,7 +132,9 @@ public final class ServiceEngine {
       throw new IllegalArgumentException("Settlement work is paused");
   }
 
-  static Inventory store(ServerWorld w, BlockPos at, WorkerEntity staff) {
+  static Inventory store(ServerWorld w, BlockPos at, WorkerEntity staff) { return store(w, at, staff, true); }
+
+  static Inventory store(ServerWorld w, BlockPos at, WorkerEntity staff, boolean nearby) {
     if (!w.isChunkLoaded(at))
       throw new IllegalArgumentException("Source or output store is unloaded");
     var block = w.getBlockState(at);
@@ -140,7 +144,7 @@ public final class ServiceEngine {
       throw new IllegalArgumentException("Storage equipment is missing, broken or unsupported");
     var inv = NativeInventories.at(w, at);
     if (inv == null) throw new IllegalArgumentException("Storage equipment is missing or broken");
-    if (!at.isWithinDistance(staff.getPos(), 8))
+    if (nearby && !at.isWithinDistance(staff.getPos(), 8))
       throw new IllegalArgumentException(
           "Assigned staff must be within eight blocks of both stores");
     boolean access = false;
@@ -165,8 +169,9 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
-    var from = store(w, source, staff);
-    var to = store(w, destination, staff);
+    boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
+    var from = store(w, source, staff, !bakery);
+    var to = store(w, destination, staff, !bakery);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
     if (source.equals(destination)
         || from == to
@@ -188,14 +193,19 @@ public final class ServiceEngine {
       }
     if (output < 0)
       throw new IllegalArgumentException("Output storage is full; needs an empty slot");
-    if (from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
+      BakerRecipe.ingredient(from.getStack(input));
+    }
+    if (!o.get("service").getAsString().equals(BakerRecipe.ID) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))
       throw new IllegalArgumentException(
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
-    return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true);
+    return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
+      if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+    });
   }
 
   /**

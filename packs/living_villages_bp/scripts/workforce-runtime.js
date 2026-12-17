@@ -14,6 +14,7 @@ import {hostile} from "./factions.js";
 import {createWorkerUpgrades} from './worker-upgrades.js';
 import {roadPoints} from './roads.js';
 import {createServiceOrders,validateServiceOrder} from './service-orders.js';
+import {bakerContext} from './baker.js';
 import {createNativeServiceAdapter} from './service-native.js';
 const SERVICE="living_villages:service_";
 const JOB="living_villages:worker_",SETTINGS="living_villages:workforce_";
@@ -52,7 +53,7 @@ export function createWorkforce(options){
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
   world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
- },adapter:createNativeServiceAdapter({stores,read,entity,locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
+ },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
   const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
   const job=records.get(o.staff);
   if(job?.role==='farmer'&&job.cropPlan){
@@ -96,9 +97,11 @@ export function createWorkforce(options){
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;
  }
+ const serviceAssigned=id=>[...serviceRecords.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state));
  function assign(v,r,role){
   r=v.residents.find(current=>current.id===r.id);if(!r)throw Error("Worker no longer belongs to this settlement");
   if(r.kind!=="custom"||role!=="citizen"&&!Object.hasOwn(JOBS,role))throw Error("Only managed custom workers can be reassigned");
+  if(serviceAssigned(r.id))throw Error("Cancel or finish this worker’s service order before changing jobs");
   const old=records.get(r.id);if(old?.pending||old?.infraReceipt||old?.birth||old?.colony)throw Error("Finish this worker’s pending operation before changing jobs");
   if(role==="quarry_operator"&&!config(v).quarryLicense)throw Error("Unlock the Quarry Operator license first");
   const previous={...r};r.role=role;r.work=null;r.manualRole=true;r.name=String(r.name??"Resident").replace(/ the .+$/,"")+" the "+roleLabel(role);
@@ -106,9 +109,9 @@ export function createWorkforce(options){
   navigation.release(r.id);const actor=entity(r.id);if(actor?.isValid){actor.triggerEvent("living_villages:worker_stop");actor.triggerEvent("living_villages:job_"+role);actor.setDynamicProperty("living_villages:role",role);const generated=actor.getDynamicProperty("living_villages:generated_name");if(!actor.nameTag||actor.nameTag===generated){actor.nameTag=r.name;actor.setDynamicProperty("living_villages:generated_name",r.name);}}return r;
  }
  function administration(v,now){const s=config(v);if(!s.enabled||v.defeated)return;
-  if(!v.residents.some(r=>r.role==="mayor")){const citizen=v.residents.find(r=>r.kind==="custom"&&r.home&&r.role==="citizen")??v.residents.find(r=>r.kind==="custom"&&r.home&&(!r.manualRole||v.founding&&r.role==="pioneer"&&!records.get(r.id)?.colony)&&!records.get(r.id)?.pending);if(citizen)assign(v,citizen,"mayor");}
+  if(!v.residents.some(r=>r.role==="mayor")){const citizen=v.residents.find(r=>!serviceAssigned(r.id)&&r.kind==="custom"&&r.home&&r.role==="citizen")??v.residents.find(r=>!serviceAssigned(r.id)&&r.kind==="custom"&&r.home&&(!r.manualRole||v.founding&&r.role==="pioneer"&&!records.get(r.id)?.colony)&&!records.get(r.id)?.pending);if(citizen)assign(v,citizen,"mayor");}
   if(!s.automatic||now<(s.nextAssignment??0)||!v.residents.some(r=>r.role==="mayor"))return;
-  const roles=["explorer","road_builder","farmer","lumberjack","arborist","rancher","miner","town_guard","caravan_guard",...(hostile(v)?["raider"]:[])],role=roles.find(role=>!v.residents.some(r=>r.role===role)),citizen=v.residents.find(r=>r.kind==="custom"&&r.home&&r.role==="citizen");
+  const roles=["explorer","road_builder","farmer","lumberjack","arborist","rancher","miner","town_guard","caravan_guard",...(hostile(v)?["raider"]:[])],role=roles.find(role=>!v.residents.some(r=>r.role===role)),citizen=v.residents.find(r=>!serviceAssigned(r.id)&&r.kind==="custom"&&r.home&&r.role==="citizen");
   if(role&&citizen){assign(v,citizen,role);configure(v,{nextAssignment:now+1200});}
  }
  function keepFor(job,v){const keep={...(WORKER_JOBS[job.role]?.keep??{})},wood=v.palette?.wood??"oak";
@@ -180,7 +183,7 @@ export function createWorkforce(options){
     const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
-     if([...serviceRecords.values()].some(o=>o.staff===r.id&&!(job.role==="farmer"&&job.cropPlan?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a depot delivery; see Service orders");continue;}
+     if([...serviceRecords.values()].some(o=>o.staff===r.id&&!(job.role==="farmer"&&job.cropPlan?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
      if(job.role==="farmer"&&job.cropPlan&&!farmerHoused(v,r.id,read))throw Error("Farmer needs an assigned home");
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}

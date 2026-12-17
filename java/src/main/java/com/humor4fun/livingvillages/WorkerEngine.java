@@ -131,6 +131,8 @@ public final class WorkerEngine {
         }
         if (pauseForFactionCustody(worker)) continue;
         WorkerRoutes.reconcileMembership(w, t, worker);
+        if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
+        if (pauseForServiceOrder(w, worker)) continue;
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;
           NativeFactions.equip(w, t, worker);
@@ -140,11 +142,6 @@ public final class WorkerEngine {
                   new Box(worker.getBlockPos()).expand(24),
                   target -> NativeFactions.enemy(worker, target))
               .isEmpty()) WorkerCombat.step(w, t, worker);
-          continue;
-        }
-        if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
-        if (ServiceEngine.assigned(w, worker)) {
-          status(worker, "Assigned to a depot delivery; see Service orders");
           continue;
         }
         if (!WorkerRoutes.ownsDuty(w, t, worker) && NativeTransport.step(w, t, worker)) continue;
@@ -196,6 +193,12 @@ public final class WorkerEngine {
         LivingVillages.LOGGER.debug("Worker waits", ex);
       }
     }
+  }
+
+  static boolean pauseForServiceOrder(ServerWorld world, WorkerEntity worker) {
+    if (!ServiceEngine.assigned(world, worker)) return false;
+    status(worker, "Assigned to a service order; see Service orders");
+    return true; // Preserve service navigation; ambient hostile/transport duties wait.
   }
 
   static boolean pauseForFactionCustody(WorkerEntity worker) {
