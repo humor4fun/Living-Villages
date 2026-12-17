@@ -49,6 +49,20 @@ public final class VillageBlocks {
       register(
           "item_pump",
           new MachineBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(3F, 6F)));
+  public static final Block[] PUMPS = pumps();
+  private static Block[] pumps() {
+    var blocks = new Block[8]; blocks[0]=PUMP;
+    for(int i=1;i<8;i++) blocks[i]=register("item_pump_tier"+(i+1),new MachineBlock(AbstractBlock.Settings.copy(Blocks.IRON_BLOCK).strength(3F,6F)));
+    return blocks;
+  }
+  public static boolean isPump(net.minecraft.block.BlockState state) { return pumpTier(state)>0; }
+  public static int pumpTier(net.minecraft.block.BlockState state) {
+    for(int i=0;i<PUMPS.length;i++) if(state.isOf(PUMPS[i])) return i+1;
+    return 0;
+  }
+  private static Block[] machines() {
+    var blocks=java.util.Arrays.copyOf(PUMPS,9); blocks[8]=QUARRY; return blocks;
+  }
   public static final Block QUARRY =
       register(
           "quarry",
@@ -59,7 +73,7 @@ public final class VillageBlocks {
               Registries.BLOCK_ENTITY_TYPE,
               Identifier.of(LivingVillages.ID, "machine"),
               net.minecraft.block.entity.BlockEntityType.Builder.create(
-                      MachineBlockEntity::new, QUARRY, PUMP)
+                      MachineBlockEntity::new, machines())
                   .build(null));
   public static final Block GRAVE =
       register(
@@ -93,7 +107,7 @@ public final class VillageBlocks {
               entries.add(LIGHT_PAVER);
               entries.add(FRAME);
               entries.add(PIPE);
-              entries.add(PUMP);
+              for(var pump:PUMPS) entries.add(pump);
               entries.add(QUARRY);
               entries.add(DRILL_BIT);
               STUMPS.values().forEach(entries::add);

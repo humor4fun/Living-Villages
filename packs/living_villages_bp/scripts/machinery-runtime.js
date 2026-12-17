@@ -1,3 +1,4 @@
+import {pumpTier,pumpSpeed} from "./pump-tiers.js";
 import {createQuarryVisuals} from "./quarry-visuals.js";
 import {createPumpPackets} from "./pump-packets.js";
 import {DRILL_BIT,quarryTicks,MACHINE,DIRECTIONS,LIMITS,FUELS,add,posKey,samePos,validPos,distance,detectFrame,framePositions,volume,digPosition,overlapsDig,mineable,plainItem,sameItem,depositPlan,validateMachine,pipeRoutes,PIPE_AXES,pipeAxis} from "./machinery.js";
@@ -153,46 +154,52 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     const pending={phase:"prepared",animate:true,at,block:{typeId:block.typeId,states:block.permutation.getAllStates()},output:plan,fuel:consumed,nextCursor:m.cursor+1,credit:credit-1};
     put(m,{pending});recover(m,true);
   }
-  function pumpVisual(m,state) {
+  const strokes=new Map();
+  function pumpVisual(m,state,tier) {
+    const id=key(m),now=system.currentTick;
+    if(state==="extracting"||state==="pushing")strokes.set(id,{state,until:now+Math.max(1,Math.ceil(10/pumpSpeed(tier??m.packet?.tier??(pumpTier(read(m.at)?.typeId)||1))))});
+    else if(strokes.get(id)?.until>now)state=strokes.get(id).state;
+    else strokes.delete(id);
     try {
       const b=read(m.at);
-      if(b?.typeId===MACHINE.pump && b.permutation.getAllStates()["living_villages:direction"]===m.direction)
-        b.setPermutation(BlockPermutation.resolve(MACHINE.pump,{...b.permutation.getAllStates(),"living_villages:motion":state}));
+      if(pumpTier(b?.typeId)>0 && b.permutation.getAllStates()["living_villages:direction"]===m.direction)
+        b.setPermutation(BlockPermutation.resolve(read(m.at).typeId,{...b.permutation.getAllStates(),"living_villages:motion":state}));
     } catch { /* Visual failures never interrupt transport or its journal. */ }
   }
-  const packets=createPumpPackets({visual:pumpVisual,world,read,container:nativeContainer,save:put,locked,controllerReady:(m,direction)=>read(m.at)?.typeId===MACHINE.pump&&read(m.at).permutation.getAllStates()["living_villages:direction"]===direction});
+  const packets=createPumpPackets({visual:pumpVisual,world,read,container:nativeContainer,save:put,locked,controllerReady:(m,direction)=>pumpTier(read(m.at)?.typeId)>0&&read(m.at).permutation.getAllStates()["living_villages:direction"]===direction});
   function pump(m) {
     if(m.packet){status.set(key(m),packets.step(m));return;}
+    if(system.currentTick%20!==0)return;
     if(!m.running)return;if(!active(m))throw new Error("Pump area unloaded or no nearby player");
-    if(read(m.at)?.typeId!==MACHINE.pump)throw new Error("Pump missing");
+    if(!pumpTier(read(m.at)?.typeId))throw new Error("Pump missing");
     if(read(m.at).permutation.getAllStates()["living_villages:direction"]!==m.direction)throw new Error("Pump arrow changed; choose its direction again");
     const routes=pipeRoutes(read,m.at,m.direction);
     if(locked(routes.source))throw new Error("Source reserved for another recovery");
     routes.containers=routes.containers.filter(p=>!aliases(p,routes.source)&&!locked(p));
     if(!routes.containers.length)throw new Error("Connect the arrow side to an output chest with aligned straight pipes; rotate old pipes with empty-hand sneak-use");
-    status.set(key(m),packets.inject(m,routes));
+    status.set(key(m),packets.inject(m,routes,pumpTier(read(m.at).typeId)));
   }
-  function tick(includePumps=true) {
+  function tick(includePumps=true,includeQuarries=true) {
     if(halted || !loaded)return;
     if(includePumps)for(const m of records.values())if(m.kind==="pump")pumpVisual(m,m.packet||m.running?"waiting":"idle");
     for(const m of records.values())if(m.kind==="quarry"&&(!active(m)||!m.running&&!m.pending)){resetClock(m);visuals.clear(key(m));}
     for(const m of records.values())if(!m.pending && !m.packet && active(m)) {
       const b=read(m.at);
-      if(b && b.typeId!==MACHINE[m.kind])try{remove(m);}catch(error){status.set(key(m),"Machine retirement will retry: "+error);}
+      if(b && (m.kind==="pump"?!pumpTier(b.typeId):b.typeId!==MACHINE.quarry))try{remove(m);}catch(error){status.set(key(m),"Machine retirement will retry: "+error);}
     }
     const eligible=[...records.values()].filter(m=>(m.running || m.pending || m.packet) && active(m));
-    const quarries=eligible.filter(m=>m.kind==="quarry"),pumps=includePumps?eligible.filter(m=>m.kind==="pump"):[];
-    for(const [list,start,run] of [[quarries,qTurn,quarry],[pumps,pTurn,pump]])for(let i=0;i<Math.min(4,list.length);i++) {
+    const quarries=includeQuarries?eligible.filter(m=>m.kind==="quarry"):[],pumps=includePumps?eligible.filter(m=>m.kind==="pump"):[];
+    for(const [list,start,run] of [[quarries,qTurn,quarry],[pumps,pTurn,pump]])for(let i=0;i<Math.min(list===pumps?64:4,list.length);i++) {
       const m=list[(start+i)%list.length];
       if(!m.running && !m.pending && !m.packet)continue;
       try {
-        if(!m.pending && !m.packet && read(m.at)?.typeId!==MACHINE[m.kind])throw new Error("Machine missing or unloaded");
+        if(!m.pending && !m.packet && (m.kind==="pump"?!pumpTier(read(m.at)?.typeId):read(m.at)?.typeId!==MACHINE.quarry))throw new Error("Machine missing or unloaded");
         run(m);
       } catch(error){resetClock(m);visuals.clear(key(m));status.set(key(m),String(error.message ?? error));}
     }
-    qTurn=quarries.length ? (qTurn+4)%quarries.length : 0;if(includePumps)pTurn=pumps.length ? (pTurn+4)%pumps.length : 0;
+    if(includeQuarries)qTurn=quarries.length ? (qTurn+4)%quarries.length : 0;if(includePumps)pTurn=pumps.length ? (pTurn+4)%pumps.length : 0;
   }
-  const context=(player,m)=>player.isValid && player.dimension.id==="minecraft:overworld" && distance(player.location,m.at)<=8 && read(m.at)?.typeId===MACHINE[m.kind] && records.get(key(m))===m;
+  const context=(player,m)=>player.isValid && player.dimension.id==="minecraft:overworld" && distance(player.location,m.at)<=8 && (m.kind==="pump"?pumpTier(read(m.at)?.typeId)>0:read(m.at)?.typeId===MACHINE.quarry) && records.get(key(m))===m;
   function ensureFrame(m) {
     if(m.running || m.pending || m.cursor)throw new Error("Stop the machine; an excavated frame stays pinned until the controller is dismantled");
     const frame=detectFrame(read,m.at),next={...m,frame};
@@ -204,7 +211,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     try {
       while(context(player,m) && !halted) {
         const revision=m.rev;
-        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\nUpgrade slot: ${m.upgrade ? posKey(m.upgrade)+" slot 1" : "not linked (zero bits)"} · 2s base, −0.25s per bit, six effective bits / 0.5s minimum. Excess bits stay reusable.\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six pump directions work. Pipes connect only through two opposite end ports along X, Y or Z; side stores and branches never connect. Place against the matching face or sneak-use an empty hand to rotate old pipes. Older pipes default to vertical. Rebuild old junctions as separate straight runs. One native item travels in persistent packet custody, one route cell per update. The original stack is briefly escrowed and its remainder returned before departure; a full/missing source pauses this return. Output merges compatible native stacks before empty slots. Repair the pinned route and replace a destroyed pump at its original coordinates; no automatic rerouting or uncertain-handoff replay. Packet: ${m.packet ? `${m.packet.id} · ${m.packet.phase} · ${m.packet.index}/${m.packet.path.length-1} at ${posKey(m.packet.path[m.packet.index])}` : "none"}. Limit: 128 aligned pipe segments. Pumps need no fuel in this first version.`;
+        const body=m.kind==="quarry" ? `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Fuel reserve: ${m.fuelCredit} blocks\nFrame: ${m.frame ? `${m.frame.minX},${m.frame.minZ} → ${m.frame.maxX},${m.frame.maxZ}` : "not detected"}\nDepth: ${m.depth} · Progress: ${m.cursor}/${m.frame ? volume(m.frame,m.depth) : "?"}\nFuel: ${m.fuel ? posKey(m.fuel) : "not linked"}\nOutput: ${m.output ? posKey(m.output) : "not linked"}\nUpgrade slot: ${m.upgrade ? posKey(m.upgrade)+" slot 1" : "not linked (zero bits)"} · 2s base, −0.25s per bit, six effective bits / 0.5s minimum. Excess bits stay reusable.\n\nUse a complete 4–17 block outer frame with this controller at one corner. Link separate nearby chests/barrels. One coal or charcoal mines 32 solid blocks; other fuels last different times. Liquid/protected blocks pause work. Work resumes when storage and loaded areas are available.${m.pending ? "\nA saved operation needs recovery; linked chests are reserved from pumps." : ""}` : `${status.get(key(m)) ?? "Stopped"}\n${m.running ? "Enabled" : "Stopped"} · Tier ${pumpTier(read(m.at)?.typeId)} · ${pumpSpeed(pumpTier(read(m.at)?.typeId))} blocks/s · Output arrow: ${m.direction}\n\nPlace the source chest directly behind the arrow. Connect the arrow side to pipes and destination chests/barrels. All six pump directions work. Pipes connect only through two opposite end ports along X, Y or Z; side stores and branches never connect. Place against the matching face or sneak-use an empty hand to rotate old pipes. Older pipes default to vertical. Rebuild old junctions as separate straight runs. One native item travels in persistent packet custody at its captured tier speed. The original stack is briefly escrowed and its remainder returned before departure; a full/missing source pauses this return. Output merges compatible native stacks before empty slots. Repair the pinned route and replace a destroyed pump at its original coordinates; no automatic rerouting or uncertain-handoff replay. Packet: ${m.packet ? `${m.packet.id} · ${m.packet.phase} · ${m.packet.index}/${m.packet.path.length-1} at ${posKey(m.packet.path[m.packet.index])}` : "none"}. Limit: 128 aligned pipe segments. Pumps need no fuel in this first version.`;
         const form=new ActionFormData().title(m.kind==="quarry" ? "Framed quarry" : "Directional item pump").body(body).button(m.running ? "Pause" : "Start / retry");
         if(m.kind==="quarry")form.button("Detect rectangular frame").button("Link fuel chest").button("Link output chest").button("Change depth (before digging)").button("Link upgrade slot (chest/barrel slot 1)");
         else {form.button("Review / recover packet");for(const direction of Object.keys(DIRECTIONS))form.button("Arrow: "+direction);form.button("Return packet to original source");}
@@ -229,7 +236,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
           const direction=Object.keys(DIRECTIONS)[result.selection-2];if(!direction)return;
           if(m.running)throw new Error("Pause the pump before changing direction");
           if(m.packet&&direction!==m.packet.direction)throw new Error("Restore only the saved packet arrow; return or deliver custody before rerouting");
-          put(m,{direction},true);read(m.at).setPermutation(BlockPermutation.resolve(MACHINE.pump,{"living_villages:direction":direction}));
+          put(m,{direction},true);read(m.at).setPermutation(BlockPermutation.resolve(read(m.at).typeId,{"living_villages:direction":direction}));
         }
       }
     } catch(error){note(player,String(error.message ?? error));}
@@ -249,7 +256,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
         note(player,`Pipe axis: ${axis.toUpperCase()}. Only its two end ports connect; old branches need separate straight runs.`);
       }catch(error){note(player,String(error.message ?? error));}});return;
     }
-    const player=event.player,block=event.block,kind=block.typeId===MACHINE.quarry ? "quarry" : block.typeId===MACHINE.pump ? "pump" : undefined,link=links.get(player.id);
+    const player=event.player,block=event.block,kind=block.typeId===MACHINE.quarry ? "quarry" : pumpTier(block.typeId)>0 ? "pump" : undefined,link=links.get(player.id);
     if(!kind && !(link && containers.has(block.typeId)))return;
     if(kind && player.isSneaking && event.itemStack)return;
     event.cancel=true;if(event.isFirstEvent===false)return;
@@ -272,7 +279,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   world.afterEvents.playerLeave.subscribe(event=>{links.delete(event.playerId);forms.delete(event.playerId);});
   world.afterEvents.playerPlaceBlock.subscribe(event=>{
     if(event.block.dimension.id!=="minecraft:overworld")return;
-    const kind=event.block.typeId===MACHINE.quarry ? "quarry" : event.block.typeId===MACHINE.pump ? "pump" : undefined;
+    const kind=event.block.typeId===MACHINE.quarry ? "quarry" : pumpTier(event.block.typeId)>0 ? "pump" : undefined;
     const m=kind && get(kind,event.block.location);if(m)try{put(m,{running:false},true);}catch(error){halted=true;console.error("[Living Villages] Machine replacement save failed: "+error);}
   });
   world.afterEvents.playerBreakBlock.subscribe(event=>{
@@ -296,6 +303,6 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     for(const m of records.values())if(m.kind==="quarry"&&m.pending?.animate&&flights.has(key(m))&&active(m))
       visuals.draw(key(m),m,m.pending.at,Math.min(1,(system.currentTick-flights.get(key(m)))/5));
   },1);
-  system.runInterval(()=>tick(system.currentTick%20===0),5);
+  system.runInterval(()=>tick(true,system.currentTick%5===0),1);
   return {tick,records,status,get,put,menu,detect:ensureFrame,recover,packets,bits,isHalted:()=>halted};
 }

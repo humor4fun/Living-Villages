@@ -116,7 +116,7 @@ public final class PumpPackets {
     }
     if (r != null && r.getUuid("carrier").equals(p.getUuid())) {
       r.putString("status", p.status);
-      r.putLong("location", p.getBlockPos().asLong());
+      r.putLong("location", p.controller.offset(p.direction,p.progress).asLong());
       SettlementState.get(w).markDirty();
       if (w.getBlockEntity(p.controller) instanceof MachineBlockEntity m)
         m.status = describe(w, p.controller);
@@ -157,7 +157,7 @@ public final class PumpPackets {
 
   static Inventory route(ServerWorld w, PumpPacketEntity p) {
     if (!w.isChunkLoaded(p.controller)
-        || !w.getBlockState(p.controller).isOf(VillageBlocks.PUMP)
+        || !VillageBlocks.isPump(w.getBlockState(p.controller))
         || w.getBlockState(p.controller).get(MachineBlock.FACING) != p.direction)
       throw new IllegalStateException("Replace original pump and restore its arrow");
     if (p.returning) {
@@ -244,12 +244,12 @@ public final class PumpPackets {
     if (p.item.getCount() != 1)
       throw new IllegalStateException("Expected one native item; never fabricate a replacement");
     var output = route(w, p);
-    var expected = p.controller.offset(p.direction, p.progress);
-    if (!p.getBlockPos().equals(expected))
+    if (p.getPos().squaredDistanceTo(p.transitPosition())>.000001)
       throw new IllegalStateException("Carrier location changed; repair recorded packet location");
-    if (p.returning ? p.progress > 0 : p.progress < length) {
-      p.progress += p.returning ? -1 : 1;
-      p.setPosition(Vec3d.ofCenter(p.controller.offset(p.direction, p.progress)));
+    if (p.returning ? p.distanceUnits > 0 : p.distanceUnits < length*20) {
+      p.distanceUnits = PumpTiers.advance(p.distanceUnits,length,p.tier,p.returning);
+      p.progress = p.distanceUnits/20;
+      p.setPosition(p.transitPosition());
       p.status = "Native packet " + p.progress + "/" + length;
       return;
     }

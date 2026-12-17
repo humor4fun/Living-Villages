@@ -1,24 +1,27 @@
+import {pumpSpeed} from "./pump-tiers.js";
 import {MACHINE,DIRECTIONS,add,samePos,directionAxis,pipeAxis} from "./machinery.js";
 export const PACKET_ENTITY="living_villages:pump_packet";
 // JSON records describe custody, never encode/rebuild an ItemStack. The native
 // carrier's two private slots are the authoritative payload through every phase.
 export function createPumpPackets({world,read,container,save,controllerReady,locked=()=>false,visual=()=>{}}){
- const show=(m,state)=>{try{visual(m,state);}catch{/* Presentation never participates in custody. */}};
+ const show=(m,state,tier=m.packet?.tier??1)=>{try{visual(m,state,tier);}catch{/* Presentation never participates in custody. */}};
  const center=p=>({x:p.x+.5,y:p.y+.5,z:p.z+.5});
- const at=(entity,p)=>samePos({x:Math.floor(entity.location.x),y:Math.floor(entity.location.y),z:Math.floor(entity.location.z)},p);
+ const position=(p,units=p.units??p.index*20)=>add(center(p.path[0]),DIRECTIONS[p.direction],units/20);
+ const at=(entity,p)=>["x","y","z"].every(k=>Math.abs(entity.location[k]-p[k])<.001);
  const change=(m,patch)=>save(m,{packet:{...m.packet,...patch}});
  function owner(m){const p=m.packet,e=world.getEntity(p.carrier);if(!e?.isValid||e.typeId!==PACKET_ENTITY)throw Error(`Load native packet ${p.id} at ${p.path[p.index].x},${p.path[p.index].y},${p.path[p.index].z}; never replace a missing carrier`);const c=e.getComponent("minecraft:inventory")?.container;if(!c||c.size!==2)throw Error("Native packet custody inventory unavailable");return {e,c};}
  function finish(m,e,c){const returning=m.packet.returning;if(c.getItem(0)||c.getItem(1))throw Error("Packet still owns native items; repair its stores");save(m,{packet:null,...(returning?{running:false}:{})});e.remove();return returning?"Native packet returned; pump paused":"Native packet delivered; custody empty";}
  function route(m){const p=m.packet;if(!controllerReady(m,p.direction))throw Error("Replace the original pump and restore its saved arrow to resume this packet");for(let i=1;i<p.path.length-1;i++){const b=read(p.path[i]);if(!b)throw Error("Packet waiting: load its entire pinned straight route");if(b.typeId!==MACHINE.pipe||pipeAxis(b)!==directionAxis(p.direction))throw Error("Packet waiting: repair the pinned straight pipe ports; it will not reroute");}const endpoint=p.returning?p.source:p.path.at(-1);if(locked(endpoint))throw Error("Output is recovering another operation");return container(endpoint);}
  function capacity(c,item){for(const empty of [false,true])for(let i=0;i<c.size;i++){const old=c.getItem(i);if(empty?!old:old&&old.isStackableWith(item)&&old.amount<old.maxAmount)return true;}return false;}
- function inject(m,routes){
+ function inject(m,routes,tier=1){
+  pumpSpeed(tier);
   const source=container(routes.source),destination=container(routes.containers[0]);
   if(typeof source.moveItem!=="function")throw Error("Native custody API unavailable; source untouched");
   let slot=-1,item;for(let i=0;i<source.size;i++){const value=source.getItem(i);if(value&&capacity(destination,value)){slot=i;item=value;break;}}
   if(slot<0)throw Error("Source empty or output full; free compatible capacity");
   const e=world.getDimension("overworld").spawnEntity(PACKET_ENTITY,center(m.at)),c=e.getComponent("minecraft:inventory")?.container;
   if(!c||c.size!==2){e.remove();throw Error("Native packet carrier unavailable; source untouched");}
-  const packet={version:1,id:e.id,carrier:e.id,phase:"prepared",source:routes.source,path:[{...m.at},...routes.pipes,routes.containers[0]],direction:m.direction,index:0,count:item.amount};
+  const packet={version:1,id:e.id,carrier:e.id,phase:"prepared",source:routes.source,path:[{...m.at},...routes.pipes,routes.containers[0]],direction:m.direction,index:0,units:0,tier,count:item.amount};
   try{save(m,{packet});}catch(error){e.remove();throw error;}
   // Bedrock has no count-limited native move. Escrow the exact original stack
   // atomically, split only inside private native custody, and return the remainder
@@ -65,19 +68,25 @@ export function createPumpPackets({world,read,container,save,controllerReady,loc
   if(!m.running)throw Error("Packet paused; start the original pump to resume");
   const target=route(m);
   if(p.phase==="moving"){
-   if(!at(e,p.path[p.next]))e.teleport(center(p.path[p.next]));
-   change(m,{phase:"transit",index:p.next,next:undefined});return "Native packet movement recovered";
+   const units=p.nextUnits??p.next*20;
+   if(!at(e,position(p,units)))e.teleport(position(p,units));
+   change(m,{phase:"transit",index:Math.floor(units/20),units,next:undefined,nextUnits:undefined});return "Native packet movement recovered";
   }
-  if(!at(e,p.path[p.index]))throw Error("Native carrier position changed; preserve packet and repair its recorded location");
-  const next=p.index+(p.returning?-1:1);
-  if(p.returning?p.index>0:p.index<p.path.length-1){
-   change(m,{phase:"moving",next});e.teleport(center(p.path[next]));change(m,{phase:"transit",index:next,next:undefined});return `Native packet ${next}/${p.path.length-1} at ${p.path[next].x},${p.path[next].y},${p.path[next].z}`;
+  if(!at(e,position(p)))throw Error("Native carrier position changed; preserve packet and repair its recorded location");
+  const units=p.units??p.index*20,limit=(p.path.length-1)*20;
+  if(p.returning?units>0:units<limit){
+   const nextUnits=Math.max(0,Math.min(limit,units+(p.returning?-1:1)*pumpSpeed(p.tier??1)));
+   // Persist intent before moving the projection. A write-then-throw is recovered,
+   // never applied as another increment after reload.
+   change(m,{phase:"moving",nextUnits});e.teleport(position(p,nextUnits));
+   change(m,{phase:"transit",index:Math.floor(nextUnits/20),units:nextUnits,nextUnits:undefined});
+   return `Native packet ${nextUnits/20}/${p.path.length-1} · ${pumpSpeed(p.tier??1)} blocks/s`;
   }
   const item=c.getItem(1);if(item?.amount!==1)throw Error("Packet custody changed; no fabricated replacement");
   if(!capacity(target,item))throw Error("Output full; one native item waits at the destination end");
   change(m,{phase:"arrival"});c.transferItem(1,target);
   if(c.getItem(1)){change(m,{phase:"transit"});throw Error("Output capacity changed; native item remains in packet");}
-  const result=finish(m,e,c);if(!p.returning)show(m,"pushing");return result;
+  const result=finish(m,e,c);if(!p.returning)show(m,"pushing",p.tier??1);return result;
  }
  function recover(m){
   const {e,c}=owner(m);

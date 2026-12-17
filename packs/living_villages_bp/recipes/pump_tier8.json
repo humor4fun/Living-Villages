@@ -1,0 +1,29 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "living_villages:item_pump_tier8"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "PP",
+      "PP"
+    ],
+    "key": {
+      "P": {
+        "item": "living_villages:item_pump_tier7"
+      }
+    },
+    "unlock": [
+      {
+        "item": "living_villages:item_pump_tier7"
+      }
+    ],
+    "result": {
+      "item": "living_villages:item_pump_tier8",
+      "count": 1
+    }
+  }
+}

@@ -51,6 +51,27 @@
   "living_villages:light_paver": {
     "sound": "stone"
   },
+  "living_villages:item_pump_tier2": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier3": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier4": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier5": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier6": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier7": {
+    "sound": "metal"
+  },
+  "living_villages:item_pump_tier8": {
+    "sound": "metal"
+  },
   "living_villages:hostile_spawn_site": {
     "sound": "stone"
   },

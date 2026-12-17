@@ -177,6 +177,8 @@ final class DurablePumpPackets {
     var destination = BlockPos.fromLong(r.getLong("destination"));
     var direction = Direction.byName(r.getString("direction"));
     int length = controller.getManhattanDistance(destination), progress = r.getInt("progress");
+    if(r.contains("pumpTier")) { if(!r.contains("pumpTier",3)) throw new IllegalStateException("Invalid pump tier type"); PumpTiers.speed(r.getInt("pumpTier")); }
+    if(r.contains("distanceUnits") && (!r.contains("distanceUnits",3)||r.getInt("distanceUnits")<0||r.getInt("distanceUnits")>length*20||r.getInt("distanceUnits")/20!=progress)) throw new IllegalStateException("Invalid native packet distance");
     var phase = r.getString("phase");
     if (direction == null
         || length < 1
@@ -221,6 +223,8 @@ final class DurablePumpPackets {
     r.putString("phase", "extract");
     r.putString("intent", "extract");
     r.putInt("progress", 0);
+    r.putInt("distanceUnits",0);
+    r.putInt("pumpTier",VillageBlocks.pumpTier(w.getBlockState(controller)));
     r.putInt("admissionProtocol", 1);
     r.putString("status", "Waiting for durable source receipt; packet has not departed");
     payload(w, r, source.inventory().getStack(source.index()).copyWithCount(1));
@@ -232,8 +236,10 @@ final class DurablePumpPackets {
     source.inventory().markDirty();
     receipt(w, source.pos(), key(r, "extract"), true);
     if (w.getBlockEntity(controller) instanceof MachineBlockEntity m) m.freshExtraction = true;
-    p.phase = "prepared";
-    p.status = r.getString("status");
+    // Initialize only this fresh private projection from the captured WAL before
+    // exposing it. A controller replacement must never retime retained custody.
+    // The write-ahead snapshot, native debit and receipt above keep their order.
+    hydrate(w, r, p);
     if (!w.spawnEntity(p)) r.putString("status", "Native projection missing; WAL custody retained");
   }
 
@@ -259,11 +265,13 @@ final class DurablePumpPackets {
     p.destination = BlockPos.fromLong(r.getLong("destination"));
     p.direction = Direction.byName(r.getString("direction"));
     p.progress = r.getInt("progress");
+    p.distanceUnits = r.contains("distanceUnits",3)?r.getInt("distanceUnits"):p.progress*20;
+    p.tier = r.contains("pumpTier",3)?r.getInt("pumpTier"):1;
     p.returning = r.getBoolean("returning");
     p.phase = r.getString("phase");
     p.status = r.getString("status");
     p.item = payload(w, r);
-    p.setPosition(Vec3d.ofCenter(BlockPos.fromLong(r.getLong("location"))));
+    p.setPosition(p.transitPosition());
   }
 
   static void step(ServerWorld w, NbtCompound r, PumpPacketEntity p) {
@@ -278,11 +286,13 @@ final class DurablePumpPackets {
         || p.progress < 0
         || p.progress > length) throw new IllegalStateException("Invalid pinned WAL route");
     PumpPackets.route(w, p);
-    if (p.returning ? p.progress > 0 : p.progress < length) {
-      p.progress += p.returning ? -1 : 1;
-      p.setPosition(Vec3d.ofCenter(p.controller.offset(p.direction, p.progress)));
+    if (p.returning ? p.distanceUnits > 0 : p.distanceUnits < length*20) {
+      p.distanceUnits = PumpTiers.advance(p.distanceUnits,length,p.tier,p.returning);
+      p.progress = p.distanceUnits/20;
+      p.setPosition(p.transitPosition());
+      r.putInt("distanceUnits",p.distanceUnits);
       r.putInt("progress", p.progress);
-      r.putLong("location", p.getBlockPos().asLong());
+      r.putLong("location", p.controller.offset(p.direction,p.progress).asLong());
       p.status = "Native packet " + p.progress + "/" + length;
       r.putString("status", p.status);
       return;
@@ -319,8 +329,10 @@ final class DurablePumpPackets {
     r.putUuid("packet", p.getUuid());
     r.putLong("source", p.controller.offset(p.direction.getOpposite()).asLong());
     r.putLong("destination", p.destination.asLong());
-    r.putLong("location", p.getBlockPos().asLong());
+    r.putLong("location", p.controller.offset(p.direction,p.progress).asLong());
     r.putInt("progress", p.progress);
+    r.putInt("distanceUnits",p.distanceUnits);
+    r.putInt("pumpTier",p.tier);
     r.putBoolean("returning", p.returning);
     r.putInt("admissionProtocol", 1);
     r.putString("phase", "arrival");
