@@ -74,3 +74,12 @@ Keep active/historical bundles unchanged. Adopt only for new plans after full
 exact-source tests, independent review and confirmed merge. Provisional Farmer/
 Baker tooling requires a newly sealed plan using tracked facilities, not a copied
 cache wrapper. Per-feature assertions remain owned by their feature tests.
+
+For new ordinary canonical plans, `tools/test-runner/canonical_plan.py prepare`
+derives source/inventory and binds checkout helpers from an explicitly hash-bound
+specification. After workflow freeze, use its `validate --freeze PATH
+--freeze-sha256 HASH` command to check the **actual rewritten argv** and immutable
+closure without launching npm. See CANONICAL.md for fields and the complete
+sequence. Keep checkout helpers out of `--tool`/`--tool-binding`; config/guard data
+can be copied. This is static prelaunch evidence only, never slot admission, full
+gate success or approval to alter existing freezes.

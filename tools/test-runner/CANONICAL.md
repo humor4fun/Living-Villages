@@ -233,3 +233,91 @@ with the originally qualified freeze, then run the checker against the original
 report paths/hashes and original native start bound. Do not touch report mtimes or
 replace that lower bound with the proof's current time. Record this as a new
 read-only checker proof, not a new native execution or reuse of prior failed gates.
+
+## New-plan preparation and static actual-argv check (issue 269)
+
+`canonical_plan.py` is a standard-library adapter over canonical, workflow and
+verify_inputs. It prepares data and checks a **new** frozen workflow without
+launching npm, Node, capture or any test command. It grants no slot and does not
+establish TAP success, readiness, independent review or combined-source success.
+Adopt only after exact-source full gates, independent review and confirmed merge.
+Do not edit or rehabilitate historical/active freezes or failed attempts.
+
+Run the adapter from the reviewed tooling checkout. Select an explicitly clean,
+committed absolute checkout. Supply an ignored JSON specification with all fields
+in the canonical table above **except `source` and `inventory`**. Those two fields
+are derived by existing `runner.source_identity` and `runner.inventory`; the full
+ordered inventory and exact test-file set are checked. `base` and every dependency
+must have identical literal 40-character commit SHA `ref` and `commit` values.
+Choose a fresh manager `run_id`, current positive `not_before`, finite positive
+execution/cleanup bounds and positive integer byte ceilings.
+
+`bindings` must explicitly provide approved hashes for pinned absolute `node` and
+`npm_cli` files, each approved guard manifest and every additional immutable input.
+`guards` must be a nonempty list of `{ "manifest": "/absolute/manifest.json",
+"sha256": "approved hash" }` rows. No guards/runtime paths/hashes are discovered
+or approved by this command. Declare complete runtime/support closures in those
+version-1 verify_inputs manifests. Explicit manifest verification may walk the
+**declared** roots; preparation is not a runtime discovery scan. The adapter adds
+the four tracked checkout helper bindings itself and rejects conflicting supplied
+hashes, duplicate guards/JSON keys, missing/unbound/changed inputs, copied helpers,
+unsupported canonical Node environment, stale source and nonliteral commits.
+
+For example, using explicitly reviewed paths/hashes (uppercase names below are
+placeholders, not automatic approvals):
+
+```bash
+python3 tools/test-runner/canonical_plan.py prepare \
+  --spec /APPROVED/NEW/spec.json --spec-sha256 APPROVED_SPEC_SHA256 \
+  --output /EVIDENCE/NEW/plan > /EVIDENCE/NEW/preparation.json
+```
+
+The fresh output directory is reserved exclusively. Existing or partial directories
+are rejected; no file is overwritten. It contains `canonical.json` and
+`workflow-plan.json` (capture then verify with identical config/hash/output).
+Stdout records source/head/tree/tracked hashes, base/dependencies and generated
+plan hashes, plus the input specification hash. Evidence inside a checkout must
+be ignored. Never place it in tracked source or follow output symlinks.
+
+Freeze the generated argv with the existing workflow, binding the config and
+approved immutable manifests/extra files as external tools. **Do not pass
+canonical.py, observe.py, runner.py or verify_inputs.py to `--tool` or
+`--tool-binding`.** Their paths and imports remain in the exact source checkout.
+Workflow already freezes their tracked bytes. Configs and manifests may be copied
+because their bytes do not depend on Python `__file__`. Internal absolute guard
+paths remain bound and verified before/after capture; keep those approved original
+inputs available and unchanged too. No automatic internal config rewrite occurs.
+
+```bash
+python3 skills/living-villages-workflow/scripts/workflow.py freeze \
+  --root /CHECKOUT --state /EVIDENCE/NEW/workflow --base LITERAL_BASE_SHA \
+  --plan /EVIDENCE/NEW/plan/workflow-plan.json \
+  --runtime node --runtime npm \
+  --tool-root /COMMON/APPROVED/ROOT \
+  --tool /EVIDENCE/NEW/plan/canonical.json \
+  --tool /APPROVED/GUARD.json
+# Add every additional immutable binding as --tool and each exact dependency
+# as --dependency LABEL=LITERAL_SHA. tool-root must contain all copied inputs.
+python3 tools/test-runner/canonical_plan.py validate \
+  --freeze /EVIDENCE/NEW/workflow/freeze.json --freeze-sha256 FROZEN_FILE_SHA256
+```
+
+Pin PATH beforehand so workflow's `--runtime node` and `--runtime npm` resolve to
+the exact declared files; do not widen PATH to make validation pass. Alternatively
+bind runtime files through the explicit tool closure. Validation checks the real
+post-rewrite argv, interpreter, config hash, checkout source/base/dependencies,
+workflow snapshot and every binding against frozen tools, runtime fingerprints or
+tracked helper bytes. It allows a hash-matching copied config and guards; copying
+a helper is rejected even when the copied bytes are identical. Capture and verify
+must name the same bound config and a fresh absolute capture directory. This check
+is deliberately prelaunch: an existing capture directory is rejected. Retain its
+JSON result, exact validation argv/exit and raw log hash in the handoff. Static
+success does not execute capture or establish runtime execution compatibility.
+
+Only after manager admission use existing workflow `run --slot-grant`, then
+`verify`/`report`; capture/TAP verification and owned finite cleanup stay unchanged.
+Workers still need their own full npm and approved source-only checks on the exact
+committed head, independent source review, then distinct exact combined gates.
+Generated guide/PDF/release work remains paused under current manager artifact
+policy. Synthetic adapter fixtures are not full gates or Minecraft/Android/Xbox
+acceptance. Full tests require a slot; never self-admit from this static result.
