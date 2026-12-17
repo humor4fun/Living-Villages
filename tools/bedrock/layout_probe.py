@@ -2,15 +2,11 @@
 """Explicitly admitted no-op bwrap layout probe. Creates only a tiny fake engine; NEVER BDS."""
 import argparse
 import errno
-import fcntl
-import hashlib
 import json
 import os
 from pathlib import Path
 import resource
 import signal
-import socket
-import struct
 import sys
 import uuid
 import traceback
@@ -18,7 +14,7 @@ import traceback
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.bedrock import runner
-from tools.bedrock.ns_exec import validate_network
+from tools.bedrock.ns_exec import verify_private_loopback
 from tools.bedrock.protocol import EvidenceError, structured_payload
 from tools.bedrock.supervisor import supervise
 
@@ -62,21 +58,14 @@ def denied(path):
 
 def inside(args):
     token, host_net, host_pidns, sentinel, original_run, marker_sha = args
-    current_net = os.stat('/proc/self/ns/net').st_ino
-    interfaces = sorted(name for _, name in socket.if_nameindex())
-    validate_network(int(host_net), current_net, interfaces)
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as channel:
-        request = struct.pack('16sH14s', b'lo', 0, b'')
-        flags = struct.unpack('16sH14s', fcntl.ioctl(channel.fileno(), 0x8913, request))[1]
-        fcntl.ioctl(channel.fileno(), 0x8914, struct.pack('16sH14s', b'lo', flags | 1, b''))
-        flags = struct.unpack('16sH14s', fcntl.ioctl(channel.fileno(), 0x8913, request))[1]
+    network = verify_private_loopback(int(host_net))
     private_pid = os.stat('/proc/self/ns/pid').st_ino != int(host_pidns)
     private_proc = os.stat('/proc/1/ns/pid').st_ino == os.stat('/proc/self/ns/pid').st_ino
     marker = Path('/run/engine/marker.txt')
     if sorted(p.name for p in marker.parent.iterdir()) != ['marker.txt'] or runner.digest(marker) != marker_sha:
         raise EvidenceError('fake marker/layout mismatch')
-    checks = {'private_net': current_net != int(host_net) and interfaces == ['lo'],
-              'loopback_up': bool(flags & 1), 'private_pid': private_pid, 'private_proc': private_proc,
+    checks = {'private_net': network['net_inode'] != int(host_net) and network['interfaces'] == ['lo'],
+              'loopback_up': network['loopback_up'], 'private_pid': private_pid, 'private_proc': private_proc,
               'engine_readonly': denied(marker), 'host_readonly': denied(sentinel),
               'original_run_alias_readonly': denied(Path(original_run)/'alias-sentinel')}
     for name, path in [('run_writable',Path('/run/private-write')),('home_writable',Path('/run/home/private-write')),
@@ -84,7 +73,7 @@ def inside(args):
         path.write_text(token); checks[name] = path.read_text() == token
     if not all(checks.values()): raise EvidenceError('actual namespace/layout invariant failed')
     def emit(kind, **extra): print(PREFIX+json.dumps({'token':token,'kind':kind,**extra}),flush=True)
-    emit('READY',checks=checks,net_inode=current_net,interfaces=interfaces,
+    emit('READY',checks=checks,network=network,
          pid_inode=os.stat('/proc/self/ns/pid').st_ino,pid=os.getpid(),marker_sha256=marker_sha,
          scope='REAL NO-OP MOUNT LAYOUT ONLY; NO ENGINE/API EVIDENCE')
     if sys.stdin.readline().strip() != 'layout_go': raise EvidenceError('no-op start command mismatch')

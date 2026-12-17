@@ -17,6 +17,7 @@ from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
 from tools.bedrock import supervisor
+from tools.bedrock import ns_exec
 from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
@@ -42,6 +43,37 @@ class HarnessTests(unittest.TestCase):
         for interfaces in [['lo','eth0'],['eth0']]:
             with self.assertRaises(RuntimeError):validate_network(1,2,interfaces)
         with self.assertRaises(RuntimeError):validate_network(1,1,['lo'])
+
+    def test_private_loopback_already_up_is_query_only_and_reports_actual_flags(self):
+        from types import SimpleNamespace
+        response=struct.pack('16sH14s',b'lo',73,b'')
+        with patch.object(ns_exec.os,'stat',return_value=SimpleNamespace(st_ino=2)),\
+             patch.object(ns_exec.socket,'if_nameindex',return_value=[(1,'lo')]),\
+             patch.object(ns_exec.socket,'socket') as channel,\
+             patch.object(ns_exec.fcntl,'ioctl',return_value=response) as ioctl:
+            channel.return_value.__enter__.return_value.fileno.return_value=17
+            observed=ns_exec.verify_private_loopback(1)
+            self.assertEqual(observed['flags_decimal'],73);self.assertEqual(observed['flags_hex'],'0x49')
+            self.assertEqual(observed['stage'],'SIOCGIFFLAGS_REQUIRE_UP');self.assertTrue(observed['loopback_up'])
+            self.assertFalse(observed['set_ioctl_called'])
+            ioctl.assert_called_once_with(17,0x8913,struct.pack('16sH14s',b'lo',0,b''))
+
+    def test_private_loopback_down_denied_and_unexpected_queries_fail_without_set(self):
+        from types import SimpleNamespace
+        for response in [struct.pack('16sH14s',b'lo',72,b''),PermissionError(errno.EPERM,'denied'),
+                         OSError(errno.EIO,'IO fault'),b'truncated',42,struct.pack('16sH14s',b'eth0',73,b'')]:
+            with self.subTest(response=response),patch.object(ns_exec.os,'stat',return_value=SimpleNamespace(st_ino=2)),\
+                 patch.object(ns_exec.socket,'if_nameindex',return_value=[(1,'lo')]),\
+                 patch.object(ns_exec.socket,'socket'),patch.object(ns_exec.fcntl,'ioctl') as ioctl:
+                if isinstance(response,Exception):ioctl.side_effect=response
+                else:ioctl.return_value=response
+                with self.assertRaisesRegex(RuntimeError,'stage=SIOCGIFFLAGS_REQUIRE_UP'):ns_exec.verify_private_loopback(1)
+                self.assertEqual(ioctl.call_count,1);self.assertEqual(ioctl.call_args.args[1],0x8913)
+        for inode,interfaces in [(1,[(1,'lo')]),(2,[(1,'lo'),(2,'eth0')])]:
+            with patch.object(ns_exec.os,'stat',return_value=SimpleNamespace(st_ino=inode)),\
+                 patch.object(ns_exec.socket,'if_nameindex',return_value=interfaces),patch.object(ns_exec.fcntl,'ioctl') as ioctl:
+                with self.assertRaises(RuntimeError):ns_exec.verify_private_loopback(1)
+                ioctl.assert_not_called()
 
     def test_native_errors_precede_even_valid_ready_case_end_and_namespace_markers(self):
         def row(kind, **extra):
