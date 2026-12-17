@@ -2,6 +2,7 @@ import argparse
 import copy
 import errno
 import json
+import io
 import os
 import signal
 import shutil
@@ -20,6 +21,7 @@ from tools.bedrock.supervisor import supervise
 from tools.bedrock import supervisor
 from tools.bedrock import ns_exec
 from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
+from tools.bedrock import layout_probe
 from tools.bedrock.native_directories import TREE, prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, MAX_BYTES, inspect_native_output
 
@@ -360,6 +362,31 @@ class HarnessTests(unittest.TestCase):
                 if path.is_dir():path.rmdir()
                 else:path.unlink()
                 self.assertEqual(runner.layout_hash(run),before)
+
+    def test_full_noop_child_reports_each_check_with_offline_paths_not_real_namespaces(self):
+        from types import SimpleNamespace
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);run=root/'run';run.mkdir();private_tmp=root/'tmp';private_tmp.mkdir()
+            prepare_native_directories(run)
+            for name in ['engine','home']: (run/name).mkdir()
+            marker=run/'engine/marker.txt';marker.write_text('offline fake marker')
+            (run/'server.properties').write_text((runner.TOOLS/'templates/server.properties').read_text().replace('$WORLD_NAME','offline_fixture'))
+            (run/'allowlist.json').write_text('[]')
+            network={'host_inode':1,'net_inode':2,'interfaces':['lo'],'loopback_up':True,'flags_decimal':73,'set_ioctl_called':False}
+            actual_stat=os.stat
+            def stat(path,*args,**kwargs):
+                if str(path) in ['/proc/self/ns/pid','/proc/1/ns/pid']:return SimpleNamespace(st_ino=2)
+                return actual_stat(path,*args,**kwargs)
+            output=io.StringIO()
+            with patch.object(layout_probe,'verify_private_loopback',return_value=network),\
+                 patch.object(layout_probe.os,'stat',side_effect=stat),patch.object(layout_probe,'denied',return_value=True) as denied,\
+                 patch.object(layout_probe.sys,'stdin',io.StringIO('layout_go\nstop\n')),patch.object(layout_probe.sys,'stdout',output):
+                layout_probe.inside(['offline-token','1','1',str(root/'host-sentinel'),str(run),runner.digest(marker)],run=run,private_tmp=private_tmp)
+            records=[json.loads(line.removeprefix('[LV26-LAYOUT] ')) for line in output.getvalue().splitlines()]
+            self.assertEqual([r['kind'] for r in records],['READY','END'])
+            self.assertEqual(records[0]['checks'],{k:True for k in CHECKS})
+            self.assertTrue(all(isinstance(k,str) for k in records[0]['checks']))
+            self.assertEqual(len(records[0]['native_directories']),8);self.assertEqual(denied.call_count,3)
 
     def test_every_native_directory_rejects_missing_file_symlink_and_foreign_owner(self):
         for name in TREE:

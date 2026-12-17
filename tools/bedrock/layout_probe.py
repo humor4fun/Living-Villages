@@ -59,28 +59,30 @@ def denied(path):
     raise EvidenceError('readonly write unexpectedly succeeded: ' + str(path))
 
 
-def inside(args):
+def inside(args, *, run=Path('/run'), private_tmp=Path('/tmp')):
     token, host_net, host_pidns, sentinel, original_run, marker_sha = args
     network = verify_private_loopback(int(host_net))
     private_pid = os.stat('/proc/self/ns/pid').st_ino != int(host_pidns)
     private_proc = os.stat('/proc/1/ns/pid').st_ino == os.stat('/proc/self/ns/pid').st_ino
-    marker = Path('/run/engine/marker.txt')
+    marker = run/'engine/marker.txt'
     if sorted(p.name for p in marker.parent.iterdir()) != ['marker.txt'] or runner.digest(marker) != marker_sha:
         raise EvidenceError('fake marker/layout mismatch')
     checks = {'private_net': network['net_inode'] != int(host_net) and network['interfaces'] == ['lo'],
               'loopback_up': network['loopback_up'], 'private_pid': private_pid, 'private_proc': private_proc,
               'engine_readonly': denied(marker), 'host_readonly': denied(sentinel),
               'original_run_alias_readonly': denied(Path(original_run)/'alias-sentinel')}
-    runner.validate_private_properties(Path('/run/server.properties').read_text())
-    checks['private_config_validated']=json.loads(Path('/run/allowlist.json').read_text())==[]
-    for name, path in [('run_writable',Path('/run/private-write')),('home_writable',Path('/run/home/private-write')),
-                       ('tmp_writable',Path('/tmp')/('lv26-layout-'+token))]:
+    runner.validate_private_properties((run/'server.properties').read_text())
+    checks['private_config_validated']=json.loads((run/'allowlist.json').read_text())==[]
+    for name, path in [('run_writable',run/'private-write'),('home_writable',run/'home/private-write'),
+                       ('tmp_writable',private_tmp/('lv26-layout-'+token))]:
         path.write_text(token); checks[name] = path.read_text() == token
     # A small clearly labelled FAKE output exercises the exact typed-log path.
     # It is never an engine log or evidence of native API startup.
-    with (Path('/run')/NATIVE_OUTPUT).open('x') as stream: stream.write('FAKE NO-OP OUTPUT '+token+'\n')
-    output=inspect_native_output('/run',capture=True)
-    checks['typed_output_validated','sealed_native_directories']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
+    with (run/NATIVE_OUTPUT).open('x') as stream: stream.write('FAKE NO-OP OUTPUT '+token+'\n')
+    output=inspect_native_output(run,capture=True)
+    directories=validate_native_directories(run)
+    checks['sealed_native_directories']=len(directories)==8
+    checks['typed_output_validated']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
     if not all(checks.values()): raise EvidenceError('actual namespace/layout invariant failed')
     def emit(kind, **extra): print(PREFIX+json.dumps({'token':token,'kind':kind,**extra}),flush=True)
     emit('READY',checks=checks,network=network,native_output_fixture=output,native_directories=directories,
