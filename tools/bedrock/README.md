@@ -38,7 +38,8 @@ Example preparation (placeholders must come from manager provisioning, not guess
 python3 tools/bedrock/runner.py prepare --attempt smoke-UNIQUE --stage smoke \
   --engine /absolute/provisioned/extracted --version 1.26.71.1 \
   --binary-sha MANAGER_BINARY_SHA256 --readme-sha MANAGER_README_SHA256 \
-  --inventory /absolute/manager-runtime-inventory.json
+  --inventory /absolute/manager-runtime-inventory.json \
+  --archive /absolute/official-manager-archive.zip --archive-sha MANAGER_ARCHIVE_SHA256
 ```
 
 Execution, only after manager review/grant:
@@ -71,9 +72,11 @@ new default discovery is 7551). These are confined to that namespace; old
 19132/19133 assumptions are not used. Qualification must confirm this exact
 namespace capability/layout before native evidence is accepted.
 
-Each phase: 240s, two-CPU affinity, sampled aggregate owned-group RSS <=4GiB,
+Smoke: ninety-second phase/overall alarm plus at most thirty seconds for owned
+cleanup (three10s waits), <=120s total; 2MiB log, 128MiB sampled private disk,
+1200 script ticks. Native/GameTest phases: 240s, two-CPU affinity, sampled aggregate owned-group RSS <=4GiB,
 8MiB console log, 256MiB sampled private disk budget, 4000 script ticks (protocol
-upper bound6000). CLI execution has a 540s alarm and reserves up to60s for cleanup,
+upper bound6000). Native/GameTest CLI execution has a 540s alarm and reserves up to60s for cleanup,
 within ten minutes. RSS/disk are monitored ceilings, not cgroup hard limits;
 manager may require a stricter external admission envelope. No claim of kernel
 memory containment is made. Limits/errors terminate evidence. Console stop must
@@ -151,3 +154,9 @@ fail execution and invoke owned cleanup. An explicitly rechecked zombie/dead
 member may have zero RSS. An unreadable stat also fails rather than declaring an
 unknown process foreign. Focused injections distinguish denied owned status from
 vanished members and verify Popen cleanup after accounting failure.
+
+Smoke preparation also hashes the manager-provisioned archive and requires the
+manager inventory's archive SHA256 to match. The frozen plan stores the exact
+bwrap/native argv, archive path/size/hash and stage-specific bounds. Execute
+rejects a changed archive, invocation or bounds. This is archive/runtime identity
+verification, not a download, extraction or engine run.

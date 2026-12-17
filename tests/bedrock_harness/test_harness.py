@@ -122,7 +122,8 @@ class HarnessTests(unittest.TestCase):
         (engine/'bedrock_server_how_to.html').write_text('Fixture README')
         (engine/'server.properties').write_text('server-ip=\nserver-udp-ports=\nenable-lan-visibility=true\ncontent-log-console-output-enabled=false\n')
         (engine/'definitions').mkdir();(engine/'definitions/tiny.json').write_text('{}')
-        rows=runner.inventory(engine);inv=root/'inventory.json';inv.write_text(json.dumps({'files':rows}))
+        archive=root/'fixture.zip';archive.write_bytes(b'OFFLINE ARCHIVE FIXTURE NEVER EXECUTED')
+        rows=runner.inventory(engine);inv=root/'inventory.json';inv.write_text(json.dumps({'files':rows,'archive_sha256':runner.digest(archive)}))
         return engine,inv,rows
 
     def test_interruption_unwinds_through_owned_child_cleanup(self):
@@ -145,11 +146,18 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);engine,inv,rows=self.fake_engine(root);run=root/'private'
             args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
-                 readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),inventory=str(inv),stage='smoke',fixture=None,fixture_manifest=None,gametest_version=None)
+                 readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),inventory=str(inv),stage='smoke',fixture=None,fixture_manifest=None,gametest_version=None)
             binding={'head':'a'*40,'tree':'b'*40,'files':[]}
             with patch.object(runner,'source_binding',return_value=binding),patch.object(runner,'output_path',return_value=run):
                 p=runner.prepare(args)
                 self.assertFalse(p['executed']);self.assertEqual(p['cases'],['stable_import'])
+                self.assertEqual(p['limits']['overall_alarm_seconds']+p['limits']['cleanup_reserve_seconds'],120)
+                self.assertEqual(p['limits']['stop_seconds']*3,p['limits']['cleanup_reserve_seconds'])
+                self.assertEqual(p['limits']['rss_kib'],4*1024*1024);self.assertEqual(p['limits']['cpus'],2)
+                self.assertEqual(p['archive_sha256'],runner.digest(root/'fixture.zip'))
+                self.assertEqual(p['native_argv'],runner.execution_argv(p))
+                self.assertEqual(p['identity']['max_ticks'],1200)
+
                 self.assertEqual(p['layout_sha256'],runner.layout_hash(run))
                 manifest=json.loads((run/'behavior_packs/lv26_probe/manifest.json').read_text())
                 self.assertEqual(manifest['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])

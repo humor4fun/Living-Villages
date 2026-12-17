@@ -27,6 +27,18 @@ NATIVE = ["capacity", "basin_1", "basin_20", "basin_21", "basin_40", "aba_comman
           "aba_permutation", "flow_liner", "two_sources", "collision", "piston", "unload_reload", "checkpoint"]
 
 
+def runtime_limits(stage):
+    # Smoke's ninety-second overall alarm reserves thirty seconds for the
+    # three bounded stop/TERM/KILL waits. No engine execution may exceed120s.
+    return {"wall_seconds": 90 if stage == "smoke" else 240,
+            "overall_alarm_seconds": 90 if stage == "smoke" else 540,
+            "cleanup_reserve_seconds": 30 if stage == "smoke" else 60,
+            "rss_kib": 4*1024*1024, "cpus": 2,
+            "log_bytes": (2 if stage == "smoke" else 8)*1024*1024,
+            "stop_seconds": 10 if stage == "smoke" else 20,
+            "disk_bytes": (128 if stage == "smoke" else 256)*1024*1024}
+
+
 def digest(path):
     with open(path, "rb") as stream: return hashlib.file_digest(stream, "sha256").hexdigest()
 
@@ -143,10 +155,13 @@ def qualified_smoke(path, version, binary_sha, source):
 def prepare(args):
     source = source_binding()
     if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", args.version): raise EvidenceError("explicit native version required")
-    for pin in [args.binary_sha, args.readme_sha]:
+    for pin in [args.binary_sha, args.readme_sha, args.archive_sha]:
         if not re.fullmatch(r"[a-f0-9]{64}", pin): raise EvidenceError("explicit SHA-256 required")
     engine = plain(args.engine, True); invpath = plain(args.inventory)
-    supplied = json.loads(invpath.read_text()); runtime = verify_engine(engine, supplied, args.binary_sha, args.readme_sha)
+    supplied = json.loads(invpath.read_text()); archive = plain(args.archive)
+    if digest(archive) != args.archive_sha or supplied.get("archive_sha256") != args.archive_sha:
+        raise EvidenceError("archive bytes/inventory provenance mismatch")
+    runtime = verify_engine(engine, supplied, args.binary_sha, args.readme_sha)
     tools = host_tools()
     run = output_path(args.attempt)
     if run.exists(): raise EvidenceError("fresh empty attempt required; no retry/resume overwrite")
@@ -183,7 +198,7 @@ def prepare(args):
     (scripts / "moat-capacity-fixture.js").write_bytes((PROJECT / "tests/bedrock/moat-capacity-fixture.js").read_bytes())
     config = {"probe_uuid": probe, "source_head": source["head"], "source_tree": source["tree"],
               "runtime_sha256": args.binary_sha, "declared_module": "2.9.0", "stage": args.stage,
-              "max_ticks": 4000, "gametest_version": args.gametest_version}
+              "max_ticks": 1200 if args.stage == "smoke" else 4000, "gametest_version": args.gametest_version}
     (scripts / "run-config.js").write_text("export const CONFIG=" + json.dumps(config) + ";\n")
     (scripts / "index.js").write_text("import './stable.js';\n" + ("import './gametest.js';\n" if args.stage == "gametest" else ""))
     if fixture:
@@ -199,6 +214,7 @@ def prepare(args):
     write_json(run / "config" / script / "permissions.json", {"allowed_modules": ["@minecraft/server"] + (["@minecraft/server-gametest"] if fixture else [])})
     plan = {"schema": 1, "run": str(run), "engine": str(engine), "engine_version": args.version,
             "binary_sha256": args.binary_sha, "readme_sha256": args.readme_sha,
+            "archive": str(archive), "archive_sha256": args.archive_sha, "archive_bytes": archive.stat().st_size,
             "runtime_files": runtime, "runtime_inventory_sha256": inventory_hash(runtime),
             "manager_inventory_sha256": digest(invpath), "source": source, "identity": config,
             "world_name": world_name, "stage": args.stage, "fixture": fixture, "smoke_qualification": smoke,
@@ -207,9 +223,26 @@ def prepare(args):
             "initial_world_files": inventory(run / "worlds" / world_name),
             "cases": STABLE if args.stage == "smoke" else NATIVE if args.stage == "native" else ["simulated_bucket_actions"],
             "restart_cases": ["checkpoint_reload"] if args.stage == "native" else [],
-            "limits": {"wall_seconds": 240, "rss_kib": 4*1024*1024, "cpus": 2, "log_bytes": 8*1024*1024, "stop_seconds": 20, "disk_bytes": 256*1024*1024},
+            "limits": runtime_limits(args.stage),
             "layout_sha256": layout_hash(run), "layout_files": layout_inventory(run), "host_tools": tools,
             "executed": False}
+    if args.stage == "smoke":
+        plan["expected_evidence"] = {
+            "version": args.version, "declared_module": "@minecraft/server@2.9.0",
+            "namespace": "different host/net inode; interfaces exactly lo; private loopback up",
+            "records": ["READY", "CASE_START stable_import", "CASE_END stable_import observed", "END observed"],
+            "ready_methods": {"itemConstructor": "function", "scriptEvent": "function"},
+            "api_observations": {"consoleSourceEntityPresent": False, "sample_type": "minecraft:water_bucket",
+                                 "sample_amount": 1, "name": "LV26 water original 0",
+                                 "lore": ["Native original vessel", probe], "dynamic_property": {"lv26:original": probe+":water:0"},
+                                 "clone": "actual ItemStack.clone method/signature and matching observable sample metadata"},
+            "completion": "console stop, awaited exit0, no errors/limits or missing markers; read actual API observations",
+            "reject": ["loader/script/native errors before marker parsing", "unknown console wrapper",
+                       "wrong source/runtime/version/phase", "missing/duplicate/truncated records", "unsupported required API",
+                       "RSS/disk/log/tick/wall bound or accounting error", "stop did not exit cleanly"],
+            "excluded": ["GameTest/Beta/SimulatedPlayer", "paid moat backend", "flow/bucket-event ownership",
+                         "save/restart/crash durability", "physical client/device acceptance"]}
+    plan["native_argv"] = execution_argv(plan)
     write_json(run / "plan.json", plan); (run / "plan.sha256").write_text(digest(run / "plan.json") + "\n")
     return plan
 
@@ -229,6 +262,8 @@ def execute(args):
     run = plain(output_path(args.attempt), True); path = plain(run / "plan.json")
     if digest(path) != args.plan_sha: raise EvidenceError("wrong frozen plan SHA")
     plan = json.loads(path.read_text()); admission = json.loads(plain(args.admission).read_text())
+    if plan["limits"] != runtime_limits(plan["stage"]) or plan["native_argv"] != execution_argv(plan):
+        raise EvidenceError("execution bounds/namespace invocation changed")
     if admission.get("plan_sha256") != args.plan_sha or admission.get("authority") != "manager" or not admission.get("grant"):
         raise EvidenceError("explicit manager plan-bound grant required")
     if plan["run"] != str(run) or source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]:
@@ -236,6 +271,8 @@ def execute(args):
     if (run / "evidence/execution.json").exists() or any((run / "evidence").iterdir()):
         raise EvidenceError("attempt already used; no automatic retry")
     verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
+    if digest(plain(plan["archive"])) != plan["archive_sha256"]:
+        raise EvidenceError("archive changed since preparation")
     if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
     receipt = {"plan_sha256": args.plan_sha, "grant": admission, "phases": [], "status": "STARTED",
                "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only"}
@@ -268,6 +305,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__); sub = parser.add_subparsers(dest="action", required=True)
     prep = sub.add_parser("prepare"); prep.add_argument("--attempt", required=True); prep.add_argument("--engine", required=True)
     prep.add_argument("--version", required=True); prep.add_argument("--binary-sha", required=True); prep.add_argument("--readme-sha", required=True)
+    prep.add_argument("--archive", required=True); prep.add_argument("--archive-sha", required=True)
     prep.add_argument("--inventory", required=True); prep.add_argument("--stage", choices=["smoke", "native", "gametest"], required=True)
     prep.add_argument("--gametest-version"); prep.add_argument("--fixture"); prep.add_argument("--fixture-manifest")
     prep.add_argument("--smoke-receipt")
@@ -276,14 +314,15 @@ def main():
     previous = {}
     def interrupted(number, frame):
         # Disarm before unwinding so owned-process cleanup can finish. The
-        # overall execution budget reserves sixty seconds for that cleanup.
+        # stage budget reserves thirty (smoke) or sixty seconds for cleanup.
         signal.setitimer(signal.ITIMER_REAL, 0)
         raise EvidenceError("runner interrupted by signal " + str(number))
     try:
         if args.action == "execute":
             for number in [signal.SIGINT, signal.SIGTERM, signal.SIGALRM]:
                 previous[number] = signal.signal(number, interrupted)
-            signal.setitimer(signal.ITIMER_REAL, 540)
+            frozen = json.loads(plain(output_path(args.attempt) / "plan.json").read_text())
+            signal.setitimer(signal.ITIMER_REAL, runtime_limits(frozen["stage"])["overall_alarm_seconds"])
         print(json.dumps(prepare(args) if args.action == "prepare" else execute(args), indent=2))
     except Exception as exc: print("LV26 REFUSED: " + str(exc), file=sys.stderr); return 1
     finally:
