@@ -229,8 +229,68 @@ class ClearingJournalTest {
     var file=directory.resolve("frontier-pages.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();var cells=new LinkedHashMap<Long,String>();cells.put(1L,"minecraft:stone");cells.put(2L,"minecraft:stone");j.authorizeBatch(order,"immutable",0,cells);j.freezeBatch(order,0,2,nativeSegment(1,2));j.freezeBatch(order,1,2,nativeSegment(3));var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");
     settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));j.switchBatch(order,1);
     j=new ClearingJournal(file,(a,b)->{});j.switchBatch(order,0);assertTrue(j.plan(order).getCompound("completed").getBoolean("2"));assertEquals(0,j.plan(order).getInt("progress"));
-    for(int n=0;n<3;n++){j.switchBatch(order,1);j.switchBatch(order,0);j.maintain(16);j=new ClearingJournal(file,(a,b)->{});assertArrayEquals(new long[]{1,2},j.plan(order).getLongArray("sequence"));}
+    for(int n=0;n<3;n++){j.switchBatch(order,1);j.switchBatch(order,0);j.maintain(16);j=new ClearingJournal(file,(a,b)->{});assertArrayEquals(new long[]{1,2},j.plan(order).getLongArray("sequence"));assertTrue(j.batchWork(order,0).getCompound("completed").getBoolean("2"));assertArrayEquals(new long[]{3},j.batchWork(order,1).getLongArray("sequence"));assertEquals(2,j.surveyBatch(order,0).size());assertEquals(1,j.surveyBatch(order,1).size());}
     settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));j.switchBatch(order,1);assertEquals(1,ClearingJournal.completedBatches(j.plan(order)));settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(3,"minecraft:stone"),0,tool,address()));j.finishOrder(order,"clear");for(int n=0;n<120;n++)j.maintain(16);assertEquals("clear",new ClearingJournal(file,(a,b)->{}).terminal(order).getString("state"));
+    assertTrue(CustodyJournal.read(file).getList("garbageOperations",10).isEmpty());assertTrue(CustodyJournal.read(file).getList("garbage",10).isEmpty());
+    // Additional actual NBT/page fixtures, still inside this named regression:
+    // legacy duplicate queues, genuinely shared compressed byte pages, and fresh
+    // readers after failed queue publication or the manifest's final unlink.
+    for(String boundary:List.of("rename","cursor-rename","gc-unlink"))for(boolean after:List.of(false,true))retirementRetryFixture(boundary,after);
+    legacyFinalUnlinkFixture();
+    liveSharedClosureFixture();
+  }
+
+  private static Path pageFile(Path journal,String digest){return journal.resolveSibling(journal.getFileName()+".pages").resolve(digest.substring(0,2)).resolve(digest+".nbt");}
+  private static NbtCompound legacyRetirement(ClearingPages pages,String digest)throws Exception {
+    var job=new NbtCompound();job.putString("manifest",digest);job.putInt("cursor",0);job.putInt("total",pages.operationRefs(digest).size());return job;
+  }
+  private void retirementRetryFixture(String boundary,boolean after)throws Exception {
+    var file=directory.resolve("gc-retry-"+boundary+after+".nbt");new ClearingJournal(file,(a,b)->{});var pages=new ClearingPages(file,(a,b)->{});
+    byte[] bytes=new byte[180000];new Random(240).nextBytes(bytes);var payload=new NbtCompound();payload.putByteArray("opaque",bytes);String a=pages.putOperation("shared-fixture",payload);
+    bytes[bytes.length-1]^=1;payload.putByteArray("opaque",bytes);String b=pages.putOperation("shared-fixture",payload);
+    var first=pages.operationRefs(a);var second=pages.operationRefs(b);var shared=new HashSet<>(first);shared.retainAll(second);assertFalse(shared.isEmpty(),"Actual compressed native byte pages must share a dependency for this regression");assertNotEquals(a,b);
+    var raw=CustodyJournal.read(file);var jobs=new NbtList();jobs.add(legacyRetirement(pages,a));jobs.add(legacyRetirement(pages,b));jobs.add(legacyRetirement(pages,a));raw.put("garbageOperations",jobs);CustodyJournal.write(file,raw);
+    boolean[] fired={false},cursorRename={false};var fault=new ClearingJournal(file,(name,post)->{
+      if(boundary.equals("cursor-rename")&&name.equals("rename")){
+        if(!post){var q=CustodyJournal.read(file).getList("garbageOperations",10);cursorRename[0]=!q.isEmpty()&&q.getCompound(0).getString("pending").equals(a);}
+        if(post==after&&cursorRename[0]&&!fired[0]){fired[0]=true;throw new java.io.IOException("gc fixture interruption");}return;
+      }
+      if(!name.equals(boundary)||post!=after||fired[0])return;
+      if(name.equals("gc-unlink")){var q=CustodyJournal.read(file).getList("garbageOperations",10);if(q.isEmpty()||!q.getCompound(0).getString("pending").equals(a))return;}
+      fired[0]=true;throw new java.io.IOException("gc fixture interruption");
+    });
+    assertThrows(java.io.IOException.class,()->fault.maintain(100));assertTrue(fired[0],"Declared actual publication/unlink boundary must execute");
+    var cold=new ClearingJournal(file,(x,y)->{});
+    for(int n=0;n<80;n++){
+      var queue=CustodyJournal.read(file).getList("garbageOperations",10);if(queue.isEmpty())break;
+      boolean aQueued=false,bQueued=false;var unique=new HashSet<String>();
+      for(var item:queue){var job=(NbtCompound)item;if(job.getString("manifest").equals(a))aQueued=true;if(job.getString("manifest").equals(b))bQueued=true;}
+      // Legacy duplicates are allowed only until the first migration commit.
+      if(queue.getCompound(0).contains("refs",9))for(var item:queue)assertTrue(unique.add(((NbtCompound)item).getString("manifest")),"One durable owner for a repeated content identity");
+      if(aQueued&&bQueued)assertEquals(payload,pages.operation(b),"Earlier retirement cannot consume later queued native dependencies");
+      cold.maintain(1);cold=new ClearingJournal(file,(x,y)->{});
+    }
+    assertTrue(CustodyJournal.read(file).getList("garbageOperations",10).isEmpty(),"Cold retries renew GC capacity; no indefinite duplicate lock");
+    var all=new HashSet<>(first);all.addAll(second);for(String ref:all)assertFalse(Files.exists(pageFile(file,ref)),"Last queued reference eventually releases every fixture page");
+    // These typed NBT fixtures do not prove physical harvest, Minecraft walking,
+    // a process restart, or the absent manager failure-directory contents.
+  }
+  private void legacyFinalUnlinkFixture()throws Exception {
+    var file=directory.resolve("legacy-final-unlink.nbt");new ClearingJournal(file,(a,b)->{});var pages=new ClearingPages(file,(a,b)->{});var payload=new NbtCompound();payload.putString("fixture","old final persisted unlink intent");String digest=pages.putOperation("old-gc",payload);var job=legacyRetirement(pages,digest);job.putInt("cursor",job.getInt("total")-1);job.putString("pending",digest);
+    for(String ref:pages.operationRefs(digest))pages.forget(ref);var raw=CustodyJournal.read(file);var queue=new NbtList();queue.add(job);raw.put("garbageOperations",queue);CustodyJournal.write(file,raw);
+    for(int n=0;n<8;n++)new ClearingJournal(file,(a,b)->{}).maintain(1);
+    assertTrue(CustodyJournal.read(file).getList("garbageOperations",10).isEmpty(),"Exact old final-unlink intent retries without rereading a legitimately removed manifest");
+    String missing=pages.putOperation("missing-fixture",payload);var damaged=legacyRetirement(pages,missing);pages.forget(missing);raw=CustodyJournal.read(file);queue=new NbtList();queue.add(damaged);raw.put("garbageOperations",queue);CustodyJournal.write(file,raw);
+    var cold=new ClearingJournal(file,(a,b)->{});assertThrows(NoSuchFileException.class,()->cold.maintain(1));assertEquals(raw,CustodyJournal.read(file),"An unproven missing manifest is an error; never skip a damaged legacy queue");assertThrows(java.io.IOException.class,()->cold.maintain(1));
+  }
+  private void liveSharedClosureFixture()throws Exception {
+    var file=directory.resolve("gc-live-shared.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();j.authorize(order,Map.of(1L,"minecraft:stone"));var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");String id=j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address());
+    byte[] bytes=new byte[180000];new Random(24).nextBytes(bytes);var r=j.get(id);r.putByteArray("fixtureOpaque",bytes);j.put(id,r);String prior=CustodyJournal.read(file).getCompound("operations").getCompound(id).getString("page");
+    bytes[bytes.length-1]^=1;r.putByteArray("fixtureOpaque",bytes);j.put(id,r);String live=CustodyJournal.read(file).getCompound("operations").getCompound(id).getString("page");var pages=new ClearingPages(file,(a,b)->{});var shared=new HashSet<>(pages.operationRefs(prior));shared.retainAll(pages.operationRefs(live));assertFalse(shared.isEmpty(),"Two actual native record revisions share compressed pages");
+    for(int n=0;n<40;n++){j.maintain(1);j=new ClearingJournal(file,(a,b)->{});assertEquals(r,j.get(id),"Every cold GC step retains the whole live operation, not merely matching counts");}
+    r.putString("phase","aborted");r.putBoolean("receiptsRetired",true);j.put(id,r);j.retire(id);j.finishOrder(order);
+    for(int n=0;n<120;n++)new ClearingJournal(file,(a,b)->{}).maintain(16);
+    assertTrue(CustodyJournal.read(file).getList("garbageOperations",10).isEmpty());for(String ref:shared)assertFalse(Files.exists(pageFile(file,ref)),"Shared byte pages release after the final live reference retires");
   }
   @Test void oldMonotonicBatchPrefixMigratesAsCompletedAndNeverReissuesRetiredCells()throws Exception {
     var j=new ClearingJournal(directory.resolve("legacy-prefix.nbt"),(a,b)->{});var order=UUID.randomUUID();j.authorizeBatch(order,"old",0,Map.of(1L,"minecraft:stone"));var survey=new NbtList();survey.add(nativeSegment(1));survey.add(nativeSegment(2));survey.add(nativeSegment(3));j.freezeSurvey(order,survey);var tool=new NbtCompound();tool.putString("id","minecraft:iron_pickaxe");

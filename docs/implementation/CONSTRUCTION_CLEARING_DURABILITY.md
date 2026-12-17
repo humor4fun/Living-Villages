@@ -425,3 +425,61 @@ typecheck in 3.32 s, 238,560 KiB process RSS. Qualification packet SHA-256:
 This is historical compilation, not a pass on the changed head or a behavior,
 unit, server, reload, device or full-feature result. Both-edition/provenance/
 transport/restart scope remains assigned; `VERIFIED` stays false.
+
+## Manager-observed frontier GC failure and repair checkpoint
+
+The manager's actual focused run **87463** at head **55e3d72**, base **cbd2219**,
+compiled the source and executed all 23 `ClearingJournalTest` cases: **22 passed,
+1 failed**. The failure was
+`partialFrontierBatchesSwitchColdAndRepeatedNoChangeArchivesRemainReadableThroughGc`,
+with `NoSuchFileException` for frontier page `a6c9f08c…`, through
+`ClearingPages.read/operationRefs` and `ClearingJournal.maintain`. The four server
+cases were **NOT RUN**. Failure-packet SHA-256:
+`04dfef6f3ea74d36593186cbd67a9a137dea96b234260661e61b1f0562ddafa7`.
+All four manager postfailure guards passed and tracked source was unchanged.
+The JUnit temporary root was already absent when preservation ran: this worker
+has **not** recovered its queue/page bytes or established the exact missing-page
+state. Earlier manager attempts 6792/16438 were separate infrastructure failures.
+
+Source diagnosis identified repeatable content identities entering the old GC
+queue more than once during no-change A/B/A frontier switching. Its consumers
+reread each queued manifest to recover dependencies; an earlier job could unlink
+a manifest or shared byte page required by a later job. This matches the actual
+stack but does not reconstruct the missing temporary world.
+
+The repair records each manifest's checked reference list in the authority before
+unlinking, coalesces repeated identities, and discards obsolete retirement jobs
+when an identity is live again (its eventual pointer exit will enqueue a fresh
+closure). It protects remaining dependencies of every later queued job, current
+native descriptors and the matching live/terminal work-index revision. Work byte
+pages carry order and batch identities, so different work leaves cannot alias
+those pages. A queued current work leaf is left to its live pointer or terminal
+tree collector, preserving capacity without an indefinite duplicate lock.
+
+Legacy queues are upgraded in a checked commit before the first unlink. There is
+one precise manifest-free migration: a persisted `pending == manifest` at the old
+final cursor needs only its idempotent final unlink; all earlier entries were
+already retired. A missing manifest at any other unresolved legacy position is
+an error that retains raw authority for repair. No generic missing-file catch,
+reconstruction from item counts, or skipped queue entry was added. Publication
+and unlink failures poison the writer until a fresh reader retries. The durable
+pending intent still precedes unlink; the checked cursor commit follows it.
+
+The original ABA/cold-reader and full 120-GC loop remain intact. The same named
+unit regression additionally authors actual NBT/page fixtures for duplicate old
+queues, two different manifests with demonstrably shared compressed byte pages,
+current-live shared pages, before/after queue migration rename, post-unlink cursor rename and final manifest unlink,
+legacy already-unlinked final intent, and explicit rejection of an otherwise
+missing manifest. Each retry opens the actual same on-disk journal afresh; it does
+not restore participant backups. These are typed journal tests, **not** new JVM
+process restarts or physical native harvest proof. The case count remains 23;
+none of the original assertions was skipped. The repair and expanded fixtures
+remain **uncompiled/unrun at the new head** pending a fresh manager admission.
+
+The owned branch is rebased onto main **2f7c3e1**, retaining current release-writer,
+hostile-monument recovery/GameTests, WorkerEngine and clearing work. Destructive
+verification remains false. The next requested gate is fresh compile plus the
+23-unit reproduction before four native support GameTests. Full source/npm,
+six true cold baselines/12 JVM starts and later 96/192 remain separately pending;
+a focused pass will not establish full issue24 readiness or either-edition/device
+acceptance. Rendering, PDF, packaging and publication remain paused.
