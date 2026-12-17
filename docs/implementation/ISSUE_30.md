@@ -46,6 +46,20 @@ checks all actual gameplay modules, entities, blocks, recipes and entity-art
 files; the visible hostile marker uses the existing registered schematic. None
 of these checks replaces the manager's full source gate.
 
+The actual canonical npm run on `a81c90d` finished with 2,869 passed and two
+failed tests out of 2,871. The copied repository fixture wrongly excluded the
+registered authored SVG, and the workshop directory omitted both world-only
+marker objects. The fixture now copies exactly the registered authored source
+inventory while excluding generated art/HTML/PDF, and retains the original
+stale-index/default/source-only mutation assertions. A bounded focused case reads
+the real render-source inventory from the copied repository and verifies that
+removal of a required authored input fails; it never mutates process cwd/argv.
+The original larger real-checker mutation matrix awaits the admitted full run. The
+workshop appends both noncraftable objects, reuses the registered schematic,
+links their existing tutorial and tests both lookup anchors and zero recipes.
+The invisible/native helper is not listed as a craftable item. The old npm run
+remains failed; Native setup-only context is sealed, not passing Native evidence.
+
 ## Source-first gate plan
 
 1. Keep draft. Review the committed source fixes and focused identity-authority

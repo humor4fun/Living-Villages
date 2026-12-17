@@ -6,6 +6,7 @@ import {illustrationSources} from '../tools/guidebook/render-catalog.mjs';
 import {authoredIllustrations,illustrationHelpers,verifyIllustrationBadges} from '../tools/guidebook/illustrations.mjs';
 import {JAVA_COMMANDS,commandPages} from '../guidebook/java.mjs';
 import {verifyCommandReference} from '../tools/guidebook/commands.mjs';
+import {WORKSHOP_GROUPS,workshopBlockTargets,workshopPages} from '../guidebook/workshop.mjs';
 import {mechanics} from '../guidebook/content.mjs';
 import {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,ENTITY_ART,RECIPE_TOPICS} from '../guidebook/coverage.mjs';
 const F=facts(),sources=illustrationSources(F),art=illustrationHelpers(F,String);
@@ -60,4 +61,20 @@ test('Hostile guide: full gameplay source and native-content coverage retain act
  }
  assert.equal(ENTITY_ART.hostile_marker,'hostile-sites.svg');
  for(const source of authoredIllustrations)assert(fs.existsSync(source.source),source.source);
+});
+
+test('Hostile workshop: BOTH world-only objects have actual registered art, overview anchors and zero recipes',()=>{
+ const all=WORKSHOP_GROUPS.flatMap(g=>g.objects),recipes=fs.readdirSync('packs/living_villages_bp/recipes').filter(f=>f.endsWith('.json')).map(f=>JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/'+f,'utf8')));
+ const U={h:String,fig:art.fig,icon:id=>`<img src="assets/block--${id}.png">`,callout:(title,body)=>title+body};
+ const pages=workshopPages(F,U),body=pages.find(p=>p.id==='useful-objects').body;
+ for(const id of ['hostile_spawn_site','victory_monument']){
+  const row=all.find(r=>r[0]===id);assert(row,id);assert.equal(row[3],'hostile-sites');assert.deepEqual(row[4],{art:'hostile-sites.svg',acquisition:'world-only',recipes:0});
+  assert.deepEqual(workshopBlockTargets[id],{page:'useful-objects',target:'object-'+id});
+  assert(body.includes('id="object-'+id+'"'));assert(body.includes('data-object="'+id+'" data-acquisition="world-only" data-recipes="0"'));
+  assert(!body.includes('block--'+id+'.png'),'No invented object icon '+id);
+  assert(!recipes.some(r=>Object.values(r).some(d=>d?.result?.item==='living_villages:'+id)),'World-only objects have no recipe '+id);
+ }
+ assert.equal((body.match(/data-diagram-key="hostile-sites"/g)??[]).length,2);assert(body.includes('href="#hostile-sites"'));
+ assert(!all.some(r=>r[0]==='hostile_marker'),'Native helper is not a craftable object');
+ verifyIllustrationBadges(F,body,sources);
 });
