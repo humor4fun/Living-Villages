@@ -304,3 +304,41 @@ The reusable no-op creates labelled fake versions of both typed files; actual
 namespace qualification and engine execution remain separately manager-authorized.
 No real no-op/BDS runs occur in these offline fixture checks. Root preserves the
 old failed packet/world/log and owns new preparation/qualification/grant steps.
+
+### Qualified API lineage and next capacity / ordinary reload stages
+
+Root's exact0dc API clone smoke qualified only stable2.9 import/console/no-actor
+and native water-bucket clone on1.26.71.1. `--api-qualification` plus explicit
+`--api-qualification-sha` verifies the manager qualification, its archived log,
+strict markers/records/exit/postguards and water sample/clone shape. It records
+old source identity separately with `new_source_requires_native_run:true` and
+`minimum_engine_qualified:false`. A changed source never inherits a native pass.
+The same-source `--smoke-receipt` route remains available. Failed1481 preparation
+was before Popen and is not counted as another engine run.
+
+`--stage capacity` requires no actor/Beta/world mutation from the script. It
+measures actual private bundle capacity and exercises the production
+`moat-vessels.js` helper with opaque native buckets, one storage item per vessel,
+1/20/21/40 water/lava prices and source observations. The helper never debits,
+issues empties or reconstructs JSON items. Acceptance/errors are data, not forced
+proof that a bundle holds two filled buckets or that world authority exists.
+Bound90s+30cleanup/4GiB/2CPU/2MiB console/128MiB disk/1200ticks.
+
+`--stage custody-reload` is separately admitted after capacity review. It creates
+14 controlled native original vessels across water/lava1/20/21/40 cost cases,
+moves them into one native storage item each, stores them in a separate chunk,
+then clean-stops/waits and restarts the SAME complete world checkpoint. Source,
+escrow, collector and sampled world cells occupy separate chunks. It reads the
+actual native nested items after reload; JSON is diagnostic and never credits
+refunds. Bound120s/phase,300s alarm+60cleanup,4GiB/2CPU/8MiB console/256MiB disk.
+This tests ordinary native move/writeback/reload, not arbitrary crash prefixes.
+
+Both stages use only stable2.9 ItemStack/Container/Block/World method bodies;
+GameTest/SimulatedPlayer is needed only for actual player interaction cases, with
+an explicitly qualified module/Beta fixture or an actual supported player adapter.
+[Primary actor docs](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/simulatedplayer?view=minecraft-bedrock-experimental)
+warn that simulated item-event coverage can differ. A null console actor does not
+show player interactions are impossible. Exact prepared helper closure now also
+includes production moat-vessels.js and moat-claims.js, copied byte-for-byte into
+the isolated test pack. See the complete tracked
+[next-probe plan](../../docs/implementation/ISSUE_26_NEXT_NATIVE_PROBES.json).

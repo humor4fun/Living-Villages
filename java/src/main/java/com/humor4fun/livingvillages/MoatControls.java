@@ -9,18 +9,28 @@ import net.minecraft.util.math.BlockPos;
 /** Native player moat controls; operation authority remains in the checked WAL. */
 final class MoatControls {
   static void dryCommission(JsonObject template){
-    var basin=new JsonObject();var cells=new JsonArray();var palette=template.getAsJsonArray("palette");
+    if(!template.has("moatBasin"))return;
+    var basin=template.getAsJsonObject("moatBasin").deepCopy();
+    if(basin.get("version").getAsInt()!=1)throw new IllegalArgumentException("Unsupported authored moat basin");
+    var cells=basin.getAsJsonArray("cells");var keys=new HashSet<String>();
+    for(var e:cells){var p=e.getAsJsonArray();if(p.size()!=3||!keys.add(p.toString()))throw new IllegalArgumentException("Invalid authored moat cells");}
+    if(keys.isEmpty()||basin.get("fillableCount").getAsInt()!=keys.size())throw new IllegalArgumentException("Invalid authored moat count");
+    var palette=template.getAsJsonArray("palette");var targets=new ArrayList<JsonArray>();var found=new HashSet<String>();
+    for(var e:template.getAsJsonArray("blocks")){
+      var p=e.getAsJsonArray();var at=new JsonArray();at.add(p.get(0));at.add(p.get(1));at.add(p.get(2));
+      if(!keys.contains(at.toString()))continue;
+      if(!found.add(at.toString()))throw new IllegalArgumentException("Duplicate authored moat block");
+      var state=palette.get(p.get(3).getAsInt()).getAsString();
+      if(!state.matches("minecraft:(air|water|lava)(\\[.*\\])?"))throw new IllegalArgumentException("Fixture overlaps authored moat");
+      targets.add(p);
+    }
+    if(!found.equals(keys))throw new IllegalArgumentException("Missing authored moat block");
     int air=-1;for(int i=0;i<palette.size();i++)if(palette.get(i).getAsString().equals("minecraft:air"))air=i;
     if(air<0){air=palette.size();palette.add("minecraft:air");}
-    for(var e:template.getAsJsonArray("blocks")){
-      var p=e.getAsJsonArray();
-      if(!palette.get(p.get(3).getAsInt()).getAsString().matches("minecraft:(water|lava)(\\[.*\\])?"))continue;
-      var at=new JsonArray();at.add(p.get(0));at.add(p.get(1));at.add(p.get(2));cells.add(at);p.set(3,new JsonPrimitive(air));
-    }
-    if(cells.isEmpty())return;
-    basin.addProperty("version",1);basin.addProperty("migration","commissioned-dry");basin.addProperty("fillableCount",cells.size());basin.add("cells",cells);
-    template.add("moatBasin",basin);
+    for(var p:targets)p.set(3,new JsonPrimitive(air));
+    basin.addProperty("migration","commissioned-dry");template.add("moatBasin",basin);
   }
+
   static MoatClaims.Claim resolve(net.minecraft.server.world.ServerWorld w,JsonObject town,JsonObject b){
     if(b.has("moatBasin"))return fromBuilding(b);
     var layout=NativeCatalog.byFile(b.get("file").getAsString());

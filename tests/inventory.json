@@ -258,5 +258,9 @@
   {
     "path": "tests/moat-barriers.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-vessels.test.js",
+    "weight": 1
   }
 ]

@@ -26,20 +26,21 @@ from tools.bedrock.native_output import NAMES as NATIVE_OUTPUTS, POLICIES as OUT
 PROJECT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
 STABLE = ["stable_import"]
-NATIVE = ["capacity", "basin_1", "basin_20", "basin_21", "basin_40", "aba_command",
+NATIVE = ["capacity", "native_vessel_staging", "basin_1", "basin_20", "basin_21", "basin_40", "aba_command",
           "aba_permutation", "flow_liner", "two_sources", "collision", "piston", "unload_reload", "checkpoint"]
 
 
 def runtime_limits(stage):
     # Smoke's ninety-second overall alarm reserves thirty seconds for the
     # three bounded stop/TERM/KILL waits. No engine execution may exceed120s.
-    return {"wall_seconds": 90 if stage == "smoke" else 240,
-            "overall_alarm_seconds": 90 if stage == "smoke" else 540,
-            "cleanup_reserve_seconds": 30 if stage == "smoke" else 60,
+    short = stage in ("smoke", "capacity")
+    return {"wall_seconds": 90 if short else 120 if stage == "custody-reload" else 240,
+            "overall_alarm_seconds": 90 if short else 300 if stage == "custody-reload" else 540,
+            "cleanup_reserve_seconds": 30 if short else 60,
             "rss_kib": 4*1024*1024, "cpus": 2,
-            "log_bytes": (2 if stage == "smoke" else 8)*1024*1024,
-            "stop_seconds": 10 if stage == "smoke" else 20,
-            "disk_bytes": (128 if stage == "smoke" else 256)*1024*1024}
+            "log_bytes": (2 if short else 8)*1024*1024,
+            "stop_seconds": 10 if short else 20,
+            "disk_bytes": (128 if short else 256)*1024*1024}
 
 
 def digest(path):
@@ -110,7 +111,9 @@ def source_binding():
     def git(*a): return subprocess.check_output(["git", *a], cwd=PROJECT, text=True).strip()
     if git("status", "--porcelain"): raise EvidenceError("source must be committed/clean before preparation")
     paths = sorted([*TOOLS.glob("*.py"), *TOOLS.glob("templates/*"),
-                    PROJECT / "tests/bedrock/moat-capacity-fixture.js"])
+                    PROJECT / "tests/bedrock/moat-capacity-fixture.js",
+                    PROJECT / "packs/living_villages_bp/scripts/moat-vessels.js",
+                    PROJECT / "packs/living_villages_bp/scripts/moat-claims.js"])
     return {"head": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
             "files": [{"path": str(p.relative_to(PROJECT)), "sha256": digest(p)} for p in paths if p.is_file()]}
 
@@ -189,6 +192,47 @@ def qualified_smoke(path, version, binary_sha, source):
     return {"receipt": str(path), "receipt_sha256": digest(path), "plan_sha256": digest(planfile), "log_sha256": digest(log)}
 
 
+def qualified_api(path, pin, version, binary_sha):
+    """Pinned manager evidence qualifies only its old native clone contract.
+
+    This is explicit cross-source lineage, never passing evidence for new code.
+    """
+    path=plain(path)
+    if not re.fullmatch(r"[a-f0-9]{64}", pin or "") or digest(path)!=pin:
+        raise EvidenceError("wrong explicit API qualification hash")
+    evidence=json.loads(path.read_text());result=evidence["actual_result"]
+    if evidence.get("scope")!="ACTUAL_LINUX_BDS_STABLE_2_9_IMPORT_AND_NATIVE_ITEM_CLONE_SMOKE_ONLY":
+        raise EvidenceError("wrong API qualification evidence scope")
+    identity=result["identity"];phases=result["phases"]
+    if evidence.get("actual_outer_exit")!=0 or not evidence.get("owned_waited") or result.get("status")!="OBSERVED_LINUX_BDS_ONLY" or result.get("engine_version")!=version:
+        raise EvidenceError("API qualification incomplete/wrong engine")
+    if identity.get("stage")!="smoke" or identity.get("declared_module")!="2.9.0" or identity.get("runtime_sha256")!=binary_sha or len(phases)!=1:
+        raise EvidenceError("API qualification scope/runtime mismatch")
+    phase=phases[0]
+    if phase.get("exit")!=0 or phase.get("error") or not phase.get("clean_stop_waited") or not result.get("postguards") or not all(result["postguards"].values()):
+        raise EvidenceError("API qualification failed native exit/guards")
+    logs=[r for r in evidence["archive"] if r["path"].endswith("/actual-run/evidence/initial.log")]
+    if len(logs)!=1:raise EvidenceError("ambiguous archived API log")
+    log=plain(logs[0]["path"])
+    if digest(log)!=logs[0]["sha256"] or digest(log)!=phase["log_sha256"]:raise EvidenceError("API qualification log changed")
+    fields={k:identity[k] for k in ["probe_uuid","source_head","source_tree","runtime_sha256","declared_module","stage"]}
+    protocol=Protocol(fields,version,STABLE,"initial")
+    for line in log.read_text().splitlines():protocol.line(line)
+    protocol.complete()
+    if protocol.records!=phase["records"]:raise EvidenceError("archived API record mismatch")
+    cases=[r for r in protocol.records if r.get("kind")=="CASE_END"]
+    observation=cases[0]["observation"]
+    if observation.get("consoleSourceEntityPresent") is not False or observation.get("sample")!=observation.get("clone") or observation.get("sample",{}).get("typeId")!="minecraft:water_bucket":
+        raise EvidenceError("API clone observation mismatch")
+    sample=observation["sample"]
+    if (sample.get("amount"),sample.get("maxAmount"),sample.get("weight"))!=(1,1,64) or observation.get("method",{}).get("type")!="function":
+        raise EvidenceError("API native water vessel contract mismatch")
+    return {"qualification":str(path),"sha256":pin,"raw_log_sha256":digest(log),
+            "qualified_source_head":identity["source_head"],"qualified_source_tree":identity["source_tree"],
+            "scope":"stable2.9 import/console/no-actor/native water clone on this engine only",
+            "new_source_requires_native_run":True,"minimum_engine_qualified":False}
+
+
 def prepare(args):
     source = source_binding()
     if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", args.version): raise EvidenceError("explicit native version required")
@@ -215,8 +259,11 @@ def prepare(args):
             raise EvidenceError("activated fixture bytes differ")
     smoke = None
     if args.stage != "smoke":
-        if not getattr(args, "smoke_receipt", None): raise EvidenceError("qualify stable 2.9 smoke before native/GameTest stages")
-        smoke = qualified_smoke(args.smoke_receipt, args.version, args.binary_sha, source)
+        if getattr(args,"api_qualification",None):
+            smoke=qualified_api(args.api_qualification,args.api_qualification_sha,args.version,args.binary_sha)
+        else:
+            if not getattr(args, "smoke_receipt", None): raise EvidenceError("qualify stable 2.9 smoke before native/GameTest stages")
+            smoke = qualified_smoke(args.smoke_receipt, args.version, args.binary_sha, source)
     run.mkdir(parents=True, mode=0o700)
     inspect_native_output(run, require_absent=True)
     prepare_native_directories(run)
@@ -237,9 +284,11 @@ def prepare(args):
     write_json(target / "manifest.json", manifest)
     for name in ["stable.js", "gametest.js"]: (scripts / name).write_bytes((TOOLS / "templates" / name).read_bytes())
     (scripts / "moat-capacity-fixture.js").write_bytes((PROJECT / "tests/bedrock/moat-capacity-fixture.js").read_bytes())
+    for name in ["moat-vessels.js","moat-claims.js"]:
+        (scripts/name).write_bytes((PROJECT/"packs/living_villages_bp/scripts"/name).read_bytes())
     config = {"probe_uuid": probe, "source_head": source["head"], "source_tree": source["tree"],
               "runtime_sha256": args.binary_sha, "declared_module": "2.9.0", "stage": args.stage,
-              "max_ticks": 1200 if args.stage == "smoke" else 4000, "gametest_version": args.gametest_version}
+              "max_ticks": 1200 if args.stage in ("smoke","capacity") else 2400 if args.stage=="custody-reload" else 4000, "gametest_version": args.gametest_version}
     (scripts / "run-config.js").write_text("export const CONFIG=" + json.dumps(config) + ";\n")
     (scripts / "index.js").write_text("import './stable.js';\n" + ("import './gametest.js';\n" if args.stage == "gametest" else ""))
     if fixture:
@@ -264,8 +313,8 @@ def prepare(args):
             "fixture_input": str(plain(args.fixture, True)) if fixture else None,
             "fixture_manifest_sha256": digest(args.fixture_manifest) if fixture else None,
             "initial_world_files": inventory(run / "worlds" / world_name),
-            "cases": STABLE if args.stage == "smoke" else NATIVE if args.stage == "native" else ["simulated_bucket_actions"],
-            "restart_cases": ["checkpoint_reload"] if args.stage == "native" else [],
+            "cases": STABLE if args.stage == "smoke" else ["capacity","native_vessel_staging"] if args.stage=="capacity" else ["native_custody_checkpoint"] if args.stage=="custody-reload" else NATIVE if args.stage == "native" else ["simulated_bucket_actions"],
+            "restart_cases": ["native_custody_reload"] if args.stage=="custody-reload" else ["checkpoint_reload"] if args.stage == "native" else [],
             "limits": runtime_limits(args.stage),
             "layout_sha256": layout_hash(run), "layout_files": layout_inventory(run), "host_tools": tools,
             "executed": False}
@@ -389,9 +438,10 @@ def main():
     prep = sub.add_parser("prepare"); prep.add_argument("--attempt", required=True); prep.add_argument("--engine", required=True)
     prep.add_argument("--version", required=True); prep.add_argument("--binary-sha", required=True); prep.add_argument("--readme-sha", required=True)
     prep.add_argument("--archive", required=True); prep.add_argument("--archive-sha", required=True)
-    prep.add_argument("--inventory", required=True); prep.add_argument("--stage", choices=["smoke", "native", "gametest"], required=True)
+    prep.add_argument("--inventory", required=True); prep.add_argument("--stage", choices=["smoke", "capacity", "custody-reload", "native", "gametest"], required=True)
     prep.add_argument("--gametest-version"); prep.add_argument("--fixture"); prep.add_argument("--fixture-manifest")
     prep.add_argument("--smoke-receipt")
+    prep.add_argument("--api-qualification");prep.add_argument("--api-qualification-sha")
     run = sub.add_parser("execute"); run.add_argument("--attempt", required=True); run.add_argument("--plan-sha", required=True); run.add_argument("--admission", required=True)
     args = parser.parse_args()
     previous = {}

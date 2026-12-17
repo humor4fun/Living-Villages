@@ -285,5 +285,14 @@
     "Universal block mutation generation or callback, including scripts/commands/flow ABA",
     "Pre-mutation native fluid containment callback for all managed source/flow cells"
   ],
-  "scope": "Pinned declaration observations only. No claim that manually mixed backups are supported native crash prefixes, or that Bedrock paid controls are impossible. Native capacity/event/save probes NOT_RUN."
+  "scope": "Pinned declaration observations only. No claim that manually mixed backups are supported native crash prefixes, or that Bedrock paid controls are impossible. Native capacity/event/save probes NOT_RUN.",
+  "qualified_native_smoke": {
+    "source": "0dc36347136582515b108dc6be6bd7b81d407904",
+    "engine": "1.26.71.1",
+    "qualification_sha256": "5f83814dbed1e10b31cf9d9f37c5e63cb8f4786f4ac07d9397258d7f38db3140",
+    "scope": "stable2.9 import/console null actor/exact observed water clone1/max1/weight64/name/lore/dynamic property only",
+    "minimum_version_qualified": false,
+    "new_source_qualified": false,
+    "next_plan": "ISSUE_26_NEXT_NATIVE_PROBES.json"
+  }
 }

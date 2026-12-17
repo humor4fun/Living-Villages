@@ -242,3 +242,24 @@ vessel custody, no empty issuance, free dry/water2/lava ceil(cells/20), safe leg
 unpaid migration and protected owned-only draining remain required. The harness
 provides real-engine observations needed to finish authority design; it does not
 replace that implementation. Guide/PDF/release outputs remain deferred.
+
+## Verified clone contract and next implementation slice
+
+Actual0dc stable2.9 smoke passed on1.26.71.1, narrowly: named/lore/dynamic-property
+water_bucket clone retained observed native fields, console event had no actor.
+The production moat-vessels component now surveys exact filled vessels and
+stages one opaque native clone into each independently empty native storage
+item. It never debits source, emits empties, serializes a refund payload or
+grants world authority. Preview carries actual filled-vessel counts; paid
+Bedrock admission remains unfinished rather than being described as complete.
+Native capacity and cross-chunk ordinary original-vessel reload stages exercise
+the production helper/real Container.moveItem in manager-admitted disposable
+worlds next. Prior-source API proof is explicitly scoped lineage, not a pass for
+new code or minimum1.26.40. See ISSUE_26_NEXT_NATIVE_PROBES.json.
+
+Java dryCommission's broad fluid scan could erase decorative water outside the
+basin. It now validates the authored basin and transforms only its cells, with
+no partial layout edits on invalid input. Unit MoatCommissionTest and server
+moatDryCommissionPreservesNativeOrnamentalWaterAndBridge are authored, NOT_RUN
+until Java native admission. Existing paid/flow/ABA/recovery native cases remain
+required. No rendered guide/PDF/release artifacts generated.
