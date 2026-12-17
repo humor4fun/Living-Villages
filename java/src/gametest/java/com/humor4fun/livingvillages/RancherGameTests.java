@@ -208,6 +208,8 @@ public class RancherGameTests implements FabricGameTest {
       RancherService.recover(c.getWorld(),holder);RancherService.recover(c.getWorld(),holder);
       var n=RancherService.record(holder);var pair=n.getCompound("births").getCompound("pair");
       if(!pair.getBoolean("partial")||pair.getCompound("fed").getSize()!=1||n.getInt("remaining")!=0||f.count(Items.WHEAT)!=5||f.animals.stream().filter(AnimalEntity::isInLove).count()!=1||!holder.cargoEmpty())throw new AssertionError("Partial attempt replayed, refunded or lost unused native feed");
+      var first=(AnimalEntity)c.getWorld().getEntity(pair.getUuid("first"));var second=(AnimalEntity)c.getWorld().getEntity(pair.getUuid("second"));
+      if(RancherService.permitBirth(first,second)||RancherService.permitBirth(second,first)||holder.journal.contains("nativeBirth"))throw new AssertionError("Partial native pair bypassed cancellation when caller order reversed");
       refuses(()->f.order("breed",1),"paid native attempt");
       f.eachTick(()->{
         if(f.animals.stream().anyMatch(AnimalEntity::isInLove))return;
@@ -311,6 +313,59 @@ public class RancherGameTests implements FabricGameTest {
         var receipt=holder.journal.getCompound("lastAction");if(!receipt.getString("action").equals("birth"))return;
         var child=c.getWorld().getEntity(receipt.getUuid("child"));
         if(!(child instanceof CowEntity cow)||!cow.isBaby()||f.count(Items.WHEAT)!=4||f.animals.stream().anyMatch(a->a.getBreedingAge()<=0)||holder.journal.getInt("remaining")!=0)throw new AssertionError("Recovered paid native mating did not preserve actual offspring/cooldowns/feed");f.complete();
+      });
+    });
+  }
+
+  static void assertRefusedBothOrders(AnimalEntity first,AnimalEntity second,RancherCustodyEntity holder,String reason){
+    var before=holder.journal.copy();
+    if(RancherService.permitBirth(first,second)||RancherService.permitBirth(second,first)||!before.equals(holder.journal))throw new AssertionError("Native caller order bypassed "+reason);
+  }
+  static void realFixtureFeed(ServerWorld w,AnimalEntity animal,BlockPos at){
+    var actor=new RancherActor(w,at);actor.setStackInHand(net.minecraft.util.Hand.MAIN_HAND,new ItemStack(Items.WHEAT));animal.interactMob(actor,net.minecraft.util.Hand.MAIN_HAND);
+    if(!actor.getMainHandStack().isEmpty()||!animal.isInLove())throw new AssertionError("Fixture player feed did not perform the real native action");
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-pair-guards",tickLimit=400)
+  public void rancherReversedUnmanagedAndForeignParentsCannotBypassCustody(TestContext c){
+    var f=fixture(c,"cow",2);var foreign=fixture(c,"cow",2);boolean[] checked={false};
+    await(f,()->f.eachTick(()->{
+      if(checked[0])return;try{RouteEntityIO.validate(c.getWorld(),foreign.cart);}catch(IOException loading){return;}checked[0]=true;
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,6));foreign.cart.setStack(0,new ItemStack(Items.WHEAT,6));f.order("breed",1);foreign.order("breed",1);f.step();foreign.step();
+      var holder=f.authority();var other=foreign.authority();var original=f.animals.getFirst();var outside=EntityType.COW.create(c.getWorld());outside.setBreedingAge(0);outside.refreshPositionAndAngles(original.getX(),original.getY(),original.getZ()+1,0,0);c.getWorld().spawnEntity(outside);realFixtureFeed(c.getWorld(),outside,f.min);
+      assertRefusedBothOrders(outside,original,holder,"unmanaged player-fed first/second parent");
+      var foreignParent=foreign.animals.getFirst();foreignParent.refreshPositionAndAngles(original.getX(),original.getY(),original.getZ()+1,0,0);
+      assertRefusedBothOrders(foreignParent,original,holder,"foreign managed first/second parent");
+      if(other.journal.contains("nativeBirth")||f.count(Items.WHEAT)!=4||foreign.count(Items.WHEAT)!=4)throw new AssertionError("Rejected cross-custody mating changed real feed or foreign receipt");
+      // A missing loaded holder is still managed according to the checked
+      // index. Neither caller direction may treat it as an unmanaged pair.
+      other.discard();assertRefusedBothOrders(foreignParent,foreign.animals.get(1),holder,"missing original managed holder");
+      var chunk=new ChunkPos(foreign.min);c.getWorld().setChunkForced(chunk.x,chunk.z,false);f.complete();
+    }));
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-pair-guards",tickLimit=400)
+  public void rancherReversedWrongPairProtectionAndHeadroomKeepNativeGuards(TestContext c){
+    var f=fixture(c,"cow",3);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,6));f.order("breed",1);f.step();var holder=f.authority();var pair=holder.journal.getCompound("births").getCompound("pair");
+      var first=(AnimalEntity)c.getWorld().getEntity(pair.getUuid("first"));var second=(AnimalEntity)c.getWorld().getEntity(pair.getUuid("second"));var third=f.animals.stream().filter(a->a!=first&&a!=second).findFirst().orElseThrow();realFixtureFeed(c.getWorld(),third,f.min);
+      assertRefusedBothOrders(third,second,holder,"wrong pair in the same custody");
+      first.setCustomName(Text.literal("Player protected parent"));assertRefusedBothOrders(second,first,holder,"newly protected paid parent");first.setCustomName(null);
+      var n=RancherService.record(holder);n.putInt("limit",3);RancherService.checkpoint(c.getWorld(),holder,n);assertRefusedBothOrders(second,first,holder,"actual local population headroom");
+      if(f.count(Items.WHEAT)!=4||RancherService.population(c.getWorld(),holder.journal).size()!=3)throw new AssertionError("Rejected native mating created offspring or re-fed stock");f.complete();
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-reversed-ai",tickLimit=800)
+  public void rancherReversedNativeAiCallerRecordsActualChildAndCooldowns(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,6));f.order("breed",1);f.step();var holder=f.authority();var pair=holder.journal.getCompound("births").getCompound("pair");var paidFirst=pair.getUuid("first");var paidSecond=pair.getUuid("second");
+      // Only the second paid parent's native mating AI runs. Do not call
+      // breed(), force-spawn a child, or edit native love/cooldown timers.
+      ((AnimalEntity)c.getWorld().getEntity(paidFirst)).setAiDisabled(true);
+      f.eachTick(()->{
+        var receipt=holder.journal.getCompound("lastAction");if(!receipt.getString("action").equals("birth"))return;
+        var child=c.getWorld().getEntity(receipt.getUuid("child"));
+        if(!receipt.getUuid("first").equals(paidSecond)||!receipt.getUuid("second").equals(paidFirst)||!(child instanceof CowEntity cow)||!cow.isBaby()||!holder.journal.getCompound("animals").contains(child.getUuidAsString())||holder.journal.getInt("remaining")!=0||f.count(Items.WHEAT)!=4||f.animals.stream().anyMatch(a->a.getBreedingAge()<=0))throw new AssertionError("Reversed real native AI birth lost original custody/receipt/feed/cooldowns");f.complete();
       });
     });
   }

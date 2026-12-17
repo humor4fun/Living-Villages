@@ -95,3 +95,8 @@ export function selectFeed(species,counts,reserve=0){
  if(!feed)fail('Supply two species feed items above the configured feed reserve');
  return {[feed]:2};
 }
+
+// Pure identity proof only: neither this helper nor a mock can perform breeding.
+export function matchesPaidPair(first,second,firstCustody,secondCustody,custody,paidFirst,paidSecond,partial){
+ return partial===false&&text(first)&&text(second)&&first!==second&&text(custody)&&custody===firstCustody&&custody===secondCustody&&text(paidFirst)&&text(paidSecond)&&paidFirst!==paidSecond&&((first===paidFirst&&second===paidSecond)||(first===paidSecond&&second===paidFirst));
+}

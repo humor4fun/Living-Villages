@@ -60,4 +60,17 @@ class RancherPolicyTest {
     }
     assertThrows(IllegalArgumentException.class,()->RancherPolicy.feed("cow",Map.of("carrot",64),0));
   }
+  @Test void nativeCallerOrderCannotBypassOriginalCustodyAndPaidPair(){
+    for(boolean reversed:List.of(false,true)){
+      String first=reversed?"cow-b":"cow-a",second=reversed?"cow-a":"cow-b";
+      assertTrue(RancherPolicy.paidPair(first,second,"custody","custody","custody","cow-a","cow-b",false));
+      assertFalse(RancherPolicy.paidPair(first,second,reversed?"custody":null,reversed?null:"custody","custody","cow-a","cow-b",false));
+      assertFalse(RancherPolicy.paidPair(first,second,reversed?"custody":"foreign",reversed?"foreign":"custody","custody","cow-a","cow-b",false));
+      assertFalse(RancherPolicy.paidPair(first,second,"custody","custody","custody","cow-a","other",false));
+      assertFalse(RancherPolicy.paidPair(first,second,"custody","custody","custody","cow-a","cow-b",true));
+      assertFalse(RancherPolicy.paidPair(first,second,"custody","custody","custody",null,null,false));
+    }
+    assertFalse(RancherPolicy.paidPair("cow-a","cow-a","custody","custody","custody","cow-a","cow-a",false));
+  }
+
 }
