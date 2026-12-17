@@ -10,6 +10,12 @@ const log=(phase,data={})=>console.warn('LV_RANCHER_PROBE '+JSON.stringify({vers
 function finish(pass,reason,data={}){if(stopped)return;stopped=true;log(pass?'PASS':'FAIL',{reason,...data});}
 const nativeItems=()=>dimension().getEntities({type:'minecraft:item',location:origin,maxDistance:12}).map(e=>({entity:e,stack:e.getComponent('minecraft:item')?.itemStack})).filter(x=>x.stack);
 const damage=item=>item?.getComponent('minecraft:durability')?.damage;
+const nativeDropProofs=new Map();
+world.afterEvents.entityItemDrop.subscribe(event=>{
+ const items=event.items.filter(e=>e.isValid).map(e=>({id:e.id,type:e.getComponent('minecraft:item')?.itemStack?.typeId,amount:e.getComponent('minecraft:item')?.itemStack?.amount}));
+ for(const item of items)nativeDropProofs.set(item.id,{source:event.entity.id,...item});
+ if(items.length)log('NATIVE_DROP',{source:event.entity.id,sourceType:event.entity.typeId,items});
+});
 function floor(){
  for(let x=-3;x<=5;x++)for(let z=-3;z<=3;z++){
   dimension().getBlock({x,y:119,z}).setType('minecraft:stone');
@@ -35,8 +41,8 @@ function shear(){
     try{
      const tool=source.getItem(0),drops=nativeItems().filter(x=>!beforeItems.has(x.entity.id));
      const wool=drops.filter(x=>x.stack.typeId.endsWith('_wool')).reduce((n,x)=>n+x.stack.amount,0);
-     const facts={animal:sheep.id,sheared:sheep.hasComponent('minecraft:is_sheared'),wool,toolDamage:damage(tool),toolName:tool?.nameTag,toolLore:tool?.getLore(),nativeDropIds:drops.map(x=>x.entity.id)};
-     finish(facts.sheared&&wool>=1&&wool<=3&&facts.toolDamage===18&&facts.toolName===shears.nameTag&&JSON.stringify(facts.toolLore)===JSON.stringify(shears.getLore()),'native dispenser sheep action/state/loot/durability/metadata observation',facts);
+     const facts={animal:sheep.id,sheared:sheep.hasComponent('minecraft:is_sheared'),wool,toolDamage:damage(tool),toolName:tool?.nameTag,toolLore:tool?.getLore(),nativeDropIds:drops.map(x=>x.entity.id),proofs:drops.filter(x=>x.stack.typeId.endsWith('_wool')).map(x=>nativeDropProofs.get(x.entity.id)),proven:drops.filter(x=>x.stack.typeId.endsWith('_wool')).every(x=>nativeDropProofs.get(x.entity.id)?.source===sheep.id&&nativeDropProofs.get(x.entity.id)?.amount===x.stack.amount)};
+     finish(facts.proven&&facts.sheared&&wool>=1&&wool<=3&&facts.toolDamage===18&&facts.toolName===shears.nameTag&&JSON.stringify(facts.toolLore)===JSON.stringify(shears.getLore()),'native dispenser sheep action/state/loot/durability/metadata observation',facts);
     }catch(error){finish(false,String(error));}
    },20);
   }catch(error){finish(false,String(error));}
@@ -50,7 +56,7 @@ function eggs(){
   try{
    if(stopped){system.clearRun(timer);return;}
    const eggs=nativeItems().filter(x=>!existing.has(x.entity.id)&&['minecraft:egg','minecraft:brown_egg','minecraft:blue_egg'].includes(x.stack.typeId));
-   if(eggs.length){finish(true,'natural native egg observed in untouched single-chicken fixture',{animal:chickenId,elapsedTicks:system.currentTick-started,eggs:eggs.map(x=>({id:x.entity.id,type:x.stack.typeId,amount:x.stack.amount}))});return;}
+   if(eggs.length){const proven=eggs.every(x=>nativeDropProofs.get(x.entity.id)?.source===chickenId&&nativeDropProofs.get(x.entity.id)?.amount===x.stack.amount);finish(proven,'natural native egg and exact native source/item event observed in untouched single-chicken fixture',{animal:chickenId,elapsedTicks:system.currentTick-started,eggs:eggs.map(x=>({id:x.entity.id,type:x.stack.typeId,amount:x.stack.amount}))});return;}
    if(system.currentTick-started>12400)finish(false,'No natural egg observed within separately granted native window');
   }catch(error){finish(false,String(error));}
  },20);
@@ -84,10 +90,47 @@ function dispenserRoute(feed){
   }catch(error){finish(false,String(error));}
  },feed?1200:30);
 }
+function custody(){
+ floor();const supplied=new ItemStack('minecraft:shears');supplied.nameTag='Native custody supply';supplied.setLore(['original native input']);supplied.setDynamicProperty('rancher:opaque','receipt-50');supplied.getComponent('minecraft:durability').damage=17;
+ const carrier=dimension().spawnEntity('living_villages:rancher_custody',{x:1.5,y:120,z:.5});let itemId,complete=false;
+ const inv=carrier.getComponent('minecraft:inventory')?.container;if(!inv)throw new Error('Missing real private native inventory');
+ world.beforeEvents.entityItemPickup.subscribe(event=>{if(event.entity.id===carrier.id&&event.item.id!==itemId)event.cancel=true;else if(event.item.id===itemId&&event.entity.id!==carrier.id)event.cancel=true;});
+ world.afterEvents.entityItemPickup.subscribe(event=>{
+  if(event.entity.id!==carrier.id||complete)return;complete=true;
+  system.run(()=>{
+   try{
+    const held=Array.from({length:inv.size},(_,i)=>({slot:i,item:inv.getItem(i)})).filter(x=>x.item);if(held.length!==1)throw new Error('Expected one actual native pickup stack');
+    const verify=item=>item?.typeId==='minecraft:shears'&&item.nameTag===supplied.nameTag&&JSON.stringify(item.getLore())===JSON.stringify(supplied.getLore())&&item.getDynamicProperty('rancher:opaque')==='receipt-50'&&damage(item)===17;
+    if(!verify(held[0].item)||world.getEntity(itemId)?.isValid)throw new Error('Native pickup did not preserve actual owner/metadata');
+    const recipient=dimension().spawnEntity('minecraft:chest_minecart',{x:4.5,y:120,z:.5}),to=recipient.getComponent('minecraft:inventory')?.container;if(!to)throw new Error('Missing original native cart recipient');
+    for(let i=0;i<to.size;i++)to.setItem(i,new ItemStack('minecraft:stone',64));
+    if(!verify(inv.getItem(held[0].slot)))throw new Error('Full recipient lost private native input');
+    to.setItem(0,undefined);inv.moveItem(held[0].slot,0,to);
+    finish(!inv.getItem(held[0].slot)&&verify(to.getItem(0)),'Actual native pickup and whole-stack move preserve real supplied metadata; no harvested output claim',{carrier:carrier.id,input:itemId,recipient:recipient.id,nativePickups:event.items.length,limitations:'No animal action, crash durability, device or oldest-engine acceptance'});
+   }catch(error){finish(false,String(error));}
+  });
+ });
+ // This is the actual supplied TOOL for a private pickup/move probe, not
+ // harvested produce or a fabricated animal-action result.
+ const item=dimension().spawnItem(supplied,{x:1.5,y:120,z:.5});itemId=item.id;log('BEFORE',{carrier:carrier.id,input:itemId});
+ system.runTimeout(()=>{if(!complete)finish(false,'Native private pickup goal did not complete within its admitted window');},600);
+}
+function componentFeed(){
+ floor();for(let x=-3;x<=5;x++)for(let z=-3;z<=3;z++)if(x===-3||x===5||z===-3||z===3)dimension().getBlock({x,y:120,z}).setType('minecraft:oak_fence');const parents=[];let child;
+ world.afterEvents.entitySpawn.subscribe(event=>{if(event.cause===EntityInitializationCause.Born&&event.entity.typeId==='minecraft:cow'&&Math.hypot(event.entity.location.x,event.entity.location.z)<12)child=event.entity.id;});
+ for(let i=0;i<2;i++){const cow=dimension().spawnEntity('minecraft:cow',{x:1.5,y:120,z:i*2+.5});cow.triggerEvent('minecraft:spawn_adult');parents.push(cow);dimension().spawnItem(new ItemStack('minecraft:wheat'),cow.location);}
+ log('BEFORE',{parents:parents.map(e=>e.id),hypothesis:'Native pickup/eat_carried_item plus otherwise unchanged pinned cow breedable/AI can consume accepted species food and enter native mating; NO love event or child is invoked'});
+ system.runTimeout(()=>{
+  try{const remaining=nativeItems().filter(x=>x.stack.typeId==='minecraft:wheat').reduce((n,x)=>n+x.stack.amount,0),inventories=parents.map(e=>{const c=e.getComponent('minecraft:inventory')?.container;return c?Array.from({length:c.size},(_,i)=>c.getItem(i)).filter(Boolean).map(s=>({type:s.typeId,amount:s.amount})):null;});
+   const unspent=remaining+inventories.flat().filter(Boolean).filter(s=>s.type==='minecraft:wheat').reduce((n,s)=>n+s.amount,0);
+   finish(Boolean(child)&&unspent===0,'Native component feed hypothesis requires actual consumed feed AND native Born child',{parents:parents.map(e=>e.id),child,unspent,inventories,limitations:'Failure excludes this fixture only; no universal impossibility, production route, cooldown, species parity or custody acceptance'});
+  }catch(error){finish(false,String(error));}
+ },1200);
+}
 system.runTimeout(()=>{
  try{
   log('START',{contract:'@minecraft/server 2.9.0',minEngine:[1,26,40],limitations:'No production custody/breeding/milking/device or oldest-engine acceptance'});
   dimension().runCommand('tickingarea add circle 0 120 0 2 lv_rancher_probe true');
-  system.runTimeout(()=>{try{started=system.currentTick;if(MODE==='shear')shear();else if(MODE==='eggs')eggs();else if(MODE==='dispenser-milk')dispenserRoute(false);else if(MODE==='dispenser-feed')dispenserRoute(true);else finish(false,'Unknown admitted probe mode');}catch(error){finish(false,String(error));}},40);
+  system.runTimeout(()=>{try{started=system.currentTick;if(MODE==='shear')shear();else if(MODE==='eggs')eggs();else if(MODE==='dispenser-milk')dispenserRoute(false);else if(MODE==='dispenser-feed')dispenserRoute(true);else if(MODE==='native-custody')custody();else if(MODE==='component-feed')componentFeed();else finish(false,'Unknown admitted probe mode');}catch(error){finish(false,String(error));}},40);
  }catch(error){finish(false,String(error));}
 },40);

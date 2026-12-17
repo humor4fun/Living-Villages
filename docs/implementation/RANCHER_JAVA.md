@@ -4,8 +4,10 @@ The goal remains the entire both-edition issue #50. This is a Java production
 draft plus Bedrock probe preparation, **not readiness or a completed issue**.
 Master ran API-only type-check on the prior `aee1d720` head: exit 1 in
 2.425 seconds, three unsupported two-BlockPos Box constructors. This source
-replaces those with identical six-coordinate bounds. No current-head native
-compile, GameTest, BDS, full npm/source suite or device pass exists. Keep PR254 draft until applicable real gates
+replaces those with identical six-coordinate bounds. Master subsequently passed an API-only type-check of `5502d70` (139 sources,
+206 class outputs); this proves no mixin application or runtime behavior. No
+current rebased-head native compile, GameTest, BDS, full npm/source suite or
+device pass exists. Keep PR254 draft until applicable real gates
 pass. Original launch/supervisor reconciliation receipts were not modified.
 
 ## Actual production contracts and research binding

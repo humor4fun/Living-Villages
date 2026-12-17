@@ -278,5 +278,9 @@
   {
     "path": "tests/rancher-policy.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/rancher-native.test.js",
+    "weight": 1
   }
 ]

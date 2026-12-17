@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "contract": "@minecraft/server 2.9.0",
+  "engine_minimum": [
+    1,
+    26,
+    40
+  ],
+  "inspected_runtime": "official Linux BDS1.26.71.1; not proof of minimum engine",
+  "declarations": {
+    "registry_url": "https://registry.npmjs.org/@minecraft/server/2.9.0",
+    "archive_url": "https://registry.npmjs.org/@minecraft/server/-/server-2.9.0.tgz",
+    "integrity": "sha512-tzPwJbcXs4H3daAy5v0KldOMUwgSr4cc5x6TpEvsr3Jto9XtvsBcNUVLVdni5NEZCizQ0mzBwnLCXgxyYpR91A==",
+    "archive_sha256": "38ae341eec6b0547a32e1fd6786da10749dab3a487b254fb1b81fa7328360b45",
+    "index_d_ts_sha256": "21abb5fe1b5d8a74e83c50267aa5eae4574699458c63114ca8be7a6c396ab9d2"
+  },
+  "declared_routes": [
+    {
+      "api": "world.afterEvents.entityItemDrop",
+      "fields": [
+        "entity: Entity",
+        "items: Entity[]"
+      ],
+      "purpose": "Exact native animal and actual dropped item identities; native shearing/laying event coverage still needs engine probe"
+    },
+    {
+      "api": "world.beforeEvents.entityItemPickup",
+      "fields": [
+        "entity: Entity",
+        "item: Entity",
+        "cancel: boolean"
+      ],
+      "purpose": "Admit only exact proven item into one private native owner"
+    },
+    {
+      "api": "world.afterEvents.entityItemPickup",
+      "fields": [
+        "entity: Entity",
+        "items: ItemStack[]"
+      ],
+      "purpose": "Observe successful native pickup; no ItemStack synthesis"
+    },
+    {
+      "api": "Container.moveItem",
+      "purpose": "Whole native stack ownership transfer; no public inventory after-image as a replay receipt"
+    },
+    {
+      "api": "EntityLeashableComponent",
+      "fields": [
+        "isLeashed: boolean",
+        "leashHolder?: Entity",
+        "leashHolderEntityId?: string"
+      ],
+      "purpose": "Native leash protection; no invented leashHolderEntity field"
+    }
+  ],
+  "pending_routes": [
+    "Native dispenser/sheep action callback/durability/eligibility and isolated-cell interference",
+    "Untouched native egg laying event coverage",
+    "Native private carrier pickup and moveItem with metadata, full/dead recipients, reload",
+    "Native autonomous cow milk and native species feeding/love/cooldown route; no complete route implemented or qualification claim"
+  ],
+  "proof_status": "Official pinned declarations inspected; no new BDS execution; mocks test ports only"
+}
