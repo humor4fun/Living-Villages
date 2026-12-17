@@ -483,3 +483,35 @@ verification remains false. The next requested gate is fresh compile plus the
 six true cold baselines/12 JVM starts and later 96/192 remain separately pending;
 a focused pass will not establish full issue24 readiness or either-edition/device
 acceptance. Rendering, PDF, packaging and publication remain paused.
+## Native support fixture initialization repair
+
+The manager's root-owned4 run at **02b5baf** compiled the source and passed all
+**23 ClearingJournalTest cases, zero failures**, including the GC regression and
+its cold/fault helpers. This is focused unit evidence for that exact old head,
+not native harvest/backend qualification. Attempt SHA-256:
+`c1b7f8ac8c20db5414fb6733febc15e37ff77433721356f564f6e4b5f2f6570e`.
+
+All **four support GameTests failed**. Server stdout SHA-256:
+`6af4cebc36e43e847272a9b06cd911985ce00627e0cbdad2079fe69aba3db028`.
+The observed XML failures were a missing saved collected-admission receipt (sole
+support), the no-issued-operation assertion (blocked access), and the bounded
+fixture assertion (floor and alternate route). The log also repeats a null
+`JsonElement.getAsLong()` warning for every fixture town. These distinct failures
+remain recorded; fixing the warning is not proof that their behavior will pass.
+
+The support fixture created an incomplete settlement: it omitted `last`, read
+unconditionally by the real 100-tick settlement callback even while paused.
+Normal `SettlementRuntime.discover` initializes that clock, `bank`, `age` and
+`layoutSeed` before registering a town. The fixture now initializes those same
+fields, using world time, zero bank/age and its existing fixed design seed240.
+A native setup assertion reads all four defaults before registration. Runtime
+error handling, production defaults, the four case assertions, native custody,
+GC and the23-unit tests are unchanged; warnings are not suppressed. No new
+platform/tool prerequisites or scope cuts were introduced.
+
+This fixture repair is **uncompiled/unrun** pending a fresh manager freeze/grant.
+The next native run must still execute all four required cases and their existing
+physical receipt/tool/navigation/cursor assertions. Full source/npm, actual
+process restart baselines12starts and the96-case/192-start objective, Bedrock
+qualification and the whole issue24 feature remain pending. `VERIFIED=false`
+and the artifact pause remain unchanged.
