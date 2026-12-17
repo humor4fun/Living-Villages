@@ -93,7 +93,7 @@ function dispenserRoute(feed){
 function custody(){
  floor();const supplied=new ItemStack('minecraft:shears');supplied.nameTag='Native custody supply';supplied.setLore(['original native input']);supplied.setDynamicProperty('rancher:opaque','receipt-50');supplied.getComponent('minecraft:durability').damage=17;
  const carrier=dimension().spawnEntity('living_villages:rancher_custody',{x:1.5,y:120,z:.5});let itemId,complete=false;
- const inv=carrier.getComponent('minecraft:inventory')?.container;if(!inv)throw new Error('Missing real private native inventory');
+ const native=carrier.getComponent('minecraft:inventory'),inv=native?.container;if(!inv||inv.size!==27||native.private!==true||native.canBeSiphonedFrom!==false)throw new Error('Real private native inventory contract differs');
  world.beforeEvents.entityItemPickup.subscribe(event=>{if(event.entity.id===carrier.id&&event.item.id!==itemId)event.cancel=true;else if(event.item.id===itemId&&event.entity.id!==carrier.id)event.cancel=true;});
  world.afterEvents.entityItemPickup.subscribe(event=>{
   if(event.entity.id!==carrier.id||complete)return;complete=true;
