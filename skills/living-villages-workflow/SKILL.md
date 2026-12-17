@@ -62,3 +62,15 @@ bindings in a new evidence directory; never change active freezes. Require exact
 full case-path/name/count/status multiset parity and measured timing/RSS, plus the
 ordinary full source gates, before readiness or any proposed adoption. Bounded
 fixture tests do not establish full-suite parity or speedup.
+
+## New-plan canonical/native helper retention (issue 250)
+
+Read [canonical/native migration](../../tools/test-runner/CANONICAL.md) for the
+tracked ordinary zero-argument npm capture/TAP verifier and source-derived native
+required-case checker. Use existing workflow source snapshots and verify_inputs
+manifests for new guards. Bind every config/manifest/runtime/tool and raw log;
+ordinary npm has external manager admission, no profiler lease or RSS claim.
+Keep active/historical bundles unchanged. Adopt only for new plans after full
+exact-source tests, independent review and confirmed merge. Provisional Farmer/
+Baker tooling requires a newly sealed plan using tracked facilities, not a copied
+cache wrapper. Per-feature assertions remain owned by their feature tests.

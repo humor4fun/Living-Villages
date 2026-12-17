@@ -1,0 +1,145 @@
+# New-plan canonical and native preflight migration (issue 250)
+
+Git owns reusable helper implementation. Ignored frozen copies, manifests, runtime
+binaries, reports and logs are evidence/data. This change does not migrate or edit
+any active, frozen or historical job. Adopt only for **new plans after full exact
+source tests, independent review and confirmed normal merge**. No slot, readiness,
+profiling or resource policy changes are implied.
+
+## Ordinary canonical npm
+
+`canonical.py capture --plan PATH --plan-sha256 SHA --output NEW_DIRECTORY`
+executes exactly `[PINNED_NODE, PINNED_NPM_CLI, "test"]`. npm's script uses the
+ordinary zero-argument serial default. The helper rejects Node instrumentation
+variables and a different Node on PATH. Manager admission remains external. It
+neither opens a profiler ledger nor claims a lease release or measured RSS.
+
+Reuse `observe.py`'s bounded private-pipe capture, output ceilings, monotonic
+execution/cleanup deadlines, signal handling, live Popen-owned group cleanup and
+reaping. Capture-only mode witnesses descendants without reading memory counters.
+It never signals recorded/witnessed PIDs. Detached survivors, incomplete EOF,
+overflow, interruption or altered bindings fail; the owner must inspect unsupported
+survivors. A hard-killed runner has no guaranteed receipt or cleanup. Preserve it
+as interrupted/unknown, never infer success. Receipts are exclusive and fsynced.
+
+Prepare a JSON object with **exactly** these fields, as ignored per-job data:
+
+| Field | Value |
+| --- | --- |
+| `cwd` | Absolute committed clean checkout |
+| `source` | `runner.source_identity(Path(cwd))`, including head/tree/all tracked bytes |
+| `base` | `{ "ref": "literal commit SHA", "commit": "same SHA" }` |
+| `dependencies` | Label → `{ "ref": "declared ref", "commit": "exact commit SHA" }` |
+| `inventory` | Complete ordered `tests/inventory.json` rows; exact file set also checked |
+| `node`, `npm_cli` | Absolute pinned executable and npm CLI JS paths |
+| `bindings` | Absolute path → SHA-256 for node, npm CLI, canonical.py, observe.py, runner.py, tools/workflow/verify_inputs.py and every guard manifest/additional immutable input |
+| `guards` | Array of `{ "manifest": "absolute path", "sha256": "approved manifest hash" }` |
+| `run_id`, `not_before` | Fresh unique manager plan identity and positive Unix timestamp lower bound |
+| `timeout`, `cleanup_timeout` | Finite positive seconds |
+| `per_stream_limit_bytes`, `total_limit_bytes` | Positive integer byte ceilings |
+
+Declare the complete runtime support closure (npm modules, interpreter libraries,
+JDK/Gradle and native payloads as applicable) in hash-bound `verify_inputs` manifests.
+The launcher verifies these before/after; its own plan hash is included in capture
+bindings. Bind config and manifests as workflow tools, or equivalently include them
+in the explicitly frozen immutable closure. Keep helper paths in the checkout;
+workflow already freezes tracked source bytes. If copying helpers into an external
+bundle, preserve `tools/test-runner` and `tools/workflow` layout and generate bindings
+for that actual copied closure before the outer freeze. No automatic import scan
+claims runtime completeness.
+
+Run `canonical.py verify` with the **same** plan/hash/output. It launches no tests.
+It requires successful exit, unchanged source/base/dependencies/guards/tools/runtime,
+owned cleanup, complete bounded logs, matching log hashes and a fresh receipt.
+TAP must have one version header, every subtest/result with contiguous local numbers,
+complete nested/root plans, success diagnostics and exactly one complete final
+summary consistent with actual test/suite counts. Missing, malformed, contradictory,
+skipped/todo/failed or truncated output fails. npm/application preamble before the
+header is opaque diagnostic text (TAP fragments there fail); inside TAP only the
+supported Node success dialect is accepted. New reporter syntax requires reviewed
+support. No hard-coded current case/file counts or summary-only minimum is used.
+This proves complete emitted TAP for the bound runner/inventory, not an independent
+static enumeration of every dynamically authored assertion. The implementation and
+its frozen source inventory remain part of review.
+
+The verifier prints a JSON result to the outer workflow's hash-bound command log.
+Use workflow freeze/run/verify/report around capture and verification, with an
+explicit manager slot. Preserve exact argv/exit and raw log hashes, source/base,
+dependencies, runtime and tool identities there. No mutable report establishes its
+own trusted criteria. Do not adopt new helpers into existing admitted attempts.
+
+## Existing guards, without a second framework
+
+- `source-guard.py`: superseded for new plans by workflow's source/head/tree/base/
+  dependency/tool/runtime snapshots and unchanged checks before/after execution.
+  Use a committed clean checkout. Freeze the literal base, not a moving branch.
+- `runtime_guard.py`: use `verify_inputs.py` version-1 manifests. Include directories,
+  raw files and symlink target text. Declare referent bytes separately, including
+  external referents; old link-plus-referent semantics must not disappear silently.
+- `verify-payloads.py`: use raw `file` rows for byte identity, explicit `zip` rows for
+  exact entry-name/content inventories; reject extra/missing entries. A ZIP row
+  alone does not bind container bytes; declare a separate explicit raw inventory
+  when both contracts are required. Source file modes belong to workflow's source
+  snapshot. Runtime executable modes need an explicit manager setup check if required.
+
+Read [input verification](../../skills/living-villages-workflow/references/input-verification.md).
+Generate fresh manifests from reviewed frozen data; never accept a manifest's new
+hash at verification time as authorization. Existing verifier tests cover symlinks,
+missing/extra/drift and ZIP inventories; canonical fixtures add before/after guards.
+
+## Native required cases
+
+`python3 tools/java/verify-required-cases.py inventory --root CHECKOUT [--unit RELATIVE_JAVA]`
+prints source-derived data: all registered FabricGameTest classes and all supported
+`@GameTest` methods, optional explicitly selected `@Test void` unit sources, their
+hashes and registration hash. Save and bind it before execution. No handwritten
+per-job case list or private paths belong in source. This conservative extractor
+supports the repository's authored style, not arbitrary Java syntax or dynamic/
+parameterized factories; unsupported annotations fail rather than claim coverage.
+
+After a **fresh** run, create a report inventory array of
+`{ "kind": "server or unit", "path": "report path", "sha256": "raw report hash" }`.
+Bind that file's hash in the verification command and preserve it with the outer
+workflow's run evidence. Verify with:
+
+```text
+python3 tools/java/verify-required-cases.py verify --root CHECKOUT --manifest INVENTORY --manifest-sha256 FROZEN_HASH --reports REPORTS --reports-sha256 REPORTS_HASH --not-before RUN_START_UNIX
+```
+
+The start lower bound comes from the actual admitted native attempt; bind that
+command/data in a fresh postrun verification freeze. Never derive it from a stale
+report. Require unchanged source/registration, bounded regular hash-matching fresh
+reports, nonempty well-formed XML, truthful suite counts, no failure/error/skip,
+and every required class/method identity exactly once across unit/server reports.
+Short Fabric names are allowed only with one unambiguous class match. Missing,
+extra, colliding or duplicate identities fail. Retain existing custody, quarry,
+Storekeeper and route verifiers as additional mechanic-specific gates; this helper
+supplies common complete accounting and does not copy their assertion frameworks.
+Fixture XML tests establish checker behavior, **not native gameplay execution**.
+
+## Audited provenance and provisional plans
+
+The issue's management audit identifies six executed cache-only helpers:
+`actual-canonical-npm.py`, `verify-canonical-tap.py`, `runtime_guard.py`,
+`source-guard.py`, `verify-payloads.py`, `check-current-server-cases.py`.
+Their new-plan replacements are respectively canonical capture/verify, tracked
+verify_inputs, workflow snapshots, tracked verify_inputs, and the required-case
+checker above. Retain historical bytes and job manifests unchanged.
+
+`verify_inputs.py` was already tracked. The bundled historical budget runner was
+already Git-backed; neither is missing source. `run-route-report-with-quota.py`
+was bundled but unexecuted: do not adopt it. Existing opt-in budget/launcher policy
+continues to govern any future use.
+
+The unadmitted Farmer archive/setup runner and Baker focused launcher are explicitly
+**superseded for future plans**, not copied here. Their owners/manager must reseal
+new plans using workflow argv orchestration and owned bounded capture, the tracked
+Gradle entrypoint plus reviewed manager-pinned Gradle/JDK setup, verify_inputs raw/
+ZIP inventories before/after and the native checker. No provisional archive is
+admissible merely because it can be extracted. Native INADMISSIBLE states stay so
+until a new independently reviewed slot/source/runtime plan is admitted. If new
+extraction code becomes necessary, track and test bounded traversal/duplicate/link/
+size/input/receipt handling first; do not resuscitate a private cache runner.
+Move lasting Baker mechanic assertions from focused-coverage into the owning
+Baker/guide tests in that worker's PR; generic guide/inventory checks use tracked
+source checks. This tooling PR changes no other worker's branch or fixtures.
