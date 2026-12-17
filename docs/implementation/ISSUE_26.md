@@ -223,3 +223,22 @@ static inspection and the failed targeted compile. Generated guide/PDF/render/
 package/release freshness remains deferred. Graphical Minecraft, Android, Xbox
 and hosted CI have no passing claim. Free basic clinic, existing inventories and
 unrelated recovery remain unchanged. No dependency on pending 214/228/229/230/231.
+
+## Recovered continuation: isolated native observation tooling
+
+The recovered rebase retains the independent native palette codec fix and expanded
+Java regressions. Tracked `tools/bedrock` now supplies a private staged BDS runner,
+console actor-independent stable probe pack, separately qualified GameTest actor
+probe, native vessel capacity/checkpoint cases, and strict evidence protocol.
+Eight offline tests cover fake-process cleanup/resource/error markers, private
+preparation, paths/runtime inventory and whole-world mutation rejection. They
+are harness tests, not Bedrock paid-backend or device evidence. See
+[the admission plan](ISSUE_26_NATIVE_PROBE_PLAN.md).
+
+Both-edition issue scope remains open: the Bedrock paid backend is still absent,
+and Java native compile/unit/server gates still require separate manager admission.
+No physical device is a prerequisite for those nonphysical gates. Exact original
+vessel custody, no empty issuance, free dry/water2/lava ceil(cells/20), safe legacy
+unpaid migration and protected owned-only draining remain required. The harness
+provides real-engine observations needed to finish authority design; it does not
+replace that implementation. Guide/PDF/release outputs remain deferred.

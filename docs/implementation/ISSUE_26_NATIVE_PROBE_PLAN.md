@@ -32,6 +32,28 @@ the admitted exact-source job is frozen/running.
 
 ## Bedrock disposable-world observations
 
+The primary headless route is now the tracked [isolated BDS harness](../../tools/bedrock/README.md),
+not the optional actor-only observer below. Preparation and execution remain
+**NOT_RUN**, separately manager-admitted. The provisioned official Linux engine
+is 1.26.71.1; qualify stable server2.9 import/READY first, then native observations
+and a separately qualified matching GameTest module/legitimate Beta world.
+The console driver works without `e.sourceEntity`. Read-only runtime/assets,
+private network/PID/user namespaces, bounded owned-process supervision and
+same-whole-world normal-stop/restart receipts are implemented in tracked tooling.
+Offline fake-process tests do not qualify native module loading, item capacity,
+flow authority, engine persistence, SimulatedPlayer or physical clients.
+
+Native cases: actual named/lore/custom-property vessels, combined/per-vessel
+capacity, 1/20/21/40 basins, command/permutation ABA, broken lining/two sources,
+collision/piston/unload attempts and original-vessel checkpoint/restart. Required
+API/missing cases/truncated logs fail; observation values/events are never forced
+into assumed success. Real bucket face actions are a separate GameTest stage.
+The concrete preparation/execute commands and limits are in the harness README.
+No native execution or runtime preparation is authorized by this document.
+
+The following manual observer remains optional for separately admitted physical
+player comparisons; console-only events cannot invoke its actor-dependent actions.
+
 Use a separate disposable world with the pinned `@minecraft/server` 2.9.0 API and
 record actual engine/version/platform. Root may load the opt-in
 `tests/bedrock/moat-native-probe.js` with its sibling fixture in a disposable test
