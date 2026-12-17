@@ -9,8 +9,9 @@ pack UUIDs are untouched. This source is provisional until its pending gates pas
 ## Admission and freeze
 
 Code authoring and syntax checks do not grant preparation or execution. Request
-manager resource grants before offline subprocess suites, full npm/source gates,
-runtime inventory reads/preparation, or **any** BDS/Java/Gradle execution. N1,
+manager resource grants before local offline subprocess suites, local full
+npm/source gates, runtime inventory reads/preparation, or **any local**
+BDS/Java/Gradle execution. N1,
 P/S/e05c/JDK and private Q providers remain protected; no discovery or copying.
 Retain configured model/medium effort and workspaceWrite/auto_review boundaries.
 
@@ -46,11 +47,14 @@ python3 skills/living-villages-workflow/scripts/workflow.py report \
 
 The source plan intentionally has no engine command. Native preparation/smoke/
 restart require their own input, slot and exact-plan admissions. Retain this
-source snapshot unchanged while evidence is collected. Required hosted checks
-also need admission: the repository starts npm and Java/Gradle checks even when
-a PR is a draft. A source-only branch push does not trigger them. If no hosted
-grant exists, hold PR creation and record the pending draft rather than change
-workflows, skip required checks, or start ungranted jobs.
+source snapshot unchanged while evidence is collected. Standing human
+authorization covers master/worker PR creation and updates, GitHub Actions and
+their ordinary CI triggers; no separate hosted grant is a prerequisite to
+creating a PR. Draft PRs also trigger npm and Java/Gradle checks. Coordinate
+actual local and hosted job resources with the manager; local tests and native
+preparation/execution still require their exact grants. Keep required checks and
+workflow protections intact, with no bypass. Report account or runner failures
+separately from code failures; neither is passing evidence or a hosted pass.
 
 Preparation admission JSON (a local binding, not authentication of authority):
 
