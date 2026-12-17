@@ -363,3 +363,12 @@ The full fake sequence is offline transport evidence only. Old56072 remains a
 failed aggregate attempt, even though a dedicated-file tail exists; never splice
 that tail into accepted stdout evidence. New capacity-only preparation/admission
 must use a fresh source/head/world; old custody-reload1f920 remains NOT_GRANTED.
+
+The next `custody-reload` preparation additionally requires
+`--capacity-qualification PATH --capacity-qualification-sha SHA`
+`--capacity-independent PATH --capacity-independent-sha SHA --capacity-log PATH`.
+These bind the actual90919 limited capacity/staging qualification and replay its
+raw stdout; they are checked again before/after execution. They do not qualify
+new source or grant execution. The two ordinary phases inspect physical native
+vessel storage and subsequent live collector extraction, not independent save or
+public refund authority. See ISSUE_26_NATIVE_PROBE_PLAN.md for exact exclusions.

@@ -133,17 +133,65 @@ class HarnessTests(unittest.TestCase):
                 root=Path(tmp);engine,inv,_=self.fake_engine(root);run=root/'private'
                 args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
                     readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),
-                    inventory=str(inv),stage=stage,fixture=None,fixture_manifest=None,gametest_version=None,api_qualification='PINNED ROOT RECEIPT',api_qualification_sha='f'*64)
+                    inventory=str(inv),stage=stage,fixture=None,fixture_manifest=None,gametest_version=None,api_qualification='PINNED ROOT RECEIPT',api_qualification_sha='f'*64,capacity_qualification='fixture',capacity_qualification_sha='c'*64,capacity_independent='fixture',capacity_independent_sha='d'*64,capacity_log='fixture')
                 with patch.object(runner,'source_binding',return_value={'head':'d'*40,'tree':'e'*40,'files':[]}),\
-                     patch.object(runner,'qualified_api',return_value={'new_source_requires_native_run':True}),patch.object(runner,'output_path',return_value=run):
+                     patch.object(runner,'qualified_api',return_value={'new_source_requires_native_run':True}),\
+                     patch.object(runner,'qualified_capacity',return_value={'scope':'fixture capacity lineage'}),patch.object(runner,'output_path',return_value=run):
                     p=runner.prepare(args)
                 self.assertEqual(p['cases'],cases);self.assertEqual(p['restart_cases'],restart)
                 self.assertLessEqual(p['limits']['overall_alarm_seconds']+p['limits']['cleanup_reserve_seconds'],600)
                 scripts=run/'behavior_packs/lv26_probe/scripts'
-                for name in ['moat-vessels.js','moat-claims.js']:
+                for name in ['moat-vessels.js','moat-claims.js','moat-native-custody.js']:
                     self.assertEqual(runner.digest(scripts/name),runner.digest(runner.PROJECT/'packs/living_villages_bp/scripts'/name))
                 self.assertEqual(json.loads((scripts.parent/'manifest.json').read_text())['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
                 self.assertFalse(p['executed']);self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
+    def capacity_fixture(self,root):
+        identity={**IDENTITY,'source_tree':'c'*40,'declared_module':'2.9.0','stage':'capacity'}
+        rows=[{**identity,'phase':'initial','tick':0,'kind':'READY'}]
+        for case in ['capacity','native_vessel_staging']:
+            rows.extend([{**identity,'phase':'initial','tick':1,'kind':'CASE_START','case':case},
+                         {**identity,'phase':'initial','tick':1,'kind':'CASE_END','case':case,'status':'observed','observation':{'offline':'lineage fixture only'}}])
+        rows.append({**identity,'phase':'initial','tick':2,'kind':'END','status':'observed'})
+        log=root/'raw.log';log.write_text('[LV26-NET] {"host_inode":1,"net_inode":2,"interfaces":["lo"],"loopback_up":true}\nVersion: 1.26.71.1\n'+''.join(NATIVE_WARN+'[LV26] '+json.dumps(r)+'\n' for r in rows))
+        guards={k:True for k in ['native_directories','source','layout','host_tools','runtime_directories','archive','engine_full_runtime','native_output']}
+        q={'status':'QUALIFIED_CAPACITY_NATIVE_VESSEL_STAGING_ONLY','head':'a'*40,'plan_sha256':'f'*64,'actual_handle':1,
+           'actual_outer_exit':0,'native_exit':0,'owned_wait':True,'clean_stop_waited':True,'postguards':guards,'capacity_observations':[r for r in rows if r['kind']=='CASE_END']}
+        path=root/'q.json';path.write_text(json.dumps(q))
+        audit={'status':'INDEPENDENT_QUALIFIED_CAPACITY_AND_PRIVATE_STAGING_ONLY','manager_qualification_sha256':runner.digest(path),
+               'head':q['head'],'plan_sha256':q['plan_sha256'],'actual_handle':1,'actual_exit':0,'native_exit':0,'owned_waited':True,'clean_stop_waited':True,
+               'raw_log_sha256':runner.digest(log),'raw_log_bytes':log.stat().st_size}
+        independent=root/'audit.json';independent.write_text(json.dumps(audit));return path,independent,log,q,audit
+
+    def test_capacity_lineage_pins_independent_review_raw_protocol_and_runtime(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path,audit,log,_,_=self.capacity_fixture(Path(tmp))
+            args=[path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64]
+            lineage=runner.qualified_capacity(*args)
+            self.assertEqual(lineage['qualified_source_head'],'a'*40);self.assertFalse(lineage['reload_qualified']);self.assertFalse(lineage['paid_backend_qualified'])
+            for index,value in [(1,'0'*64),(3,'0'*64),(5,'1.26.40.1'),(6,'0'*64)]:
+                bad=args.copy();bad[index]=value
+                with self.subTest(index=index),self.assertRaises(EvidenceError):runner.qualified_capacity(*bad)
+            plan={'stage':'custody-reload','capacity_qualification':lineage,'engine_version':'1.26.71.1','binary_sha256':'b'*64}
+            self.assertTrue(runner.capacity_lineage_unchanged(plan))
+            log.write_text(log.read_text()+'changed')
+            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):runner.capacity_lineage_unchanged(plan)
+            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):runner.qualified_capacity(*args)
+        with self.assertRaises(EvidenceError):runner.qualified_capacity(None,None,None,None,None,'1.26.71.1','b'*64)
+
+    def test_capacity_lineage_cannot_hide_failed_guard_incomplete_records_or_foreign_observations(self):
+        for change in ['wait','guard','scope','observation','audit','truncated']:
+            with self.subTest(change=change),tempfile.TemporaryDirectory() as tmp:
+                path,audit,log,q,a=self.capacity_fixture(Path(tmp))
+                if change=='wait':q['clean_stop_waited']=False
+                if change=='guard':q['postguards']['source']=False
+                if change=='scope':q['status']='FULL_PAID_PASS'
+                if change=='observation':q['capacity_observations'][0]['observation']={}
+                if change=='audit':a['head']='different'
+                if change=='truncated':
+                    log.write_text(log.read_text().rsplit('\n',2)[0]+'\n');a['raw_log_sha256']=runner.digest(log);a['raw_log_bytes']=log.stat().st_size
+                path.write_text(json.dumps(q));a['manager_qualification_sha256']=runner.digest(path);audit.write_text(json.dumps(a))
+                with self.assertRaises(EvidenceError):runner.qualified_capacity(path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64)
+
     def test_protocol_requires_identity_cases_and_terminal_without_assuming_observation_values(self):
         p = Protocol(IDENTITY,"1.26.71.1",["x"],"initial")
         def send(kind, **kw):

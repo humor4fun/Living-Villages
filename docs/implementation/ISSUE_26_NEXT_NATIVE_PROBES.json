@@ -36,7 +36,8 @@
       "tools/bedrock/templates/gametest.js",
       "tests/bedrock/moat-capacity-fixture.js",
       "packs/living_villages_bp/scripts/moat-vessels.js",
-      "packs/living_villages_bp/scripts/moat-claims.js"
+      "packs/living_villages_bp/scripts/moat-claims.js",
+      "packs/living_villages_bp/scripts/moat-native-custody.js"
     ],
     "runtime": "same official complete extracted file+directory inventory, binary/README/archive hashes; readonly engine assets, namespace Python/bwrap/runner Python/kernel binding",
     "prepared_inputs": "new UUID/config/scripts/helper hashes, exact8directory tree, empty world activation hash, exact bwrap/native argv and policy/limits",
@@ -84,7 +85,7 @@
         "native_custody_checkpoint",
         "native_custody_reload"
       ],
-      "prerequisite": "root reviews actual capacity/per-vessel native observations before admitting this stage",
+      "prerequisite": "Explicit manager+independent capacity packet hashes and raw protocol replay, rechecked pre/post execution; new exact committed source/plan and separate grant",
       "module_dependencies": [
         {
           "module_name": "@minecraft/server",
@@ -148,7 +149,8 @@
         "console_mib": 8,
         "private_disk_mib": 256
       },
-      "evidence": "actual originals moved to independent native wrappers in a different chunk, source empty/collector empty, post-reload nested native metadata observations; diagnostic JSON never reconstructs items or proves crash/refund authority"
+      "evidence": "Actual native source removal, physical nested independent storage retention, same-world clean restart metadata+stone sentinel, live native collector extraction, empty-shell writeback/readback, repeated extraction rejection. No production checked barriers or collector durability after extraction.",
+      "admission": "NOT_GRANTED; fresh exact head/world/plan required; old1f920 never reused"
     }
   ],
   "later_world_authority": "Existing native stage probes command/setPermutation ABA,1/20/21/40 basins, liner/two-source/collision/piston/unload observations. A real player or separately qualified GameTest actor is required for genuine player bucket actions/event coverage; console null sourceEntity is not a capability impossibility result.",
@@ -172,6 +174,15 @@
     "failure_packet_sha256": "0276ca260ce6fcb2c833c60d254c66c02f38a676a1602de6b9c5341fbfb2b4b0",
     "diagnosis_sha256": "73f478ccd29f3c96ebd08a5c63931a98eedea4a778dcd0d96abe25be9ef3fa11",
     "framing": "Exactly one leading NUL before native WARN staging CASE_START; originalrawbyteoffset10697. No causal threshold/script/multiline conclusion.",
-    "next": "Fresh exact-source capacity-only preparation; separate review/grant. Old custody-reload1f920 NOT_GRANTED."
+    "next": "Preserved FAILED56072; subsequent separate90919 qualified limited capacity/staging only."
+  },
+  "qualified_capacity": {
+    "head": "4895d2afe3c6eb1c8e339f4dbfcdd7435fd1fab6",
+    "handle": 90919,
+    "status": "QUALIFIED_CAPACITY_NATIVE_VESSEL_STAGING_ONLY",
+    "qualification_sha256": "36358c9ec9a968422419fa1e5df9ccd2247fe61e211ce9f77d6315f602f36153",
+    "independent_sha256": "53d0c4d3edc7f47a4e9044cc3b868d2f6f94435988203eec216fa26dc41d1747",
+    "raw_log_sha256": "2343fe0c80533694bcc35e0e0e6677d1a00a5dd0e534171cf5cb0504a8965b39",
+    "scope": "capacity and private staging only; no reload/payment/refund/flow/ABA acceptance"
   }
 }

@@ -113,7 +113,8 @@ def source_binding():
     paths = sorted([*TOOLS.glob("*.py"), *TOOLS.glob("templates/*"),
                     PROJECT / "tests/bedrock/moat-capacity-fixture.js",
                     PROJECT / "packs/living_villages_bp/scripts/moat-vessels.js",
-                    PROJECT / "packs/living_villages_bp/scripts/moat-claims.js"])
+                    PROJECT / "packs/living_villages_bp/scripts/moat-claims.js",
+                    PROJECT / "packs/living_villages_bp/scripts/moat-native-custody.js"])
     return {"head": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
             "files": [{"path": str(p.relative_to(PROJECT)), "sha256": digest(p)} for p in paths if p.is_file()]}
 
@@ -233,6 +234,43 @@ def qualified_api(path, pin, version, binary_sha):
             "new_source_requires_native_run":True,"minimum_engine_qualified":False}
 
 
+def qualified_capacity(path, pin, independent, independent_pin, raw_log, version, binary_sha):
+    """Explicit old-source capacity lineage; never authority for a new run."""
+    if not all([path,pin,independent,independent_pin,raw_log]):
+        raise EvidenceError("custody-reload requires explicit pinned capacity qualification and raw log")
+    path=plain(path); independent=plain(independent); raw_log=plain(raw_log)
+    for file, expected in [(path,pin),(independent,independent_pin)]:
+        if not re.fullmatch(r"[a-f0-9]{64}",expected or "") or digest(file)!=expected:
+            raise EvidenceError("capacity qualification hash changed")
+    q=json.loads(path.read_text()); audit=json.loads(independent.read_text())
+    guards={"native_directories","source","layout","host_tools","runtime_directories","archive","engine_full_runtime","native_output"}
+    if (q.get("status")!="QUALIFIED_CAPACITY_NATIVE_VESSEL_STAGING_ONLY" or
+        q.get("actual_outer_exit")!=0 or q.get("native_exit")!=0 or q.get("owned_wait") is not True or q.get("clean_stop_waited") is not True or
+        set(q.get("postguards",{}))!=guards or any(v is not True for v in q["postguards"].values())):
+        raise EvidenceError("capacity qualification incomplete/failed guards")
+    if (audit.get("status")!="INDEPENDENT_QUALIFIED_CAPACITY_AND_PRIVATE_STAGING_ONLY" or
+        audit.get("manager_qualification_sha256")!=pin or audit.get("head")!=q.get("head") or
+        audit.get("plan_sha256")!=q.get("plan_sha256") or audit.get("actual_handle")!=q.get("actual_handle") or
+        audit.get("actual_exit")!=0 or audit.get("native_exit")!=0 or audit.get("owned_waited") is not True or audit.get("clean_stop_waited") is not True or
+        audit.get("raw_log_sha256")!=digest(raw_log) or audit.get("raw_log_bytes")!=raw_log.stat().st_size):
+        raise EvidenceError("independent capacity/raw evidence mismatch")
+    observations=q.get("capacity_observations",[])
+    if len(observations)!=2: raise EvidenceError("capacity observations missing")
+    identity={k:observations[0][k] for k in ["probe_uuid","source_head","source_tree","runtime_sha256","declared_module","stage"]}
+    if identity["stage"]!="capacity" or identity["source_head"]!=q["head"] or identity["runtime_sha256"]!=binary_sha or identity["declared_module"]!="2.9.0":
+        raise EvidenceError("capacity source/runtime mismatch")
+    protocol=Protocol(identity,version,["capacity","native_vessel_staging"],"initial")
+    for line in raw_log.read_text().splitlines(): protocol.line(line)
+    protocol.complete()
+    if [r for r in protocol.records if r["kind"]=="CASE_END"]!=observations:
+        raise EvidenceError("capacity raw observations mismatch")
+    return {"qualification":str(path),"sha256":pin,"independent":str(independent),"independent_sha256":independent_pin,
+            "raw_log":str(raw_log),"raw_log_sha256":digest(raw_log),"qualified_source_head":identity["source_head"],
+            "qualified_source_tree":identity["source_tree"],"plan_sha256":q["plan_sha256"],
+            "scope":"one filled vessel per storage item; native private staging only",
+            "new_source_requires_native_run":True,"reload_qualified":False,"paid_backend_qualified":False}
+
+
 def prepare(args):
     source = source_binding()
     if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", args.version): raise EvidenceError("explicit native version required")
@@ -243,6 +281,10 @@ def prepare(args):
     if digest(archive) != args.archive_sha or supplied.get("archive_sha256") != args.archive_sha:
         raise EvidenceError("archive bytes/inventory provenance mismatch")
     runtime = verify_engine(engine, supplied, args.binary_sha, args.readme_sha)
+    capacity = None
+    if args.stage == "custody-reload":
+        capacity = qualified_capacity(args.capacity_qualification,args.capacity_qualification_sha,
+            args.capacity_independent,args.capacity_independent_sha,args.capacity_log,args.version,args.binary_sha)
     tools = host_tools()
     run = output_path(args.attempt)
     if run.exists(): raise EvidenceError("fresh empty attempt required; no retry/resume overwrite")
@@ -284,11 +326,11 @@ def prepare(args):
     write_json(target / "manifest.json", manifest)
     for name in ["stable.js", "gametest.js"]: (scripts / name).write_bytes((TOOLS / "templates" / name).read_bytes())
     (scripts / "moat-capacity-fixture.js").write_bytes((PROJECT / "tests/bedrock/moat-capacity-fixture.js").read_bytes())
-    for name in ["moat-vessels.js","moat-claims.js"]:
+    for name in ["moat-vessels.js","moat-claims.js","moat-native-custody.js"]:
         (scripts/name).write_bytes((PROJECT/"packs/living_villages_bp/scripts"/name).read_bytes())
     config = {"probe_uuid": probe, "source_head": source["head"], "source_tree": source["tree"],
               "runtime_sha256": args.binary_sha, "declared_module": "2.9.0", "stage": args.stage,
-              "max_ticks": 1200 if args.stage in ("smoke","capacity") else 2400 if args.stage=="custody-reload" else 4000, "gametest_version": args.gametest_version}
+              "max_ticks": 1200 if args.stage in ("smoke","capacity") else 2400 if args.stage=="custody-reload" else 4000, "gametest_version": args.gametest_version, "capacity_lineage": capacity}
     (scripts / "run-config.js").write_text("export const CONFIG=" + json.dumps(config) + ";\n")
     (scripts / "index.js").write_text("import './stable.js';\n" + ("import './gametest.js';\n" if args.stage == "gametest" else ""))
     if fixture:
@@ -309,7 +351,7 @@ def prepare(args):
             "runtime_files": runtime, "runtime_inventory_sha256": inventory_hash(runtime),
             "runtime_directories": runtime_directories(engine),
             "manager_inventory_sha256": digest(invpath), "source": source, "identity": config,
-            "world_name": world_name, "stage": args.stage, "fixture": fixture, "smoke_qualification": smoke,
+            "world_name": world_name, "stage": args.stage, "fixture": fixture, "smoke_qualification": smoke, "capacity_qualification": capacity,
             "fixture_input": str(plain(args.fixture, True)) if fixture else None,
             "fixture_manifest_sha256": digest(args.fixture_manifest) if fixture else None,
             "initial_world_files": inventory(run / "worlds" / world_name),
@@ -359,6 +401,14 @@ def execution_argv(plan):
     return mount_argv(plan) + ["/usr/bin/python3", str(TOOLS / "ns_exec.py"), str(os.stat("/proc/self/ns/net").st_ino), plan["binary_sha256"]]
 
 
+def capacity_lineage_unchanged(plan):
+    if plan["stage"]!="custody-reload": return True
+    q=plan.get("capacity_qualification")
+    if not q: raise EvidenceError("custody-reload missing capacity lineage")
+    return qualified_capacity(q["qualification"],q["sha256"],q["independent"],q["independent_sha256"],
+                              q["raw_log"],plan["engine_version"],plan["binary_sha256"])==q
+
+
 def execute(args):
     run = plain(output_path(args.attempt), True); path = plain(run / "plan.json")
     if digest(path) != args.plan_sha: raise EvidenceError("wrong frozen plan SHA")
@@ -382,6 +432,7 @@ def execute(args):
     if digest(plain(plan["archive"])) != plan["archive_sha256"]:
         raise EvidenceError("archive changed since preparation")
     if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
+    if not capacity_lineage_unchanged(plan): raise EvidenceError("capacity lineage changed since preparation")
     receipt = {"plan_sha256": args.plan_sha, "grant": admission, "phases": [], "status": "STARTED",
                "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only",
                "native_output_absent_preflight": True, "native_output_policy": OUTPUT_POLICIES}
@@ -413,6 +464,11 @@ def execute(args):
     except Exception as exc:
         receipt["postguards"]["native_directories"] = False
         receipt.setdefault("postguard_errors", {})["native_directories"] = str(exc)
+    if plan["stage"]=="custody-reload":
+        try: receipt["postguards"]["capacity_lineage"] = capacity_lineage_unchanged(plan)
+        except Exception as exc:
+            receipt["postguards"]["capacity_lineage"] = False
+            receipt.setdefault("postguard_errors", {})["capacity_lineage"] = str(exc)
     for name, check in {"source":lambda: source_binding()==plan["source"],
                         "layout":lambda: layout_hash(run)==plan["layout_sha256"],
                         "host_tools":lambda: host_tools()==plan["host_tools"],
@@ -442,6 +498,8 @@ def main():
     prep.add_argument("--gametest-version"); prep.add_argument("--fixture"); prep.add_argument("--fixture-manifest")
     prep.add_argument("--smoke-receipt")
     prep.add_argument("--api-qualification");prep.add_argument("--api-qualification-sha")
+    prep.add_argument("--capacity-qualification");prep.add_argument("--capacity-qualification-sha")
+    prep.add_argument("--capacity-independent");prep.add_argument("--capacity-independent-sha");prep.add_argument("--capacity-log")
     run = sub.add_parser("execute"); run.add_argument("--attempt", required=True); run.add_argument("--plan-sha", required=True); run.add_argument("--admission", required=True)
     args = parser.parse_args()
     previous = {}

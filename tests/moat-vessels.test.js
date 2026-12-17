@@ -30,3 +30,45 @@ test('Each native storage must be private/empty; a shared full bundle cannot hol
  assert.throws(()=>stageMoatVessels(source,'water',40,()=>({})),/unavailable/);
  assert.equal(source.items[0].id,'a');assert.equal(source.items[1].id,'b');
 });
+
+// The public save/world barriers are intentionally outside this primitive.
+import {movePrivateMoatVessel} from '../packs/living_villages_bp/scripts/moat-native-custody.js';
+function physical(items=[]){return {items,size:27,isValid:true,getItem(i){return this.items[i];},moveItem(from,to,target){
+ assert.equal(target.items[to],undefined);target.items[to]=this.items[from];this.items[from]=undefined;
+}};}
+for(const mode of ['water','lava'])for(const cells of [1,20,21,40])test(`Private native original movement and once-only extraction ${mode}/${cells}`,()=>{
+ const n=mode==='water'?2:Math.ceil(cells/20),originals=Array.from({length:n},(_,i)=>new Native(`minecraft:${mode}_bucket`,i));
+ const source=physical(originals.slice()),escrow=physical(),collector=physical();
+ for(let i=0;i<n;i++)assert.equal(movePrivateMoatVessel(source,i,escrow,i,mode).status,'native-live-moved-uncommitted');
+ assert.ok(source.items.every(x=>!x));
+ for(let i=0;i<n;i++){
+  assert.equal(escrow.items[i],originals[i]);movePrivateMoatVessel(escrow,i,collector,i,mode);
+  assert.equal(collector.items[i],originals[i]);assert.deepEqual(collector.items[i][opaque],originals[i][opaque]);
+  assert.throws(()=>movePrivateMoatVessel(escrow,i,collector,i+n,mode),/not one original/);
+ }
+ assert.equal(collector.items.filter(Boolean).length,n);assert.ok(escrow.items.every(x=>!x));
+ assert.ok(collector.items.every(x=>x.typeId!== 'minecraft:bucket'));
+});
+test('Private native custody refuses foreign/occupied/invalid/aliased targets without mutation',()=>{
+ const source=physical([new Native('minecraft:water_bucket','original')]),foreign=new Native('minecraft:stone','foreign'),target=physical([foreign]);
+ for(const attempt of [()=>movePrivateMoatVessel(source,0,target,0,'water'),()=>movePrivateMoatVessel(source,0,source,1,'water'),
+  ()=>movePrivateMoatVessel(source,-1,target,1,'water'),()=>movePrivateMoatVessel(source,0,target,27,'water'),
+  ()=>movePrivateMoatVessel(source,0,target,1,'dry'),()=>movePrivateMoatVessel(target,0,source,1,'water')])assert.throws(attempt);
+ assert.equal(target.items[0],foreign);assert.equal(source.items[0].id,'original');
+ target.isValid=false;assert.throws(()=>movePrivateMoatVessel(source,0,target,1,'water'),/unavailable/);
+});
+test('Native exceptions after movement retain actual custody; no replay, clone or destructive rollback',()=>{
+ const original=new Native('minecraft:lava_bucket','original'),source=physical([original]),target=physical();
+ const move=source.moveItem;source.moveItem=function(...args){move.apply(this,args);throw Error('native post-move fault');};
+ assert.throws(()=>movePrivateMoatVessel(source,0,target,0,'lava'),/post-move fault/);
+ assert.equal(source.items[0],undefined);assert.equal(target.items[0],original);
+ assert.throws(()=>movePrivateMoatVessel(source,0,target,1,'lava'),/not one original/);
+ assert.equal(target.items.filter(Boolean).length,1);
+});
+test('Private native custody rejects reentrant concurrent source or destination requests',()=>{
+ const source=physical([new Native('minecraft:water_bucket','original')]),target=physical();
+ const get=source.getItem;source.getItem=function(i){
+  assert.throws(()=>movePrivateMoatVessel(source,0,target,1,'water'),/already moving/);return get.call(this,i);
+ };
+ movePrivateMoatVessel(source,0,target,0,'water');assert.equal(target.items[0].id,'original');
+});
