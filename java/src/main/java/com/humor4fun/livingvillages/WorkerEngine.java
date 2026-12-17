@@ -221,9 +221,13 @@ public final class WorkerEngine {
   }
 
   public static boolean go(WorkerEntity worker, BlockPos at) {
+    return go(worker, at, 3.5);
+  }
+
+  static boolean go(WorkerEntity worker, BlockPos at, double arrivalRadius) {
     if (!worker.getWorld().isChunkLoaded(at))
       throw new IllegalArgumentException("Work area is unloaded");
-    if (worker.squaredDistanceTo(Vec3d.ofBottomCenter(at)) < 12.25) {
+    if (worker.squaredDistanceTo(Vec3d.ofBottomCenter(at)) < arrivalRadius * arrivalRadius) {
       worker.getNavigation().stop();
       return true;
     }

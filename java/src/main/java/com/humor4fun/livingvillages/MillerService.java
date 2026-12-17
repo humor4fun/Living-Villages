@@ -68,7 +68,9 @@ final class MillerService {
         if(!w.isChunkLoaded(at)||!net.minecraft.registry.Registries.BLOCK.getId(w.getBlockState(at).getBlock()).toString().equals(s.get("stationType").getAsString()))throw new IllegalArgumentException("Restore/load assigned Miller station");
         var stand=origin.add(s.get("x").getAsInt(),s.get("y").getAsInt(),s.get("z").getAsInt());
         if(!w.getBlockState(stand).isAir()||!w.getBlockState(stand.up()).isAir()||!w.getBlockState(stand.down()).isSolidBlock(w,stand.down()))throw new IllegalArgumentException("Clear Miller standing space");
-        if(!stand.isWithinDistance(staff.getPos(),3)){if(!commit)WorkerEngine.go(staff,stand);throw new IllegalArgumentException("Miller walking to assigned station; grain untouched");}assigned=true;
+        // Navigate inside the attendance radius; the general field-work arrival
+        // radius is wider and can otherwise stop a Miller before admission.
+        if(!stand.isWithinDistance(staff.getPos(),3)){if(!commit)WorkerEngine.go(staff,stand,2);throw new IllegalArgumentException("Miller walking to assigned station; grain untouched");}assigned=true;
       }
     }
     if(!assigned)throw new IllegalArgumentException("Assign Miller to registered completed windmill; lone grindstone is insufficient");
