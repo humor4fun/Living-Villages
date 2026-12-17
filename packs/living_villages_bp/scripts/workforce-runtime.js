@@ -1,4 +1,5 @@
 import {gardenReserves,gardenStation,gardenDelivery} from './gardener.js';
+import {createEventCapture,bedrockEventStorage} from './clerk-events.js';
 import {clerkContext} from './clerk.js';
 import {createClerk} from './clerk-runtime.js';
 import {farmerReserves,farmerHoused} from './farmer-plan.js';
@@ -54,10 +55,20 @@ export function createWorkforce(options){
  const production=createWorkerProduction(api),exploration=createWorkerExploration({...api,production}),quarries=createWorkerQuarries({...api,production}),upgrades=createWorkerUpgrades(api);
  const serviceRecords=new Map(),serviceErrors=[];
  const adapter=createNativeServiceAdapter({stores,read,entity,ItemStack,clerkReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);clerkContext({v,r,actor:entity(o.staff),read});},bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))});
- const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{
+ const auditStorage=bedrockEventStorage(world,serviceRecords);
+ function rawServicePut(o,id){
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
-  world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
+  world.setDynamicProperty(SERVICE+o.id,text);if(world.getDynamicProperty(SERVICE+o.id)!==text)throw Error('Service record write did not commit');serviceRecords.set(o.id,o);return o;
+ }
+ const audit=createEventCapture({...auditStorage,readOrder:id=>serviceRecords.get(id),writeOrder:rawServicePut});
+ const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{
+  if(!o){const original=serviceRecords.get(id);if(original)audit.capture(original);return rawServicePut(null,id);}
+  const original=serviceRecords.get(o.id);if(!original&&["completed","cancelled"].includes(o.state)&&!o.clerkAudit)throw Error("Finished order lacks its original source receipt; do not recreate archived work");
+  const receipt=original?.clerkAudit;
+  const saved=rawServicePut({...o,...(receipt?{clerkAudit:receipt}:{})});
+  try{audit.capture(saved);}catch(error){console.warn('[Living Villages] Order retained for audit recovery: '+String(error.message??error));}
+  return serviceRecords.get(o.id);
  },adapter,ready:serviceReady});
  function serviceReady(o){
   const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
@@ -80,7 +91,7 @@ export function createWorkforce(options){
   }
   const j=records.get(o.staff);if(j?.pending||j?.infraReceipt||j?.birth||j?.colony)throw Error("Assigned staff is recovering another operation");
  }
- const clerk=createClerk({world,getVillages,entity,read,records:serviceRecords,inspect:adapter.inspect,diagnose:o=>{serviceReady(o);adapter.prepare(o);},enabled:v=>config(v).enabled});
+ const clerk=createClerk({world,getVillages,audit,auditStorage,entity,read,records:serviceRecords,inspect:adapter.inspect,diagnose:o=>{serviceReady(o);adapter.prepare(o);},enabled:v=>config(v).enabled});
  function stock(v,r){const links=config(v).public;const report=observeStock([...(r?[records.get(r.id)?.store].filter(Boolean):[]),...links],stores,config(v).stockRules??[]);for(const row of report)row.public=links.some(at=>stores.aliases(at,row.at));return report;}
  function stockReady(v,r,a){
   storekeeperStation(v,r,read,a);

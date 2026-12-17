@@ -40,14 +40,17 @@ final class ClerkService {
   }
   static JsonObject load(JsonObject town){return ClerkLedger.validate(town.has("clerkLedger")?town.getAsJsonObject("clerkLedger"):ClerkLedger.empty());}
   static JsonObject sync(ServerWorld w,JsonObject town) {
-    clerk(w,town);var before=load(town);var next=ClerkLedger.update(before,ServiceEngine.orders(w,town));
+    for(var o:ServiceEngine.orders(w,town))ClerkEvents.capture(w,o);
+    var before=load(town);var next=before.deepCopy();
     var shortages=new JsonArray();for(var o:ServiceEngine.orders(w,town)){if(Set.of("completed","cancelled").contains(o.get("state").getAsString()))continue;try{diagnose(w,o);}catch(IllegalArgumentException ex){var shortage=new JsonObject();shortage.add("id",o.get("id"));String reason=ex.getMessage();shortage.addProperty("message",reason.substring(0,Math.min(240,reason.length())));shortages.add(shortage);}}next.add("shortages",shortages);ClerkLedger.validate(next);
-    if(!next.equals(before)){town.add("clerkLedger",next);SettlementState.get(w).checkpoint(w);}return next;
+    if(!next.equals(before)){town.add("clerkLedger",next);SettlementState.get(w).markDirty();}if(SettlementState.get(w).isDirty())SettlementState.get(w).checkpoint(w);return next;
   }
   static void tick(ServerWorld w){for(var e:SettlementState.get(w).towns)try{sync(w,e.getAsJsonObject());}catch(RuntimeException ex){/* Audit has no authority over orders, construction or custody. */}}
   static void show(ServerPlayerEntity player,JsonObject town,int page) {
-    var w=player.getServerWorld();JsonObject ledger;try{ledger=sync(w,town);player.sendMessage(Text.literal("Town Clerk at the civic desk"),false);}catch(IllegalArgumentException ex){ledger=load(town);player.sendMessage(Text.literal(ex.getMessage()),false);}
-    int size=ledger.getAsJsonArray("entries").size();player.sendMessage(Text.literal(size+"/64 retained transactions. No automatic eviction; full ledgers preserve identities. Read newer work in Service orders."),false);
+    var w=player.getServerWorld();JsonObject ledger;try{clerk(w,town);player.sendMessage(Text.literal("Town Clerk at the civic desk"),false);}catch(IllegalArgumentException ex){player.sendMessage(Text.literal(ex.getMessage()),false);}
+    try{ledger=sync(w,town);}catch(IllegalArgumentException ex){ledger=load(town);player.sendMessage(Text.literal("Order records await recovery: "+ex.getMessage()),false);}
+    int size=ledger.getAsJsonArray("entries").size();player.sendMessage(Text.literal(size+"/64 detailed receipts; older acknowledged outcomes compact explicitly."),false);
+    if(ledger.has("archive")){var a=ledger.getAsJsonObject("archive");player.sendMessage(Text.literal(a.get("count").getAsLong()+" older outcomes archived ("+a.get("committed").getAsLong()+" committed, "+a.get("cancelled").getAsLong()+" cancelled). Archive identity: "+a.get("digest").getAsString()),false);}
     player.sendMessage(Text.literal(ClerkLedger.page(ledger,page)),false);
     for(var o:ServiceEngine.orders(w,town)) {
       if(Set.of("completed","cancelled").contains(o.get("state").getAsString()))continue;

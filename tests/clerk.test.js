@@ -1,6 +1,8 @@
+import {createEventCapture,bedrockEventStorage,prepareEvent,sealEvent,eventJournal,auditHash} from '../packs/living_villages_bp/scripts/clerk-events.js';
+import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CLERK_LIMIT,validateLedger,updateLedger,ledgerPage} from '../packs/living_villages_bp/scripts/clerk-ledger.js';
+import {validateLedger,ledgerPage} from '../packs/living_villages_bp/scripts/clerk-ledger.js';
 import {copyPackage,prepareCopy,recoverCopy,clerkContext} from '../packs/living_villages_bp/scripts/clerk.js';
 import {createClerk} from '../packs/living_villages_bp/scripts/clerk-runtime.js';
 import {createServiceOrders} from '../packs/living_villages_bp/scripts/service-orders.js';
@@ -16,14 +18,11 @@ const blank=()=>({version:1,entries:[]});
 function store(){const slots=new Map();return {size:27,getItem:n=>slots.get(n)?.clone(),setItem(n,item){if(item)slots.set(n,item.clone());else slots.delete(n);},moveItem(n,m,to){if(to.getItem(m))throw Error('Full output');to.setItem(m,this.getItem(n));this.setItem(n,undefined);}};}
 const supplies=()=>new IngredientBundle([new RecordItem('minecraft:paper',2),new RecordItem('minecraft:book',2),new RecordItem('minecraft:ink_sac',2)]);
 function counts(...inventories){const out={};function add(s){if(!s)return;const bag=s.getComponent('minecraft:inventory')?.container;if(bag){for(let n=0;n<bag.size;n++)add(bag.getItem(n));}else{const key=s.nameTag==='Town Clerk ledger copy'?'copy':s.typeId;out[key]=(out[key]??0)+s.amount;}}for(const inv of inventories)for(let n=0;n<inv.size;n++)add(inv.getItem(n));return out;}
-test('One transaction identity survives repeated recovery and pending records never become committed deliveries',()=>{
- let ledger=updateLedger(blank(),[order(),order()]);assert.equal(ledger.entries.length,1);assert.match(ledgerPage(ledger),/Not a committed delivery/);assert.equal(ledger.entries[0].event,'delivery:1:pending');
- ledger=updateLedger(ledger,[order('delivery:1','completed')]);for(let n=0;n<10;n++)ledger=updateLedger(ledger,[order('delivery:1','completed'),order()]);assert.equal(ledger.entries.length,1);assert.equal(ledger.entries[0].event,'delivery:1:committed');assert.match(ledgerPage(ledger),/Committed delivery/);
-});
-test('Capacity never evicts audit identities, destroys source orders or prevents existing rows finishing',()=>{
- const orders=Array.from({length:CLERK_LIMIT+1},(_,n)=>order('delivery:'+n));const original=structuredClone(orders);let ledger=updateLedger(blank(),orders);assert.equal(ledger.entries.length,64);assert.deepEqual(orders,original);
- ledger=updateLedger(ledger,[order('delivery:0','completed'),order('delivery:64','completed')]);assert.equal(ledger.entries[0].state,'completed');assert(!ledger.entries.some(e=>e.id==='delivery:64'));assert(ledger.entries.some(e=>e.id==='delivery:63'));
- assert.throws(()=>validateLedger({...ledger,entries:[ledger.entries[0],ledger.entries[0]]}),/identity/);assert.throws(()=>validateLedger({...ledger,version:99}),/Unsupported/);
+test('Source receipts preserve a single pending or committed transaction identity',()=>{
+ let ledger=blank(),source=order();let p=prepareEvent(ledger,source);source.clerkAudit=p.receipt;ledger=sealEvent(p.ledger,source.id,p.receipt);assert.match(ledgerPage(ledger),/Not a committed delivery/);
+ source.state='completed';p=prepareEvent(ledger,source);source.clerkAudit=p.receipt;ledger=sealEvent(p.ledger,source.id,p.receipt);for(let n=0;n<10;n++)ledger=prepareEvent(ledger,source).ledger;
+ assert.equal(ledger.entries.length,1);assert.equal(ledger.entries[0].event,'delivery:1:committed');assert.match(ledgerPage(ledger),/Committed delivery/);
+ assert.throws(()=>validateLedger({...ledger,entries:[ledger.entries[0],ledger.entries[0]]}),/receipt|identity/);assert.throws(()=>validateLedger({...ledger,version:99}),/Unsupported/);
 });
 test('Paid native clone preserves outer metadata, untouched contents and original unpaid supplies',()=>{
  const original=supplies();original.nameTag='Family writing bag';original.setDynamicProperty('addon:unknown','keep');const before=counts({size:1,getItem:()=>original});const paid=copyPackage(order(),original,RecordItem);
@@ -57,9 +56,50 @@ test('Live housed Clerk must attend an intact accessible assigned civic lectern'
  f.read(f.at).setType('minecraft:air');assert.throws(()=>clerkContext(args),/lectern/);f.read(f.at).setType('minecraft:lectern');f.read(f.stand).setType('minecraft:stone');assert.throws(()=>clerkContext(args),/standing space/);f.read(f.stand).setType('minecraft:air');f.r.home=null;assert.throws(()=>clerkContext(args),/House/);
 });
 test('Persistent shortage records refresh from live supplies after duplicate recovery, even when ledger capacity is full',()=>{
- const f=civic(),records=new Map();let missing=true;const clerk=createClerk({...f.api,records,enabled:()=>true,diagnose(){if(missing)throw Error('Supply one plain paper in the writing bundle');}});
+ const f=civic(),records=new Map();let missing=true;const auditStorage=bedrockEventStorage(f.api.world,records),audit=createEventCapture({...auditStorage,readOrder:id=>records.get(id),writeOrder:o=>records.set(o.id,o)});const clerk=createClerk({...f.api,records,audit,auditStorage,enabled:()=>true,diagnose(){if(missing)throw Error('Supply one plain paper in the writing bundle');}});
  records.set('delivery:1',order());clerk.sync(f.v);clerk.sync(f.v);let report=clerk.report(f.v);assert.equal(report.ledger.entries.length,1);assert.equal(report.ledger.shortages.length,1);assert.match(report.text,/Supply one plain paper/);
  missing=false;report=clerk.report(f.v);assert.equal(report.ledger.shortages.length,0);assert(!report.text.includes('Supply one plain paper'));
- for(let n=2;n<=64;n++)records.set('delivery:'+n,order('delivery:'+n,'completed'));clerk.sync(f.v);records.set('delivery:65',order('delivery:65'));missing=true;report=clerk.report(f.v);assert.equal(report.ledger.entries.length,64);assert.match(report.text,/1 live orders not recorded/);assert.match(report.text,/delivery:65: Supply/);assert(records.has('delivery:65'));
+ for(let n=2;n<=64;n++)records.set('delivery:'+n,order('delivery:'+n,'completed'));clerk.sync(f.v);records.set('delivery:65',order('delivery:65'));missing=true;report=clerk.report(f.v);assert.equal(report.ledger.entries.length,64);assert.equal(report.ledger.archive.count,1);assert.match(report.text,/0 live orders awaiting detailed capture/);assert.match(report.text,/delivery:65: Supply/);assert(records.has('delivery:65'));
  f.read(f.at).setType('minecraft:air');missing=false;report=clerk.report(f.v);assert.equal(report.available,false);assert.equal(report.ledger.entries.length,64);assert(!report.text.includes('Supply one plain paper'));assert(records.has('delivery:65'));
+});
+
+// The source receipt path intentionally has no staff, desk, chunk or paper dependency.
+
+function auditSource(){
+ const props=new Map(),records=new Map();let fault;const world={getDynamicProperty:k=>props.get(k),getDynamicPropertyIds:()=>[...props.keys()],setDynamicProperty(k,v){if(fault?.(k,v,'before'))throw Error('audit restart');if(v===undefined)props.delete(k);else props.set(k,v);if(fault?.(k,v,'after'))throw Error('audit restart');}};
+ const storage=bedrockEventStorage(world,records);
+ function raw(o){world.setDynamicProperty('source:'+o.id,JSON.stringify(o));records.set(o.id,o);}
+ const capture=createEventCapture({...storage,readOrder:id=>records.get(id),writeOrder:raw});
+ function put(o){const previous=records.get(o.id);if(!previous&&["completed","cancelled"].includes(o.state)&&!o.clerkAudit)throw Error("Finished order lacks original source receipt");raw({...o,...(previous?.clerkAudit?{clerkAudit:previous.clerkAudit}:{})});try{capture.capture(records.get(o.id));}catch{}return records.get(o.id);}
+ function archive(id){capture.capture(records.get(id));world.setDynamicProperty('source:'+id,undefined);records.delete(id);}
+ function reload(){records.clear();for(const [k,v]of props)if(k.startsWith('source:')){const o=JSON.parse(v);records.set(o.id,o);}}
+ return {world,props,records,storage,capture,put,archive,reload,fault:f=>fault=f};
+}
+test('Committed work archived before any Clerk observation is durably captured exactly once',()=>{
+ const f=auditSource();f.put(order('delivery:701','queued'));f.put(order('delivery:701','completed'));const receipt=structuredClone(f.records.get('delivery:701'));f.archive(receipt.id);f.reload();assert.equal(f.records.size,0);
+ let ledger=f.storage.load('town');assert.equal(ledger.entries.length,1);assert.equal(ledger.entries[0].event,'delivery:701:committed');assert.equal(ledger.entries[0].sealed,true);
+ // Duplicate terminal recovery before detail retirement updates the same row.
+ f.put(receipt);f.archive(receipt.id);ledger=f.storage.load('town');assert.equal(ledger.entries.length,1);assert.equal(ledger.archive.count,0);
+});
+test('Unavailable Clerk and full ledger retain later deliveries with explicit bounded archive identities',()=>{
+ const f=auditSource();let first;
+ for(let n=1;n<=160;n++){f.put(order('delivery:'+n,'queued'));const o=f.put(order('delivery:'+n,n%3===0?'cancelled':'completed'));if(n===1)first=structuredClone(o);f.archive(o.id);}
+ let ledger=f.storage.load('town');assert.equal(ledger.entries.length,64);assert.equal(ledger.archive.count,96);assert.equal(ledger.archive.committed+ledger.archive.cancelled+ledger.entries.length,160);assert.equal(ledger.entries.at(-1).id,'delivery:160');assert.equal(ledger.archive.digest.length,64);assert.equal(ledger.legacy.length,0);
+ const before=structuredClone(ledger);f.put(first);f.archive(first.id);f.reload();ledger=f.storage.load('town');assert.deepEqual(ledger,before,'Source receipt suppresses replay after detailed row compaction');
+ assert(f.props.size<20,'Bounded image and source records, not an unbounded queue');
+ assert.throws(()=>f.put(order('delivery:1','completed')),/source receipt/);assert.throws(()=>f.capture.capture(order('delivery:1','completed')),/no longer registered/);assert.deepEqual(f.storage.load('town'),before,'A stale anonymous callback after archive cannot invent another delivery');
+});
+for(const boundary of ['chunk','manifest','source'])for(const edge of ['before','after'])test(`Commit plus archive interruption at ${boundary}/${edge} retains source or acknowledged event`,()=>{
+ const f=auditSource();f.put(order('delivery:900','queued'));let fired=false;f.fault((k,v,e)=>{const match=boundary==='chunk'?k.startsWith('living_villages:clerk_data_')&&v!==undefined:boundary==='manifest'?k==='living_villages:clerk_town':k==='source:delivery:900'&&v?.includes('delivery:900:committed');if(!fired&&match&&e===edge){fired=true;return true;}return false;});
+ f.put(order('delivery:900','completed'));assert(fired);f.reload();assert(f.records.has('delivery:900'),'Source remains until successful audit acknowledgement and archive');f.fault(null);f.archive('delivery:900');f.reload();const ledger=f.storage.load('town');assert.equal(ledger.entries.length,1);assert.equal(ledger.entries[0].event,'delivery:900:committed');assert.equal(ledger.entries[0].sealed,true);assert.equal(f.records.size,0);
+});
+test('Unacknowledged terminal rows cannot retire, and source shortages refresh without a Clerk',()=>{
+ const f=auditSource();f.put(order('delivery:1','waiting'));assert.deepEqual(f.storage.load('town').shortages,[{id:'delivery:1',message:'Supply paper'}]);f.put({...order('delivery:1','working'),reason:'Preparing'});assert.equal(f.storage.load('town').shortages.length,0);
+ f.put(order('delivery:1','completed'));f.archive('delivery:1');assert.equal(f.storage.load('town').shortages.length,0);
+ let journal=eventJournal(blank());for(let n=1;n<=64;n++)journal=prepareEvent(journal,order('delivery:'+n,'completed')).ledger;
+ assert.throws(()=>prepareEvent(journal,order('delivery:65','completed')),/recovery pending/);assert.equal(journal.entries.length,64);assert.equal(journal.archive.count,0);
+});
+test('Audit archive hash uses standard SHA-256 and legacy identities migrate without fabricated outcomes',()=>{
+ for(const text of ['', 'abc', '0'.repeat(64)+'\n1\ndelivery:1\ndelivery:1:committed\nnative_delivery\ncompleted'])assert.equal(auditHash(text),createHash('sha256').update(text).digest('hex'));
+ const legacy={version:1,entries:[{id:'legacy:1',service:'native_delivery',state:'completed',reason:'Delivered',event:'legacy:1:committed'},{id:'legacy:2',service:'native_delivery',state:'prepared',reason:'Inspect stores',event:'legacy:2:pending'}]};const journal=eventJournal(legacy);assert.deepEqual(journal.legacy,legacy.entries);assert.equal(journal.archive.count,0);assert.equal(journal.entries.length,0);
 });

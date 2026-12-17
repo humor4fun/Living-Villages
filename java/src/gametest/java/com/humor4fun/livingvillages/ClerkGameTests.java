@@ -61,4 +61,25 @@ public class ClerkGameTests implements FabricGameTest {
     c.complete();
   }
 
+  private static com.google.gson.JsonObject auditOrder(String id,String town,BlockPos a,BlockPos b,String state){
+    var o=new com.google.gson.JsonObject();o.addProperty("version",2);o.addProperty("id",id);o.addProperty("village",town);o.addProperty("staff",java.util.UUID.randomUUID().toString());o.addProperty("role","clerk");o.addProperty("service","native_delivery");o.addProperty("definition",1);o.addProperty("source",a.asLong());o.addProperty("destination",b.asLong());o.addProperty("slot",0);o.addProperty("progress",2);o.addProperty("state",state);o.addProperty("reason",state.equals("completed")?"Checked native shipment delivered":"Requested work; no delivery promised");return o;
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clerk-source-audit",tickLimit=400)
+  public void clerkCommittedNativeShipmentArchivesWithoutClerkAndSurvivesFullLedgerRecovery(TestContext c)throws Exception{
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(96000);var b=a.east(32);reset(c,a,b);
+    var state=SettlementState.get(w);var town=com.google.gson.JsonParser.parseString("{\"id\":\"clerk-source-audit\",\"residents\":[],\"completed\":[]}").getAsJsonObject();state.towns.add(town);
+    try{
+      var j=ServiceCustody.journal(w);String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);ServiceEngine.save(w,auditOrder(id,"clerk-source-audit",a,b,"queued"));NativeCustody.begin(id,adapter.prepare(a,0,b,0),j::put,adapter);
+      for(int n=0;n<6;n++){reload(c,a,b);NativeCustody.recover(id,j.get(id),false,j::put,new NativeStoreCustody(w,id,j));}
+      c.assertEquals(j.get(id).getString("phase"),"done","Only a checked real committed shipment enters audit");var delivered=NativeInventories.at(w,b).getStack(0).copy();
+      var committed=auditOrder(id,"clerk-source-audit",a,b,"completed");ServiceEngine.save(w,committed);var saved=ServiceEngine.orders(w,town).get(0).deepCopy();ServiceEngine.archive(w,saved);
+      c.assertTrue(ServiceEngine.orders(w,town).isEmpty(),"Archive succeeds without observing Clerk, desk or paper");c.assertEquals(ClerkService.load(town).getAsJsonArray("entries").get(0).getAsJsonObject().get("event").getAsString(),id+":committed","Real shipment receipt retained before source disappears");
+      for(int n=1;n<=96;n++){var request=auditOrder("audit-cancel:"+n,"clerk-source-audit",a,b,"queued");ServiceEngine.save(w,request);ServiceOrders.cancel(request,o->ServiceEngine.save(w,o));ServiceEngine.archive(w,request);}
+      var ledger=ClerkService.load(town).deepCopy();c.assertEquals(ledger.getAsJsonArray("entries").size(),64,"Bounded detailed receipts");c.assertEquals(ledger.getAsJsonObject("archive").get("committed").getAsInt(),1,"Exactly one real archived delivery; cancellations never become goods");
+      ServiceEngine.save(w,saved);ServiceEngine.archive(w,saved);c.assertTrue(ledger.equals(ClerkService.load(town)),"Old source receipt cannot count twice after detail retirement");try{ServiceEngine.save(w,committed);throw new AssertionError("Anonymous archived completion was recreated");}catch(IllegalArgumentException expected){}c.assertTrue(ItemStack.areEqual(delivered,NativeInventories.at(w,b).getStack(0)),"Audit and duplicate recovery do not touch native cargo or metadata");c.assertTrue(NativeInventories.at(w,a).getStack(0).isEmpty(),"No source recreation");
+      var durable=SettlementState.read(state.writeNbt(new NbtCompound(),w.getRegistryManager()),w.getRegistryManager());var reloaded=durable.towns.asList().stream().map(com.google.gson.JsonElement::getAsJsonObject).filter(t->t.get("id").equals(town.get("id"))).findFirst().orElseThrow();c.assertTrue(ledger.equals(ClerkService.load(reloaded)),"Full source audit and compaction identities survive native NBT reload");
+    }finally{for(var o:ServiceEngine.orders(w,town))state.serviceOrders.remove(o);state.towns.remove(town);state.markDirty();}
+    c.complete();
+  }
+
 }

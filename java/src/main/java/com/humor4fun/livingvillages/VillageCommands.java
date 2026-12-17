@@ -381,9 +381,9 @@ public final class VillageCommands {
               }))))))));
 
           root.then(literal("ledger").executes(c->run(c.getSource(),p->ClerkService.show(p,town(p),0)))
-              .then(argument("page",IntegerArgumentType.integer(1,64)).executes(c->run(c.getSource(),p->ClerkService.show(p,town(p),IntegerArgumentType.getInteger(c,"page")-1)))));
+              .then(argument("page",IntegerArgumentType.integer(1,128)).executes(c->run(c.getSource(),p->ClerkService.show(p,town(p),IntegerArgumentType.getInteger(c,"page")-1)))));
           root.then(literal("clerkcopy").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
-              .then(argument("slot",IntegerArgumentType.integer(1,54)).then(argument("page",IntegerArgumentType.integer(1,64))
+              .then(argument("slot",IntegerArgumentType.integer(1,54)).then(argument("page",IntegerArgumentType.integer(1,128))
                   .executes(c->run(c.getSource(),p->{var t=town(p);ClerkService.request(p,t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,IntegerArgumentType.getInteger(c,"page")-1);}))))));
           root.then(
               literal("services")

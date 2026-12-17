@@ -14,14 +14,9 @@ import org.junit.jupiter.api.*;
 class ClerkLedgerTest {
   @BeforeAll static void bootstrap(){SharedConstants.createGameVersion();Bootstrap.initialize();}
   static JsonObject order(String id,String state){var o=new JsonObject();o.addProperty("id",id);o.addProperty("service","native_delivery");o.addProperty("state",state);o.addProperty("reason","Supply the selected input slot");return o;}
-  @Test void duplicateRecoveryKeepsOneIdentityAndNoPendingDelivery(){
-    var o=order("issued:1","prepared");var ledger=ClerkLedger.update(ClerkLedger.empty(),List.of(o,o));assertEquals(1,ledger.getAsJsonArray("entries").size());assertTrue(ClerkLedger.page(ledger,0).contains("Not a committed delivery"));
-    ledger=ClerkLedger.update(ledger,List.of(order("issued:1","completed")));for(int n=0;n<12;n++)ledger=ClerkLedger.update(ledger,List.of(o,order("issued:1","completed")));
-    assertEquals(1,ledger.getAsJsonArray("entries").size());assertEquals("issued:1:committed",ledger.getAsJsonArray("entries").get(0).getAsJsonObject().get("event").getAsString());
-  }
-  @Test void fullLedgerPreservesEveryRetainedIdentityAndSourceOrders(){
-    var orders=new ArrayList<JsonObject>();for(int n=0;n<65;n++)orders.add(order("issued:"+(n+1),"working"));var original=orders.toString();var ledger=ClerkLedger.update(ClerkLedger.empty(),orders);assertEquals(64,ledger.getAsJsonArray("entries").size());assertEquals(original,orders.toString());
-    var next=ClerkLedger.update(ledger,List.of(order("issued:1","completed"),order("issued:65","completed")));assertEquals("completed",next.getAsJsonArray("entries").get(0).getAsJsonObject().get("state").getAsString());assertFalse(next.toString().contains("issued:65"));
+  @Test void legacyPageKeepsIdentityAndDoesNotInventPendingDelivery(){
+    var ledger=ClerkLedger.empty();var row=order("issued:1","prepared");row.addProperty("event","issued:1:pending");ledger.getAsJsonArray("entries").add(row);assertTrue(ClerkLedger.page(ledger,0).contains("Not a committed delivery"));assertTrue(ClerkLedger.page(ledger,0).contains("issued:1:pending"));
+    var migrated=ClerkEvents.upgrade(ledger);assertEquals(ledger.get("entries"),migrated.get("legacy"));assertTrue(migrated.getAsJsonArray("entries").isEmpty());
   }
   static ItemStack bundle(){var item=new ItemStack(Items.BUNDLE);item.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Family writing bag"));item.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.PAPER,2),new ItemStack(Items.BOOK,2),new ItemStack(Items.INK_SAC,2))));return item;}
   @Test void copyPaysOnlyRealWritingSuppliesAndPreservesOriginalNativeMetadata(){
