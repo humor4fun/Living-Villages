@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "living_villages:item_pump_tier4",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

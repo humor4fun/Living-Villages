@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {DIRECTIONS,MACHINE,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
+import {PUMP_IDS,PUMP_MATERIALS,pumpRecipes,pumpTier,pumpSpeed} from "../packs/living_villages_bp/scripts/pump-tiers.js";
 const output=new Map(),json=(name,value)=>output.set(name,JSON.stringify(value,null,2)+"\n");
 const cube=(origin,size,material="body")=>({origin,size,uv:Object.fromEntries(["north","south","east","west","up","down"].map(face=>[face,{uv:[0,0],uv_size:[16,16],material_instance:material}]))});
 const model=(name,cubes)=>({description:{identifier:"geometry.living_villages."+name,texture_width:16,texture_height:16,visible_bounds_width:2,visible_bounds_height:2,visible_bounds_offset:[0,0.5,0]},bones:[{name:"body",pivot:[0,0,0],cubes}]});
@@ -30,14 +31,16 @@ for(const direction of Object.keys(DIRECTIONS)) {
     geometries.push(model("item_pump_"+direction+(state==="idle"?"":"_"+state),[...parts,...mechanism].map(c=>({...c,...rotate(c.origin,c.size,direction)}))));
   }
 }
+// Small tracer beside the opaque pipe, driven by the actual custody carrier's position.
+json("packs/living_villages_rp/models/entity/pump_packet.geo.json",{format_version:"1.12.0","minecraft:geometry":[{description:{identifier:"geometry.living_villages.pump_packet",texture_width:16,texture_height:16,visible_bounds_width:2,visible_bounds_height:2,visible_bounds_offset:[0,.5,0]},bones:[{name:"tracer",pivot:[0,0,0],cubes:[{origin:[4,4,4],size:[2,2,2],uv:[0,0]}]}]}]});
 json("packs/living_villages_rp/models/blocks/machinery.geo.json",{format_version:"1.12.0","minecraft:geometry":geometries});
 const material=texture=>({texture,render_method:"opaque",ambient_occlusion:true,face_dimming:true});
-for(const [kind,id] of Object.entries(MACHINE)) {
+for(const [kind,id] of [...Object.entries(MACHINE),...PUMP_IDS.slice(1).map(id=>["pump",id])]) {
   const name=id.split(":")[1],pump=kind==="pump";
   const block={description:{identifier:id,menu_category:{category:"construction"},...(pump ? {states:{"living_villages:direction":Object.keys(DIRECTIONS),"living_villages:motion":["idle","extracting","pushing","waiting"]}} : {})},components:{
-    "minecraft:display_name":({quarry:"Framed Quarry",frame:"Quarry Frame",pipe:"Item Pipe",pump:"Directional Item Pump"})[kind],
+    "minecraft:display_name":({quarry:"Framed Quarry",frame:"Quarry Frame",pipe:"Item Pipe",pump:"Directional Item Pump"})[kind]+(pump?` · Tier ${pumpTier(id)} · ${pumpSpeed(pumpTier(id))} blocks/s`:""),
     "minecraft:geometry":"geometry.living_villages."+(pump ? "item_pump_north" : name),
-    "minecraft:material_instances":{"*":material("iron_block"),body:material("iron_block"),accent:material("gold_block"),shaft:material("stone")},
+    "minecraft:material_instances":{"*":material("iron_block"),body:material(pump?PUMP_MATERIALS[pumpTier(id)-1]:"iron_block"),accent:material("gold_block"),shaft:material("stone")},
     "minecraft:destructible_by_mining":{seconds_to_destroy:kind==="quarry" ? 3 : 1},"tag:minecraft:is_pickaxe_item_destructible":{},
     "minecraft:destructible_by_explosion":{explosion_resistance:6},"minecraft:light_dampening":0,
     "minecraft:loot":"loot_tables/blocks/"+name+".json"
@@ -53,7 +56,8 @@ for(const [kind,id] of Object.entries(MACHINE)) {
 }
 const recipes={quarry:{pattern:["IRI","IPI","IFI"],key:{I:"iron_ingot",R:"redstone",P:"diamond_pickaxe",F:"furnace"},count:1},frame:{pattern:["NNN","NSN","NNN"],key:{N:"iron_nugget",S:"stick"},count:8},pipe:{pattern:["IGI","G G","IGI"],key:{I:"iron_ingot",G:"glass"},count:16},pump:{pattern:["IRI","IPI","IRI"],key:{I:"iron_ingot",R:"redstone",P:"piston"},count:1}};
 for(const [kind,r] of Object.entries(recipes))json("packs/living_villages_bp/recipes/"+kind+".json",{format_version:"1.21.90","minecraft:recipe_shaped":{description:{identifier:MACHINE[kind]},tags:["crafting_table"],pattern:r.pattern,key:Object.fromEntries(Object.entries(r.key).map(([k,item])=>[k,{item:"minecraft:"+item}])),unlock:[{item:"minecraft:iron_ingot"}],result:{item:MACHINE[kind],count:r.count}}});
-const blocks=JSON.parse(fs.readFileSync("packs/living_villages_rp/blocks.json","utf8"));for(const id of Object.values(MACHINE))blocks[id]={sound:"metal"};json("packs/living_villages_rp/blocks.json",blocks);
+for(const r of pumpRecipes.slice(1))json("packs/living_villages_bp/recipes/pump_tier"+r.tier+".json",{format_version:"1.21.90","minecraft:recipe_shaped":{description:{identifier:r.id},tags:["crafting_table"],pattern:r.pattern,key:Object.fromEntries(Object.entries(r.key).map(([k,item])=>[k,{item}])),unlock:[{item:r.key.P}],result:{item:r.id,count:1}}});
+const blocks=JSON.parse(fs.readFileSync("packs/living_villages_rp/blocks.json","utf8"));for(const id of [...Object.values(MACHINE),...PUMP_IDS.slice(1)])blocks[id]={sound:"metal"};json("packs/living_villages_rp/blocks.json",blocks);
 for(const [name,value] of output) {
   if(process.argv.includes("--check")){if(fs.readFileSync(name,"utf8")!==value)throw new Error("Stale machinery asset "+name);}
   else {fs.mkdirSync(path.dirname(name),{recursive:true});fs.writeFileSync(name,value);}

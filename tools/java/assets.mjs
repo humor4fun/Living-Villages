@@ -1,3 +1,4 @@
+import {PUMP_IDS,PUMP_MATERIALS,PUMP_SPEEDS} from "../../packs/living_villages_bp/scripts/pump-tiers.js";
 import {PAVER_ROTATIONS} from '../../packs/living_villages_bp/scripts/light-paver.js';
 import {MASONRY} from '../../packs/living_villages_bp/scripts/economy.js';
 import fs from 'node:fs';
@@ -19,22 +20,25 @@ block('quarry_frame',{textures:{metal:'minecraft:block/iron_block',particle:'min
 const pipeElement=cube([5,0,5],[11,16,11],'#metal');pipeElement.faces.up.texture='#port';pipeElement.faces.down.texture='#port';
 block('item_pipe',{textures:{metal:'minecraft:block/iron_block',port:'minecraft:block/gold_block',particle:'minecraft:block/iron_block'},elements:[pipeElement]},{id:'living_villages:item_pipe'});
 write('assets/living_villages/blockstates/item_pipe.json',{variants:{'axis=y':{model:'living_villages:block/item_pipe'},'axis=x':{model:'living_villages:block/item_pipe',x:90,y:90},'axis=z':{model:'living_villages:block/item_pipe',x:90}}});
-const pumpTextures={metal:'minecraft:block/iron_block',arrow:'minecraft:block/gold_block',shaft:'minecraft:block/stone',particle:'minecraft:block/iron_block'};
+for(const [tier,id] of PUMP_IDS.map((id,i)=>[i,id.split(':')[1]])) {
+lang['block.living_villages.'+id]=`Directional Item Pump · Tier ${tier+1} · ${PUMP_SPEEDS[tier]} blocks/s`;
+const pumpTextures={metal:'minecraft:block/'+PUMP_MATERIALS[tier],arrow:'minecraft:block/gold_block',shaft:'minecraft:block/stone',particle:'minecraft:block/iron_block'};
 const pumpElements=[cube([3,3,3],[13,13,13],'#metal'),cube([5,5,0],[11,11,16],'#shaft'),cube([7,13,1],[9,14,15],'#arrow'),cube([5,13,3],[11,14,5],'#arrow')];
 for(const [stroke,z] of [[0,7],[1,11],[2,3],[3,7]]) {
  const model={textures:pumpTextures,elements:[...pumpElements,cube([2,2,z],[14,14,z+2],'#arrow'),cube([14,stroke===3?11:6,7],[15,stroke===3?14:9,9],'#shaft')]};
- if(stroke===0)block('item_pump',model,{id:'living_villages:item_pump'});
- else write(`assets/living_villages/models/block/item_pump_${stroke}.json`,model);
+ if(stroke===0)block(id,model,{id:'living_villages:'+id});
+ else write(`assets/living_villages/models/block/${id}_${stroke}.json`,model);
 }
-write('assets/living_villages/blockstates/item_pump.json',{variants:Object.fromEntries([['north',0,0],['east',90,0],['south',180,0],['west',270,0],['up',0,270],['down',0,90]].flatMap(([f,y,x])=>[0,1,2,3].map(stroke=>['facing='+f+',stroke='+stroke,{model:'living_villages:block/item_pump'+(stroke?'_'+stroke:''),x,y}])))});
+write('assets/living_villages/blockstates/'+id+'.json',{variants:Object.fromEntries([['north',0,0],['east',90,0],['south',180,0],['west',270,0],['up',0,270],['down',0,90]].flatMap(([f,y,x])=>[0,1,2,3].map(stroke=>['facing='+f+',stroke='+stroke,{model:'living_villages:block/'+id+(stroke?'_'+stroke:''),x,y}])))});
+}
 block('quarry',{parent:'minecraft:block/cube',textures:{particle:'minecraft:block/iron_block',up:'minecraft:block/diamond_block',down:'minecraft:block/iron_block',north:'minecraft:block/furnace_front',south:'minecraft:block/furnace_side',east:'minecraft:block/furnace_side',west:'minecraft:block/furnace_side'}},{id:'living_villages:quarry'});
-for(const [id,file] of [['quarry','quarry'],['quarry_frame','frame'],['item_pipe','pipe'],['item_pump','pump'],['upgrade_drill_bit','upgrade_drill_bit']]){const r=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/'+file+'.json'))['minecraft:recipe_shaped'];write('data/living_villages/recipe/'+id+'.json',{type:'minecraft:crafting_shaped',category:'redstone',pattern:r.pattern,key:r.key,result:{id:r.result.item,count:r.result.count??1}});write('data/living_villages/advancement/recipes/'+id+'.json',{parent:'minecraft:recipes/root',criteria:{has_iron:{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:iron_ingot']}]}}},requirements:[['has_iron']],rewards:{recipes:['living_villages:'+id]}});}
+for(const [id,file] of [['quarry','quarry'],['quarry_frame','frame'],['item_pipe','pipe'],['item_pump','pump'],['upgrade_drill_bit','upgrade_drill_bit'],...PUMP_IDS.slice(1).map((id,i)=>[id.split(':')[1],'pump_tier'+(i+2)])]){const r=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/'+file+'.json'))['minecraft:recipe_shaped'];write('data/living_villages/recipe/'+id+'.json',{type:'minecraft:crafting_shaped',category:'redstone',pattern:r.pattern,key:r.key,result:{id:r.result.item,count:r.result.count??1}});write('data/living_villages/advancement/recipes/'+id+'.json',{parent:'minecraft:recipes/root',criteria:{has_iron:{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:iron_ingot']}]}}},requirements:[['has_iron']],rewards:{recipes:['living_villages:'+id]}});}
 lang['item.living_villages.upgrade_drill_bit']='Upgrade Drill Bit';
 write('assets/living_villages/models/item/upgrade_drill_bit.json',{parent:'minecraft:item/generated',textures:{layer0:'minecraft:item/diamond'}});
 write('assets/living_villages/lang/en_us.json',lang);
 write('data/living_villages/recipe/light_paver.json',{type:'minecraft:crafting_shaped',category:'building',pattern:[' S ','SGS',' S '],key:{S:{item:'minecraft:stone_bricks'},G:{item:'minecraft:glowstone'}},result:{id:'living_villages:light_paver',count:16}});
 write('data/living_villages/advancement/recipes/light_paver.json',{parent:'minecraft:recipes/root',criteria:{has_glowstone:{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:glowstone']}]}}},requirements:[['has_glowstone']],rewards:{recipes:['living_villages:light_paver']}});
-write('data/minecraft/tags/block/mineable/pickaxe.json',{replace:false,values:['living_villages:light_paver','living_villages:quarry','living_villages:quarry_frame','living_villages:item_pipe','living_villages:item_pump']});
+write('data/minecraft/tags/block/mineable/pickaxe.json',{replace:false,values:['living_villages:light_paver','living_villages:quarry','living_villages:quarry_frame','living_villages:item_pipe',...PUMP_IDS]});
 write('data/minecraft/tags/block/mineable/axe.json',{replace:false,values:['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry'].map(w=>'living_villages:'+w+'_stump')});
 console.log('Generated native Java block models, loot, translations and 16-paver recipe.');
 

@@ -22,6 +22,7 @@ public final class VillageEntities {
           Identifier.of(LivingVillages.ID, "pump_packet"),
           EntityType.Builder.create(PumpPacketEntity::new, SpawnGroup.MISC)
               .dimensions(.1F, .1F)
+              .trackingTickInterval(1)
               .maxTrackingRange(4)
               .build("living_villages:pump_packet"));
 

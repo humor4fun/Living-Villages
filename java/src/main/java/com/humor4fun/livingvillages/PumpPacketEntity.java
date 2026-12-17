@@ -16,6 +16,7 @@ public final class PumpPacketEntity extends Entity {
   BlockPos controller = BlockPos.ORIGIN, destination = BlockPos.ORIGIN;
   Direction direction = Direction.NORTH;
   int progress;
+  int distanceUnits, tier = 1;
   int journalVersion = 1;
   boolean returning;
   String phase = "prepared", status = "Native extraction prepared; never replay";
@@ -41,6 +42,8 @@ public final class PumpPacketEntity extends Entity {
     nbt.putLong("destination", destination.asLong());
     nbt.putString("direction", direction.getName());
     nbt.putInt("progress", progress);
+    nbt.putInt("distanceUnits", distanceUnits);
+    nbt.putInt("pumpTier", tier);
     nbt.putBoolean("returning", returning);
     nbt.putString("phase", phase);
     nbt.putString("status", status);
@@ -63,15 +66,21 @@ public final class PumpPacketEntity extends Entity {
     returning = nbt.getBoolean("returning");
     direction = savedDirection;
     progress = nbt.getInt("progress");
+    distanceUnits = nbt.contains("distanceUnits",3)?nbt.getInt("distanceUnits"):progress*20;
+    tier = nbt.contains("pumpTier",3)?nbt.getInt("pumpTier"):1;
     phase = nbt.getString("phase");
     status = nbt.getString("status");
+  }
+
+  Vec3d transitPosition() {
+    return Vec3d.ofCenter(controller).add(direction.getOffsetX()*distanceUnits/20.0,direction.getOffsetY()*distanceUnits/20.0,direction.getOffsetZ()*distanceUnits/20.0);
   }
 
   @Override
   public void tick() {
     super.tick();
     setVelocity(Vec3d.ZERO);
-    if (getWorld() instanceof ServerWorld w && w.getTime() % 10 == 0) {
+    if (getWorld() instanceof ServerWorld w) {
       try {
         PumpPackets.step(w, this);
       } catch (RuntimeException ex) {

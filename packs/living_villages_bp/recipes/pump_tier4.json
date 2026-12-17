@@ -1,0 +1,36 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "living_villages:item_pump_tier4"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "MRM",
+      "RPR",
+      "MRM"
+    ],
+    "key": {
+      "M": {
+        "item": "minecraft:gold_ingot"
+      },
+      "R": {
+        "item": "minecraft:redstone"
+      },
+      "P": {
+        "item": "living_villages:item_pump_tier3"
+      }
+    },
+    "unlock": [
+      {
+        "item": "living_villages:item_pump_tier3"
+      }
+    ],
+    "result": {
+      "item": "living_villages:item_pump_tier4",
+      "count": 1
+    }
+  }
+}

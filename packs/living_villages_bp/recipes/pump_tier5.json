@@ -1,0 +1,33 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:recipe_shaped": {
+    "description": {
+      "identifier": "living_villages:item_pump_tier5"
+    },
+    "tags": [
+      "crafting_table"
+    ],
+    "pattern": [
+      "MMM",
+      "MPM",
+      "MMM"
+    ],
+    "key": {
+      "M": {
+        "item": "minecraft:gold_block"
+      },
+      "P": {
+        "item": "living_villages:item_pump_tier4"
+      }
+    },
+    "unlock": [
+      {
+        "item": "living_villages:item_pump_tier4"
+      }
+    ],
+    "result": {
+      "item": "living_villages:item_pump_tier5",
+      "count": 1
+    }
+  }
+}
