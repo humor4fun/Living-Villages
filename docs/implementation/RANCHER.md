@@ -24,7 +24,7 @@ Policy output never authorizes replay or synthesizes a baby, wool, eggs or milk.
 
 ## Pinned primary research
 
-The current branch base is `cbd2219e9e8d3c585fb885114689c7ebd757084e`.
+The initial research base is `cbd2219e9e8d3c585fb885114689c7ebd757084e`.
 Its manifest declares engine `[1,26,40]` and `@minecraft/server` `2.9.0`, while
 the worker instruction identifies production API `2.0`. Do not silently change
 the manifest or infer that a standalone 2.9 harness qualifies production 2.0.
