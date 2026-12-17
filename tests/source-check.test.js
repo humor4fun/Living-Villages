@@ -86,7 +86,8 @@ test('Source fixture retains only registered authored illustration inputs in the
   // A registered authored input is required source, never deferred generated art.
   for(const source of authored){
    const input=path.join(root,source),bytes=fs.readFileSync(input);fs.unlinkSync(input);
-   try{assert.throws(()=>renderSourceBytes(),/ENOENT/,source);}finally{fs.writeFileSync(input,bytes);}
+   try{assert.throws(()=>renderSourceBytes(),error=>error.code==='ENOENT'&&error.path===input,'Missing registered source must fail: '+source);}
+   finally{fs.writeFileSync(input,bytes);}
   }
   assert.deepEqual(assetInventory(),authored);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
