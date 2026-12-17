@@ -43,7 +43,7 @@ function locate(o,from,to){
   if(matches.length>1)throw Error('Duplicate native batch marker; inspect stores without replay');return matches[0];
  });
 }
-function room(to,n){const slots=[];for(let s=0;s<to.size;s++)if(!to.getItem(s))slots.push(s);if(slots.length<n)throw Error(`Bakery output needs ${n} empty package slots; ingredients untouched or paid packages retained`);return slots;}
+function room(to,n){const slots=[];for(let s=0;s<to.size;s++)if(!to.getItem(s))slots.push(s);if(slots.length<n)throw Error(`Bakery output needs ${n} empty package slots; ingredients untouched or paid packages retained`);return slots.slice(0,n);}
 export function recoverBakery(o,{from,to,ItemStack,ready=()=>{}}){
  let found=locate(o,from,to);
  if(o.cancelRequested)return {state:'cancelled',reason:'Batch cancelled; retained native packages stay accessible. Spent ingredients are not refunded; no replay'};
@@ -56,7 +56,11 @@ export function recoverBakery(o,{from,to,ItemStack,ready=()=>{}}){
  // snapshot can coexist with a collected paid package. Cancel incomplete conversion;
  // each already-paid milk bundle retains its exact one returned bucket, never a refund.
  if(found.some(p=>p.item.getDynamicProperty(PHASE)!=='paid'))return {state:'cancelled',reason:'Interrupted before complete conversion. Inspect accessible staged/paid bundles: unspent ingredients and any returned buckets remain; no further debit, refund or replacement food'};
- for(const p of found){if(p.output)continue;ready();const slot=room(to,1)[0];p.inv.moveItem(p.n,slot,to);}
+ // The complete delivery loop is synchronous. The readiness gate above applies to
+ // every move; a throwing move exits, and a later recovery rechecks the live site.
+ // Re-scanning the whole oven area per package can exhaust the bounded world-read
+ // budget and falsely report a missing home after a valid cake conversion.
+ for(const p of found){if(p.output)continue;const slot=room(to,1)[0];p.inv.moveItem(p.n,slot,to);}
  return {state:'completed',reason:'Delivered paid native batch: '+bakeryDescription(o.service)};
 }
 export function prepareBakery({o,from,to,ItemStack,ready}){
