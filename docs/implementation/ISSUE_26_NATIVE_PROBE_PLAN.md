@@ -137,3 +137,14 @@ truncated records, unsupported required API and any bound failure reject evidenc
 No GameTest/Beta/world mechanics/restart/crash/device qualification is part of
 this smoke. Exact private seal path and plan hash live in the durable handoff.
 Preserve all frozen inputs after handing it to root. No engine grant is implied.
+
+## Post-refusal mount repair
+
+The manager's second smoke attempt exited before BDS because `/engine` could not
+be created under read-only root. Source now mounts private run first, then engine
+RO at its prepared empty `/run/engine` directory. Root-authorized real no-op
+probe uses this same tracked builder with tiny fake marker/sentinels, never BDS.
+Exact result/log/limits are in the durable handoff. Preserve both prior namespace
+and mount refusal attempts. Manager owns fresh preparation in its actual intended
+context after source review and a separate future engine grant; no new final
+engine plan is prepared by this worker. Both-edition paid scope stays incomplete.

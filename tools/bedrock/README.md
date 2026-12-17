@@ -166,3 +166,31 @@ Preparation accepts only safe relative directory paths with zero bytes and a
 native directory mode, rejects duplicate/file-directory collisions, and verifies
 the complete directory set as well as file bytes. The plan seals that directory
 set and execution rechecks it. This does not weaken plain-file/symlink checks.
+
+### Private engine mount repair and no-op admission
+
+Create an empty owned `RUN/engine` mountpoint during preparation. After root is
+read-only, bind the owned run at existing `/run` **before** binding the engine
+read-only at `/run/engine`. Asset links, native binary hash/exec and library path
+use `/run/engine`. Never create `/engine` on the host or widen root permissions.
+`mount_argv` is shared by the engine runner and no-op probe; it refuses a missing
+or nonempty private engine mountpoint. Manager prepares the next real engine
+attempt in its intended host context after source review; old failures stay intact.
+
+Only with explicit root authorization, run the tracked no-op (not a BDS grant):
+
+```sh
+python3 tools/bedrock/layout_probe.py --attempt UNIQUE
+```
+
+It creates only tiny fake-engine/sentinel files in ignored owned scratch. It uses
+the same bwrap mount layout with private user/net/PID namespaces, checks actual
+private loopback and PID/proc namespace identity, requires EROFS for engine/host/
+original-alias writes, and verifies private run/HOME/TMP writes. Postguards check
+marker/sentinels unchanged, mountpoint empty and host TMP untouched. It records
+exact source/tools/argv/log hash and clean stop/wait. Bound:8s alarm+at most6s
+cleanup, <=15s;128MiB inherited address-space ceiling,96MiB sampled child-group
+RSS,2CPU affinity,64KiB output,2MiB private disk. A refused namespace/mount is
+FAILED_OR_UNSUPPORTED with preserved evidence; no fallback or retry. The no-op
+never calls `ns_exec` or BDS, accepts no real engine path and provides no native
+API/gameplay/save/device acceptance. Offline tests never invoke bwrap.

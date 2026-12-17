@@ -23,14 +23,14 @@ def main():
         request = struct.pack("16sH14s", b"lo", 0, b"")
         flags = struct.unpack("16sH14s", fcntl.ioctl(channel.fileno(), 0x8913, request))[1]
         fcntl.ioctl(channel.fileno(), 0x8914, struct.pack("16sH14s", b"lo", flags | 1, b""))
-    with open("/engine/bedrock_server", "rb") as stream:
+    with open("/run/engine/bedrock_server", "rb") as stream:
         actual = hashlib.file_digest(stream, "sha256").hexdigest()
     if actual != sys.argv[2]:
         raise RuntimeError("Native binary changed before exec")
     print("[LV26-NET] " + json.dumps({"host_inode": host, "net_inode": current,
           "interfaces": interfaces, "loopback_up": True}), flush=True)
-    os.execve("/engine/bedrock_server", ["/engine/bedrock_server"],
-              {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LD_LIBRARY_PATH": "/engine",
+    os.execve("/run/engine/bedrock_server", ["/run/engine/bedrock_server"],
+              {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LD_LIBRARY_PATH": "/run/engine",
                "HOME": "/run/home", "TMPDIR": "/tmp", "XDG_CACHE_HOME": "/run/cache"})
 
 

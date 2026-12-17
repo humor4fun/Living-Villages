@@ -200,13 +200,13 @@ def prepare(args):
     run.mkdir(parents=True, mode=0o700)
     probe = str(uuid.uuid4()); pack, script, data = (str(uuid.uuid4()) for _ in range(3))
     world_name = "moat_" + probe.replace("-", "")
-    for name in ["home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]: (run / name).mkdir(parents=True, exist_ok=True)
+    for name in ["engine", "home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]: (run / name).mkdir(parents=True, exist_ok=True)
     for child in engine.iterdir():
         if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
-        (run / child.name).symlink_to("/engine/" + child.name, target_is_directory=child.is_dir())
+        (run / child.name).symlink_to("/run/engine/" + child.name, target_is_directory=child.is_dir())
     for child in (engine / "behavior_packs").iterdir():
         if child.name == "lv26_probe": raise EvidenceError("reserved probe pack name in runtime")
-        (run / "behavior_packs" / child.name).symlink_to("/engine/behavior_packs/" + child.name, target_is_directory=child.is_dir())
+        (run / "behavior_packs" / child.name).symlink_to("/run/engine/behavior_packs/" + child.name, target_is_directory=child.is_dir())
     target = run / "behavior_packs/lv26_probe"; scripts = target / "scripts"; scripts.mkdir(parents=True)
     manifest = json.loads(Template((TOOLS / "templates/manifest.json").read_text()).substitute(PACK_UUID=pack, SCRIPT_UUID=script, DATA_UUID=data))
     if args.stage == "gametest": manifest["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": args.gametest_version})
@@ -265,15 +265,20 @@ def prepare(args):
     return plan
 
 
-def execution_argv(plan):
+def mount_argv(plan):
     bwrap = shutil.which("bwrap")
     if not bwrap: raise EvidenceError("bwrap required; no host-network fallback")
+    if any(plain(Path(plan["run"]) / "engine", True).iterdir()):
+        raise EvidenceError("private engine mountpoint must be empty")
     # The helper is immutable source at a fixed mount. Only /run and private
     # tmp/proc/dev are writable. No host ports/firewall/default settings changed.
     return [bwrap, "--die-with-parent", "--unshare-user", "--uid", "0", "--gid", "0", "--unshare-net", "--unshare-pid",
-            "--ro-bind", "/", "/", "--ro-bind", plan["engine"], "/engine", "--bind", plan["run"], "/run",
-            "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "--chdir", "/run",
-            "/usr/bin/python3", str(TOOLS / "ns_exec.py"), str(os.stat("/proc/self/ns/net").st_ino), plan["binary_sha256"]]
+            "--ro-bind", "/", "/", "--bind", plan["run"], "/run", "--ro-bind", plan["engine"], "/run/engine",
+            "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "--chdir", "/run"]
+
+
+def execution_argv(plan):
+    return mount_argv(plan) + ["/usr/bin/python3", str(TOOLS / "ns_exec.py"), str(os.stat("/proc/self/ns/net").st_ino), plan["binary_sha256"]]
 
 
 def execute(args):
