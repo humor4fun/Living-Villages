@@ -61,7 +61,7 @@ public final class MachineBlock extends BlockWithEntity {
   protected ActionResult onUse(
       BlockState s, World w, BlockPos p, PlayerEntity player, BlockHitResult hit) {
     if (!w.isClient && w.getBlockEntity(p) instanceof MachineBlockEntity machine) {
-      if (s.isOf(VillageBlocks.PUMP)) {
+      if (VillageBlocks.isPump(s)) {
         try {
           PumpPackets.validateController((ServerWorld) w, p);
           if (!player.isSneaking()) {
@@ -89,7 +89,7 @@ public final class MachineBlock extends BlockWithEntity {
         }
         player.sendMessage(
             Text.literal(
-                "Pump output: " + w.getBlockState(p).get(FACING).getName() + "\n" + machine.status),
+                "Pump tier " + VillageBlocks.pumpTier(w.getBlockState(p)) + " · " + PumpTiers.speed(VillageBlocks.pumpTier(w.getBlockState(p))) + " blocks/s · output: " + w.getBlockState(p).get(FACING).getName() + "\n" + machine.status),
             false);
       } else if(player.isSneaking()) {
         machine.quarryPaused=!machine.quarryPaused;

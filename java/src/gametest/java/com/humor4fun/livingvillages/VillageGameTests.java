@@ -861,16 +861,16 @@ public class VillageGameTests implements FabricGameTest {
       context.assertEquals(w.getBlockState(pump).get(MachineBlock.STROKE), 1,
           "Proved extraction retracts collar in " + direction);
       var packet = PumpPackets.carrier(w, pump);
-      PumpPackets.step(w, packet);
+      packetSecond(w, packet);
       for (int i = 0; i < to.size(); i++) to.setStack(i, new ItemStack(Items.DIRT, 64));
       try {
-        PumpPackets.step(w, packet);
+        packetSecond(w, packet);
         throw new AssertionError("Full destination must wait");
       } catch (IllegalStateException expected) { }
       context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
           "Full output never pushes");
       to.setStack(0, ItemStack.EMPTY);
-      PumpPackets.step(w, packet);
+      packetSecond(w, packet);
       context.assertTrue(w.getBlockState(pump).get(MachineBlock.STROKE) != 2,
           "Private admission intent never pushes");
       DurablePumpPackets.proofTests.put(w, new DurablePumpPackets.AdmissionProof() {
@@ -935,18 +935,18 @@ public class VillageGameTests implements FabricGameTest {
     context.assertTrue(packet != null, "Native carrier exists before arrival");
     context.assertEquals(from.getStack(0).getCount(), 3, "Exactly one item was extracted");
     context.assertEquals(to.getStack(7).getCount(), 15, "Destination is not credited instantly");
-    PumpPackets.step(w, packet);
+    packetSecond(w, packet);
     context.assertEquals(
         packet.progress, 0, "Extraction cannot travel before durable source receipt");
     PumpPackets.flushCompleted(w);
-    PumpPackets.step(w, packet);
+    packetSecond(w, packet);
     context.assertTrue(
         packet.getBlockPos().equals(pipe), "Native carrier actually advances to pipe cell");
     context.assertEquals(to.getStack(7).getCount(), 15, "Item is still in transit");
     for (int n = 0; n < to.size(); n++) to.setStack(n, new ItemStack(Items.DIRT, 64));
-    PumpPackets.step(w, packet);
+    packetSecond(w, packet);
     try {
-      PumpPackets.step(w, packet);
+      packetSecond(w, packet);
       throw new AssertionError("Full output must wait");
     } catch (IllegalStateException expected) {
     }
@@ -1000,7 +1000,7 @@ public class VillageGameTests implements FabricGameTest {
     p.writeCustomDataToNbt(saved);
     p.item = ItemStack.EMPTY;
     p.readCustomDataFromNbt(saved);
-    PumpPackets.step(w, p);
+    packetSecond(w, p);
     context.assertTrue(
         ItemStack.areEqual(p.item, item),
         "Native WAL, not the independently saved projection, preserves all components");
@@ -1029,7 +1029,7 @@ public class VillageGameTests implements FabricGameTest {
         "Controller removal preserves unsupported saved metadata");
     SettlementState.get(w).pumpPackets.remove(0);
     try {
-      PumpPackets.step(w, p);
+      packetSecond(w, p);
       throw new AssertionError("Missing controller must pause");
     } catch (IllegalStateException expected) {
     }
@@ -1064,7 +1064,7 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(
         pipe, VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.Y));
     try {
-      PumpPackets.step(w, p);
+      packetSecond(w, p);
       throw new AssertionError("Misaligned route must pause");
     } catch (IllegalStateException expected) {
     }
@@ -1076,7 +1076,7 @@ public class VillageGameTests implements FabricGameTest {
             .getCompound(SettlementState.get(w).pumpPackets.size() - 1);
     journal.putString("intent", "arrival");
     try {
-      PumpPackets.step(w, p);
+      packetSecond(w, p);
       throw new AssertionError("Conflicting intent must pause");
     } catch (IllegalStateException expected) {
     }
@@ -1121,7 +1121,7 @@ public class VillageGameTests implements FabricGameTest {
     machine.cycle(w);
     var p = PumpPackets.carrier(w, pump);
     PumpPackets.flushCompleted(w);
-    PumpPackets.step(w, p);
+    packetSecond(w, p);
     context.assertEquals(p.progress, 1, "Packet moved before cancellation");
     PumpPackets.requestReturn(w, pump);
     finishNativePacket(w, pump);
@@ -1392,9 +1392,9 @@ public class VillageGameTests implements FabricGameTest {
         ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
         PumpPackets.flushCompleted(w);
         var packet = PumpPackets.carrier(w, pump);
-        PumpPackets.step(w, packet);
-        PumpPackets.step(w, packet);
-        PumpPackets.step(w, packet);
+        packetSecond(w, packet);
+        packetSecond(w, packet);
+        packetSecond(w, packet);
         // This is the real production step boundary used at tick10, BEFORE the tick20 flush.
         context.assertTrue(
             output.getStack(0).isEmpty(), "Step never publishes an unproved native item");
@@ -1630,8 +1630,8 @@ public class VillageGameTests implements FabricGameTest {
     ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
     PumpPackets.flushCompleted(w);
     var packet = PumpPackets.carrier(w, pump);
-    PumpPackets.step(w, packet);
-    PumpPackets.step(w, packet);
+    packetSecond(w, packet);
+    packetSecond(w, packet);
     var state = SettlementState.get(w);
     int index = -1;
     for (int n = 0; n < state.pumpPackets.size(); n++)
@@ -1650,7 +1650,7 @@ public class VillageGameTests implements FabricGameTest {
     packet.journalVersion = 1;
     packet.phase = "transit";
     var raw = old.copy();
-    PumpPackets.step(w, packet);
+    packetSecond(w, packet);
     context.assertTrue(
         NativeInventories.at(w, end).isEmpty(),
         "Legacy arrival cannot bypass private proof staging");
@@ -1771,12 +1771,21 @@ public class VillageGameTests implements FabricGameTest {
             pos, w.getBlockState(pos), nbt, w.getRegistryManager()));
   }
 
+  private static void packetSecond(net.minecraft.server.world.ServerWorld w, PumpPacketEntity p) {
+    for(int tick=0;tick<20;tick++) {
+      int before=p.progress;
+      PumpPackets.step(w,p);
+      // Do not cross a cell/intent boundary: safety cases inspect it explicitly.
+      if(p.progress!=before || !p.phase.equals("transit")) return;
+    }
+  }
+
   private static void finishNativePacket(
       net.minecraft.server.world.ServerWorld w, BlockPos controller) {
     for (int n = 0; n < 270; n++) {
       var p = PumpPackets.carrier(w, controller);
       if (p == null) return;
-      PumpPackets.step(w, p);
+      packetSecond(w, p);
       PumpPackets.flushCompleted(w);
     }
     throw new AssertionError(
@@ -1981,7 +1990,7 @@ public class VillageGameTests implements FabricGameTest {
     reload.cycle(w);
     PumpPackets.flushCompleted(w); // Confirm extraction; route repair is a separate condition.
     try {
-      PumpPackets.step(w, pending);
+      packetSecond(w, pending);
       throw new AssertionError("Misaligned pipe must stop the existing packet");
     } catch (IllegalStateException expected) {
     }
@@ -1996,7 +2005,7 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(pipe, w.getBlockState(pipe).with(PipeBlock.AXIS, Direction.Axis.X));
     reload.cycle(w);
     context.assertTrue(output.getStack(1).isEmpty(), "Repair does not bypass packet travel");
-    PumpPackets.step(w, pending);
+    packetSecond(w, pending);
     context.assertTrue(
         pending.progress == 1 && pending.getBlockPos().equals(pipe),
         "The repaired packet physically resumes into the pipe cell");

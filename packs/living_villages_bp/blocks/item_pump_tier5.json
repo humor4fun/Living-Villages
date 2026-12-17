@@ -1,0 +1,212 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "living_villages:item_pump_tier5",
+      "menu_category": {
+        "category": "construction"
+      },
+      "states": {
+        "living_villages:direction": [
+          "north",
+          "south",
+          "west",
+          "east",
+          "up",
+          "down"
+        ],
+        "living_villages:motion": [
+          "idle",
+          "extracting",
+          "pushing",
+          "waiting"
+        ]
+      }
+    },
+    "components": {
+      "minecraft:display_name": "Directional Item Pump · Tier 5 · 6 blocks/s",
+      "minecraft:geometry": "geometry.living_villages.item_pump_north",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "iron_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "body": {
+          "texture": "emerald_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "accent": {
+          "texture": "gold_block",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        },
+        "shaft": {
+          "texture": "stone",
+          "render_method": "opaque",
+          "ambient_occlusion": true,
+          "face_dimming": true
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1
+      },
+      "tag:minecraft:is_pickaxe_item_destructible": {},
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 6
+      },
+      "minecraft:light_dampening": 0,
+      "minecraft:loot": "loot_tables/blocks/item_pump_tier5.json"
+    },
+    "permutations": [
+      {
+        "condition": "q.block_state('living_villages:direction') == 'north' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_north"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'north' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_north_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'north' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_north_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'north' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_north_waiting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'south' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_south"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'south' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_south_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'south' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_south_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'south' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_south_waiting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'west' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_west"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'west' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_west_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'west' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_west_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'west' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_west_waiting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'east' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_east"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'east' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_east_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'east' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_east_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'east' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_east_waiting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'up' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_up"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'up' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_up_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'up' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_up_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'up' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_up_waiting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'down' && q.block_state('living_villages:motion') == 'idle'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_down"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'down' && q.block_state('living_villages:motion') == 'extracting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_down_extracting"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'down' && q.block_state('living_villages:motion') == 'pushing'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_down_pushing"
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:direction') == 'down' && q.block_state('living_villages:motion') == 'waiting'",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pump_down_waiting"
+        }
+      }
+    ]
+  }
+}

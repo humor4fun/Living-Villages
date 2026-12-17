@@ -90,4 +90,24 @@ class PumpPacketsTest {
     var written = state.writeNbt(new NbtCompound(), null);
     assertEquals(raw.get("pumpPackets"), written.get("pumpPackets"));
   }
+  @Test
+  void tierAndFractionalDistanceValidateWithoutRewritingLegacyOrUnknownFields() {
+    var r=new NbtCompound();r.putInt("version",2);r.putLong("controller",0);r.putLong("location",0);
+    r.putLong("source",net.minecraft.util.math.BlockPos.ORIGIN.west().asLong());
+    r.putLong("destination",net.minecraft.util.math.BlockPos.ORIGIN.east(2).asLong());
+    r.putUuid("carrier",java.util.UUID.randomUUID());r.putUuid("packet",java.util.UUID.randomUUID());
+    r.putString("direction","east");r.putString("intent","");r.putString("phase","transit");r.putString("status","waiting");r.putInt("progress",0);
+    var payload=new NbtCompound();var items=new net.minecraft.nbt.NbtList();items.add(new NbtCompound());payload.put("Items",items);r.put("payload",payload);
+    r.putString("foreign","retain exact unknown metadata");
+    assertSame(r,PumpPackets.requireRecord(r)); // Legacy fields are optional and default at hydration.
+    r.putInt("pumpTier",8);r.putInt("distanceUnits",15);assertSame(r,PumpPackets.requireRecord(r));
+    for(String field:new String[]{"pumpTier","distanceUnits"}) {
+      var bad=r.copy();bad.putString(field,"future");var before=bad.copy();
+      assertThrows(IllegalStateException.class,()->PumpPackets.requireRecord(bad));assertEquals(before,bad);
+    }
+    var badTier=r.copy();badTier.putInt("pumpTier",9);assertThrows(IllegalStateException.class,()->PumpPackets.requireRecord(badTier));
+    var invalid=r.copy();invalid.putInt("distanceUnits",21);assertThrows(IllegalStateException.class,()->PumpPackets.requireRecord(invalid));
+    assertEquals("retain exact unknown metadata",r.getString("foreign"));
+  }
+
 }

@@ -1,3 +1,4 @@
+import {pumpSpeed} from "./pump-tiers.js";
 // Engine-independent limits, frame geometry, routing and storage plans.
 export const MACHINE={quarry:"living_villages:quarry",frame:"living_villages:quarry_frame",pipe:"living_villages:item_pipe",pump:"living_villages:item_pump"};
 export const DIRECTIONS={north:{x:0,y:0,z:-1},south:{x:0,y:0,z:1},west:{x:-1,y:0,z:0},east:{x:1,y:0,z:0},up:{x:0,y:1,z:0},down:{x:0,y:-1,z:0}};
@@ -94,7 +95,10 @@ export function validatePacket(p,controller){
  if(p.returning!==undefined&&typeof p.returning!=="boolean")throw Error("Invalid packet return state");
  if(p.version!==1||typeof p.id!=="string"||!p.id||typeof p.carrier!=="string"||!p.carrier||!PACKET_PHASES.has(p.phase)||!Object.hasOwn(DIRECTIONS,p.direction)||!validPos(p.source)||!Array.isArray(p.path)||p.path.length<2||p.path.length>130||!samePos(p.path[0],controller)||!samePos(p.source,add(controller,DIRECTIONS[p.direction],-1))||!Number.isInteger(p.index)||p.index<0||p.index>=p.path.length||!Number.isInteger(p.count)||p.count<1||p.count>255)throw Error("Invalid native packet journal; preserve its carrier");
  for(let i=0;i<p.path.length;i++)if(!validPos(p.path[i])||i&&!samePos(p.path[i],add(p.path[i-1],DIRECTIONS[p.direction])))throw Error("Invalid pinned packet path");
- if(p.phase==="moving"&&p.next!==p.index+(p.returning?-1:1))throw Error("Invalid packet movement intent");
+ if(p.tier!==undefined)pumpSpeed(p.tier);
+ if(p.units!==undefined&&(!Number.isInteger(p.units)||p.units<0||p.units>(p.path.length-1)*20||Math.floor(p.units/20)!==p.index))throw Error("Invalid native packet distance");
+ if(p.nextUnits!==undefined&&(!Number.isInteger(p.nextUnits)||p.nextUnits<0||p.nextUnits>(p.path.length-1)*20||p.nextUnits!==Math.max(0,Math.min((p.path.length-1)*20,(p.units??p.index*20)+(p.returning?-1:1)*pumpSpeed(p.tier??1)))))throw Error("Invalid fractional movement intent");
+ if(p.phase==="moving"&&p.nextUnits===undefined&&p.next!==p.index+(p.returning?-1:1))throw Error("Invalid packet movement intent");
  if(p.next!==undefined&&(!Number.isInteger(p.next)||p.next<0||p.next>=p.path.length))throw Error("Invalid packet movement position");
 }
 export function validateMachine(m) {

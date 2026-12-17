@@ -11,10 +11,10 @@ final class PumpAnimation {
       var at = BlockPos.fromLong(record.getLong("controller"));
       if (!w.isChunkLoaded(at)) return;
       var state = w.getBlockState(at);
-      if (state.isOf(VillageBlocks.PUMP)
+      if (VillageBlocks.isPump(state)
           && state.get(MachineBlock.FACING) == Direction.byName(record.getString("direction"))
           && w.getBlockEntity(at) instanceof MachineBlockEntity machine)
-        machine.pumpStroke(w, pose);
+        machine.pumpStroke(w, pose, record.contains("pumpTier",3)?record.getInt("pumpTier"):1);
     } catch (RuntimeException ignored) {
       // A visual update cannot fail a committed native operation.
     }

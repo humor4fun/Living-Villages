@@ -7,10 +7,10 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/blocks/stone"
+        "default": "textures/blocks/gold_block"
       },
       "geometry": {
-        "default": "geometry.living_villages.grave_inventory"
+        "default": "geometry.living_villages.pump_packet"
       },
       "render_controllers": [
         "controller.render.living_villages.grave_inventory"

@@ -17,7 +17,7 @@ public final class VillageClient implements ClientModInitializer {
   @Override
   @SuppressWarnings({"rawtypes", "unchecked"})
   public void onInitializeClient() {
-    EntityRendererRegistry.register(VillageEntities.PUMP_PACKET, EmptyEntityRenderer::new);
+    EntityRendererRegistry.register(VillageEntities.PUMP_PACKET, PumpPacketRenderer::new);
     BlockEntityRendererFactories.register(VillageBlocks.MACHINE_ENTITY, QuarryRenderer::new);
     BlockEntityRendererFactories.register(VillageBlocks.GRAVE_ENTITY, GraveRenderer::new);
     EntityRendererRegistry.register(

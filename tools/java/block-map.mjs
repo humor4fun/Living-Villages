@@ -1,3 +1,4 @@
+import {pumpTier} from "../../packs/living_villages_bp/scripts/pump-tiers.js";
 import {pipeAxis} from '../../packs/living_villages_bp/scripts/machinery.js';
 import {PAVER_FACE} from '../../packs/living_villages_bp/scripts/light-paver.js';
 // Explicit edition translation. Unknown states are rejected by native Java validation.
@@ -8,6 +9,7 @@ export function javaBlock(type,states={}){
  if(namespace==='minecraft')id=(aliases[id]??id).replaceAll('pale_oak','birch');
  if(type==='living_villages:light_paver')p.facing=states[PAVER_FACE]??'up';
  if(states.pillar_axis)p.axis=states.pillar_axis;
+ if(pumpTier(type))p.facing=states['living_villages:direction']??'north';
  if(type==='living_villages:item_pipe')p.axis=pipeAxis({permutation:{getAllStates:()=>states}});
  if(states['minecraft:cardinal_direction'])p.facing=states['minecraft:cardinal_direction'];
  if(states.facing_direction!==undefined)p.facing=facing[states.facing_direction];

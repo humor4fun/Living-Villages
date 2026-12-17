@@ -24,7 +24,7 @@
       }
     },
     "components": {
-      "minecraft:display_name": "Directional Item Pump",
+      "minecraft:display_name": "Directional Item Pump · Tier 1 · 1 blocks/s",
       "minecraft:geometry": "geometry.living_villages.item_pump_north",
       "minecraft:material_instances": {
         "*": {

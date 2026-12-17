@@ -3,11 +3,17 @@ import assert from "node:assert/strict";
 import {DRILL_BIT,quarryTicks,MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 import {installMachinery} from "../packs/living_villages_bp/scripts/machinery-runtime.js";
 import {runtime,resetRuntime,world,system,BlockPermutation,ItemStack,ActionFormData,permutation,stack} from "./fixtures.mjs";
-// Legacy safety cases exercise one complete timed quarry cycle. Pump steps
-// still execute once. Explicit timing cases below use raw api.tick().
+// Quarry safety cases advance one full cycle. Pump safety cases advance one
+// second of loaded ticks, stopping at handoff/injection boundaries for assertions.
 function cycle(api) {
- runtime.tick+=40;api.tick();
- if([...api.status.values()].includes("Lifting native harvest")){runtime.tick+=5;api.tick();}
+ runtime.tick+=40;api.tick(false);
+ if([...api.status.values()].includes("Lifting native harvest")){runtime.tick+=5;api.tick(false);}
+ runtime.tick=Math.ceil(runtime.tick/20)*20;
+ const before=new Map([...api.records.values()].filter(m=>m.kind==="pump").map(m=>[m,m.packet?.id]));
+ for(let i=0;i<20;i++) {
+  api.tick(true,false);
+  if([...before].some(([m,id])=>id?m.packet?.id!==id||m.packet?.phase!=="transit":!!m.packet))break;
+ }
 }
 const at={x:0,y:64,z:0},frame={minX:0,maxX:3,minZ:0,maxZ:3,y:64};
 const inventory=(r,p)=>r.dimension.getBlock(p).getComponent("minecraft:inventory").container;
@@ -304,11 +310,11 @@ test("Pump mechanism: committed extraction/admission pulses in six orientations,
   const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
   api.tick();assert.equal(motion(s),"waiting");assert.equal(from.getItem(0).amount,2);
   for(let i=0;i<out.size;i++)out.setItem(i,new ItemStack("minecraft:dirt",64));
-  api.tick();api.tick();assert.equal(motion(s),"waiting");assert(api.get("pump",s.p).packet);
+  cycle(api);cycle(api);assert.equal(motion(s),"waiting");assert(api.get("pump",s.p).packet);
   make(s.r,s.pipe,"minecraft:air");api.tick();assert.equal(motion(s),"waiting");
   make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":direction});s.r.unloaded=new Set([posKey(s.target)]);api.tick();assert.equal(motion(s),"waiting");
   s.r.unloaded=new Set();out.setItem(0,undefined);api.tick();assert.equal(motion(s),"pushing");assert.equal(out.getItem(0).amount,1);assert.equal(from.getItem(0).amount,2);
-  api.put(api.get("pump",s.p),{running:false});api.tick();assert.equal(motion(s),"idle");
+  api.put(api.get("pump",s.p),{running:false});s.r.tick+=10;api.tick();assert.equal(motion(s),"idle");
  }
 });
 test("Pump presentation failure cannot interrupt committed native transport",async()=>{
@@ -417,29 +423,142 @@ test('Quarry unresolved removal intent after restart never re-mines identical re
  assert.match([...api.status.values()].join(' '),/Uncertain quarry removal/);
 });
 
-test('Pump/quarry scheduled union: five-tick quarry lift preserves twenty-tick committed pump pulses',async()=>{
+test('Pump/quarry scheduled union: tick-resolution transport preserves five-tick quarry lift and speed-scaled strokes',async()=>{
  const s=await setup(),intervals=[];
  const scheduler=Object.create(system);scheduler.runInterval=(fn,period)=>intervals.push({fn,period});
  s.r.handlers={};s.r.extraIntervals=[];
  const api=installMachinery({world,system:scheduler,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();
- assert.deepEqual(intervals.map(i=>i.period),[1,5]);
- const update=intervals.find(i=>i.period===5).fn;
+ assert.deepEqual(intervals.map(i=>i.period),[1,1]);
+ const update=intervals.at(-1).fn;
  const p={x:-4,y:64,z:0},source={x:-5,y:64,z:0},pipe={x:-3,y:64,z:0},output={x:-2,y:64,z:0};
  make(s.r,p,MACHINE.pump,{'living_villages:direction':'east'});make(s.r,source,'minecraft:chest');
  make(s.r,pipe,MACHINE.pipe,{'minecraft:block_face':'east'});make(s.r,output,'minecraft:chest');
  const pump=api.get('pump',p,true);api.put(pump,{running:true,direction:'east'},true);
  inventory(s.r,source).setItem(0,stack('minecraft:iron_ingot',3,'Parcel'));
  const pose=()=>s.r.dimension.getBlock(p).permutation.getAllStates()['living_villages:motion'];
- for(const tick of [5,10,15]){s.r.tick=tick;update();assert.equal(pump.packet,undefined);assert.equal(inventory(s.r,source).getItem(0).amount,3);}
- s.r.tick=20;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);
- for(const tick of [25,30,35]){s.r.tick=tick;update();assert.equal(pose(),'extracting');assert.equal(pump.packet.index,0);assert.equal(inventory(s.r,source).getItem(0).amount,2);}
- const q=api.get('quarry',at);assert(q.pending);assert.equal(q.pending.phase,'harvested');
- assert.equal(s.r.dimension.getBlock(digPosition(frame,0)).typeId,'minecraft:air');assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);
- s.r.tick=40;update();assert.equal(q.cursor,1);assert.equal(q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);
- assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');assert.equal(inventory(s.r,output).getItem(0),undefined);
- for(const tick of [45,50,55]){s.r.tick=tick;update();assert.equal(pump.packet.index,1);assert.equal(pose(),'waiting');}
- s.r.tick=60;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);assert.equal(pose(),'waiting');
- for(const tick of [65,70,75]){s.r.tick=tick;update();assert.equal(pump.packet.index,2);assert.equal(inventory(s.r,output).getItem(0),undefined);}
- s.r.tick=80;update();assert.equal(pump.packet,null);assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(pose(),'pushing');
- s.r.tick=85;update();assert.equal(pose(),'pushing');assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(inventory(s.r,source).getItem(0).amount,2);
+ for(let tick=1;tick<=66;tick++) {
+  s.r.tick=tick;update();
+  if(tick<20){assert.equal(pump.packet,undefined);assert.equal(inventory(s.r,source).getItem(0).amount,3);}
+  else if(tick<=65){assert.equal(pump.packet.units,tick-20-(tick>=35?Math.min(5,tick-34):0));assert.equal(inventory(s.r,source).getItem(0).amount,2);assert.equal(inventory(s.r,output).getItem(0),undefined);}
+  else {assert.equal(pump.packet,null);assert.equal(inventory(s.r,output).getItem(0).amount,1);assert.equal(pose(),'pushing');}
+  if(tick>=20&&tick<30)assert.equal(pose(),'extracting');
+  if(tick>=30&&tick<=65)assert.equal(pose(),'waiting');
+  const q=api.get('quarry',at);
+  if(tick===35){assert.equal(q.pending.phase,'harvested');assert.equal(inventory(s.r,s.outAt).getItem(0),undefined);}
+  if(tick===40){assert.equal(q.cursor,1);assert.equal(q.pending,null);assert.equal(inventory(s.r,s.outAt).getItem(0).amount,1);api.put(q,{running:false});}
+ }
+});
+
+test('Pump tiers: every loaded tick measures exact per-item speed on all six axes; waits never accrue distance',async()=>{
+ const {PUMP_SPEEDS,pumpId}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ for(const [i,speed] of PUMP_SPEEDS.entries())for(const direction of Object.keys(DIRECTIONS)) {
+  const s=await pipeSetup(direction),item=stack('minecraft:gold_ingot',12,'Tier cargo'),out=inventory(s.r,s.target);
+  // A 40-cell line leaves room to measure a full second at even the fastest tier.
+  make(s.r,s.target,MACHINE.pipe,{'minecraft:block_face':direction});
+  for(let cell=3;cell<40;cell++)make(s.r,add(s.p,s.vector,cell),MACHINE.pipe,{'minecraft:block_face':direction});
+  const end=add(s.p,s.vector,40);make(s.r,end,'minecraft:chest');
+  make(s.r,s.p,pumpId(i+1),{'living_villages:direction':direction});item.components={opaque:{owner:'same native item'}};inventory(s.r,s.source).setItem(0,item);
+  s.api.tick();const carrier=world.getEntity(s.m.packet.carrier);assert.equal(s.m.packet.tier,i+1);assert.equal(inventory(s.r,s.source).getItem(0).amount,11);
+  for(let tick=1;tick<=20;tick++) {
+   s.r.tick=tick;s.api.tick();assert.equal(s.m.packet.units,tick*speed);assert.equal(carrier.inventory.getItem(1).amount,1);
+   for(const axis of ['x','y','z'])assert(Math.abs(carrier.location[axis]-(s.p[axis]+.5+s.vector[axis]*tick*speed/20))<1e-9,`${direction} T${i+1} tick${tick} ${axis}`);
+  }
+  const before=s.m.packet.units;s.r.unloaded=new Set([posKey(s.pipe)]);
+  for(let tick=21;tick<=40;tick++){s.r.tick=tick;s.api.tick();assert.equal(s.m.packet.units,before);}
+  s.r.unloaded.clear();s.r.tick=1000;s.api.tick();assert.equal(s.m.packet.units,before+speed,'no offline catch-up');assert(!out.getItem(0));
+ }
+});
+
+test('Pump tiers: fractional reload, controller tier replacement, destination merge and return conserve opaque items',async()=>{
+ const {PUMP_SPEEDS,pumpId}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ for(const [i,speed] of PUMP_SPEEDS.entries()) {
+  const s=await pipeSetup(),source=inventory(s.r,s.source),out=inventory(s.r,s.target),item=stack('minecraft:gold_ingot',4,'Heirloom');item.components={opaque:{bytes:[4,8,15]}};item.lore=['Keep'];item.maxAmount=16;
+  make(s.r,s.p,pumpId(i+1),{'living_villages:direction':'east'});source.setItem(0,item);out.setItem(7,Object.assign(item.clone(),{amount:15}));s.api.tick();s.r.tick=1;s.api.tick();
+  const units=s.m.packet.units,id=s.m.packet.id,location={...world.getEntity(id).location};assert.equal(units,speed);
+  // A different physical controller may resume retained custody, but cannot retime it.
+  make(s.r,s.p,pumpId(i===7?1:8),{'living_villages:direction':'north'});
+  s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();const m=api.get('pump',s.p);api.tick();assert.equal(m.packet.units,units);assert.deepEqual(world.getEntity(id).location,location);
+  api.put(m,{running:false});s.r.formResponses.push({canceled:false,selection:5},{canceled:true});await api.menu(s.player,m);
+  assert.equal(s.r.dimension.getBlock(s.p).typeId,pumpId(i===7?1:8),'arrow repair preserves the crafted tier');api.put(m,{running:true});s.r.tick=2;api.tick();assert.equal(m.packet.tier,i+1);assert.equal(m.packet.units,Math.min(40,units+speed));
+  for(let tick=3;m.packet&&tick<100;tick++){s.r.tick=tick;api.tick();}
+  assert.equal(m.packet,null);assert.equal(source.getItem(0).amount,3);assert.equal(out.getItem(7).amount,16);assert.deepEqual(out.getItem(7).components,item.components);assert(!out.getItem(0));
+  // Next extraction adopts the installed controller, not the delivered packet's old tier.
+  out.setItem(7,undefined);s.r.tick=100;api.tick();assert.equal(m.packet.tier,i===7?1:8);api.packets.cancel(m);
+  for(let tick=101;m.packet&&tick<150;tick++){s.r.tick=tick;api.tick();}
+  assert.equal(m.packet,null);assert.equal(m.running,false);assert.equal(source.getItem(0).amount,3);assert(!out.getItem(7));assert(!out.getItem(0));
+ }
+});
+
+test('Pump tiers: legacy packets default to tier1 without changing arrow, item or fractional movement intents',async()=>{
+ const s=await pipeSetup('down');inventory(s.r,s.source).setItem(0,stack('minecraft:diamond',2,'Legacy'));
+ s.api.tick();const raw={...s.m.packet};delete raw.tier;delete raw.units;s.api.put(s.m,{packet:raw});
+ s.r.tick=1;s.api.tick();assert.equal(s.m.packet.units,1);assert.equal(s.m.direction,'down');assert.equal(world.getEntity(raw.carrier).inventory.getItem(1).amount,1);
+ const before=JSON.stringify(s.m);assert.throws(()=>s.api.put(s.m,{packet:{...s.m.packet,tier:9}}),/Invalid pump tier/);assert.equal(JSON.stringify(s.m),before);
+ assert.throws(()=>s.api.put(s.m,{packet:{...s.m.packet,units:21}}),/Invalid native packet distance/);
+});
+
+test('Pump tiers: all 64 controllers receive one tick at their own speed',async()=>{
+ const {pumpId,PUMP_SPEEDS}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ const r=resetRuntime();r.player();const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await r.flush();
+ const pumps=[];
+ for(let i=0;i<64;i++) {
+  const p={x:(i%8)*4-16,y:64,z:Math.floor(i/8)*4-16},source=add(p,DIRECTIONS.west),end=add(p,DIRECTIONS.east),tier=i%8+1;
+  make(r,p,pumpId(tier),{'living_villages:direction':'east'});make(r,source,'minecraft:chest');make(r,end,'minecraft:chest');inventory(r,source).setItem(0,new ItemStack('minecraft:iron_ingot',1));
+  const m=api.get('pump',p,true);api.put(m,{running:true,direction:'east'});pumps.push({m,p,tier});
+ }
+ api.tick();assert(pumps.every(({m})=>m.packet));
+ for(let tick=1;tick<=10;tick++) {
+  r.tick=tick;api.tick();for(const {m,p,tier} of pumps) {
+   assert.equal(m.packet.units,Math.min(20,tick*PUMP_SPEEDS[tier-1]));
+   const pose=r.dimension.getBlock(p).permutation.getAllStates()['living_villages:motion'];
+   if(tick<Math.ceil(10/PUMP_SPEEDS[tier-1]))assert.equal(pose,'extracting');
+  }
+  // Stop before fast packets hand off; measured fairness is a tick-one requirement.
+  if(tick===1)break;
+ }
+});
+
+
+test('Pump tiers: committed collar strokes expire at the captured per-item speed',async()=>{
+ const {pumpId,PUMP_SPEEDS}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ for(const [i,speed] of PUMP_SPEEDS.entries()) {
+  const s=await pipeSetup();make(s.r,s.p,pumpId(i+1),{'living_villages:direction':'east'});inventory(s.r,s.source).setItem(0,new ItemStack('minecraft:iron_ingot',1));s.api.tick();
+  const duration=Math.ceil(10/speed),pose=()=>s.r.dimension.getBlock(s.p).permutation.getAllStates()['living_villages:motion'];assert.equal(pose(),'extracting');
+  for(let tick=1;tick<=duration;tick++){s.r.tick=tick;s.api.tick();assert.equal(pose(),tick<duration?'extracting':'waiting');}
+  for(let tick=duration+1;s.m.packet&&tick<60;tick++){s.r.tick=tick;s.api.tick();}
+  assert.equal(s.m.packet,null);const deliveredAt=s.r.tick;assert.equal(pose(),'pushing');s.api.put(s.m,{running:false});
+  for(let tick=1;tick<=duration;tick++){s.r.tick=deliveredAt+tick;s.api.tick();assert.equal(pose(),tick<duration?'pushing':'idle');}
+  assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+ }
+});
+
+test('Pump tiers: fractional movement write failures recover the same intent once after reload',async()=>{
+ const {pumpId}=await import('../packs/living_villages_bp/scripts/pump-tiers.js');
+ for(const after of [false,true]) {
+  const s=await pipeSetup();make(s.r,s.p,pumpId(8),{'living_villages:direction':'east'});inventory(s.r,s.source).setItem(0,stack('minecraft:gold_ingot',3,'Exact'));
+  s.api.tick();const id=s.m.packet.id,set=world.setDynamicProperty;let failed=false;
+  world.setDynamicProperty=(key,value)=>{const p=typeof value==='string'?JSON.parse(value)?.packet:undefined;if(!failed&&p?.phase==='transit'&&p.units===15){failed=true;if(after)set(key,value);throw Error('fractional write uncertainty');}set(key,value);};
+  try{s.r.tick=1;s.api.tick();}finally{world.setDynamicProperty=set;}
+  const location={...world.getEntity(id).location};s.r.handlers={};s.r.extraIntervals=[];const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await s.r.flush();const m=api.get('pump',s.p);
+  assert.equal(m.packet.id,id);assert.equal(m.packet.phase,after?'transit':'moving');api.packets.recover(m);
+  assert.equal(m.packet.units,after?30:15); // Committed transit may take its next explicit tick; pending intent resolves once.
+  if(!after)assert.deepEqual(world.getEntity(id).location,location);
+  for(let tick=2;m.packet&&tick<20;tick++){s.r.tick=tick;api.tick();}
+  assert.equal(m.packet,null);assert.equal(inventory(s.r,s.source).getItem(0).amount,2);assert.equal(inventory(s.r,s.target).getItem(0).amount,1);
+ }
+});
+
+test('Pump tiers: authored illustrated guide lists all exact recipes and honest timing/recovery instructions',async()=>{
+ const {pumpTierGuide}=await import('../guidebook/pump-tiers.mjs');const html=pumpTierGuide();
+ for(let tier=1;tier<=8;tier++)assert(html.includes('data-recipe="living_villages:item_pump'+(tier===1?'':'_tier'+tier)+'"'));
+ assert(html.includes('4 tier 7 pumps'));assert(html.includes('individual item'));assert(html.includes('20 ticks per second'));assert(html.includes('captured'));assert(html.includes('<svg'));assert(!html.includes('future work'));
+});
+
+
+test('Pump tick scheduling preserves round-robin admission for more than four quarries',async()=>{
+ const r=resetRuntime();r.player();const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});await r.flush();
+ for(let i=0;i<5;i++){const p={x:i*4,y:64,z:0};make(r,p,MACHINE.quarry);api.put(api.get('quarry',p,true),{running:true});}
+ r.tick=5;api.tick(true,true);assert.equal(api.status.size,4);
+ for(let tick=6;tick<10;tick++){r.tick=tick;api.tick(true,false);assert.equal(api.status.size,4);}
+ r.tick=10;api.tick(true,true);assert.equal(api.status.size,5);assert(api.status.has('living_villages:machine_q_16_64_0'));
 });
