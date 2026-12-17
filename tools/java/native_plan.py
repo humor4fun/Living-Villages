@@ -20,7 +20,8 @@ require = c.r.require
 HELPERS = ('tools/java/native_plan.py', 'tools/java/verify-required-cases.py',
            'tools/test-runner/canonical_plan.py', *cp.HELPERS)
 FIELDS = {'cwd', 'base', 'dependencies', 'bindings', 'guards', 'cache_baseline',
-          'executables', 'environment', 'units', 'jobs', 'run_id', 'not_before'}
+          'executables', 'environment', 'path_directories', 'path_commands',
+          'units', 'jobs', 'run_id', 'not_before'}
 
 
 def required():
@@ -37,6 +38,72 @@ def fresh(value, root):
     require(p.is_absolute() and p == p.resolve() and not p.exists(), 'Reused/unsafe output: ' + value)
     cp.workflow_module().stable_state(root, p)
     return p
+
+
+def path_contract(plan, rows):
+    """Probe only declared command names; never inventory or approve PATH contents."""
+    declared = plan['path_directories']
+    names = plan['environment']['PATH'].split(':')
+    commands = plan['path_commands']
+    require(isinstance(commands, dict) and commands, 'Explicit PATH commands required')
+    require(isinstance(declared, list) and len(names) == len(set(names)) and
+            len(declared) == len(names), 'Invalid PATH directory contract')
+    directories = []
+    for name, row in zip(names, declared):
+        c.inputs.keys(row, ['path', 'real_path', 'target'])
+        require(name == row['path'], 'PATH directory order/identity mismatch')
+        literal = c.inputs.path_name(name)
+        real = c.inputs.path_name(row['real_path'])
+        c.inputs.no_link_parents(literal)
+        c.inputs.no_link_parents(real)
+        require(literal.is_absolute() and real.is_absolute() and real.is_dir() and
+                not real.is_symlink() and real == real.resolve(), 'Unsafe PATH directory')
+        if row['target'] is None:
+            require(literal == real and not literal.is_symlink(), 'Undeclared PATH directory alias')
+        else:
+            require(isinstance(row['target'], str) and row['target'] and literal.is_symlink() and
+                    os.readlink(literal) == row['target'], 'Changed PATH directory alias')
+            target = Path(row['target'])
+            target = target if target.is_absolute() else literal.parent / target
+            c.inputs.no_link_parents(target)
+            require(not target.is_symlink() and target.resolve(strict=True) == real,
+                    'Wrong PATH directory referent')
+        require(literal.resolve(strict=True) == real, 'Wrong PATH directory referent')
+        # A tree descendant has its directory row in the approved tree inventory.
+        # Curated system directories instead have explicit approved file/link rows.
+        require(rows.get(str(real), {}).get('kind') == 'directory' or any(
+            rows.get(str(real / name), {}).get('kind') in ('file', 'symlink') for name in commands),
+            'Unbound PATH directory: ' + name)
+        directories.append(real)
+
+    direct = {Path(p).name: p for role, p in plan['executables'].items() if role != 'gradle'}
+    require(len(direct) == len(plan['executables']) - 1 and all(commands.get(k) == v for k, v in direct.items()),
+            'Missing/conflicting pinned PATH command')
+    for name, expected in commands.items():
+        require(isinstance(name, str) and re.fullmatch(r'[A-Za-z0-9_.+-]+', name) and name not in ('.', '..'),
+                'Invalid PATH command name')
+        require(expected in plan['bindings'], 'Unbound PATH command referent')
+        cp.regular(expected)
+        require(os.access(expected, os.X_OK), 'Nonexecutable PATH command referent')
+        candidate = next((directory / name for directory in directories
+                          if os.path.lexists(directory / name)), None)
+        require(candidate is not None, 'Missing PATH command: ' + name)
+        seen = set()
+        while True:
+            current = str(candidate)
+            require(current not in seen and len(seen) < 40, 'Cyclic/excessive PATH command links')
+            seen.add(current)
+            row = rows.get(current)
+            require(row is not None and row['kind'] in ('file', 'symlink'), 'Unbound/shadowed PATH command: ' + name)
+            require(c.inputs.observe(candidate, row) == row, 'Changed PATH command: ' + name)
+            if row['kind'] == 'file':
+                require(current == expected and row['sha256'] == plan['bindings'][expected] and
+                        os.access(candidate, os.X_OK), 'Incorrect/shadowed PATH command referent: ' + name)
+                break
+            target = Path(row['target'])
+            target = target if target.is_absolute() else candidate.parent / target
+            c.inputs.no_link_parents(target)
+            candidate = c.inputs.path_name(os.path.normpath(str(target)))
 
 
 def check(plan, prelaunch=True):
@@ -81,7 +148,7 @@ def check(plan, prelaunch=True):
     require(plan['executables']['python'] == str(Path(sys.executable).resolve()), 'Python mismatch')
     guards = plan['guards']
     require(isinstance(guards, list) and guards, 'Explicit immutable guards required')
-    seen, covered, immutable_roots = set(), set(), set()
+    seen, covered, immutable_roots, immutable_rows = set(), set(), set(), {}
     for row in [*guards, plan['cache_baseline']]:
         c.inputs.keys(row, ['manifest', 'sha256'])
         require(row['manifest'] not in seen, 'Duplicate guard')
@@ -93,6 +160,10 @@ def check(plan, prelaunch=True):
         if row in guards:
             immutable_roots.update(manifest['roots'])
             covered.update(x['path'] for x in manifest['inventory'] if x['kind'] in ('file', 'zip', 'symlink'))
+            for item in manifest['inventory']:
+                require(item['path'] not in immutable_rows or immutable_rows[item['path']] == item,
+                        'Inconsistent immutable inventory overlap')
+                immutable_rows[item['path']] = item
     require(set(plan['executables'].values()) <= covered, 'Executable closure not declared in immutable guards')
     allowed = covered | seen | {str(root / x) for x in HELPERS}
     require(set(plan['bindings']) <= allowed, 'Undeclared immutable support input')
@@ -101,8 +172,11 @@ def check(plan, prelaunch=True):
     require(all(isinstance(v, str) and v and '\x00' not in v for v in env.values()), 'Invalid environment')
     require(str(Path(env['JAVA_HOME']) / 'bin/java') == plan['executables']['java'], 'JAVA_HOME mismatch')
     require(all(Path(x).is_absolute() and str(Path(x)) == x for x in env['PATH'].split(':')), 'Invalid PATH')
-    require(set(env['PATH'].split(':')) <= immutable_roots and env['JAVA_HOME'] in immutable_roots,
-            'PATH/JDK closure must use explicit immutable roots')
+    path_contract(plan, immutable_rows)
+    jdk = c.inputs.path_name(env['JAVA_HOME'])
+    c.inputs.no_link_parents(jdk)
+    require(jdk.is_absolute() and jdk == jdk.resolve() and not jdk.is_symlink() and
+            immutable_rows.get(str(jdk), {}).get('kind') == 'directory', 'Unbound/unsafe JDK directory')
     for key in ('GRADLE_USER_HOME', 'HOME', 'TMPDIR'):
         p = c.inputs.path_name(env[key])
         c.inputs.no_link_parents(p)

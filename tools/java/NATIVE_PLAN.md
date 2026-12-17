@@ -32,14 +32,40 @@ nonliteral commits and reused output paths fail closed. All fields are required:
 | cache_baseline | Separate manifest/sha256 object; exact mutable Gradle cache baseline, verified before only |
 | executables | Exact python, env, bash, java, gradle, node absolute hash-bound regular paths; direct launchers need execute permission, gradle is a readable Bash script; python must be this interpreter |
 | environment | Exactly PATH, JAVA_HOME, GRADLE_USER_HOME, HOME, TMPDIR string values |
+| path_directories | Ordered PATH directory rows: path, real_path and target (null for a real directory, exact readlink text for a one-hop directory alias) |
+| path_commands | Explicit command spelling to pinned regular-file referent; every direct launcher basename is required, extra command names must be explicit |
 | units | Explicit complete unit-source paths relative to cwd, in approved order |
 | jobs | Exactly the three job objects described below |
 | run_id | Nonempty fresh manager-selected identity |
 | not_before | Positive finite approved native freshness lower bound, no later than now |
 
-Every PATH component and JAVA_HOME must be an explicitly declared immutable
-manifest root, not an implicit search location. JAVA_HOME/bin/java must be the
-pinned java path. Declare the complete JDK, Gradle launcher/support, shell, env,
+PATH components may be inventoried directories inside approved tree roots, or
+curated directories with explicit guarded file/symlink rows for declared commands.
+For example, Node/JDK bin directories are descendants of their distribution roots;
+/usr/bin may contain selected approved files and links, and /bin may be an explicitly
+bound directory alias to /usr/bin. This never claims that all /usr/bin contents
+are approved. No directory scan or new whole-directory inventory occurs.
+
+Declare each literal PATH component in order with its canonical real_path and
+target null. For a one-hop directory symlink, provide its exact raw target instead;
+the target must resolve directly to the declared canonical directory. Linked
+ancestors, undeclared aliases, wrong targets and unbound directories fail closed.
+These alias rows are specification data, not permission to loosen any original
+manifest's regular-file or symlink-referent constraints. JAVA_HOME must remain a
+canonical inventoried directory and JAVA_HOME/bin/java must be the pinned java path.
+
+path_commands must include the actual basename of each direct pinned launcher
+(python3.14, env, bash, node, java for the approved runtime). The Gradle script is
+an absolute Bash input, so it does not need a PATH entry. Additional spellings such
+as python3 or sh require explicit entries and complete guarded link/referent rows.
+Only these finite names are probed, in PATH order. Every first existing candidate
+must be a guarded executable file or a fully guarded link chain ending at the
+exact bound regular referent, even if a different file has identical bytes. Missing,
+unbound, nonexecutable, shadowed or incorrectly redirected commands fail closed.
+Unused later PATH candidates are not adopted, and unlisted names receive no
+qualification. The approver still owns the complete runtime/support specification.
+
+Declare the complete JDK, Gradle launcher/support, shell, env,
 Node and Python runtime closures in approved typed manifests; the adapter checks
 executable coverage but cannot infer whether an approver omitted a dynamic runtime
 dependency. Additional bindings must belong to those inventories or name the

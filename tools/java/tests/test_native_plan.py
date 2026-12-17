@@ -62,12 +62,15 @@ class NativePlanTests(unittest.TestCase):
             'inventory': [{'path': str(self.cache), 'kind': 'directory'}]}))
         for name in ('private-home', 'private-tmp'):
             (self.home / name).mkdir()
+        path_dirs = list(dict.fromkeys([self.home / 'bin', self.home / 'jdk/bin', Path(exes['python']).parent]))
         self.spec = dict(cwd=str(self.root), base={'ref': head, 'commit': head}, dependencies={},
             bindings={x: p.c.r.digest(x) for x in [*exes.values(), str(self.guard), str(self.baseline)]},
             guards=[{'manifest': str(self.guard), 'sha256': p.c.r.digest(self.guard)}],
             cache_baseline={'manifest': str(self.baseline), 'sha256': p.c.r.digest(self.baseline)},
-            executables=exes, environment=dict(PATH=str(self.home / 'bin'), JAVA_HOME=str(self.home / 'jdk'),
+            executables=exes, environment=dict(PATH=':'.join(map(str, path_dirs)), JAVA_HOME=str(self.home / 'jdk'),
                 GRADLE_USER_HOME=str(self.cache), HOME=str(self.home / 'private-home'), TMPDIR=str(self.home / 'private-tmp')),
+            path_directories=[{'path': str(x), 'real_path': str(x), 'target': None} for x in path_dirs],
+            path_commands={Path(value).name: value for role, value in exes.items() if role != 'gradle'},
             units=['java/src/test/java/demo/Unit.java'], run_id='fixture', not_before=time.time() - 10,
             jobs=[dict(name=name, tasks=tasks, output=str(self.home / (name + '-capture')),
                 reports=[] if name == 'compile' else [{'kind': name, 'path': str(self.root / ('java/build/' + name + '.xml'))}],
@@ -94,6 +97,130 @@ class NativePlanTests(unittest.TestCase):
 
     def prepare(self):
         return p.prepare(self.spec, self.output)
+
+    def guard_rows(self, rows):
+        """Explicit fixture input rows only; never capture an ambient directory."""
+        manifest = json.loads(self.guard.read_text())
+        manifest['files'] += [row['path'] for row in rows]
+        manifest['inventory'] += rows
+        self.guard.write_text(json.dumps(manifest))
+        h = p.c.r.digest(self.guard)
+        self.spec['guards'][0]['sha256'] = h
+        self.spec['bindings'][str(self.guard)] = h
+
+    def curated_path_fixture(self):
+        # Same contract as Node/bin:JDK/bin:/usr/bin:/bin: full distro trees,
+        # selected system files + symlink/referent rows, and a directory alias.
+        system = self.home / 'usr/bin'
+        system.mkdir(parents=True)
+        alias = self.home / 'system-bin'
+        alias.symlink_to('usr/bin', target_is_directory=True)
+        rows = []
+        for role in ('env', 'bash', 'python'):
+            target = self.spec['executables'][role]
+            link = system / Path(target).name
+            link.symlink_to(target)
+            rows.append({'path': str(link), 'kind': 'symlink', 'target': target})
+        self.guard_rows(rows)
+        dirs = [self.home / 'bin', self.home / 'jdk/bin', system, alias]
+        self.spec['environment']['PATH'] = ':'.join(map(str, dirs))
+        self.spec['path_directories'] = [
+            {'path': str(x), 'real_path': str(system if x == alias else x),
+             'target': 'usr/bin' if x == alias else None} for x in dirs]
+        return system, alias
+
+    def test_tree_descendants_curated_commands_and_directory_alias(self):
+        system, alias = self.curated_path_fixture()
+        iterdir = Path.iterdir
+        def no_system_scan(path):
+            self.assertNotIn(path, (system, alias), 'Curated PATH directories must not be scanned')
+            return iterdir(path)
+        with patch.object(Path, 'iterdir', no_system_scan):
+            self.prepare()
+            freeze = self.freeze()
+            self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+        self.assertFalse(Path(self.spec['jobs'][0]['output']).exists())
+
+    def test_curated_alias_resolution_uses_explicit_link_and_bound_referent(self):
+        system, alias = self.curated_path_fixture()
+        # Ensure all three curated links are actually used, rather than just
+        # belonging to a bundle after resolution succeeded in an earlier tree.
+        dirs = self.spec['path_directories']
+        self.spec['path_directories'] = [dirs[3], dirs[1], dirs[0], dirs[2]]
+        self.spec['environment']['PATH'] = ':'.join(x['path'] for x in self.spec['path_directories'])
+        self.prepare()
+        freeze = self.freeze()
+        self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+        alias.unlink()
+        wrong = self.home / 'other-system'; wrong.mkdir()
+        alias.symlink_to(wrong, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'Changed PATH directory alias'):
+            p.validate(freeze, p.c.r.digest(freeze))
+
+    def test_unbound_and_bound_wrong_shadow_commands_fail(self):
+        system, alias = self.curated_path_fixture()
+        shadow = system / 'node'
+        shadow.write_text('# synthetic shadow, never executed')
+        shadow.chmod(0o700)
+        dirs = self.spec['path_directories']
+        self.spec['path_directories'] = [dirs[2], dirs[1], dirs[0], dirs[3]]
+        self.spec['environment']['PATH'] = ':'.join(x['path'] for x in self.spec['path_directories'])
+        with self.assertRaisesRegex(ValueError, 'Unbound/shadowed PATH command'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+        # Bundle/guard membership does not make a different executable the pin.
+        self.guard_rows([{'path': str(shadow), 'kind': 'file', 'sha256': p.c.r.digest(shadow)}])
+        with self.assertRaisesRegex(ValueError, 'Incorrect/shadowed PATH command referent'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
+    def test_incorrect_link_referent_and_incomplete_link_closure_fail(self):
+        system, alias = self.curated_path_fixture()
+        dirs = self.spec['path_directories']
+        self.spec['path_directories'] = [dirs[2], dirs[1], dirs[0], dirs[3]]
+        self.spec['environment']['PATH'] = ':'.join(x['path'] for x in self.spec['path_directories'])
+        link = system / 'node'
+        wrong = self.spec['executables']['bash']
+        link.symlink_to(wrong)
+        self.guard_rows([{'path': str(link), 'kind': 'symlink', 'target': wrong}])
+        with self.assertRaisesRegex(ValueError, 'Incorrect/shadowed PATH command referent'):
+            self.prepare()
+        # An approved link pointing to an unbound byte-identical target is also invalid.
+        link.unlink()
+        target = self.home / 'unbound-node'
+        target.write_bytes(Path(self.spec['executables']['node']).read_bytes())
+        target.chmod(0o700)
+        link.symlink_to(target)
+        manifest = json.loads(self.guard.read_text())
+        next(x for x in manifest['inventory'] if x['path'] == str(link))['target'] = str(target)
+        self.guard.write_text(json.dumps(manifest))
+        h = p.c.r.digest(self.guard)
+        self.spec['guards'][0]['sha256'] = h; self.spec['bindings'][str(self.guard)] = h
+        with self.assertRaisesRegex(ValueError, 'Unbound/shadowed PATH command'):
+            self.prepare()
+
+    def test_unbound_unsafe_directory_and_missing_pin_contract_fail(self):
+        self.curated_path_fixture()
+        for change in ('unbound', 'alias', 'parent-link', 'missing-pin'):
+            with self.subTest(change=change):
+                spec = copy.deepcopy(self.spec)
+                extra = self.home / change
+                if change == 'missing-pin':
+                    spec['path_commands'].pop('java')
+                else:
+                    extra.mkdir()
+                    row = {'path': str(extra), 'real_path': str(extra), 'target': None}
+                    if change == 'alias':
+                        extra.rmdir(); extra.symlink_to(self.home / 'bin', target_is_directory=True)
+                        row['real_path'] = str(self.home / 'bin')
+                    elif change == 'parent-link':
+                        extra.rmdir(); extra.symlink_to(self.home, target_is_directory=True)
+                        row['path'] = str(extra / 'bin'); row['real_path'] = str(self.home / 'bin')
+                    spec['path_directories'].insert(0, row)
+                    spec['environment']['PATH'] = ':'.join(x['path'] for x in spec['path_directories'])
+                with self.assertRaises(ValueError):
+                    p.prepare(spec, self.output)
+                self.assertFalse(self.output.exists())
 
     def freeze(self, extra=(), omit=()):
         tools = [str(x) for x in self.output.glob('*.json') if x.name != 'workflow-plan.json']
