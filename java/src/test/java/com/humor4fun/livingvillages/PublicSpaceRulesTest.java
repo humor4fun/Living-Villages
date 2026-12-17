@@ -44,4 +44,24 @@ class PublicSpaceRulesTest {
       assertEquals(name,String.join(" ",lines));
     }
   }
+  @Test void plaqueValuesSeparateZeroPartialFullAndLargeCountsWithoutMutation() {
+    var b=new JsonObject();
+    for(int durability:new int[]{0,170,200}) {
+      b.add("reinforcement",JsonParser.parseString("{\"level\":2,\"durability\":"+durability+",\"donations\":{\"logs\":1}}"));
+      var before=b.deepCopy(); var lines=PublicSpaceRules.plaqueValues(b,plan());
+      assertEquals("R: 2 B: "+durability/2+"%",lines.get(0));
+      assertEquals("L: 3",lines.get(1)); assertEquals("M: 7",lines.get(2));
+      assertTrue(PublicSpaceRules.managedValues(lines)); assertEquals(before,b);
+    }
+    assertEquals("R: 0 B: 0%",PublicSpaceRules.plaqueValues(new JsonObject(),plan()).get(0));
+    var huge=JsonParser.parseString("{\"points\":1,\"needs\":{\"logs\":9007199254740991,\"minecraft:cobblestone\":9007199254740991}}").getAsJsonObject();
+    b.add("reinforcement",JsonParser.parseString("{\"level\":9007199254740991,\"durability\":9007199254740991}"));
+    var lines=PublicSpaceRules.plaqueValues(b,huge);
+    assertEquals(List.of("R: 9007t","B: 100%","L: 9007t","M: 9007t"),lines);
+    assertTrue(lines.stream().allMatch(line->line.length()<=15));
+    assertTrue(PublicSpaceRules.managedValues(lines));
+    assertFalse(PublicSpaceRules.managedValues(List.of("Player edit","L: 3","M: 7","Use builder")));
+    String name="Extraordinarilylong Copper Willow Reinforced Workshop Hall 99";
+    assertTrue(PublicSpaceRules.nameLines(name).stream().allMatch(line->line.length()<=15));
+  }
 }

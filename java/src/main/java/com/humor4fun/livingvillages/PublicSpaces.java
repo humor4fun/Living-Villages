@@ -263,6 +263,7 @@ public final class PublicSpaces {
     if (!b.has("plaque")) return;
     var at = BlockPos.fromLong(b.get("plaque").getAsLong());
     if (!w.isChunkLoaded(at)) return;
+    boolean placed=false;
     if (plaqueSafe(w,at,b)) {
       var palette = b.has("sourcePalette") ? b.getAsJsonObject("sourcePalette") : b.getAsJsonObject("palette");
       String wood = palette != null && palette.has("wood") ? palette.get("wood").getAsString() : "oak";
@@ -270,16 +271,28 @@ public final class PublicSpaces {
       var block = Registries.BLOCK.get(id);
       if (!(block instanceof SignBlock)) block = Blocks.OAK_SIGN;
       w.setBlockState(at, block.getDefaultState().with(SignBlock.ROTATION,8),Block.NOTIFY_ALL);
-      if (w.getBlockEntity(at) instanceof SignBlockEntity sign) {
-        for (boolean front : new boolean[] {true,false}) {
-          var text = sign.getText(front);
-          for (int i = 0; i < 4; i++) text = text.withMessage(i, Text.literal(i < lines.size() ? lines.get(i) : ""));
-          sign.setText(text, front);
-        }
-        sign.setWaxed(true); sign.markDirty();
-      }
+      placed=true;
     }
-    // Any existing block or text belongs to the player; no refreshing/replacing it.
+    if (w.getBlockEntity(at) instanceof SignBlockEntity sign) {
+      var names = new ArrayList<String>();
+      for (int i=0;i<4;i++) names.add(i<lines.size() ? lines.get(i) : "");
+      var front = new ArrayList<String>(); var back = new ArrayList<String>();
+      for(int i=0;i<4;i++) {
+        front.add(sign.getFrontText().getMessage(i,false).getString());
+        back.add(sign.getBackText().getMessage(i,false).getString());
+      }
+      // A new empty sign, the old name-only plaque, or an unchanged managed
+      // plaque can receive live values. Player edits on either side stop refresh.
+      boolean fresh=placed && front.stream().allMatch(String::isEmpty) && back.stream().allMatch(String::isEmpty);
+      if (!fresh && (!front.equals(names) || !(back.equals(names) || PublicSpaceRules.managedValues(back)))) return;
+      var values=PublicSpaceRules.plaqueValues(b,template.getAsJsonObject("reinforcement"));
+      for(boolean side:new boolean[]{true,false}) {
+        var text=sign.getText(side); var wanted=side ? names : values;
+        for(int i=0;i<4;i++) text=text.withMessage(i,Text.literal(wanted.get(i)));
+        sign.setText(text,side);
+      }
+      sign.setWaxed(true); sign.markDirty();
+    }
   }
 
   /** Called only from the explosion hook, never from mining or ordinary block mutation. */

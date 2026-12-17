@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ensureBuildingNames,validateBuildingIdentity,plaqueText,remainingReinforcement} from "../packs/living_villages_bp/scripts/building-info.js";
+import {ensureBuildingNames,validateBuildingIdentity,plaqueText,plaqueValueText,remainingReinforcement} from "../packs/living_villages_bp/scripts/building-info.js";
 import {createBuildingPlaques} from "../packs/living_villages_bp/scripts/building-plaques.js";
 import {newReinforcement,reinforcementInfo,addReinforcementSupplies} from "../packs/living_villages_bp/scripts/reinforcement.js";
 import {resetRuntime,BlockPermutation,SignSide} from "./fixtures.mjs";
@@ -37,7 +37,7 @@ test("Plaques: place one waxed two-sided sign outside the saved footprint and do
   assert(s.b.plaque);assert(s.b.plaque.z<0);assert.equal(s.saves,1);
   const block=s.r.dimension.getBlock(s.b.plaque),sign=block.getComponent("minecraft:sign");
   assert.equal(block.typeId,"minecraft:standing_sign");assert(sign.isWaxed);
-  assert.deepEqual(Object.values(sign.texts),Object.values(plaqueText(s.b)));assert(sign.getText().includes("No armor"));
+  assert.deepEqual(Object.values(sign.texts),Object.values(plaqueText(s.b)));assert(sign.getText().includes("R: 0 B: 0%"));
   assert.deepEqual(s.plaques.find([s.v],block),{village:s.v,building:s.b});
   const edits=s.r.edits;s.plaques.refreshAll([s.v]);assert.equal(s.r.edits,edits);assert.equal(s.saves,1);
 });
@@ -46,11 +46,11 @@ test("Plaques: remaining supplies and health follow partial donations, stacked l
   const info=reinforcementInfo(s.b),cost=info.needs.logs;
   addReinforcementSupplies(s.b,[{resource:"logs",amount:1}]);
   assert.equal(remainingReinforcement(s.b).logs,cost-1);
-  s.plaques.refreshAll([s.v]);assert(s.r.signs.values().next().value.getText(SignSide.Back).includes(`Logs: ${cost-1}`));
+  s.plaques.refreshAll([s.v]);assert(s.r.signs.values().next().value.getText(SignSide.Back).includes(`L: ${cost-1}`));
   addReinforcementSupplies(s.b,Object.entries(remainingReinforcement(s.b)).map(([resource,amount])=>({resource,amount})));
   s.b.reinforcement.durability=Math.floor(info.points/2);
   s.plaques.refreshAll([s.v]);const sign=s.r.signs.values().next().value;
-  assert(sign.getText().includes(`R1 B${Math.floor(Math.floor(info.points/2)/info.points*100)}%`));
+  assert(sign.getText().includes(`R: 1 B: ${Math.floor(Math.floor(info.points/2)/info.points*100)}%`));
   assert.equal(remainingReinforcement(s.b).logs,cost);
 });
 test("Plaques: preserve foreign blocks and edited signs; restore removed signs without moving the identity",()=>{
@@ -90,4 +90,45 @@ test("Plaques: failed block writes retry the reserved position without renaming 
   const at={...s.b.plaque};assert.equal(s.r.dimension.getBlock(at).typeId,"minecraft:air");
   s.plaques.refreshAll([s.v]);assert.deepEqual(s.b.plaque,at);assert.equal(s.b.name,name);
   assert.equal(s.r.dimension.getBlock(at).typeId,"minecraft:standing_sign");assert.equal(s.saves,1);
+});
+
+test("Plaques: refresh legacy values at zero, partial and full durability without changing saved state",()=>{
+  const s=setup();s.plaques.refreshAll([s.v]);
+  const sign=s.r.dimension.getBlock(s.b.plaque).getComponent("minecraft:sign");
+  const words=s.b.name.split(" ");
+  sign.setText(`${words.slice(0,2).join(" ")}\n${words.slice(2).join(" ")}\nR0 No armor\nL4 M7 Tap`);
+  const points=reinforcementInfo(s.b).points;
+  for(const [level,durability,percent] of [[0,0,0],[2,0,0],[2,Math.floor(points*1.7),Math.floor(Math.floor(points*1.7)/(points*2)*100)],[2,points*2,100]]) {
+    Object.assign(s.b.reinforcement,{level,durability});
+    const before=JSON.stringify(s.b);
+    s.plaques.refreshAll([s.v]);
+    assert(sign.getText().includes(`R: ${level} B: ${percent}%`));
+    assert.equal(JSON.stringify(s.b),before);
+    assert.deepEqual(s.plaques.find([s.v],s.r.dimension.getBlock(s.b.plaque)),{village:s.v,building:s.b});
+  }
+});
+test("Plaques: long saved names and maximal safe levels fit all four native lines and remain refreshable",()=>{
+  const s=setup();s.b.name="Extraordinary Copper Willow Reinforced Workshop 99";
+  validateBuildingIdentity(s.b,new Set());
+  s.b.reinforcement.level=Math.floor(Number.MAX_SAFE_INTEGER/reinforcementInfo(s.b).points);
+  s.b.reinforcement.durability=s.b.reinforcement.level*reinforcementInfo(s.b).points;
+  s.plaques.refreshAll([s.v]);const before=JSON.stringify(s.b);
+  for(const face of Object.values(plaqueText(s.b))) {
+    assert.equal(face.split("\n").length,4);
+    assert(face.split("\n").every(line=>line.length<=15));
+  }
+  assert(s.plaques.find([s.v],s.r.dimension.getBlock(s.b.plaque)));
+  s.plaques.refreshAll([s.v]);assert.equal(JSON.stringify(s.b),before);
+});
+
+test("Plaques: large remaining material counts use bounded display abbreviations only",()=>{
+  for(const count of [999,1000,123456,1e6,1e9,1e12,Number.MAX_SAFE_INTEGER]) {
+    const r={level:2,durability:170,maxDurability:200},needs={logs:count,"minecraft:cobblestone":count};
+    const before=JSON.stringify({r,needs}),text=plaqueValueText(r,needs);
+    assert.equal(text.front.split("\n")[0],"R: 2 B: 85%");
+    assert.equal(text.back.split("\n").length,4);
+    assert([...text.front.split("\n"),...text.back.split("\n")].every(line=>line.length<=15));
+    assert.equal(JSON.stringify({r,needs}),before);
+  }
+  assert.equal(plaqueValueText({level:2,durability:170,maxDurability:200},{logs:12,"minecraft:cobblestone":24}).front,"R: 2 B: 85%\nL: 12 M: 24");
 });
