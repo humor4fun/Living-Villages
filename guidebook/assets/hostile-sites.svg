@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260" role="img" aria-labelledby="title desc">
+<title id="title">Break the marked site and defeat every member</title><desc id="desc">A purple spawn-site cube replaces missing roles while intact. Destroy the site and eliminate all founders, settlers, workers and the foreman. A golden achievement monument waits for a clear space in front of the credited player.</desc>
+<rect width="900" height="260" rx="18" fill="#f4eedc"/>
+<g font-family="sans-serif" text-anchor="middle" fill="#253239">
+<path d="M50 137l50-28 50 28-50 28z" fill="#9238b5"/><path d="M50 137v50l50 28v-50z" fill="#38274e"/><path d="M100 165l50-28v50l-50 28z" fill="#67377f"/><path d="M64 148l12 8v24m41-22v22l16-9" fill="none" stroke="#da8af6" stroke-width="4"/>
+<text x="104" y="40" font-size="21" font-weight="bold">Marked spawn site</text><text x="104" y="68" font-size="16">Labeled purple marker</text><text x="104" y="241" font-size="16">Dismantle to stop replacements</text>
+<path d="M195 140h70m-12-10 12 10-12 10" fill="none" stroke="#38494a" stroke-width="5"/>
+<text x="414" y="40" font-size="21" font-weight="bold">Two conditions for victory</text><text x="414" y="98" font-size="22">Zero surviving sites</text><text x="414" y="133" font-size="27">+</text><text x="414" y="168" font-size="22">Zero living members</text><text x="414" y="216" font-size="16">Unloaded members still count.</text><text x="414" y="239" font-size="16">Either final action can come first.</text>
+<path d="M580 140h62m-12-10 12 10-12 10" fill="none" stroke="#38494a" stroke-width="5"/>
+<text x="770" y="40" font-size="21" font-weight="bold">Permanent victory</text>
+<path d="M724 197v-17h30v-73h-12V82h55v25h-12v73h31v17z" fill="#dfb53c" stroke="#8d6923" stroke-width="3"/>
+<text x="770" y="226" font-size="16">Read / claim in settlement status</text><text x="770" y="248" font-size="16">Blocked? Placement waits.</text>
+</g></svg>

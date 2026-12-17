@@ -1,0 +1,22 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "living_villages:hostile_marker",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "site": "textures/blocks/crying_obsidian",
+        "victory": "textures/blocks/gold_block"
+      },
+      "geometry": {
+        "site": "geometry.living_villages.hostile_marker",
+        "victory": "geometry.living_villages.victory_monument"
+      },
+      "render_controllers": [
+        "controller.render.living_villages.hostile_marker"
+      ]
+    }
+  }
+}

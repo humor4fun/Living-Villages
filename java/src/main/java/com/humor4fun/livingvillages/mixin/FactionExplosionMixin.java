@@ -1,6 +1,7 @@
 package com.humor4fun.livingvillages.mixin;
 
 import com.humor4fun.livingvillages.FactionCustody;
+import com.humor4fun.livingvillages.NativeHostileSites;
 import net.minecraft.block.*;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
@@ -20,6 +21,6 @@ public abstract class FactionExplosionMixin {
       Explosion explosion,
       java.util.function.BiConsumer<ItemStack, BlockPos> drops,
       CallbackInfo ci) {
-    if (FactionCustody.removalPending(world, at)) ci.cancel();
+    if (FactionCustody.removalPending(world, at) || NativeHostileSites.removalPending(world, at)) ci.cancel();
   }
 }
