@@ -19,3 +19,26 @@ test('Real command reference validation rejects removal of each crop or pattern 
  const html=pages().map(p=>p.body).join('\n');
  for(const id of ['crop','farmfield','farmorder','pattern','clear'])assert.throws(()=>verifyCommandReference(process.cwd(),html.replace(`data-guide-command="java:${id}"`,'')),new RegExp('Missing Java command instruction '+id));
 });
+test('Clearing reference covers all four real controls with player permissions, UUID selection and pending behavior',()=>{
+ const ids=['clearing','clearingreview','clearingapprove','clearingcancel'];
+ assert.deepEqual(JAVA_COMMAND_SECTIONS.clearing,ids);
+ const body=pages().find(p=>p.id==='commands-java-clearing').body;
+ assert.deepEqual([...body.matchAll(/data-guide-command="java:([a-z]+)"/g)].map(m=>m[1]),ids);
+ const syntax=['/livingvillages clearing','/livingvillages clearingreview','/livingvillages clearingapprove <worker-uuid>','/livingvillages clearingcancel'];
+ for(let i=0;i<ids.length;i++){const c=JAVA_COMMANDS.find(c=>c.id===ids[i]);assert.equal(c.syntax,syntax[i]);assert(body.includes(h(c.syntax)));assert(body.includes(h(c.example)));assert(body.includes(h(c.effect)));}
+ assert.match(JAVA_COMMANDS.find(c=>c.id==='clearingapprove').example,/^\/livingvillages clearingapprove [0-9a-f-]{36}$/);
+ for(const text of ['as a player','nearest settlement must be friendly','128 blocks','not from the server console','No cheats or operator permission','/lv','local frozen survey','chunks loaded','32 plan cells','living loaded Miner or Lumberjack','worker UUID, not a resident number','idle','commissioned design unchanged','does not start destructive clearing','approval spends no tools and removes no blocks','checked tool/harvest settlement','construction recovery journal','unpaid project','paid construction','matching world backup'])assert(body.includes(text),text);
+});
+test('All four clearing instructions remain required and the exact-once grouping rejects missing or duplicate entries',()=>{
+ const ids=['clearing','clearingreview','clearingapprove','clearingcancel'];
+ const html=pages().map(p=>p.body).join('\n');
+ for(const id of ids)assert.throws(()=>verifyCommandReference(process.cwd(),html.replace(`data-guide-command="java:${id}"`,'')),new RegExp('Missing Java command instruction '+id));
+ const original=JAVA_COMMAND_SECTIONS.clearing;
+ try{for(const id of ids){
+  JAVA_COMMAND_SECTIONS.clearing=original.filter(value=>value!==id);
+  assert.throws(pages,/Every Java command needs exactly one instruction group/,`missing ${id}`);
+  JAVA_COMMAND_SECTIONS.clearing=[...original,id];
+  assert.throws(pages,/Every Java command needs exactly one instruction group/,`duplicate ${id}`);
+ }}finally{JAVA_COMMAND_SECTIONS.clearing=original;}
+ assert.doesNotThrow(pages);
+});
