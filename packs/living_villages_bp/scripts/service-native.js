@@ -1,9 +1,10 @@
+import {CLERK_COPY,prepareCopy,recoverCopy} from './clerk.js';
 import {prepareBread,recoverBread} from "./baker-custody.js";
 import {nativeCapacity} from "./storekeeper.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
-export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,bakerReady=()=>{throw Error("Baker context unavailable");}}){
+export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,clerkReady=()=>{throw Error("Town Clerk desk unavailable");},bakerReady=()=>{throw Error("Baker context unavailable");}}){
  function sites(o){
   for(const at of [o.source,o.destination]){
    if(locked(at))throw Error("Store is recovering another operation");
@@ -31,6 +32,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   }
   let slot=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){slot=n;break;}
   if(slot<0)throw Error("Output storage is full; needs an empty slot");
+  if(o.service===CLERK_COPY)return prepareCopy({o,from,to,slot,ItemStack,ready:()=>{sites(o);clerkReady(o);}});
   if(o.service==="baker_bread"){
    const attend=()=>{bakerReady(o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
    return {...prepareBread({o,from,to,slot,ItemStack,ready:attend}),attend};
@@ -43,7 +45,8 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    from.moveItem(o.slot,slot,to);
   }};
  }
- return {prepare,recover(o){
+ return {prepare,inspect(o){sites(o);const to=stores.container(o.destination);if(o.service===CLERK_COPY){for(let n=0;n<to.size;n++)if(to.getItem(n)?.getDynamicProperty("living_villages:clerk_copy")===o.id)return;}for(let n=0;n<to.size;n++)if(!to.getItem(n))return;throw Error("Clear one slot in the linked output store");},recover(o){
+  if(o.service===CLERK_COPY&&o.bedrockCustody===2)return recoverCopy(o,{from:stores.container(o.source),to:stores.container(o.destination),validate:()=>{sites(o);clerkReady(o);}});
   if(o.service!=="baker_bread"||o.bedrockCustody!==2)throw Error("Legacy handoff has no native bundle custody; preserve records and inspect stores");
   const from=stores.container(o.source),to=stores.container(o.destination);
   return recoverBread(o,{from,to,validate:()=>{sites(o);bakerReady(o);}});

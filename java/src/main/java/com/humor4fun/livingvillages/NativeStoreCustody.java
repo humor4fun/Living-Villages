@@ -124,6 +124,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   static ItemStack payload(ServerWorld world, NbtCompound r) {
     BakerRecipe.validate(world, r);
+    ClerkRecipe.validate(world, r);
     var raw = r.getCompound("payload");
     var stack =
         ItemStack.fromNbt(world.getRegistryManager(), raw)
@@ -218,6 +219,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   private ItemStack credit(NbtCompound r) {
+    if(r.contains("clerk"))return ClerkRecipe.credit(world,r);
     return r.contains("recipe") ? BakerRecipe.credit(world, r) : StorekeeperMerge.cargo(world, this, r);
   }
 
