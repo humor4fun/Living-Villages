@@ -132,3 +132,20 @@ test('Pump packet tracer: visible beside opaque pipes without adding another ite
  const carrier=read('living_villages_bp/entities/pump_packet.json')['minecraft:entity'].components;
  assert.equal(carrier['minecraft:inventory'].inventory_size,2);assert.equal(carrier['minecraft:inventory'].private,true);assert.equal(carrier['minecraft:inventory'].can_be_siphoned_from,false);
 });
+
+test('Native elapsed fixture source guard keeps automatic scheduling separate from manual custody checks',()=>{
+ const source=fs.readFileSync(new URL('../java/src/gametest/java/com/humor4fun/livingvillages/PumpTierGameTests.java',import.meta.url),'utf8');
+ const elapsed=source.slice(source.indexOf('  public void automaticProductionTravelMeasuresAllEightRatesAcrossElapsedWorldTicks'),source.indexOf('  private static NbtCompound record('));
+ assert(elapsed.includes('int[] expectedSpeeds = {1, 2, 3, 5, 6, 8, 10, 15}'));
+ assert.equal((elapsed.match(/c\.runAtTick\(/g)??[]).length,1);
+ assert(elapsed.includes('for (int sample = 1; sample <= 560; sample++)'));
+ assert(!/\.tick\(|\.cycle\(|\.teleport\(|\.setPosition\(|PumpPackets\.(step|inject|carrier|flushCompleted)\(/.test(elapsed),'Observers must not drive the machinery or carrier');
+ assert(!/runAtEveryTick\(|waitAndRun\(/.test(elapsed),'No callback-map mutation from an executing observer');
+ assert(elapsed.includes('now - started'));assert(elapsed.includes('now - boundary'));
+ assert(elapsed.includes('elapsed == 40'));assert(elapsed.includes('elapsed == 20'));
+ assert(elapsed.includes('p.getX() - position.x - displacement'));
+ assert(elapsed.includes('p == carrier'));assert(elapsed.includes('ItemStack.areEqual(p.item, expected)'));
+ assert(source.includes('nativeTickTravelPinnedTierReloadWaitMergeAndReturnConserveComponents'));
+ // This guard checks fixture structure only; an admitted real server run must
+ // earn the elapsed-time/production-scheduling evidence.
+});

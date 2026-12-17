@@ -68,8 +68,16 @@ metadata; tier-scaled mechanism poses; and authored guide instructions.
 
 `PumpTiersTest` adds native unit timing/boundary cases. `PumpTierGameTests` registers
 real-server recipe matching, ingredient omission/remainder checks, production
-entity tick measurements, WAL/projection recovery, route waits, facing/tier
-replacement, native component-compatible merging and return conservation. Existing
+entity tick algorithm measurements, WAL/projection recovery, route waits, facing/tier
+replacement, native component-compatible merging and return conservation. An additive
+elapsed-world-tick fixture uses eight 64-block routes and only automatic production
+block/entity scheduling. All 560 callbacks are registered at entry, before execution.
+It waits for entity-ticking chunks and proved live transit, logs each tier's actual
+world-time/position delta over 40 ticks, verifies a 20-tick standing route wait and
+20 ticks of resumed travel without catch-up, then requests normal return and checks
+exact named/component-bearing native items, live entity identity and source custody.
+It never manually ticks machinery/carriers, advances positions or flushes receipts.
+The existing synchronous custody fixture and its assertions remain unchanged. Existing
 native safety assertions remain, with helpers advancing actual tick increments to
 the cell/intent boundaries they inspect.
 

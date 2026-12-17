@@ -87,6 +87,193 @@ public class PumpTierGameTests implements FabricGameTest {
     }
     c.complete();
   }
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "pump_tiers_elapsed", tickLimit = 600)
+  public void automaticProductionTravelMeasuresAllEightRatesAcrossElapsedWorldTicks(TestContext c) {
+    var w = c.getWorld();
+    var origin = c.getAbsolutePos(new BlockPos(3, 5, 3)).east(130000);
+    int[] expectedSpeeds = {1, 2, 3, 5, 6, 8, 10, 15};
+    var lanes = new ArrayList<ElapsedLane>();
+    var forcedBefore = new LinkedHashMap<ChunkPos, Boolean>();
+    // A 64-block route leaves even tier 8 in transit after 40 measured ticks,
+    // a 20-tick route wait and another 20 measured ticks (at most 46 blocks).
+    for (int tier = 1; tier <= 8; tier++) {
+      var pump = origin.south((tier - 1) * 3);
+      lanes.add(new ElapsedLane(pump, tier, expectedSpeeds[tier - 1]));
+      for (int cell = -1; cell <= 64; cell++) {
+        var center = new ChunkPos(pump.east(cell));
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+          var chunk = new ChunkPos(center.x + dx, center.z + dz);
+          forcedBefore.putIfAbsent(chunk, w.getForcedChunks().contains(chunk.toLong()));
+        }
+      }
+    }
+    boolean[] finished = {false}, supplied = {false};
+    long[] lastWorldTick = {Long.MIN_VALUE};
+    Runnable releaseTickets = () -> forcedBefore.forEach((pos, wasForced) -> {
+      if (!wasForced) w.setChunkForced(pos.x, pos.z, false);
+    });
+    try {
+      forcedBefore.forEach((pos, wasForced) -> {
+        if (!wasForced) w.setChunkForced(pos.x, pos.z, true);
+      });
+      for (var lane : lanes) {
+        w.getChunk(lane.pump); w.getChunk(lane.pump.east(64));
+        w.setBlockState(lane.pump.west(), Blocks.BARREL.getDefaultState());
+        w.setBlockState(lane.pump.east(64), Blocks.BARREL.getDefaultState());
+        for (int cell = 1; cell < 64; cell++)
+          w.setBlockState(lane.pump.east(cell), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+        w.setBlockState(lane.pump, VillageBlocks.PUMPS[lane.tier - 1].getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+        lane.input = new ItemStack(Items.GOLD_INGOT, 2);
+        lane.input.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Elapsed tier " + lane.tier));
+        var data = new NbtCompound(); data.putIntArray("foreign:elapsed", new int[] {lane.tier, 4, 8, 15});
+        lane.input.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
+        lane.input.set(DataComponentTypes.MAX_STACK_SIZE, 16);
+        lane.expected = lane.input.copyWithCount(1);
+        lane.from = NativeInventories.at(w, lane.pump.west());
+        lane.to = NativeInventories.at(w, lane.pump.east(64));
+        lane.from.clear(); lane.to.clear();
+        lane.to.setStack(7, lane.input.copyWithCount(15));
+      }
+      // Register the entire callback map at entry. Observers never register more
+      // callbacks, manually tick anything, move a carrier, or flush its receipt.
+      for (int sample = 1; sample <= 560; sample++) {
+        final int deadline = sample;
+        c.runAtTick(sample, () -> {
+          if (finished[0]) return;
+          try {
+            long now = w.getTime();
+            if (lastWorldTick[0] != Long.MIN_VALUE)
+              c.assertTrue(now - lastWorldTick[0] == 1, "Observers must run once per elapsed world tick");
+            lastWorldTick[0] = now;
+            if (!supplied[0]) {
+              boolean ticking = forcedBefore.keySet().stream().allMatch(pos ->
+                  w.shouldTickEntity(pos.getStartPos()) && w.getChunkManager().isTickingFutureReady(pos.toLong()));
+              c.assertTrue(deadline < 120, "Forced route chunks must become entity-ticking before the bounded startup deadline");
+              if (!ticking) return;
+              // Only real supplies are placed here. The normal block-entity
+              // ticker must discover them, extract, spawn and prove its receipt.
+              for (var lane : lanes) { lane.from.setStack(0, lane.input); lane.from.markDirty(); }
+              supplied[0] = true;
+              return;
+            }
+            for (var lane : lanes) lane.observe(c, now);
+            if (lanes.stream().allMatch(lane -> lane.done)) {
+              finished[0] = true; releaseTickets.run(); c.complete();
+            } else c.assertTrue(deadline < 560, "Automatic travel/return timed out: " + lanes.stream().map(ElapsedLane::diagnostic).toList());
+          } catch (RuntimeException | Error failure) {
+            finished[0] = true; releaseTickets.run(); throw failure;
+          }
+        });
+      }
+    } catch (RuntimeException | Error failure) {
+      finished[0] = true; releaseTickets.run(); throw failure;
+    }
+  }
+
+  private static final class ElapsedLane {
+    final BlockPos pump;
+    final int tier, speed;
+    net.minecraft.inventory.Inventory from, to;
+    ItemStack input, expected;
+    PumpPacketEntity carrier;
+    String phase = "awaiting automatic extraction";
+    long started, boundary;
+    int startUnits, boundaryUnits;
+    Vec3d startPosition, boundaryPosition;
+    boolean done;
+
+    ElapsedLane(BlockPos pump, int tier, int speed) { this.pump = pump; this.tier = tier; this.speed = speed; }
+
+    void observe(TestContext c, long now) {
+      if (done) return;
+      var w = c.getWorld();
+      NbtCompound r = null;
+      for (var value : SettlementState.get(w).pumpPackets) {
+        var candidate = PumpPackets.requireRecord(w, value);
+        if (candidate.getLong("controller") == pump.asLong()) r = candidate;
+      }
+      c.assertTrue(NativeInventories.at(w, pump.west()) == from && NativeInventories.at(w, pump.east(64)) == to,
+          "Observe the same real native endpoint inventories, tier " + tier);
+      c.assertTrue(ItemStack.areEqual(to.getStack(7), expected.copyWithCount(15)) && to.getStack(0).isEmpty(),
+          "Travel and return never credit the distant output, tier " + tier);
+      if (r == null) {
+        if (phase.equals("returning")) {
+          c.assertTrue(ItemStack.areEqual(from.getStack(0), expected.copyWithCount(2)), "Automatic return conserves named opaque native supplies");
+          c.assertTrue(carrier.isRemoved() && w.getBlockEntity(pump) instanceof MachineBlockEntity machine && machine.pumpPaused,
+              "Normal receipt retirement removes the carrier and pauses before reinjection");
+          done = true; return;
+        }
+        c.assertTrue(carrier == null && from.getStack(0) == input && input.getCount() == 2,
+            "Before automatic extraction, the original native source object still owns both items");
+        return;
+      }
+      c.assertTrue(r.getInt("pumpTier") == tier, "Automatic injection captures the installed tier");
+      var tracked = w.getEntity(r.getUuid("carrier"));
+      if (!(tracked instanceof PumpPacketEntity)) {
+        c.assertTrue(carrier == null && r.getInt("distanceUnits") == 0, "Only initial native registration may still be standing");
+        return;
+      }
+      var p = (PumpPacketEntity) tracked;
+      c.assertTrue(w.shouldTickEntity(p.getBlockPos()), "Measured native carrier must actually be entity-ticking");
+      if (carrier != null) c.assertTrue(p == carrier, "Same live native entity object/UUID throughout elapsed travel");
+      c.assertTrue(p.item.getCount() == 1 && ItemStack.areEqual(p.item, expected), "Every observed native packet retains exactly one named component-identical item");
+      c.assertTrue(from.getStack(0) == input && input.getCount() == 1, "One automatic debit leaves the original native source object and one item");
+      if (carrier == null) {
+        // Extraction and receipt proof may share an end-world tick. Do not
+        // assume a callback can see that transient phase, or time travel from it.
+        if (r.getString("phase").equals("extract")) {
+          c.assertTrue(r.getInt("distanceUnits") == 0 && p.distanceUnits == 0,
+              "Unproved extraction stands still; receipt delay is not transit time");
+          return;
+        }
+        if (!p.phase.equals("transit") || p.distanceUnits == 0) return;
+        c.assertTrue(r.getString("phase").equals("transit") && r.getString("intent").isEmpty(), "Begin only at proved, automatically ticking transit");
+        c.assertTrue(p.distanceUnits <= speed * 2, "Observe transit promptly, before a quantized cell jump could masquerade as tick movement");
+        carrier = p; started = now; startUnits = p.distanceUnits; startPosition = p.getPos(); phase = "measuring";
+      }
+      c.assertTrue(p.distanceUnits == r.getInt("distanceUnits"), "Live progress agrees with authoritative native WAL");
+      if (phase.equals("measuring")) {
+        long elapsed = now - started;
+        assertDisplacement(c, p, startUnits, startPosition, elapsed, false);
+        if (elapsed == 40) {
+          LivingVillages.LOGGER.info("Pump tier {} elapsed measurement: world ticks {}..{} ({} ticks), units {}..{}, x {}..{}, measured {} blocks/s, count {}, carrier {}",
+              tier, started, now, elapsed, startUnits, p.distanceUnits, startPosition.x, p.getX(),
+              (p.getX() - startPosition.x) * 20.0 / elapsed, p.item.getCount(), p.getUuid());
+          boundary = now; boundaryUnits = p.distanceUnits; boundaryPosition = p.getPos(); phase = "waiting";
+          w.setBlockState(pump.east(2), Blocks.AIR.getDefaultState());
+        }
+      } else if (phase.equals("waiting")) {
+        c.assertTrue(p.status.startsWith("Waiting:"), "Normal production route guard reports the broken pipe");
+        c.assertTrue(p.distanceUnits == boundaryUnits && p.getPos().squaredDistanceTo(boundaryPosition) < 1e-12,
+            "Twenty actual blocked world ticks retain standing position without catch-up");
+        if (now - boundary == 20) {
+          w.setBlockState(pump.east(2), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+          boundary = now; phase = "resumed";
+        }
+      } else if (phase.equals("resumed")) {
+        long elapsed = now - boundary;
+        assertDisplacement(c, p, boundaryUnits, boundaryPosition, elapsed, false);
+        if (elapsed == 20) {
+          c.assertTrue(p.phase.equals("transit"), "Return control acts on ordinary live transit");
+          PumpPackets.requestReturn(w, pump); // Player control, never a movement/tick bypass.
+          c.assertTrue(record(w, pump).getBoolean("returning"), "Production return request accepted");
+          boundary = now; boundaryUnits = p.distanceUnits; boundaryPosition = p.getPos(); phase = "returning";
+        }
+      } else if (phase.equals("returning")) {
+        assertDisplacement(c, p, boundaryUnits, boundaryPosition, now - boundary, true);
+      }
+    }
+
+    void assertDisplacement(TestContext c, PumpPacketEntity p, int units, Vec3d position, long elapsed, boolean returning) {
+      long expectedUnits = returning ? Math.max(0, units - elapsed * speed) : units + elapsed * speed;
+      double displacement = (expectedUnits - units) / 20.0;
+      c.assertTrue(p.distanceUnits == expectedUnits, "Tier " + tier + " actual world delta " + elapsed + " requires " + speed + " blocks/second; got " + p.distanceUnits + " expected " + expectedUnits);
+      c.assertTrue(Math.abs(p.getX() - position.x - displacement) < 1e-6 && Math.abs(p.getY() - position.y) < 1e-6 && Math.abs(p.getZ() - position.z) < 1e-6,
+          "Measure native world position on every elapsed tick, including fractional/quantized movement");
+    }
+
+    String diagnostic() { return "tier=" + tier + " phase=" + phase + " done=" + done; }
+  }
   private static NbtCompound record(net.minecraft.server.world.ServerWorld w,BlockPos pump) {
     for(var e:SettlementState.get(w).pumpPackets)if(((NbtCompound)e).getLong("controller")==pump.asLong())return (NbtCompound)e;
     throw new AssertionError("Missing native tier packet record");
