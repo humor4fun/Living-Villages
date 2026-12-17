@@ -35,6 +35,7 @@ public final class NativeFactions {
   }
 
   public static void validate(JsonObject town) {
+    NativeHostileSites.validate(town);
     if (!Set.of("friendly", "pillager").contains(faction(town)))
       throw new IllegalArgumentException("Unknown settlement faction; saved data preserved");
     if (town.has("defeated")
@@ -150,7 +151,7 @@ public final class NativeFactions {
       t.add("completed", new JsonArray());
       t.add("residents", new JsonArray());
       var founders = new JsonArray();
-      cluster.forEach(e -> founders.add(e.getUuidAsString()));
+      cluster.forEach(e -> { e.setPersistent(); founders.add(e.getUuidAsString()); });
       t.add("founders", founders);
       var stores = new JsonArray();
       // Snapshot founding containers once. Never adopt later player chests automatically.
@@ -170,9 +171,23 @@ public final class NativeFactions {
   }
 
   /** Only an observed native death releases membership. A null lookup is unloaded/unknown. */
-  static void death(ServerWorld w, String uuid) {
+  static void death(ServerWorld w, String uuid) { death(w, uuid, null); }
+
+  static void death(ServerWorld w, String uuid, net.minecraft.server.network.ServerPlayerEntity player) {
     for (var e : SettlementState.get(w).towns) {
       var t = e.getAsJsonObject();
+      if (hostile(t) && !defeated(t) && NativeHostileSites.members(t).contains(uuid)) {
+        try { NativeHostileSites.init(w, t); } catch (java.io.IOException ex) { NativeHostileSites.status(t, ex); }
+      }
+      if (hostile(t) && t.has("hostileSites")) {
+        var j = NativeHostileSites.journal(t);
+        if (NativeHostileSites.members(t).contains(uuid)) {
+          if (!j.has("dead")) j.add("dead", new JsonArray());
+          if (!j.getAsJsonArray("dead").contains(new JsonPrimitive(uuid))) j.getAsJsonArray("dead").add(uuid);
+          if (!j.has("vacancies")) j.add("vacancies", new JsonArray());
+          for (var r : t.getAsJsonArray("residents")) if (r.getAsJsonObject().get("uuid").getAsString().equals(uuid) && !t.get("builder").getAsString().equals(uuid)) j.getAsJsonArray("vacancies").add(r.deepCopy());
+        }
+      }
       boolean changed =
           t.getAsJsonArray("residents")
               .asList()
@@ -185,10 +200,13 @@ public final class NativeFactions {
         changed |=
             t.getAsJsonArray("founders").asList().removeIf(id -> id.getAsString().equals(uuid));
       if (!changed) continue;
-      if (hostile(t)
-          && t.get("builder").getAsString().isEmpty()
-          && t.getAsJsonArray("residents").isEmpty()
-          && t.getAsJsonArray("founders").isEmpty()) t.addProperty("defeated", true);
+      if (hostile(t) && t.has("hostileSites")) {
+        NativeHostileSites.credit(t, player);
+        var j = NativeHostileSites.journal(t);
+        if (j.has("spawn") && j.getAsJsonObject("spawn").get("uuid").getAsString().equals(uuid)) j.remove("spawn");
+        try { NativeHostileSites.checkpoint(w); NativeHostileSites.inspect(w, t); }
+        catch (java.io.IOException ex) { NativeHostileSites.status(t, ex); }
+      }
       SettlementState.get(w).checkpoint(w);
     }
   }

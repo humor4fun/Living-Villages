@@ -145,6 +145,12 @@ public final class SettlementPopulation {
           }
           return; // Unloaded migrants keep priority; never invent replacements for them.
         }
+        if (NativeFactions.hostile(t)) {
+          var record = new JsonObject(); record.addProperty("bed", at.asLong());
+          try { NativeHostileSites.spawn(w, t, record, now); }
+          catch (java.io.IOException ex) { NativeHostileSites.status(t, ex); }
+          return;
+        }
         WorkerEntity v =
             (NativeFactions.hostile(t) ? VillageEntities.PILLAGER_RESIDENT : VillageEntities.WORKER)
                 .create(w);

@@ -71,5 +71,11 @@
   },
   "living_villages:item_pump_tier8": {
     "sound": "metal"
+  },
+  "living_villages:hostile_spawn_site": {
+    "sound": "stone"
+  },
+  "living_villages:victory_monument": {
+    "sound": "metal"
   }
 }

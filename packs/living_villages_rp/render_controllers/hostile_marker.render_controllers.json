@@ -1,0 +1,35 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.living_villages.hostile_marker": {
+      "arrays": {
+        "geometries": {
+          "Array.marker": [
+            "Geometry.site",
+            "Geometry.victory"
+          ]
+        },
+        "textures": {
+          "Array.marker": [
+            "Texture.site",
+            "Texture.victory"
+          ]
+        }
+      },
+      "geometry": "Array.marker[q.property('living_villages:victory')]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.marker[q.property('living_villages:victory')]"
+      ],
+      "part_visibility": [
+        {
+          "*": "q.property('living_villages:shown') && !q.property('living_villages:retired')"
+        }
+      ]
+    }
+  }
+}

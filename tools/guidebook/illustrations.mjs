@@ -1,12 +1,20 @@
 import assert from 'node:assert/strict';
 import {illustrationSources,sourceTheme} from './render-catalog.mjs';
 const generic=key=>/^(?:person--|llama(?:--|$)|block--|paver--|ingredient--|room--|layout--)/.test(key);
-const keyOf=file=>file.replace(/^assets\//,'').replace(/\.png$/,'');
+// Authored schematic sources are exact files, not biome render recipes. Keep
+// this registry closed: adding SVG support must not exempt arbitrary diagrams.
+export const authoredIllustrations=Object.freeze([
+ Object.freeze({key:'hostile-sites',file:'hostile-sites.svg',source:'guidebook/assets/hostile-sites.svg',kind:'schematic'})
+]);
+const diagrams=new Map(authoredIllustrations.map(s=>[s.key,s]));
+const keyOf=file=>file.replace(/^assets\//,'').replace(/\.(?:png|svg)$/,'');
+const renderedFile=(file,key)=>assert.equal(file,key+'.png','Use the registered rendered illustration file');
+const diagramFor=file=>{const source=diagrams.get(keyOf(file));if(source)assert.equal(file,source.file,'Use the registered authored illustration file');return source;};
 export function illustrationHelpers(data,h){
  const sources=new Map(illustrationSources(data).map(s=>[s.key,s]));
  const fig=(file,alt,cls='',after='')=>{
-  const key=keyOf(file),source=sources.get(key);assert(source||generic(key),'Register guide illustration source '+key);
-  const attrs=source?` data-render-key="${h(key)}" data-biome="${h(source.theme)}" data-source-biome="${h(source.biome)}"`:'';
+  const key=keyOf(file),source=sources.get(key),diagram=diagramFor(file);if(source)renderedFile(file,key);assert(source||diagram||generic(key),'Register guide illustration source '+key);
+  const attrs=source?` data-render-key="${h(key)}" data-biome="${h(source.theme)}" data-source-biome="${h(source.biome)}"`:diagram?` data-diagram-key="${h(key)}"`:'';
   const badge=source?`<span class="biome-badge">${h(sourceTheme(source.theme).name)}</span>`:'';
   return `<figure class="${h(cls)}"${attrs}>${badge}<img src="assets/${h(file)}" alt="${h(alt)}" loading="lazy">${after}</figure>`;
  };
@@ -14,12 +22,13 @@ export function illustrationHelpers(data,h){
 }
 export function verifyIllustrationBadges(data,html,manifestSources){
  const expected=illustrationSources(data);assert.deepEqual(manifestSources,expected,'Keep illustration source metadata synchronized with model recipes');
- const sources=new Map(expected.map(s=>[s.key,s])),seen=new Map(),all=new Map();
+ const sources=new Map(expected.map(s=>[s.key,s])),seen=new Map(),all=new Map(),diagramSeen=new Map(),diagramAll=new Map();
  const attrs=tag=>Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],m[2]]));
- for(const [,file] of html.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.png)"/g)){const key=keyOf(file);assert(sources.has(key)||generic(key),'Register guide illustration source '+key);if(sources.has(key))all.set(key,(all.get(key)??0)+1);}
+ for(const [,file] of html.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.(?:png|svg))"/g)){const key=keyOf(file),diagram=diagramFor(file);if(sources.has(key))renderedFile(file,key);assert(sources.has(key)||diagram||generic(key),'Register guide illustration source '+key);if(sources.has(key))all.set(key,(all.get(key)??0)+1);if(diagram)diagramAll.set(key,(diagramAll.get(key)??0)+1);}
  let badges=0;
  for(const [,tag,body] of html.matchAll(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g)){
-  const images=[...body.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.png)"/g)],labels=[...body.matchAll(/<span class="biome-badge">([^<]+)<\/span>/g)];
+  const images=[...body.matchAll(/<img\b[^>]*src="assets\/([^"/]+\.(?:png|svg))"/g)],labels=[...body.matchAll(/<span class="biome-badge">([^<]+)<\/span>/g)];
+  for(const [,file] of images){const diagram=diagramFor(file);if(!diagram)continue;assert.equal(attrs(tag)['data-diagram-key'],diagram.key,'Missing authored illustration source binding');assert.equal(labels.length,0,'Do not badge authored schematics');diagramSeen.set(diagram.key,(diagramSeen.get(diagram.key)??0)+1);}
   const themed=images.map(([,file])=>sources.get(keyOf(file))).filter(Boolean);
   if(!themed.length){assert.equal(labels.length,0,'Do not badge generic blocks or portraits');continue;}
   assert.equal(themed.length,1,'Give each biome-specific illustration its own source badge');
@@ -27,6 +36,7 @@ export function verifyIllustrationBadges(data,html,manifestSources){
   assert.deepEqual(labels.map(m=>m[1]),[sourceTheme(s.theme).name],'Missing or incorrect visible biome badge '+s.key);
   seen.set(s.key,(seen.get(s.key)??0)+1);badges+=labels.length;
  }
+ assert.deepEqual([...diagramSeen].sort(),[...diagramAll].sort(),'Bind every authored illustration occurrence to its registered source');
  assert.deepEqual([...seen].sort(),[...all].sort(),'Badge every occurrence of biome-specific art, including cover, sites and appendices');
  assert.equal([...html.matchAll(/class="biome-badge"/g)].length,badges,'Biome badges must belong to a registered illustration');
  return {images:[...all.values()].reduce((a,b)=>a+b,0),sources:expected.length};
