@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""LV26 private BDS preparation/execution. No download, install, host networking or crash mode."""
+import argparse
+import hashlib
+import json
+import os
+import platform
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import signal
+import subprocess
+from string import Template
+import sys
+import uuid
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.bedrock.protocol import EvidenceError, Protocol
+from tools.bedrock.structure import empty_structure
+from tools.bedrock.supervisor import supervise
+
+PROJECT = Path(__file__).resolve().parents[2]
+TOOLS = Path(__file__).resolve().parent
+STABLE = ["stable_import"]
+NATIVE = ["capacity", "basin_1", "basin_20", "basin_21", "basin_40", "aba_command",
+          "aba_permutation", "flow_liner", "two_sources", "collision", "piston", "unload_reload", "checkpoint"]
+
+
+def digest(path):
+    with open(path, "rb") as stream: return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def relative(value):
+    p = PurePosixPath(value)
+    if not value or p.is_absolute() or any(x in ("", ".", "..") for x in value.split("/")) or "\\" in value or any(ord(c) < 32 for c in value):
+        raise EvidenceError("unsafe relative inventory path")
+    return p
+
+
+def plain(path, directory=False):
+    path = Path(path).absolute()
+    for parent in [path, *path.parents]:
+        if parent.is_symlink(): raise EvidenceError("symlink input/ancestor: " + str(parent))
+    if not (path.is_dir() if directory else path.is_file()): raise EvidenceError("missing plain input: " + str(path))
+    return path
+
+
+def inventory(root):
+    root = plain(root, True); result = []
+    for p in sorted(root.rglob("*")):
+        if p.is_symlink(): raise EvidenceError("symlink in hashed world/runtime")
+        if p.is_file(): result.append({"path": p.relative_to(root).as_posix(), "bytes": p.stat().st_size, "sha256": digest(p)})
+    return result
+
+
+def inventory_hash(rows): return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def verify_engine(engine, supplied, binary_sha, readme_sha):
+    engine = plain(engine, True); rows = supplied["files"]
+    expected = {str(relative(r["path"])): r for r in rows}
+    if len(expected) != len(rows): raise EvidenceError("duplicate runtime inventory entry")
+    actual = inventory(engine)
+    if set(expected) != {r["path"] for r in actual}: raise EvidenceError("runtime file inventory mismatch")
+    for r in actual:
+        if r["sha256"] != expected[r["path"]]["sha256"] or r["bytes"] != expected[r["path"]]["bytes"]:
+            raise EvidenceError("runtime bytes changed: " + r["path"])
+    if digest(engine / "bedrock_server") != binary_sha or digest(engine / "bedrock_server_how_to.html") != readme_sha:
+        raise EvidenceError("wrong explicit binary/readme pin")
+    props = (engine / "server.properties").read_text()
+    for key in ["server-ip", "server-udp-ports", "enable-lan-visibility", "content-log-console-output-enabled"]:
+        if not re.search(r"(?m)^\s*(?:#\s*)?" + re.escape(key) + r"=", props):
+            raise EvidenceError("unqualified runtime property: " + key)
+    return actual
+
+
+def source_binding():
+    def git(*a): return subprocess.check_output(["git", *a], cwd=PROJECT, text=True).strip()
+    if git("status", "--porcelain"): raise EvidenceError("source must be committed/clean before preparation")
+    paths = sorted([*TOOLS.glob("*.py"), *TOOLS.glob("templates/*"),
+                    PROJECT / "tests/bedrock/moat-capacity-fixture.js"])
+    return {"head": git("rev-parse", "HEAD"), "tree": git("rev-parse", "HEAD^{tree}"),
+            "files": [{"path": str(p.relative_to(PROJECT)), "sha256": digest(p)} for p in paths if p.is_file()]}
+
+
+def output_path(attempt):
+    if not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", attempt): raise EvidenceError("invalid private attempt name")
+    root = PROJECT / ".build-cache/issue26/bds"
+    for p in [root, *root.parents]:
+        if p.is_symlink(): raise EvidenceError("symlink output ancestor")
+    return root / attempt
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("x") as stream: json.dump(value, stream, indent=2); stream.write("\n")
+
+
+def layout_inventory(run):
+    rows = []
+    # World files evolve only while this run's native process owns them. Seal
+    # all preparation files/links separately from the ordinary whole-world hash.
+    for p in sorted(run.rglob("*")):
+        rel = p.relative_to(run).as_posix()
+        if rel.startswith(("worlds/", "evidence/", "home/", "cache/", "logs/")) or rel in ("plan.json", "plan.sha256"):
+            continue
+        if p.is_symlink(): rows.append({"path": rel, "link": os.readlink(p)})
+        elif p.is_file(): rows.append({"path": rel, "sha256": digest(p)})
+    return rows
+
+
+def layout_hash(run): return inventory_hash(layout_inventory(run))
+
+
+def host_tools():
+    bwrap = shutil.which("bwrap")
+    if not bwrap: raise EvidenceError("bwrap required; no host-network fallback")
+    python = Path("/usr/bin/python3").resolve()
+    return {"bwrap": {"path": str(Path(bwrap).resolve()), "sha256": digest(bwrap)},
+            "namespace_python": {"path": str(python), "sha256": digest(python)},
+            "runner_python": {"path": str(Path(sys.executable).resolve()), "sha256": digest(sys.executable), "version": sys.version},
+            "host_kernel": platform.uname()._asdict()}
+
+
+def qualified_smoke(path, version, binary_sha, source):
+    path = plain(path); receipt = json.loads(path.read_text())
+    planfile = plain(path.parent.parent / "plan.json"); plan = json.loads(planfile.read_text())
+    if digest(planfile) != receipt.get("plan_sha256") or plan.get("stage") != "smoke" or plan.get("engine_version") != version or plan.get("binary_sha256") != binary_sha or plan.get("source") != source:
+        raise EvidenceError("smoke qualification source/runtime binding mismatch")
+    phases = receipt.get("phases", [])
+    if receipt.get("status") != "OBSERVED_LINUX_BDS_ONLY" or len(phases) != 1 or not phases[0].get("clean_stop_waited") or phases[0].get("error") or phases[0].get("exit") != 0:
+        raise EvidenceError("smoke qualification was not completed")
+    log = plain(path.parent / "initial.log")
+    if digest(log) != phases[0].get("log_sha256"): raise EvidenceError("smoke log changed")
+    identity = {k: plan["identity"][k] for k in ["probe_uuid", "source_head", "source_tree", "runtime_sha256", "declared_module", "stage"]}
+    protocol = Protocol(identity, version, STABLE, "initial")
+    for line in log.read_text().splitlines(): protocol.line(line)
+    protocol.complete()
+    return {"receipt": str(path), "receipt_sha256": digest(path), "plan_sha256": digest(planfile), "log_sha256": digest(log)}
+
+
+def prepare(args):
+    source = source_binding()
+    if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", args.version): raise EvidenceError("explicit native version required")
+    for pin in [args.binary_sha, args.readme_sha]:
+        if not re.fullmatch(r"[a-f0-9]{64}", pin): raise EvidenceError("explicit SHA-256 required")
+    engine = plain(args.engine, True); invpath = plain(args.inventory)
+    supplied = json.loads(invpath.read_text()); runtime = verify_engine(engine, supplied, args.binary_sha, args.readme_sha)
+    tools = host_tools()
+    run = output_path(args.attempt)
+    if run.exists(): raise EvidenceError("fresh empty attempt required; no retry/resume overwrite")
+    # GameTest activation must be an explicitly attested pristine disposable
+    # fixture, not guessed NBT experiment bits or a copied real-user world.
+    fixture = None
+    if args.stage == "gametest":
+        if not args.gametest_version or not args.fixture or not args.fixture_manifest:
+            raise EvidenceError("GameTest stage needs exact module binding and legitimate activated fixture")
+        fixture = json.loads(plain(args.fixture_manifest).read_text())
+        if fixture.get("purpose") != "lv26-disposable-beta-world" or fixture.get("engine_version") != args.version or fixture.get("gametest_module_version") != args.gametest_version:
+            raise EvidenceError("unqualified Beta/GameTest world fixture")
+        if inventory(plain(args.fixture, True)) != fixture.get("files"):
+            raise EvidenceError("activated fixture bytes differ")
+    smoke = None
+    if args.stage != "smoke":
+        if not getattr(args, "smoke_receipt", None): raise EvidenceError("qualify stable 2.9 smoke before native/GameTest stages")
+        smoke = qualified_smoke(args.smoke_receipt, args.version, args.binary_sha, source)
+    run.mkdir(parents=True, mode=0o700)
+    probe = str(uuid.uuid4()); pack, script, data = (str(uuid.uuid4()) for _ in range(3))
+    world_name = "moat_" + probe.replace("-", "")
+    for name in ["home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]: (run / name).mkdir(parents=True, exist_ok=True)
+    for child in engine.iterdir():
+        if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
+        (run / child.name).symlink_to("/engine/" + child.name, target_is_directory=child.is_dir())
+    for child in (engine / "behavior_packs").iterdir():
+        if child.name == "lv26_probe": raise EvidenceError("reserved probe pack name in runtime")
+        (run / "behavior_packs" / child.name).symlink_to("/engine/behavior_packs/" + child.name, target_is_directory=child.is_dir())
+    target = run / "behavior_packs/lv26_probe"; scripts = target / "scripts"; scripts.mkdir(parents=True)
+    manifest = json.loads(Template((TOOLS / "templates/manifest.json").read_text()).substitute(PACK_UUID=pack, SCRIPT_UUID=script, DATA_UUID=data))
+    if args.stage == "gametest": manifest["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": args.gametest_version})
+    write_json(target / "manifest.json", manifest)
+    for name in ["stable.js", "gametest.js"]: (scripts / name).write_bytes((TOOLS / "templates" / name).read_bytes())
+    (scripts / "moat-capacity-fixture.js").write_bytes((PROJECT / "tests/bedrock/moat-capacity-fixture.js").read_bytes())
+    config = {"probe_uuid": probe, "source_head": source["head"], "source_tree": source["tree"],
+              "runtime_sha256": args.binary_sha, "declared_module": "2.9.0", "stage": args.stage,
+              "max_ticks": 4000, "gametest_version": args.gametest_version}
+    (scripts / "run-config.js").write_text("export const CONFIG=" + json.dumps(config) + ";\n")
+    (scripts / "index.js").write_text("import './stable.js';\n" + ("import './gametest.js';\n" if args.stage == "gametest" else ""))
+    if fixture:
+        world = run / "worlds" / world_name
+        for row in fixture["files"]:
+            dest = world / str(relative(row["path"])); dest.parent.mkdir(parents=True, exist_ok=True); shutil.copyfile(Path(args.fixture) / row["path"], dest)
+        structure = target / "structures/lv26/empty.mcstructure"; structure.parent.mkdir(parents=True); structure.write_bytes(empty_structure())
+    activation = run / "worlds" / world_name / "world_behavior_packs.json"
+    activation.write_text(json.dumps([{"pack_id": pack, "version": [1, 0, 0]}]) + "\n")
+    (run / "server.properties").write_text(Template((TOOLS / "templates/server.properties").read_text()).substitute(WORLD_NAME=world_name))
+    write_json(run / "permissions.json", []); write_json(run / "allowlist.json", [])
+    write_json(run / "config/default/permissions.json", {"allowed_modules": ["@minecraft/server"]})
+    write_json(run / "config" / script / "permissions.json", {"allowed_modules": ["@minecraft/server"] + (["@minecraft/server-gametest"] if fixture else [])})
+    plan = {"schema": 1, "run": str(run), "engine": str(engine), "engine_version": args.version,
+            "binary_sha256": args.binary_sha, "readme_sha256": args.readme_sha,
+            "runtime_files": runtime, "runtime_inventory_sha256": inventory_hash(runtime),
+            "manager_inventory_sha256": digest(invpath), "source": source, "identity": config,
+            "world_name": world_name, "stage": args.stage, "fixture": fixture, "smoke_qualification": smoke,
+            "fixture_input": str(plain(args.fixture, True)) if fixture else None,
+            "fixture_manifest_sha256": digest(args.fixture_manifest) if fixture else None,
+            "initial_world_files": inventory(run / "worlds" / world_name),
+            "cases": STABLE if args.stage == "smoke" else NATIVE if args.stage == "native" else ["simulated_bucket_actions"],
+            "restart_cases": ["checkpoint_reload"] if args.stage == "native" else [],
+            "limits": {"wall_seconds": 240, "rss_kib": 4*1024*1024, "cpus": 2, "log_bytes": 8*1024*1024, "stop_seconds": 20, "disk_bytes": 256*1024*1024},
+            "layout_sha256": layout_hash(run), "layout_files": layout_inventory(run), "host_tools": tools,
+            "executed": False}
+    write_json(run / "plan.json", plan); (run / "plan.sha256").write_text(digest(run / "plan.json") + "\n")
+    return plan
+
+
+def execution_argv(plan):
+    bwrap = shutil.which("bwrap")
+    if not bwrap: raise EvidenceError("bwrap required; no host-network fallback")
+    # The helper is immutable source at a fixed mount. Only /run and private
+    # tmp/proc/dev are writable. No host ports/firewall/default settings changed.
+    return [bwrap, "--die-with-parent", "--unshare-user", "--uid", "0", "--gid", "0", "--unshare-net", "--unshare-pid",
+            "--ro-bind", "/", "/", "--ro-bind", plan["engine"], "/engine", "--bind", plan["run"], "/run",
+            "--tmpfs", "/tmp", "--proc", "/proc", "--dev", "/dev", "--chdir", "/run",
+            "/usr/bin/python3", str(TOOLS / "ns_exec.py"), str(os.stat("/proc/self/ns/net").st_ino), plan["binary_sha256"]]
+
+
+def execute(args):
+    run = plain(output_path(args.attempt), True); path = plain(run / "plan.json")
+    if digest(path) != args.plan_sha: raise EvidenceError("wrong frozen plan SHA")
+    plan = json.loads(path.read_text()); admission = json.loads(plain(args.admission).read_text())
+    if admission.get("plan_sha256") != args.plan_sha or admission.get("authority") != "manager" or not admission.get("grant"):
+        raise EvidenceError("explicit manager plan-bound grant required")
+    if plan["run"] != str(run) or source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]:
+        raise EvidenceError("source/path/config changed since preparation")
+    if (run / "evidence/execution.json").exists() or any((run / "evidence").iterdir()):
+        raise EvidenceError("attempt already used; no automatic retry")
+    verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
+    if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
+    receipt = {"plan_sha256": args.plan_sha, "grant": admission, "phases": [], "status": "STARTED",
+               "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only"}
+    write_json(run / "evidence/execution.json", receipt)
+    try:
+        for phase, cases in [("initial", plan["cases"])] + ([("restart", plan["restart_cases"])] if plan["restart_cases"] else []):
+            world = run / "worlds" / plan["world_name"]
+            if phase == "restart":
+                if inventory(world) != receipt["phases"][-1]["world_after_exit"]: raise EvidenceError("whole world changed between clean exit and restart")
+            identity = {k: plan["identity"][k] for k in ["probe_uuid", "source_head", "source_tree", "runtime_sha256", "declared_module", "stage"]}
+            protocol = Protocol(identity, plan["engine_version"], cases, phase)
+            command = "gametest run lv26:qualified" if plan["stage"] == "gametest" else "scriptevent lv26:driver " + ("resume" if phase == "restart" else "start")
+            log = run / "evidence" / (phase + ".log")
+            result = supervise(execution_argv(plan), run, log, protocol, command, plan["limits"])
+            result.update({"phase": phase, "console_command": command, "log_sha256": digest(log), "world_after_exit": inventory(world)})
+            result["world_checkpoint_sha256"] = inventory_hash(result["world_after_exit"]); receipt["phases"].append(result)
+            if result["error"]: raise EvidenceError(result["error"])
+        if source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]: raise EvidenceError("source/config/runtime changed during run")
+        verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
+        receipt["status"] = "OBSERVED_LINUX_BDS_ONLY"
+    except Exception as exc:
+        receipt["status"] = "FAILED"; receipt["error"] = str(exc)
+    # Keep STARTED receipt immutable. Final receipt is a new file, never a replay.
+    write_json(run / "evidence/result.json", receipt)
+    if receipt["status"] == "FAILED": raise EvidenceError(receipt["error"])
+    return receipt
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__); sub = parser.add_subparsers(dest="action", required=True)
+    prep = sub.add_parser("prepare"); prep.add_argument("--attempt", required=True); prep.add_argument("--engine", required=True)
+    prep.add_argument("--version", required=True); prep.add_argument("--binary-sha", required=True); prep.add_argument("--readme-sha", required=True)
+    prep.add_argument("--inventory", required=True); prep.add_argument("--stage", choices=["smoke", "native", "gametest"], required=True)
+    prep.add_argument("--gametest-version"); prep.add_argument("--fixture"); prep.add_argument("--fixture-manifest")
+    prep.add_argument("--smoke-receipt")
+    run = sub.add_parser("execute"); run.add_argument("--attempt", required=True); run.add_argument("--plan-sha", required=True); run.add_argument("--admission", required=True)
+    args = parser.parse_args()
+    previous = {}
+    def interrupted(number, frame):
+        # Disarm before unwinding so owned-process cleanup can finish. The
+        # overall execution budget reserves sixty seconds for that cleanup.
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        raise EvidenceError("runner interrupted by signal " + str(number))
+    try:
+        if args.action == "execute":
+            for number in [signal.SIGINT, signal.SIGTERM, signal.SIGALRM]:
+                previous[number] = signal.signal(number, interrupted)
+            signal.setitimer(signal.ITIMER_REAL, 540)
+        print(json.dumps(prepare(args) if args.action == "prepare" else execute(args), indent=2))
+    except Exception as exc: print("LV26 REFUSED: " + str(exc), file=sys.stderr); return 1
+    finally:
+        if previous:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            for number, handler in previous.items(): signal.signal(number, handler)
+    return 0
+
+
+if __name__ == "__main__": raise SystemExit(main())

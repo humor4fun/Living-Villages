@@ -1,5 +1,18 @@
 [
   {
+    "name": "bedrock-harness-offline",
+    "argv": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/bedrock_harness",
+      "-v"
+    ],
+    "platform": "linux-offline-fake-process-not-native-bedrock"
+  },
+  {
     "name": "native-source-payload-preparation",
     "argv": [
       "node",

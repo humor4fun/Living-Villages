@@ -1,0 +1,132 @@
+# Issue 26 isolated Linux Bedrock observations
+
+This tracked standard-library harness prepares a private test pack and supervises
+an explicitly admitted official BDS process. It is not the paid Bedrock adapter,
+a production pack, physical-client acceptance, or a slot grant. No engine has
+been run to qualify these templates yet. Offline fixtures never execute BDS.
+
+## Source-first stages and admission
+
+1. Commit clean source. Manager separately authorizes preparation against its
+   official extracted runtime and exact inventory. Preparation hashes that runtime
+   without copying it; do not perform this potentially large read during an
+   authoring-only grant. All new files go under ignored
+   `.build-cache/issue26/bds/ATTEMPT`, with a fresh name and mode 0700.
+2. Prepare **smoke** first. Its only module dependency is stable
+   `@minecraft/server` `2.9.0`. It must import, emit READY, respond to console
+   `scriptevent lv26:driver start` without a source entity, inspect a native item,
+   emit the terminal record, and stop with an actual zero process exit. Native
+   engine version must exactly match the supplied version. The manifest declares
+   the stable API contract; it does not claim the runtime's resolved minor version.
+3. Review `plan.json`, `plan.sha256`, network/configuration layout, exact source
+   head/tree, all runtime files and host-tool hashes. Obtain a separate manager
+   grant naming that exact plan hash. Execute is never implicit in preparation.
+4. Only a verified same-source/runtime smoke receipt enables **native** or
+   **gametest** preparation. Native runs initial observations then a clean-stop,
+   waited-exit restart of the **same entire world**, checking its inventory hash
+   before restart. No mixed backups, crash mode or automatic retry exists.
+5. GameTest is a separate smoke/observation stage. Supply an actually qualified
+   matching module version and legitimately Beta-enabled **disposable** world
+   fixture, with its exact file inventory and provenance manifest. No guessed
+   module version or experiment-bit editing is provided. Missing requirements
+   fail preparation. A failed API/import/structure/actor call is failed evidence,
+   not a request to weaken assertions or silently switch to a physical player.
+
+Example preparation (placeholders must come from manager provisioning, not guesses):
+
+```sh
+python3 tools/bedrock/runner.py prepare --attempt smoke-UNIQUE --stage smoke \
+  --engine /absolute/provisioned/extracted --version 1.26.71.1 \
+  --binary-sha MANAGER_BINARY_SHA256 --readme-sha MANAGER_README_SHA256 \
+  --inventory /absolute/manager-runtime-inventory.json
+```
+
+Execution, only after manager review/grant:
+
+```sh
+python3 tools/bedrock/runner.py execute --attempt smoke-UNIQUE \
+  --plan-sha EXACT_PLAN_SHA256 --admission /absolute/manager-grant.json
+```
+
+The grant schema is `{"authority":"manager","grant":"manager reference",
+"plan_sha256":"exact hash"}`. The runner binds a grant; it does not authenticate
+or create manager authority. For native use a new attempt, `--stage native` and
+`--smoke-receipt /absolute/smoke-attempt/evidence/result.json`. GameTest also needs
+`--gametest-version`, `--fixture`, `--fixture-manifest`. Fixture manifest fields:
+`purpose: lv26-disposable-beta-world`, `engine_version`,
+`gametest_module_version`, `files` (sorted relative path/bytes/sha256 rows), plus
+operator provenance explaining legitimate activation. Never supply a user world.
+
+## Isolation, ports, bounds and evidence
+
+The only execution path uses installed `bwrap`: private user, network and PID
+namespaces; host and engine read-only; only the owned run bind and private
+`/tmp`, `/proc`, `/dev` writable. It never changes host settings/firewall. A helper
+checks a different network namespace inode, only `lo`, brings **private** loopback
+up and verifies the engine binary before exec. Failure refuses the run; there is
+no host-network fallback. The root-provisioned 1.26.71.1 README/properties define
+`server-ip` as TCP signaling and `server-udp-ports` for native UDP; this template
+uses loopback signaling 39126, UDP39127–39128 and disables LAN visibility (whose
+new default discovery is 7551). These are confined to that namespace; old
+19132/19133 assumptions are not used. Qualification must confirm this exact
+namespace capability/layout before native evidence is accepted.
+
+Each phase: 240s, two-CPU affinity, sampled aggregate owned-group RSS <=4GiB,
+8MiB console log, 256MiB sampled private disk budget, 4000 script ticks (protocol
+upper bound6000). CLI execution has a 540s alarm and reserves up to60s for cleanup,
+within ten minutes. RSS/disk are monitored ceilings, not cgroup hard limits;
+manager may require a stricter external admission envelope. No claim of kernel
+memory containment is made. Limits/errors terminate evidence. Console stop must
+actually exit; otherwise only this invocation's still-live Popen/process group
+receives TERM/KILL and is waited. No PID-file kill, `pkill`, daemon or saved-process
+control. SIGINT/TERM unwinds through owned cleanup; hard-killing the runner cannot
+produce passing evidence. Logs, STARTED and separate final receipts are retained.
+
+READY/version/namespace, each CASE_START/CASE_END, and overall END are mandatory.
+Unknown methods, missing markers, duplicate cases, log truncation, native script
+errors, identity mismatch and limit failures fail closed. Receipts retain exact
+argv/console commands, exits, observed records, log SHA256, native version,
+probe UUID, source head/tree, module declarations/method signatures, configuration
+and runtime inventories, and whole-world post-exit inventories/checkpoint hashes.
+Read-only asset layout is intentionally conservative: smoke must qualify it;
+do not automatically widen writable mounts when the engine reports an error.
+
+## Observations and limits
+
+Native stage uses sealed 1/20/21/40-cell basins; named/lore/custom-property native
+filled vessels; combined vs independent per-vessel storage capacity; command and
+setPermutation ABA; broken lining, two sources, collision, piston and attempted
+chunk unload/reload. It records available native events and actual cell states.
+An unavailable event or retained chunk is an observation, not invented evidence
+of absence, successful unload, or universal protection. Required API absence
+fails the case. Checkpoint barrels retain **actual original** vessels using native
+container movement, with a separate empty collector; JSON is diagnostic only.
+Restart compares actual native contents. Never reconstruct refund items from it.
+
+GameTest registers a headless test and spawns a SimulatedPlayer. It attempts real
+native bucket face/slot actions and records returned acceptance, before/after
+items, cells and actual delivered events. False acceptance is retained, not
+forced into a pass. SimulatedPlayer coverage must be qualified separately and
+cannot establish real-client input equivalence or Android/Xbox acceptance.
+The generated empty `.mcstructure` is authored little-endian NBT; native parsing
+is still unqualified until that admitted stage runs.
+
+Observed capacity alone does not establish paid-world ownership. The full feature
+still needs exact water2/lava ceil(N/20) paid custody/refund authority, independent
+inventory/world barriers, owned-source/flow receipts, ABA/edit protection and
+restart recovery. Legacy automatic fluid never grants invented paid credit.
+Normal Linux BDS results, mock tests, Java native tests and physical clients are
+separate evidence. Forced crash injection requires a future explicit grant.
+
+Offline development (bounded, no engine/network/runtime reads):
+
+```sh
+timeout 60s python3 -m unittest discover -s tests/bedrock_harness -v
+```
+
+Primary references: [official BDS distribution](https://www.minecraft.net/en-us/download/server/bedrock),
+[stable scripting versioning](https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/versioning?view=minecraft-bedrock-stable),
+[GameTest Test](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/test?view=minecraft-bedrock-experimental),
+[SimulatedPlayer](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/simulatedplayer?view=minecraft-bedrock-experimental).
+Public rolling GameTest documentation does not pin a module for this engine;
+installed manager README/properties/inventory remain the exact runtime inputs.

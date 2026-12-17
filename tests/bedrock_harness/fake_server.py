@@ -1,0 +1,31 @@
+"""Offline supervisor fixture, not a Bedrock implementation or native observation."""
+import json
+import signal
+import sys
+import time
+
+mode = sys.argv[1]
+identity = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
+def row(kind, **kw):
+    print("[LV26] " + json.dumps({**identity, "phase": "initial", "tick": 1, "kind": kind, **kw}), flush=True)
+print('[LV26-NET] ' + json.dumps({"host_inode": 1, "net_inode": 2, "interfaces": ["eth0"] if mode == "network" else ["lo"], "loopback_up": True}), flush=True)
+print("Version: " + ("9.9.9.9" if mode == "version" else "1.26.71.1"), flush=True)
+if mode == "loader":
+    print("[Scripting][error] Missing required module", flush=True); sys.exit(1)
+row("READY")
+if mode == "sleep":
+    signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3); sys.exit()
+if mode == "rss":
+    payload = bytearray(64*1024*1024); time.sleep(3); sys.exit()
+if mode == "flood":
+    print("x"*70000, flush=True); time.sleep(1); sys.exit()
+if sys.stdin.readline().strip() != "fixture_start": sys.exit(4)
+row("CASE_START", case="fixture")
+if mode == "unsupported": row("FATAL", unsupported_required=True); sys.exit(1)
+if mode == "truncated":
+    sys.stdout.write('[LV26] {"kind":'); sys.stdout.flush(); sys.exit(0)
+row("CASE_END", case="fixture", status="observed")
+if mode != "missing": row("END", status="observed")
+if mode == "missing": sys.exit(0)
+if sys.stdin.readline().strip() == "stop": sys.exit(0 if mode != "exit" else 7)
+sys.exit(5)

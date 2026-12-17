@@ -1,0 +1,9 @@
+{
+  "format_version": 2,
+  "header": {"name": "LV26 private native observations", "description": "Disposable manager-admitted test pack", "uuid": "$PACK_UUID", "version": [1,0,0], "min_engine_version": [1,26,40]},
+  "modules": [
+    {"type": "data", "uuid": "$DATA_UUID", "version": [1,0,0]},
+    {"type": "script", "language": "javascript", "uuid": "$SCRIPT_UUID", "version": [1,0,0], "entry": "scripts/index.js"}
+  ],
+  "dependencies": [{"module_name": "@minecraft/server", "version": "2.9.0"}]
+}
