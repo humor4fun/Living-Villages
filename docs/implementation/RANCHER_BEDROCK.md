@@ -161,3 +161,16 @@ interference, native pickup/metadata, save/reload ordering of index/items/owners
 death/unload/merge/capacity, commands/UI and full exact-head npm/source gates.
 Java's 23 GameTests also remain authored/unrun. Guide rendering/PDF/releases stay
 paused; source previews do not claim generated visual or device acceptance.
+
+## Current merged harness proposals
+
+New native admission proposals use the merged issue267 owned namespace, finite
+engine capture and same-world restart facilities. The tracked
+[manifest and assertion sources](../../tools/rancher/harness/README.md) cover
+real dispenser shearing, milk/feed hypotheses and a native move/journal restart
+primitive. They are unexecuted; no animal capability, private-carrier pickup or
+production recovery qualification follows. Older private-wrapper plans remain
+historical evidence and are not the new launch route. Natural egg windows and
+the custom native entity data profiles still require reviewed harness extensions
+and separate admission. Production milk/native breeding remain incomplete;
+full issue50 acceptance and both-parent/reserve/population guards are unchanged.

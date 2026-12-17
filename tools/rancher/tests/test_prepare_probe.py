@@ -18,10 +18,10 @@ class ProbePreparationRefusals(unittest.TestCase):
             root=Path(temp)
             with self.assertRaisesRegex(ValueError,'inside this worker'):PREPARE.prepare(root,root/'engine',root/'elsewhere','shear')
             self.assertFalse((root/'elsewhere').exists())
-    def test_wrong_binary_refuses_before_world_or_source_is_staged(self):
+    def test_retired_wrapper_refuses_before_runtime_read_or_world_staging(self):
         with tempfile.TemporaryDirectory() as temp:
-            root=Path(temp);engine=root/'engine';engine.mkdir();(engine/'bedrock_server').write_bytes(b'not the qualified engine');out=root/'.build-cache/issue50/attempt'
-            with self.assertRaisesRegex(ValueError,'Unexpected BDS'):PREPARE.prepare(root,engine,out,'eggs')
+            root=Path(temp);engine=root/'engine-must-not-exist';out=root/'.build-cache/issue50/attempt'
+            with self.assertRaisesRegex(ValueError,'Retired private wrapper'):PREPARE.prepare(root,engine,out,'eggs')
             self.assertFalse(out.exists())
 
 if __name__=='__main__':unittest.main()

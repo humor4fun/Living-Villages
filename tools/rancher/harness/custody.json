@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "custody.js",
+  "files": [
+    {
+      "path": "tools/rancher/harness/custody.js",
+      "target": "custody.js",
+      "sha256": "84c5305537f9f88839e301abc8ca636b805b859a554ad4a056b27117a14ab23b"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "rancher_move_checkpoint"
+  ],
+  "restart_cases": [
+    "rancher_move_reload"
+  ],
+  "max_ticks": 1200
+}
