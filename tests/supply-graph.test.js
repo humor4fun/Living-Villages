@@ -19,10 +19,12 @@ test('Supply graph covers all actual families, professions and four distinct spe
  assert(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:clinic').description.includes('free'));
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:farmer_orders').planned,false);
  assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:farmer'));
- assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:baker').planned,true);
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:miller').planned,true);
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:baker_bread').planned,false);
+ assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:baker'));
 });
 test('Supply graph rejects missing catalog coverage, dangling references, accidental service claims and unexplained cycles',()=>{
- for(const mutate of [g=>g.nodes.splice(g.nodes.findIndex(n=>n.id==='building:bakery'),1),g=>g.edges.push({from:'missing:source',to:'role:baker'}),g=>g.nodes.find(n=>n.id==='service:planned:profession:baker').inputs.push('missing:ingredient'),g=>g.nodes.find(n=>n.id==='service:planned:profession:baker').planned=false,g=>g.cycles=[],g=>g.nodes.find(n=>n.kind==='service'&&n.owner).owner='missing:owner',g=>g.nodes.find(n=>n.id==='resource:minecraft:wheat').items.push('minecraft:wheat')]){const g=structuredClone(SUPPLY_GRAPH);mutate(g);assert.throws(()=>validateSupplyGraph(g),/Supply graph:/);}
+ for(const mutate of [g=>g.nodes.splice(g.nodes.findIndex(n=>n.id==='building:bakery'),1),g=>g.edges.push({from:'missing:source',to:'role:baker'}),g=>g.nodes.find(n=>n.id==='service:planned:profession:miller').inputs.push('missing:ingredient'),g=>g.nodes.find(n=>n.id==='service:planned:profession:miller').planned=false,g=>g.cycles=[],g=>g.nodes.find(n=>n.kind==='service'&&n.owner).owner='missing:owner',g=>g.nodes.find(n=>n.id==='resource:minecraft:wheat').items.push('minecraft:wheat')]){const g=structuredClone(SUPPLY_GRAPH);mutate(g);assert.throws(()=>validateSupplyGraph(g),/Supply graph:/);}
  assert(supplyNeighbours('role:baker').some(({node})=>node.id==='building:bakery'));
  assert(supplyNeighbours('resource:minecraft:wheat','downstream').some(({node})=>node.id==='service:planned:profession:miller'));
  assert.match(SUPPLY_GRAPH.cycles[0].explanation,/Food supports workers/);
@@ -36,5 +38,5 @@ test('Supply observations preserve construction selection, old snapshots, credit
  const v={id:'empty',name:'Empty',edition:'bedrock',completed:[],residents:[],roster:[],donations:{oak_log:999},pending:{id:'bakery',phase:'initial',terrain:{edits:[['saved','full','snapshot']]}},unfinished:[{id:'bakery'}],palette:null};
  const before=JSON.stringify(v),report=settlementSupply(v);assert.equal(report.states['building:bakery'].count,0);assert.match(supplyDetail(report,'building:bakery'),/unfinished/);assert.equal(JSON.stringify(v),before);
  const free={...v,pending:null};const choices=availableProjects(free).map(p=>p.id+':'+p.variant);settlementSupply(free);assert.deepEqual(availableProjects(free).map(p=>p.id+':'+p.variant),choices);assert(choices.some(p=>p.startsWith('mega_empire:')));
- assert.match(supplyDetail(report,'service:planned:profession:baker'),/Planned service/);
+ assert.match(supplyDetail(report,'service:planned:profession:miller'),/Planned service/);
 });

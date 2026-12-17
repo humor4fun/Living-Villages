@@ -371,8 +371,8 @@ public final class VillageCommands {
           root.then(
               literal("services")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
-          root.then(
-              literal("serviceorder")
+          for (String serviceCommand : List.of("serviceorder", "bakeorder")) root.then(
+              literal(serviceCommand)
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
@@ -387,7 +387,8 @@ public final class VillageCommands {
                                                     p.getServerWorld(),
                                                     t,
                                                     VillageWorkersUI.worker(p, t, number(c)),
-                                                    IntegerArgumentType.getInteger(c, "slot") - 1);
+                                                    IntegerArgumentType.getInteger(c, "slot") - 1,
+                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
           for (String action : List.of("servicecancel", "servicearchive"))
