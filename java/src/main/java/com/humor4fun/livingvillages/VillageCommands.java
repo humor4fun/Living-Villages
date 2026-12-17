@@ -354,6 +354,15 @@ public final class VillageCommands {
                                                                 VillageWorkersUI.stock(p, t);
                                                               })))))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
+          root.then(literal("gardenerstation").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .executes(c -> run(c.getSource(),p -> VillageWorkersUI.gardenerStation(p,town(p),number(c))))));
+          root.then(literal("gardenplot").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("plant",StringArgumentType.word()).then(argument("reserve",IntegerArgumentType.integer(1,64))
+              .executes(c -> run(c.getSource(),p -> {
+                var t=town(p);var staff=VillageWorkersUI.worker(p,t,number(c));
+                GardenerOrders.register(p.getServerWorld(),t,staff,p.getBlockPos(),StringArgumentType.getString(c,"plant"),IntegerArgumentType.getInteger(c,"reserve"));
+                p.sendMessage(Text.literal("Registered four empty public garden corners from your feet toward +X/+Z. Supply ordinary hoe and real planting stock. Player edits retire a cell. Service orders deliver surplus ingredients/decorations."),false);
+              }))))));
           root.then(literal("farmfield").then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(), p -> {
                 var w = VillageWorkersUI.worker(p,town(p),number(c));
@@ -420,6 +429,7 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
+                                        if(worker.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();

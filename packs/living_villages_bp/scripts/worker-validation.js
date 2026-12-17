@@ -1,3 +1,4 @@
+import {validateGarden} from './gardener.js';
 import {validateCropPlan} from './farmer-plan.js';
 import {validateStockRules} from "./storekeeper.js";
 import {JOBS} from "./jobs.js";
@@ -14,6 +15,7 @@ const address=p=>p&&((text(p.entity)&&Object.keys(p).length===1)||workerPosition
 const item=i=>i===null||i&&text(i.typeId)&&integer(i.amount,64)&&i.amount>0&&(i.damage===undefined||integer(i.damage,65535));
 const block=b=>b&&text(b.type)&&b.states&&typeof b.states==="object"&&!Array.isArray(b.states)&&Object.values(b.states).every(s=>typeof s==="string"||typeof s==="boolean"||Number.isInteger(s));
 export function validateWorker(r){
+ if(r?.garden)validateGarden(r.garden);
  if(r?.cropPlan)validateCropPlan(r.cropPlan);
  if(r?.farmOwner!==undefined&&!text(r.farmOwner)||r?.farmReceipt!==undefined&&!integer(r.farmReceipt))fail();
  if(!r||r.version!==1||!text(r.id)||!text(r.village)||!Object.hasOwn(JOBS,r.role)||r.index!==undefined&&!integer(r.index,128)||r.store!=null&&!workerPosition(r.store))fail();

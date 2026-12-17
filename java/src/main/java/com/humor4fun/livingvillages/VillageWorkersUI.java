@@ -60,6 +60,23 @@ public final class VillageWorkersUI {
         false);
   }
 
+  public static void gardenerStation(ServerPlayerEntity p, JsonObject town, int index) {
+    var hit =
+        p.getServerWorld()
+            .raycast(
+                new RaycastContext(
+                    p.getEyePos(),
+                    p.getEyePos().add(p.getRotationVec(1).multiply(6)),
+                    RaycastContext.ShapeType.OUTLINE,
+                    RaycastContext.FluidHandling.NONE,
+                    p));
+    if (hit.getType() != HitResult.Type.BLOCK)
+      throw new IllegalArgumentException("Look at a Gardener station within six blocks");
+    GardenerOrders.assignStation(
+        p.getServerWorld(), town, worker(p, town, index), hit.getBlockPos());
+    p.sendMessage(Text.literal("Gardener station assigned; link storage and use gardenplot."),false);
+  }
+
   public static void storekeeperStation(ServerPlayerEntity p, JsonObject town, int index) {
     var hit =
         p.getServerWorld()
@@ -345,6 +362,7 @@ public final class VillageWorkersUI {
       throw new IllegalArgumentException("Choose storage near this settlement");
     if (index != null) {
       var staff=worker(p,town,index);
+      if(staff.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
       if(staff.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),staff)&&staff.work.getLong("store")!=at.asLong())throw new IllegalArgumentException("Configured Farmer fields retain their original store; restore that chest/barrel rather than replacing the link");
       staff.work.putLong("store",at.asLong());
     }

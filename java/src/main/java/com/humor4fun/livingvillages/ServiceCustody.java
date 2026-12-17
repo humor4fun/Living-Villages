@@ -71,6 +71,27 @@ final class ServiceCustody {
         && journal.get(order.get("id").getAsString()) == null;
   }
 
+  /** New automatic demand may not promise output behind any retained native
+   * delivery into the same physical inventory. Positions (not wrapper identity
+   * or a mutable order projection) include both currently joined chest halves.
+   * A replaced store conservatively stays blocked until its old custody settles.
+   * Paid recovery never calls this admission-only guard.
+   */
+  static void requireGardenDestinationIdle(ServerWorld w, BlockPos destination) {
+    var physical = new HashSet<Long>();
+    for (var slot : NativeStoreCustody.slots(w, destination))
+      physical.add(slot.entity().getPos().asLong());
+    var journal = journal(w);
+    for (String id : journal.ids()) {
+      var record = journal.get(id);
+      NativeCustody.require(record);
+      if (!NativeCustody.terminal(record)
+          && physical.contains(record.getCompound("destination").getLong("pos")))
+        throw new IllegalArgumentException(
+            "Garden output has retained native delivery; wait for custody to settle in both chest halves");
+    }
+  }
+
   static void begin(ServerWorld w, JsonObject order, int output) {
     var journal = journal(w);
     String id = order.get("id").getAsString();
@@ -81,6 +102,10 @@ final class ServiceCustody {
       var move=StorekeeperService.validate(w, order, (WorkerEntity)w.getEntity(UUID.fromString(order.get("staff").getAsString())));
       if(move==null||move.output()!=output)throw new IllegalArgumentException("Storekeeper walking or output changed; no goods extracted");
     }
+    // Revalidate at the actual new-debit boundary, including plans prepared
+    // before another Gardener acquired checked WAL authority. No yield follows.
+    if (order.has("gardenDemand") && order.get("gardenDemand").getAsBoolean())
+      ServiceEngine.ready(w, order);
     var adapter = new NativeStoreCustody(w, id, journal);
     try {
       var record =

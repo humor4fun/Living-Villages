@@ -1,3 +1,4 @@
+import {gardenStation,GARDEN_PLANTS} from './gardener.js';
 import {farmerHoused} from './farmer-plan.js';
 import {CROP} from './worker-catalog.js';
 import {workplacesFor} from './jobs.js';
@@ -31,6 +32,19 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
   const job=workforce?.records.get(r.id);if(job?.village===v.id&&job.store)addStore(job.store);
   let stationReady=false;
   if(r.work){const b=v.completed.find(b=>key(b)===r.work.building);if(b){const slot=slots(b).find(s=>String(s.slot)===String(r.work.slot)&&s.role===r.role);if(slot?.station){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};stationReady=!!slot.stationType&&read(at)?.typeId===slot.stationType;if(stationReady)equipment('equipment:workstation:'+r.role,at.x+','+at.y+','+at.z);}}}
+  if(r.role==='gardener'){
+   let reason='Register a public garden at the Mayor first';
+   try{if(!job?.garden)throw Error(reason);gardenStation(v,job,read);const counts=workforce.stores.counts([{entity:r.id}]);
+    if(job.pending)throw Error('Native garden custody is recovering; load original carrier/store');
+    if(!job.garden.cells.some(c=>c.phase!=='retired'))throw Error('All cells retired after player edits; choose a new Gardener/plot');
+    if(!Object.keys(counts).some(k=>k.endsWith('_hoe')))throw Error('Supply an ordinary usable hoe');
+    for(const c of job.garden.cells)if(c.phase!=='retired'&&!counts['minecraft:'+GARDEN_PLANTS[c.plant].item])throw Error('Supply '+GARDEN_PLANTS[c.plant].item+' replanting stock');
+    if(!workforce.config(v).enabled||v.pending||v.defeated||world.getTimeOfDay()>=12000)throw Error('Garden work is paused or resting overnight');
+    if(workforce.statuses.get(r.id)!=='Working')throw Error(workforce.statuses.get(r.id)??'Awaiting verified loaded garden work');
+    reason=null;
+   }catch(e){reason=e.message;}
+   service('service:gardener_orders',!reason,reason,r.id);
+  }
   if(r.role==='storekeeper'){
    let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}
