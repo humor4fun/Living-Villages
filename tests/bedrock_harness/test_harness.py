@@ -24,9 +24,13 @@ from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
 from tools.bedrock import layout_probe
 from tools.bedrock.native_directories import TREE, prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, MAX_BYTES, inspect_native_output
+from tools.bedrock.native_output import STATS_NAME, STATS_MAX_BYTES, POLICY, STATS_POLICY
+from tools.bedrock import native_output
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
 FAKE = str(Path(__file__).with_name("fake_server.py").resolve())
+FIXTURES = Path(__file__).with_name('fixtures')
+NATIVE_WARN = '[2026-12-17 02:02:37:786 WARN] [Scripting] '
 
 
 class HarnessTests(unittest.TestCase):
@@ -48,6 +52,52 @@ class HarnessTests(unittest.TestCase):
         for interfaces in [['lo','eth0'],['eth0']]:
             with self.assertRaises(RuntimeError):validate_network(1,2,interfaces)
         with self.assertRaises(RuntimeError):validate_network(1,1,['lo'])
+
+    def test_captured_native_warn_ready_and_full_finite_protocol_sequence(self):
+        line=(FIXTURES/'ready-warn-42613.txt').read_text().rstrip('\n')
+        self.assertTrue(line.startswith(NATIVE_WARN+'[LV26] '))
+        captured=json.loads(line[len(NATIVE_WARN+'[LV26] '):])
+        identity={k:captured[k] for k in ['probe_uuid','source_head','source_tree','runtime_sha256','declared_module','stage']}
+        p=Protocol(identity,'1.26.71.1',['stable_import'],'initial')
+        p.line('[LV26-NET] {"host_inode":1,"net_inode":2,"interfaces":["lo"],"loopback_up":true}')
+        p.line('Version: 1.26.71.1');p.line(line)
+        for tick,kind in enumerate(['CASE_START','OBS','CASE_END','END'],1):
+            p.line(NATIVE_WARN+'[LV26] '+json.dumps({**captured,'kind':kind,'tick':tick,'case':'stable_import','status':'observed'}))
+        p.complete();self.assertEqual([x['kind'] for x in p.records],['READY','CASE_START','OBS','CASE_END','END'])
+
+    def test_native_warn_rejects_unobserved_wrappers_errors_and_invalid_state_json(self):
+        payload=json.dumps({**IDENTITY,'phase':'initial','tick':0,'kind':'READY'})
+        wrappers=[NATIVE_WARN.replace('WARN','INFO'),NATIVE_WARN.replace('WARN','DEBUG'),NATIVE_WARN.replace('WARN','warn'),
+                  NATIVE_WARN.replace(':786',':78'),NATIVE_WARN.replace(':786',':7860'),NATIVE_WARN.replace(':786','.786'),
+                  NATIVE_WARN.replace(':786',''),NATIVE_WARN.replace('[Scripting]','[OtherModule]'),
+                  NATIVE_WARN.replace('] [Scripting]',']  [Scripting]'),NATIVE_WARN+' ',
+                  '[Scripting] ','arbitrary '+NATIVE_WARN]
+        for wrapper in wrappers:
+            with self.subTest(wrapper=wrapper),self.assertRaisesRegex(EvidenceError,'unqualified'):
+                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+payload)
+        for wrapper in [NATIVE_WARN.replace('WARN','ERROR'),NATIVE_WARN.replace('WARN','FATAL'),
+                        NATIVE_WARN.replace('[Scripting]','[Scripting][error]')]:
+            with self.subTest(error=wrapper),self.assertRaisesRegex(EvidenceError,'native loader/script error'):
+                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+payload)
+        for bad in [payload+' trailing',payload+payload,'{"tick":NaN}','{"tick":Infinity}',
+                    '{"kind":"READY","kind":"END"}','not json']:
+            with self.subTest(json=bad),self.assertRaises(EvidenceError):
+                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(NATIVE_WARN+'[LV26] '+bad)
+        for change in [{'source_head':'wrong'},{'tick':float('nan')},{'kind':'CASE_END','case':'x','status':'observed'},
+                       {'kind':'END','status':'observed'},{'kind':'OBS'}]:
+            row={**IDENTITY,'phase':'initial','tick':0,'kind':'READY',**change}
+            with self.subTest(change=change),self.assertRaises(EvidenceError):
+                Protocol(IDENTITY,'1.26.71.1',['x'],'initial').line(NATIVE_WARN+'[LV26] '+json.dumps(row))
+        p=Protocol(IDENTITY,'1.26.71.1',[],'initial');p.line(NATIVE_WARN+'[LV26] '+payload)
+        with self.assertRaises(EvidenceError):p.line(NATIVE_WARN+'[LV26] '+payload)
+        p=Protocol(IDENTITY,'1.26.71.1',['x'],'initial')
+        def send(kind,**extra):p.line(NATIVE_WARN+'[LV26] '+json.dumps({**IDENTITY,'phase':'initial','tick':0,'kind':kind,**extra}))
+        send('READY');send('CASE_START',case='x')
+        with self.assertRaises(EvidenceError):send('CASE_END',case='x',status='failed')
+        send('CASE_END',case='x',status='observed')
+        with self.assertRaises(EvidenceError):send('END',status='failed')
+        send('END',status='observed')
+        with self.assertRaises(EvidenceError):send('OBS')
 
     def test_private_loopback_already_up_is_query_only_and_reports_actual_flags(self):
         from types import SimpleNamespace
@@ -219,6 +269,7 @@ class HarnessTests(unittest.TestCase):
                 self.assertIn('content-log-file-enabled=false',props);self.assertIn('content-log-console-output-enabled=true',props)
                 self.assertEqual(json.loads((run/'allowlist.json').read_text()),[])
                 self.assertEqual(inspect_native_output(run,require_absent=True),[])
+                self.assertEqual(p['native_output_policy'],[POLICY,STATS_POLICY])
                 self.assertIn('server-udp-ports=39127-39128',props);self.assertNotIn('server-portv6',props)
                 self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
                 # A correct-looking admission cannot authorize changed world
@@ -315,6 +366,92 @@ class HarnessTests(unittest.TestCase):
                     supervise([sys.executable,FAKE,'good'],tmp,Path(tmp)/'console.log',
                         Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
                         {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1})
+
+    def test_native_warn_supervisor_handshake_with_both_typed_outputs_and_failures(self):
+        for mode in ['warn-good','warn-error','warn-stats-oversize']:
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                prepare_native_directories(tmp)
+                console=Path(tmp)/'evidence/console.log';console.parent.mkdir()
+                # Seal the evidence directory too; its contents are mutable.
+                before=runner.layout_hash(Path(tmp))
+                result=supervise([sys.executable,FAKE,mode],tmp,console,
+                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                    {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
+                self.assertIsNotNone(result['exit']);self.assertIsNone(result['native_directory_error'])
+                if mode=='warn-good':
+                    self.assertIsNone(result['error']);self.assertTrue(result['clean_stop_waited']);self.assertEqual(result['exit'],0)
+                    self.assertEqual([r['kind'] for r in result['records']],['READY','CASE_START','OBS','CASE_END','END'])
+                    self.assertEqual({r['path'] for r in result['native_outputs']},{NATIVE_OUTPUT,STATS_NAME})
+                    self.assertEqual(runner.layout_hash(Path(tmp)),before)
+                    stats=next(r for r in result['native_outputs'] if r['path']==STATS_NAME)
+                    self.assertEqual(stats['bytes'],250);self.assertEqual(stats['sha256'],runner.digest(FIXTURES/'packet-statistics-42613.txt'))
+                else:
+                    self.assertIsNotNone(result['error']);self.assertFalse(result['clean_stop_waited'])
+                    if mode=='warn-error':self.assertIn('native loader/script error',result['error'])
+                    if mode=='warn-stats-oversize':self.assertIn('packet-statistics.txt',result['error'])
+
+    def test_separate_exact_stats_policy_raw_nan_text_and_unknown_outputs(self):
+        fixture=(FIXTURES/'packet-statistics-42613.txt').read_bytes()
+        self.assertEqual(len(fixture),250);self.assertIn(b'-nan%',fixture)
+        self.assertEqual(POLICY,{'path':'Dedicated_Server.txt','type':'bds-dedicated-server-log','max_bytes':1048576,
+            'initially_absent':True,'regular_owned_single_link_only':True})
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp);prepare_native_directories(run);before=runner.layout_hash(run)
+            (run/NATIVE_OUTPUT).write_text('dedicated fixture');(run/STATS_NAME).write_bytes(fixture)
+            rows=inspect_native_output(run,capture=True);self.assertEqual(len(rows),2)
+            stats=next(row for row in rows if row['path']==STATS_NAME)
+            self.assertEqual(stats['max_bytes'],65536);self.assertEqual(stats['bytes'],250)
+            self.assertEqual(stats['sha256'],'14c7ef870177ee0dc734742dea5a8918e391e3286034eb1457b58db8ba2dda51')
+            self.assertEqual(runner.layout_hash(run),before)
+            for name in ['packet-statistics.TXT','other-statistics.txt','nested/packet-statistics.txt']:
+                path=run/name;path.parent.mkdir(exist_ok=True);path.write_text('unknown')
+                self.assertNotEqual(runner.layout_hash(run),before);path.unlink()
+                if path.parent!=run:path.parent.rmdir()
+                self.assertEqual(runner.layout_hash(run),before)
+            with self.assertRaisesRegex(EvidenceError,'must be absent'):inspect_native_output(run,require_absent=True)
+
+    def test_stats_type_link_owner_preexisting_and_size_negatives_fail_closed(self):
+        for kind in ['symlink','directory','hardlink','oversize','preexisting','owner']:
+            with self.subTest(kind=kind),tempfile.TemporaryDirectory() as tmp:
+                run=Path(tmp);prepare_native_directories(run);path=run/STATS_NAME
+                if kind=='symlink':path.symlink_to('missing')
+                elif kind=='directory':path.mkdir()
+                elif kind=='hardlink':
+                    (run/'foreign').write_text('preserve');os.link(run/'foreign',path)
+                else:
+                    path.write_text('stats fixture')
+                    if kind=='oversize':
+                        with path.open('wb') as stream:stream.truncate(STATS_MAX_BYTES+1)
+                if kind=='preexisting':
+                    with patch.object(supervisor.subprocess,'Popen',side_effect=AssertionError('must not launch')):
+                        with self.assertRaisesRegex(EvidenceError,'must be absent'):
+                            supervise([sys.executable,FAKE,'good'],tmp,run/'console.log',
+                                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                                {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1})
+                elif kind=='owner':
+                    uid=os.getuid()
+                    with patch.object(native_output.os,'getuid',return_value=uid+1):
+                        with self.assertRaisesRegex(EvidenceError,'owned regular'):inspect_native_output(run,capture=True)
+                else:
+                    with self.assertRaises(EvidenceError):inspect_native_output(run,capture=True)
+                    with self.assertRaises(EvidenceError):runner.layout_hash(run)
+
+    def test_stats_capture_detects_replacement_and_mid_capture_mutation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp);path=run/STATS_NAME;path.write_text('original');other=run/'replacement';other.write_text('other')
+            actual_open=os.open
+            def replaced(name,flags):return actual_open(other,flags)
+            with patch.object(native_output.os,'open',side_effect=replaced):
+                with self.assertRaisesRegex(EvidenceError,'replaced during capture'):inspect_native_output(run,capture=True)
+            actual_fstat=os.fstat;calls=0
+            def changed(descriptor):
+                nonlocal calls
+                calls+=1
+                if calls==2:
+                    with path.open('ab') as stream:stream.write(b'changed')
+                return actual_fstat(descriptor)
+            with patch.object(native_output.os,'fstat',side_effect=changed):
+                with self.assertRaisesRegex(EvidenceError,'changed during capture'):inspect_native_output(run,capture=True)
 
     def test_failed_execution_still_captures_independent_postguards_and_typed_output(self):
         for interference in ['none','unexpected-file','changed-config']:

@@ -194,3 +194,19 @@ false+false config and allow-list ERROR before READY with otherwise valid layout
 Full fake-no-op evidence and literal base/head/tree are in the durable handoff.
 No BDS/Gradle/heavy suites/artifacts or retry; manager reviews new source, prepares
 fresh new UUID/world/plan, then root grants one exact invocation separately.
+
+## Failed42613: exact WARN envelope and separately typed stats
+
+Actual1.26.71.1 started/loaded pack and emitted raw READY, but the prior parser
+accepted zero records and no CASE/END; native0/console-stop was NOT a clean smoke
+qualification. Preserve that failed attempt. Add only its exact millisecond-WARN
+`[Scripting]` full-match envelope, retaining old formats, error-first rejection
+and finite/token/state/status guards. Plain packet-statistics.txt is a separate
+exact typed output, <=64KiB, absent preflight, owned regular/single-link/nofollow,
+bounded stable hash after owned wait. Keep Dedicated_Server.txt1MiB and eight
+sealed directories unchanged; no unknown-output allowance or JSON NaN relaxation.
+Offline full supervisor/captured/raw two-output fixtures cover success and failure.
+Source/no-op/engine review and new UUID/world/preparation/grant remain separate;
+worker runs no BDS/Gradle/heavy/artifact jobs or actual namespace probe this turn.
+Literal base remainscbd2219; exact head/tree/commands/exits/hashes/full plans in
+handoff. Full moat/API mechanics remain incomplete/unqualified.
