@@ -126,8 +126,28 @@ items after clean same-world restart and asserts both complete snapshots against
 the source expectations and saved checkpoint. It never constructs replacement
 items from JSON. Paper's property getter is outside this probe contract. Both
 slots must exist and match; one surviving item cannot qualify the restart.
-The entity/chunk setup and repaired positive cases require new native validation;
-failure must be repaired and resealed, never reported as engine acceptance.
+The fixture floor lies wholly inside chunk (0,0), with its center at (8,80,8).
+Before any floor mutation or entity creation, the probe queries every required
+floor coordinate on each pass. It yields ten ticks between passes, at most 80
+times (800 ticks within the existing 1200-tick phase bound), and retains block
+handles only from a single complete pass. Missing blocks cause a bounded failure
+listing their coordinates; a loaded center or a union of earlier partial passes
+is never sufficient. Other block API errors still fail the probe.
+The entity/chunk setup requires new native validation; failure must be repaired
+and resealed, never reported as engine acceptance.
+
+On source `82168b3054b06f6cf4aa3b2278005c841106a31c`, the actual three-case
+BDS1.26.71.1/API2.9 smoke passed, but fresh restart failed at initial tick20:
+`TypeError: cannot read property 'setType' of undefined`. The earlier center-only
+check did not prove that neighboring floor coordinates across a chunk boundary
+were loaded. `metadata_reload` was never reached. The runner failed with EOF
+and clean-stop false, despite native exit0, owned-group-empty and all eight
+postguards true. The preserved restart failure packet SHA256 is
+`34c91b6543a953b3badacc7bf1d49b96de55f0c4392b2124e8176f16b650cc10`.
+This fixture repair changes source identity: the historical passing smoke does
+not qualify the new source. Fresh full own-source gates and separately admitted
+smoke plus same-world two-item metadata restart are still required. Keep all old
+smoke/restart evidence unchanged; never retry into the old attempt.
 
 On source `11bbcdc8f9c8f6e986bef1a9d4ca8bd1e3808a1d`, actual BDS1.26.71.1
 (binary SHA256 `e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765`)

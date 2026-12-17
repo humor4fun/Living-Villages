@@ -9,7 +9,7 @@ const PAPER_ERROR='UnsupportedFunctionalityError: Unsupported functionality: Can
 const token='synthetic-owned-probe';
 const plain=value=>JSON.parse(JSON.stringify(value));
 function fixture(options={}) {
- const state={items:new Map(),properties:new Map(),constructors:0,forbidConstruction:false};
+ const state={items:new Map(),properties:new Map(),constructors:0,forbidConstruction:false,yields:0,queries:[],writes:[],spawns:[],center:undefined};
  const copy=item=>Object.assign(Object.create(Object.getPrototypeOf(item)),item,{lore:[...item.lore],properties:new Map(item.properties)});
  class ItemStack {
   constructor(typeId,amount) {
@@ -43,9 +43,25 @@ function fixture(options={}) {
  }
  const container={size:27,setItem(slot,item){state.items.set(slot,copy(item));},getItem(slot){const item=state.items.get(slot);return item&&copy(item);}};
  const entity={id:'synthetic-native-entity',getComponent(name){assert.equal(name,'minecraft:inventory');return {container};}};
- const dimension={runCommand(command){assert.equal(command,'tickingarea add circle 0 80 0 1 lv_probe_fixture true');},getBlock(){if(options.blockError)throw options.blockError;return {setType(type){assert.equal(type,'minecraft:stone');}};},spawnEntity(type){assert.equal(type,'minecraft:chest_minecart');return entity;}};
+ const dimension={
+  runCommand(command){
+   const match=/^tickingarea add circle (-?\d+) 80 (-?\d+) 1 lv_probe_fixture true$/.exec(command);
+   assert.ok(match,'finite fixture ticking area command');state.center={x:Number(match[1]),y:80,z:Number(match[2])};
+  },
+  getBlock(position){
+   if(options.blockError)throw options.blockError;
+   state.queries.push({...position,round:state.yields});
+   if(options.available&&!options.available(position,state))return undefined;
+   return {setType(type){
+    assert.equal(type,'minecraft:stone');
+    if(options.onMutation)options.onMutation(position,state);
+    state.writes.push({...position,round:state.yields});
+   }};
+  },
+  spawnEntity(type,position){assert.equal(type,'minecraft:chest_minecart');state.spawns.push({...position});return entity;}
+ };
  const world={getDynamicProperty:key=>state.properties.get(key),setDynamicProperty:(key,value)=>state.properties.set(key,value),getDimension(name){assert.equal(name,'overworld');return dimension;},getEntity(id){return id===entity.id?entity:undefined;}};
- return {state,api:{ItemStack,world,system:{runTimeout(callback){queueMicrotask(callback);}}}};
+ return {state,api:{ItemStack,world,system:{runTimeout(callback,ticks){assert.equal(ticks,10);state.yields++;queueMicrotask(callback);}}}};
 }
 function corrupt(item,field) {
  if(field==='token')item.properties.set('lv_probe:token','wrong');
@@ -59,7 +75,7 @@ async function load(name,fixture) {
  const context=vm.createContext({});const modules=new Map();
  const api=new vm.SyntheticModule(Object.keys(fixture.api),function(){for(const [key,value] of Object.entries(fixture.api))this.setExport(key,value);},{context});
  function module(name) {
-  if(!['smoke.js','restart.js','item-metadata.js'].includes(name))throw Error('undeclared synthetic module');
+  if(!['smoke.js','restart.js','item-metadata.js','fixture-blocks.js'].includes(name))throw Error('undeclared synthetic module');
   if(!modules.has(name))modules.set(name,new vm.SourceTextModule(readFileSync(new URL(name,directory),'utf8'),{context,identifier:name}));
   return modules.get(name);
  }
@@ -105,6 +121,51 @@ test('nonstackable setter must actually retain the property',async()=>{
 for(const type of ['minecraft:paper','minecraft:iron_pickaxe'])for(const field of ['typeId','amount','name','lore',...(type==='minecraft:iron_pickaxe'?['token']:[])])test(`smoke rejects clone corruption: ${type} ${field}`,async()=>{
  const f=fixture({cloneType:type,cloneField:field});await assert.rejects((await load('smoke.js',f)).run(probe()),/metadata mismatch/);
 });
+test('restart waits for initially absent neighbors before any floor mutation or entity creation',async()=>{
+ const f=fixture({
+  available(position,state){
+   if(position.x===state.center.x&&position.z===state.center.z)return true;
+   // Two different neighbor readiness times; a center-only or one-retry gate
+   // cannot satisfy this fixture. No mutation is allowed during partial scans.
+   return state.yields>=(position.x>state.center.x?4:2);
+  },
+  onMutation(position,state){
+   assert.ok(state.yields>=4,'must retry/yield until the slowest neighbor is ready');
+   assert.equal(state.queries.filter(p=>p.round===state.yields).length,9,'complete same-pass query before mutation');
+  }
+ });
+ await (await load('restart.js',f)).run(probe());
+ assert.equal(f.state.yields,4);assert.equal(f.state.writes.length,9);assert.equal(f.state.spawns.length,1);
+ assert.equal(new Set(f.state.writes.map(p=>`${p.x},${p.y},${p.z}`)).size,9);
+ for(const position of f.state.writes){
+  assert.equal(Math.floor(position.x/16),Math.floor(f.state.center.x/16));
+  assert.equal(Math.floor(position.z/16),Math.floor(f.state.center.z/16));
+ }
+ assert.equal(f.state.items.size,2,'metadata checkpoint must still contain both actual items');
+});
+test('restart fixture timeout reports unavailable coordinates and performs no partial mutation',async()=>{
+ const f=fixture({available(position,state){return position.x!==state.center.x+1||position.z!==state.center.z;}});
+ await assert.rejects((await load('restart.js',f)).run(probe()),error=>{
+  assert.match(error.message,/fixture blocks unavailable after 80 attempts/);
+  assert.ok(error.message.includes(`(${f.state.center.x+1},79,${f.state.center.z})`));return true;
+ });
+ assert.equal(f.state.yields,80);assert.equal(f.state.writes.length,0);assert.equal(f.state.spawns.length,0);
+ assert.equal(f.state.items.size,0);assert.equal(f.state.properties.has('lv_probe:checkpoint'),false);
+});
+test('block waiter rechecks previously available coordinates rather than caching stale handles',async()=>{
+ const coordinates=[{x:32,y:5,z:48},{x:33,y:5,z:48},{x:34,y:5,z:48}];
+ let round=0;const queried=[];
+ const dimension={getBlock(position){
+  queried.push({x:position.x,round});
+  // Readiness swaps between passes; the union of cached blocks would be a
+  // false pass at round2, while all three are present together only at round3.
+  return round===1&&position.x!==34||round===2&&position.x!==32||round===3?{round}:undefined;
+ }};
+ const module=await load('fixture-blocks.js',fixture());
+ const result=await module.waitForBlocks(dimension,coordinates,async()=>{round++;});
+ assert.equal(round,3);assert.equal(queried.length,9);assert.equal(result.length,3);
+ assert.ok(result.every(row=>row.block.round===3));
+});
 test('restart retrieves both inventory items in a fresh script context without constructing replacements',async()=>{
  const f=fixture(),initial=probe();await (await load('restart.js',f)).run(initial);
  assert.equal(f.state.items.size,2);assert.equal(f.state.constructors,2);
@@ -135,7 +196,7 @@ test('manifests pin the complete repaired closure and exact cases/API',()=>{
  for(const name of ['smoke','restart']) {
   const spec=JSON.parse(readFileSync(new URL(`../../tools/bedrock/${name}.json`,import.meta.url),'utf8'));
   assert.equal(spec.api,'2.9.0');assert.deepEqual(spec.min_engine,[1,26,40]);
-  assert.deepEqual(spec.files.map(row=>row.target),[`${name}.js`,'item-metadata.js']);
+  assert.deepEqual(spec.files.map(row=>row.target),[`${name}.js`,'item-metadata.js',...(name==='restart'?['fixture-blocks.js']:[])]);
   for(const row of spec.files) {
    const bytes=readFileSync(new URL('../../'+row.path,import.meta.url));
    assert.equal(createHash('sha256').update(bytes).digest('hex'),row.sha256);
