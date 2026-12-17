@@ -983,5 +983,224 @@ class ResumeStartTests(Fixture):
         self.assertEqual(sum(r['method'] == 'turn/start' for r in daemon.requests), 1)
 
 
+class FailedRecoveryTests(Fixture):
+    def setUp(self):
+        super().setUp()
+        self.state = 'systemError'
+        self.args.action = 'recover-failed-start'
+        self.args.expected_terminal_turn = OTHER
+        self.terminal = {'id': OTHER, 'status': 'failed', 'completedAt': 1234567890,
+                         'items': [], 'itemsView': 'notLoaded'}
+        self.turn_reads = 0
+
+    def receipt(self):
+        return json.loads((self.root / '.build-cache/management/worker-control' /
+                           (self.args.operation + '.json')).read_text())
+
+    def reply(self, daemon, sock, request):
+        if request['method'] == 'thread/turns/list':
+            self.assertEqual(request['params'], {'threadId': OWNER, 'limit': 1,
+                             'sortDirection': 'desc', 'itemsView': 'notLoaded'})
+            self.turn_reads += 1
+            daemon.reply(sock, {'id': request['id'], 'result': {'data': [self.terminal]}})
+        else:
+            if request['method'] == 'turn/start':
+                self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+                self.assertEqual(self.receipt()['stage'], 'start')
+            super().reply(daemon, sock, request)
+
+    def run_recovery(self, handler=None, error=None):
+        with self.connected(handler) as (daemon, ws):
+            first = control.snapshot(ws, self.target, failed_recovery=True)
+            if error:
+                with self.assertRaises(error):
+                    control.mutate(self.args, self.target, ws, first)
+                result = None
+            else:
+                result = control.mutate(self.args, self.target, ws, first)
+        return daemon, result
+
+    def assert_unsent(self, daemon):
+        self.assertFalse(any(r['method'] in {'thread/resume', 'turn/start'} for r in daemon.requests))
+        self.assertEqual(self.receipt()['outcome'], 'not-sent')
+
+    def fresh_operation(self):
+        self.args.operation = str(__import__('uuid').uuid4())
+
+    def test_exact_failed_recovery_payload_and_status_remains_unknown(self):
+        daemon, result = self.run_recovery()
+        self.assertEqual(result['outcome'], 'started')
+        self.assertFalse(result['completed_work'])
+        self.assertNotIn('resume_acknowledged', result)
+        self.assertEqual(result['terminal_turn'], {'id': OTHER, 'status': 'failed', 'completedAt': 1234567890})
+        methods = [r['method'] for r in daemon.requests]
+        self.assertNotIn('thread/resume', methods)
+        self.assertEqual(methods.count('thread/read'), 4)
+        self.assertEqual(methods.count('thread/turns/list'), 2)
+        starts = [r['params'] for r in daemon.requests if r['method'] == 'turn/start']
+        self.assertEqual(starts, [{'threadId': OWNER, 'effort': 'medium',
+                                 'input': [{'type': 'text', 'text': self.message.read_text()}]}])
+        with self.connected() as (_, ws):
+            self.assertEqual(control.snapshot(ws, self.target)['state'], 'unknown')
+
+    def test_all_authority_and_exact_turn_arguments_required(self):
+        for field in ['authorized_manager', 'authorization', 'operation', 'message_file',
+                      'exclusive_control', 'expected_terminal_turn']:
+            args = argparse.Namespace(**vars(self.args))
+            setattr(args, field, None)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                control.mutate(args, self.target, None, {'state': 'unknown'})
+
+    def test_nonfailed_stale_or_malformed_metadata(self):
+        original = dict(self.terminal)
+        for patch in [{'status': s} for s in ['completed', 'interrupted', 'inProgress', 'future']] + [
+                {'id': OP}, {'completedAt': None}, {'completedAt': True}, {'completedAt': 0},
+                {'completedAt': 1.5}, {'itemsView': 'full'}, {'items': [{'private': 'never read'}]}]:
+            self.fresh_operation()
+            self.terminal = dict(original, **patch)
+            with self.subTest(patch=patch):
+                daemon, _ = self.run_recovery(error=ValueError)
+                self.assert_unsent(daemon)
+
+    def test_empty_malformed_or_unsupported_terminal_reply(self):
+        for reply in [{'result': {'data': []}}, {'result': {'data': [self.terminal, self.terminal]}},
+                      {'result': {}}, {'error': {'code': -32601, 'message': 'unsupported'}}]:
+            self.fresh_operation()
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/turns/list':
+                    daemon.reply(sock, {'id': request['id'], **reply})
+                else:
+                    self.reply(daemon, sock, request)
+            daemon, _ = self.run_recovery(handler, ValueError)
+            self.assert_unsent(daemon)
+
+    def test_only_exact_runtime_without_flags_is_eligible(self):
+        for state in ['idle', 'notLoaded', 'active', 'waiting-approval', 'future', 'unknown']:
+            self.fresh_operation()
+            self.state = 'systemError'
+            def handler(daemon, sock, request):
+                if self.reads:
+                    self.state = state
+                self.reply(daemon, sock, request)
+            self.reads = 0
+            daemon, _ = self.run_recovery(handler, error=ValueError)
+            self.assert_unsent(daemon)
+        for flags in [[], ['waitingOnApproval'], ['future']]:
+            self.fresh_operation()
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/read' and self.reads:
+                    daemon.reply(sock, {'id': request['id'], 'result': {'thread': {
+                        'id': OWNER, 'cwd': str(self.worktree),
+                        'status': {'type': 'systemError', 'activeFlags': flags}}}})
+                else:
+                    self.reply(daemon, sock, request)
+            self.reads, self.state = 0, 'systemError'
+            daemon, _ = self.run_recovery(handler, ValueError)
+            self.assert_unsent(daemon)
+
+    def test_newer_or_changed_failed_turn_and_final_runtime_race(self):
+        for drift in ['id', 'timestamp', 'inProgress', 'active', 'future']:
+            self.fresh_operation()
+            self.turn_reads, self.reads, self.state = 0, 0, 'systemError'
+            self.terminal = {'id': OTHER, 'status': 'failed', 'completedAt': 1234567890,
+                             'items': [], 'itemsView': 'notLoaded'}
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/turns/list' and self.turn_reads:
+                    if drift == 'id':
+                        self.terminal['id'] = OP
+                    elif drift == 'timestamp':
+                        self.terminal['completedAt'] += 1
+                    elif drift == 'inProgress':
+                        self.terminal['status'] = 'inProgress'
+                if request['method'] == 'thread/read' and self.turn_reads and drift in {'active', 'future'}:
+                    self.state = drift
+                self.reply(daemon, sock, request)
+            daemon, _ = self.run_recovery(handler, ValueError)
+            self.assert_unsent(daemon)
+
+    def test_any_selected_notification_at_final_metadata_read_refuses(self):
+        for method in ['thread/status/changed', 'thread/queue/changed', 'turn/started',
+                       'turn/completed', 'item/started', 'thread/closed', 'future/event']:
+            self.fresh_operation()
+            self.turn_reads = 0
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/turns/list' and self.turn_reads:
+                    sock.sendall(packet({'method': method, 'params': {'threadId': OWNER,
+                                        'status': {'type': 'systemError'}}}))
+                self.reply(daemon, sock, request)
+            daemon, _ = self.run_recovery(handler, ValueError)
+            self.assert_unsent(daemon)
+
+    def test_final_ownership_cwd_or_socket_drift(self):
+        for drift in ['owner', 'cwd', 'socket']:
+            self.fresh_operation()
+            self.turn_reads = 0
+            def handler(daemon, sock, request):
+                if request['method'] == 'thread/turns/list' and self.turn_reads:
+                    if drift == 'owner':
+                        self.marker.write_text(json.dumps({'version': 1, 'ownerThreadId': OTHER}))
+                    elif drift == 'socket':
+                        daemon.path.unlink()
+                        daemon.path.write_text('replacement')
+                if request['method'] == 'thread/read' and self.turn_reads and drift == 'cwd':
+                    daemon.reply(sock, {'id': request['id'], 'result': {'thread': {
+                        'id': OWNER, 'cwd': str(self.root), 'status': {'type': 'systemError'}}}})
+                else:
+                    self.reply(daemon, sock, request)
+            daemon, _ = self.run_recovery(handler, ValueError)
+            self.assert_unsent(daemon)
+            self.marker.write_text(json.dumps({'version': 1, 'ownerThreadId': OWNER}))
+            if drift == 'socket':
+                daemon.path.unlink()
+
+    def test_concurrent_manager_and_duplicate_or_empty_operation_refused(self):
+        with control.ledger(self.target, OP):
+            self.fresh_operation()
+            daemon, _ = self.run_recovery(error=ValueError)
+            self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+        self.args.operation = OP
+        daemon, _ = self.run_recovery(error=FileExistsError)
+        self.assertFalse(any(r['method'] == 'turn/start' for r in daemon.requests))
+
+    def test_uncertain_delivery_is_once_only_and_never_resumes(self):
+        for failure in ['error', 'malformed', 'old-turn', 'disconnect', 'timeout']:
+            self.fresh_operation()
+            def handler(daemon, sock, request):
+                if request['method'] != 'turn/start':
+                    self.reply(daemon, sock, request)
+                else:
+                    self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+                    if failure == 'error':
+                        daemon.reply(sock, {'id': request['id'], 'error': {'code': -32601, 'message': 'unsupported'}})
+                    elif failure == 'malformed':
+                        daemon.reply(sock, {'id': request['id'], 'result': {}})
+                    elif failure == 'old-turn':
+                        daemon.reply(sock, {'id': request['id'], 'result': {
+                            'turn': {'id': OTHER, 'status': 'inProgress'}}})
+                    elif failure == 'disconnect':
+                        sock.shutdown(socket.SHUT_RDWR)
+                    else:
+                        time.sleep(0.1)
+            with self.connected(handler) as (daemon, ws):
+                first = control.snapshot(ws, self.target, failed_recovery=True)
+                if failure == 'timeout':
+                    # Exclude test Git/metadata setup time from delivery timeout.
+                    real_save = control.verify_failed_start
+                    def bounded(*args):
+                        real_save(*args)
+                        ws.deadline = time.monotonic() + 0.03
+                    patch = mock.patch.object(control, 'verify_failed_start', bounded)
+                else:
+                    patch = mock.patch.object(control, 'MAX_TEXT', control.MAX_TEXT)
+                with patch, self.assertRaises((ValueError, OSError)):
+                    control.mutate(self.args, self.target, ws, first)
+                with self.assertRaises(FileExistsError):
+                    control.mutate(self.args, self.target, ws, first)
+            self.assertEqual(self.receipt()['outcome'], 'ambiguous')
+            self.assertEqual(self.receipt()['stage'], 'start')
+            self.assertEqual(sum(r['method'] == 'turn/start' for r in daemon.requests), 1)
+            self.assertFalse(any(r['method'] == 'thread/resume' for r in daemon.requests))
+
+
 if __name__ == '__main__':
     unittest.main()

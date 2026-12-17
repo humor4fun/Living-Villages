@@ -59,6 +59,68 @@ The helper writes a durable `ambiguous` receipt with stage `resume` **before** i
 
 After acknowledgement, `resumed` records that loading succeeded, with `resume_acknowledged: true`; it does not claim a new turn. The helper rechecks the exact latest terminal turn, fresh idle runtime, ownership and socket, and rejects any observed active/approval/turn/queue event. The expected idle notification from this resume is allowed; intervening activity is never cleared. If the worker became active or its latest turn changed, **no start is sent**. Only then does a separate write-ahead stage `start` precede `turn/start`. Each mutation can be sent at most once per operation. A timeout/error/malformed response at either stage remains ambiguous, retaining any acknowledged resume evidence; never retry automatically, even with a new operation ID. Resume and start share the same bounded deadline and per-worker lock. The daemon still has no atomic idle guard: exclusive control remains necessary through the final start.
 
+## Recover an explicitly verified failed loaded runtime (issue #243)
+
+`recover-failed-start` is a separate, opt-in manager action. Ordinary `status`
+continues to report `systemError` as `unknown`; `queue`, `start` and
+`resume-start` retain their existing state restrictions. A newest failed turn
+never establishes idle or permission to send another task. Do not adopt this
+route live until independent review, exact-source full preflight and merge.
+
+Use the same registry, worker, socket, authorization, private message file and
+fresh operation options as `resume-start`, but select `recover-failed-start`.
+`--expected-terminal-turn` must name the selected task's exact newest **failed**
+turn, from existing task evidence; completed/interrupted turns are ineligible.
+`--exclusive-control` must exclude all competing senders **and executors** for
+this invocation. Unknown private CLI activity requires stopping. This flag is
+an attestation, not a daemon lock or an atomic precondition.
+
+The initial and locked snapshots must both have exactly
+`status: {type: systemError}` with no additional fields or waiting flags. Two
+further metadata-only runtime reads and two newest-turn reads require the same
+failed turn ID, positive integer completion timestamp and empty `notLoaded`
+items. Reads request only the selected thread, `limit: 1`, descending order;
+no older pages or item content are requested. Ownership/CWD and socket identity
+are verified repeatedly, including after the final terminal metadata read.
+Any observed selected-thread notification during validation refuses delivery,
+even an apparent return to the prior state. Unknown/future states, drift,
+malformed data and unsupported methods fail closed.
+
+After validation, the shared per-worker lock remains held and the existing
+create-exclusive, fsynced receipt records `ambiguous`, stage `start`, and the
+verified failed metadata **before** sending exactly one `turn/start` with only
+`threadId`, authorized text input and `effort: medium`. There is no resume,
+policy/provider/model/config override, generic RPC input or automatic retry.
+The configured model, sandbox, approval policy and reviewer are inherited;
+this route does not independently query or change those settings. An
+acknowledgement must identify an `inProgress` turn different from the failed
+turn. `started` proves acknowledgement only. Rejection, timeout, disconnect,
+malformed acknowledgement or a repeated failed-turn ID leaves delivery
+ambiguous; never resend automatically, including under a new operation UUID.
+The existing receipt reconciliation procedure applies.
+
+Protocol review used the [official App Server documentation](https://developers.openai.com/codex/app-server)
+and installed `codex-cli 0.164.0-alpha.11.1` offline
+`codex app-server generate-ts --out /tmp/issue243-protocol`. The documented
+`turn/start` method begins generation on the selected thread; generated
+`TurnStartParams` makes model/policy overrides optional and explicitly warns
+that a start can steer an active turn. `ThreadStatus` distinguishes
+`systemError` from idle/active/notLoaded. This supports a narrowly guarded
+direct-start request without a speculative resume transition. Neither schemas
+nor synthetic tests establish that a particular failed live runtime will accept
+it. An unsupported/error response must stop and preserve ambiguity, never
+trigger a resume/configuration/restart fallback. There is no atomic
+start-if-failed precondition; exclusive control is essential through delivery.
+
+Generated schema SHA-256 review bindings (generated files remain outside Git):
+
+| Installed schema | SHA-256 |
+| --- | --- |
+| `v2/ThreadStatus.ts` | `374f9ea8a23a06808bda3435d0854aa92303547bc87a92046b6af22b6e962352` |
+| `v2/TurnStartParams.ts` | `abaede48b0df0c0c597dc120331b88558bf000630ddca49901cf015208bfff08` |
+| `v2/ThreadTurnsListParams.ts` | `ff03522c5cd95e5dd0b03a6d918bf7c2453b491fb47b8109420d52fe9df619b3` |
+| `v2/Turn.ts` | `6ca94cbd4890035e943056cac6d6d910285a412e34545697780d85993819a28f` |
+
 ## Receipts and uncertain delivery
 
 Mutation receipts live only in the primary checkout's ignored `.build-cache/management/worker-control/`. This canonical shared location makes locks effective across linked worktrees. The leaf directory must be owned by the current UID with mode 0700; files use 0600. Request scoped approval when writing this protected management location; never relocate the ledger per worker to evade coordination. Operation IDs are create-exclusive and never overwritten by a later invocation. A nonsecret authorization reference and SHA-256 of the message bind the receipt without storing the message. Atomic replacement and file/directory fsync make outcomes durable.
