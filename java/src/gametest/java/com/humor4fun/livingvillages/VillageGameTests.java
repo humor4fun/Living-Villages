@@ -2038,15 +2038,44 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
+  private static String legacyFarmerCellDiagnostic(
+      net.minecraft.server.world.ServerWorld world, BlockPos at, WorkerEntity worker) {
+    boolean loaded = world.isChunkLoaded(at);
+    return "cell=" + at.toShortString() + " chunk=" + new ChunkPos(at)
+        + " loaded=" + loaded
+        + (loaded ? " state=" + world.getBlockState(at)
+            + " settlementProtected=" + SettlementRuntime.protectedAt(world, at)
+            + " farmerCustody=" + FarmerFieldCustody.protectedAt(world, at, worker.getUuidAsString())
+            + " machinery=" + MachineBlockEntity.protectedAt(world, at)
+            + " otherWorkerSite=" + WorkerEngine.sites(world, at, worker)
+            + " blockEntity=" + world.getBlockEntity(at) : "");
+  }
+
+  private static void assertLegacyFarmerAreaAvailable(
+      TestContext context, BlockPos site, WorkerEntity worker, String phase) {
+    var world = context.getWorld();
+    // The whole surveyed 5x5 plus its standing border, soil and headroom.
+    for (int x = -3; x <= 3; x++)
+      for (int z = -3; z <= 3; z++)
+        for (int y = -1; y <= 1; y++) {
+          var at = site.add(x, y, z);
+          context.assertTrue(world.isChunkLoaded(at),
+              phase + ": " + legacyFarmerCellDiagnostic(world, at, worker));
+          context.assertTrue(!WorkerEngine.blocked(world, at, worker)
+                  && world.getBlockEntity(at) == null,
+              phase + ": " + legacyFarmerCellDiagnostic(world, at, worker));
+        }
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void farmerUsesRealSeedsWaterAndHoe(TestContext context) {
     var w = context.getWorld();
-    var site = context.getAbsolutePos(new BlockPos(3, 2, 3));
-    for (int x = -2; x <= 2; x++)
-      for (int z = -2; z <= 2; z++) {
-        w.setBlockState(site.add(x, -1, z), Blocks.DIRT.getDefaultState());
-        w.setBlockState(site.add(x, 0, z), Blocks.AIR.getDefaultState());
-      }
+    // Construction batches retain real completed footprints around the test
+    // structures. Own a distant single-chunk plot, never clear shared records.
+    var remote = context.getAbsolutePos(new BlockPos(0, 2, 0)).add(524288, 0, 524288);
+    var chunk = new ChunkPos(remote);
+    var site = new BlockPos(chunk.getStartX() + 8, remote.getY(), chunk.getStartZ() + 8);
+    boolean wasForced = w.getForcedChunks().contains(chunk.toLong());
     var worker = VillageEntities.WORKER.create(w);
     worker.refreshPositionAndAngles(site.getX() + .5, site.getY(), site.getZ() + .5, 0, 0);
     worker.role("farmer");
@@ -2058,22 +2087,93 @@ public class VillageGameTests implements FabricGameTest {
     town.addProperty("x", site.getX());
     town.addProperty("y", site.getY());
     town.addProperty("z", site.getZ());
-    for (int i = 0; i < 64; i++) WorkerFarming.crop(w, town, worker);
-    int planted = 0;
-    for (int x = -2; x <= 2; x++)
-      for (int z = -2; z <= 2; z++)
-        if (w.getBlockState(site.add(x, 0, z)).isOf(Blocks.WHEAT)) planted++;
-    context.assertEquals(planted, 24, "One dedicated crop fills the field");
-    context.assertEquals(
-        NativeInventories.count(worker.pack(), Items.WHEAT_SEEDS),
-        8,
-        "Exactly one seed is used per crop");
-    context.assertEquals(
-        NativeInventories.count(worker.pack(), Items.BUCKET),
-        1,
-        "Water bucket returns its empty bucket");
-    context.assertEquals(
-        worker.pack().getStack(0).getDamage(), 24, "Tilling consumes real hoe durability");
+    try {
+      if (!wasForced) w.setChunkForced(chunk.x, chunk.z, true);
+      w.getChunk(site);
+      // No spawn/tracking dependency: the original legacy crop API uses this
+      // worker's real pack and position synchronously, with no tick callbacks.
+      assertLegacyFarmerAreaAvailable(context, site, worker, "Before terrain preparation");
+      for (int x = -3; x <= 3; x++)
+        for (int z = -3; z <= 3; z++) {
+          w.setBlockState(site.add(x, -1, z), Blocks.DIRT.getDefaultState());
+          w.setBlockState(site.add(x, 0, z), Blocks.AIR.getDefaultState());
+          w.setBlockState(site.add(x, 1, z), Blocks.AIR.getDefaultState());
+        }
+
+      // Positive protection regression: use the real completed-footprint index.
+      // Remove only this uniquely identified test-owned record in finally.
+      var protectionTown = new com.google.gson.JsonObject();
+      protectionTown.addProperty("id", UUID.randomUUID().toString());
+      protectionTown.add("residents", new com.google.gson.JsonArray());
+      var completed = new com.google.gson.JsonArray();
+      var footprint = new com.google.gson.JsonObject();
+      var layout = NativeCatalog.find("cottage", "parlor");
+      footprint.addProperty("file", layout.get("file").getAsString());
+      footprint.addProperty("x", site.getX() - 2);
+      footprint.addProperty("y", site.getY() - 1);
+      footprint.addProperty("z", site.getZ() - 2);
+      footprint.addProperty("w", layout.get("width").getAsInt());
+      footprint.addProperty("h", layout.get("height").getAsInt());
+      footprint.addProperty("d", layout.get("depth").getAsInt());
+      completed.add(footprint);
+      protectionTown.add("completed", completed);
+      var towns = SettlementState.get(w).towns;
+      var untouched = FactionCustody.inventoryNbt(worker.pack(), w.getRegistryManager());
+      towns.add(protectionTown);
+      try {
+        var first = site.add(-2, 0, -2);
+        context.assertTrue(SettlementRuntime.protectedAt(w, first),
+            "Owned completed footprint is genuinely protected: "
+                + legacyFarmerCellDiagnostic(w, first, worker));
+        boolean refused = false;
+        try {
+          WorkerFarming.crop(w, town, worker);
+        } catch (IllegalArgumentException expected) {
+          if (!"Farm needs clear loaded ground".equals(expected.getMessage())) throw expected;
+          refused = true;
+        }
+        context.assertTrue(refused, "Completed footprint must refuse the real legacy crop survey");
+        context.assertTrue(!worker.work.getBoolean("surveyed")
+                && untouched.equals(FactionCustody.inventoryNbt(worker.pack(), w.getRegistryManager())),
+            "Protected survey must preserve exact native hoe, water and planting stock");
+        for (int x = -2; x <= 2; x++)
+          for (int z = -2; z <= 2; z++)
+            context.assertTrue(w.getBlockState(site.add(x, 0, z)).isAir()
+                    && w.getBlockState(site.add(x, -1, z)).isOf(Blocks.DIRT),
+                "Protected survey changed terrain: " + site.add(x, 0, z).toShortString());
+      } finally {
+        towns.remove(protectionTown);
+      }
+
+      assertLegacyFarmerAreaAvailable(context, site, worker, "Before legacy crop survey");
+      for (int x = -2; x <= 2; x++)
+        for (int z = -2; z <= 2; z++) {
+          var at = site.add(x, 0, z);
+          context.assertTrue(w.getBlockState(at).isAir()
+                  && w.getBlockState(at.up()).isAir()
+                  && w.getBlockState(at.down()).isOf(Blocks.DIRT),
+              "Expected clear supported survey cell: " + legacyFarmerCellDiagnostic(w, at, worker));
+        }
+      for (int i = 0; i < 64; i++) WorkerFarming.crop(w, town, worker);
+      int planted = 0;
+      for (int x = -2; x <= 2; x++)
+        for (int z = -2; z <= 2; z++)
+          if (w.getBlockState(site.add(x, 0, z)).isOf(Blocks.WHEAT)) planted++;
+      context.assertEquals(planted, 24, "One dedicated crop fills the field");
+      context.assertEquals(
+          NativeInventories.count(worker.pack(), Items.WHEAT_SEEDS),
+          8,
+          "Exactly one seed is used per crop");
+      context.assertEquals(
+          NativeInventories.count(worker.pack(), Items.BUCKET),
+          1,
+          "Water bucket returns its empty bucket");
+      context.assertEquals(
+          worker.pack().getStack(0).getDamage(), 24, "Tilling consumes real hoe durability");
+    } finally {
+      worker.getNavigation().stop();
+      if (!wasForced) w.setChunkForced(chunk.x, chunk.z, false);
+    }
     context.complete();
   }
 
