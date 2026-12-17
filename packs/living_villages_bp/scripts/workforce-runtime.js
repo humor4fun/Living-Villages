@@ -128,7 +128,7 @@ export function createWorkforce(options){
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;
  }
- const serviceAssigned=id=>[...serviceRecords.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state));
+ const serviceAssigned=id=>{const j=records.get(id),resolved=j?.role==="farmer"&&j.cropPlan?["completed","cancelled"]:["completed","cancelled","paused"];return [...serviceRecords.values()].some(o=>o.staff===id&&!resolved.includes(o.state));};
  function assign(v,r,role){
   r=v.residents.find(current=>current.id===r.id);if(!r)throw Error("Worker no longer belongs to this settlement");
   if(r.kind!=="custom"||role!=="citizen"&&!Object.hasOwn(JOBS,role))throw Error("Only managed custom workers can be reassigned");
@@ -215,7 +215,7 @@ export function createWorkforce(options){
     const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
-     if([...serviceRecords.values()].some(o=>o.staff===r.id&&!((job.role==="farmer"&&job.cropPlan||job.role==="gardener"&&job.garden)?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
+     if(serviceAssigned(r.id)||job.role==="gardener"&&job.garden&&[...serviceRecords.values()].some(o=>o.staff===r.id&&o.state==="paused")){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
      if(job.role==="farmer"&&job.cropPlan&&!farmerHoused(v,r.id,read))throw Error("Farmer needs an assigned home");
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}

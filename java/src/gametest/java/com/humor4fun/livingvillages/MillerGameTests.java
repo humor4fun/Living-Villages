@@ -310,9 +310,13 @@ public class MillerGameTests implements FabricGameTest {
      try{ServiceEngine.ready(w,trial);MillerService.ready(w,trial,true,true);ServiceEngine.prepare(w,trial);throw new AssertionError("Accepted invalid Miller "+kind);}catch(IllegalArgumentException expected){}
      c.assertEquals(from.getStack(0).getCount(),24,"Failure retains original wheat");from.setStack(1,new ItemStack(Items.WHEAT_SEEDS,16));to.clear();staff.role("miller");staff.work=assignedWork.copy();c.assertTrue(staff.work.equals(assignedWork),"Negative trial restores complete native work assignment");resident.addProperty("bed",bed.asLong());w.setBlockState(at,saved);
     }
-    staff.refreshPositionAndAngles(stand.getX()-3.5,stand.getY(),stand.getZ()+.5,0,0);
+    // Deliberately start in the old general-navigation stopping band: 3.25
+    // blocks from bottom-center, outside milling attendance but inside 3.5.
+    staff.refreshPositionAndAngles(stand.getX()-2.75,stand.getY(),stand.getZ()+.5,0,0);
     c.assertTrue(!stand.isWithinDistance(staff.getPos(),3),"Miller starts outside attendance range");
+    c.assertTrue(WorkerEngine.go(staff,stand),"General field navigation stops before Miller attendance in this band");
     try{MillerService.ready(w,o,false,true);throw new AssertionError("Remote milling accepted");}catch(IllegalArgumentException expected){}
+    c.assertTrue(!staff.getNavigation().isIdle(),"Milling requests a real native path inside its stricter attendance radius");
     c.assertEquals(from.getStack(0).getCount(),24,"Navigation starts without debit");return;
    }
    if(!discoveryChecked.get()&&discoveryObserved(c,town,origin,discoveryBoundary.get()))discoveryChecked.set(true);
@@ -334,6 +338,25 @@ public class MillerGameTests implements FabricGameTest {
    c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
   }catch(Throwable ex){try{captureAttendance.accept("failure-before-cleanup");}catch(Throwable diagnosticFailure){ex.addSuppressed(diagnosticFailure);}cleanup.run();throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
   c.waitAndRun(460,cleanup);
+ }
+ @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="miller-farmer-fence",tickLimit=100)
+ public void configuredFarmerDeliveryFenceSurvivesPausedTransitionAndSavedReload(TestContext c){
+  var w=c.getWorld();var state=SettlementState.get(w);var staff=VillageEntities.WORKER.create(w);staff.role("farmer");staff.work.putBoolean("cropOrders",true);
+  var o=new JsonObject();o.addProperty("version",2);o.addProperty("id",UUID.randomUUID().toString());o.addProperty("village",UUID.randomUUID().toString());o.addProperty("staff",staff.getUuidAsString());o.addProperty("role","farmer");o.addProperty("service","native_delivery");o.addProperty("definition",1);o.addProperty("source",0L);o.addProperty("destination",1L);o.addProperty("slot",0);o.addProperty("progress",0);o.addProperty("reason","Native transition fixture");
+  try{
+   for(String phase:List.of("queued","waiting","working","prepared","paused","completed","cancelled")){
+    o.addProperty("state",phase);ServiceOrders.validate(o);state.serviceOrders.add(o);
+    boolean blocked=!Set.of("completed","cancelled").contains(phase);
+    c.assertTrue(ServiceEngine.assigned(w,staff)==blocked,"Configured Farmer field duty fence: "+phase);
+    var saved=state.writeNbt(new NbtCompound(),w.getRegistryManager());var reloaded=SettlementState.read(saved,w.getRegistryManager());
+    var restored=reloaded.serviceOrders.asList().stream().map(JsonElement::getAsJsonObject).filter(v->v.get("id").equals(o.get("id"))).findFirst().orElseThrow();
+    c.assertTrue(restored.equals(o)&&ServiceOrders.blocksDuty(restored,true)==blocked,"Actual NBT state roundtrip retains Farmer service fence: "+phase);
+    state.serviceOrders.asList().remove(o);
+   }
+   o.addProperty("state","paused");state.serviceOrders.add(o);staff.work.remove("cropOrders");
+   c.assertTrue(!ServiceEngine.assigned(w,staff),"Legacy unconfigured Farmer keeps existing paused-duty behavior");
+  }finally{state.serviceOrders.asList().removeIf(v->v.isJsonObject()&&v.getAsJsonObject().has("id")&&v.getAsJsonObject().get("id").equals(o.get("id")));staff.discard();}
+  c.complete();
  }
  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="miller-shared-target",tickLimit=900)
  public void millerTwoResidentsSharedDoubleChestRetainedBatchReopensBeforeAnotherDebit(TestContext c){

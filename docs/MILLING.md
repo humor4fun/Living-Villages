@@ -38,7 +38,9 @@ batch blocks a second debit; completing it leaves64, never an automatic67.
 
 One order processes one whole three-wheat batch. The two service preparation
 steps share the existing bounded worker scheduler; processing starts only after
-actual attendance within three blocks of the reserved standing cell. More orders
+actual attendance within three blocks of the reserved standing cell. Java Miller
+navigation approaches inside that range rather than using the wider general
+field-work stopping distance. More orders
 or unloaded areas slow progress. A target gap below three pauses, never producing
 fractional flour or an unrequested excess. Reserves count plain physical seeds
 and wheat across the two linked stores; other stores, private packs, trade stock

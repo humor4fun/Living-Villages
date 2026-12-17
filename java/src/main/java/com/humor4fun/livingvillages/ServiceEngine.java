@@ -40,13 +40,16 @@ public final class ServiceEngine {
   }
 
   public static boolean assigned(ServerWorld w, WorkerEntity staff) {
+    boolean configuredFarmer = staff.role().equals("farmer")
+        && (staff.work.getBoolean("cropOrders")
+            || FarmerFieldIndex.open(w).site(staff.getUuidAsString()) != null);
     return SettlementState.get(w).serviceOrders.asList().stream()
         .filter(ServiceEngine::supported)
         .map(JsonElement::getAsJsonObject)
         .anyMatch(
             o ->
                 o.get("staff").getAsString().equals(staff.getUuidAsString())
-                    && !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()));
+                    && ServiceOrders.blocksDuty(o, configuredFarmer));
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
