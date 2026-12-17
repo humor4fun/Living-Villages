@@ -13,6 +13,9 @@ public final class LivingVillages implements ModInitializer {
     NativeStoreCustody.initialize();
     FarmerFieldCustody.initialize();
     QuarryCustody.initialize();
+    ClearingAfterimage.initialize();
+    ClearingStoreAdmission.initialize();
+    ClearingProtection.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
     PumpPackets.initialize();
@@ -20,6 +23,7 @@ public final class LivingVillages implements ModInitializer {
     FactionCustody.initialize();
     SettlementRuntime.initialize();
     SurveyPreview.initialize();
+    ClearingOrders.initialize();
     VillageCommands.initialize();
     TreeFelling.initialize();
     GraveService.initialize();

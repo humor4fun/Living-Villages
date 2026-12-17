@@ -56,12 +56,22 @@ final class RouteEntityIO {
         });
   }
 
-  private static NbtCompound persist(
+  static NbtCompound persist(
       ServerWorld world,
       WorkerEntity worker,
       CustodyJournal.IOHook hook,
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {
+    return persist(world, worker, hook, detached, false);
+  }
+
+  static NbtCompound persistPhysical(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached) throws IOException {
+    return persist(world, worker, hook, detached, true);
+  }
+
+  private static NbtCompound persist(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     validate(world, worker);
     return persistEntity(world,worker,hook,detached);
   }
@@ -152,6 +162,12 @@ final class RouteEntityIO {
       if (!saved.equals(snapshot))
         throw new IOException(
             "Complete native entity-region readback differs from detached snapshot");
+      if (physical) {
+        hook.boundary("entity-region-force-read", false);
+        if (!GraveDisk.chunk(world, pos, true).equals(snapshot))
+          throw new IOException("Complete forced native entity-region bytes differ from detached snapshot");
+        hook.boundary("entity-region-force-read", true);
+      }
       return saved.getList("Entities", 10).stream()
           .map(e -> (NbtCompound) e)
           .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(worker.getUuid()))

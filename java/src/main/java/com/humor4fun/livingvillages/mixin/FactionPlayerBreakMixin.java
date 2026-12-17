@@ -20,6 +20,9 @@ public abstract class FactionPlayerBreakMixin {
       cir.setReturnValue(false);
       return;
     }
+    if(!com.humor4fun.livingvillages.ClearingRecovery.mayChange(world,pos)) {
+      player.sendMessage(net.minecraft.text.Text.literal("Clearing harvest is awaiting settlement. Free output space or read Clearing order status before changing this block."),false);cir.setReturnValue(false);return;
+    }
     if (FactionCustody.removalPending(world, pos)) {
       player.sendMessage(
           net.minecraft.text.Text.literal(

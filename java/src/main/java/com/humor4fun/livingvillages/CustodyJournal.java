@@ -259,7 +259,7 @@ public final class CustodyJournal {
     write(file, root, NO_FAULT);
   }
 
-  private static void write(Path file, NbtCompound root, IOHook hook) throws IOException {
+  static void write(Path file, NbtCompound root, IOHook hook) throws IOException {
     Path pending = file.resolveSibling(file.getFileName() + ".pending");
     hook.boundary("pending-write", false);
     NbtIo.writeCompressed(root, pending);
