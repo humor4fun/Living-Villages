@@ -119,3 +119,21 @@ API-smoke admission must qualify the explicitly pinned console grammar in the
 harness README; no output format is claimed observed yet. Stable2.9 preparation
 and execution still require separate manager grants. No GameTest module binding,
 native behavior, paid Bedrock implementation or physical-device pass is inferred.
+
+## API-only smoke freeze
+
+Prepare stable2.9 only against the root-provisioned official1.26.71.1 engine and
+its exact archive/inventory. The smoke source sets a90s overall alarm with30s
+maximum cleanup (three10s waits),4GiB sampled RSS, two-CPU affinity,2MiB console,
+128MiB sampled private disk and1200 script ticks. Seal archive/binary/all assets,
+source/tree/helper/template hashes, generated configuration/UUIDs, exact bwrap
+argv, empty private world activation and host tools before requesting execution.
+Expected: native version1.26.71.1; namespace marker proving private loopback only;
+READY with ItemStack constructor and script-event subscription; stable_import
+case with native named/lore/custom-property water bucket observations, clone and
+clone signature; CASE_END and overall END; console stop and waited zero exit.
+No sourceEntity is needed. Loader/error/mixed-marker/unknown wrapper, missing or
+truncated records, unsupported required API and any bound failure reject evidence.
+No GameTest/Beta/world mechanics/restart/crash/device qualification is part of
+this smoke. Exact private seal path and plan hash live in the durable handoff.
+Preserve all frozen inputs after handing it to root. No engine grant is implied.
