@@ -7,8 +7,16 @@ import net.minecraft.world.chunk.WorldChunk;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(ChunkSerializer.class)
+// Fabric's priority-1000 serializer writes persistent attachments at RETURN.
+// Project afterwards, in place, without cancelling any serializer callbacks.
+@Mixin(value=ChunkSerializer.class,priority=500)
 public abstract class ClearingChunkSerializerMixin {
-  @Inject(method="serialize",at=@At("RETURN"),cancellable=true)
-  private static void livingVillages$preservePrivateClearing(ServerWorld w,net.minecraft.world.chunk.Chunk chunk,CallbackInfoReturnable<NbtCompound> ci){if(chunk instanceof WorldChunk live)ci.setReturnValue(ClearingRecovery.project(w,live,ci.getReturnValue()));}
+  @Inject(method="serialize",at=@At("RETURN"))
+  private static void livingVillages$preservePrivateClearing(ServerWorld w,net.minecraft.world.chunk.Chunk chunk,CallbackInfoReturnable<NbtCompound> ci){
+    if(!(chunk instanceof WorldChunk live))return;
+    var current=ci.getReturnValue();var projected=ClearingRecovery.project(w,live,current);
+    if(projected==current)return;
+    for(String key:java.util.Set.copyOf(current.getKeys()))current.remove(key);
+    for(String key:projected.getKeys())current.put(key,projected.get(key).copy());
+  }
 }
