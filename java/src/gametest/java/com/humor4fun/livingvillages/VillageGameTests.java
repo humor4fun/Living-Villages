@@ -44,6 +44,7 @@ public class VillageGameTests implements FabricGameTest {
     staff.refreshPositionAndAngles(a.getX() + 2.5, a.getY(), a.getZ() + .5, 0, 0);
     w.spawnEntity(staff);
     var order = new com.google.gson.JsonObject();
+    order.addProperty("service", "native_delivery");
     order.addProperty("staff", staff.getUuidAsString());
     order.addProperty("source", a.asLong());
     order.addProperty("destination", b.asLong());
