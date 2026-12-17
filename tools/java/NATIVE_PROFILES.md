@@ -202,6 +202,19 @@ unsupported server option is invented. If observation finds a shared endpoint,
 concurrency remains blocked until a reviewed supported isolation mechanism is
 implemented and tested. Do not infer a concurrency pass from independent worlds.
 
+## Native control fixture prerequisite
+
+PR258 includes the reviewed fixture-only prerequisite from commit
+`c66dd6397c8c21d8012b19621e3152113827b024` for repeatable native qualification.
+The HostileSites reward fixture pins head/body yaw and pitch, checks the exact
+resolved actor and all six actual blocked ray candidates, then clears the actual
+candidate while retaining pending-to-placed, durable receipt and exact foreign
+inventory assertions. Random mock-player head yaw must not invalidate the control.
+No Public production feature or core parity change is included; no cases are
+removed or assertions relaxed. The prerequisite's independent review and separate
+Public server result do not establish a native pass for this tooling head. Use new
+source/config bindings and a fresh separately admitted qualification attempt.
+
 ## Failure and cleanup
 
 Preparation reserves output directories exclusively. On a partial failure it
