@@ -44,6 +44,7 @@ public class VillageGameTests implements FabricGameTest {
     staff.refreshPositionAndAngles(a.getX() + 2.5, a.getY(), a.getZ() + .5, 0, 0);
     w.spawnEntity(staff);
     var order = new com.google.gson.JsonObject();
+    order.addProperty("service", "native_delivery");
     order.addProperty("staff", staff.getUuidAsString());
     order.addProperty("source", a.asLong());
     order.addProperty("destination", b.asLong());
@@ -814,8 +815,8 @@ public class VillageGameTests implements FabricGameTest {
     machine.setStack(0, new ItemStack(Items.CHARCOAL));
     var target = corner.add(1, -1, 1);
     w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
-    machine.cycle(w);
-    context.assertTrue(w.getBlockState(target).isAir(), "Proper drill mines the ore");
+    for(int tick=0;tick<8;tick++) machine.cycle(w);
+    context.assertTrue(w.getBlockState(target).isAir(), "Proper drill mines the ore after two seconds including lift");
     context.assertEquals(
         NativeInventories.count(output, Items.DIAMOND), 1, "Correct native ore drop is preserved");
     context.assertEquals(machine.energy, 1400, "Charcoal powers eight blocks, with one used");

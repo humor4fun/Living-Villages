@@ -1,0 +1,79 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.living_villages.quarry_visual": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Texture.default"
+      ]
+    },
+    "controller.render.living_villages.quarry_load": {
+      "arrays": {
+        "textures": {
+          "Array.cargo": [
+            "Texture.cargo_0",
+            "Texture.cargo_1",
+            "Texture.cargo_2",
+            "Texture.cargo_3",
+            "Texture.cargo_4",
+            "Texture.cargo_5",
+            "Texture.cargo_6",
+            "Texture.cargo_7",
+            "Texture.cargo_8",
+            "Texture.cargo_9",
+            "Texture.cargo_10",
+            "Texture.cargo_11",
+            "Texture.cargo_12",
+            "Texture.cargo_13",
+            "Texture.cargo_14",
+            "Texture.cargo_15",
+            "Texture.cargo_16",
+            "Texture.cargo_17",
+            "Texture.cargo_18",
+            "Texture.cargo_19",
+            "Texture.cargo_20",
+            "Texture.cargo_21",
+            "Texture.cargo_22",
+            "Texture.cargo_23",
+            "Texture.cargo_24",
+            "Texture.cargo_25",
+            "Texture.cargo_26",
+            "Texture.cargo_27",
+            "Texture.cargo_28",
+            "Texture.cargo_29",
+            "Texture.cargo_30",
+            "Texture.cargo_31",
+            "Texture.cargo_32",
+            "Texture.cargo_33",
+            "Texture.cargo_34",
+            "Texture.cargo_35",
+            "Texture.cargo_36",
+            "Texture.cargo_37",
+            "Texture.cargo_38",
+            "Texture.cargo_39",
+            "Texture.cargo_40",
+            "Texture.cargo_41",
+            "Texture.cargo_42",
+            "Texture.cargo_43",
+            "Texture.cargo_44",
+            "Texture.cargo_45"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": [
+        "Array.cargo[query.property('living_villages:material')]"
+      ]
+    }
+  }
+}

@@ -43,5 +43,5 @@ export function createWorkerStores({read,entity,ItemStack,BlockPermutation,put,l
  const aliases=(a,b)=>workerKey(a)===workerKey(b)||!a.entity&&!b.entity&&Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)===1&&[a,b].every(p=>["minecraft:chest","minecraft:trapped_chest"].includes(read(p)?.typeId))&&(container(a).size>27||container(b).size>27);
  function transfer(job,source,destination,type,amount){if(aliases(source,destination))return job;const take=plan([source],{[type]:amount}),give=plan([destination],{},[{typeId:type.includes(":")?type:"minecraft:"+type,amount}]);return commit(job,{slots:[...take.slots,...give.slots]});}
  function moveSlot(job,source,destination,slot,amount){if(aliases(source,destination))return job;const item=workerItem(container(source).getItem(slot),ItemStack);if(!item)throw Error("Source slot emptied");const n=Math.min(item.amount,amount),out={...item,amount:n},give=plan([destination],{},[out]);return commit(job,{slots:[{at:source,slot,before:item,after:n===item.amount?null:{...item,amount:item.amount-n}},...give.slots]});}
- return {container,plan,recover,commit,counts,transfer,moveSlot};
+ return {container,aliases,plan,recover,commit,counts,transfer,moveSlot};
 }

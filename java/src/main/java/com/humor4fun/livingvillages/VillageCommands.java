@@ -270,6 +270,88 @@ public final class VillageCommands {
                                   run(
                                       c.getSource(),
                                       p -> VillageWorkersUI.storage(p, town(p), number(c))))));
+          root.then(
+              literal("storekeeperstation")
+                  .then(
+                      argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p ->
+                                          VillageWorkersUI.storekeeperStation(
+                                              p, town(p), number(c))))));
+          root.then(
+              literal("stock")
+                  .executes(c -> run(c.getSource(), p -> VillageWorkersUI.stock(p, town(p)))));
+          root.then(
+              literal("storecategory")
+                  .then(
+                      argument("store", IntegerArgumentType.integer(1, 8))
+                          .then(
+                              argument("category", StringArgumentType.word())
+                                  .executes(
+                                      c ->
+                                          run(
+                                              c.getSource(),
+                                              p -> {
+                                                var t = town(p);
+                                                StorekeeperService.configure(
+                                                    p.getServerWorld(),
+                                                    t,
+                                                    IntegerArgumentType.getInteger(c, "store"),
+                                                    StringArgumentType.getString(c, "category"),
+                                                    null,
+                                                    0,
+                                                    0);
+                                                VillageWorkersUI.stock(p, t);
+                                              })))));
+          root.then(
+              literal("storetarget")
+                  .then(
+                      argument("store", IntegerArgumentType.integer(1, 8))
+                          .then(
+                              argument("item", StringArgumentType.string())
+                                  .then(
+                                      argument("minimum", IntegerArgumentType.integer(0, 3456))
+                                          .then(
+                                              argument(
+                                                      "maximum",
+                                                      IntegerArgumentType.integer(0, 3456))
+                                                  .executes(
+                                                      c ->
+                                                          run(
+                                                              c.getSource(),
+                                                              p -> {
+                                                                var t = town(p);
+                                                                int index =
+                                                                    IntegerArgumentType.getInteger(
+                                                                        c, "store");
+                                                                var links =
+                                                                    StorekeeperService.publicStores(
+                                                                        t);
+                                                                if (index > links.size())
+                                                                  throw new IllegalArgumentException(
+                                                                      "Choose a linked public store"
+                                                                          + " number from"
+                                                                          + " /livingvillages"
+                                                                          + " stock");
+                                                                var at = links.get(index - 1);
+                                                                StorekeeperService.configure(
+                                                                    p.getServerWorld(),
+                                                                    t,
+                                                                    index,
+                                                                    StorekeeperService.rule(t, at)
+                                                                        .get("category")
+                                                                        .getAsString(),
+                                                                    StringArgumentType.getString(
+                                                                        c, "item"),
+                                                                    IntegerArgumentType.getInteger(
+                                                                        c, "minimum"),
+                                                                    IntegerArgumentType.getInteger(
+                                                                        c, "maximum"));
+                                                                VillageWorkersUI.stock(p, t);
+                                                              })))))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
           root.then(
               literal("services")
@@ -335,7 +417,11 @@ public final class VillageCommands {
                                       }))));
           root.then(
               literal("supply")
-                  .executes(c -> run(c.getSource(), p -> VillageSupplyUI.show(p, town(p), "all", "building", 1)))
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p -> VillageSupplyUI.show(p, town(p), "all", "building", 1)))
                   .then(VillageSupplyUI.arguments()));
           root.then(
               literal("catalog")

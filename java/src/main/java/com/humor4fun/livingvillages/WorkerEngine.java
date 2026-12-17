@@ -20,6 +20,7 @@ import net.minecraft.util.math.*;
 public final class WorkerEngine {
   public static final Set<String> FIELD =
       Set.of(
+          "storekeeper",
           "healer",
           "farmer",
           "miner",
@@ -168,6 +169,11 @@ public final class WorkerEngine {
         }
         if (WorkerRoutes.reserved(w, worker.getUuidAsString())) {
           WorkerRoutes.step(w, t, worker);
+          continue;
+        }
+        if (worker.role().equals("storekeeper")) {
+          restock(w, worker);
+          StorekeeperService.tick(w, t, worker);
           continue;
         }
         if (logistics(w, t, worker)) continue;
