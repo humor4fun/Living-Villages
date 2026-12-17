@@ -65,6 +65,33 @@ unbound, nonexecutable, shadowed or incorrectly redirected commands fail closed.
 Unused later PATH candidates are not adopted, and unlisted names receive no
 qualification. The approver still owns the complete runtime/support specification.
 
+Launcher completeness is separate from checking a finite PATH map. The supported
+Linux Bash template is the exact regular Gradle 8.12.1 script with SHA-256
+294480fb29076e476edd9b940ad60ec79930863572cf3a9a99b5721e349a4f7f.
+Its required external helper names are **uname, xargs, sed, tr and echo**; xargs
+without an explicit command uses external echo. All five must be present in
+path_commands with bound guarded referents. Missing names or an unknown launcher
+hash fail closed, even when every remaining declared command resolves correctly.
+New launcher templates require reviewed tracked source changes; the helper does
+not parse arbitrary shell code or infer a complete closure from a directory.
+
+This route invokes the regular script through pinned Bash, so the script's
+symlink-resolution ls branch is unreachable. Linux excludes cygpath and the
+Darwin/NonStop routes. JAVA_HOME/bin/java is pinned and the alternate
+JAVA_HOME/jre/sh/java path must be absent. cd, printf, echo inside the launcher,
+test/[, command, set, ulimit, eval and exec are Bash builtins; xargs's child echo
+is an external command and is bound separately. No launcher/helper/Java execution
+is needed to review this static route.
+
+Before treating a proposal as complete, supply explicit helper/link/referent rows
+and the required loader/shared-library bytes, including transitive dependencies
+and relevant loader aliases/configuration. Static ELF metadata may inform an
+explicit proposed selection outside prepare/validate; it does not approve that
+selection, discover an accepted runtime automatically, or establish execution
+compatibility. Preserve existing approved guards and put additions in a separately
+named guard for root review. A successful static validation must be reported with
+that guard's proposed status; it grants no runtime admission or dependency approval.
+
 Declare the complete JDK, Gradle launcher/support, shell, env,
 Node and Python runtime closures in approved typed manifests; the adapter checks
 executable coverage but cannot infer whether an approver omitted a dynamic runtime

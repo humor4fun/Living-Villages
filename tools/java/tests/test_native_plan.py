@@ -48,6 +48,18 @@ class NativePlanTests(unittest.TestCase):
             path.write_text('#!/bin/sh\nexit 99\n')
             path.chmod(0o664 if name == 'gradle' else 0o700)
             exes[name] = str(path)
+        support = {}
+        for name in ('uname', 'xargs', 'sed', 'tr', 'echo'):
+            path = self.home / 'bin' / name
+            path.write_text('#!/bin/sh\nexit 99\n')
+            path.chmod(0o700)
+            support[name] = str(path)
+        # A synthetic reviewed template is installed only within this fixture;
+        # no fixture shell/helper is ever launched by preparation or validation.
+        launcher = patch.dict(p.LINUX_LAUNCHERS, {
+            p.c.r.digest(exes['gradle']): frozenset(support)})
+        launcher.start()
+        self.addCleanup(launcher.stop)
         self.guard = self.home / 'guard.json'
         self.cache = self.home / 'cache'
         self.cache.mkdir()
@@ -57,20 +69,20 @@ class NativePlanTests(unittest.TestCase):
         self.guard.write_text(json.dumps({'version': 1, 'roots': [str(x) for x in runtime_roots],
             'files': [exes['python']], 'inventory':
             [{'path': str(x), 'kind': 'directory'} for x in directories] +
-            [{'path': x, 'kind': 'file', 'sha256': p.c.r.digest(x)} for x in exes.values()]}))
+            [{'path': x, 'kind': 'file', 'sha256': p.c.r.digest(x)} for x in [*exes.values(), *support.values()]]}))
         self.baseline.write_text(json.dumps({'version': 1, 'roots': [str(self.cache)], 'files': [],
             'inventory': [{'path': str(self.cache), 'kind': 'directory'}]}))
         for name in ('private-home', 'private-tmp'):
             (self.home / name).mkdir()
         path_dirs = list(dict.fromkeys([self.home / 'bin', self.home / 'jdk/bin', Path(exes['python']).parent]))
         self.spec = dict(cwd=str(self.root), base={'ref': head, 'commit': head}, dependencies={},
-            bindings={x: p.c.r.digest(x) for x in [*exes.values(), str(self.guard), str(self.baseline)]},
+            bindings={x: p.c.r.digest(x) for x in [*exes.values(), *support.values(), str(self.guard), str(self.baseline)]},
             guards=[{'manifest': str(self.guard), 'sha256': p.c.r.digest(self.guard)}],
             cache_baseline={'manifest': str(self.baseline), 'sha256': p.c.r.digest(self.baseline)},
             executables=exes, environment=dict(PATH=':'.join(map(str, path_dirs)), JAVA_HOME=str(self.home / 'jdk'),
                 GRADLE_USER_HOME=str(self.cache), HOME=str(self.home / 'private-home'), TMPDIR=str(self.home / 'private-tmp')),
             path_directories=[{'path': str(x), 'real_path': str(x), 'target': None} for x in path_dirs],
-            path_commands={Path(value).name: value for role, value in exes.items() if role != 'gradle'},
+            path_commands={**{Path(value).name: value for role, value in exes.items() if role != 'gradle'}, **support},
             units=['java/src/test/java/demo/Unit.java'], run_id='fixture', not_before=time.time() - 10,
             jobs=[dict(name=name, tasks=tasks, output=str(self.home / (name + '-capture')),
                 reports=[] if name == 'compile' else [{'kind': name, 'path': str(self.root / ('java/build/' + name + '.xml'))}],
@@ -140,6 +152,39 @@ class NativePlanTests(unittest.TestCase):
             freeze = self.freeze()
             self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
         self.assertFalse(Path(self.spec['jobs'][0]['output']).exists())
+
+    def test_partial_launcher_command_map_is_not_complete_coverage(self):
+        for command in ('uname', 'xargs', 'sed', 'tr', 'echo'):
+            with self.subTest(command=command):
+                spec = copy.deepcopy(self.spec)
+                spec['path_commands'].pop(command)
+                with self.assertRaisesRegex(ValueError, 'Incomplete launcher PATH commands: ' + command):
+                    p.prepare(spec, self.output)
+                self.assertFalse(self.output.exists())
+        self.prepare()
+        freeze = self.freeze()
+        self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+
+    def test_unknown_launcher_and_alternate_java_route_fail_closed(self):
+        with patch.dict(p.LINUX_LAUNCHERS, {}, clear=True):
+            with self.assertRaisesRegex(ValueError, 'Unsupported Linux Gradle launcher template'):
+                self.prepare()
+        path = self.home / 'jdk/jre/sh/java'
+        path.parent.mkdir(parents=True)
+        path.write_text('alternate Java, never executed')
+        path.chmod(0o700)
+        # Explicitly declaring the new tree member still cannot change the
+        # supported launcher's bound JAVA_HOME/bin/java selection.
+        manifest = json.loads(self.guard.read_text())
+        manifest['inventory'] += [{'path': str(self.home / 'jdk/jre'), 'kind': 'directory'},
+            {'path': str(path.parent), 'kind': 'directory'},
+            {'path': str(path), 'kind': 'file', 'sha256': p.c.r.digest(path)}]
+        self.guard.write_text(json.dumps(manifest))
+        h = p.c.r.digest(self.guard)
+        self.spec['guards'][0]['sha256'] = h; self.spec['bindings'][str(self.guard)] = h
+        with self.assertRaisesRegex(ValueError, 'Unsupported alternate launcher Java route'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
 
     def test_curated_alias_resolution_uses_explicit_link_and_bound_referent(self):
         system, alias = self.curated_path_fixture()

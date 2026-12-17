@@ -22,6 +22,13 @@ HELPERS = ('tools/java/native_plan.py', 'tools/java/verify-required-cases.py',
 FIELDS = {'cwd', 'base', 'dependencies', 'bindings', 'guards', 'cache_baseline',
           'executables', 'environment', 'path_directories', 'path_commands',
           'units', 'jobs', 'run_id', 'not_before'}
+# Reviewed Linux Bash route for the regular Gradle 8.12.1 launcher. xargs uses
+# external echo when no command is supplied. This is a supported-template
+# contract, not a shell parser or automatic discovery of executable closure.
+LINUX_LAUNCHERS = {
+    '294480fb29076e476edd9b940ad60ec79930863572cf3a9a99b5721e349a4f7f':
+        frozenset(('uname', 'xargs', 'sed', 'tr', 'echo')),
+}
 
 
 def required():
@@ -46,6 +53,11 @@ def path_contract(plan, rows):
     names = plan['environment']['PATH'].split(':')
     commands = plan['path_commands']
     require(isinstance(commands, dict) and commands, 'Explicit PATH commands required')
+    launcher_sha = plan['bindings'][plan['executables']['gradle']]
+    require(sys.platform == 'linux' and launcher_sha in LINUX_LAUNCHERS,
+            'Unsupported Linux Gradle launcher template')
+    missing = LINUX_LAUNCHERS[launcher_sha] - set(commands)
+    require(not missing, 'Incomplete launcher PATH commands: ' + ', '.join(sorted(missing)))
     require(isinstance(declared, list) and len(names) == len(set(names)) and
             len(declared) == len(names), 'Invalid PATH directory contract')
     directories = []
@@ -177,6 +189,7 @@ def check(plan, prelaunch=True):
     c.inputs.no_link_parents(jdk)
     require(jdk.is_absolute() and jdk == jdk.resolve() and not jdk.is_symlink() and
             immutable_rows.get(str(jdk), {}).get('kind') == 'directory', 'Unbound/unsafe JDK directory')
+    require(not os.path.lexists(jdk / 'jre/sh/java'), 'Unsupported alternate launcher Java route')
     for key in ('GRADLE_USER_HOME', 'HOME', 'TMPDIR'):
         p = c.inputs.path_name(env[key])
         c.inputs.no_link_parents(p)
