@@ -249,3 +249,20 @@ fixes forward tracking capacity; it cannot infer placement history that an older
 world never recorded. Historical same-state player replacement is still an explicit
 unresolved provenance case, not an excuse to call all old stone natural or to mark
 permanent locks complete.
+
+
+## Internal source coverage for this continuation
+
+These internal modules introduce no player command, block, recipe or entity:
+`ClearingPages` owns checked immutable page storage; `ClearingRecovery` preserves
+pending private native publication during ordinary saves; `ClearingScan` bounds
+final inspection and records exact inspected cells; `ClearingIdentityCache` keeps
+review/binding caches tied to object identity even when mutable JSON changes its
+hash. `ClearingChunkMutationMixin` protects private pending faces and invalidates
+inspected cells on actual native changes. `ClearingChunkSerializerMixin` projects
+retained proven private afterimages into current ordinary native saves. Their
+player-facing effect is described in the existing illustrated clearing-order
+status/survey guide; destructive execution remains pending verification.
+`ClearingRestartServer` and `clearing_restart.py` are test-only native restart
+fixtures, documented in the linked runner instructions, and are absent from the
+production player controls.
