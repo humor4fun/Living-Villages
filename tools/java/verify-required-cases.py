@@ -34,6 +34,53 @@ def unit_parameters(raw):
     return ['java.nio.file.Path']
 
 
+JAVA_NONCODE = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*[\s\S]*?\*/|//[^\n]*')
+
+
+def java_views(source):
+    """Position-preserving code and comment-free views, not a Java evaluator."""
+    require(not re.search(r'\\u+[0-9a-fA-F]{4}', source), 'Unsupported Java Unicode escape')
+    blank = lambda match: re.sub(r'[^\n]', ' ', match[0])
+    return (JAVA_NONCODE.sub(blank, source),
+            JAVA_NONCODE.sub(lambda match: blank(match) if match[0].startswith('/') else match[0], source))
+
+
+def server_template(raw, code, source_code):
+    """Explicit template literal or the imported pinned Fabric constant only."""
+    # Split on code commas, not commas inside a string literal. Both views have
+    # identical offsets; quoted URLs and comment-like text remain literal data.
+    ends = [m.start() for m in re.finditer(',', code)] + [len(code)]
+    start, arguments = 0, {}
+    for end in ends:
+        part = raw[start:end].strip()
+        start = end + 1
+        match = re.fullmatch(r'([A-Za-z_$][\w$]*)\s*=\s*([\s\S]+)', part)
+        require(match is not None, 'Unsupported GameTest annotation arguments')
+        key, value = match.groups()
+        require(key not in arguments and key in ('templateName', 'batchId', 'tickLimit'),
+                'Duplicate/unsupported GameTest annotation member')
+        if key == 'templateName':
+            if value == 'FabricGameTest.EMPTY_STRUCTURE':
+                require(re.findall(r'\bimport\s+([\w.]+\.FabricGameTest)\s*;', source_code) ==
+                        ['net.fabricmc.fabric.api.gametest.v1.FabricGameTest'],
+                        'Fabric template constant needs its explicit API import')
+                require(not re.search(r'\b(?:class|interface|enum|record)\s+FabricGameTest\b|'
+                                      r'\b[\w$<>.\[\]?]+\s+FabricGameTest\s*(?:[=;,)]|\[)', source_code),
+                        'Shadowed Fabric template constant')
+                arguments[key] = 'fabric-gametest-api-v1:empty'
+            else:
+                literal = re.fullmatch(r'"([a-z0-9_.-]+:[a-z0-9_.-]+(?:/[a-z0-9_.-]+)*)"', value)
+                require(literal is not None and all(p not in ('.', '..') for p in literal[1].split(':', 1)[1].split('/')),
+                        'Unsupported explicit GameTest templateName')
+                arguments[key] = literal[1]
+        else:
+            grammar = r'"(?:\\.|[^"\\\r\n])*"' if key == 'batchId' else r'[0-9]+'
+            require(re.fullmatch(grammar, value) is not None, 'Unsupported GameTest annotation value')
+            arguments[key] = value
+    require('templateName' in arguments, 'Missing explicit GameTest templateName')
+    return arguments['templateName']
+
+
 def inventory(root, units=()):
     root = Path(root)
     registration = root / 'java/src/gametest/resources/fabric.mod.json'
@@ -46,25 +93,43 @@ def inventory(root, units=()):
     registered = []
     for kind, path in files:
         require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root.resolve()), 'Unsafe source')
-        text = path.read_text()
-        # Supported authored style only; comments cannot register phantom tests.
-        text = re.sub(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|/\*[\s\S]*?\*/|//[^\n]*',
-                      lambda m: re.sub(r'[^\n]', ' ', m[0]), text)
+        text, authored = java_views(path.read_text())
         package = re.search(r'\bpackage\s+([\w.]+)\s*;', text)
         require(package is not None, 'Missing package')
         clazz = package[1] + '.' + path.stem
         if kind == 'server':
             registered.append(clazz)
+            declarations = list(re.finditer(r'\b(?:public\s+)?(?:final\s+)?class\s+(\w+)\s+implements\s+FabricGameTest\s*\{', text))
+            require(len(declarations) == 1 and declarations[0][1] == path.stem,
+                    'Unsupported/ambiguous server class declaration')
+            declaration = declarations[0]
+            before_class = text[:declaration.start()]
+            require(before_class.count('{') == before_class.count('}'), 'Nested server class unsupported')
+            depth, class_end = 1, None
+            for index in range(declaration.end(), len(text)):
+                depth += (text[index] == '{') - (text[index] == '}')
+                if depth == 0:
+                    class_end = index
+                    break
+            require(class_end is not None, 'Unclosed server class')
         annotation = 'GameTest' if kind == 'server' else 'Test'
         marks = re.findall(r'@(?:[\w$]+\.)*' + annotation + r'\b', text)
-        methods = re.findall(r'@' + annotation + r'\b\s*(?:\([^)]*\)\s*)?(?:public\s+)?void\s+'
-                             r'(\w+)\s*\(([^()]*)\)', text)
-        names = [name for name, _ in methods]
+        methods = list(re.finditer(r'@' + annotation + r'\b\s*(?:\((?P<arguments>[^)]*)\)\s*)?(?:public\s+)?void\s+'
+                                  r'(?P<name>\w+)\s*\((?P<parameters>[^()]*)\)', text))
+        names = [method['name'] for method in methods]
         require(names and len(names) == len(marks) and len(names) == len(set(names)), 'Unsupported/missing/duplicate source cases')
         sources.append({'kind': kind, 'path': path.relative_to(root).as_posix(), 'sha256': sha(path)})
-        for name, parameters in methods:
+        for method in methods:
+            name, parameters = method['name'], method['parameters']
             case = {'kind': kind, 'class': clazz, 'name': name}
-            if kind == 'unit':
+            if kind == 'server':
+                require(declaration.end() <= method.start() < class_end, 'Test outside its registered class')
+                prefix = text[declaration.end():method.start()]
+                require(prefix.count('{') == prefix.count('}'), 'Nested/unsupported server test method')
+                require(method['arguments'] is not None, 'Missing explicit GameTest templateName')
+                first, last = method.span('arguments')
+                case['template_name'] = server_template(authored[first:last], text[first:last], text)
+            else:
                 case['parameter_types'] = unit_parameters(parameters)
                 case['display_name'] = name + '(' + ', '.join(
                     p.rsplit('.', 1)[-1] for p in case['parameter_types']) + ')'
@@ -72,13 +137,15 @@ def inventory(root, units=()):
     require(set(entries) == set(registered) and len(registered) == len(set(registered)), 'Registration/source drift')
     identities = [(c['kind'], c['class'].lower(), c['name'].lower()) for c in cases]
     require(len(identities) == len(set(identities)), 'Colliding native case identity')
-    return {'version': 2, 'registration_sha256': sha(registration), 'sources': sources, 'cases': cases}
+    return {'version': 3, 'registration_sha256': sha(registration), 'sources': sources, 'cases': cases}
 
 
 def verify(root, manifest, reports, not_before):
     require(manifest == inventory(root, [r['path'] for r in manifest['sources'] if r['kind'] == 'unit']), 'Source/manifest drift')
     require(0 < not_before <= time.time(), 'Invalid freshness bound')
     expected = manifest['cases']
+    short_server_ids = Counter((c['class'].rsplit('.', 1)[-1].lower(), c['name'].lower())
+                               for c in expected if c['kind'] == 'server')
     seen, paths, records = Counter(), set(), []
     require(reports, 'Missing reports')
     for row in reports:
@@ -118,12 +185,12 @@ def verify(root, manifest, reports, not_before):
                     continue
                 name = reported_name.lower().removesuffix('()')
                 # Fabric classname is a structure template, not a Java class.
-                # Support only the observed pinned template and an exact qualified
+                # Bind to THIS method's authored template and exact qualified
                 # name; the common len(matches) check still rejects short-class
                 # collisions across registered packages. Never allow unit fallback.
-                qualified = name in (full + '.' + method, short + '.' + method)
-                fabric_template = (row['kind'] == 'server' and
-                                   case.get('classname') == 'fabric-gametest-api-v1:empty')
+                qualified = name == full + '.' + method or (
+                    name == short + '.' + method and short_server_ids[short, method] == 1)
+                fabric_template = case.get('classname') == wanted['template_name']
                 if (clazz in (full, short) and name == method) or (
                         qualified and (clazz in ('', full, short) or fabric_template)):
                     matches.append(i)
