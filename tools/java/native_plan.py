@@ -73,8 +73,11 @@ def check(plan, prelaunch=True):
         require(Path(p).name not in {Path(x).name for x in HELPERS} or
                 p in {str(root / x) for x in HELPERS}, 'Copied checkout helper')
     c.inputs.keys(plan['executables'], ['python', 'env', 'bash', 'java', 'gradle', 'node'])
-    for p in plan['executables'].values():
-        require(p in plan['bindings'] and os.access(cp.regular(p), os.X_OK), 'Unbound/nonexecutable runtime')
+    for role, p in plan['executables'].items():
+        # Gradle is an input to the pinned Bash interpreter, not an exec target.
+        mode = os.R_OK if role == 'gradle' else os.X_OK
+        require(p in plan['bindings'] and os.access(cp.regular(p), mode),
+                'Unbound/unreadable Gradle script' if role == 'gradle' else 'Unbound/nonexecutable runtime: ' + role)
     require(plan['executables']['python'] == str(Path(sys.executable).resolve()), 'Python mismatch')
     guards = plan['guards']
     require(isinstance(guards, list) and guards, 'Explicit immutable guards required')
@@ -143,6 +146,8 @@ def check(plan, prelaunch=True):
     require(tasks == [['compileJava', 'compileTestJava'], ['test'], ['runGameTest']],
             'Expected compile, unit, server sequence')
     require([j['name'] for j in plan['jobs']] == ['compile', 'unit', 'server'], 'Unsupported job names/order')
+    if prelaunch:
+        fresh(str(root / 'java/build/resources/gametest/fabric.mod.json'), root)
     paths = outputs + [Path(env[x]) for x in ('HOME', 'TMPDIR', 'GRADLE_USER_HOME')] + [Path(x) for x in reports]
     require(all(not Path(v).is_relative_to(Path(r)) and not Path(r).is_relative_to(Path(v))
                 for v in (env['HOME'], env['TMPDIR'], env['GRADLE_USER_HOME']) for r in immutable_roots),
@@ -286,8 +291,27 @@ def reports(plan):
             require(raw['started_unix'] <= p.stat().st_mtime <= raw['ended_unix'], 'Report outside job start/end')
             rows.append(dict(row, sha256=c.r.digest(p)))
     result = required().verify(Path(plan['cwd']), plan['inventory'], rows, receipts[0]['started_unix'])
+    result['generated_registration'] = generated_registration(plan, receipts[0]['started_unix'], ends[-1])
     result['receipts'] = receipts
     return result
+
+
+def generated_registration(plan, started, ended):
+    """Retain the generic generated-descriptor assertion alongside exact XML cases."""
+    root = Path(plan['cwd'])
+    source = cp.regular(str(root / 'java/src/gametest/resources/fabric.mod.json'))
+    path = cp.regular(str(root / 'java/build/resources/gametest/fabric.mod.json'))
+    require(c.r.digest(source) == plan['inventory']['registration_sha256'], 'Source registration changed')
+    require(started <= path.stat().st_mtime <= ended, 'Generated registration outside native start/end')
+    def entries(file):
+        data = json.loads(file.read_text(), object_pairs_hook=c.inputs.unique_object)
+        values = data['entrypoints']['fabric-gametest']
+        require(isinstance(values, list) and values and all(isinstance(x, str) and x for x in values),
+                'Invalid generated/source entrypoints')
+        require(len(values) == len(set(values)), 'Duplicate generated/source entrypoints')
+        return set(values)
+    require(entries(path) == entries(source), 'Generated/source registration mismatch')
+    return {'path': str(path), 'sha256': c.r.digest(path), 'source_sha256': c.r.digest(source)}
 
 
 def main():

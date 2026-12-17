@@ -46,7 +46,7 @@ class NativePlanTests(unittest.TestCase):
             path = self.home / ('jdk/bin/java' if name == 'java' else 'bin/' + name)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('#!/bin/sh\nexit 99\n')
-            path.chmod(0o700)
+            path.chmod(0o664 if name == 'gradle' else 0o700)
             exes[name] = str(path)
         self.guard = self.home / 'guard.json'
         self.cache = self.home / 'cache'
@@ -116,6 +116,82 @@ class NativePlanTests(unittest.TestCase):
         self.assertNotEqual(frozen['plan'][2]['argv'][3], str(self.output / 'observer-0.json'))
         self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
         self.assertFalse(Path(self.spec['jobs'][0]['output']).exists())
+
+    def test_readable_nonexecutable_gradle_is_a_bash_input(self):
+        script = Path(self.spec['executables']['gradle'])
+        original = script.read_bytes()
+        self.assertEqual(script.stat().st_mode & 0o777, 0o664)
+        self.assertTrue(os.access(script, os.R_OK))
+        self.assertFalse(os.access(script, os.X_OK))
+        self.prepare()
+        config = json.loads((self.output / 'observer-0.json').read_text())
+        index = config['argv'].index(self.spec['executables']['bash'])
+        self.assertEqual(config['argv'][index + 1], str(script))
+        freeze = self.freeze()
+        self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+        self.assertEqual(script.read_bytes(), original)
+        self.assertEqual(script.stat().st_mode & 0o777, 0o664)
+
+    def test_direct_launchers_still_need_execute_and_script_needs_read(self):
+        for role in ('env', 'bash', 'node', 'java'):
+            with self.subTest(role=role):
+                path = Path(self.spec['executables'][role])
+                mode = path.stat().st_mode & 0o777
+                path.chmod(0o664)
+                try:
+                    with self.assertRaisesRegex(ValueError, 'nonexecutable runtime: ' + role):
+                        self.prepare()
+                    self.assertFalse(self.output.exists())
+                finally:
+                    path.chmod(mode)
+        # Never chmod the real fixture interpreter: model its denied execute access.
+        access = os.access
+        for role, denied in (('python', os.X_OK), ('gradle', os.R_OK)):
+            target = self.spec['executables'][role]
+            with patch.object(os, 'access', side_effect=lambda path, mode:
+                              False if str(path) == target and mode == denied else access(path, mode)):
+                with self.assertRaisesRegex(ValueError, 'nonexecutable runtime: python|unreadable Gradle'):
+                    self.prepare()
+                self.assertFalse(self.output.exists())
+
+    def test_private_directories_must_preexist_empty_before_any_outputs(self):
+        for key in ('HOME', 'TMPDIR'):
+            path = Path(self.spec['environment'][key])
+            for kind in ('missing', 'file', 'symlink', 'linked-parent', 'nonempty', 'unignored'):
+                with self.subTest(key=key, kind=kind):
+                    spec = copy.deepcopy(self.spec)
+                    path.rmdir()
+                    if kind == 'file':
+                        path.write_text('not a directory')
+                    elif kind == 'symlink':
+                        path.symlink_to(self.home / ('private-tmp' if key == 'HOME' else 'private-home'), target_is_directory=True)
+                    elif kind == 'linked-parent':
+                        path.mkdir()
+                        link = self.home / 'parent-link'
+                        link.symlink_to(self.home, target_is_directory=True)
+                        spec['environment'][key] = str(link / path.name)
+                    elif kind == 'nonempty':
+                        path.mkdir()
+                        (path / 'old').write_text('reused')
+                    elif kind == 'unignored':
+                        path.mkdir()
+                        other = self.root / 'unignored-private'
+                        other.mkdir()
+                        spec['environment'][key] = str(other)
+                    try:
+                        with self.assertRaises(ValueError):
+                            p.prepare(spec, self.output)
+                        self.assertFalse(self.output.exists())
+                        self.assertFalse(any(Path(j['output']).exists() for j in spec['jobs']))
+                    finally:
+                        if kind == 'linked-parent': link.unlink()
+                        if kind == 'unignored': other.rmdir()
+                        if path.is_symlink() or path.is_file(): path.unlink()
+                        if path.exists():
+                            for child in path.iterdir(): child.unlink()
+                            path.rmdir()
+                        path.mkdir()
+        self.prepare()  # Existing empty canonical private directories are accepted.
 
     def test_stale_manifest_token_and_unused_correct_config(self):
         self.prepare()
@@ -275,11 +351,19 @@ class NativePlanTests(unittest.TestCase):
                 path.write_text('fixture log')
                 raw['logs'][name] = {'path': path.name, 'sha256': p.c.r.digest(path)}
             (out / 'receipt.json').write_text(json.dumps(raw))
+        generated = self.root / 'java/build/resources/gametest/fabric.mod.json'
+        generated.parent.mkdir(parents=True)
+        generated.write_text('{"entrypoints":{"fabric-gametest":["demo.Server"]}}')
+        start = json.loads((Path(plan['jobs'][0]['output']) / 'receipt.json').read_text())['started_unix']
+        os.utime(generated, (start + .1, start + .1))
         return plan
 
     def test_source_derived_reports_freshness_hash_and_case_accounting(self):
         plan = self.fake_reports()
-        self.assertEqual(p.reports(plan)['required_cases'], 2)
+        result = p.reports(plan)
+        self.assertEqual(result['required_cases'], 2)
+        self.assertEqual(result['generated_registration']['sha256'],
+                         p.c.r.digest(self.root / 'java/build/resources/gametest/fabric.mod.json'))
         # Cache growth is allowed only after the exact baseline was checked prelaunch.
         (self.cache / 'new-state').write_text('mutable')
         self.assertEqual(p.reports(plan)['status'], 'passed')
@@ -303,6 +387,32 @@ class NativePlanTests(unittest.TestCase):
         path.unlink()
         with self.assertRaises(ValueError):
             p.reports(plan)
+
+    def test_generated_descriptor_cannot_drop_add_or_duplicate_registered_classes(self):
+        plan = self.fake_reports()
+        path = self.root / 'java/build/resources/gametest/fabric.mod.json'
+        stamp = path.stat().st_mtime
+        for entries in ([], ['demo.Other'], ['demo.Server', 'demo.Other'], ['demo.Server', 'demo.Server']):
+            with self.subTest(entries=entries):
+                path.write_text(json.dumps({'entrypoints': {'fabric-gametest': entries}}))
+                os.utime(path, (stamp, stamp))
+                with self.assertRaisesRegex(ValueError, 'entrypoints|registration mismatch'):
+                    p.reports(plan)
+        path.write_text('{"entrypoints":{"fabric-gametest":["demo.Server"]}}')
+        os.utime(path, (1, 1))
+        with self.assertRaisesRegex(ValueError, 'registration outside native start/end'):
+            p.reports(plan)
+        path.unlink()
+        with self.assertRaises(ValueError):
+            p.reports(plan)
+
+    def test_generated_descriptor_is_a_fresh_output_before_prepare(self):
+        path = self.root / 'java/build/resources/gametest/fabric.mod.json'
+        path.parent.mkdir(parents=True)
+        path.write_text('{"entrypoints":{"fabric-gametest":["demo.Server"]}}')
+        with self.assertRaisesRegex(ValueError, 'Reused/unsafe output'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == '__main__':

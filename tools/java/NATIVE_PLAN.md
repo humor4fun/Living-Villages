@@ -30,7 +30,7 @@ nonliteral commits and reused output paths fail closed. All fields are required:
 | bindings | Absolute immutable file path to approved SHA-256; manifests and all executable files included |
 | guards | Nonempty list of manifest/sha256 objects for complete approved immutable typed runtime/support inputs |
 | cache_baseline | Separate manifest/sha256 object; exact mutable Gradle cache baseline, verified before only |
-| executables | Exact python, env, bash, java, gradle, node absolute regular executable paths; python must be this interpreter |
+| executables | Exact python, env, bash, java, gradle, node absolute hash-bound regular paths; direct launchers need execute permission, gradle is a readable Bash script; python must be this interpreter |
 | environment | Exactly PATH, JAVA_HOME, GRADLE_USER_HOME, HOME, TMPDIR string values |
 | units | Explicit complete unit-source paths relative to cwd, in approved order |
 | jobs | Exactly the three job objects described below |
@@ -51,8 +51,16 @@ run are allowed; that policy is not a dependency download grant. Gradle uses
 --offline --no-daemon --max-workers=1. Its launcher runs through pinned bash with
 pinned env -i and only the five environment entries above. JAVA_HOME and the
 private Java temp directory are also passed as literal Gradle system properties.
+The Gradle script needs read permission, not execute permission: an approved 0664
+launcher is valid because Bash reads it. Direct env/bash/python/node/java still
+need execute permission. Preparation never chmods a launcher or repairs a toolchain.
 No wrapper, toolchain or cache location is auto-selected. HOME/TMPDIR must be
-existing empty private ignored directories; outputs, reports, private directories,
+existing empty private ignored directories **before prepare**, under explicitly
+approved canonical safe parents with no symlinks. The caller reserves and creates
+these directories; neither prepare nor validate creates them. Missing paths,
+files, linked parents, symlinks, nonempty or unignored checkout directories fail
+before the preparation output directory or any partial configs are created.
+Outputs, reports, private directories,
 cache and immutable roots cannot overlap. The caller reserves private directory
 ownership and keeps inputs unchanged during execution; static checking grants no
 runtime approval.
@@ -125,6 +133,15 @@ case verifier. It records raw receipt hashes and original starts; it never refre
 mtimes, substitutes proof time for execution time, or converts stale results into
 new execution evidence. The workflow's frozen source/input verification remains
 required around actual execution.
+
+The generated java/build/resources/gametest/fabric.mod.json is also a required
+fresh output: it must be absent at preparation/validation, then exist as a regular
+file within the original native start/end interval. The tracked reports assertion
+requires its exact fabric-gametest entrypoint set to match source registration,
+rejects duplicates/missing/extra classes, and records both raw hashes. Successful
+XML case accounting cannot replace this generated-descriptor assertion. Approved
+feature-owned custom SNBT/dimension assertions remain additional gates in their
+owning plans/tests; this generic adapter does not implement or waive them.
 
 Only a new exact manager grant permits workflow run. Static success or synthetic
 fixtures establish no native compatibility, gameplay, endpoint adoption, host/
