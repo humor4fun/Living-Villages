@@ -28,4 +28,32 @@ class RancherIndexTest {
     assertTrue(new RancherIndex(directory.resolve("index.nbt")).get(owner).getCompound("animals").contains(child.toString()));
     var malformed=new NbtCompound();malformed.putInt("version",1);assertThrows(IOException.class,()->RancherIndex.validate(malformed));
   }
+  @Test void checkedHoldAndStaffDeathSurviveReopenBeforeEntityLoad() throws Exception {
+    var file=directory.resolve("hold.nbt");var index=new RancherIndex(file);String staff=UUID.randomUUID().toString();var cart=UUID.randomUUID();var custody=UUID.randomUUID();var animal=UUID.randomUUID();var site=new net.minecraft.util.math.BlockPos(35,70,49);
+    index.register(staff,cart,site.asLong(),List.of(animal.toString()));index.bindCarrier(staff,cart,custody);index.hold(staff,custody,true);index.staffDied(staff,custody);
+    var reloaded=new RancherIndex(file);assertTrue(reloaded.held(site));assertEquals(custody,reloaded.owner(animal));assertTrue(reloaded.get(staff).getBoolean("staffDead"));assertTrue(reloaded.cartClaimed(cart));
+    reloaded.hold(staff,custody,false);assertFalse(new RancherIndex(file).held(site));
+  }
+  @Test void settledRetirementAndReauthorizationKeepOldGenerationTombstone() throws Exception {
+    var file=directory.resolve("lifecycle.nbt");var index=new RancherIndex(file);String staff=UUID.randomUUID().toString();var cart=UUID.randomUUID();var custody=UUID.randomUUID();var animal=UUID.randomUUID();
+    index.register(staff,cart,42,List.of(animal.toString()));index.bindCarrier(staff,cart,custody);index.retire(staff,custody,9);
+    assertNull(index.owner(animal));assertTrue(index.get(staff).isEmpty());assertFalse(index.cartClaimed(cart));
+    index.register(staff,cart,42,List.of(animal.toString()));var next=UUID.randomUUID();index.bindCarrier(staff,cart,next);
+    var reloaded=new RancherIndex(file);assertTrue(reloaded.retiredBinding(staff,custody));assertEquals(next,reloaded.owner(animal));
+    assertThrows(IllegalArgumentException.class,()->reloaded.hold(staff,custody,false));
+  }
+  @Test void staffTransferRetainsCargoIdentityAndNativeDeathCannotReauthorize() throws Exception {
+    var file=directory.resolve("transfer.nbt");var index=new RancherIndex(file);String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();var cart=UUID.randomUUID();var custody=UUID.randomUUID();var animal=UUID.randomUUID();
+    index.register(first,cart,42,List.of(animal.toString()));index.bindCarrier(first,cart,custody);index.staffDied(first,custody);index.reassign(first,second,custody);index.reassign(first,second,custody);
+    assertTrue(index.get(first).isEmpty());assertEquals(custody,index.owner(animal));assertEquals(second,index.staffOwner(custody));assertFalse(index.get(second).getBoolean("staffDead"));assertTrue(index.get(second).getBoolean("hold"));
+    var proof=new NbtCompound();proof.putUuid("custody",custody);proof.putUuid("animal",animal);proof.putString("nativeEvidence","AFTER_DEATH");index.dead(second,custody,animal,proof);index.retire(second,custody,10);
+    var reloaded=new RancherIndex(file);assertTrue(reloaded.knownDead(animal));assertEquals(proof,reloaded.deathsFor(custody).getCompound(animal.toString()));
+    assertThrows(IllegalArgumentException.class,()->reloaded.register(second,cart,42,List.of(animal.toString())));
+  }
+  @Test void legacyVersionOneIndexIsReadableAndExplicitMutationAddsNewState() throws Exception {
+    var file=directory.resolve("legacy.nbt");new RancherIndex(file);var root=CustodyJournal.read(file);root.putInt("version",1);root.remove("history");root.remove("deaths");CustodyJournal.write(file,root);
+    var old=new RancherIndex(file);assertTrue(old.entries().isEmpty());old.register(UUID.randomUUID().toString(),UUID.randomUUID(),42,List.of(UUID.randomUUID().toString()));
+    assertEquals(2,CustodyJournal.read(file).getInt("version"));assertTrue(CustodyJournal.read(file).contains("history",10));
+  }
+
 }

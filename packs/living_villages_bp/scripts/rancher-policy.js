@@ -17,7 +17,7 @@ export function validateHerd(h){
  // bind the actual entity save and inventory owners; this is no atomicity claim.
  if(Math.floor((h.min.x-1)/16)!==Math.floor((h.max.x+1)/16)||Math.floor((h.min.z-1)/16)!==Math.floor((h.max.z+1)/16))fail('Paddock and its perimeter must fit in one chunk');
  if(!integer(h.limit,2,RANCH_SPECIES[h.species].limit)||!integer(h.breedingReserve,2,h.limit)||!integer(h.feedReserve,0,64))fail('Invalid herd population or reserve limit');
- if(!Array.isArray(h.animals)||!h.animals.length||h.animals.length>h.limit||new Set(h.animals).size!==h.animals.length||h.animals.some(a=>!text(a)))fail('Authorize explicit unique existing animal identities');
+ if(!Array.isArray(h.animals)||h.animals.length>h.limit||new Set(h.animals).size!==h.animals.length||h.animals.some(a=>!text(a)))fail('Authorize explicit unique existing animal identities');
  return h;
 }
 export function insidePaddock(h,p){return !!p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.z)&&p.x>=h.min.x&&p.x<h.max.x+1&&p.z>=h.min.z&&p.z<h.max.z+1&&p.y>=h.min.y&&p.y<h.min.y+2;}
@@ -35,6 +35,7 @@ export function requireAuthorizedAnimal(h,a){
 }
 export function proposeHerd(h,animals,existing=[]){
  validateHerd(h);
+ if(!h.animals.length)fail('Authorize at least one existing living animal');
  if(!Array.isArray(animals)||!Array.isArray(existing))fail('Resolve current herd inventory before authorization');
  for(const other of existing){
   validateHerd(other);

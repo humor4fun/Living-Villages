@@ -26,7 +26,7 @@ test('Rancher policy: a second worker or herd cannot adopt existing animal ident
  const other=herd({id:'other',world:'different-save'});assert.doesNotThrow(()=>proposeHerd(herd(),animals,[other]));
 });
 test('Rancher policy: legacy or malformed records never acquire an implicit herd',()=>{
- for(const h of [undefined,{},herd({version:2}),herd({authorizedBy:''}),herd({animals:[]}),herd({animals:['a','a']}),herd({animals:Array.from({length:13},(_,n)=>'a'+n)}),herd({species:'wolf'}),herd({breedingReserve:1}),herd({feedReserve:-1}),herd({limit:13})])assert.throws(()=>validateHerd(h));
+ for(const h of [undefined,{},herd({version:2}),herd({authorizedBy:''}),herd({animals:['a','a']}),herd({animals:Array.from({length:13},(_,n)=>'a'+n)}),herd({species:'wolf'}),herd({breedingReserve:1}),herd({feedReserve:-1}),herd({limit:13})])assert.throws(()=>validateHerd(h));
 });
 test('Rancher policy: bounded level interior and perimeter fit in one physical chunk including negative coordinates',()=>{
  for(const [min,max]of [[{x:14,y:64,z:2},{x:16,y:64,z:4}],[{x:2,y:64,z:2},{x:4,y:65,z:4}],[{x:2,y:64,z:2},{x:3,y:64,z:4}]])assert.throws(()=>validateHerd(herd({min,max})),/Paddock|paddock/);
@@ -68,3 +68,5 @@ test('Rancher policy: real species feed planning respects export reserves and ne
  assert.throws(()=>selectFeed('cow',{carrot:64}),/species feed/);assert.throws(()=>selectFeed('pig',{potato:-1}),/real ordinary/);
  assert.throws(()=>selectFeed('cow',Object.create({wheat:64})),/Supply two/);
 });
+
+test("Rancher policy: a depleted saved herd is readable but empty registration is not authorized",()=>{assert.doesNotThrow(()=>validateHerd(herd({animals:[]})));assert.throws(()=>proposeHerd(herd({animals:[]}),[]),/existing living/);});

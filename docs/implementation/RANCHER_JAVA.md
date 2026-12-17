@@ -2,13 +2,16 @@
 
 The goal remains the entire both-edition issue #50. This is a Java production
 draft plus Bedrock probe preparation, **not readiness or a completed issue**.
-No new native compile, GameTest, BDS, full npm/source suite, release artifact or
-device test has run in this worker. Keep PR254 draft until applicable real gates
+Master ran API-only type-check on the prior `aee1d720` head: exit 1 in
+2.425 seconds, three unsupported two-BlockPos Box constructors. This source
+replaces those with identical six-coordinate bounds. No current-head native
+compile, GameTest, BDS, full npm/source suite or device pass exists. Keep PR254 draft until applicable real gates
 pass. Original launch/supervisor reconciliation receipts were not modified.
 
 ## Actual production contracts and research binding
 
-The continuation adopted `a2293a39cd6da307998bb29031a04809ca986dee` before editing.
+This continuation rebased onto `6d829a70d0ae1a20767f7e9cb30cb33522c2c49e`,
+preserving main registrations, inventory weights and services.
 Production Bedrock remains `@minecraft/server` **2.9.0**, server-ui **2.0.0**, and
 minimum engine **1.26.40**. The earlier server-2.0 requirement was withdrawn by
 root; it is not a blocker. Pack UUIDs, targets and registrations are preserved.
@@ -38,11 +41,16 @@ Observed bodies, rather than signature inference:
 | Chicken `tickMovement` | An adult non-jockey's own native timer produces an egg, then resets the native timer. The worker does not edit that timer or manufacture eggs. |
 | `ItemUsage.exchangeStack` | Survival input decrement and actual native hand/inventory return. |
 
-`RancherActor` is an unspawned survival `PlayerEntity` context for the actual
-native interaction methods. Its real supplied input is removed from the
-registered cart, and all native returned stacks are moved back before the
-context ends. It is never an online player, recipient, animal or saved authority.
-This route still needs actual compile/engine qualification; no mock proves it.
+`RancherActor` is an unspawned survival `PlayerEntity` interaction context.
+Its actual native inventory belongs to a registered, region-saved
+`RancherCustodyEntity`, not an ephemeral local variable. Native hand replacement,
+feed consumption and durability change that saved inventory directly. A full or
+missing recipient retains the actual stack in that inventory or saved transit /
+bridge slots. There is no drop fallback and no reconstruction from the witness.
+Native inventory/component round-trip differences preserve the original raw NBT
+and refuse exposure. The carrier has a stable UUID, fixed physical location and
+retained retirement journal. This route still needs compile, client registration,
+mixin application and engine qualification; mock tests establish none of these.
 
 ## Java controls and physical domain
 
@@ -69,9 +77,17 @@ ordinary block-chest or cross-chunk action custody is not implemented here.
 
 `ranchorder <worker> <wool|milk|eggs|breed> <quantity>` requests 1–4096 native
 produce units/births. `ranchstatus` reports progress/current worker shortage;
-`ranchcancel` cancels work only after paid native breeding resolves/expires.
-The original herd/cart registration stays pinned rather than erasing receipts
-through clear or profession reassignment. Supplies and completed output in a
+`ranchcancel` cancels new work while already spent native feed remains spent.
+`ranchrepair <custody UUID>` settles per-participant progress without replay.
+The recorded authorizer alone may use `ranchrecipient <custody UUID>` to bind
+another actual existing cart, `ranchstaff <worker> <custody UUID>` to assign a
+living housed replacement, or `ranchretire <custody UUID>` after cargo and paid
+native state settle. `ranchsettle` explicitly releases missing/external drop
+delivery claims without recreating items; it cannot invent a laying completion
+or discard unresolved paid breeding. Retirement retains a tombstone; explicit
+reauthorization starts another generation, and the old holder cannot replay it.
+Actual AFTER_DEATH evidence removes dead stock identities and prevents reusing
+those identities. An unloaded/missing animal is never treated as a known death. Supplies and completed output in a
 healthy cart remain freely accessible. Wheat feeds cows/sheep; native pig and
 chicken alternatives are selected above the configured feed reserve and checked
 again with native `isBreedingItem`. Actual native shears damage/breakage and
@@ -92,50 +108,54 @@ egg into the actual cart; an unproven nearby loose egg is not harvest credit.
 
 ## Custody, recovery and source risks
 
-The cart inventory, herd record/action receipt, animal native state, native
-offspring and any retained drops share the same entity-region chunk. The checked
-writer previously used by routes now has a generic entity-anchor overload while
-preserving existing route overloads. It serializes all native entities, writes,
-syncs, forces directories and reads back the complete region image before the
-action returns. No item component codec or reconstructive JSON refund was added.
+The physical carrier inventory/transit, cart, native animals, actual drops and
+journal share one full native entity-region image. The checked region writer
+retains its existing route overloads. A separate checked index persists a hold
+BEFORE native actions; loaded animals, carts and marked items consult it even
+when the carrier has not loaded. Every newly loaded carrier begins unvalidated.
+Recovery does not depend on transient HELD memory, living staff or an original
+recipient. No equality comparison against an old public inventory authorizes
+produce recreation after player pickup.
 
-Native successful-action progress and physical recipient contents are in that
-same saved image; stale worker `work` cannot re-credit a completed order. Output
-pickup is not inferred by comparing public inventory to an old stack. A failed
-checked write holds the cart, native animals/items/XP in that chunk; existing
-slot/hopper guards also cover the held cart/item recipients. Players and clinic
-workers are not frozen. Already-complete physical action proof can be rewritten
-and exposed without repeating the animal action, even after staff death. An
-exception inside an animal call without complete action proof quarantines the
-actual native owners; it does not copy-refund supplies or replay a guess.
+The operation journals each actual parent separately: reserved/prepared input,
+entered call, native applied/not-applied/spent/ambiguous outcome, original UUID,
+native input witness and physical return owners. Recovery never invokes the
+animal action again. A first-parent-only action cancels the remaining order,
+keeps consumed feed spent, returns actual unused feed and waits for untouched
+native love state to expire. A complete paid pair awaits native AI. A witness is
+proof only, never a refund source. Known native deaths, staff death, explicit
+recipient/staff transfers and retirement are durable index/journal transitions.
+Missing original holders are never replaced with empty invented cargo.
 
-This design and its hooks remain unqualified. Before source approval, review
-and test at least these material gaps/risks:
+Twenty native GameTests are authored, **not executed**. They cover native
+milk and bucket conservation, colored fleece and real tool break, species feed,
+AI child/cooldowns, reserves/local babies, protected animals, prerequisites,
+capacity, recipient pickup, first-parent interruption, full-cart retained native
+tool with a null-drop actor, recipient/staff loss, known native death and retired
+generation reuse. Eight cases inject persistent before/after failures at entity
+write, sync, directory force and read, then reconstruct all participants from the
+actual stored region with animals/cart loaded before the holder. Index unit
+sources add restart holds, death, transfer, retirement and v1 migration cases.
+The untouched natural egg case retains its 12400-tick separate long grant.
 
-- Native actor constructor/interaction behavior, exact mixin call-site matching,
-  real item transfer and action durability on the actual pinned engine.
-- Every native entity write/sync/force/read boundary before and after, fresh
-  whole-region reconstruction and storage-read failure. Current authored native
-  recovery case injects one boundary; the complete boundary matrix is still needed.
-- Partial native-call exceptions, unexpected returned-stack overflow/drop failure,
-  cross-chunk escape or unload during asynchronous mating, named/owned changes,
-  cart/staff death, and held-domain save/reload ordering.
-- Long-lived herd retirement/reauthorization, dead-stock bookkeeping and recovery
-  of completely missing original recipients. No missing cart may be replaced by
-  an empty store or replayed produce; lifecycle controls still need completion.
-- Actual authentication/command-path tests and both-edition shared fixtures.
+Material remaining source/qualification gaps:
 
-Seven native GameTests and pure policy/index JUnit sources are authored. They
-exercise production calls, real containers, colored wool, durability break,
-native feed/love/AI birth/cooldown, baby population headroom, reserves, protected
-stock, prerequisites/capacity, real recipient pickup and one IO recovery path.
-They are **not executed evidence**. The untouched natural-egg test has a 12400-tick
-limit and needs a separately admitted long native window. No timer is shortened
-in that case to manufacture a pass.
+- Compile all new carrier/client/mixin/test APIs with qualified pinned inputs;
+  apply actual mixins and execute native tests. The prior API-only failure is
+  neither current-source evidence nor a runtime pass.
+- Expand the boundary matrix across every input extraction, native action and
+  delivery checkpoint, including index-write/read failures, inventory setters
+  that fail after mutation, and actual server unload/restart instead of only
+  authored region reconstruction. Metadata, escape/interference and death paths
+  need actual engine evidence.
+- Real player command authentication and staff-replacement acceptance, full
+  canonical npm/source/native gates and both-edition shared recovery fixtures.
+- Bedrock native milk/feed route and recoverable production integration remain
+  unfinished; see below. Device/oldest-engine acceptance is also pending.
 
 ## Bedrock probe source and remaining implementation
 
-`tools/rancher/probe/main.js` contains two isolated native probes:
+`tools/rancher/probe/main.js` contains four isolated native probe modes:
 
 - `shear`: an actual dispenser with supplied damaged native shears and an adult
   sheep. A real redstone pulse must yield changed fleece, native wool drops and
@@ -144,6 +164,14 @@ in that case to manufacture a pass.
 - `eggs`: one native adult chicken, its untouched native timer, and real egg item
   observation. This is spatial attribution in an isolated fixture, not a general
   production provenance API. It requires the longer grant.
+
+- `dispenser-milk` and `dispenser-feed`: explicit real-dispenser hypotheses with
+  supplied buckets/wheat and native cows. Milk requires an actual native milk
+  container and no unspent bucket. Feed requires an actual `Born` child plus
+  consumed feed. Ejected supplies remain unspent; no result stack, love event,
+  timer or child is synthesized. A failed fixture excludes only that tested
+  action/setup, not every possible native route. The feed trial requests 120
+  seconds and still needs separate manager admission.
 
 `tools/rancher/prepare-probe.py` only writes a fresh private fixture and literal
 runtime/helper/input plan. It pins root's official BDS **1.26.71.1** binary SHA
@@ -166,3 +194,14 @@ qualified Java compile/unit/server and native report discovery only after source
 completion and manager admission. Catalog is unnecessary without geometry changes.
 Guide rendering/PDF, artifacts, publication, hosted CI and physical Minecraft,
 Android and Xbox acceptance remain unperformed and unclaimed.
+
+Additional pinned route research is recorded in
+[`tools/rancher/probe/research.json`](../../tools/rancher/probe/research.json),
+using the same official MicrosoftDocs commit above. `EntitySpawnAfterEvent.cause`
+and `EntityInitializationCause.Born` provide a read-only native child observation
+for the feed hypothesis. `eat_carried_item` documents eating inventory food and
+food effects, not livestock love-state entry; `make_love` is villager-only. Neither
+is adopted as a livestock feeding route. `breedable` documents species feed,
+love filters and native cooldown/offspring definitions, but signature/definition
+inspection alone establishes no autonomous invocable action. A player interaction
+observer is documented but has not been substituted for autonomous Rancher work.

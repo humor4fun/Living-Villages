@@ -30,7 +30,7 @@ final class RancherPolicy {
       if (limit < 2 || limit > (species.equals("chicken") ? 16 : 12)
           || breedingReserve < 2 || breedingReserve > limit || feedReserve < 0 || feedReserve > 64)
         throw new IllegalArgumentException("Invalid herd population or reserve limit");
-      if (animals == null || animals.isEmpty() || animals.size() > limit
+      if (animals == null || animals.size() > limit
           || animals.stream().anyMatch(a -> !text(a)) || new HashSet<>(animals).size() != animals.size())
         throw new IllegalArgumentException("Authorize explicit unique existing animal identities");
       animals = List.copyOf(animals);
@@ -66,6 +66,7 @@ final class RancherPolicy {
   }
 
   static Herd propose(Herd herd, List<Animal> observed, List<Herd> existing) {
+    if(herd.animals.isEmpty())throw new IllegalArgumentException("Authorize at least one existing living animal");
     for (var other : existing) {
       if (!other.world.equals(herd.world) || !other.dimension.equals(herd.dimension)) continue;
       if (other.id.equals(herd.id) || other.animals.stream().anyMatch(herd.animals::contains))
