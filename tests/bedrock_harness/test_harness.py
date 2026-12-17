@@ -144,6 +144,7 @@ class HarnessTests(unittest.TestCase):
                 for name in ['moat-vessels.js','moat-claims.js','moat-native-custody.js']:
                     self.assertEqual(runner.digest(scripts/name),runner.digest(runner.PROJECT/'packs/living_villages_bp/scripts'/name))
                 self.assertEqual(json.loads((scripts.parent/'manifest.json').read_text())['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
+                self.assertEqual(runner.digest(scripts/'fixture-area.js'),runner.digest(runner.TOOLS/'templates/fixture-area.js'))
                 self.assertFalse(p['executed']);self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
     def capacity_fixture(self,root):
         identity={**IDENTITY,'source_tree':'c'*40,'declared_module':'2.9.0','stage':'capacity'}
@@ -191,6 +192,19 @@ class HarnessTests(unittest.TestCase):
                     log.write_text(log.read_text().rsplit('\n',2)[0]+'\n');a['raw_log_sha256']=runner.digest(log);a['raw_log_bytes']=log.stat().st_size
                 path.write_text(json.dumps(q));a['manager_qualification_sha256']=runner.digest(path);audit.write_text(json.dumps(a))
                 with self.assertRaises(EvidenceError):runner.qualified_capacity(path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64)
+
+    def test_restart_fixture_setup_never_recreates_persisted_ticking_area(self):
+        # Executes the actual imported runtime helper with command/world mocks.
+        import subprocess
+        result=subprocess.run(['node','tests/bedrock_harness/fixture-area.test.mjs'],cwd=runner.PROJECT,
+                              capture_output=True,text=True,timeout=10)
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertIn('# tests 6',result.stdout);self.assertIn('# fail 0',result.stdout)
+        stable=(runner.TOOLS/'templates/stable.js').read_text()
+        self.assertIn("const fixtureArea=await load('initial');",stable)
+        self.assertIn("async function custodyReload(){\n const fixtureArea=await load('restart');",stable)
+        self.assertIn("async function resumed(){\n await load('restart');",stable)
+        self.assertNotIn('tickingarea add',stable)
 
     def test_protocol_requires_identity_cases_and_terminal_without_assuming_observation_values(self):
         p = Protocol(IDENTITY,"1.26.71.1",["x"],"initial")

@@ -2,6 +2,7 @@ import {world,system,ItemStack,BlockPermutation,Direction} from '@minecraft/serv
 import {stageMoatVessels} from './moat-vessels.js';
 import {movePrivateMoatVessel} from './moat-native-custody.js';
 import {CONFIG} from './run-config.js';
+import {loadFixtureArea,removeFixtureArea} from './fixture-area.js';
 import {observeVessel,probeNativeVesselCapacity} from './moat-capacity-fixture.js';
 let phase='initial',origin=0,active=false,finished=false,watchdog;
 const identity=Object.fromEntries(['probe_uuid','source_head','source_tree','runtime_sha256','declared_module','stage'].map(k=>[k,CONFIG[k]]));
@@ -41,11 +42,11 @@ export function observeEvents(){
  }
  return ()=>{for(const [signal,callback] of subscriptions)signal.unsubscribe(callback);if(truncated)throw Error('Event log truncated');return events;};
 }
-async function load(){
- dim().runCommand('tickingarea add 0 70 0 63 95 63 lv26_probe true');
- for(let i=0;i<80;i++){if(dim().getBlock(at(8)))return;await idle(1);}
- throw Error('Required stable fixture area did not load');
+const fixtureContext=()=>({world,dimension:dim(),probe:CONFIG.probe_uuid,stage:CONFIG.stage});
+async function load(loadPhase='initial'){
+ return loadFixtureArea({...fixtureContext(),phase:loadPhase,idle});
 }
+
 function basin(n,x,z){
  const cells=Array.from({length:n},(_,i)=>at(x+i%10,81,z+Math.floor(i/10))),inside=new Set(cells.map(key));
  for(const p of cells){set(p,'minecraft:air');for(const [dx,dy,dz] of [[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]]){
@@ -108,7 +109,7 @@ async function nativeInitial(){
   return {cells:[45,46,47,48,49].map(x=>snapshot(at(x))),events:done()};
  });
  await runCase('unload_reload',async()=>{
-  dim().runCommand('tickingarea remove lv26_probe');await idle(20);const unforced=snapshot(at(8));await load();
+  removeFixtureArea(fixtureContext());await idle(20);const unforced=snapshot(at(8));await load();
   return {unforced,reloaded:snapshot(at(8)),unloadObserved:!!unforced.unloaded,scope:'Actual engine may retain spawn/loaded chunks; no forced unloaded result'};
  });
  await runCase('checkpoint',()=>{
@@ -122,7 +123,7 @@ async function nativeInitial(){
  });
 }
 async function custodyCheckpoint(){
- await load();await runCase('native_custody_checkpoint',()=>{
+ const fixtureArea=await load('initial');await runCase('native_custody_checkpoint',()=>{
   const sourceAt=at(8,84,48),escrowAt=at(40,84,48),collectorAt=at(8,84,8);
   const source=store(sourceAt),escrow=store(escrowAt),collector=store(collectorAt);
   const methods=[required(source,'moveItem','Container.moveItem(sourceSlot,targetSlot,targetContainer):void')];
@@ -144,15 +145,16 @@ async function custodyCheckpoint(){
   if(JSON.stringify(retained)!==JSON.stringify(originals))throw Error('Native escrow writeback observations differ');
   set(at(20,81,20),'minecraft:stone_bricks'); // disposable world persistence sentinel, not fluid authority
   const saved={probe:CONFIG.probe_uuid,kind:'native-custody',sourceAt,escrowAt,collectorAt,cases,originals,
-   world:snapshot(at(20,81,20)),methods,capacityLineage:CONFIG.capacity_lineage};
+   world:snapshot(at(20,81,20)),methods,fixtureArea,capacityLineage:CONFIG.capacity_lineage};
   world.setDynamicProperty('lv26:checkpoint',JSON.stringify(saved));
   return {...saved,scope:'Disposable exact native movement into one storage item per vessel; no production paid/barrier/crash proof'};
  });
 }
 async function custodyReload(){
- await load();await runCase('native_custody_reload',()=>{
+ const fixtureArea=await load('restart');await runCase('native_custody_reload',()=>{
   const raw=world.getDynamicProperty('lv26:checkpoint');if(typeof raw!=='string')throw Error('Native checkpoint missing');
   const saved=JSON.parse(raw);if(saved.kind!=='native-custody'||saved.probe!==CONFIG.probe_uuid)throw Error('Wrong native custody checkpoint');
+  if(JSON.stringify(saved.fixtureArea?.definition)!==JSON.stringify(fixtureArea.definition))throw Error('Reloaded fixture area differs from checkpoint');
   const containers=[saved.sourceAt,saved.escrowAt,saved.collectorAt].map(p=>dim().getBlock(p)?.getComponent('minecraft:inventory')?.container);
   if(containers.some(c=>!c))throw Error('Reloaded source/escrow/collector missing');
   const [source,escrow,collector]=containers;
@@ -177,12 +179,12 @@ async function custodyReload(){
   try{movePrivateMoatVessel(escrow.getItem(0).getComponent('minecraft:inventory').container,0,collector,saved.originals.length,'water');}
   catch(error){if(!String(error).includes('not one original filled vessel'))throw error;repeatedExtractionRejected=true;}
   if(!repeatedExtractionRejected||collector.getItem(saved.originals.length))throw Error('Repeated native extraction admitted');
-  return {saved,retained,collected,world:worldAfter,repeatedExtractionRejected,
+  return {saved,retained,collected,world:worldAfter,repeatedExtractionRejected,fixtureArea,
    scope:'Same-whole-world clean stop/restart and live native extraction only; no mixed prefixes/crash/production refund or independent-save proof'};
  });
 }
 async function resumed(){
- await load();await runCase('checkpoint_reload',()=>{
+ await load('restart');await runCase('checkpoint_reload',()=>{
   const raw=world.getDynamicProperty('lv26:checkpoint');if(typeof raw!=='string')throw Error('Native checkpoint missing after ordinary restart');
   const saved=JSON.parse(raw);if(saved.probe!==CONFIG.probe_uuid)throw Error('Wrong whole-world checkpoint');
   const [a,b,c]=saved.stores.map(p=>dim().getBlock(p)?.getComponent('minecraft:inventory')?.container);
