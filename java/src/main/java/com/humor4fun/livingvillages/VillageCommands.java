@@ -385,6 +385,13 @@ public final class VillageCommands {
               }))))));
           root.then(literal("ranchcancel").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->RancherService.cancel(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))))));
           root.then(literal("ranchstatus").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->p.sendMessage(Text.literal(RancherService.summary(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))),false)))));
+          for(String operation:List.of("ranchrepair","ranchretire","ranchrecipient","ranchsettle"))
+            root.then(literal(operation).then(argument("custody",StringArgumentType.word()).executes(c->run(c.getSource(),p->{
+              var id=StringArgumentType.getString(c,"custody");
+              switch(operation){case "ranchrepair"->RancherService.repair(p,id);case "ranchretire"->RancherService.retire(p,id);case "ranchrecipient"->RancherService.bindRecipient(p,id);default->RancherService.settleDeliveryClaims(p,id);}
+            }))));
+          root.then(literal("ranchstaff").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("custody",StringArgumentType.word()).executes(c->run(c.getSource(),p->{var t=town(p);RancherService.reassign(p,t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"custody"));})))));
           root.then(literal("farmfield").then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(), p -> {
                 var w = VillageWorkersUI.worker(p,town(p),number(c));

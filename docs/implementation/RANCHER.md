@@ -2,8 +2,8 @@
 
 **Incomplete; PR254 remains under source hold.** The continuation adds Java
 production service/commands, native interaction and laying/breeding mixins,
-entity-region custody and native test source. Compilation and engine execution
-remain unperformed. Bedrock production integration is unfinished. See
+entity-region custody and native test source. Prior-head API-only compilation failed on three Box constructors; repairs and
+new custody/lifecycle source remain uncompiled and engine execution unperformed. Bedrock production integration is unfinished. See
 [Java native source and probe status](RANCHER_JAVA.md); keep the PR draft and
 the full issue open.
 

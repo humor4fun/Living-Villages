@@ -1,6 +1,6 @@
 // Stable @minecraft/server 2.9 native action probe. Private disposable world only.
 // No wool/egg/milk stacks or offspring are created by this script.
-import {world,system,ItemStack,BlockPermutation} from '@minecraft/server';
+import {world,system,ItemStack,BlockPermutation,EntityInitializationCause} from '@minecraft/server';
 import {MODE,RUN_ID} from './settings.js';
 
 const dimension=()=>world.getDimension('overworld');
@@ -55,10 +55,39 @@ function eggs(){
   }catch(error){finish(false,String(error));}
  },20);
 }
+// Hypotheses, not enabled production adapters: run the real dispenser action
+// with a real bucket/feed and require native results. Ejection is a failure,
+// never converted into a synthetic milk stack or a synthetic breeding event.
+function dispenserRoute(feed){
+ floor();const animals=[],sources=[],beforeDrops=new Set(nativeItems().map(x=>x.entity.id));
+ for(let i=0;i<(feed?2:1);i++){
+  const z=i*2,block=dimension().getBlock({x:0,y:120,z});block.setPermutation(BlockPermutation.resolve('minecraft:dispenser',{facing_direction:5}));
+  const source=block.getComponent('minecraft:inventory')?.container;if(!source)throw new Error('Missing actual native dispenser inventory');
+  source.setItem(0,new ItemStack(feed?'minecraft:wheat':'minecraft:bucket'));sources.push(source);
+  const cow=dimension().spawnEntity('minecraft:cow',{x:1.5,y:120,z:z+.5});cow.triggerEvent('minecraft:spawn_adult');animals.push(cow.id);
+ }
+ let child;
+ world.afterEvents.entitySpawn.subscribe(event=>{
+  if(!stopped&&feed&&event.cause===EntityInitializationCause.Born&&event.entity.typeId==='minecraft:cow'&&event.entity.location.y>=119&&event.entity.location.y<=124&&Math.hypot(event.entity.location.x-origin.x,event.entity.location.z-origin.z)<=8)child=event.entity.id;
+ });
+ log('BEFORE',{animals,supplied:sources.map(x=>({type:x.getItem(0)?.typeId,amount:x.getItem(0)?.amount})),hypothesis:feed?'Native dispenser feed invokes animal breeding':'Native dispenser bucket invokes cow milk interaction'});
+ system.runTimeout(()=>{
+  try{for(let i=0;i<sources.length;i++)dimension().getBlock({x:-1,y:120,z:i*2}).setType('minecraft:redstone_block');}catch(error){finish(false,String(error));}
+ },4);
+ system.runTimeout(()=>{
+  try{
+   const slots=sources.map(x=>x.getItem(0)),drops=nativeItems().filter(x=>!beforeDrops.has(x.entity.id));
+   const milk=slots.filter(x=>x?.typeId==='minecraft:milk_bucket').reduce((n,x)=>n+x.amount,0)+drops.filter(x=>x.stack.typeId==='minecraft:milk_bucket').reduce((n,x)=>n+x.stack.amount,0);
+   const unspent=slots.filter(x=>x?.typeId===(feed?'minecraft:wheat':'minecraft:bucket')).reduce((n,x)=>n+x.amount,0)+drops.filter(x=>x.stack.typeId===(feed?'minecraft:wheat':'minecraft:bucket')).reduce((n,x)=>n+x.stack.amount,0);
+   const pass=feed?Boolean(child)&&unspent===0:milk===1&&unspent===0;
+   finish(pass,feed?'Native dispenser feed hypothesis: requires real consumed feed and Born child':'Native dispenser milk hypothesis: requires native milk and bucket conservation',{animals,child,milk,unspent,slots:slots.map(x=>x?{type:x.typeId,amount:x.amount}:null),drops:drops.map(x=>({id:x.entity.id,type:x.stack.typeId,amount:x.stack.amount})),limitation:'This hypothesis probe does not qualify production custody, all routes, cooldowns, eligibility or other species; failure excludes only this exact fixture/action.'});
+  }catch(error){finish(false,String(error));}
+ },feed?1200:30);
+}
 system.runTimeout(()=>{
  try{
   log('START',{contract:'@minecraft/server 2.9.0',minEngine:[1,26,40],limitations:'No production custody/breeding/milking/device or oldest-engine acceptance'});
   dimension().runCommand('tickingarea add circle 0 120 0 2 lv_rancher_probe true');
-  system.runTimeout(()=>{try{started=system.currentTick;if(MODE==='shear')shear();else if(MODE==='eggs')eggs();else finish(false,'Unknown admitted probe mode');}catch(error){finish(false,String(error));}},40);
+  system.runTimeout(()=>{try{started=system.currentTick;if(MODE==='shear')shear();else if(MODE==='eggs')eggs();else if(MODE==='dispenser-milk')dispenserRoute(false);else if(MODE==='dispenser-feed')dispenserRoute(true);else finish(false,'Unknown admitted probe mode');}catch(error){finish(false,String(error));}},40);
  }catch(error){finish(false,String(error));}
 },40);
