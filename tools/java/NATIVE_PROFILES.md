@@ -64,6 +64,26 @@ hashes are placeholders, never defaults or approved inputs):
 }
 ```
 
+The plan output parent is a separate, explicit preparation precondition. Before
+invoking `prepare`, the admitted owner must provision the **new approved evidence
+parent**, then seal/check that it is a real directory owned by the invoking UID,
+with mode `0700` and writable/searchable access. `prepare` never creates or changes
+that parent. An absent/non-directory/linked/foreign-owned/non-private parent or
+existing plan causes a clear rejection before any profile target is reserved or
+copied. The encoded output name/path must also fit the parent filesystem limits. The plan itself stays exclusive (`open('x')`); no overwrite or retry is
+permitted. Keep the parent outside the nine mutable directories, source, config
+and protected inputs as required by the existing namespace checks. The helper
+rechecks parent identity and permissions before final publication; no concurrent
+parent/path edits are allowed. Later disk/I/O failures are not transactional and
+retain that attempt's partial outputs for inspection, not reuse.
+
+This contract repairs the final3 missing-parent failure after copying. Do not
+create its missing `e257f`, repair/reuse/delete its partial `q257f`, or alter its
+failed evidence. A subsequent attempt requires fresh absent profile/plan paths,
+a separately approved **pre-existing** private evidence parent, new source/config/
+runtime/tool bindings and a fresh manager grant. Copy success proves no Java,
+test, endpoint or parallel-profile acceptance.
+
 Use manifests described in [input verification](../../skills/living-villages-workflow/references/input-verification.md).
 Review the independently approved manifest hashes before preparation. They must
 bind **complete** JDK 21 and Gradle 8.12.1 directory trees, Python interpreter and
@@ -142,8 +162,13 @@ and every guard manifest using `--tool` and the declared runtime closure; keep a
 plan files in place because their absolute paths are hash-bound. The source
 snapshot binds the reusable helper closure (`native-profile.py`, `gradle.sh`,
 `verify-required-cases.py`, `observe.py`, `runner.py`, `verify_inputs.py` and Gradle
-configuration). External copied tools require the same relative layout and exact
-source hashes. Do not rewrite an existing freeze to add these commands.
+configuration). Run reusable helpers from this reviewed tracked checkout; do not
+adopt copied legacy cache-only executables or private setup wrappers for new plans.
+Bind external config/manifest/data through the explicit workflow tool closure,
+keeping their referenced immutable inputs available and unchanged. For new ordinary
+npm plans use the merged `canonical_plan.py` preparation/actual-argv validation
+instructions in [CANONICAL.md](../test-runner/CANONICAL.md). Do not rewrite an
+existing freeze to add these commands or replace historical helpers.
 
 The workflow command array contains an explicit invocation:
 

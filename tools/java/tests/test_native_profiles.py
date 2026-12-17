@@ -286,6 +286,90 @@ class Profiles(unittest.TestCase):
             self.prepare()
         self.assert_not_materialized()
 
+    def test_missing_plan_parent_cli_rejects_before_any_profile_mutation(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        parent = self.root / 'absent-evidence'
+        result = subprocess.run([p.sys.executable, '-B', str(Path(p.__file__)), 'prepare',
+                                 '--config', str(config), '--config-sha256', p.runner.digest(config),
+                                 '--plan', str(parent / 'np.json')],
+                                text=True, capture_output=True, timeout=5)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('plan parent must be a pre-existing directory', result.stderr)
+        self.assertNotIn('Traceback', result.stderr)
+        self.assertFalse(parent.exists())
+        self.assertFalse((self.root / 'one').exists())
+        self.assert_not_materialized()
+
+    def test_existing_private_plan_parent_succeeds_without_extra_outputs(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        parent = self.root / 'approved-evidence'
+        parent.mkdir(mode=0o700)
+        output = parent / 'np.json'
+        plan = p.prepare(str(config), p.runner.digest(config), output)
+        self.assertEqual(list(parent.iterdir()), [output])
+        self.assertEqual(parent.stat().st_mode & 0o777, 0o700)
+        p.verify(plan)
+
+    def test_preexisting_plan_rejected_before_profile_reservation(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        output = self.root / 'already-sealed.json'
+        output.write_bytes(b'preserve existing plan exactly')
+        with self.assertRaisesRegex(ValueError, 'plan already exists'):
+            p.prepare(str(config), p.runner.digest(config), output)
+        self.assertEqual(output.read_bytes(), b'preserve existing plan exactly')
+        self.assertFalse((self.root / 'one').exists())
+        self.assert_not_materialized()
+
+    def test_regular_file_plan_parent_rejected_before_reservation(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        parent = self.root / 'not-a-directory'
+        parent.write_bytes(b'preserve parent file')
+        with self.assertRaisesRegex(ValueError, 'plan parent must be a pre-existing directory'):
+            p.prepare(str(config), p.runner.digest(config), parent / 'np.json')
+        self.assertEqual(parent.read_bytes(), b'preserve parent file')
+        self.assert_not_materialized()
+
+    def test_nonprivate_or_nonwritable_plan_parent_rejected_without_chmod(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        parent = self.root / 'unapproved-evidence'
+        parent.mkdir(mode=0o700)
+        for mode in (0o755, 0o770, 0o777, 0o500):
+            parent.chmod(mode)
+            with self.subTest(mode=oct(mode)):
+                with self.assertRaisesRegex(ValueError, 'plan parent must have mode 0700'):
+                    p.prepare(str(config), p.runner.digest(config), parent / 'np.json')
+                self.assertEqual(parent.stat().st_mode & 0o777, mode)
+                self.assertEqual(list(parent.iterdir()), [])
+                self.assert_not_materialized()
+        parent.chmod(0o700)
+
+    def test_overlong_plan_name_rejected_before_profile_mutation(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        maximum = os.pathconf(self.root, 'PC_NAME_MAX')
+        self.assertGreater(maximum, 0)
+        with self.assertRaisesRegex(ValueError, 'plan filename exceeds parent name limit'):
+            p.prepare(str(config), p.runner.digest(config), self.root / ('x' * (maximum + 1)))
+        self.assertFalse((self.root / 'one').exists())
+        self.assert_not_materialized()
+
+    def test_foreign_owned_plan_parent_is_rejected_without_mutation(self):
+        config = self.root / 'first-copy.config.json'
+        config.write_text(json.dumps(self.config))
+        parent = self.root / 'foreign-evidence'
+        parent.mkdir(mode=0o700)
+        # Model a different invoking UID without chown or needing privilege.
+        with patch.object(p.os, 'geteuid', return_value=parent.stat().st_uid + 1):
+            with self.assertRaisesRegex(ValueError, 'plan parent must be owned by the invoking user'):
+                p.prepare(str(config), p.runner.digest(config), parent / 'np.json')
+        self.assertEqual(list(parent.iterdir()), [])
+        self.assert_not_materialized()
+
     def test_separate_profiles_copy_regular_bytes_without_execution(self):
         one, _ = self.prepare()
         config = copy.deepcopy(self.config)

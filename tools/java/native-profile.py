@@ -187,6 +187,25 @@ def execution(config, paths):
     return env, argv
 
 
+def plan_parent_identity(output):
+    """The admitted caller supplies a pre-existing private plan parent; create none."""
+    absolute(str(output))  # Also recheck linked ancestors before publication.
+    parent = output.parent
+    require(parent.is_dir(), 'plan parent must be a pre-existing directory: ' + str(parent))
+    info = parent.stat()
+    require(info.st_uid == os.geteuid(), 'plan parent must be owned by the invoking user')
+    require(stat.S_IMODE(info.st_mode) == 0o700, 'plan parent must have mode 0700')
+    require(os.access(parent, os.W_OK | os.X_OK, effective_ids=True),
+            'plan parent must be writable and searchable')
+    name_max = os.pathconf(parent, 'PC_NAME_MAX')
+    path_max = os.pathconf(parent, 'PC_PATH_MAX')
+    require(name_max < 0 or len(os.fsencode(output.name)) <= name_max,
+            'plan filename exceeds parent name limit')
+    require(path_max < 0 or len(os.fsencode(output)) < path_max,
+            'plan path exceeds parent path limit')
+    return info.st_dev, info.st_ino
+
+
 def prepare(config_path, config_sha, output):
     config = bound(config_path, config_sha)
     output = absolute(str(output))
@@ -194,6 +213,7 @@ def prepare(config_path, config_sha, output):
     require(all(not overlap(absolute(config_path), p) for p in paths.values()), 'config overlaps output')
     require(all(not overlap(output, p) for p in [source, absolute(config_path), *paths.values()]), 'plan path overlaps source/config/output')
     require(not output.exists(), 'plan already exists')
+    parent_identity = plan_parent_identity(output)
     # Reserve every output exclusively before copying anything; never reuse a cache/profile.
     require(all(not p.exists() for p in paths.values()), 'profile paths must all be new')
     identity = runner.source_identity(source)
@@ -222,6 +242,7 @@ def prepare(config_path, config_sha, output):
             'endpoint_status': 'UNQUALIFIED: pinned Fabric redirects to TestServer; native endpoint observation still required'}
     require(runner.source_identity(source) == identity, 'source changed during preparation')
     validate(config, plan_path=output)
+    require(plan_parent_identity(output) == parent_identity, 'plan parent changed during preparation')
     write(output, plan)
     return plan
 
