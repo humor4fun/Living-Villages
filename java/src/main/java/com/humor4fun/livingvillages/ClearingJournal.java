@@ -83,7 +83,18 @@ final class ClearingJournal {
             || !plan.contains("progress", 3) || plan.getInt("progress") < 0 || plan.getInt("progress") > sequence.length
             || !plan.contains("batch", 3) || plan.getInt("batch") < 0 || !plan.contains("binding", 8) || plan.getString("binding").isEmpty()) throw new IOException("Invalid native batch progress");
         for (long at : sequence) if (!unique.add(at) || !plan.getCompound("cells").contains(Long.toString(at))) throw new IOException("Invalid native batch sequence");
+        if(plan.contains("completed")&&!plan.contains("completed",10))throw new IOException("Unsupported settled frontier proof");
+        for(String at:plan.getCompound("completed").getKeys())if(!plan.getCompound("cells").contains(at)||!plan.getCompound("completed").getBoolean(at))throw new IOException("Settled frontier proof escaped frozen geometry");
+        if(plan.getInt("progress")<sequence.length&&plan.getCompound("completed").getBoolean(Long.toString(sequence[plan.getInt("progress")])))throw new IOException("Native contiguous proof cursor lags its completed prefix");
       }
+      if(plan.contains("workRoot")&&!plan.getString("workRoot").matches("[0-9a-f]{64}"))throw new IOException("Invalid frozen batch-work index");
+      int segments=plan.contains("survey",9)?plan.getList("survey",9).size():plan.getInt("surveyCount");
+      if(plan.contains("completedBatches")&&(!plan.contains("completedBatches",3)||plan.getInt("completedBatches")<0||plan.getInt("completedBatches")>segments))throw new IOException("Invalid completed batch proof count");
+      if(plan.contains("legacyPrefix")&&(!plan.contains("legacyPrefix",3)||plan.getInt("legacyPrefix")<0||plan.getInt("legacyPrefix")>segments))throw new IOException("Invalid legacy batch prefix");
+      if(plan.contains("requires")&&!plan.contains("requires",10)||plan.contains("treeProgress")&&!plan.contains("treeProgress",10))throw new IOException("Unsupported tree dependency proof");
+      for(String key:plan.getCompound("requires").getKeys()){var need=plan.getCompound("requires").getCompound(key);if(!plan.getCompound("cells").contains(key)||!need.contains("tree",4)||!need.contains("rank",3)||need.getInt("rank")<0)throw new IOException("Invalid frozen tree dependency");}
+      for(String key:plan.getCompound("treeProgress").getKeys()){try{Long.parseLong(key);}catch(NumberFormatException ex){throw new IOException("Invalid tree identity",ex);}if(!plan.getCompound("treeProgress").contains(key,3)||plan.getCompound("treeProgress").getInt(key)<0)throw new IOException("Invalid tree progress");}
+
       if (plan.contains("survey")) {
         if (!plan.contains("survey",9)) throw new IOException("Unsupported frozen survey geometry");
         var batches=plan.getList("survey",9);int selected=plan.getInt("batch");var seen=new HashSet<Long>();
@@ -166,6 +177,8 @@ final class ClearingJournal {
     if (!plans.contains(order.toString()) || !plan.getCompound("cells").contains(Long.toString(source.position()))
         || !plan.getCompound("cells").getString(Long.toString(source.position())).equals(source.state())) throw new IOException("No checked authority for this frozen order/cell");
     String cellKey = Long.toString(source.position());
+    if(!treeReady(plan,source.position()))throw new IOException("Settle this tree’s approved attachments/canopy before its support");
+    if(plan.getCompound("completed").getBoolean(cellKey))throw new IOException("Settled frontier cell cannot be reissued");
     if (plan.getCompound("used").contains(cellKey)) {
       String previous = plan.getCompound("used").getString(cellKey);
       if (operations.contains(previous)) return previous;
@@ -175,6 +188,7 @@ final class ClearingJournal {
     for (String id : operations.getKeys()) {
       var r = operations.getCompound(id);
       if (r.getUuid("order").equals(order) && r.getLong("source") == source.position()) return id;
+      if(r.getLong("source")==source.position())throw new IOException("Another clearing operation owns this native face; settle it before assigning another crew");
       if (r.getUuid("worker").equals(worker) && !Set.of("done", "aborted").contains(r.getString("phase"))) throw new IOException("Worker already has private clearing custody");
     }
     String id = "clearing:" + next.getLong("next");
@@ -199,6 +213,44 @@ final class ClearingJournal {
 
   boolean activeOrder(UUID order){return root.getCompound("orders").contains(order.toString());}
   NbtCompound plan(UUID order) { return root.getCompound("orders").getCompound(order.toString()).copy(); }
+  static NbtCompound requirements(NbtList cells)throws IOException {
+    var result=new NbtCompound();for(var raw:cells){var c=(NbtCompound)raw;if(c.contains("tree")){if(!c.contains("tree",4)||!c.contains("rank",3)||c.getInt("rank")<0||!c.getString("kind").equals("tree"))throw new IOException("Malformed frozen tree dependency");var need=new NbtCompound();need.putLong("tree",c.getLong("tree"));need.putInt("rank",c.getInt("rank"));result.put(Long.toString(c.getLong("pos")),need);}}return result;
+  }
+  static boolean treeReady(NbtCompound plan,long source) {
+    var need=plan.getCompound("requires").getCompound(Long.toString(source));return need.isEmpty()||plan.getCompound("treeProgress").getInt(Long.toString(need.getLong("tree")))==need.getInt("rank");
+  }
+  static int completedBatches(NbtCompound p){return p.contains("completedBatches",3)?p.getInt("completedBatches"):p.getInt("batch");}
+
+  /** Switch work segments, preserving their original geometry and every settled/noncontiguous proof. */
+  void switchBatch(UUID order,int selected) throws IOException {
+    var old=plan(order);int current=old.getInt("batch");if(current==selected)return;
+    for(String id:ids())if(get(id).getUuid("order").equals(order))throw new IOException("Settle physical custody before selecting another frontier segment");
+    var frozen=surveyBatch(order,selected);var state=new NbtCompound();state.putUuid("order",order);state.putInt("batch",current);
+    for(String key:List.of("cells","used","sequence","progress","completed","reported"))if(old.contains(key))state.put(key,old.get(key).copy());
+    int legacy=old.contains("legacyPrefix",3)?old.getInt("legacyPrefix"):old.contains("workRoot")?0:old.getInt("batch");
+    int finished=completedBatches(old);if(old.getInt("progress")==old.getLongArray("sequence").length&&!old.getBoolean("reported")){finished++;state.putBoolean("reported",true);}
+    String prior=pages.get(old.getString("workRoot"),current);String saved=pages.putOperation("work:"+order+":"+current,state);
+    var replaced=pages.indexPath(old.getString("workRoot"),current);String index=pages.set(old.getString("workRoot"),current,saved,order);
+    String resume=pages.get(index,selected);NbtCompound active;
+    if(resume.isEmpty()) {
+      active=new NbtCompound();var cells=new NbtCompound();long[] sequence=new long[frozen.size()];
+      for(int n=0;n<frozen.size();n++){var c=frozen.getCompound(n);sequence[n]=c.getLong("pos");cells.putString(Long.toString(sequence[n]),c.getString("before"));}
+      active.put("cells",cells);active.put("used",new NbtCompound());active.putLongArray("sequence",sequence);active.putInt("progress",0);
+      if(selected<legacy){var completed=new NbtCompound();for(long at:sequence)completed.putBoolean(Long.toString(at),true);active.put("completed",completed);active.putInt("progress",sequence.length);active.putBoolean("reported",true);}
+    }else {
+      active=pages.operation(resume);if(!active.containsUuid("order")||!active.getUuid("order").equals(order)||active.getInt("batch")!=selected)throw new IOException("Retained batch-work ownership differs");
+      var sequence=active.getLongArray("sequence");if(sequence.length!=frozen.size())throw new IOException("Retained batch geometry differs");
+      for(int n=0;n<sequence.length;n++)if(sequence[n]!=frozen.getCompound(n).getLong("pos")||!active.getCompound("cells").getString(Long.toString(sequence[n])).equals(frozen.getCompound(n).getString("before")))throw new IOException("Retained batch changed immutable survey");
+    }
+    var next=root.copy();var plan=next.getCompound("orders").getCompound(order.toString());
+    for(String key:List.of("cells","used","sequence","progress","completed","reported")){plan.remove(key);if(active.contains(key))plan.put(key,active.get(key).copy());}
+    plan.put("requires",requirements(frozen));
+    plan.putInt("batch",selected);plan.putInt("completedBatches",finished);plan.putInt("legacyPrefix",legacy);plan.putString("workRoot",index);
+    if(!prior.isEmpty()&&!prior.equals(saved)){var gc=next.getList("garbageOperations",10).copy();var job=new NbtCompound();job.putString("manifest",prior);job.putInt("total",pages.operationRefs(prior).size());job.putInt("cursor",0);job.putUuid("order",order);job.putInt("batch",current);gc.add(job);next.put("garbageOperations",gc);}
+    commit(next);
+    var retainedPath=new HashSet<>(pages.indexPath(index,current));
+    for(String obsolete:replaced)if(!retainedPath.contains(obsolete))try{pages.forgetSurvey(obsolete,order);}catch(IOException pending){LivingVillages.LOGGER.warn("Inert frontier index revision waits: {}",pending.getMessage());}
+  }
 
   /** Idempotent startup admission, bound to the exact design and monotonic batch. */
   void authorizeBatch(UUID order, String binding, int batch, Map<Long, String> frozenCells) throws IOException {
@@ -223,8 +275,9 @@ final class ClearingJournal {
     if (old.isEmpty() && plans.getSize() >= LIMIT) throw new IOException("Native order capacity exhausted");
     var p = new NbtCompound(); p.put("cells", cells); p.put("used", new NbtCompound()); p.putString("binding", binding);
     if (old.contains("survey", 9)) p.put("survey", old.getList("survey", 9).copy());
-    for(String key:List.of("surveyRoot","surveyCount","surveyFrozen"))if(old.contains(key))p.put(key,old.get(key).copy());
+    for(String key:List.of("surveyRoot","surveyCount","surveyFrozen","treeProgress"))if(old.contains(key))p.put(key,old.get(key).copy());
     p.putInt("batch", batch); p.putInt("progress", 0); p.putLongArray("sequence", frozenCells.keySet().stream().mapToLong(Long::longValue).toArray());
+    if(old.contains("survey",9))p.put("requires",requirements((NbtList)old.getList("survey",9).get(batch)));
     plans.put(order.toString(), p); commit(next);
   }
 
@@ -237,7 +290,7 @@ final class ClearingJournal {
     }
     if (p.isEmpty() || p.getInt("batch") != 0 || p.getInt("progress") != 0 || !p.getCompound("used").isEmpty()) throw new IOException("Cannot adopt geometry after native execution");
     if (survey.isEmpty()) throw new IOException("Empty frozen batch geometry");
-    var next=root.copy();next.getCompound("orders").getCompound(order.toString()).put("survey",survey.copy());commit(next);
+    var next=root.copy();next.getCompound("orders").getCompound(order.toString()).put("survey",survey.copy());next.getCompound("orders").getCompound(order.toString()).put("requires",requirements((NbtList)survey.get(0)));commit(next);
   }
 
   /** One bounded immutable survey segment; publication precedes its checked root pointer. */
@@ -245,7 +298,7 @@ final class ClearingJournal {
     var p=plan(order);if(p.isEmpty()||index<0||index>=count||cells.isEmpty()||cells.size()>ClearingOrders.LIMIT)throw new IOException("Invalid immutable survey segment");
     if(p.contains("surveyCount")&&p.getInt("surveyCount")!=count)throw new IOException("Frozen survey count changed");
     var payload=new NbtCompound();payload.putUuid("order",order);payload.putString("binding",p.getString("binding"));payload.putInt("index",index);payload.put("cells",cells.copy());
-    var unique=new HashSet<Long>();
+    requirements(cells);var unique=new HashSet<Long>();
     for(var raw:cells){if(!(raw instanceof NbtCompound c)||!c.contains("pos",4)||!unique.add(c.getLong("pos"))||c.getString("before").isEmpty()||c.getString("before").length()>2048||!Set.of("terrain","tree").contains(c.getString("kind"))||!Set.of("axe","pickaxe","shovel").contains(c.getString("tool")))throw new IOException("Invalid frozen native cell page");}
     if(index==p.getInt("batch")){var sequence=p.getLongArray("sequence");if(sequence.length!=cells.size())throw new IOException("Current frozen sequence differs");for(int n=0;n<sequence.length;n++)if(sequence[n]!=cells.getCompound(n).getLong("pos")||!p.getCompound("cells").getString(Long.toString(sequence[n])).equals(cells.getCompound(n).getString("before")))throw new IOException("Frozen cell signature changed");}
     String existing=pages.get(p.getString("surveyRoot"),index);
@@ -253,7 +306,7 @@ final class ClearingJournal {
     if(index!=p.getInt("surveyFrozen"))throw new IOException("Survey segments must freeze in sequence");
     var replaced=pages.indexPath(p.getString("surveyRoot"),index);
     String digest=pages.putOperation("survey:"+order+":"+index,payload);String updated=pages.set(p.getString("surveyRoot"),index,digest,order);
-    var next=root.copy();var target=next.getCompound("orders").getCompound(order.toString());target.putString("surveyRoot",updated);target.putInt("surveyCount",count);target.putInt("surveyFrozen",index+1);commit(next);
+    var next=root.copy();var target=next.getCompound("orders").getCompound(order.toString());target.putString("surveyRoot",updated);target.putInt("surveyCount",count);target.putInt("surveyFrozen",index+1);if(index==p.getInt("batch"))target.put("requires",requirements(cells));commit(next);
     for(String old:replaced)try{pages.forgetSurvey(old,order);}catch(IOException cleanup){LivingVillages.LOGGER.warn("Inert clearing index revision waits: {}",cleanup.getMessage());}
   }
 
@@ -277,8 +330,8 @@ final class ClearingJournal {
     var previous=terminal(order);if(!previous.isEmpty()){if(!previous.getString("state").equals(state)||!previous.getString("binding").equals(p.getString("binding")))throw new IOException("Terminal order state differs");receipt=previous;}
     pages.finish(order,receipt);
     var next=root.copy();next.getCompound("orders").remove(order.toString());
-    if(!p.getString("surveyRoot").isEmpty()) {
-      var gc=next.getList("garbage",10).copy();var job=new NbtCompound();var stack=new NbtList();stack.add(NbtString.of(p.getString("surveyRoot")));job.putUuid("order",order);job.put("stack",stack);gc.add(job);next.put("garbage",gc);
+    for(String key:List.of("surveyRoot","workRoot"))if(!p.getString(key).isEmpty()) {
+      var gc=next.getList("garbage",10).copy();var job=new NbtCompound();var stack=new NbtList();stack.add(NbtString.of(p.getString(key)));job.putUuid("order",order);if(key.equals("workRoot"))job.putString("workRoot",p.getString(key));job.put("stack",stack);gc.add(job);next.put("garbage",gc);
     }
     commit(next);
   }
@@ -292,6 +345,8 @@ final class ClearingJournal {
         if(job.getInt("cursor")>=job.getInt("total")){jobs.remove(0);commit(next);continue;}
         var retained=new HashSet<String>();var raw=CustodyJournal.read(path);
         for(String table:List.of("operations","orders"))for(String id:raw.getCompound(table).getKeys()){String digest=raw.getCompound(table).getCompound(id).getString("page");if(!digest.isEmpty())retained.addAll(pages.operationRefs(digest));}
+        if(job.containsUuid("order")&&activeOrder(job.getUuid("order"))){String live=pages.get(plan(job.getUuid("order")).getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.addAll(pages.operationRefs(live));}
+        if(job.containsUuid("order")&&!activeOrder(job.getUuid("order")))for(var queued:root.getList("garbage",10)){var tree=(NbtCompound)queued;if(tree.containsUuid("order")&&tree.getUuid("order").equals(job.getUuid("order"))&&tree.contains("workRoot",8)){String live=pages.get(tree.getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.addAll(pages.operationRefs(live));}}
         String pending=job.getString("pending");
         if(!pending.isEmpty()){if(!retained.contains(pending))pages.forget(pending);job.remove("pending");job.putInt("cursor",job.getInt("cursor")+1);commit(next);continue;}
         var refs=pages.operationRefs(job.getString("manifest"));job.putString("pending",refs.get(job.getInt("cursor")));commit(next);continue;
@@ -320,8 +375,12 @@ final class ClearingJournal {
     if (!r.getString("phase").equals("done") || !r.getBoolean("harvested") || !r.getBoolean("toolSettled")) throw new IOException("Native physical obligations are not settled");
     if (r.getBoolean("orderCommitted")) return;
     int cursor = p.getInt("progress"); var sequence = p.getLongArray("sequence");
-    if (cursor >= sequence.length || sequence[cursor] != r.getLong("source")) throw new IOException("Native cursor does not own this frozen cell");
-    var next = root.copy(); next.getCompound("orders").getCompound(r.getUuid("order").toString()).putInt("progress", cursor + 1);
+    if(!p.getCompound("cells").contains(Long.toString(r.getLong("source"))))throw new IOException("Native frontier does not own this frozen cell");
+    var completed=p.getCompound("completed").copy();for(int n=0;n<cursor;n++)completed.putBoolean(Long.toString(sequence[n]),true);
+    completed.putBoolean(Long.toString(r.getLong("source")),true);while(cursor<sequence.length&&completed.getBoolean(Long.toString(sequence[cursor])))cursor++;
+    var next = root.copy();var target=next.getCompound("orders").getCompound(r.getUuid("order").toString());target.putInt("progress",cursor);target.put("completed",completed);
+    var need=p.getCompound("requires").getCompound(Long.toString(r.getLong("source")));
+    if(!need.isEmpty()){if(!treeReady(p,r.getLong("source")))throw new IOException("Native tree dependency was not settled");var tree=target.getCompound("treeProgress").copy();tree.putInt(Long.toString(need.getLong("tree")),need.getInt("rank")+1);target.put("treeProgress",tree);}
     r.putBoolean("orderCommitted", true); next.getCompound("operations").put(id, r); commit(next);
   }
 

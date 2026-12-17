@@ -20,6 +20,7 @@ import net.minecraft.util.math.BlockPos;
 final class ClearingOrders {
   static final int LIMIT = 4096;
   private static final Map<ServerWorld, Integer> TURNS = new WeakHashMap<>();
+  private static final Map<WorkerEntity,BlockPos> WORK_STORES=new WeakHashMap<>();
 
   private static final Map<ServerWorld, ClearingJournal> JOURNALS = new WeakHashMap<>();
   private static final Map<ServerWorld, ClearingHarvest> PRODUCERS = new WeakHashMap<>();
@@ -39,7 +40,13 @@ final class ClearingOrders {
     for(var raw:SettlementState.get(w).towns){var town=raw.getAsJsonObject();if(!town.has("clearing"))continue;var o=town.getAsJsonObject("clearing");if(!o.has("crew")||!journal.activeOrder(UUID.fromString(o.get("id").getAsString())))continue;for(var entry:o.getAsJsonObject("crew").entrySet())if(entry.getValue().getAsString().equals(worker.toString()))return true;}
     return false;
   }
+  static boolean hasNativeObligations(ServerWorld w,JsonObject town) {
+    if(!town.has("clearing"))return false;var j=JOURNALS.get(w);if(j==null)return false;
+    var id=UUID.fromString(require(town.getAsJsonObject("clearing")).get("id").getAsString());
+    return j.activeOrder(id)||j.ids().stream().anyMatch(operation->j.get(operation).getUuid("order").equals(id));
+  }
   static void initialize() {
+    ClearingApproach.initialize();
     net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.register((server, w) -> {
       if ((java.nio.file.Files.exists(journalPath(w)) || java.nio.file.Files.exists(journalPath(w).resolveSibling(journalPath(w).getFileName() + ".initialized")))) try { journal(w); }
       catch (IOException ex) { throw new IllegalStateException("Cannot load retained native clearing authority", ex); }
@@ -145,6 +152,7 @@ final class ClearingOrders {
   }
 
   private static boolean protectedAt(ServerWorld w, JsonObject town, BlockPos at) {
+    if(ClearingProtection.structureReason(w,at)!=null)return true;
     if (ClearingProtection.placedAt(w, at) || FactionCustody.removalPending(w, at) || SettlementRuntime.protectedAt(w, at, town)
         || MachineBlockEntity.protectedAt(w, at)) return true;
     if (SettlementState.get(w).placedLogs.contains(new JsonPrimitive(at.asLong()))) return true;
@@ -200,6 +208,7 @@ final class ClearingOrders {
     if (!w.isChunkLoaded(at) || at.getY() <= w.getBottomY() || protectedAt(w, town, at)
         || w.getBlockEntity(at) != null || !w.getBlockState(at).getFluidState().isEmpty())
       throw new IllegalArgumentException("Preserve protected, wet, unloaded or inventory face at " + at.toShortString());
+    if(!ClearingProtection.natural(w,at))throw new IllegalArgumentException(ClearingProtection.unknown(at));
     var c = new JsonObject(); var p = new JsonObject(); p.addProperty("x", at.getX()); p.addProperty("y", at.getY()); p.addProperty("z", at.getZ());
     c.add("at", p); c.addProperty("before", NativeCatalog.encode(w.getBlockState(at))); c.addProperty("kind", kind); c.addProperty("tool", tool);
     target.add(c);index.cells.put(at.asLong(),c);
@@ -248,8 +257,9 @@ final class ClearingOrders {
             var whole = new ArrayList<BlockPos>();
             // Valuable attachments must settle before any supporting log, even a higher one.
             for (var group : List.of(tree.attachments(), tree.leaves(), tree.logs()))
-              whole.addAll(group.stream().sorted(Comparator.comparingInt(BlockPos::getY).reversed()).toList());
-            for (var p : whole) add(w, town, o, p, "tree", "axe");
+              whole.addAll(group.stream().sorted(Comparator.comparingInt(BlockPos::getY).reversed().thenComparingLong(BlockPos::asLong)).toList());
+            long treeKey=tree.logs().stream().mapToLong(BlockPos::asLong).min().orElseThrow();int rank=0;
+            for(var part:whole){add(w,town,o,part,"tree","axe");var entry=REVIEW_INDEX.get(o).cells.get(part.asLong());if(entry.has("tree")&&entry.get("tree").getAsLong()!=treeKey)throw new IllegalArgumentException("Ambiguous overlapping tree ownership; preserve attachments");entry.addProperty("tree",treeKey);entry.addProperty("rank",rank++);}
           } else {
             String tool = tool(b);
             if (tool == null) {
@@ -308,7 +318,7 @@ final class ClearingOrders {
     if(!p.contains("survey",9)&&p.getInt("surveyFrozen")<count) {
       int index=p.getInt("surveyFrozen");var batch=index==0?o.getAsJsonArray("cells"):o.getAsJsonArray("batches").get(index-1).getAsJsonArray();
       var nativeCells=new net.minecraft.nbt.NbtList();
-      for(var raw:batch){var c=raw.getAsJsonObject();var n=new net.minecraft.nbt.NbtCompound();n.putLong("pos",pos(c.getAsJsonObject("at")).asLong());for(String key:List.of("before","kind","tool"))n.putString(key,c.get(key).getAsString());nativeCells.add(n);}
+      for(var raw:batch){var c=raw.getAsJsonObject();var n=new net.minecraft.nbt.NbtCompound();n.putLong("pos",pos(c.getAsJsonObject("at")).asLong());for(String key:List.of("before","kind","tool"))n.putString(key,c.get(key).getAsString());if(c.has("tree")){n.putLong("tree",c.get("tree").getAsLong());n.putInt("rank",c.get("rank").getAsInt());}nativeCells.add(n);}
       j.freezeBatch(uuid,index,count,nativeCells);o.addProperty("reason","Freezing checked native survey segment "+(index+1)+"/"+count);SettlementState.get(w).checkpoint(w);return true;
     }
     REVIEW_INDEX.remove(o);
@@ -335,32 +345,54 @@ final class ClearingOrders {
       o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");ClearingScan.close(w,uuid);return true;
     }
     if (!binding(town).equals(p.getString("binding"))) throw new IOException("Commissioned design changed; cancel after native settlement");
-    if (cursor == o.getAsJsonArray("cells").size()) {
-      if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
-      int batchCount=p.contains("survey",9)?p.getList("survey",9).size():p.getInt("surveyCount");
-      if (batch+1<batchCount) {
-        var next=j.surveyBatch(uuid,batch+1);var frozen=new LinkedHashMap<Long,String>();
-        for(var raw:next){var c=(net.minecraft.nbt.NbtCompound)raw;frozen.put(c.getLong("pos"),c.getString("before"));}
-        forceSettlement(w,town); // The prior batch's exact preimages survive before its authority moves.
-        j.authorizeBatch(uuid, p.getString("binding"), batch+1, frozen);
-        restoreBatch(o,j.plan(uuid),next,batchCount); o.addProperty("cursor", 0);
-        SettlementState.get(w).checkpoint(w); return true;
-      }
-      return finishClear(w, town, o);
-    }
+    int batchCount=p.contains("survey",9)?p.getList("survey",9).size():p.getInt("surveyCount");
+    boolean batchDone=cursor==o.getAsJsonArray("cells").size();
+    int completed=ClearingJournal.completedBatches(p)+(batchDone&&!p.getBoolean("reported")?1:0);
+    if(batchDone&&completed==batchCount){if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}return finishClear(w,town,o);}
     if (!allowBegin) { o.addProperty("state", "pending"); o.addProperty("reason", ClearingHarvest.PENDING); SettlementState.get(w).checkpoint(w); return true; }
-    var cell = o.getAsJsonArray("cells").get(cursor).getAsJsonObject(); String role = cell.get("kind").getAsString().equals("tree") ? "lumberjack" : "miner";
-    if (!o.getAsJsonObject("crew").has(role)) throw new ClearingHarvest.Wait("Assign an equipped " + role + " for this frozen face");
-    var actor = w.getEntity(UUID.fromString(o.getAsJsonObject("crew").get(role).getAsString()));
-    if (!(actor instanceof WorkerEntity worker) || !worker.isAlive() || !worker.settlement().equals(town.get("id").getAsString()) || !worker.role().equals(role)) throw new ClearingHarvest.Wait("Load the living assigned " + role);
-    Class<? extends Item> tool = switch (cell.get("tool").getAsString()) { case "axe" -> AxeItem.class; case "shovel" -> ShovelItem.class; default -> PickaxeItem.class; };
-    IOException shortage = null;
-    for (var output : WorkerEngine.stores(town, worker)) try {
-      String id = producer.begin(uuid, worker, pos(cell.getAsJsonObject("at")), cell.get("before").getAsString(), output, tool);
-      o.addProperty("operation", id); o.addProperty("state", "working"); SettlementState.get(w).checkpoint(w); return true;
-    } catch (ClearingHarvest.Wait ex) { shortage = ex; }
-      catch (IOException ex) { shortage = ex; }
-    throw new ClearingHarvest.Wait(shortage == null ? "Register loaded output capacity within worker reach" : shortage.getMessage());
+    boolean exhausted=batchDone;IOException shortage=null;
+    if(!batchDone) {
+      exhausted=true;boolean assigned=false;
+      for(String role:List.of("miner","lumberjack")) {
+        if(!o.getAsJsonObject("crew").has(role))continue;
+        var actor=w.getEntity(UUID.fromString(o.getAsJsonObject("crew").get(role).getAsString()));
+        if(!(actor instanceof WorkerEntity worker)||!worker.isAlive()||!worker.settlement().equals(town.get("id").getAsString())||!worker.role().equals(role)){shortage=new ClearingHarvest.Wait("Load the living assigned "+role);continue;}
+        assigned=true;
+        if(ClearingFrontier.invalid(worker)){WORK_STORES.remove(worker);ClearingFrontier.reset(worker);}
+        var outputs=WorkerEngine.stores(town,worker);BlockPos output=WORK_STORES.get(worker);
+        if(output==null||!outputs.contains(output)) {
+          WORK_STORES.remove(worker);
+          if(outputs.isEmpty()){shortage=new ClearingHarvest.Wait("Register loaded real output storage with an accessible supported approach");continue;}
+          String key="storeChoice_"+role;int selected=Math.floorMod(o.has(key)?o.get(key).getAsInt():0,outputs.size());output=outputs.get(selected);
+          try{ClearingStoreAdmission.address(w,output);}catch(IOException|IllegalArgumentException unavailable){shortage=new ClearingHarvest.Wait("Load the registered real output store: "+unavailable.getMessage());o.addProperty(key,(selected+1)%outputs.size());continue;}
+          if(!ClearingFrontier.delivery(w,worker,"prepare:"+uuid,output)) {
+            exhausted=false;if(ClearingFrontier.exhausted(worker)){o.addProperty(key,(selected+1)%outputs.size());ClearingFrontier.reset(worker);}
+            shortage=new ClearingHarvest.Wait("Walking/searching a loaded supported route to registered output before accepting any tool or terrain debit");continue;
+          }
+          WORK_STORES.put(worker,output);ClearingFrontier.reset(worker);
+        }
+        String token=uuid+":"+batch+":"+cursor+":"+p.getCompound("completed").getSize();
+        var choice=ClearingFrontier.step(w,worker,token,o.getAsJsonArray("cells"),p);
+        if(choice==null){exhausted&=ClearingFrontier.exhausted(worker);continue;}
+        var cell=choice.cell();Class<? extends Item> tool=switch(cell.get("tool").getAsString()){case "axe"->AxeItem.class;case "shovel"->ShovelItem.class;default->PickaxeItem.class;};
+        try {
+          ClearingApproach.stop(worker);String id=producer.begin(uuid,worker,pos(cell.getAsJsonObject("at")),cell.get("before").getAsString(),output,tool);
+          WORK_STORES.remove(worker);ClearingFrontier.reset(worker);
+          for(var crew:o.getAsJsonObject("crew").entrySet()){var other=w.getEntity(UUID.fromString(crew.getValue().getAsString()));if(other instanceof WorkerEntity staff){WORK_STORES.remove(staff);ClearingFrontier.reset(staff);}}
+          o.addProperty("operation",id);o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;
+        }catch(IOException unavailable){shortage=unavailable;WORK_STORES.remove(worker);ClearingFrontier.reset(worker);exhausted=false;}
+      }
+      if(!assigned)throw new ClearingHarvest.Wait("Load and approve equipped Miner/Lumberjack crews for the remaining frozen terrain and trees");
+    }
+    if(exhausted) {
+      // A later segment may contain the exposed entrance. Persist this segment's
+      // actual settled preimages before switching; never reorder design geometry.
+      if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
+      forceSettlement(w,town);if(batchCount>1)j.switchBatch(uuid,(batch+1)%batchCount);
+      for(var crew:o.getAsJsonObject("crew").entrySet()){var actor=w.getEntity(UUID.fromString(crew.getValue().getAsString()));if(actor instanceof WorkerEntity worker){WORK_STORES.remove(worker);ClearingFrontier.reset(worker);}}
+      o.addProperty("reason","Searching the next frozen frontier segment; expose a dry supported entrance if no segment has safe access");
+    }else o.addProperty("reason",shortage==null?"Searching/walking the exposed frozen frontier in bounded work turns":shortage.getMessage());
+    o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;
   }
 
   static void restoreBatch(JsonObject o,net.minecraft.nbt.NbtCompound authority) throws IOException {
@@ -369,7 +401,7 @@ final class ClearingOrders {
     restoreBatch(o,authority,(net.minecraft.nbt.NbtList)survey.get(current),survey.size());
   }
   private static void restoreBatch(JsonObject o,net.minecraft.nbt.NbtCompound authority,net.minecraft.nbt.NbtList nativeCells,int count) {
-    var cells=new JsonArray();for(var raw:nativeCells){var n=(net.minecraft.nbt.NbtCompound)raw;var at=BlockPos.fromLong(n.getLong("pos"));var c=new JsonObject();var pos=new JsonObject();pos.addProperty("x",at.getX());pos.addProperty("y",at.getY());pos.addProperty("z",at.getZ());c.add("at",pos);for(String key:List.of("before","kind","tool"))c.addProperty(key,n.getString(key));cells.add(c);}
+    var cells=new JsonArray();for(var raw:nativeCells){var n=(net.minecraft.nbt.NbtCompound)raw;var at=BlockPos.fromLong(n.getLong("pos"));var c=new JsonObject();var pos=new JsonObject();pos.addProperty("x",at.getX());pos.addProperty("y",at.getY());pos.addProperty("z",at.getZ());c.add("at",pos);for(String key:List.of("before","kind","tool"))c.addProperty(key,n.getString(key));if(n.contains("tree",4)){c.addProperty("tree",n.getLong("tree"));c.addProperty("rank",n.getInt("rank"));}cells.add(c);}
     o.add("cells",cells);o.add("batches",new JsonArray());o.addProperty("batchIndex",authority.getInt("batch"));o.addProperty("batchCount",count);o.addProperty("paged",true);o.addProperty("cursor",authority.getInt("progress"));
   }
 
@@ -379,11 +411,12 @@ final class ClearingOrders {
     if(!job.has("before")||!job.has("beforePalette"))throw new IOException("Frozen construction preimage missing; preserve original journal");
     var before=job.getAsJsonArray("before");var palette=job.getAsJsonArray("beforePalette");var cells=job.getAsJsonObject("template").getAsJsonArray("blocks");var origin=pos(o.getAsJsonObject("origin"));
     if(before.size()!=cells.size())throw new IOException("Frozen construction preimage length differs");
-    String token=authority.getInt("batch")+":"+authority.getInt("progress");
+    String token=authority.getInt("batch")+":"+authority.getInt("progress")+":"+authority.getCompound("completed").getSize();
     if(!o.has("preimageToken")||!o.get("preimageToken").getAsString().equals(token)){o.addProperty("preimageToken",token);o.addProperty("preimageCursor",0);}
-    if(authority.getInt("progress")==0)return true;
+    if(authority.getInt("progress")==0&&authority.getCompound("completed").isEmpty())return true;
     var harvested=new HashMap<Long,String>();var sequence=authority.getLongArray("sequence");
     for(int n=0;n<authority.getInt("progress");n++)harvested.put(sequence[n],authority.getCompound("cells").getString(Long.toString(sequence[n])));
+    for(String at:authority.getCompound("completed").getKeys())if(authority.getCompound("completed").getBoolean(at))harvested.put(Long.parseLong(at),authority.getCompound("cells").getString(at));
     String air=NativeCatalog.encode(Blocks.AIR.getDefaultState());int airIndex=-1;
     for(int n=0;n<palette.size();n++)if(palette.get(n).getAsString().equals(air))airIndex=n;
     var window=ClearingScan.window(o.get("preimageCursor").getAsInt(),cells.size());var changed=new ArrayList<Integer>();

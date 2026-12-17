@@ -211,4 +211,47 @@ class ClearingJournalTest {
     // Typed protocol state only. Native output protection and cancellation have a server fixture.
   }
 
+  // These typed WAL transitions are not a substitute for actual native harvest receipts.
+  private static void settleProtocolFixture(ClearingJournal j,String id)throws Exception {
+    var r=j.get(id);r.putString("phase","done");r.putBoolean("harvested",true);r.putBoolean("toolSettled",true);j.put(id,r);j.advance(id);r=j.get(id);r.putBoolean("receiptsRetired",true);j.put(id,r);j.retire(id);
+  }
+  private static NbtList nativeSegment(long... positions) {
+    var result=new NbtList();for(long at:positions){var c=new NbtCompound();c.putLong("pos",at);c.putString("before","minecraft:stone");c.putString("kind","terrain");c.putString("tool","pickaxe");result.add(c);}return result;
+  }
+  @Test void noncontiguousFrontierProofSurvivesRestartWithoutMovingTheFrozenCursorAcrossAHole()throws Exception {
+    var file=directory.resolve("frontier.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();var cells=new LinkedHashMap<Long,String>();cells.put(1L,"minecraft:stone");cells.put(2L,"minecraft:stone");j.authorizeBatch(order,"immutable",0,cells);var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));
+    j=new ClearingJournal(file,(a,b)->{});assertEquals(0,j.plan(order).getInt("progress"));assertTrue(j.plan(order).getCompound("completed").getBoolean("2"));
+    var cold=j;assertThrows(java.io.IOException.class,()->cold.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));assertEquals(2,j.plan(order).getInt("progress"));assertArrayEquals(new long[]{1,2},j.plan(order).getLongArray("sequence"));
+  }
+  @Test void partialFrontierBatchesSwitchColdAndRepeatedNoChangeArchivesRemainReadableThroughGc()throws Exception {
+    var file=directory.resolve("frontier-pages.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();var cells=new LinkedHashMap<Long,String>();cells.put(1L,"minecraft:stone");cells.put(2L,"minecraft:stone");j.authorizeBatch(order,"immutable",0,cells);j.freezeBatch(order,0,2,nativeSegment(1,2));j.freezeBatch(order,1,2,nativeSegment(3));var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));j.switchBatch(order,1);
+    j=new ClearingJournal(file,(a,b)->{});j.switchBatch(order,0);assertTrue(j.plan(order).getCompound("completed").getBoolean("2"));assertEquals(0,j.plan(order).getInt("progress"));
+    for(int n=0;n<3;n++){j.switchBatch(order,1);j.switchBatch(order,0);j.maintain(16);j=new ClearingJournal(file,(a,b)->{});assertArrayEquals(new long[]{1,2},j.plan(order).getLongArray("sequence"));}
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));j.switchBatch(order,1);assertEquals(1,ClearingJournal.completedBatches(j.plan(order)));settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(3,"minecraft:stone"),0,tool,address()));j.finishOrder(order,"clear");for(int n=0;n<120;n++)j.maintain(16);assertEquals("clear",new ClearingJournal(file,(a,b)->{}).terminal(order).getString("state"));
+  }
+  @Test void oldMonotonicBatchPrefixMigratesAsCompletedAndNeverReissuesRetiredCells()throws Exception {
+    var j=new ClearingJournal(directory.resolve("legacy-prefix.nbt"),(a,b)->{});var order=UUID.randomUUID();j.authorizeBatch(order,"old",0,Map.of(1L,"minecraft:stone"));var survey=new NbtList();survey.add(nativeSegment(1));survey.add(nativeSegment(2));survey.add(nativeSegment(3));j.freezeSurvey(order,survey);var tool=new NbtCompound();tool.putString("id","minecraft:iron_pickaxe");
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));j.authorizeBatch(order,"old",1,Map.of(2L,"minecraft:stone"));settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));j.authorizeBatch(order,"old",2,Map.of(3L,"minecraft:stone"));
+    j.switchBatch(order,0);assertEquals(1,j.plan(order).getInt("progress"));assertTrue(j.plan(order).getBoolean("reported"));assertEquals(2,ClearingJournal.completedBatches(j.plan(order)));assertThrows(java.io.IOException.class,()->j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));j.switchBatch(order,2);assertEquals(0,j.plan(order).getInt("progress"));
+  }
+  @Test void treeAttachmentDependencyIsGlobalAcrossColdFrontierBatchSwitches()throws Exception {
+    var file=directory.resolve("tree-frontier.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();j.authorizeBatch(order,"tree",0,Map.of(1L,"minecraft:stone"));
+    for(int batch=0;batch<2;batch++){var segment=nativeSegment(batch+1);var c=segment.getCompound(0);c.putString("kind","tree");c.putString("tool","axe");c.putLong("tree",917);c.putInt("rank",batch);j.freezeBatch(order,batch,2,segment);}
+    var tool=new NbtCompound();tool.putString("id","minecraft:diamond_axe");j.switchBatch(order,1);assertFalse(ClearingJournal.treeReady(j.plan(order),2));var blocked=j;assertThrows(java.io.IOException.class,()->blocked.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));
+    j.switchBatch(order,0);settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address()));j=new ClearingJournal(file,(a,b)->{});j.switchBatch(order,1);assertTrue(ClearingJournal.treeReady(j.plan(order),2));assertEquals(1,j.plan(order).getCompound("treeProgress").getInt("917"));
+  }
+
+  @Test void generationReceiptPreservesLoadTimeChangesAndMalformedBitmapsRemainConservative() {
+    var at=new BlockPos(2,12,3);var before=ClearingProtection.remember(null,at);assertFalse(before.getBoolean("generated"));var generated=ClearingProtection.generated(before);assertTrue(generated.getBoolean("generated"));assertTrue(ClearingProtection.protectedIn(generated,at));assertFalse(ClearingProtection.protectedIn(generated,at.east()));
+    var malformed=new NbtCompound();malformed.putInt("version",2);malformed.putString("sections","unknown raw data");assertEquals(malformed,ClearingProtection.remember(malformed,at));assertTrue(ClearingProtection.protectedIn(ClearingProtection.generated(malformed),at.east()));
+  }
+
+  @Test void overlappingCrewsCannotIssueTheSameFaceBeforeTheOriginalNativeOperationRetires()throws Exception {
+    var j=new ClearingJournal(directory.resolve("two-crews.nbt"),(a,b)->{});var a=UUID.randomUUID();var b=UUID.randomUUID();j.authorizeBatch(a,"one",0,Map.of(7L,"minecraft:stone"));j.authorizeBatch(b,"two",0,Map.of(7L,"minecraft:stone"));var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");String first=j.issue(a,UUID.randomUUID(),new ClearingJournal.BlockPosData(7,"minecraft:stone"),0,tool,address());
+    assertThrows(java.io.IOException.class,()->j.issue(b,UUID.randomUUID(),new ClearingJournal.BlockPosData(7,"minecraft:stone"),0,tool,address()));assertEquals(Set.of(first),j.ids());assertEquals(0,j.plan(b).getInt("progress"));
+  }
+
 }

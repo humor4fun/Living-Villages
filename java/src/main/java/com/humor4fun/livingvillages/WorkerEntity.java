@@ -236,6 +236,10 @@ public class WorkerEntity extends VillagerEntity {
 
   @Override
   protected void mobTick() {
+    if(ClearingToolIssue.busy(this)) {
+      if(!ClearingApproach.moving(this))getNavigation().stop();
+      return; // Navigation ticks in MobEntity; vanilla brain must not replace its checked path.
+    }
     if (FactionCustody.busy(this)) {
       getNavigation().stop();
       return;

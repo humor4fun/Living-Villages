@@ -20,6 +20,14 @@ def cases(report):
     return found
 
 required_server = [
+    'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders',
+    'actualNativeStructureStartBoundsProtectNaturalLookingForeignBuildWithoutWholeChunkLock',
+    'actualNativeRaycastAndLivingSupportPreventHiddenFaceAndOwnFloorToolIssuance',
+    'nativeStandingSupportLostAtPrivateToolWriteLeavesOriginalToolAndOreIntact',
+    'nativeOneStepNavigationStopsBeforeChangedSupportAndRejectsGapWaterAndRoof',
+    'actualNewChunkGenerationRetainsEarlierLoadListenerMutationInsteadOfCertifyingIt',
+    'explicitLegacyMissingHistoryModelNeverTreatsMatchingNativeStoneAsNaturalProof',
+    'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore',
     'nativeCapacityHoldsEmptySlotsAndForeignFillCancelsWithoutTerrainOrToolDebit',
     'privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
     'eachSourceNativeWriteSyncReadFailureExposesNeitherLiveAirNorPublicLoot',
@@ -40,6 +48,12 @@ required_server = [
     'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign',
 ]
 required_units = [
+    'overlappingCrewsCannotIssueTheSameFaceBeforeTheOriginalNativeOperationRetires',
+    'generationReceiptPreservesLoadTimeChangesAndMalformedBitmapsRemainConservative',
+    'noncontiguousFrontierProofSurvivesRestartWithoutMovingTheFrozenCursorAcrossAHole',
+    'partialFrontierBatchesSwitchColdAndRepeatedNoChangeArchivesRemainReadableThroughGc',
+    'oldMonotonicBatchPrefixMigratesAsCompletedAndNeverReissuesRetiredCells',
+    'treeAttachmentDependencyIsGlobalAcrossColdFrontierBatchSwitches',
     'checkedCapacityRoundTripsAndReleasesOnlySettledPhysicalObligations',
     'oldPendingConstructionNbtRoundTripDoesNotCreateOrRewriteClearing',
     'checkedIssuanceSurvivesFreshObjectsAndStaleCellCannotReplayAfterRetirement',

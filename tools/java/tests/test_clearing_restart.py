@@ -46,6 +46,14 @@ class RestartPlanTests(unittest.TestCase):
                     runner.check_resume(self.row,self.token,self.head,0,self.first,{**done,**patch},proof)
             runner.check_resume(self.row,self.token,self.head,0,self.first,done,proof)
 
+    def test_initial_admission_defaults_to_six_independent_seed_resume_worlds(self):
+        rows=runner.matrix()
+        self.assertEqual(len(rows),6)
+        self.assertEqual([r['scenario'] for r in rows],runner.CASES)
+        self.assertTrue(all('stage' not in r for r in rows))
+        # Actual execution uses a fresh run directory per row and two native processes;
+        # this offline plan check does not execute any Minecraft prefix.
+
     def test_complete_matrix_covers_each_native_participant_and_both_real_hook_edges(self):
         rows=runner.matrix(True)
         self.assertEqual(len(rows),len({r['name'] for r in rows}))

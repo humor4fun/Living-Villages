@@ -96,7 +96,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     var opaque=new NbtCompound();opaque.putByteArray("foreign:restart-payload",new byte[]{-1,0,19,71});tool.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));worker.pack().setStack(0,tool);
     NativeStoreCustody.persist(w,source);NativeStoreCustody.persist(w,output);NativeStoreCustody.persist(w,collectorAt);
     journal=new ClearingJournal(wal,this::walBoundary);var order=UUID.randomUUID();journal.authorize(order,Map.of(source.asLong(),NativeCatalog.encode(w.getBlockState(source))));producer=new ClearingHarvest(w,journal,this::nativeBoundary);
-    id=producer.begin(order,worker,source,NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);
+    id=producer.begin(order,worker,ClearingSourceGameTests.fixtureNatural(w,source),NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);
     control=new NbtCompound();control.putString("token",token);control.putString("head",sourceHead);control.putString("case",scenario);control.putString("operation",id);control.putUuid("worker",worker.getUuid());control.put("tool",tool.encode(w.getRegistryManager()));
     CustodyJournal.write(folder.resolve("control.nbt"),control);
   }

@@ -99,6 +99,8 @@ public final class SettlementControls {
     if (!Set.of("survey", "pricing", "funding", "walking").contains(job.get("phase").getAsString()))
       throw new IllegalArgumentException(
           "A paid or generating project must finish or retry its saved journal.");
+    if(ClearingOrders.blocks(town)||ClearingOrders.hasNativeObligations(world,town))
+      throw new IllegalArgumentException("Cancel clearing and settle its accepted native harvest/tool before explicitly resurveying the unpaid project.");
     if (job.has("request")) NativeBlueprints.cancel(job.get("request").getAsString());
     for (String key :
         List.of(
@@ -111,6 +113,7 @@ public final class SettlementControls {
             "request",
             "generationError",
             "verificationCursor")) job.remove(key);
+    job.remove("clearingRequired"); // Explicit unpaid resurvey replaces the old obstruction preimage.
     job.addProperty("phase", "survey");
     job.addProperty("candidate", 0);
     job.addProperty("cursor", 0);
