@@ -1,6 +1,6 @@
 import {designMetadata} from "./design-metadata.js";
 import {isBuildableGround} from "./blueprints.js";
-import {plaqueText} from "./building-info.js";
+import {plaqueText,plaqueNameLines} from "./building-info.js";
 
 const signType=b=>`minecraft:${!b.palette?.wood || b.palette.wood==="oak" ? "" : b.palette.wood+"_"}standing_sign`;
 const same=(a,b)=>a && b && a.x===b.x && a.y===b.y && a.z===b.z;
@@ -9,7 +9,7 @@ const same=(a,b)=>a && b && a.x===b.x && a.y===b.y && a.z===b.z;
 export function createBuildingPlaques({dimension,BlockPermutation,SignSide,save}) {
   const block=p=>{try{return dimension().getBlock(p);}catch{return undefined;}};
   const supported=(p,v)=>{const below=block({...p,y:p.y-1});return below?.isSolid && isBuildableGround(below,v.groundTypes);};
-  const owns=(sign,b)=>sign?.getText()?.split("\n").slice(0,2).join(" ")===b.name;
+  const owns=(sign,b)=>[b.name,plaqueNameLines(b.name).join(" ")].includes(sign?.getText()?.split("\n").slice(0,2).join(" "));
   function refresh(v,b,villages) {
     if(!b.name)return;
     const type=signType(b);

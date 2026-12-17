@@ -69,9 +69,9 @@ test("Runtime: plaque health and material requests update immediately after paym
   const r=await setup(),p=r.player("parent",[["minecraft:oak_log",64],["minecraft:cobblestone",64]]);
   await choose(r,p,1);await r.drain();await reinforceFromMenu(r,p);
   const b=parseState(r.saved).villages[0].completed[0],sign=r.dimension.getBlock(b.plaque).getComponent("minecraft:sign");
-  assert(sign.getText().includes("R1 B100%"));
+  assert(sign.getText().includes("R: 1 B: 100%"));
   const block=r.dimension.getBlock(b.origin),event={dimension:r.dimension,blocks:[block],getImpactedBlocks(){return this.blocks;},setImpactedBlocks(blocks){this.blocks=blocks;}};
-  r.explosion(event);await r.flush();assert(sign.getText().includes("R1 B99%"));
+  r.explosion(event);await r.flush();assert(sign.getText().includes("R: 1 B: 99%"));
   r.blockInteract({block:r.dimension.getBlock(b.plaque),player:p,isFirstEvent:true});await r.flush();
   assert(r.forms.at(-1).body.includes(`Blast durability: ${b.reinforcement.durability-1}/${b.reinforcement.durability}`));
 });

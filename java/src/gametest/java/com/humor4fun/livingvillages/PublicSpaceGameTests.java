@@ -377,6 +377,56 @@ public class PublicSpaceGameTests implements FabricGameTest {
         c.assertTrue(value.length()<=15,"Physical native sign line stays legible"); if(!value.isEmpty()) words.add(value);
       }
       c.assertEquals(String.join(" ",words),f.building.get("name").getAsString(),"Complete stable name appears on actual native sign");
+      // Emulate the merged #10 name-only plaque, then let the ordinary audit
+      // migrate it. The saved record (including stock and payment state) stays exact.
+      sign.setText(sign.getFrontText(),false);
+      var armorPlan=f.template.getAsJsonObject("reinforcement");
+      long points=PublicSpaceRules.integer(armorPlan,"points",0);
+      var originalArmor=f.building.has("reinforcement") ? f.building.get("reinforcement").deepCopy() : null;
+      for(int percent:new int[]{0,85,100}) {
+        var armor=new JsonObject();armor.addProperty("level",2);
+        armor.addProperty("durability",points*2*percent/100);armor.add("donations",new JsonObject());
+        f.building.add("reinforcement",armor);
+        var before=f.building.deepCopy();
+        PublicSpaces.plaque(w,f.town,f.building,f.template);
+        var expected=PublicSpaceRules.plaqueValues(f.building,armorPlan);
+        for(int line=0;line<4;line++) {
+          String actual=sign.getBackText().getMessage(line,false).getString();
+          c.assertEquals(actual,expected.get(line),"Native reverse values refresh through normal audit");
+          c.assertTrue(actual.length()<=15,"Native values stay within sign line budget");
+        }
+        c.assertTrue(f.building.equals(before),"Plaque refresh preserves the whole saved building and payment record");
+      }
+      String savedName=f.building.get("name").getAsString();
+      String longName="Extraordinarilylong Copper Willow Reinforced Workshop Hall 99";
+      f.building.addProperty("name",longName);
+      var longLines=PublicSpaceRules.nameLines(longName);
+      for(boolean side:new boolean[]{true,false}) {
+        var text=sign.getText(side);
+        for(int line=0;line<4;line++) text=text.withMessage(line,Text.literal(line<longLines.size()?longLines.get(line):""));
+        sign.setText(text,side);
+      }
+      var largeTemplate=f.template.deepCopy();
+      largeTemplate.add("reinforcement",com.google.gson.JsonParser.parseString("{\"points\":1,\"needs\":{\"logs\":9007199254740991,\"minecraft:cobblestone\":9007199254740991}}"));
+      f.building.add("reinforcement",com.google.gson.JsonParser.parseString("{\"level\":9007199254740991,\"durability\":9007199254740991}"));
+      var largeBefore=f.building.deepCopy();
+      PublicSpaces.plaque(w,f.town,f.building,largeTemplate);
+      for(int line=0;line<4;line++) {
+        c.assertTrue(sign.getFrontText().getMessage(line,false).getString().length()<=15,"Long display fits actual front sign");
+        c.assertEquals(sign.getBackText().getMessage(line,false).getString(),PublicSpaceRules.plaqueValues(f.building,largeTemplate.getAsJsonObject("reinforcement")).get(line),"Large counts fit actual reverse sign");
+      }
+      c.assertTrue(f.building.equals(largeBefore),"Native large-value display does not change saved identity or accounting");
+      f.building.addProperty("name",savedName);
+      for(boolean side:new boolean[]{true,false}) {
+        var text=sign.getText(side);
+        for(int line=0;line<4;line++) text=text.withMessage(line,Text.literal(line<words.size()?words.get(line):""));
+        sign.setText(text,side);
+      }
+      if(originalArmor==null) f.building.remove("reinforcement"); else f.building.add("reinforcement",originalArmor);
+      PublicSpaces.plaque(w,f.town,f.building,f.template);
+      sign.setText(sign.getBackText().withMessage(1,Text.literal("Player reverse")),false);
+      PublicSpaces.plaque(w,f.town,f.building,f.template);
+      c.assertEquals(sign.getBackText().getMessage(1,false).getString(),"Player reverse","Audit preserves player edits on reverse");
       sign.setText(sign.getFrontText().withMessage(0,Text.literal("Player edit")),true);
       PublicSpaces.plaque(w,f.town,f.building,f.template);
       c.assertEquals(sign.getFrontText().getMessage(0,false).getString(),"Player edit","Plaque audit preserves a player's sign edits");

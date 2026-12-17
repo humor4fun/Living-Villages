@@ -36,9 +36,20 @@ function short(n) {
   for(const [size,suffix] of [[1e12,"t"],[1e9,"b"],[1e6,"m"],[1e3,"k"]])if(n>=size)return `${Math.floor(n/size)}${suffix}`;
   return String(n);
 }
-export function plaqueText(b) {
-  const words=b.name.split(" "),r=reinforcementInfo(b),needs=remainingReinforcement(b);
+// Display-only clipping never changes a saved identity. Two conservative 15-character
+// lines leave the other two native sign lines for the live reinforcement values.
+export function plaqueNameLines(name) {
+  const words=name.split(" ");
+  return [words.slice(0,2).join(" "),words.slice(2).join(" ")].map(line=>line.length>15 ? line.slice(0,12)+"..." : line);
+}
+export function plaqueValueText(r,needs) {
   const logs=needs.logs ?? 0,stone=needs["minecraft:cobblestone"] ?? 0;
-  const health=r.maxDurability ? `B${Math.floor(r.durability/r.maxDurability*100)}%` : "No armor";
-  return {front:`${words.slice(0,2).join(" ")}\n${words.slice(2).join(" ")}\nR${short(r.level)} ${health}\nL${short(logs)} M${short(stone)} Tap`,back:`Next reinforce\nLogs: ${short(logs)}\nMasonry: ${short(stone)}\nTap for details`};
+  const level=`R: ${short(r.level)}`,health=`B: ${r.maxDurability ? Math.floor(r.durability/r.maxDurability*100) : 0}%`;
+  const status=`${level} ${health}`,materials=`L: ${short(logs)} M: ${short(stone)}`;
+  return {front:(status.length<=15 ? [status,materials.length<=15 ? materials : "See reverse"] : [level,health]).join("\n"),
+    back:`Next reinforce\nL: ${short(logs)}\nM: ${short(stone)}\nTap for details`};
+}
+export function plaqueText(b) {
+  const text=plaqueValueText(reinforcementInfo(b),remainingReinforcement(b));
+  return {...text,front:[...plaqueNameLines(b.name),text.front].join("\n")};
 }
