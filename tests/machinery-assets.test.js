@@ -149,3 +149,14 @@ test('Native elapsed fixture source guard keeps automatic scheduling separate fr
  // This guard checks fixture structure only; an admitted real server run must
  // earn the elapsed-time/production-scheduling evidence.
 });
+
+test('Native fresh projection source guard hydrates captured WAL before spawn without moving custody boundaries',()=>{
+ const source=fs.readFileSync(new URL('../java/src/main/java/com/humor4fun/livingvillages/DurablePumpPackets.java',import.meta.url),'utf8');
+ const inject=source.slice(source.indexOf('  static void inject('),source.indexOf('  static PumpPacketEntity carrier('));
+ const boundaries=['PacketJournal.checkpoint(w);','source.inventory().removeStack(source.index(), 1)','source.inventory().markDirty();','receipt(w, source.pos(), key(r, "extract"), true);','hydrate(w, r, p);','w.spawnEntity(p)'];
+ let previous=-1;for(const boundary of boundaries){const position=inject.indexOf(boundary);assert(position>previous,boundary+' must retain write-ahead/debit/receipt/hydration/spawn order');previous=position;}
+ const tests=fs.readFileSync(new URL('../java/src/gametest/java/com/humor4fun/livingvillages/PumpTierGameTests.java',import.meta.url),'utf8');
+ assert(tests.includes('freshLiveProjectionMatchesCapturedWalBeforeFirstTickAcrossTierSwitchAndReload'));
+ assert(tests.includes('c.assertEquals(returning.tier,newTier,"Next item adopts new tier");returning.tick();'));
+ // Structural regression guard only. Native coherence still needs the admitted server test.
+});

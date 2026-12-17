@@ -236,8 +236,10 @@ final class DurablePumpPackets {
     source.inventory().markDirty();
     receipt(w, source.pos(), key(r, "extract"), true);
     if (w.getBlockEntity(controller) instanceof MachineBlockEntity m) m.freshExtraction = true;
-    p.phase = "prepared";
-    p.status = r.getString("status");
+    // Initialize only this fresh private projection from the captured WAL before
+    // exposing it. A controller replacement must never retime retained custody.
+    // The write-ahead snapshot, native debit and receipt above keep their order.
+    hydrate(w, r, p);
     if (!w.spawnEntity(p)) r.putString("status", "Native projection missing; WAL custody retained");
   }
 

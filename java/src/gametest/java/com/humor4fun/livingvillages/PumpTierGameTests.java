@@ -87,6 +87,86 @@ public class PumpTierGameTests implements FabricGameTest {
     }
     c.complete();
   }
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "pump_tiers")
+  public void freshLiveProjectionMatchesCapturedWalBeforeFirstTickAcrossTierSwitchAndReload(TestContext c) {
+    var w = c.getWorld();
+    var pump = c.getAbsolutePos(new BlockPos(3, 4, 3));
+    var source = pump.west(); var end = pump.east(2);
+    for (int tier = 1; tier <= 8; tier++) {
+      w.setBlockState(source, Blocks.BARREL.getDefaultState());
+      w.setBlockState(end, Blocks.BARREL.getDefaultState());
+      w.setBlockState(pump.east(), VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.X));
+      w.setBlockState(pump, VillageBlocks.PUMPS[tier - 1].getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+      var from = NativeInventories.at(w, source); var to = NativeInventories.at(w, end);
+      from.clear(); to.clear();
+      var item = new ItemStack(Items.GOLD_INGOT, 3);
+      item.set(DataComponentTypes.CUSTOM_NAME, net.minecraft.text.Text.literal("Fresh projection tier " + tier));
+      var opaque = new NbtCompound(); opaque.putIntArray("foreign:projection", new int[] {tier, 4, 8, 15});
+      item.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(opaque));
+      item.set(DataComponentTypes.MAX_STACK_SIZE, 16);
+      item.set(DataComponentTypes.LORE, new net.minecraft.component.type.LoreComponent(List.of(net.minecraft.text.Text.literal("Retain native custody"))));
+      from.setStack(0, item.copy());
+      ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+      // Inspect the actual spawned object immediately: no tick, receipt flush,
+      // lookup hydration or caller-provided tier may repair this initial view.
+      var p = assertFreshProjection(c, pump, item, tier);
+      c.assertTrue(ItemStack.areEqual(from.getStack(0), item.copyWithCount(2)) && to.isEmpty(), "One native debit before any movement or public credit");
+      var packetId = record(w, pump).getUuid("packet");
+      int nextTier = tier == 8 ? 1 : tier + 1;
+      w.setBlockState(pump, VillageBlocks.PUMPS[nextTier - 1].getDefaultState().with(MachineBlock.FACING, Direction.NORTH));
+      c.assertTrue(PumpPackets.carrier(w, pump) == p && p.tier == tier && p.direction == Direction.EAST,
+          "Existing live lookup retains captured tier/facing despite controller changes");
+      // V2 entity NBT intentionally owns no payload; WAL remains authoritative.
+      var saved = new NbtCompound(); p.writeCustomDataToNbt(saved);
+      c.assertEquals(saved.getInt("pumpTier"), tier, "Immediate entity serialization has the captured tier");
+      c.assertTrue(saved.getList("Items", 10).isEmpty(), "V2 entity serialization cannot create a second payload owner");
+      p.discard();
+      var reloaded = PumpPackets.carrier(w, pump);
+      c.assertTrue(reloaded != p && reloaded.getUuid().equals(record(w, pump).getUuid("carrier")), "Reload replaces only the projection lease");
+      c.assertTrue(packetId.equals(record(w, pump).getUuid("packet")), "Stable native packet identity survives projection reload");
+      c.assertTrue(assertFreshProjection(c, pump, item, tier) == reloaded, "Reload immediately agrees with captured WAL, never the new controller tier");
+      c.assertTrue(ItemStack.areEqual(from.getStack(0), item.copyWithCount(2)), "Reload never debits the source again");
+      w.setBlockState(pump, w.getBlockState(pump).with(MachineBlock.FACING, Direction.EAST));
+      PumpPackets.flushCompleted(w);
+      for (int tick = 0; tick < 50 && !reloaded.phase.equals("arrival"); tick++) PumpPackets.step(w, reloaded);
+      c.assertTrue(reloaded.phase.equals("arrival"), "First captured packet reaches private admission");
+      PumpPackets.flushCompleted(w);
+      c.assertTrue(PumpPackets.describe(w, pump) == null && ItemStack.areEqual(to.getStack(0), item.copyWithCount(1)), "First item delivers once with exact native components");
+      var delivered = to.removeStack(0); to.markDirty();
+      ((MachineBlockEntity) w.getBlockEntity(pump)).cycle(w);
+      var next = assertFreshProjection(c, pump, item, nextTier);
+      c.assertTrue(ItemStack.areEqual(from.getStack(0), item.copyWithCount(1)), "New capture consumes one more actual item");
+      PumpPackets.flushCompleted(w); PumpPackets.step(w, next);
+      PumpPackets.requestReturn(w, pump);
+      for (int tick = 0; tick < 4 && !next.phase.equals("arrival"); tick++) PumpPackets.step(w, next);
+      c.assertTrue(next.phase.equals("arrival"), "Fresh next-tier custody can return normally");
+      PumpPackets.flushCompleted(w);
+      c.assertTrue(PumpPackets.describe(w, pump) == null && ItemStack.areEqual(from.getStack(0), item.copyWithCount(2)) && ItemStack.areEqual(delivered, item.copyWithCount(1)) && from.getStack(0).getCount() + delivered.getCount() == 3 && to.isEmpty(),
+          "Two retained source items plus one delivered item conserve original three; return does not credit output");
+      c.assertTrue(((MachineBlockEntity) w.getBlockEntity(pump)).pumpPaused, "Return pauses before another extraction");
+      w.setBlockState(pump, Blocks.AIR.getDefaultState());
+    }
+    c.complete();
+  }
+
+  private static PumpPacketEntity assertFreshProjection(TestContext c, BlockPos pump, ItemStack original, int tier) {
+    var w = c.getWorld(); var r = record(w, pump);
+    var entity = w.getEntity(r.getUuid("carrier"));
+    c.assertTrue(entity instanceof PumpPacketEntity, "Fresh projection must already be spawned, not manufactured by a read");
+    var p = (PumpPacketEntity) entity;
+    c.assertEquals(r.getInt("pumpTier"), tier, "Expected tier is captured authoritatively");
+    c.assertEquals(p.tier, r.getInt("pumpTier"), "Live fresh tier matches WAL before first tick");
+    c.assertTrue(p.journalVersion == 2 && p.phase.equals(r.getString("phase")) && p.phase.equals("extract") && p.status.equals(r.getString("status")),
+        "Fresh phase/status agree with unproved extraction, without early transit");
+    c.assertTrue(p.progress == r.getInt("progress") && p.distanceUnits == r.getInt("distanceUnits") && p.distanceUnits == 0,
+        "Fresh progress stands at the captured WAL origin");
+    c.assertTrue(p.controller.equals(pump) && p.destination.equals(pump.east(2)) && p.direction == Direction.EAST && !p.returning,
+        "Fresh pinned route/facing and return state match capture");
+    c.assertTrue(p.getPos().squaredDistanceTo(Vec3d.ofCenter(pump)) < 1e-12 && p.item.getCount() == 1 && ItemStack.areEqual(p.item, original.copyWithCount(1)),
+        "Fresh native position and exact one-item named/opaque payload are initialized before exposure");
+    return p;
+  }
+
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "pump_tiers_elapsed", tickLimit = 600)
   public void automaticProductionTravelMeasuresAllEightRatesAcrossElapsedWorldTicks(TestContext c) {
     var w = c.getWorld();

@@ -87,3 +87,28 @@ source/evidence bindings and new unrun frozen full plans. Source catalog generat
 is included for the tracer geometry. Generated guide/PDF freshness, packaging,
 release publication and physical Minecraft/Android/Xbox acceptance are deferred;
 Node mock tests do not establish these results. No hosted result is claimed.
+
+
+## Fresh native projection initialization repair
+
+The admitted native run on `6f0778c` passed the automatic elapsed-world-tick case
+but failed the original rich custody case on its first next-tier assertion: the
+WAL correctly captured tier 8, while the freshly spawned projection still had its
+tier 1 default until its first step. This was an initialization defect, without
+observed wrong-speed travel. The later loops/returns in that failed case did not
+execute; unit tests had not run. The separate old-head canonical npm run passed
+2898 cases. None of these results transfers to a repair head.
+
+Fresh injection now uses the existing exact-WAL hydration after its unchanged
+write-ahead commit, native source debit and receipt, before spawning the new
+private projection. Captured tier, progress, pinned route, phase and exact payload
+are coherent at first exposure. Existing live-carrier lookup is unchanged; no
+current-controller overwrite or generic lookup hydration masks interference.
+
+An additive native fixture checks immediate fresh entity/WAL coherence before any
+tick or flush for all eight tiers, exact named/opaque/lore components, entity NBT
+without a second V2 payload owner, controller tier/facing replacement, retained
+capture through projection reload, next-tier injection and native return/item
+conservation. The original failing assertion, its step counts and all earlier
+elapsed/custody/metadata/recovery assertions remain unchanged. Fresh native
+execution requires manager admission; source guards alone are not native proof.
