@@ -41,11 +41,14 @@ test('Guide CI: callable/manual producer leaves push and PR triggers to its veri
 test('Guide CI: official assets are verified with a job token before renderer imports on every cache hit or miss',()=>{
  const workflow=fs.readFileSync(path.join(ROOT,'.github/workflows/guidebook.yml'),'utf8');
  const steps=workflow.split(/^      - /m).slice(1);
- const fetch=steps.findIndex(s=>/^        run: npm run guidebook:assets$/m.test(s));
- const renderer=steps.findIndex(s=>/^        run: npm run guidebook:render:test$/m.test(s));
+ const runner=steps.find(s=>/run: python3 tools\/release\/execution.py --kind guide/.test(s));
+ assert(runner,'Guide gates must execute through the recorded runner');
+ assert.match(runner,/GH_TOKEN: \$\{\{ github.token \}\}/);
+ assert.doesNotMatch(runner,/^        if:/m,'Restored caches still need verification and repair');
+ const execution=fs.readFileSync(path.join(ROOT,'tools/release/execution.py'),'utf8');
+ const fetch=execution.indexOf("['npm', 'run', 'guidebook:assets']");
+ const renderer=execution.indexOf("['npm', 'run', 'guidebook:render:test']");
  assert(fetch>=0&&renderer>fetch,'A cold cache must be populated before render_geometry imports its metadata');
- assert.match(steps[fetch],/GH_TOKEN: \$\{\{ github.token \}\}/);
- assert.doesNotMatch(steps[fetch],/^        if:/m,'Restored caches still need verification and repair');
 });
 test('Guide assets: cold cache is populated, corrupt/missing entries repaired, verified entries reused offline',async()=>{
  const cache=scratch('cold-cache-test-');

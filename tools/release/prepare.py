@@ -147,6 +147,10 @@ def capture(root, kind, platform, output):
         validate_addon(file.read_bytes(), root)
     else:
         file = root / "java/build/libs" / ("living-villages-java-" + meta["javaVersion"] + ".jar")
+        from native import verify as verify_native, STATE
+        recorded = verify_native(root, root / STATE)
+        require(Path(recorded['path']).resolve() == file.resolve()
+                and recorded['sha256'] == sha256(file.read_bytes()), 'Captured JAR differs from verified fresh native output')
         validate_jar(file.read_bytes(), meta)
     (output / file.name).write_bytes(file.read_bytes())
     write_inventory(output, {"kind": kind, "commit": commit, "version": meta["version"], "javaVersion": meta["javaVersion"], "platform": platform, "runId": os.environ.get("GITHUB_RUN_ID", "local"), "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT", "local")})
@@ -204,6 +208,7 @@ def restore_guide(root, folder, commit):
             target.write_bytes(data)
 
 def prepare(root, tag, commit, artifacts, output):
+    from execution import validate_execution
     require(bool(SHA.fullmatch(commit)), "Invalid release commit")
     metadata = source_metadata(root, tag)
     require(not output.exists() or not any(output.iterdir()), "Release output must be empty; choose a new directory")
@@ -213,13 +218,22 @@ def prepare(root, tag, commit, artifacts, output):
     require(linux_manifest["javaVersion"] == mac_manifest["javaVersion"] == metadata["javaVersion"], "Native artifact Java version differs")
     require(bedrock_manifest["platform"] == "ubuntu-latest", "Missing verified Bedrock host metadata")
     require(linux_manifest["platform"] == "ubuntu-latest" and mac_manifest["platform"] == "macos-latest", "Both native Java hosts must provide their own artifact")
+    guide_manifest, guide, web = validate_guide(artifacts / "living-villages-guide", commit, metadata)
+    for manifest, files, kind, host in ((bedrock_manifest, bedrock, "bedrock", "ubuntu-latest"),
+                                        (linux_manifest, linux, "java", "ubuntu-latest"),
+                                        (mac_manifest, mac, "java", "macos-latest")):
+        validate_execution(manifest, kind, host, files)
+        for name in list(files):
+            if name.startswith("verification/"):
+                del files[name]
+    _, guide_files = load_inventory(artifacts / "living-villages-guide", commit, metadata["version"])
+    validate_execution(guide_manifest, "guide", "ubuntu-latest", guide_files)
     addon_name = "LivingVillages-" + metadata["version"] + ".mcaddon"
     jar_name = "living-villages-java-" + metadata["javaVersion"] + ".jar"
     require(set(bedrock) == {addon_name} and set(linux) == set(mac) == {jar_name}, "Unexpected build outputs")
     validate_addon(bedrock[addon_name], root)
     fingerprint = validate_jar(linux[jar_name], metadata)
     require(validate_jar(mac[jar_name], metadata) == fingerprint, "Linux/macOS Java contents differ")
-    guide_manifest, guide, web = validate_guide(artifacts / "living-villages-guide", commit, metadata)
     source = {"tag": tag, "commit": commit, **metadata, "guideSourceDigest": guide["sourceDigest"]}
     web["release-source.json"] = json_bytes(source)
     web["README.txt"] = ("Living Villages Field Guide " + tag + "\n\nUnzip this entire folder, then open index.html. Keep assets beside it.\nFor printing, open Living-Villages-Field-Guide.pdf and choose Actual size / 100%.\nSource: " + commit + "\n").encode()
@@ -232,7 +246,7 @@ def prepare(root, tag, commit, artifacts, output):
     spec.loader.exec_module(module)
     module.package_mac(root, output / jar_name, output / "Living-Villages-Field-Guide.pdf", output)
     assets = [{"name": p.name, "sha256": sha256(p.read_bytes()), "size": p.stat().st_size} for p in sorted(output.iterdir())]
-    provenance = {"schema": 1, **source, "javaContentDigest": fingerprint, "verifiedBuilds": [bedrock_manifest, linux_manifest, mac_manifest, guide_manifest], "assets": assets}
+    provenance = {"schema": 2, **source, "javaContentDigest": fingerprint, "verifiedBuilds": [bedrock_manifest, linux_manifest, mac_manifest, guide_manifest], "assets": assets}
     (output / "release-provenance.json").write_bytes(json_bytes(provenance))
     sums = "".join(sha256(p.read_bytes()) + "  " + p.name + "\n" for p in sorted(output.iterdir()))
     (output / "SHA256SUMS.txt").write_text(sums)
@@ -245,7 +259,7 @@ def main():
     resolve_args = commands.add_parser("resolve")
     resolve_args.add_argument("--tag", required=True)
     resolve_args.add_argument("--github-output", type=Path)
-    capture_args = commands.add_parser("capture")
+    capture_args = commands.add_parser("capture", help="Inventory bytes only; not accepted as verified release input without execution.py")
     capture_args.add_argument("--kind", choices=["bedrock", "java"], required=True)
     capture_args.add_argument("--platform", required=True)
     capture_args.add_argument("--output", type=Path, required=True)

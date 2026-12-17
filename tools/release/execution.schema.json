@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Living Villages execution receipt, schema 1",
+  "type": "object",
+  "required": ["schema", "kind", "commit", "version", "environment", "os", "runId", "runAttempt", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": 1},
+    "kind": {"enum": ["bedrock", "java", "guide"]},
+    "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "environment": {"enum": ["hosted", "self-hosted", "local"]},
+    "os": {"enum": ["Linux", "Darwin"]},
+    "runId": {"type": ["string", "null"]},
+    "runAttempt": {"type": ["string", "null"]},
+    "checks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["argv", "exit", "log", "sha256"],
+        "properties": {
+          "argv": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "exit": {"const": 0},
+          "log": {"type": "string", "pattern": "^verification/[0-9]+\\.log$"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"environment": {"const": "local"}}},
+      "then": {"properties": {"runId": {"type": "null"}, "runAttempt": {"type": "null"}}},
+      "else": {"properties": {"runId": {"type": "string", "pattern": "^[0-9]+$"}, "runAttempt": {"type": "string", "pattern": "^[0-9]+$"}}}
+    }
+  ],
+  "$comment": "execution.validate_execution additionally requires the exact ordered GATES argv, OS for each artifact role, source equality and inventory/log hash bindings. Release provenance schema 2 requires four such receipts in Bedrock/Linux-Java/macOS-Java/guide order."
+}

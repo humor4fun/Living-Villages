@@ -82,3 +82,8 @@ tasks.register('verifyQuarryReports', Exec) {
     commandLine 'python3', '-B', 'tools/java/verify-quarry-report.py'
 }
 tasks.named('check') { dependsOn tasks.named('verifyQuarryReports') }
+
+// Release-only fresh producer/input evidence; never a source-check opt-in.
+if (project.hasProperty('lvReleaseEvidence')) {
+    apply from: '../tools/java/release-inputs.gradle'
+}

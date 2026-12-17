@@ -67,18 +67,13 @@ jobs:
         if: ${{ inputs.full_artifacts == true }}
         run: python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide
       - run: npm test
+        if: ${{ inputs.full_artifacts != true }}
       - name: Check source while rendered artifacts are deferred
         if: ${{ inputs.full_artifacts != true }}
         run: npm run check:source
-      - name: Check source and verified guide for an authorized artifact batch
+      - name: Execute and record all Bedrock release gates
         if: ${{ inputs.full_artifacts == true }}
-        run: npm run check
-      - name: Package the authorized Bedrock artifact
-        if: ${{ inputs.full_artifacts == true }}
-        run: npm run package
-      - name: Record the verified Bedrock artifact
-        if: ${{ inputs.full_artifacts == true }}
-        run: python3 tools/release/prepare.py capture --kind bedrock --platform ubuntu-latest --output .build-cache/ci/bedrock
+        run: python3 tools/release/execution.py --kind bedrock --platform ubuntu-latest --output .build-cache/ci/bedrock
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.full_artifacts == true }}
         with:
@@ -108,14 +103,11 @@ jobs:
       - name: Compile, unit test and run native GameTests without release archives
         if: ${{ inputs.full_artifacts != true }}
         run: bash tools/java/gradle.sh check
-      - name: Build and test the authorized native release artifact
-        if: ${{ inputs.full_artifacts == true }}
-        run: bash tools/java/gradle.sh build
-      - name: Record the verified native Java artifact
+      - name: Execute and record native release gates on this host
         if: ${{ inputs.full_artifacts == true }}
         env:
           BUILD_PLATFORM: ${{ matrix.os }}
-        run: python3 tools/release/prepare.py capture --kind java --platform "$BUILD_PLATFORM" --output .build-cache/ci/java
+        run: python3 tools/release/execution.py --kind java --platform "$BUILD_PLATFORM" --output .build-cache/ci/java
       - uses: actions/upload-artifact@v4
         if: ${{ inputs.full_artifacts == true }}
         with:
