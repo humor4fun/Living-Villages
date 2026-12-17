@@ -26,9 +26,20 @@ public final class ServiceEngine {
       if (supported(state.serviceOrders.get(i))
           && state.serviceOrders.get(i).getAsJsonObject().get("id").equals(order.get("id")))
         index = i;
+    if(index<0&&Set.of("completed","cancelled").contains(order.get("state").getAsString())&&!order.has("clerkAudit"))throw new IllegalArgumentException("Finished order lacks its original source receipt; do not recreate archived work");
+    order=order.deepCopy();
+    if(index>=0){var previous=state.serviceOrders.get(index).getAsJsonObject();if(previous.has("clerkAudit"))order.add("clerkAudit",previous.get("clerkAudit").deepCopy());}
     if (index < 0) state.serviceOrders.add(order);
     else state.serviceOrders.set(index, order);
+    try{ClerkEvents.capture(w,order);}catch(RuntimeException ex){LivingVillages.LOGGER.warn("Order retained for audit recovery; native goods unchanged",ex);}
     state.checkpoint(w);
+  }
+
+  static void archive(ServerWorld w,JsonObject requested){
+    var state=SettlementState.get(w);var order=state.serviceOrders.asList().stream().filter(ServiceEngine::supported).map(JsonElement::getAsJsonObject).filter(o->o.get("id").equals(requested.get("id"))).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown service order"));
+    if(!Set.of("completed","cancelled").contains(order.get("state").getAsString()))throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
+    ClerkEvents.capture(w,order); // Same saved image retains the event before removing source detail.
+    state.serviceOrders.remove(order);state.checkpoint(w);
   }
 
   public static List<JsonObject> orders(ServerWorld w, JsonObject town) {

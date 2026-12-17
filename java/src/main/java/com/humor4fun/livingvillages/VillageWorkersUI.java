@@ -224,8 +224,7 @@ public final class VillageWorkersUI {
     if (archive) {
       if (!Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
-      SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
-      SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
+      ServiceEngine.archive(p.getServerWorld(),o);
     } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
     ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);

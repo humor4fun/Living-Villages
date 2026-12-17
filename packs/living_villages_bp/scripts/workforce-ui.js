@@ -1,5 +1,5 @@
 import {GARDEN_PLANTS} from './gardener.js';
-import {ledgerPage} from './clerk-ledger.js';
+import {ledgerPage,ledgerRows} from './clerk-ledger.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
 import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
 import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
@@ -75,7 +75,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  }
  async function clerkMenu(player,v){
   workforce.refreshBudget();const report=workforce.clerk.report(v);say(player,report.text);
-  const pages=Array.from({length:Math.max(1,report.ledger.entries.length)},(_,n)=>n);
+  const pages=Array.from({length:Math.max(1,ledgerRows(report.ledger).length)},(_,n)=>n);
   const page=await select(player,"Town Clerk ledger pages",pages,n=>"Ledger page "+(n+1));if(page===undefined||!context(player,v))return;
   const text=ledgerPage(report.ledger,page),result=await new ActionFormData().title("Town Clerk ledger").body(text+"\n\nOne copy costs 1 paper, 1 book and 1 ink sac inside a reusable bundle. Leave an empty output slot. No supplies are needed just to read status.").button("Request a supplied physical copy").button("Close").show(player);
   if(!result.canceled&&result.selection===0&&context(player,v))await serviceMenu(player,v,"clerk_copy",text);
