@@ -30,6 +30,9 @@ public class GardenerGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="gardener-production",tickLimit=200)
   public void gardenerActualNativePlantGrowthHarvestReplantReserveAndPlayerEdit(TestContext c){
     var w=c.getWorld();var g=garden(c,0);var inv=NativeInventories.at(w,g.store());
+    g.staff().refreshPositionAndAngles(g.site().getX()-10,g.site().getY(),g.site().getZ(),0,0);GardenerOrders.step(w,g.town(),g.staff());
+    if(NativeInventories.count(inv,Items.SWEET_BERRIES)!=16||!w.getBlockState(g.site()).isAir())throw new AssertionError("Remote Gardener debited before reaching the store");
+    g.staff().refreshPositionAndAngles(g.site().getX()+.5,g.site().getY(),g.site().getZ()+.5,0,0);
     GardenerOrders.step(w,g.town(),g.staff());if(NativeInventories.count(inv,Items.SWEET_BERRIES)!=15||!w.getBlockState(g.site()).isOf(Blocks.SWEET_BERRY_BUSH))throw new AssertionError("Planting did not pay native stock");
     cursor(c,g);GardenerOrders.step(w,g.town(),g.staff());if(NativeInventories.count(inv,Items.SWEET_BERRIES)!=15)throw new AssertionError("Unripe plant paid output");
     w.setBlockState(g.site(),Blocks.SWEET_BERRY_BUSH.getDefaultState().with(SweetBerryBushBlock.AGE,3));cursor(c,g);GardenerOrders.step(w,g.town(),g.staff());int count=NativeInventories.count(inv,Items.SWEET_BERRIES);if(count<17||!w.getBlockState(g.site()).isAir())throw new AssertionError("Native mature loot missing");

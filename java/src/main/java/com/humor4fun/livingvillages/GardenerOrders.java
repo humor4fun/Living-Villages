@@ -100,7 +100,9 @@ public final class GardenerOrders {
     if(e.isEmpty())throw new IllegalArgumentException("Original garden journal missing; restore matching chunk backup");
     if(e.contains("pending")){FarmerOrders.recoverOwned(w,owner,site);return;}
     var station=station(w,town,staff);if(!station.isWithinDistance(staff.getPos(),20)){WorkerEngine.go(staff,station);return;}
-    var inv=FarmerFieldCustody.store(w,e);ServiceEngine.store(w,BlockPos.fromLong(e.getLong("store")),staff);
+    var storeAt=BlockPos.fromLong(e.getLong("store"));
+    if(!storeAt.isWithinDistance(staff.getPos(),8)){var standing=approach(w,storeAt);if(standing==null)throw new IllegalArgumentException("Garden store needs a clear standing space");WorkerEngine.go(staff,standing);return;}
+    var inv=FarmerFieldCustody.store(w,e);ServiceEngine.store(w,storeAt,staff);
     var available=FarmerFieldCustody.available(inv);var planned=available.inventory();FarmerOrders.hoe(planned);
     var move=demand(w,town,staff);if(move!=null){ServiceEngine.enqueue(w,town,staff,move.slot(),"native_delivery",move.source(),move.destination(),true);WorkerEngine.status(staff,"Garden ingredient/decoration delivery queued; see Service orders");return;}
     var p=plan(e);int index=p.get("cursor").getAsInt()%p.getAsJsonArray("cells").size();var cell=p.getAsJsonArray("cells").get(index).getAsJsonObject();var at=pos(cell);String name=cell.get("plant").getAsString(),phase=cell.get("phase").getAsString();
