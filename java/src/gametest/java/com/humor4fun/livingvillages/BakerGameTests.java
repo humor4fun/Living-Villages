@@ -229,6 +229,34 @@ public class BakerGameTests implements FabricGameTest {
     c.complete();
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-cancel-remainder",tickLimit=400)
+  public void bakerCancellationAfterSavedRemainderPickupReturnsOnlyRetainedThree(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(97000);var b=a.east(32);stores(c,a,b);
+    var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);
+    NativeCustody.begin(id,recipe(c,a,b,id,j),j::put,adapter);
+    NativeCustody.recover(id,j.get(id),false,j::put,adapter); // whole original owned
+    NativeCustody.recover(id,j.get(id),false,j::put,adapter); // nine wheat public, checked receipt; stage commit still pending
+    c.assertEquals(NativeInventories.count(NativeInventories.at(w,a),Items.WHEAT),9,"Only proved unused remainder is public before cancellation");
+    var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().clear();
+    player.getInventory().insertStack(NativeInventories.at(w,a).removeStack(0));
+    var data=new NbtCompound();data.put("Inventory",player.getInventory().writeNbt(new NbtList()));
+    var file=Files.createTempDirectory("baker-cancel-recipient-").resolve("player.nbt");CustodyJournal.write(file,data);
+    // Save successful collection independently; no fault after-state is manufactured here.
+    var source=NativeStoreCustody.persist(w,a);var output=NativeStoreCustody.persist(w,b);
+    CustodyGameTests.reloadParticipant(w,a,source);CustodyGameTests.reloadParticipant(w,b,output);
+    var fresh=c.createMockCreativeServerPlayerInWorld();fresh.getInventory().clear();fresh.getInventory().readNbt(CustodyJournal.read(file).getList("Inventory",10));
+    j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),true,j::put,new NativeStoreCustody(w,id,j));
+    c.assertEquals(j.get(id).getString("recipeStage"),"remainder_done","Saved receipt proves already-collected nine before cancel decision");
+    j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),true,j::put,new NativeStoreCustody(w,id,j));
+    j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),true,j::put,new NativeStoreCustody(w,id,j));
+    c.assertEquals(j.get(id).getString("phase"),"done","Cancellation finishes through checked native admission");
+    c.assertEquals(NativeInventories.count(fresh.getInventory(),Items.WHEAT),9,"Independently saved recipient retains exactly the proved nine");
+    c.assertEquals(NativeInventories.count(NativeInventories.at(w,a),Items.WHEAT),3,"Cancellation returns only remaining three, never another whole twelve");
+    c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Cancelled recipe produces no bread");
+    c.assertEquals(NativeInventories.at(w,a).getStack(1).getDamage(),37,"Cancellation retains opaque unrelated native metadata");
+    new NativeStoreCustody(w,id,j).retire(j.get(id));fresh.discard();player.discard();c.complete();
+  }
+
   private static JsonObject policyDiagnostic(TestContext c, net.minecraft.server.world.ServerWorld w,
       WorkerEntity staff, BlockPos source, BlockPos output, BlockPos station, JsonArray trace,
       Map<ChunkPos, Boolean> tickets, String phase) {
@@ -340,6 +368,8 @@ public class BakerGameTests implements FabricGameTest {
           NativeInventories.at(w,a).setStack(0,new ItemStack(Items.WHEAT,12));NativeInventories.at(w,b).clear();
           phase.set("recoverable cancellation");String cancel=j.issue();var returning=new NativeStoreCustody(w,cancel,j);
           NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
+          c.assertEquals(NativeInventories.count(NativeInventories.at(w,a),Items.WHEAT),12,"Cancellation before remainder proof returns whole original twelve");
+          c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Unproved cancellation creates no bread");
           phase.set("dead/unloaded staff guard");staff.discard();
           try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Baker accepted");}catch(IllegalArgumentException expected){}
           cleanup.run();c.complete();
