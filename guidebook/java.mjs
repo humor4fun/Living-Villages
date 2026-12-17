@@ -41,6 +41,7 @@ export const JAVA_COMMANDS=[
  {id:'resident',syntax:'/livingvillages resident <uuid> <action>',example:'/livingvillages roster',effect:'Use the roster’s saved-identity links: roles <page>, assign <role>, pack, or automatic. Automatic releases a manual role override without replacing the resident or carried inventory.'},
  {id:'survey',syntax:'/livingvillages survey',example:'/livingvillages survey',effect:'Show or hide the shared two-minute particle frame for a completed local survey awaiting materials. The Builder also shows exact saved dimensions, origin and buried depth. Wait for generation, pricing and survey to finish; no frame is shown during construction. Clear obstacles manually, preserving belongings; worker-clearing orders are not implemented. Reloading hides particles but keeps the frozen project and survey.'}
 ];
+JAVA_COMMANDS.push({id:'bakeorder',syntax:'/livingvillages bakeorder <worker> <slot>',example:'/livingvillages bakeorder 1 1',effect:'Order 1 bread from exactly 3 plain wheat in the selected personal-store slot. Requires a housed Baker at an intact assigned bakery workstation, separate linked communal output storage within eight blocks and an empty output slot. No fuel or tool is consumed. Progress and ingredient shortages appear under services; trades stay separate.'});
 JAVA_COMMANDS.push({id:'supply',syntax:'/livingvillages supply [settlement node-or-group direction page]',example:'/livingvillages supply',effect:'Read this settlement’s supply graph. Click economic groups, nodes, upstream/downstream and page links; links stay bound to the selected settlement. Counts distinguish recorded, loaded and operational capacity; planned services stay planned. Browsing never locks construction or spends items.'});
 export const BEDROCK_EVENTS=['living_villages:status','living_villages:register_biome_palette','living_villages:register_biome_rule'];
 export function javaPages(F,U){
@@ -113,7 +114,7 @@ export const JAVA_COMMAND_SECTIONS={
  workers:['workers','workpause','roles','assign','pack','storage','rolecatalog','supply','storekeeperstation'],
  settlement:['controls','roster','resurvey','resident','routes','road','found','routeupgrade'],
  orders:['crop','farmfield','farmorder','pattern','clear'],
- services:['services','serviceorder','servicecancel','servicearchive','stock','storecategory','storetarget']
+ services:['services','serviceorder','bakeorder','servicecancel','servicearchive','stock','storecategory','storetarget']
 };
 export function commandPages(F,U){
  const {h,callout}=U;
@@ -153,6 +154,6 @@ export function commandPages(F,U){
  ${callout('Stay with your workers','Field work needs loaded terrain, tools and storage space. If you travel too far, work may stop. Return to the area and check the worker’s status and supplies.')}`},
  {id:'commands-java-services',topic:'commands',appendix:true,className:'command-appendix',title:'Java: depot delivery orders',subtitle:'Appendix B · Move supplied goods through native storage.',body:`
  ${rowsFor('services')}
- ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. No baking, repair or medicine recipes are registered.')}`}
+ ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. Bread food orders consume exactly 3 real plain wheat for 1 bread. No flour, other baking, repair or medicine recipes are registered.')}`}
  ];
 }

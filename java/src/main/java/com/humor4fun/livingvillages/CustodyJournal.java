@@ -131,6 +131,7 @@ public final class CustodyJournal {
       throw ex;
     }
     var previous = get(id);
+    boolean bakerStep = BakerCustodyProtocol.transition(previous, operation);
     if (previous == null && (!reserved(id) || !operation.getString("phase").equals("extract")))
       throw new IOException("Unissued or retired custody ID; no debit permitted");
     if(previous==null && operation.getBoolean("sortBaseSkipped"))
@@ -142,7 +143,7 @@ public final class CustodyJournal {
       boolean allowed =
           switch (before) {
             case "extract" -> java.util.Set.of("owned", "aborted").contains(after);
-            case "owned" -> after.equals("admit");
+            case "owned" -> after.equals("admit") || bakerStep;
             case "admit" -> java.util.Set.of("owned", "done").contains(after);
             default -> false;
           };

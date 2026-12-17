@@ -89,6 +89,11 @@ final class ServiceCustody {
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
               output, order.get("service").getAsString().equals("storekeeper_sort"));
+      if (order.get("service").getAsString().equals(BakerRecipe.ID)) {
+        ServiceEngine.ready(w, order);
+        BakerService.ready(w, order, true);
+        BakerRecipe.prepare(w, record);
+      }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
@@ -130,6 +135,13 @@ final class ServiceCustody {
         try {
           // Decode before ANY write, even if the next phase would retire the payload.
           NativeStoreCustody.payload(w, r);
+          if (r.contains("recipe") && r.getString("phase").equals("owned")
+              && !r.getBoolean("returning")
+              && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
+            if (order == null) throw new IllegalArgumentException("Bakery order missing; preserve custody and restore order or cancel");
+            ServiceEngine.ready(w, order);
+            BakerService.ready(w, order, true);
+          }
           NativeCustody.recover(
               id,
               r,
@@ -164,7 +176,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

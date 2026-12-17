@@ -246,5 +246,9 @@
   {
     "path": "tests/storekeeper-guide.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/baker.test.js",
+    "weight": 1
   }
 ]
