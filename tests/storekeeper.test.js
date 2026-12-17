@@ -76,7 +76,7 @@ test('Supply graph marks Storekeeper, Farmer and bread orders implemented while 
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:storekeeping').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:farmer_orders').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:baker_bread').planned,false);
- assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:miller').planned,true);
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:miller_flour').planned,false);
 });
 
 // Shared server-ui adapter is also used by both actual main.js loaders.

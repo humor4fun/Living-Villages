@@ -1,16 +1,54 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {RENDER_THEMES,themeFor,themePalette} from '../tools/guidebook/render-themes.mjs';
 import {CATALOG_VARIANTS,blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {facts,renderSourcePaths} from '../tools/guidebook/data.mjs';
 import {showcaseModels} from '../tools/guidebook/render-scenes.mjs';
 import {STREET_DESIGNS,streetDecoration} from '../packs/living_villages_bp/scripts/streetscape.js';
 import {postBlocks} from '../packs/living_villages_bp/scripts/infrastructure.js';
-import {illustrationHelpers} from '../tools/guidebook/illustrations.mjs';
+import {authoredIllustrations,illustrationHelpers,verifyIllustrationBadges} from '../tools/guidebook/illustrations.mjs';
+import {illustrationSources} from '../tools/guidebook/render-catalog.mjs';
 import {mechanics} from '../guidebook/content.mjs';
 import {ROOM_TYPES} from '../packs/living_villages_bp/scripts/room-catalog.js';
 import {ROOM_SHOWCASE,roomDescription} from '../guidebook/rooms.mjs';
+let millerGuide;
+function millerGuideFixture(){
+ if(!millerGuide){
+  const F=facts(),art=illustrationHelpers(F,String),U=new Proxy({h:String,fig:art.fig,building:id=>id+'--'+F.buildings.find(b=>b.id===id).variants[0].id+'.png',pillager:id=>id+'--pillager.png',steps:rows=>JSON.stringify(rows)},{get:(target,key)=>target[key]??(()=>'')});
+  millerGuide={F,art,page:mechanics(F,U).find(p=>p.id==='miller-flour'),sources:illustrationSources(F)};
+ }return millerGuide;
+}
+test('Miller schematic is registered, source-bound and used by the authored mechanics page',()=>{
+ const entries=authoredIllustrations.filter(s=>s.key==='miller-flow');assert.equal(entries.length,1);
+ assert.deepEqual(entries[0],{key:'miller-flow',file:'miller-flow.svg',source:'guidebook/assets/miller-flow.svg',kind:'schematic'});
+ const paths=renderSourcePaths();assert.equal(paths.filter(p=>p===entries[0].source).length,1);
+ const svg=fs.readFileSync(entries[0].source,'utf8');assert.match(svg,/^<svg/);for(const label of ['3 wheat','3 flour','1 bread','emergency wheat'])assert(svg.includes(label),label);
+ const {F,page,sources}=millerGuideFixture();assert(page);assert.match(page.body,/data-diagram-key="miller-flow"/);assert.match(page.body,/Retain seeds and emergency wheat/);
+ verifyIllustrationBadges(F,page.body,sources);
+});
+test('Miller schematic rejects missing registration, wrong suffix and missing source binding',async()=>{
+ const {F,art,page,sources}=millerGuideFixture();
+ assert.throws(()=>art.fig('miller-flow.png','Wrong file'),/registered authored illustration file/);
+ assert.throws(()=>verifyIllustrationBadges(F,page.body.replace('data-diagram-key="miller-flow"',''),sources),/Missing authored illustration source binding/);
+ // Mutate an isolated copy of the real registry module, retaining its actual
+ // catalog dependency. The live checkout and registry remain unchanged.
+ const source=fs.readFileSync(new URL('../tools/guidebook/illustrations.mjs',import.meta.url),'utf8');
+ const missing=source.split('\n').filter(line=>!line.includes("key:'miller-flow'")).join('\n').replace("'./render-catalog.mjs'",JSON.stringify(new URL('../tools/guidebook/render-catalog.mjs',import.meta.url).href));
+ assert.notEqual(missing,source);assert(!missing.includes("key:'miller-flow'"));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-illustration-registry-'));
+ try{
+  const fixture=path.join(root,'illustrations.mjs');fs.writeFileSync(fixture,missing);
+  const withoutMiller=await import(pathToFileURL(fixture).href);
+  assert.deepEqual(withoutMiller.authoredIllustrations,authoredIllustrations.filter(s=>s.key!=='miller-flow'));
+  assert.throws(()=>withoutMiller.verifyIllustrationBadges(F,page.body,sources),/Register guide illustration source miller-flow/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+ assert(!fs.existsSync(root));
+ assert.throws(()=>art.fig('unregistered-miller.svg','Unknown'),/Register guide illustration source/);
+});
 test('Guidebook rooms: one page of four examples is pictured, with useful descriptions for every room',()=>{
  assert.equal(ROOM_SHOWCASE.length,Math.min(4,Object.keys(ROOM_TYPES).length));assert.equal(new Set(ROOM_SHOWCASE).size,ROOM_SHOWCASE.length);
  for(const id of ROOM_SHOWCASE)assert(ROOM_TYPES[id]);

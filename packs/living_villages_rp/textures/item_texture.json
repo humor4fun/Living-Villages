@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "living_villages",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "living_villages_flour": {
+      "textures": "textures/items/flour"
+    }
+  }
+}
