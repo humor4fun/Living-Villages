@@ -19,3 +19,12 @@ test('Real command reference validation rejects removal of each crop or pattern 
  const html=pages().map(p=>p.body).join('\n');
  for(const id of ['crop','farmfield','farmorder','pattern','clear'])assert.throws(()=>verifyCommandReference(process.cwd(),html.replace(`data-guide-command="java:${id}"`,'')),new RegExp('Missing Java command instruction '+id));
 });
+test('Company convoy instructions use one explicit group and preserve physical recovery boundaries',()=>{
+ const ids=['caravans','charter','caravancancel','caravancollector','caravanarchive'];
+ assert.deepEqual(JAVA_COMMAND_SECTIONS.caravans,ids);
+ const body=pages().find(p=>p.id==='commands-java-caravans').body;
+ for(const id of ids)assert.equal(body.split(`data-guide-command="java:${id}"`).length-1,1,id);
+ for(const text of ['27 occupied source slots','two real pack animals','eight neutral company crew','Already published or looted items are never regenerated','Original private physical proofs','Never delete the convoy journal','New Trader and CaravanCrew economic services are separate planned work'])assert(body.includes(text),text);
+ const html=pages().map(p=>p.body).join('\n');
+ for(const id of ids)assert.throws(()=>verifyCommandReference(process.cwd(),html.replace(`data-guide-command="java:${id}"`,'')),new RegExp('Missing Java command instruction '+id));
+});
