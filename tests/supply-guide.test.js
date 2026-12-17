@@ -22,14 +22,14 @@ test('Actual Farmer profession profile labels crop orders implemented and keeps 
  assert.equal(html,supplyProfile('role','farmer',{}),'Actual role and profession callers agree');
  assert(html.includes('<strong>Implemented:</strong>'));assert(!html.includes('<strong>Planned:'));
  assert(html.includes('data-supply-service="service:farmer_orders"'));assert(html.includes('data-supply-status="implemented"'));
- for(const text of ['native produce quotas','harvest-cycle rotation','planting-item minima before export','Crops grow naturally','same-chunk physical field store','Bedrock uses the carried pack','Shop credits are separate','Miller, Cook and expanded granary services remain planned'])assert(html.includes(text),text);
+ for(const text of ['native produce quotas','harvest-cycle rotation','planting-item minima before export','Crops grow naturally','same-chunk physical field store','Bedrock uses the carried pack','Shop credits are separate','Cook and expanded granary services remain planned'])assert(html.includes(text),text);
  assert(html.includes('href="#economy-food"'));
  const links=supplyNeighbours(owner.id,'upstream').filter(({node:n})=>['building','profession','special'].includes(n.kind)).slice(0,3);assert(links.length);
  for(const {node} of links)assert(html.includes('href="#'+supplyAnchor(node)+'"'),node.id);
 });
 
 test('Native trades and free clinic care do not relabel planned expanded profiles',()=>{
- for(const [kind,id] of [['profession','miller'],['profession','healer'],['building','granary']]){
+ for(const [kind,id] of [['profession','cook'],['profession','healer'],['building','granary']]){
   const owner=supplyNode((kind==='building'?'building:':'role:')+id),service=SUPPLY_GRAPH.nodes.find(n=>n.owner===owner.id&&n.kind==='service');
   assert.equal(service.planned,true);const html=supplyProfile(kind,id,{});
   assert(html.includes('<strong>Planned:</strong>'));assert(html.includes('data-supply-status="planned"'));assert(html.includes('data-supply-service="'+service.id+'"'));assert(!html.includes('<strong>Implemented:'));
@@ -83,7 +83,7 @@ test('Implemented Storekeeper profile renders real sorting, targets and accessib
  assert(html.includes('href="#building-granary"'),'Retain the real workplace economic link');
 });
 test('Existing trades and clinic care do not relabel still-planned expanded service profiles',()=>{
- for(const [kind,id] of [['role','miller'],['role','healer'],['building','granary']]){
+ for(const [kind,id] of [['role','cook'],['role','healer'],['building','granary']]){
   const node=supplyNode((kind==='building'?'building:':'role:')+id),planned=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service');assert.equal(planned.planned,true);
   const html=supplyProfile(kind,id,{});assert(html.includes('<strong>Planned:</strong>'));assert(html.includes('data-supply-status="planned"'));assert(html.includes('data-supply-service="'+planned.id+'"'));assert(!html.includes('<strong>Implemented:'));
  }
@@ -106,7 +106,7 @@ test('Integrated Storekeeper Farmer and Baker profiles name only their implement
   const html=supplyProfile('role',role,{});assert(html.includes('<strong>Implemented:</strong>'));assert(html.includes('data-supply-service="'+service+'"'));assert(!html.includes('<strong>Planned:'));
  }
  const html=supplyProfile('role','baker',{}),bakery=supplyProfile('building','bakery',{});
- for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Flour, cakes and other baking recipes remain planned','shop stock is separate'])assert(html.includes(text),text);
+ for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Flour bread is a separate implemented order; cakes and other baking recipes remain planned','shop stock is separate'])assert(html.includes(text),text);
  assert(bakery.includes('data-supply-service="service:bakery_bread"'));assert(bakery.includes('<strong>Implemented:</strong>'));
- assert.equal(supplyNode('service:planned:profession:miller').planned,true);assert(!supplyNode('service:planned:profession:baker'));
+ assert.equal(supplyNode('service:miller_flour').planned,false);assert(!supplyNode('service:planned:profession:baker'));
 });
