@@ -342,3 +342,24 @@ show player interactions are impossible. Exact prepared helper closure now also
 includes production moat-vessels.js and moat-claims.js, copied byte-for-byte into
 the isolated test pack. See the complete tracked
 [next-probe plan](../../docs/implementation/ISSUE_26_NEXT_NATIVE_PROBES.json).
+
+### One observed leading NUL before native WARN only
+
+Failed capacity56072 stdout had exactly one byte0 at offset10697, immediately
+before the native timestamped WARN/Scripting/LV26 staging-start wrapper. The
+441-byte line followed a complete6710-byte capacity CASE_END; both are far below
+the unchanged65536-byte line ceiling. This establishes framing bytes only, not
+an emission-size threshold, script failure or multiline cause.
+
+The parser accepts at most ONE optional leading NUL **only** before the exact
+already-supported `[YYYY-MM-DD HH:MM:SS:mmm WARN] [Scripting] [LV26] {JSON}`
+fullmatch. Native error detection inspects the original line first. No generic
+strip/lstrip/control normalization or embedded-marker search was added. Double,
+embedded/trailing NUL; NUL+raw/old/unknown wrapper; arbitrary prefixes; errors,
+wrong tokens, nonfinite/duplicate/malformed JSON and invalid state/order still
+fail. Supervisor raw-byte capture, caps, private namespaces and typed outputs
+are unchanged. Binary captured fixtures preserve byte0 and native record bytes.
+The full fake sequence is offline transport evidence only. Old56072 remains a
+failed aggregate attempt, even though a dedicated-file tail exists; never splice
+that tail into accepted stdout evidence. New capacity-only preparation/admission
+must use a fresh source/head/world; old custody-reload1f920 remains NOT_GRANTED.

@@ -47,6 +47,14 @@ class Protocol:
         # Errors take priority even when the same line contains valid markers.
         if NATIVE_ERROR.search(line):
             raise EvidenceError("native loader/script error: " + line[:400])
+        if "\0" in line:
+            # Failed56072 captured ONE byte0 immediately before this exact
+            # native wrapper. Never strip arbitrary controls/prefixes; error
+            # detection above inspects the original line, and supervisor raw
+            # capture is unchanged. Any other NUL position/count is invalid.
+            framed = NATIVE_WARN_RECORD.fullmatch(line[1:]) if line.startswith("\0") and "\0" not in line[1:] else None
+            if not framed: raise EvidenceError("unqualified NUL framing")
+            line = framed[1]
         if "[LV26-NET]" in line:
             if not line.startswith("[LV26-NET] "):
                 raise EvidenceError("unqualified namespace marker wrapper")

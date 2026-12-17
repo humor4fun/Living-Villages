@@ -230,3 +230,20 @@ in ISSUE_26_NEXT_NATIVE_PROBES.json. No engine preparation/execution by worker.
 After source hold, manager binds new source/runtime/world and separate root grant.
 Public Bedrock paid/source/flow/refund authority and completeboth-edition scope
 still require implementation and actual independent-barrier/mutation evidence.
+
+## Failed56072: narrowly observed byte0 framing
+
+Actualf984 capacity attempt56072 ended CLI1/native0, ownedwait complete but
+clean_stop_waitedfalse. All8native/complete-runtime postguards passed; aggregate
+capacity/staging/END/reload NOT qualified. Exactly one leading NUL preceded native
+WARN staging CASE_START at stdout line43/offset10697,441bytes; preceding complete
+capacity CASE_END6710bytes. No script-error/size/multiline explanation is proven.
+
+Source now permits only one optional leading NUL before that exact native WARN
+wrapper, after error-first inspection of original bytes. Every other NUL/control
+prefix/wrapper/JSON/token/state failure remains rejected. Tracked binary fixtures
+and full owned Python fake-supervisor sequence preserve raw bytes and exercise
+both rejection and clean terminal behavior offline. No old logs/result changed or
+requalified. Prepare NEW capacity-only source/world/plan for separate review and
+root grant with90+30s/4GiB/2CPU/2MiBconsole/128MiBdisk. Prior custody-reload1f920
+NOT_GRANTED and not reused across changed source. Full both-edition paid work open.

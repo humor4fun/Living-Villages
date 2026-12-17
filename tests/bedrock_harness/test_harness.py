@@ -3,6 +3,7 @@ import copy
 import errno
 import json
 import io
+import hashlib
 import os
 import signal
 import shutil
@@ -34,6 +35,60 @@ NATIVE_WARN = '[2026-12-17 02:02:37:786 WARN] [Scripting] '
 
 
 class HarnessTests(unittest.TestCase):
+    def captured_capacity_frame(self):
+        line=(FIXTURES/'capacity56072-nul-case-start.bin').read_bytes()
+        prefix=b'\x00[2026-12-17 03:49:53:146 WARN] [Scripting] [LV26] '
+        self.assertTrue(line.startswith(prefix));self.assertEqual(len(line),441)
+        self.assertEqual(hashlib.sha256(line).hexdigest(),'a4c9bfe65139cbf60e8f320df58cb26fcdcd9d39d02517e6f8d097b156b654a0')
+        record=json.loads(line[len(prefix):]);identity={k:record[k] for k in ['probe_uuid','source_head','source_tree','runtime_sha256','declared_module','stage']}
+        return line,record,identity
+
+    def test_exact_binary_leading_nul_frame_after_captured_capacity_end(self):
+        line,record,identity=self.captured_capacity_frame();prior=(FIXTURES/'capacity56072-capacity-end.bin').read_bytes()
+        self.assertEqual(len(prior),6710);self.assertEqual(hashlib.sha256(prior).hexdigest(),'ad1481650e2e8e5a4cae4a0e605cbda17ac0c10ae83702ec51797a196380e889')
+        p=Protocol(identity,'1.26.71.1',['capacity','native_vessel_staging'],'initial')
+        for kind,extra in [('READY',{}),('CASE_START',{'case':'capacity'})]:
+            p.line(NATIVE_WARN+'[LV26] '+json.dumps({**record,'kind':kind,**extra}))
+        p.line(prior.decode('utf-8'));p.line(line.decode('utf-8'))
+        self.assertEqual([r['kind'] for r in p.records],['READY','CASE_START','CASE_END','CASE_START'])
+        self.assertEqual(p.records[-1]['case'],'native_vessel_staging')
+        with self.assertRaises(EvidenceError):p.complete()  # No synthetic retrofit to a native pass.
+
+    def test_nul_acceptance_is_only_one_leading_byte_on_exact_native_warn(self):
+        line,record,identity=self.captured_capacity_frame()
+        ready={**record,'kind':'READY'}
+        valid=NATIVE_WARN+'[LV26] '+json.dumps(ready)
+        p=Protocol(identity,'1.26.71.1',[],'initial');p.line('\0'+valid);self.assertTrue(p.ready)
+        for bad in ['\0\0'+valid,valid+'\0',valid.replace('[Scripting]','[Scrip\0ting]'),
+                    '\0'+valid+'\0','prefix\0'+valid,' \0'+valid,'\x01'+valid,
+                    '\0[LV26] '+json.dumps(ready),'\0[Scripting][warning]-[LV26] '+json.dumps(ready),
+                    '\0'+valid.replace('WARN','DEBUG'),'\0'+valid.replace(':786',':78'),
+                    '\0'+valid+' trailing','\0'+valid.replace('"tick": 2','"tick": NaN'),
+                    '\0'+valid.replace(identity['source_head'],'WRONG_TOKEN')]:
+            with self.subTest(bad=bad),self.assertRaises(EvidenceError):Protocol(identity,'1.26.71.1',[],'initial').line(bad)
+        for bad in ['\0'+valid.replace('WARN','ERROR'),'\0'+valid.replace('[Scripting]','[Scripting][error]'),
+                    '\0\0'+valid.replace('WARN','FATAL')]:
+            with self.subTest(error=bad),self.assertRaisesRegex(EvidenceError,'native loader/script error'):
+                Protocol(identity,'1.26.71.1',[],'initial').line(bad)
+        p=Protocol(identity,'1.26.71.1',['native_vessel_staging'],'initial')
+        with self.assertRaises(EvidenceError):p.line(line.decode()) # State remains enforced before READY.
+
+    def test_full_supervisor_capture_preserves_nul_bytes_and_rejects_bad_framing(self):
+        line,_,identity=self.captured_capacity_frame();prior=(FIXTURES/'capacity56072-capacity-end.bin').read_bytes()
+        for mode in ['captured-capacity-good','captured-capacity-double','captured-capacity-error']:
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                prepare_native_directories(tmp);log=Path(tmp)/'captured.log'
+                result=supervise([sys.executable,FAKE,mode],tmp,log,
+                    Protocol(identity,'1.26.71.1',['capacity','native_vessel_staging'],'initial'),'fixture_start',
+                    {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
+                self.assertIsNotNone(result['exit']);self.assertIn(prior+b'\n',log.read_bytes())
+                if mode=='captured-capacity-good':
+                    self.assertIsNone(result['error']);self.assertTrue(result['clean_stop_waited']);self.assertEqual(result['exit'],0)
+                    self.assertIn(line+b'\n',log.read_bytes());self.assertEqual(log.read_bytes().count(b'\0'),1)
+                    self.assertEqual([r.get('case') for r in result['records'] if r['kind']=='CASE_START'],['capacity','native_vessel_staging'])
+                else:
+                    self.assertIsNotNone(result['error']);self.assertFalse(result['clean_stop_waited'])
+                    self.assertIn('native loader/script error' if mode.endswith('error') else 'NUL framing',result['error'])
     def api_fixture(self,root):
         identity={**IDENTITY,'source_tree':'c'*40,'declared_module':'2.9.0','stage':'smoke'}
         original={'typeId':'minecraft:water_bucket','amount':1,'maxAmount':1,'weight':64,'nameTag':'fixture'}
