@@ -29,6 +29,11 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
   const job=workforce?.records.get(r.id);if(job?.village===v.id&&job.store)addStore(job.store);
   let stationReady=false;
   if(r.work){const b=v.completed.find(b=>key(b)===r.work.building);if(b){const slot=slots(b).find(s=>String(s.slot)===String(r.work.slot)&&s.role===r.role);if(slot?.station){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};stationReady=!!slot.stationType&&read(at)?.typeId===slot.stationType;if(stationReady)equipment('equipment:workstation:'+r.role,at.x+','+at.y+','+at.z);}}}
+  if(r.role==='storekeeper'){
+   let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
+   try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}
+   service('service:storekeeping',ready,ready?null:reason,r.id);if(ready)for(let i=0;i<3;i++)equipment('equipment:profession:storekeeper:'+i,r.id);
+  }
   if(r.role==='healer'&&!hostile(v)&&!v.defeated){let attended=false;for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(slot=>slot.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType&&distance(e.location,at)<=8){attended=true;service('service:clinic',true,null,r.id,key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z);}}if(!attended)service('service:clinic',false,'Healer must attend an intact completed clinic station. Basic care stays free.');}
   service('service:trade:'+r.role,false,stationReady?'Native shop stock/payment must be checked in the trade screen; stock is not linked-store production.':'Needs a loaded assigned worker at an intact matching workstation.');
   if(job?.village===v.id&&job.role===r.role){const bag=e.getComponent?.('minecraft:inventory')?.container,items=[];let empty=false;for(let i=0;i<(bag?.size??0);i++){const raw=bag.getItem(i);if(!raw){empty=true;continue;}try{const item=workerItem(raw,ItemStack),d=raw.getComponent?.('minecraft:durability');if(!d||d.damage<d.maxDurability)items.push(item.typeId);}catch{}}

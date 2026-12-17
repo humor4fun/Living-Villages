@@ -50,6 +50,17 @@ public final class ServiceEngine {
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
+    return enqueue(w, town, staff, slot, "native_delivery", null, null);
+  }
+
+  static JsonObject enqueue(
+      ServerWorld w,
+      JsonObject town,
+      WorkerEntity staff,
+      int slot,
+      String service,
+      BlockPos source,
+      BlockPos destination) {
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -71,14 +82,20 @@ public final class ServiceEngine {
     o.addProperty("version", 2);
     try {
       o.addProperty("id", ServiceCustody.journal(w).issue());
-    } catch (java.io.IOException ex) { throw ServiceCustody.fail(w, ex); }
+    } catch (java.io.IOException ex) {
+      throw ServiceCustody.fail(w, ex);
+    }
     o.addProperty("village", town.get("id").getAsString());
     o.addProperty("staff", staff.getUuidAsString());
     o.addProperty("role", staff.role());
-    o.addProperty("service", "native_delivery");
+    o.addProperty("service", service);
     o.addProperty("definition", 1);
-    o.addProperty("source", staff.work.getLong("store"));
-    o.addProperty("destination", town.getAsJsonArray("stores").get(0).getAsLong());
+    o.addProperty("source", source == null ? staff.work.getLong("store") : source.asLong());
+    o.addProperty(
+        "destination",
+        destination == null
+            ? town.getAsJsonArray("stores").get(0).getAsLong()
+            : destination.asLong());
     o.addProperty("slot", slot);
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
@@ -141,6 +158,12 @@ public final class ServiceEngine {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
     var destination = BlockPos.fromLong(o.get("destination").getAsLong());
+    if (o.get("service").getAsString().equals("storekeeper_sort")) {
+      var move = StorekeeperService.validate(w, o, staff);
+      if(move==null)throw new IllegalArgumentException("Storekeeper is walking to the assigned station; no goods extracted");
+      return new ServiceOrders.Plan(
+          move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
+    }
     var from = store(w, source, staff);
     var to = store(w, destination, staff);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
@@ -167,7 +190,8 @@ public final class ServiceEngine {
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))
-      throw new IllegalArgumentException("Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
+      throw new IllegalArgumentException(
+          "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true);
   }
@@ -218,7 +242,10 @@ public final class ServiceEngine {
     if (o.get("version").getAsInt() == 2 && !journal.reserved(o.get("id").getAsString())) {
       var retired = o.deepCopy();
       retired.addProperty("state", "cancelled");
-      retired.addProperty("reason", "Retired/unissued custody ID: no replay. Inspect stores before creating a new order; this history can be archived.");
+      retired.addProperty(
+          "reason",
+          "Retired/unissued custody ID: no replay. Inspect stores before creating a new order; this"
+              + " history can be archived.");
       save(w, retired);
       return;
     }

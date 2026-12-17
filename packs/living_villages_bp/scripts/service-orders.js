@@ -1,5 +1,6 @@
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
+ storekeeper_sort:Object.freeze({id:"storekeeper_sort",version:1,name:"Storekeeper sorting",steps:2,inputs:[{kind:"native_stack",whole:true}],outputs:[{kind:"same_native_stack",merge:true}],equipment:[{kind:"assigned_storekeeper_station"}]}),
  native_delivery:Object.freeze({id:"native_delivery",version:1,name:"Depot delivery",steps:2,
   inputs:[{kind:"native_stack",source:"personal_store_slot",whole:true}],
   outputs:[{kind:"same_native_stack",destination:"communal_store",emptySlot:true}],
@@ -41,5 +42,6 @@ export function createServiceOrders({records,put,adapter,ready}){
  }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
  function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
- return {enqueue,step,cancel,archive,records};
+ function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
+ return {enqueue,step,cancel,archive,acknowledge,records};
 }

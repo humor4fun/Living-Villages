@@ -10,7 +10,7 @@ import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} fr
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS} from "./mega-catalog.js";
 import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
-import { ActionFormData } from "@minecraft/server-ui";
+import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed,constructionOrder,constructionBatches } from "./blueprints.js";
 import { resourceName } from "./economy.js";
@@ -844,7 +844,7 @@ workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getV
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),placedAt:p=>workerTrees?.placedAt(p)??false,discover:workerDiscovery,foundSettlement,
  protectedAt:p=>roads.protectedAt(p)||caravans.protectedAt(p)||settlementReserved(p),trailBlocked:p=>caravans.protectedAt(p)||settlementReserved(p)});
 workforce.api.colonies=createWorkerColonies(workforce.api);
-workforceUI=createWorkforceUI({world,system,ActionFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
+workforceUI=createWorkforceUI({world,system,ActionFormData,ModalFormData,workforce,getVillages:()=>disabled?undefined:state?.villages});
 installGravestones({world,system,BlockPermutation});
 createSettlementLighting({world,system,BlockPermutation,getVillages:()=>disabled?undefined:state?.villages,canWork:()=>!disabled&&!constructing,basicTorches:true,
  reserved:p=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)});

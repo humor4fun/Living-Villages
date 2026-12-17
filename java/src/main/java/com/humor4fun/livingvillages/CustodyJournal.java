@@ -133,6 +133,8 @@ public final class CustodyJournal {
     var previous = get(id);
     if (previous == null && (!reserved(id) || !operation.getString("phase").equals("extract")))
       throw new IOException("Unissued or retired custody ID; no debit permitted");
+    if(previous==null && operation.getBoolean("sortBaseSkipped"))
+      throw new IOException("Initial sorting intent cannot skip an unproven input");
     if (previous != null && operation.getString("phase").equals("extract"))
       throw new IOException("Extraction already issued; never debit twice");
     if (previous != null && !previous.equals(operation)) {
@@ -144,6 +146,16 @@ public final class CustodyJournal {
             case "admit" -> java.util.Set.of("owned", "done").contains(after);
             default -> false;
           };
+      // Optional Storekeeper inputs are immutable authority, never editable after debit.
+      for (String key : new String[] {"sortInput", "sortMerge", "sortBase"})
+        if (!java.util.Objects.equals(previous.get(key), operation.get(key)))
+          throw new IOException("Native sorting input changed; preserve committed operation");
+      if (previous.getBoolean("sortBaseSkipped") && !operation.getBoolean("sortBaseSkipped")
+          || operation.getBoolean("sortBaseSkipped")
+              && (!operation.getBoolean("returning")
+                  || !operation.contains("sortBase", 10)
+                  || !previous.getBoolean("sortBaseSkipped") && !before.equals("extract")))
+        throw new IOException("Sorting cancellation authority cannot be reversed");
       if (!allowed
           || !previous.getCompound("source").equals(operation.getCompound("source"))
           || !previous.getCompound("destination").equals(operation.getCompound("destination"))
