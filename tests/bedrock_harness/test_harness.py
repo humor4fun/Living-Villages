@@ -226,6 +226,8 @@ class HarnessTests(unittest.TestCase):
         for key in CHECKS:
             bad=copy.deepcopy(row);bad['checks'][key]=False
             with self.subTest(check=key),self.assertRaises(EvidenceError):LayoutProtocol('offline').line('[LV26-LAYOUT] '+json.dumps(bad))
+        with self.assertRaisesRegex(EvidenceError,'no-op child failure.*permission denied'):
+            LayoutProtocol('offline').line('[LV26-LAYOUT] '+json.dumps({'token':'offline','kind':'FATAL','error':'permission denied','traceback':'bounded trace'}))
 
     def test_official_archive_directory_rows_are_verified_without_relaxing_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
