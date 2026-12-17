@@ -125,10 +125,7 @@ validation before enabling the backend. Initial immutable blueprint serializatio
 and native participant saves are engine/file operations; the explicit world/preimage
 scans are bounded, not a performance certification of all source paths. Historical
 unrecorded player placement needs evidence/recognition; new tracking alone cannot
-prove every old stone block natural. The current producer requires an already
-reachable supported face and nearby real output; automatic approach/frontier
-planning for a whole underground plot is unfinished. Neither this wait nor the
-verification gate is a completed large-plot clearing feature.
+prove every old stone block natural. The new approach/frontier continuation below authors actual navigation and distant-store return; its new native fixtures still need compilation/execution. The verification gate is not a completed large-plot clearing feature.
 
 ## Test sources and evidence boundaries
 
@@ -266,3 +263,86 @@ status/survey guide; destructive execution remains pending verification.
 `ClearingRestartServer` and `clearing_restart.py` are test-only native restart
 fixtures, documented in the linked runner instructions, and are absent from the
 production player controls.
+
+
+## Underground frontier and provenance continuation (native validation pending)
+
+`ClearingFrontier` performs a bounded flood search over existing loaded standing
+space. It indexes 32 approved cells per worker turn and checks at most 32 candidate
+faces/standing nodes per turn. Predecessor reconstruction also advances 32 links
+per turn. There is no plot radius or total-cell cutoff. `ClearingApproach` checks
+full dry support, two-block headroom, hazards and at most one step of elevation;
+it installs a real native `EntityNavigation` path to one adjacent checked cell.
+Per-native-tick guards stop changed or stalled paths and replan after interference.
+It never digs an uncommissioned passage, removes an occupied living support, fills
+water, bridges a gap or manufactures a stair. A fully enclosed site reports the
+need for a supported dry entrance; an unloaded edge reports a load/access wait.
+
+Workers first visit the registered real output store, then search/walk connected
+standing space to an exposed commissioned face. Native outline raycasts require
+the target to be the first actual block hit. Stand/LOS/source/protection are checked
+before issuance and at native tool/source proof hooks. Actual occupied supports,
+including a worker's own floor and another living entity's support, remain intact.
+After accepted harvest, a living carrier returns by existing supported space before
+public store admission. This removes the prior eight-block plot/store constraint.
+Death, unload, cancellation and changed return access retain native escrow and the
+existing checked settlement protocol; no public result is guessed from absence.
+
+The native order records noncontiguous **settled** cells while its original survey
+sequence and contiguous proof cursor remain unchanged. The cursor crosses a hole
+only after its own terminal physical receipts. Partial batch work is archived in
+checked immutable pages before another frozen segment is selected, so a buried
+first segment cannot prevent examination of a later entrance. Completed preimages
+are forced into the actual registered settlement file before each switch. Old
+monotonic native batch prefixes migrate as proven completed segments and cannot
+reissue their old cells. Per-tree dependency ranks retain valuable attachments and
+canopy before supports across batch switches; unrelated terrain can use its own
+exposed frontier. Work-page retirement preserves current shared byte references.
+
+Java's conservative natural-source rule now uses actual pinned Fabric
+`ServerChunkEvents.CHUNK_GENERATE`, not `CHUNK_LOAD`, inhabited time, matching a
+seed/material, or absence of the placement bitset. `clearing_generated` is native
+chunk attachment metadata. Subsequent native `WorldChunk.setBlockState` mutations
+exclude that exact coordinate; actual native structure-start/reference bounds
+protect generated foreign buildings as well. Missing/unloaded referenced starts
+report the exact required start chunk; no fresh chunk-wide material heuristic
+replaces those bounds. Recorded player placements remain separately
+protected. The inspected Fabric 2.6.0 bytecode calls CHUNK_LOAD first and emits
+CHUNK_GENERATE only for a non-WrapperProtoChunk conversion. The implementation
+retains changes already made by earlier load callbacks instead of blessing them
+when generation is reported. Future/malformed metadata remains conservative.
+
+**Old history remains unknown.** An unmarked old natural stone and a player's
+old stone may have identical native state and no history tags. The engine API
+cannot distinguish those histories from current material alone. Unknown old or
+subsequently changed coordinates are refused during review, with explicit
+coordinates and manual inspection/clearance instructions. They are never silently
+adopted as natural or automatically broken. The existing clearing cancel and
+unpaid-project `/livingvillages resurvey` controls permit an explicit manual retry
+with the same saved layout seed and supplies; that player action can choose a new
+survey origin/preimage. Active/native-settling orders must finish cancellation
+first; the explicit unpaid resurvey removes the stale clearing-required flag,
+while a paid or old pending building journal remains refused and unchanged. Automatic clearing never changes the commissioned design,
+paid construction, old journals or inventories to resolve that uncertainty. This
+is a conservative implemented classification policy, not proof of old history or
+a claim that every legacy plot now clears automatically. Full issue24 acceptance
+and equivalent Bedrock behavior remain incomplete.
+
+New `ClearingApproachGameTests` sources cover actual native LOS/support refusals,
+support interference at a private tool write, invalidated one-step navigation,
+real newly generated chunk/load callback ordering, an explicitly labeled legacy
+missing-history model, and a multi-cell two-high underground job with a buried
+first cursor and distant output. The underground case inspects each actual cold
+source escrow and recipient receipt in addition to physical loot/tool wear before
+construction resumes. Controlled source adapter fixtures explicitly install their
+initial provenance precondition; those test seeds are not claimed as proof of
+actual natural generation. The separate real generation callback fixture supplies
+that native check. All new Java fixtures are **authored, uncompiled and unrun**.
+
+The initial requested native restart job is six baseline scenarios/12 actual
+starts after a fresh compile. The 96-case/192-JVM matrix follows only under another
+manager admission. No in-memory loop is described as equivalent to a terminated
+native world, and no speculative grouped-world harness was added. Bedrock's real
+physical tool/loot/wear/reload qualification remains assigned and pending; neither
+platform is removed. Authored guide sources were updated; rendering/PDF/release
+artifacts remain paused.

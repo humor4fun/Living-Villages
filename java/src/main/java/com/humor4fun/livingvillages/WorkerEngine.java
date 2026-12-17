@@ -205,6 +205,12 @@ public final class WorkerEngine {
 
   static boolean pauseForFactionCustody(WorkerEntity worker) {
     if (!FactionCustody.busy(worker)) return false;
+    if(ClearingToolIssue.busy(worker)) {
+      // The clearing controller exclusively owns this duty and its checked route.
+      // Do not cancel that route or run ordinary profession AI between phases.
+      if(!ClearingApproach.moving(worker))worker.getNavigation().stop();
+      return true;
+    }
     worker.getNavigation().stop();
     status(
         worker,

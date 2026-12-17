@@ -64,7 +64,7 @@ public final class ClearingRecovery {
     if(at.equals(PUBLISH.get()))return true;
     var authority=AUTHORITIES.get(w);if(authority!=null&&!authority.capacity(at.asLong(),-1).isEmpty())return false;
     var all=PENDING.get(w);if(all==null)return true;
-    for(var e:all.entrySet())if(e.getValue().at.equals(at)&&!publicReceipt(w,e.getKey(),e.getValue()))return false;
+    for(var e:all.entrySet())if(e.getValue().at.equals(at)&&!e.getKey().equals(OWNER.get())&&!publicReceipt(w,e.getKey(),e.getValue()))return false;
     return true;
   }
   static boolean reserved(net.minecraft.inventory.Inventory inventory,int slot) {
@@ -122,6 +122,7 @@ public final class ClearingRecovery {
       if(!PENDING.getOrDefault(w,Map.of()).containsKey(id)||PENDING.get(w).get(id).restored||w.getBlockState(at).isAir()){published(w,id);return true;}
     }
     if(!w.getBlockState(at).equals(before)||ClearingProtection.placedAt(w,at)||w.getBlockEntity(at)!=null)throw new IOException("Foreign source edit must not be overwritten during recovery");
+    if(ClearingApproach.supportOccupied(w,at))throw new ClearingHarvest.Wait("Move living occupants off the retained private source face before publication; its legitimate escrow remains owned");
     // Re-stage against the entire CURRENT live chunk, preserving unrelated newer edits.
     var chunk=w.getWorldChunk(at);var baseline=raw(()->ChunkSerializer.serialize(w,chunk));var staged=ClearingAfterimage.image(baseline,id,at,before,rewards);ClearingAfterimage.geometry(w,chunk,at,staged);
     NativeStoreCustody.persistSnapshot(w,at,staged,ClearingAfterimage.unchanged(w,at,baseline,(a,b)->{}));

@@ -24,7 +24,8 @@
       "com.humor4fun.livingvillages.HostileSitesGameTests",
       "com.humor4fun.livingvillages.PublicSpaceGameTests",
       "com.humor4fun.livingvillages.ClearingDurabilityGameTests",
-      "com.humor4fun.livingvillages.ClearingSourceGameTests"
+      "com.humor4fun.livingvillages.ClearingSourceGameTests",
+      "com.humor4fun.livingvillages.ClearingApproachGameTests"
     ],
     "server": [
       "com.humor4fun.livingvillages.ClearingRestartServer"

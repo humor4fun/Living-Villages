@@ -34,9 +34,11 @@ final class ClearingHarvest {
     if (!world.isChunkLoaded(source) || !NativeCatalog.encode(world.getBlockState(source)).equals(expected)
         || world.getBlockEntity(source) != null || ClearingProtection.placedAt(world, source))
       throw new IOException("Frozen harvest face changed or is player-owned");
+    if(!worker.role().equals(toolType==AxeItem.class?"lumberjack":"miner"))throw new IOException("Assign the frozen cell’s correct equipped Miner or Lumberjack");
     var state = world.getBlockState(source);
     safeFace(world, worker, source);
-    if (worker.squaredDistanceTo(Vec3d.ofCenter(output)) > 64) throw new IOException("Worker must reach the real output store");
+    // The actual empty destination is reserved before debit; a living worker walks
+    // the checked return route before public admission instead of an eight-block plot cut.
     int slot = -1;
     for (int i = 0; i < worker.pack().size(); i++) {
       var tool = worker.pack().getStack(i);
@@ -56,29 +58,22 @@ final class ClearingHarvest {
   }
 
   static void safeFace(ServerWorld w, WorkerEntity worker, BlockPos at) throws IOException {
-    if (!w.isChunkLoaded(at) || at.getY() <= w.getBottomY()
-        || worker.squaredDistanceTo(Vec3d.ofCenter(at)) > 12.25
-        || !w.getBlockState(at).getFluidState().isEmpty() || w.getBlockEntity(at) != null)
-      throw new Wait("Harvest needs a loaded, reachable dry face above the world floor");
-    com.google.gson.JsonObject own = null;
-    for (var value : SettlementState.get(w).towns) {
-      var town = value.getAsJsonObject();
-      if (town.get("id").getAsString().equals(worker.settlement())) own = town;
-    }
-    if (ClearingProtection.placedAt(w, at) || FactionCustody.removalPending(w, at) || SettlementRuntime.protectedAt(w, at, own)
-        || MachineBlockEntity.protectedAt(w, at) || WorkerEngine.sites(w, at, worker))
-      throw new Wait("Player/foreign building, equipment or another crew protects the work face");
-    var feet = worker.getBlockPos();
-    if (!w.isChunkLoaded(feet.down()) || !w.getBlockState(feet.down()).isSolidBlock(w, feet.down())
-        || !w.getBlockState(feet).getCollisionShape(w, feet).isEmpty()
-        || !w.getBlockState(feet.up()).getCollisionShape(w, feet.up()).isEmpty())
-      throw new Wait("Provide a supported standing space with two blocks of headroom");
-    for (Direction d : Direction.values()) {
-      var p = at.offset(d);
-      if (!w.isChunkLoaded(p) || !w.getBlockState(p).getFluidState().isEmpty()
-          || w.getBlockState(p).getBlock() instanceof FallingBlock)
-        throw new Wait("Harvest stops before liquids, loose material or unloaded neighbors");
-    }
+    if(worker.getWorld()!=w||!worker.isAlive()||worker.isRemoved()||!Set.of("miner","lumberjack").contains(worker.role()))throw new Wait("Load the living equipped clearing worker before native action");
+    safeSource(w,worker,at);
+    if(!ClearingApproach.visibleNow(w,worker,at))throw new Wait("Reach an exposed native face with line of sight; preserve occupied supports and provide dry supported headroom");
+  }
+  static void safeSource(ServerWorld w,WorkerEntity worker,BlockPos at)throws IOException {
+    safeSource(w,worker,at,false);
+  }
+  static void safeSource(ServerWorld w,WorkerEntity worker,BlockPos at,boolean approaching)throws IOException {
+    if(!w.isChunkLoaded(at)||at.getY()<=w.getBottomY()||!w.getBlockState(at).getFluidState().isEmpty()||w.getBlockEntity(at)!=null)throw new Wait("Load a dry frozen face above the world floor");
+    if(!ClearingProtection.natural(w,at))throw new Wait(ClearingProtection.unknown(at));
+    String structure=ClearingProtection.structureReason(w,at);if(structure!=null)throw new Wait(structure);
+    if(ClearingApproach.supportOccupied(w,at,approaching?worker:null))throw new Wait("Move living occupants off this support before excavation");
+    com.google.gson.JsonObject own=null;
+    for(var value:SettlementState.get(w).towns){var town=value.getAsJsonObject();if(town.get("id").getAsString().equals(worker.settlement()))own=town;}
+    if(FactionCustody.removalPending(w,at)||SettlementRuntime.protectedAt(w,at,own)||MachineBlockEntity.protectedAt(w,at)||WorkerEngine.sites(w,at,worker))throw new Wait("Player/foreign building, equipment or another crew protects the work face");
+    for(Direction d:Direction.values()){var p=at.offset(d);if(!w.isChunkLoaded(p)||!w.getBlockState(p).getFluidState().isEmpty()||w.getBlockState(p).getBlock() instanceof FallingBlock)throw new Wait("Harvest stops before liquids, loose material or unloaded neighbors");}
   }
 
   private void requireThread() throws IOException {
@@ -92,6 +87,9 @@ final class ClearingHarvest {
     if(cancel&&!r.getBoolean("cancelRequested")){r.putBoolean("cancelRequested",true);journal.put(id,r);}
     try {
       var source = BlockPos.fromLong(r.getLong("source"));
+      var assigned=world.getEntity(r.getUuid("worker"));
+      if(!cancel&&!r.getBoolean("cancelRequested")&&!r.getBoolean("departed")&&Set.of("issued","tool","evaluated").contains(r.getString("phase"))&&assigned instanceof WorkerEntity worker&&worker.isAlive()
+          &&!worker.role().equals(decode(r.getCompound("tool")).getItem() instanceof AxeItem?"lumberjack":"miner"))throw new Wait("Restore the original equipped clearing role or cancel to settle native custody");
       switch (r.getString("phase")) {
         case "issued" -> {
           var outcome = ClearingToolIssue.recover(world, id, journal);
@@ -102,7 +100,14 @@ final class ClearingHarvest {
             r.putString("phase", "aborted"); journal.put(id, r); ClearingToolIssue.reservations(world, journal); return;
           }
           if (!(actor instanceof WorkerEntity worker)) throw new Wait("Load original equipped worker");
-          ClearingToolIssue.issue(world, worker, id, journal, hook);
+          safeFace(world,worker,source); // No native tool debit from an unsafe/occluded stand.
+          if(!NativeCatalog.encode(world.getBlockState(source)).equals(r.getString("before"))||ClearingProtection.placedAt(world,source))throw new Wait("Frozen face changed before tool issuance; cancel safely");
+          String issuedRole=worker.role();
+          ClearingToolIssue.issue(world, worker, id, journal, (name,after)->{
+            hook.boundary(name,after);
+            if(!worker.role().equals(issuedRole))throw new Wait("Assigned clearing role changed during native tool proof");
+            safeFace(world,worker,source);if(!NativeCatalog.encode(world.getBlockState(source)).equals(journal.get(id).getString("before")))throw new Wait("Frozen target changed at private tool proof boundary");
+          });
         }
         case "tool" -> {
           var actor = world.getEntity(r.getUuid("worker"));
@@ -149,10 +154,12 @@ final class ClearingHarvest {
           pinned=output(r.getCompound("output"));
           for(var raw:r.getList("capacity",10)){var held=(NbtCompound)raw;if(!pinned.inventory().getStack(held.getInt("slot")).isEmpty())throw new Wait("Reserved output changed before native debit; withdraw the foreign item or cancel");}
           var heldSlots=r.getList("capacity",10).copy();var destination=r.getCompound("output").copy();
+          String harvestRole=worker.role();
           CustodyJournal.IOHook checked=(name,after)->{
             hook.boundary(name,after);
+            if(!worker.role().equals(harvestRole)||!worker.isAlive()||worker.isRemoved()||worker.getWorld()!=world||!world.isChunkLoaded(worker.getBlockPos()))throw new Wait("Assigned worker changed during native source proof");
+            ClearingRecovery.owned(id,()->{safeFace(world,worker,source);return null;});
             if(name.equals("write")&&!after) {
-              if(!worker.isAlive()||worker.isRemoved()||worker.getWorld()!=world||!world.isChunkLoaded(worker.getBlockPos())||worker.squaredDistanceTo(Vec3d.ofCenter(source))>12.25||worker.squaredDistanceTo(Vec3d.ofCenter(BlockPos.fromLong(destination.getLong("pos"))))>64)throw new Wait("Assigned worker moved, died or unloaded before native debit");
               var feet=worker.getBlockPos();if(!world.getBlockState(feet.down()).isSolidBlock(world,feet.down())||!world.getBlockState(feet).getCollisionShape(world,feet).isEmpty()||!world.getBlockState(feet.up()).getCollisionShape(world,feet.up()).isEmpty())throw new Wait("Worker access changed before native debit");
               var actual=output(destination);for(var raw:heldSlots)if(!actual.inventory().getStack(((NbtCompound)raw).getInt("slot")).isEmpty())throw new Wait("Reserved native output was interfered with before source debit");
             }
@@ -165,6 +172,13 @@ final class ClearingHarvest {
           verifySource(id, r); r.putString("phase", "settling"); journal.put(id, r);
         }
         case "settling" -> {
+          // Retained escrow is not public stock. Carry it along a checked existing
+          // route to the real reserved store. Death/cancel still settles custody.
+          if(r.getBoolean("harvested")&&!cancel&&!r.getBoolean("cancelRequested")&&!r.getBoolean("departed")) {
+            var actor=world.getEntity(r.getUuid("worker"));
+            if(!(actor instanceof WorkerEntity worker))throw new Wait("Load original carrier to return retained harvest to storage");
+            if(worker.isAlive()&&!ClearingFrontier.delivery(world,worker,id,BlockPos.fromLong(r.getCompound("output").getLong("pos"))))throw new Wait("Returning retained harvest by a loaded supported route; restore access to the reserved store");
+          }
           var items = payloads(r, r.getBoolean("harvested"));
           int cursor = r.getInt("admitted");
           if (cursor >= items.size()) {

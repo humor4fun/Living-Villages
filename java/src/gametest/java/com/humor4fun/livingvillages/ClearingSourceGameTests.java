@@ -20,6 +20,12 @@ import net.minecraft.world.storage.StorageIoWorker;
 
 /** Actual native source/tool/store adapters. Authored tests are not passing server evidence. */
 public class ClearingSourceGameTests implements FabricGameTest {
+  /** Controlled fixture precondition only; NOT evidence that a player-built test ore was world-generated. */
+  static BlockPos fixtureNatural(net.minecraft.server.world.ServerWorld w,BlockPos at) {
+    var target=(AttachmentTarget)w.getWorldChunk(at);var previous=target.getAttached(ClearingProtection.ORIGIN);var origin=previous==null?new NbtCompound():previous.copy();origin.putInt("version",2);origin.putBoolean("generated",true);
+    var sections=origin.getCompound("sections").copy();String section=Integer.toString(at.getY()>>4);var bits=sections.contains(section)?sections.getLongArray(section):new long[64];int index=((at.getY()&15)<<8)|((at.getZ()&15)<<4)|(at.getX()&15);bits[index>>>6]&=~(1L<<(index&63));sections.putLongArray(section,bits);origin.put("sections",sections);target.setAttached(ClearingProtection.ORIGIN,origin);return at;
+  }
+
   private static NbtCompound read(net.minecraft.server.world.ServerWorld w, BlockPos at) {
     return ((StorageIoWorker) w.getChunkManager().getChunkIoWorker()).readChunkData(new ChunkPos(at)).join().orElseThrow();
   }
@@ -109,7 +115,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-source",tickLimit=400)
   public void nativeToolTierWornToolLastUseAndFullRealOutputNeverSilentlyRemoveSource(TestContext c) throws Exception {
-    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(3);
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);
     w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());
     var actor=c.createMockPlayer(GameMode.SURVIVAL);
     for(var item:List.of(new ItemStack(Items.WOODEN_PICKAXE),new ItemStack(Items.DIAMOND_PICKAXE))){
@@ -143,8 +149,8 @@ public class ClearingSourceGameTests implements FabricGameTest {
     nativeTool.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));worker.pack().setStack(0,nativeTool);
     var file=Files.createTempDirectory("lv-clearing-producer-").resolve("wal.nbt");var order=UUID.randomUUID();
     var journal=new ClearingJournal(file,(n,p)->{});journal.authorize(order,Map.of(source.asLong(),NativeCatalog.encode(w.getBlockState(source))));
-    var backend=new ClearingHarvest(w,journal,(n,p)->{});String id=backend.begin(order,worker,source,NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);
-    worker.setAiDisabled(true);
+    var backend=new ClearingHarvest(w,journal,(n,p)->{});String id=backend.begin(order,worker,fixtureNatural(w,source),NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);
+    worker.setAiDisabled(false);
     boolean[] complete={false};int[] turns={0};
     c.runAtEveryTick(()->{
       if(complete[0])return;
@@ -197,15 +203,15 @@ public class ClearingSourceGameTests implements FabricGameTest {
   }
 
   private void departedTool(TestContext c, boolean interrupt, String reason) throws Exception {
-    var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var output=source.east(3);
+    var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var output=source.east(2);
     w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());
     w.setBlockState(source.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(source.west(),Blocks.AIR.getDefaultState());w.setBlockState(source.west().up(),Blocks.AIR.getDefaultState());
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);
+    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);
     var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(19);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Never replace this tool"));worker.pack().setStack(0,exact.copy());
     var file=Files.createTempDirectory("lv-clearing-departure-").resolve("wal.nbt");var order=UUID.randomUUID();var j=new ClearingJournal(file,(a,b)->{});
     j.authorize(order,Map.of(source.asLong(),NativeCatalog.encode(w.getBlockState(source))));
     var fault=new ClearingHarvest(w,j,(name,after)->{if(interrupt&&name.equals("tool-forced-proof")&&after)throw new java.io.IOException("interrupt after actual forced tool bytes");});
-    var id=fault.begin(order,worker,source,NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);boolean[] removed={false},done={false};int[] turns={0};
+    var id=fault.begin(order,worker,fixtureNatural(w,source),NativeCatalog.encode(w.getBlockState(source)),output,PickaxeItem.class);boolean[] removed={false},done={false};int[] turns={0};
     c.runAtEveryTick(()->{
       if(done[0])return;
       try {
@@ -242,11 +248,11 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void nativeLastTwoUsesBreakToolOnlyAfterSecondProvenCell(TestContext c) throws Exception { twoCells(c,true); }
 
   private void twoCells(TestContext c, boolean breaks) throws Exception {
-    var w=c.getWorld();var first=c.getAbsolutePos(new BlockPos(3,2,3));var second=first.north();var output=first.east(3);
+    var w=c.getWorld();var first=c.getAbsolutePos(new BlockPos(3,2,3));var second=first.north();var output=first.east(2);
     for(var at:List.of(first,second))w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());
     w.setBlockState(first.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(first.west(),Blocks.AIR.getDefaultState());w.setBlockState(first.west().up(),Blocks.AIR.getDefaultState());
     w.setBlockState(output,Blocks.BARREL.getDefaultState());var store=(Inventory)w.getBlockEntity(output);store.clear();
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(first.getX()-.5,first.getY(),first.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);
+    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(first.getX()-.5,first.getY(),first.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);
     var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(breaks?exact.getMaxDamage()-2:12);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Same two-cell tool"));worker.pack().setStack(0,exact.copy());
     var file=Files.createTempDirectory("lv-clearing-two-cells-").resolve("wal.nbt");var order=UUID.randomUUID();var j=new ClearingJournal(file,(a,b)->{});var cells=new LinkedHashMap<Long,String>();
     cells.put(first.asLong(),NativeCatalog.encode(w.getBlockState(first)));cells.put(second.asLong(),NativeCatalog.encode(w.getBlockState(second)));j.authorizeBatch(order,"unchanged-two-cell-design",0,cells);
@@ -258,7 +264,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
         var fresh=new ClearingJournal(file,(a,b)->{});var backend=new ClearingHarvest(w,fresh,(a,b)->{});
         if(active[0]==null) {
           var at=cursor[0]==0?first:second;
-          active[0]=backend.begin(order,worker,at,NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
+          active[0]=backend.begin(order,worker,fixtureNatural(w,at),NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
           if(cursor[0]==1)c.assertTrue(ItemStack.areEqual(ItemStack.fromNbt(w.getRegistryManager(),fresh.get(active[0]).getCompound("tool")).orElseThrow(),worker.pack().getStack(0)),"Second operation issues the exact previously returned native payload");
         }
         backend.step(active[0],false,true);var r=fresh.get(active[0]);
@@ -278,9 +284,9 @@ public class ClearingSourceGameTests implements FabricGameTest {
     });
   }
 
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-worker-orders",tickLimit=600)
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-worker-orders",tickLimit=2000)
   public void frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign(TestContext c) throws Exception {
-    var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var trunk=source.north(4);var output=source.east(3);
+    var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var trunk=source.north(4);var output=source.east(2);
     for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)w.getChunk(trunk.add(x,0,z));
     w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());((Inventory)w.getBlockEntity(output)).clear();
     w.setBlockState(trunk.down(),Blocks.DIRT.getDefaultState());for(int y=0;y<3;y++)w.setBlockState(trunk.up(y),Blocks.JUNGLE_LOG.getDefaultState());
@@ -293,20 +299,22 @@ public class ClearingSourceGameTests implements FabricGameTest {
     town.add("stores",new com.google.gson.JsonArray());town.getAsJsonArray("stores").add(output.asLong());
     var miner=VillageEntities.WORKER.create(w);var logger=VillageEntities.WORKER.create(w);
     for(var pair:List.of(new Object[]{miner,source.west(),"miner"},new Object[]{logger,trunk.west(),"lumberjack"})){
-      var worker=(WorkerEntity)pair[0];var at=(BlockPos)pair[1];w.setBlockState(at.down(),Blocks.STONE.getDefaultState());w.setBlockState(at,Blocks.AIR.getDefaultState());w.setBlockState(at.up(),Blocks.AIR.getDefaultState());worker.refreshPositionAndAngles(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);worker.role((String)pair[2]);worker.membership(town);worker.setAiDisabled(true);w.spawnEntity(worker);
+      var worker=(WorkerEntity)pair[0];var at=(BlockPos)pair[1];w.setBlockState(at.down(),Blocks.STONE.getDefaultState());w.setBlockState(at,Blocks.AIR.getDefaultState());w.setBlockState(at.up(),Blocks.AIR.getDefaultState());worker.refreshPositionAndAngles(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);worker.role((String)pair[2]);worker.membership(town);worker.setAiDisabled(false);w.spawnEntity(worker);
     }
     miner.pack().setStack(0,new ItemStack(Items.DIAMOND_PICKAXE));logger.pack().setStack(0,new ItemStack(Items.DIAMOND_AXE));
-    var all=new ArrayList<BlockPos>();all.add(source);for(var group:List.of(tree.attachments(),tree.leaves(),tree.logs()))all.addAll(group);
+    var all=new ArrayList<BlockPos>();all.add(source);for(var group:List.of(tree.attachments(),tree.leaves(),tree.logs()))all.addAll(group.stream().sorted(Comparator.comparingInt(BlockPos::getY).reversed().thenComparingLong(BlockPos::asLong)).toList());
+    for(int x=-3;x<=5;x++)for(int z=-6;z<=2;z++){var floor=source.add(x,-1,z);if(w.getBlockState(floor).isAir())w.setBlockState(floor,Blocks.STONE.getDefaultState());}
+    for(var at:all)fixtureNatural(w,at);
     var job=new com.google.gson.JsonObject();job.addProperty("phase","funding");job.addProperty("x",source.getX());job.addProperty("y",source.getY()-1);job.addProperty("z",source.getZ());job.addProperty("layoutSeed",971);job.addProperty("clearingRequired",true);job.add("palette",new com.google.gson.JsonObject());
     var template=new com.google.gson.JsonObject();var blocks=new com.google.gson.JsonArray();var before=new com.google.gson.JsonArray();var palette=new com.google.gson.JsonArray();var frozen=new com.google.gson.JsonArray();
     for(var at:all){var cell=new com.google.gson.JsonArray();cell.add(at.getX()-source.getX());cell.add(at.getY()-source.getY()+1);cell.add(at.getZ()-source.getZ());cell.add(0);blocks.add(cell);before.add(palette.size());palette.add(NativeCatalog.encode(w.getBlockState(at)));
-      var f=new com.google.gson.JsonObject();var p=new com.google.gson.JsonObject();p.addProperty("x",at.getX());p.addProperty("y",at.getY());p.addProperty("z",at.getZ());f.add("at",p);f.addProperty("before",NativeCatalog.encode(w.getBlockState(at)));f.addProperty("kind",at.equals(source)?"terrain":"tree");f.addProperty("tool",at.equals(source)?"pickaxe":"axe");frozen.add(f);}
+      var f=new com.google.gson.JsonObject();var p=new com.google.gson.JsonObject();p.addProperty("x",at.getX());p.addProperty("y",at.getY());p.addProperty("z",at.getZ());f.add("at",p);f.addProperty("before",NativeCatalog.encode(w.getBlockState(at)));f.addProperty("kind",at.equals(source)?"terrain":"tree");f.addProperty("tool",at.equals(source)?"pickaxe":"axe");if(!at.equals(source)){f.addProperty("tree",trunk.asLong());f.addProperty("rank",all.indexOf(at)-1);}frozen.add(f);}
     template.add("blocks",blocks);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);var design=template.deepCopy();
     var o=new com.google.gson.JsonObject();o.addProperty("schema",1);o.addProperty("id",UUID.randomUUID().toString());o.addProperty("binding",ClearingOrders.binding(town));o.addProperty("reviewComplete",true);o.addProperty("surveyCursor",blocks.size());o.addProperty("cursor",0);o.addProperty("state","approved");o.addProperty("reason","Native fixture approval");o.addProperty("cancel",false);o.add("operation",com.google.gson.JsonNull.INSTANCE);o.add("cells",frozen);o.add("batches",new com.google.gson.JsonArray());o.addProperty("batchIndex",0);
     var origin=new com.google.gson.JsonObject();origin.addProperty("x",source.getX());origin.addProperty("y",source.getY()-1);origin.addProperty("z",source.getZ());o.add("origin",origin);var crew=new com.google.gson.JsonObject();crew.addProperty("miner",miner.getUuidAsString());crew.addProperty("lumberjack",logger.getUuidAsString());o.add("crew",crew);town.add("clearing",o);SettlementState.get(w).towns.add(town);
     boolean[] done={false};int[] turns={0};var seen=new HashSet<UUID>();
     c.runAtEveryTick(()->{if(done[0])return;try{
-      c.assertTrue(++turns[0]<500,"Bounded native high-level order fixture");ClearingOrders.stepNative(w,town,o,true);
+      c.assertTrue(++turns[0]<1800,"Bounded native high-level order fixture");ClearingOrders.stepNative(w,town,o,true);
       if(!o.get("operation").isJsonNull()){var r=ClearingOrders.journal(w).get(o.get("operation").getAsString());seen.add(r.getUuid("worker"));}
       c.assertTrue(template.equals(design)&&job.get("layoutSeed").getAsInt()==971,"Original commissioned design and seed unchanged throughout clearing");
       if(!o.get("state").getAsString().equals("clear"))return;
@@ -328,13 +336,13 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void ordinarySaveAfterPrivateCollectorFailureRetainsExactlyOneCreditAndForeignInventory(TestContext c) throws Exception { sameLiveFailure(c,false); }
 
   private void sameLiveFailure(TestContext c,boolean sourceFault) throws Exception {
-    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(3);var foreign=output.south();
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);var foreign=output.south();
     w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(at.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(at.west(),Blocks.AIR.getDefaultState());w.setBlockState(at.west().up(),Blocks.AIR.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(foreign,Blocks.DIRT.getDefaultState());
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);
+    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);
     var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(17);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Same-live native tool"));worker.pack().setStack(0,exact.copy());
     var file=Files.createTempDirectory("lv-clearing-live-").resolve("wal.nbt");var order=UUID.randomUUID();var j=new ClearingJournal(file,(a,b)->{});j.authorize(order,Map.of(at.asLong(),NativeCatalog.encode(w.getBlockState(at))));
     boolean[] injected={false},done={false};int[] turns={0};var fault=new ClearingHarvest(w,j,(name,after)->{if(!injected[0]&&after&&name.equals(sourceFault?"source-forced-proof":"collector-forced-proof")){injected[0]=true;throw new java.io.IOException("actual same-live private prefix");}});
-    String id=fault.begin(order,worker,at,NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
+    String id=fault.begin(order,worker,fixtureNatural(w,at),NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
     c.runAtEveryTick(()->{if(done[0])return;try{
       c.assertTrue(++turns[0]<400,"Bounded same-live reconciliation fixture");
       if(!injected[0]) {
@@ -384,7 +392,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
     for(int y=1;y<=3;y++)w.setBlockState(root.up(y),Blocks.OAK_LOG.getDefaultState());for(var direction:Direction.Type.HORIZONTAL)w.setBlockState(root.up(3).offset(direction),Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT,false));
     c.assertTrue(TreeFelling.survey(w,root)==null,"Rooted canopy cannot authorize player-placed timber");
     w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(ore.west(),Blocks.AIR.getDefaultState());w.setBlockState(ore.west().up(),Blocks.AIR.getDefaultState());w.setBlockState(ore.west().down(),Blocks.STONE.getDefaultState());
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(ore.getX()-.5,ore.getY(),ore.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.setDamage(19);worker.pack().setStack(0,tool.copy());
+    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(ore.getX()-.5,ore.getY(),ore.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.setDamage(19);worker.pack().setStack(0,tool.copy());
     var file=Files.createTempDirectory("lv-protected-native-placement-").resolve("wal.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();j.authorize(order,Map.of(ore.asLong(),NativeCatalog.encode(w.getBlockState(ore))));var backend=new ClearingHarvest(w,j,(a,b)->{});
     boolean refused=false;try{backend.begin(order,worker,ore,NativeCatalog.encode(w.getBlockState(ore)),output,PickaxeItem.class);}catch(java.io.IOException protectedFace){refused=true;}
     c.assertTrue(refused&&j.ids().isEmpty()&&ItemStack.areEqual(tool,worker.pack().getStack(0))&&w.getBlockState(ore).isOf(Blocks.DIAMOND_ORE),"No native tool issuance or player-block removal");worker.discard();player.discard();c.complete();
@@ -392,9 +400,9 @@ public class ClearingSourceGameTests implements FabricGameTest {
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-capacity",tickLimit=500)
   public void nativeCapacityHoldsEmptySlotsAndForeignFillCancelsWithoutTerrainOrToolDebit(TestContext c) throws Exception {
-    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(3);
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);
     w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(at.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(at.west(),Blocks.AIR.getDefaultState());w.setBlockState(at.west().up(),Blocks.AIR.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(23);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Capacity cancellation original"));worker.pack().setStack(0,exact.copy());
+    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(23);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Capacity cancellation original"));worker.pack().setStack(0,exact.copy());
     var file=Files.createTempDirectory("lv-capacity-").resolve("wal.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();j.authorize(order,Map.of(at.asLong(),NativeCatalog.encode(w.getBlockState(at))));boolean[] injected={false},done={false};int[] turns={0};var store=(Inventory)w.getBlockEntity(output);
     var backend=new ClearingHarvest(w,j,(name,after)->{if(name.equals("write")&&!after&&!injected[0]){
       c.assertTrue(FactionCustody.reserved(store,0)&&FactionCustody.reserved(store,1)&&!FactionCustody.reserved(store,2),"Only real checked empty slots reserved before native source write");
@@ -402,7 +410,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
       store.setStack(0,new ItemStack(Items.GOLD_INGOT));store.markDirty();injected[0]=true;
       c.assertFalse(FactionCustody.reserved(store,0),"Foreign fill remains withdrawable and cannot be overwritten");
     }});
-    String id=backend.begin(order,worker,at,NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
+    String id=backend.begin(order,worker,fixtureNatural(w,at),NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
     c.runAtEveryTick(()->{if(done[0])return;try{
       c.assertTrue(++turns[0]<400,"Bounded native reservation cancellation");backend.step(id,injected[0],false);
       if(!injected[0])return;

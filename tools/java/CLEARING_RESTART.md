@@ -29,17 +29,21 @@ server heap. Include Gradle/client overhead in the manager's actual host budget.
 Plan only (safe source inspection):
 
 ```sh
-python3 -B tools/java/clearing_restart.py --state .build-cache/issue24/restart-native --all-prefixes
+python3 -B tools/java/clearing_restart.py --state .build-cache/issue24/restart-native
 ```
 
 Actual N1 command, **not authorized by this document**:
 
 ```sh
-python3 -B tools/java/clearing_restart.py --state .build-cache/issue24/restart-native --all-prefixes --eula-file /absolute/hash-bound/accepted-eula.txt --gradle-bin /absolute/preprovisioned/gradle/bin/gradle --execute
+python3 -B tools/java/clearing_restart.py --state .build-cache/issue24/restart-native --eula-file /absolute/hash-bound/accepted-eula.txt --gradle-bin /absolute/preprovisioned/gradle/bin/gradle --execute
 ```
 
 `--case` may select scenario groups for an explicitly declared partial admission;
-partial runs do not establish full matrix acceptance. Default six scenarios cover
+partial runs do not establish full matrix acceptance. The first native restart admission
+after the fresh compile must use the default six scenarios (12 actual server
+starts), before a separately admitted `--all-prefixes` matrix (96 cases/192 starts).
+A halt ends its JVM/world; an in-memory loop cannot replace those cold starts.
+No speculative grouped-world batching is implemented. Default six scenarios cover
 forced private tool/source/collector/return proof, real physical collection before
 cursor commit, and native worker death/removal before harvest. The extended matrix
 adds real native IO and WAL before/after edges. Both invocations for a case use the
