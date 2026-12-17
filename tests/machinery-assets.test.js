@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import crypto from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {MACHINE,DIRECTIONS,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
 import {javaBlock} from '../tools/java/block-map.mjs';
@@ -53,10 +54,17 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
  try {
   const inputs=['package.json',...['quarry','frame','pipe','pump','upgrade_drill_bit',...Array.from({length:7},(_,i)=>'pump_tier'+(i+2))].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
   for(const file of inputs){const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);}
-  const workers='packs/living_villages_rp/textures/entity/workers',sample=fs.readdirSync(workers).find(f=>f.endsWith('.png')&&!f.startsWith('pillager_'));
-  fs.mkdirSync(path.join(root,workers),{recursive:true});fs.copyFileSync(path.join(workers,sample),path.join(root,workers,sample));
+  const workers='packs/living_villages_rp/textures/entity/workers',textures=fs.readdirSync(workers).filter(f=>f.endsWith('.png'));
+  fs.mkdirSync(path.join(root,workers),{recursive:true});
+  for(const file of textures)fs.copyFileSync(path.join(workers,file),path.join(root,workers,file));
   execFileSync(process.execPath,[exporter],{cwd:root,stdio:'pipe'});
   const out=path.join(root,'java/src/generated/resources'),json=file=>JSON.parse(fs.readFileSync(path.join(out,file),'utf8'));
+  // All source-derived tier/material/recipe writes must be in the shared writer
+  // inventory. Compare the complete emitted tree, not a second output allowlist.
+  const emitted=folder=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(e=>e.isDirectory()?emitted(path.join(folder,e.name)):[path.join(folder,e.name)]);
+  const actual=Object.fromEntries(emitted(out).map(file=>[path.relative(out,file).split(path.sep).join('/'),crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')]));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'java/build/lv-generated.json'),'utf8')),actual);
+
   const variants=json('assets/living_villages/blockstates/item_pump.json').variants;
   assert.equal(Object.keys(variants).length,24);
   for(const f of Object.keys(DIRECTIONS))for(const stroke of [0,1,2,3]) {
@@ -83,7 +91,17 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
    assert.equal(Object.keys(json('assets/living_villages/blockstates/'+id+'.json').variants).length,24);
   }
   assert.equal(json('data/living_villages/recipe/item_pipe.json').result.count,16);
-  assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/entity/workers',sample)),fs.readFileSync(path.join(workers,sample)));
+  for(const file of textures)assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/entity/workers',file)),fs.readFileSync(path.join(workers,file)));
+  // World-only Hostile outputs share the same writer as every Pump tier.
+  // These behavior assertions supplement the complete tree/hash comparison above.
+  for(const id of ['hostile_spawn_site','victory_monument']) {
+   assert.equal(json('assets/living_villages/models/item/'+id+'.json').parent,'living_villages:block/'+id);
+   assert.equal(json('assets/living_villages/blockstates/'+id+'.json').variants[''].model,'living_villages:block/'+id);
+   assert.deepEqual(json('data/living_villages/loot_table/blocks/'+id+'.json').pools,[]);
+  }
+  assert.equal(json('assets/living_villages/models/block/hostile_spawn_site.json').textures.all,'minecraft:block/crying_obsidian');
+  assert.equal(json('assets/living_villages/models/block/victory_monument.json').elements.length,3);
+  assert.equal(json('assets/living_villages/lang/en_us.json')['block.living_villages.victory_monument'],'Permanent Victory Monument');
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
 

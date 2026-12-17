@@ -81,7 +81,7 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertIn('npm test', commands)
         self.assertIn('npm run check:source', commands)
         self.assertTrue(any('unittest discover' in run for run in commands))
-        self.assertFalse(any('guidebook' in run or 'restore-guide' in run or 'capture --kind' in run
+        self.assertFalse(any('guidebook' in run or 'restore-guide' in run or 'execution.py --kind' in run
                              or run in ('npm run check', 'npm run package') for run in commands))
         self.assertFalse(any('artifact@' in s.get('uses', '') for s in bedrock))
         native = active_steps(jobs['java'])
@@ -118,7 +118,7 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertEqual(download['with'], {'name': 'living-villages-guide', 'path': '.build-cache/ci/guide'})
         restore_index = next(i for i, s in enumerate(steps) if s.get('run') ==
                              'python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide')
-        for command in ('npm test', 'npm run check', 'npm run package'):
+        for command in ('python3 tools/release/execution.py --kind bedrock --platform ubuntu-latest --output .build-cache/ci/bedrock',):
             index = next(i for i, s in enumerate(steps) if s.get('run') == command)
             self.assertLess(download_index, restore_index)
             self.assertLess(restore_index, index)
@@ -126,7 +126,7 @@ class WorkflowGraphTests(unittest.TestCase):
         for job in (jobs['bedrock'], jobs['java']):
             for step in job['steps']:
                 run = step.get('run', ''); name = step.get('with', {}).get('name', '')
-                artifact = ('restore-guide' in run or 'capture --kind' in run or
+                artifact = ('restore-guide' in run or 'execution.py --kind' in run or
                             run in ('npm run check', 'npm run package', 'bash tools/java/gradle.sh build') or
                             step.get('uses', '').startswith('actions/download-artifact@') or
                             name in ('bedrock-import', 'java-${{ matrix.os }}'))
@@ -134,7 +134,7 @@ class WorkflowGraphTests(unittest.TestCase):
                     self.assertFalse(enabled(step.get('if'), full=False))
                     self.assertTrue(enabled(step.get('if'), full=True, guide='success'))
         native = active_steps(jobs['java'], full=True)
-        self.assertIn('bash tools/java/gradle.sh build', [s.get('run') for s in native])
+        self.assertTrue(any('execution.py --kind java' in s.get('run', '') for s in native))
         self.assertNotIn('bash tools/java/gradle.sh check', [s.get('run') for s in native])
 
     def test_only_successful_same_commit_java_binaries_are_release_inputs(self):

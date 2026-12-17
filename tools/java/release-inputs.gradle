@@ -1,0 +1,97 @@
+// Opt-in release producer evidence. Default source-only checks stay unchanged.
+// Capture outputs at their owning task boundaries; do not recompile Java here.
+import groovy.json.JsonOutput
+
+def repositoryRoot = rootDir.parentFile
+def state = new File(repositoryRoot, '.build-cache/release-native')
+def checker = new File(repositoryRoot, 'tools/release/native.py')
+def evidence = { String command, List arguments = [] ->
+    exec { workingDir repositoryRoot; commandLine(['python3', '-B', checker.absolutePath, command] + arguments) }
+}
+def jsonFile = { String name, Object value ->
+    def target = new File(state, name)
+    target.parentFile.mkdirs(); target.text = JsonOutput.toJson(value)
+    target.absolutePath
+}
+
+tasks.named('compileJava') {
+    mustRunAfter tasks.named('clean')
+    doFirst {
+        evidence('compiler-inputs', ['--entries', jsonFile('compiler-sources.json', source.files.collect { it.absolutePath }.sort())])
+        evidence('empty', ['--input', destinationDirectory.get().asFile.absolutePath])
+    }
+}
+def compilerEvidence = tasks.register('lvRecordReleaseCompiler') {
+    dependsOn tasks.named('compileJava')
+    doLast { evidence('snapshot', ['--kind', 'compiler']) }
+}
+def resourceDetails = []
+tasks.named('processResources') {
+    doFirst {
+        resourceDetails.clear()
+        evidence('snapshot', ['--kind', 'generated'])
+        evidence('empty', ['--input', destinationDir.absolutePath])
+    }
+    eachFile { details ->
+        resourceDetails.add(details)
+    }
+    doLast {
+        def resourcePaths = [:]
+        resourceDetails.each { details ->
+            def name = details.relativePath.pathString
+            if (resourcePaths.containsKey(name)) throw new GradleException('Duplicate release resource path')
+            resourcePaths[name] = details.file.absolutePath
+        }
+        evidence('snapshot', ['--kind', 'resources', '--entries', jsonFile('resource-paths.json', resourcePaths)])
+    }
+}
+def jarDetails = []
+tasks.named('jar') {
+    dependsOn compilerEvidence
+    doFirst { jarDetails.clear(); evidence('check') }
+    // Retain the details until child CopySpecs have applied their renames.
+    eachFile { details -> jarDetails.add(details) }
+}
+def namedEvidence = tasks.register('lvVerifyReleaseNamedJar') {
+    dependsOn tasks.named('jar')
+    doLast {
+        def jarEntries = [:]
+        jarDetails.each { details ->
+            def name = details.relativePath.pathString
+            if (name != 'META-INF/MANIFEST.MF') {
+                if (jarEntries.containsKey(name)) throw new GradleException('Duplicate named JAR entry')
+                jarEntries[name] = details.file.absolutePath
+            }
+        }
+        evidence('named', ['--input', tasks.named('jar').get().archiveFile.get().asFile.absolutePath,
+                          '--entries', jsonFile('jar-entries.json', jarEntries)])
+    }
+}
+tasks.named('processIncludeJars') {
+    mustRunAfter tasks.named('clean')
+    doFirst {
+        evidence('pins', ['--entries', jsonFile('included-dependencies.json', configurations.include.files.collect { it.absolutePath }.sort())])
+    }
+}
+def nestedEvidence = tasks.register('lvVerifyReleaseNestedJars') {
+    dependsOn tasks.named('processIncludeJars')
+    doLast {
+        def task = tasks.named('processIncludeJars').get()
+        evidence('nested', ['--input', task.outputDirectory.get().asFile.absolutePath,
+                           '--entries', new File(state, 'included-dependencies.json').absolutePath])
+    }
+}
+tasks.named('remapJar') {
+    dependsOn namedEvidence, nestedEvidence
+    doFirst {
+        evidence('remap-inputs', ['--input', inputFile.get().asFile.absolutePath,
+                                 '--entries', jsonFile('remap-nested.json', nestedJars.files.collect { it.absolutePath }.sort())])
+    }
+}
+// A dependent task runs after Loom's asynchronous workers have completed.
+// A remapJar doLast alone is not a worker-completion boundary.
+def finalEvidence = tasks.register('lvVerifyReleaseRemap') {
+    dependsOn tasks.named('remapJar')
+    doLast { evidence('remap-output', ['--input', tasks.named('remapJar').get().archiveFile.get().asFile.absolutePath]) }
+}
+tasks.named('build') { dependsOn finalEvidence }

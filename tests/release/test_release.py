@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools/release'))
 import prepare as release
 import publish
+import execution
 
 COMMIT = 'a' * 40
 OTHER = 'b' * 40
@@ -64,7 +65,17 @@ class Fixture:
         folder = self.inputs / name; folder.mkdir()
         for path, data in files.items():
             p = folder / path; p.parent.mkdir(parents=True, exist_ok=True); p.write_bytes(data)
-        release.write_inventory(folder, {'commit': COMMIT, 'version': VERSION, 'javaVersion': JAVA, **extra})
+        kind = extra.get('kind', 'guide')
+        checks = []
+        for i, argv in enumerate(execution.GATES[kind]):
+            log = 'verification/' + str(i) + '.log'
+            data = b'offline fixture gate log\n'
+            target = folder / log; target.parent.mkdir(exist_ok=True); target.write_bytes(data)
+            checks.append({'argv': argv, 'exit': 0, 'log': log, 'sha256': release.sha256(data)})
+        evidence = {'schema': 1, 'kind': kind, 'commit': COMMIT, 'version': VERSION,
+                    'os': 'Darwin' if extra.get('platform') == 'macos-latest' else 'Linux',
+                    'environment': 'hosted', 'runId': '123', 'runAttempt': '1', 'checks': checks}
+        release.write_inventory(folder, {'commit': COMMIT, 'version': VERSION, 'javaVersion': JAVA, **extra, 'execution': evidence})
 
     def mutate(self, artifact, name, change, update_hash=True):
         folder = self.inputs / artifact; path = folder / name
@@ -93,7 +104,7 @@ class FakeGitHub:
         if name == self.fail_upload: raise RuntimeError('Injected interrupted upload')
         self.data[name] = (self.next_id, data); self.next_id += 1; self.writes.append('upload:' + name)
         if self.move_after_upload: self.commit = OTHER
-    def finish(self, release, body): self.writes.append('publish'); self.record['draft'] = False
+    def finish(self, release, body): self.writes.append('publish'); self.record['draft'] = False; self.record['body'] = body
 
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
@@ -412,9 +423,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('ref: ${{ inputs.ref || github.sha }}', source)
         self.assertIn('os: [ubuntu-latest, macos-latest]', source)
         self.assertIn('npm test', source); self.assertIn('npm run check', source)
-        self.assertIn('bash tools/java/gradle.sh build', source)
-        self.assertIn('prepare.py capture --kind bedrock', source)
-        self.assertIn('prepare.py capture --kind java', source)
+        self.assertIn('--kind java', source)
+        self.assertIn('execution.py --kind bedrock', source)
+        self.assertIn('execution.py --kind java', source)
         self.assertIn('name: java-test-reports-', source)
 
 if __name__ == '__main__': unittest.main()

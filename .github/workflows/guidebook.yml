@@ -43,25 +43,15 @@ jobs:
           key: guide-official-assets-${{ runner.os }}-${{ hashFiles('tools/guidebook/render-assets.lock.json') }}
       - name: Install locked rendering and browser dependencies
         run: node tools/guidebook/setup.mjs --with-deps
-      - name: Test guide artifact and cold-cache safeguards
-        run: node --test tests/guidebook-ci.test.js
-      - name: Fetch and verify official assets before renderer imports
+      - name: Execute and record canonical guide gates
         env:
           GH_TOKEN: ${{ github.token }}
-        run: npm run guidebook:assets
-      - name: Verify the renderer with native texture fixtures
-        run: npm run guidebook:render:test
-      - name: Build and verify the canonical illustrated guide
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: npm run guidebook
-      - name: Stage verified web, PDF and provenance artifacts
-        run: node tools/guidebook/artifact.mjs
+        run: python3 tools/release/execution.py --kind guide --platform ubuntu-latest --output dist/verified-guide
       - name: Upload the verified guide
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: living-villages-guide
-          path: dist/guidebook/
+          path: dist/verified-guide/
           if-no-files-found: error
           retention-days: 14
       - name: Upload layout diagnostics on failure
