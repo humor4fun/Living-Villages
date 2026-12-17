@@ -83,7 +83,9 @@ export function clearingStep(order,{binding,backend,ready,clear,put}){
    if(next.batch!==(order.batch??0)+1||next.binding!==order.binding)throw Error('Native batch does not match frozen continuation');
    return write({cells:order.batches[0],batches:order.batches.slice(1),batch:next.batch,cursor:0,state:'approved',reason:'Checked batch complete; continuing the same frozen survey'});
   }
-  if(!clear(order))return write({state:'pending',reason:'Plot or safe approaches changed; construction remains paused'});
+  const inspected=clear(order);
+  if(inspected===undefined)return write({state:'settling',reason:'Checking the full frozen plot in bounded work turns; construction remains paused'});
+  if(!inspected)return write({state:'pending',reason:'Plot or safe approaches changed; construction remains paused'});
   return write({state:'clear',reason:'Approved plot clear; original commissioned design may resume'});
  }
  try{

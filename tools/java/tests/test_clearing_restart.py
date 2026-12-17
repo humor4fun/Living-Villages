@@ -1,0 +1,82 @@
+"""Offline runner fail-closed tests; none starts a native JVM or proves physical behavior."""
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+SPEC = importlib.util.spec_from_file_location('clearing_restart', Path(__file__).parents[1] / 'clearing_restart.py')
+runner = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(runner)
+
+class RestartPlanTests(unittest.TestCase):
+    def setUp(self):
+        self.row = dict(name='source-private', scenario='source-private', stage='write', edge='before')
+        self.token = '00000000-0000-4000-8000-000000000024'
+        self.head = '1' * 40
+        self.first = dict(case='source-private', token=self.token, head=self.head,
+                          boundary='write', after=False, pid=103)
+        self.log = 'LV_CLEARING_RESTART_HALT_86 ' + self.token + '\nnon-zero exit value 86\n'
+
+    def test_plain_gradle_failure_cannot_be_reported_as_a_native_halt(self):
+        for log in ['', 'compileJava FAILED', 'LV_CLEARING_RESTART_HALT_86 ' + self.token]:
+            with self.assertRaises(RuntimeError):
+                runner.check_halt(self.row,self.token,self.head,1,log,self.first)
+
+    def test_real_halt_requires_exact_hook_edge_token_and_source(self):
+        runner.check_halt(self.row,self.token,self.head,1,self.log,self.first)
+        for key,value in [('token','foreign'),('head','2'*40),('boundary','sync'),('after',True),('pid',None)]:
+            with self.assertRaises(RuntimeError):
+                runner.check_halt(self.row,self.token,self.head,1,self.log,{**self.first,key:value})
+
+    def test_timeout_or_infrastructure_exit_is_not_a_native_seed_pass(self):
+        for code in [0,2,124,-9]:
+            with self.assertRaises(RuntimeError):
+                runner.check_halt(self.row,self.token,self.head,code,self.log,self.first)
+
+    def test_resume_requires_distinct_jvm_success_and_actual_native_proof_file(self):
+        done=dict(case='source-private',token=self.token,head=self.head,pid=104,native_verified=True)
+        with tempfile.TemporaryDirectory() as tmp:
+            proof=Path(tmp)/'physical-proof.nbt'
+            with self.assertRaises(RuntimeError):
+                runner.check_resume(self.row,self.token,self.head,0,self.first,done,proof)
+            proof.write_bytes(b'fixture report only, not native positive evidence')
+            for patch in [dict(pid=103),dict(head='f'*40),dict(native_verified=False)]:
+                with self.assertRaises(RuntimeError):
+                    runner.check_resume(self.row,self.token,self.head,0,self.first,{**done,**patch},proof)
+            runner.check_resume(self.row,self.token,self.head,0,self.first,done,proof)
+
+    def test_complete_matrix_covers_each_native_participant_and_both_real_hook_edges(self):
+        rows=runner.matrix(True)
+        self.assertEqual(len(rows),len({r['name'] for r in rows}))
+        self.assertTrue(set(runner.CASES)<=set(r['scenario'] for r in rows))
+        for phase,stage in [('issued','worker-entity-write'),('evaluated','write'),('settling','write'),('settling','return-entity-read')]:
+            self.assertEqual({r['edge'] for r in rows if r.get('native_phase')==phase and r.get('stage')==stage},{'before','after'})
+        for phase in ['issued','tool','evaluated','source','settling']:
+            self.assertEqual({r['edge'] for r in rows if r.get('native_phase')==phase and r.get('stage')=='wal-rename'},{'before','after'})
+
+    def test_commands_use_same_world_directory_offline_and_never_select_backups(self):
+        command=runner.argv('/tmp/clearing fixture 24/server')
+        self.assertIn('--offline',command)
+        self.assertEqual(command.count('runClearingRestart'),1)
+        self.assertIn('-PclearingRestartDir=/tmp/clearing fixture 24/server',command)
+        self.assertFalse(any('copy' in arg or 'download' in arg or 'assemble' in arg for arg in command))
+
+    def test_execution_launcher_can_be_bound_without_implicit_wrapper_bootstrap(self):
+        command=runner.argv('/tmp/fresh-native-server','/tmp/preprovisioned-gradle/bin/gradle')
+        self.assertEqual(command[:4],['bash','/tmp/preprovisioned-gradle/bin/gradle','-p','java'])
+        self.assertNotIn('tools/java/gradle.sh',command)
+        self.assertIn('--offline',command)
+
+    def test_snapshot_hashes_separate_actual_native_participants_without_copying(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            world=Path(tmp)/'world';(world/'region').mkdir(parents=True)
+            for region in range(3):(world/'region'/f'r.{region}.0.mca').write_bytes(bytes([region]))
+            rows=runner.snapshot(tmp)
+            actual=[r for r in rows if r['participant'].endswith('world')]
+            self.assertEqual(len(actual),3)
+            self.assertEqual(len({r['sha256'] for r in actual}),3)
+            self.assertTrue(all(r['exists'] for r in actual))
+
+if __name__=='__main__':
+    unittest.main()

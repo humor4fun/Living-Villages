@@ -24,6 +24,7 @@ final class ClearingToolIssue {
 
   static boolean busy(WorkerEntity worker) {
     if (!(worker.getWorld() instanceof ServerWorld w)) return false;
+    if(ClearingOrders.ownsCrew(w,worker.getUuid()))return true;
     var authority = AUTHORITIES.get(w); if (authority == null) return false;
     for (String id : authority.ids()) {
       var r = authority.get(id);
@@ -52,6 +53,10 @@ final class ClearingToolIssue {
 
   // Never accept StorageIoWorker's pending cache as an independent native receipt.
   static NbtCompound saved(ServerWorld w, ChunkPos at) throws IOException {
+    var manager=((RouteWorldEntityAccessor)w).livingVillages$routeEntityManager();var access=((RouteEntityManagerAccessor)manager).livingVillages$routeDataAccess();
+    if(!(access instanceof EntityChunkDataAccess))throw new IOException("Unsupported native entity queue");
+    try{((RouteEntityStorageAccessor)access).livingVillages$routeEntityStorage().completeAll(true).join();}
+    catch(java.util.concurrent.CompletionException ex){throw new IOException("Native entity queue did not drain; preserve uncertain tool issuance",ex);}
     return GraveDisk.chunk(w, at, true);
   }
 
@@ -275,6 +280,7 @@ final class ClearingToolIssue {
       if (proof.outcome() == Outcome.UNAVAILABLE) throw new ClearingHarvest.Wait("Load retained returning worker evidence before choosing another recipient");
     }
     var actor = w.getEntity(r.getUuid("worker"));
+    if(!(actor instanceof WorkerEntity)&&!r.getBoolean("departed")&&!r.getBoolean("cancelRequested"))throw new ClearingHarvest.Wait("Load the living assigned worker to reuse its exact native tool; cancel to settle elsewhere");
     if (!(actor instanceof WorkerEntity worker) || !worker.isAlive() || worker.isRemoved() || r.getBoolean("departed")) return false;
     int slot = r.getInt("toolSlot");
     if (!worker.pack().getStack(slot).isEmpty()) return false; // Never overwrite a foreign tool.

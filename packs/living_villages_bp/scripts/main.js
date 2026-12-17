@@ -835,13 +835,15 @@ caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
 const clearingSets=new WeakMap();
 const clearingControls=createClearingControls({world,save,
- isClear:(v,plan,origin)=>{const iterator=inspectSite(blockAt,origin,plan,v.groundTypes);let result;do{result=iterator.next();}while(!result.done);return result.value;},
+ isClear:(v,plan,origin,checked)=>inspectSite(p=>{checked(p);return blockAt(p);},origin,plan,v.groundTypes),
  read:p=>{const b=blockAt(p);const container=b?.getComponent("minecraft:inventory")?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),waterlogged:b.isWaterlogged,liquid:b.isLiquid,isAir:b.isAir,isSolid:b.isSolid,hasInventory:!!container,container}:undefined;},
  protectedAt:(p,own)=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)||state.villages.some(v=>{
   if(v===own||!v.clearing||['clear','cancelled'].includes(v.clearing.state))return false;
   let cells=clearingSets.get(v.clearing);if(!cells){cells=new Set(v.clearing.cells.map(c=>`${c.at.x},${c.at.y},${c.at.z}`));clearingSets.set(v.clearing,cells);}return cells.has(`${p.x},${p.y},${p.z}`);
  }),placedAt:p=>workerTrees.placedAt(p)||clearingControls.placed(p),entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},getStores:v=>workforce?.publicStores(v)??[]});
 world.afterEvents.playerPlaceBlock.subscribe(e=>{if(e.block.dimension.id!=="minecraft:overworld")return;try{clearingControls.recordPlacement(e.block.location);}catch(error){console.warn('[Living Villages] Clearing placement provenance unavailable: '+error);}});
+world.afterEvents.playerBreakBlock?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
+world.afterEvents.blockExplode?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
 
 async function clearingMenu(player,v){
  const project=nextProject(v);

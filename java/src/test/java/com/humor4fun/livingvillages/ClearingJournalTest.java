@@ -145,4 +145,70 @@ class ClearingJournalTest {
     assertEquals(4096,old.getAsJsonArray("cells").get(0).getAsJsonObject().getAsJsonObject("at").get("x").getAsInt());assertTrue(old.getAsJsonArray("batches").isEmpty());
   }
 
+  @Test void opaqueNativeOperationPagesRoundTripBeyondTheOldWholeWalReaderBound() throws Exception {
+    var pages=new ClearingPages(directory.resolve("large.nbt"),(a,b)->{});var record=new NbtCompound();byte[] bytes=new byte[17*1024*1024];for(int n=0;n<bytes.length;n++)bytes[n]=(byte)(n%251);
+    record.putByteArray("foreign:native-components",bytes);record.putString("opaque","preserve without reconstructing components");
+    String digest=pages.putOperation("clearing:1",record);assertEquals(record,pages.operation(digest));assertTrue(pages.operationRefs(digest).size()>2);
+  }
+
+  @Test void finishedOrdersReleaseActiveCapacityWhileAnInflightOriginalToolRemainsAuthoritative() throws Exception {
+    var file=directory.resolve("capacity.nbt");var j=new ClearingJournal(file,(a,b)->{});var held=UUID.randomUUID();var raw=new NbtCompound();raw.putString("id","minecraft:diamond_pickaxe");
+    j.authorize(held,Map.of(1L,"minecraft:stone"));String id=j.issue(held,UUID.randomUUID(),new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,raw,address());
+    for(int n=0;n<130;n++){var order=UUID.randomUUID();j.authorizeBatch(order,"design-"+n,0,Map.of(2L,"minecraft:stone"));j.finishOrder(order,"cancelled");assertEquals("cancelled",j.terminal(order).getString("state"));assertThrows(java.io.IOException.class,()->j.authorize(order,Map.of(2L,"minecraft:stone")));j.maintain(16);}
+    var cold=new ClearingJournal(file,(a,b)->{});assertEquals(raw,cold.get(id).getCompound("tool"));assertEquals("issued",cold.get(id).getString("phase"));assertFalse(cold.retired(id));
+    // Native physical provenance belongs to server fixtures; this tests real WAL/page retirement only.
+  }
+
+  @Test void immutableSurveyShardsSurviveColdReadersAndGcNeverTouchesAnotherOrdersProof() throws Exception {
+    var file=directory.resolve("pages.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();var held=UUID.randomUUID();
+    j.authorizeBatch(order,"whole-design",0,Map.of(10L,"minecraft:stone"));j.authorizeBatch(held,"other-design",0,Map.of(10L,"minecraft:stone"));
+    for(var uuid:List.of(order,held))for(int batch=0;batch<3;batch++){var cells=new NbtList();var c=new NbtCompound();c.putLong("pos",10+batch);c.putString("before","minecraft:stone");c.putString("kind","terrain");c.putString("tool","pickaxe");cells.add(c);j.freezeBatch(uuid,batch,3,cells);}
+    var cold=new ClearingJournal(file,(a,b)->{});assertFalse(cold.plan(order).contains("survey"));assertEquals(12,cold.surveyBatch(order,2).getCompound(0).getLong("pos"));
+    cold.finishOrder(order,"cancelled");for(int n=0;n<100;n++)cold.maintain(16);
+    var fresh=new ClearingJournal(file,(a,b)->{});assertEquals(12,fresh.surveyBatch(held,2).getCompound(0).getLong("pos"));assertFalse(fresh.terminal(order).isEmpty());
+  }
+
+  @Test void terminalReceiptInterruptedBeforeRootReleaseRetriesAfterOtherIssuance() throws Exception {
+    var file=directory.resolve("terminal.nbt");var order=UUID.randomUUID();var initial=new ClearingJournal(file,(a,b)->{});initial.authorizeBatch(order,"original",0,Map.of(1L,"minecraft:stone"));
+    boolean[] hit={false};var fault=new ClearingJournal(file,(name,after)->{if(name.equals("terminal-directory-force")&&after&&!hit[0]){hit[0]=true;throw new java.io.IOException("actual checked terminal prefix");}});
+    assertThrows(java.io.IOException.class,()->fault.finishOrder(order,"cancelled"));assertTrue(hit[0]);
+    var cold=new ClearingJournal(file,(a,b)->{});assertFalse(cold.terminal(order).isEmpty());var other=UUID.randomUUID();cold.authorizeBatch(other,"another",0,Map.of(2L,"minecraft:stone"));var raw=new NbtCompound();raw.putString("id","minecraft:iron_pickaxe");cold.issue(other,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,raw,address());cold.finishOrder(order,"cancelled");assertTrue(cold.plan(order).isEmpty());
+  }
+
+  @Test void deferredCanopyOver4096AndMutableJsonIndexResumeIn32CellWindows() {
+    var o=new com.google.gson.JsonObject();o.add("cells",new com.google.gson.JsonArray());o.add("batches",new com.google.gson.JsonArray());o.add("deferred",new com.google.gson.JsonArray());var overflow=new com.google.gson.JsonArray();o.getAsJsonArray("batches").add(overflow);
+    for(int n=0;n<4098;n++){var c=new com.google.gson.JsonObject();var p=new com.google.gson.JsonObject();p.addProperty("x",n);p.addProperty("y",10);p.addProperty("z",0);c.add("at",p);c.addProperty("before","minecraft:jungle_leaves");(n<4096?o.getAsJsonArray("cells"):overflow).add(c);var d=new com.google.gson.JsonObject();d.addProperty("pos",new BlockPos(n,10,0).asLong());d.addProperty("before","minecraft:jungle_leaves");o.getAsJsonArray("deferred").add(d);}
+    int warm=0;while(!ClearingOrders.warmReview(o)){assertTrue(++warm<130);o.addProperty("reason","Mutable projection must keep identity cache");}
+    int turns=0;while(!ClearingOrders.checkDeferred(o)){assertTrue(++turns<130);assertEquals((turns)*32,o.get("deferredCursor").getAsInt());o.addProperty("cursor",0);}
+    assertEquals(4098,o.get("deferredCursor").getAsInt());assertEquals(128,turns);
+  }
+
+  @Test void preimagesTraverseTheEntireLargeFrozenTemplateWithoutSkippingOrRewritingLegacyJournals() throws Exception {
+    var town=new com.google.gson.JsonObject();var job=new com.google.gson.JsonObject();job.addProperty("phase","funding");job.addProperty("x",0);job.addProperty("y",10);job.addProperty("z",0);var template=new com.google.gson.JsonObject();var cells=new com.google.gson.JsonArray();var before=new com.google.gson.JsonArray();var palette=new com.google.gson.JsonArray();String stone=NativeCatalog.encode(Blocks.STONE.getDefaultState());palette.add(stone);
+    for(int n=0;n<130;n++){var c=new com.google.gson.JsonArray();c.add(n);c.add(1);c.add(0);c.add(0);cells.add(c);before.add(0);}template.add("blocks",cells);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);
+    var o=new com.google.gson.JsonObject();o.addProperty("binding",ClearingOrders.binding(town));o.add("origin",com.google.gson.JsonParser.parseString("{\"x\":0,\"y\":10,\"z\":0}"));var authority=new NbtCompound();long at=new BlockPos(129,11,0).asLong();authority.putLongArray("sequence",new long[]{at});authority.putInt("progress",1);var states=new NbtCompound();states.putString(Long.toString(at),stone);authority.put("cells",states);
+    for(int turn=1;turn<=4;turn++){assertFalse(ClearingOrders.updatePreimages(town,o,authority));assertEquals(turn*32,o.get("preimageCursor").getAsInt());assertEquals(0,before.get(129).getAsInt());}
+    assertTrue(ClearingOrders.updatePreimages(town,o,authority));assertEquals(130,o.get("preimageCursor").getAsInt());assertEquals(1,before.get(129).getAsInt());assertEquals(0,before.get(0).getAsInt());
+    job.addProperty("phase","building");var unchanged=job.deepCopy();assertTrue(ClearingOrders.updatePreimages(town,o,authority));assertEquals(unchanged,job);
+  }
+
+  @Test void placementBitsScalePast8192WithoutBlockingUneditedNaturalCellsAndKeepLegacyMarkers() {
+    NbtCompound state=null;
+    for(int n=0;n<9000;n++){var at=new BlockPos(n&15,(n>>>8),((n>>>4)&15));state=ClearingProtection.remember(state,at);}
+    assertFalse(state.getBoolean("all"));assertTrue(ClearingProtection.protectedIn(state,new BlockPos(0,0,0)));assertFalse(ClearingProtection.protectedIn(state,new BlockPos(0,63,0)));
+    var old=new NbtCompound();old.putBoolean(Long.toString(new BlockPos(2,10,3).asLong()),true);var migrated=ClearingProtection.remember(old,new BlockPos(4,20,5));assertTrue(ClearingProtection.protectedIn(migrated,new BlockPos(2,10,3)));assertTrue(ClearingProtection.protectedIn(migrated,new BlockPos(4,20,5)));
+    var legacyAll=new NbtCompound();legacyAll.putBoolean("all",true);assertTrue(ClearingProtection.protectedIn(ClearingProtection.remember(legacyAll,new BlockPos(1,1,1)),new BlockPos(9,40,9)));
+  }
+
+  @Test void checkedCapacityRoundTripsAndReleasesOnlySettledPhysicalObligations() throws Exception {
+    var file=directory.resolve("capacity.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();j.authorize(order,Map.of(9L,"minecraft:diamond_ore"));
+    var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");String id=j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(9,"minecraft:diamond_ore"),0,tool,address());
+    var r=j.get(id);var reward=new NbtCompound();var loot=new NbtList();var diamond=new NbtCompound();diamond.putString("id","minecraft:diamond");loot.add(diamond);reward.put("loot",loot);reward.put("toolAfter",tool.copy());r.put("rewards",reward);r.putString("phase","evaluated");
+    var capacity=new NbtList();for(int n=0;n<2;n++){var a=address();a.putInt("slot",n);a.putInt("index",n);capacity.add(a);}r.put("capacity",capacity);j.put(id,r);
+    var cold=new ClearingJournal(file,(a,b)->{});assertEquals(2,cold.capacity(0,-1).size());assertEquals(diamond,cold.capacity(0,0).get(0).proof().getCompound("payload"));
+    r=cold.get(id);r.putBoolean("harvested",true);r.putString("phase","settling");r.putInt("admitted",1);cold.put(id,r);assertTrue(cold.capacity(0,0).isEmpty());assertEquals(1,cold.capacity(0,1).size());
+    r.putBoolean("toolSettled",true);cold.put(id,r);assertTrue(new ClearingJournal(file,(a,b)->{}).capacity(0,-1).isEmpty());
+    // Typed protocol state only. Native output protection and cancellation have a server fixture.
+  }
+
 }

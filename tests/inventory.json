@@ -196,6 +196,14 @@
     "weight": 1
   },
   {
+    "path": "tests/construction-clearing-native-plan.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/construction-clearing-storage.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/workshop-guide.test.js",
     "weight": 2
   },
