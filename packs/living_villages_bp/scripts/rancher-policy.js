@@ -49,13 +49,16 @@ export function proposeHerd(h,animals,existing=[]){
  // and persist/recheck it before any native action; proposals grant no authority.
  return {...h,min:{...h.min},max:{...h.max},animals:[...h.animals]};
 }
-export function inspectPaddock(h,read){
+export function inspectPaddock(h,read,{interiorBarriers=[]}={}){
  validateHerd(h);
  const block=p=>{const b=read(p);if(!b||b.loaded!==true)fail('Load the entire paddock and perimeter');return b;};
  const floorY=h.min.y-1;
  for(let x=h.min.x;x<=h.max.x;x++)for(let z=h.min.z;z<=h.max.z;z++){
   const floor=block({x,y:floorY,z});if(floor.solid!==true||floor.fluid!==false)fail('Restore safe solid paddock flooring');
-  for(const y of [h.min.y,h.min.y+1]){const air=block({x,y,z});if(air.passable!==true||air.fluid!==false)fail('Restore two clear dry blocks above the paddock floor');}
+  if(interiorBarriers.some(p=>p.x===x&&p.z===z&&p.y===h.min.y)){
+   const lower=block({x,y:h.min.y,z}),upper=block({x,y:h.min.y+1,z});
+   if(lower.fluid!==false||upper.fluid!==false||!(lower.closedAnimalBarrier===true||lower.solid===true&&upper.solid===true))fail('Restore the explicitly authorized closed shearing-cell barrier');
+  }else for(const y of [h.min.y,h.min.y+1]){const air=block({x,y,z});if(air.passable!==true||air.fluid!==false)fail('Restore two clear dry blocks above the paddock floor');}
  }
  for(let x=h.min.x-1;x<=h.max.x+1;x++)for(let z=h.min.z-1;z<=h.max.z+1;z++){
   if(x!==h.min.x-1&&x!==h.max.x+1&&z!==h.min.z-1&&z!==h.max.z+1)continue;

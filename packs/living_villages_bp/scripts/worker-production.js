@@ -1,5 +1,6 @@
+import {holdLegacyRancher} from './rancher.js';
 import {createFarmerOrders} from './farmer-plan.js';
-import {CROP,LIVESTOCK,WORKER,miningTool,suitableTool,mineRoute,workerDistance,workerKey} from "./worker-catalog.js";
+import {CROP,WORKER,miningTool,suitableTool,mineRoute,workerDistance,workerKey} from "./worker-catalog.js";
 import {inspectTree,encodeTreeJob,decodeTreeJob,SOIL} from "./trees.js";
 const id=t=>t.includes(":")?t:"minecraft:"+t,plain=p=>[p.x,p.y,p.z],point=a=>({x:a[0],y:a[1],z:a[2]});
 const snapshot=b=>({type:b.typeId,states:b.permutation.getAllStates()});
@@ -97,26 +98,14 @@ export function createWorkerProduction(api){
   put({...job,task:{kind:"tree",root,roots:plan.roots,stand,species:plan.species,tree:encodeTreeJob(entries,plan.dropAt),cursor:0}});
  }
  function animals(job,v,actor,now){
-  if(now<(job.nextBreed??0))return;
-  const kind=job.animal??"cow",spec=LIVESTOCK[kind];if(!spec)throw Error("Unknown animal assignment");
-  const list=world.getDimension("overworld").getEntities({type:id(kind),location:job.task?.site??v.center,maxDistance:48}).filter(e=>e.isValid);
-  if(list.length>=spec.limit)throw Error("Local animal population target reached");
-  const adults=list.filter(e=>!e.hasComponent?.("minecraft:is_baby") && !api.reservedAnimal?.(e.id) && now-Number(e.getDynamicProperty("living_villages:last_bred")??-6000)>=6000).sort((a,b)=>a.id.localeCompare(b.id));
-  const a=adults[0],b=adults.find(e=>e!==a&&workerDistance(e.location,a.location)<8);if(!a||!b)throw Error("Needs two nearby adult "+kind+"s");
-  const at=surface(a.location,2);if(!at||!go(job,actor,at,now))return;
-  // Reserve real food before birth. An interrupted reserved birth is never
-  // repeated blindly; its deterministic token adopts an already tagged baby.
-  const plan=stores.plan(supplyAddresses(job),{[spec.food]:2});
-  const token=job.id+":"+now,pending={kind,at,parents:[a.id,b.id],token,phase:"reserved"};
-  stores.commit(job,{slots:plan.slots,next:{birth:pending,nextBreed:now+6000}});
+  holdLegacyRancher(job);
+  if(!api.rancher)throw Error('Explicitly register existing Rancher livestock/paddock; native action routes need the Rancher service');
+  return api.rancher.step(job,v,actor,now);
  }
- function birth(job,now){
-  const b=job.birth;if(!b)return job;const dim=world.getDimension("overworld");if(!read(b.at))throw Error("Animal area unloaded");
-  const tag="lv_birth:"+b.token,existing=dim.getEntities({tags:[tag]});
-  if(b.phase==="spawning"&&!existing.length)throw Error("Interrupted animal birth needs review; it will not create a duplicate");
-  if(!existing.length){job=put({...job,birth:{...b,phase:"spawning"}});const child=dim.spawnEntity(id(b.kind)+"<minecraft:entity_born>",{x:b.at.x+.5,y:b.at.y,z:b.at.z+.5});child.addTag(tag);}
-  for(const parent of b.parents){const e=world.getEntity(parent);if(e?.isValid)e.setDynamicProperty("living_villages:last_bred",now);}
-  return put({...job,birth:null});
+ function birth(job){
+  // Preserve every legacy reserved/spawning/token/supply receipt verbatim.
+  // A prototype spawn event was never proof of a native mating action.
+  return holdLegacyRancher(job);
  }
  return {farm,mine,forest,lumber,animals,birth,findSite,act,edit};
 }

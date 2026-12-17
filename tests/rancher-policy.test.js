@@ -78,3 +78,9 @@ for(const reversed of [false,true])test('Rancher policy: paid mating identities 
  assert.equal(matchesPaidPair(...args('cow-a','cow-b',null,null)),false);
  assert.equal(matchesPaidPair('cow-a','cow-b','custody-a','custody-a','custody-a',null,null,false),false);
 });
+
+test('Rancher policy: explicit native shear-cell barriers must actually be closed; the ordinary clear-interior rule remains strict',()=>{
+ const h=herd(),base=enclosure(h),at={x:3,y:64,z:3},closed=p=>p.y>=64&&p.x===3&&p.z===3?{loaded:true,solid:false,passable:false,closedAnimalBarrier:true,fluid:false}:base(p);
+ assert.throws(()=>inspectPaddock(h,closed),/clear dry/);assert.doesNotThrow(()=>inspectPaddock(h,closed,{interiorBarriers:[at]}));
+ for(const lower of [{closedAnimalBarrier:false,solid:false,fluid:false},{closedAnimalBarrier:true,solid:false,fluid:true}])assert.throws(()=>inspectPaddock(h,p=>p.y>=64&&p.x===3&&p.z===3?{loaded:true,passable:false,...lower}:base(p),{interiorBarriers:[at]}),/closed shearing-cell/);
+});
