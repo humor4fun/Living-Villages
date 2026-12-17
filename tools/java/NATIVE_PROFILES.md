@@ -18,7 +18,9 @@ a slot, edit Git, or write a management registry. It never copies an input tree
 or cache, and never hard-links mutable data. Incomplete/missing providers fail;
 there is no network fallback. A fresh resolver is separate master-authorized work.
 
-All paths are absolute canonical spellings, with no symlink ancestors. The nine
+Source, config, plan and mutable paths are absolute canonical spellings, with no
+symlink leaves or ancestors. Read-only input inventories may declare leaf links
+as described below; their parents still cannot be links. The nine
 mutable directory paths below must be new, disjoint from each other, the source,
 config, plan and protected inputs. Two preparations therefore cannot reuse a
 profile path: exclusive directory creation fails. There is no profile-discovery
@@ -84,6 +86,25 @@ itself use the configured real Python executable. Bind its complete support
 runtime in the guards and the outer workflow. Fixed LANG is C.UTF-8; qualify that
 locale on the intended host. Shell/tool versions and executable modes need master
 review; preparation deliberately does not execute version/help probes.
+
+Read-only input selectors use their verified inventory types. A declared leaf
+link is accepted only after all guard manifests pass: its literal link text must
+match, each intermediate leaf link must itself have a verified row, and its final
+regular referent must have an explicit raw file hash (a directory referent needs
+a complete recursively verified inventory). Both lexical link and declared target
+paths are protected from mutable-output and plan-output overlap. A separately
+hash-bound guard may declare the target. Missing/dangling/cyclic/unrecognized or
+changed links/targets fail before output reservation. Only already verified link
+text is normalized to find the next explicitly declared row; unknown aliases and
+linked parents are never silently resolved. This does not permit links for source,
+config, plans, mutable outputs, command entrypoints or raw seed providers, and
+retains existing raw-provider read-only mode checks. No host filename is exempt.
+
+This repairs the safe Q50146 preparation failure: the old plan-output collision
+loop treated a verified read-only leaf selector as an output path and rejected it.
+Old failed evidence and empty exclusive output parents must remain unchanged.
+Use a new source/config/freeze/absent destination and master grant; previous-base
+fixture/runtime guard results do not pass the new source automatically.
 
 Seeds are explicit `input` → relative `caches/...` files. Providers must be
 read-only by mode, hash-bound regular raw files staged separately by their owner.

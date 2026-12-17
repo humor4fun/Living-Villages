@@ -66,6 +66,226 @@ class Profiles(unittest.TestCase):
             plan = p.prepare(str(path), p.runner.digest(path), plan_path)
         return plan, plan_path
 
+    def add_readonly_alias(self, *, pin_target=True, relative=False):
+        target = self.root / 'referents' / 'data'
+        target.parent.mkdir()
+        target.write_text('pinned read-only host data')
+        target.chmod(0o444)
+        alias = self.root / 'aliases' / 'host-data'
+        alias.parent.mkdir()
+        alias.symlink_to('../referents/data' if relative else str(target))
+        manifest = json.loads(self.guard.read_text())
+        manifest['files'].append(str(alias))
+        manifest['inventory'].append(p.inputs.observe(alias, {'kind': 'file'}))
+        if pin_target:
+            manifest['files'].append(str(target))
+            manifest['inventory'].append(p.inputs.observe(target, {'kind': 'file'}))
+        self.save_guard(manifest)
+        return alias, target
+
+    def save_guard(self, manifest):
+        self.guard.write_text(json.dumps(manifest))
+        self.config['guards'][0]['sha256'] = p.runner.digest(self.guard)
+
+    def assert_not_materialized(self):
+        self.assertTrue(all(not Path(path).exists() for path in self.config['paths'].values()))
+        self.assertFalse((self.root / 'one.plan.json').exists())
+
+    def test_declared_file_leaf_alias_and_pinned_target_prepare(self):
+        alias, target = self.add_readonly_alias(relative=True)
+        before = (os.readlink(alias), target.read_bytes(), target.stat().st_mode)
+        plan, _ = self.prepare()
+        p.verify(plan)
+        self.assertEqual(before, (os.readlink(alias), target.read_bytes(), target.stat().st_mode))
+        self.assertEqual(target.stat().st_mode & 0o222, 0)
+
+    def test_alias_target_may_be_separately_pinned_in_another_guard(self):
+        alias, target = self.add_readonly_alias(pin_target=False)
+        second = self.root / 'target-guard.json'
+        second.write_text(json.dumps({'version': 1, 'roots': [], 'files': [str(target)],
+            'inventory': [p.inputs.observe(target, {'kind': 'file'})]}))
+        self.config['guards'].append({'manifest': str(second), 'sha256': p.runner.digest(second)})
+        plan, _ = self.prepare()
+        p.verify(plan)
+
+    def test_unpinned_link_target_rejected_before_materialization(self):
+        self.add_readonly_alias(pin_target=False)
+        with self.assertRaisesRegex(ValueError, 'undeclared input link target'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_missing_pinned_link_target_rejected(self):
+        _, target = self.add_readonly_alias()
+        target.unlink()
+        with self.assertRaises((ValueError, OSError)):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_changed_pinned_target_rejected(self):
+        _, target = self.add_readonly_alias()
+        target.chmod(0o644)
+        target.write_text('changed target bytes')
+        with self.assertRaisesRegex(ValueError, 'payload changed'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_retargeted_declared_link_rejected(self):
+        alias, target = self.add_readonly_alias()
+        other = target.with_name('different')
+        other.write_bytes(target.read_bytes())
+        alias.unlink()
+        alias.symlink_to(other)
+        with self.assertRaisesRegex(ValueError, 'payload changed'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_undeclared_intermediate_leaf_alias_not_silently_resolved(self):
+        alias, target = self.add_readonly_alias()
+        intermediate = self.root / 'unrecognized-alias'
+        intermediate.symlink_to(target)
+        alias.unlink()
+        alias.symlink_to(intermediate)
+        manifest = json.loads(self.guard.read_text())
+        for row in manifest['inventory']:
+            if row['path'] == str(alias):
+                row['target'] = str(intermediate)
+        self.save_guard(manifest)  # Approved outer link text alone cannot bind another alias.
+        with self.assertRaisesRegex(ValueError, 'undeclared input link target'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_dangling_declared_link_without_referent_row_rejected(self):
+        _, target = self.add_readonly_alias(pin_target=False)
+        target.unlink()
+        with self.assertRaisesRegex(ValueError, 'undeclared input link target'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_declared_dotdot_target_cannot_hide_linked_or_missing_parent(self):
+        alias, target = self.add_readonly_alias()
+        hop = self.root / 'linked-hop'
+        elsewhere = self.root / 'elsewhere'
+        elsewhere.mkdir()
+        hop.symlink_to(elsewhere, target_is_directory=True)
+        for parent, error in ((hop, 'symlink ancestor'), (self.root / 'missing-hop', 'missing input link target parent')):
+            alias.unlink()
+            alias.symlink_to(str(parent) + '/../referents/data')
+            manifest = json.loads(self.guard.read_text())
+            for row in manifest['inventory']:
+                if row['path'] == str(alias):
+                    row['target'] = os.readlink(alias)
+            self.save_guard(manifest)
+            with self.subTest(parent=parent):
+                with self.assertRaisesRegex(ValueError, error):
+                    self.prepare()
+                self.assert_not_materialized()
+
+    def test_declared_link_cycle_rejected(self):
+        alias, target = self.add_readonly_alias(pin_target=False)
+        target.unlink()
+        target.symlink_to(alias)
+        manifest = json.loads(self.guard.read_text())
+        manifest['files'].append(str(target))
+        manifest['inventory'].append(p.inputs.observe(target, {'kind': 'file'}))
+        self.save_guard(manifest)
+        with self.assertRaisesRegex(ValueError, 'input link cycle'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_declared_directory_alias_requires_complete_referent_inventory(self):
+        alias, target = self.add_readonly_alias(pin_target=False)
+        target.unlink()
+        target.mkdir()
+        (target / 'child').write_text('inventoried directory data')
+        manifest = json.loads(self.guard.read_text())
+        manifest['roots'].append(str(target))
+        manifest['inventory'].extend(p.inputs.observe(path, {'kind': 'file'}) for path in (target, target / 'child'))
+        self.save_guard(manifest)
+        plan, _ = self.prepare()
+        p.verify(plan)
+        (target / 'extra').write_text('undeclared directory data')
+        with self.assertRaisesRegex(ValueError, 'missing/extra inventory'):
+            p.verify(plan)
+
+    def test_declared_alias_cannot_replace_regular_raw_seed(self):
+        alias, _ = self.add_readonly_alias()
+        self.config['seeds'][0]['input'] = str(alias)
+        with self.assertRaisesRegex(ValueError, 'symlink path'):
+            self.prepare()
+        self.assert_not_materialized()
+
+    def test_prepared_alias_or_target_drift_is_rechecked(self):
+        alias, target = self.add_readonly_alias()
+        plan, _ = self.prepare()
+        target.chmod(0o644)
+        original = target.read_bytes()
+        target.write_text('changed after preparation')
+        with self.assertRaisesRegex(ValueError, 'payload changed'):
+            p.verify(plan)
+        target.write_bytes(original)
+        alias.unlink()
+        alias.symlink_to(target.with_name('unrecognized'))
+        with self.assertRaisesRegex(ValueError, 'payload changed'):
+            p.verify(plan)
+
+    def test_plan_collision_with_lexical_alias_and_resolved_target(self):
+        alias, target = self.add_readonly_alias()
+        config_path = self.root / 'collision.config.json'
+        config_path.write_text(json.dumps(self.config))
+        for output in (alias.parent, target, target.parent):
+            with self.subTest(output=output):
+                with self.assertRaisesRegex(ValueError, 'plan overlaps pinned input'):
+                    p.prepare(str(config_path), p.runner.digest(config_path), output)
+                self.assert_not_materialized()
+
+    def test_mutable_collision_with_alias_and_resolved_target(self):
+        alias, target = self.add_readonly_alias()
+        for value in (alias.parent, target, target.parent):
+            config = copy.deepcopy(self.config)
+            config['paths']['temp'] = str(value)
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ValueError, 'output overlaps pinned input'):
+                    self.prepare(config)
+                self.assert_not_materialized()
+
+    def test_source_config_output_and_parent_links_still_rejected(self):
+        self.add_readonly_alias()
+        source_alias = self.root / 'source-alias'
+        source_alias.symlink_to(self.source, target_is_directory=True)
+        config = copy.deepcopy(self.config)
+        config['source'] = str(source_alias)
+        with self.assertRaisesRegex(ValueError, 'symlink path'):
+            self.prepare(config)
+        config_path = self.root / 'real.config.json'
+        config_path.write_text(json.dumps(self.config))
+        config_alias = self.root / 'config-alias.json'
+        config_alias.symlink_to(config_path)
+        with self.assertRaisesRegex(ValueError, 'symlink path'):
+            p.prepare(str(config_alias), p.runner.digest(config_path), self.root / 'out.json')
+        output_alias = self.root / 'output-alias'
+        output_alias.symlink_to(self.root / 'absent-output')
+        with self.assertRaisesRegex(ValueError, 'symlink path'):
+            p.prepare(str(config_path), p.runner.digest(config_path), output_alias)
+        config['source'] = str(self.source)
+        config['paths']['world'] = str(output_alias)
+        with self.assertRaisesRegex(ValueError, 'symlink path'):
+            self.prepare(config)
+        parent_alias = self.root / 'parent-alias'
+        parent_alias.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaisesRegex(ValueError, 'symlink ancestor'):
+            p.prepare(str(config_path), p.runner.digest(config_path), parent_alias / 'new.json')
+        # Even an inventoried link may not introduce an undeclared linked parent.
+        guard = json.loads(self.guard.read_text())
+        link = next(row for row in guard['inventory'] if row['kind'] == 'symlink')
+        alias = Path(link['path'])
+        alias.unlink()
+        alias.symlink_to(parent_alias / 'referents/data')
+        link['target'] = str(parent_alias / 'referents/data')
+        self.save_guard(guard)
+        with self.assertRaisesRegex(ValueError, 'symlink ancestor'):
+            self.prepare()
+        self.assert_not_materialized()
+
     def test_separate_profiles_copy_regular_bytes_without_execution(self):
         one, _ = self.prepare()
         config = copy.deepcopy(self.config)

@@ -49,7 +49,41 @@ def bound(path, expected):
     return json.loads(p.read_text(), object_pairs_hook=inputs.unique_object)
 
 
-def validate(config):
+def verified_input_paths(rows):
+    """Protect typed lexical inputs and only their fully declared, verified referents.
+
+    Every row comes from a hash-bound manifest already checked by verify_inputs.
+    Resolve only declared leaf links; never hide an unknown link/parent alias.
+    """
+    protected = set()
+    for name in rows:
+        path = inputs.path_name(name)
+        require(path.is_absolute(), 'absolute inventory required')
+        seen = set()
+        while True:
+            inputs.no_link_parents(path)
+            require(path not in seen, 'input link cycle')
+            seen.add(path)
+            row = rows.get(str(path))
+            require(row is not None, 'undeclared input link target: ' + str(path))
+            protected.add(path)
+            if row['kind'] != 'symlink':
+                absolute(str(path))  # Non-link inputs still forbid a link leaf.
+                if len(seen) > 1:
+                    require(row['kind'] in ('file', 'directory'), 'raw input link target required')
+                break
+            require(path.is_symlink() and os.readlink(path) == row['target'],
+                    'input link changed: ' + str(path))
+            # Normalization applies only to this manifest-verified link text.
+            # Every resulting path must itself have a verified inventory row.
+            target = path.parent / row['target']
+            inputs.no_link_parents(target)  # Check BEFORE collapsing a declared '..'.
+            require(target.parent.is_dir(), 'missing input link target parent')
+            path = Path(os.path.normpath(str(target)))
+    return protected
+
+
+def validate(config, *, plan_path=None):
     inputs.keys(config, ['version', 'source', 'base', 'paths', 'guards', 'commands', 'jdk', 'gradle', 'seeds', 'limits'])
     require(type(config['version']) is int and config['version'] == 1, 'unsupported config')
     source = absolute(config['source'])
@@ -72,14 +106,13 @@ def validate(config):
         protected.append(manifest_path)
         roots.extend(absolute(p) for p in manifest['roots'])
         for row in manifest['inventory']:
-            p = absolute(row['path']) if row['kind'] != 'symlink' else inputs.path_name(row['path'])
-            require(p.is_absolute(), 'absolute inventory required')
-            protected.append(p)
-            if row['kind'] == 'symlink':
-                protected.append(p.resolve())
-            if str(p) in rows:
-                require(rows[str(p)] == row, 'conflicting guards')
-            rows[str(p)] = row
+            name = row['path']
+            if name in rows:
+                require(rows[name] == row, 'conflicting guards')
+            rows[name] = row
+    protected.extend(verified_input_paths(rows))
+    if plan_path is not None:
+        require(all(not overlap(plan_path, q) for q in protected), 'plan overlaps pinned input')
     require(all(not overlap(p, q) for p in values for q in protected), 'output overlaps pinned input')
     # A declared directory must have a complete recursive verify_inputs inventory.
     def pinned_file(value):
@@ -156,13 +189,10 @@ def execution(config, paths):
 
 def prepare(config_path, config_sha, output):
     config = bound(config_path, config_sha)
-    source, paths = validate(config)
-    require(all(not overlap(absolute(config_path), p) for p in paths.values()), 'config overlaps output')
     output = absolute(str(output))
+    source, paths = validate(config, plan_path=output)
+    require(all(not overlap(absolute(config_path), p) for p in paths.values()), 'config overlaps output')
     require(all(not overlap(output, p) for p in [source, absolute(config_path), *paths.values()]), 'plan path overlaps source/config/output')
-    for guard in config['guards']:
-        manifest = inputs.load_bound(guard['manifest'], guard['sha256'])
-        require(all(not overlap(output, absolute(p)) for p in [guard['manifest'], *manifest['roots'], *manifest['files']]), 'plan overlaps pinned input')
     require(not output.exists(), 'plan already exists')
     # Reserve every output exclusively before copying anything; never reuse a cache/profile.
     require(all(not p.exists() for p in paths.values()), 'profile paths must all be new')
@@ -191,7 +221,7 @@ def prepare(config_path, config_sha, output):
             'prepared_inventory': mutable_inventory(paths),
             'endpoint_status': 'UNQUALIFIED: pinned Fabric redirects to TestServer; native endpoint observation still required'}
     require(runner.source_identity(source) == identity, 'source changed during preparation')
-    validate(config)
+    validate(config, plan_path=output)
     write(output, plan)
     return plan
 
