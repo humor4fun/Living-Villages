@@ -181,3 +181,26 @@ Node adapter already installs handlers before spawn. This fixture repair does no
 claim a proven production observer or Node adapter defect, alter their behavior,
 or transfer an earlier own-head pass to a distinct combined candidate. Full gates
 and independent review must use a fresh exact-source freeze.
+
+## Four-node validator-chain fixture diagnostics
+
+The topology fixture still executes three validators and a real syntax-check leaf,
+requiring four Node descendants (plus its Python coordinator), weight four,
+serial/isolated parity, exclusive admission and rejection of under-reservation.
+It inherits the runner's regular-file stdout/stderr logs across the nested chain.
+Those logs retain the existing runner byte ceilings, execution bounds, owned group
+cleanup and hash seals. Inner synchronous pipe capture is not needed for those
+assertions. In the execution sandbox it produced `spawnSync EPERM`, including a
+record with status zero **and** a nonempty spawn error; neither value is ignored.
+The fixture now requires no spawn error, no terminating signal and status zero.
+No sandbox policy or production validator behavior is changed.
+
+Small per-command diagnostic rows outside the frozen synthetic source record the
+exact argv, inherited-output mode, status, signal and bounded explicit spawn error
+code/message. A controlled invalid JavaScript leaf verifies actual syntax failure,
+raw `SyntaxError` capture, failed job exit, empty lease ledger and matching sealed
+log hashes. Runner-test failures retain the private temporary source, reports,
+event stream, raw logs, ledger and a hashed `failure-diagnostics.json` inventory;
+the path appears in the unittest log. This avoids losing nonenumerable Error
+messages to the native JSON event serializer or deleting evidence during teardown.
+Old failed runs remain failed evidence; fresh gates must use the rebased source.

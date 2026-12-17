@@ -18,14 +18,14 @@ spec.loader.exec_module(r)
 
 class RunnerTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='lv-runner-fixture-')
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name) / 'source'
+        self.base = Path(tempfile.mkdtemp(prefix='lv-runner-fixture-'))
+        self.addCleanup(self.cleanup_fixture)
+        self.root = self.base / 'source'
         self.root.mkdir()
         (self.root / 'tests').mkdir()
         (self.root / 'tools/test-runner').mkdir(parents=True)
         shutil.copy(HERE / 'events.mjs', self.root / 'tools/test-runner/events.mjs')
-        self.ledger = Path(self.tmp.name) / 'budget.json'
+        self.ledger = self.base / 'budget.json'
         self.ledger.write_text(json.dumps({'schema': 1, 'grant': 'fixture', 'total': 4,
                                           'external_weight': 0, 'leases': {}}))
         shutil.copy(HERE.parents[1] / 'tests/run.mjs', self.root / 'tests/run.mjs')
@@ -34,6 +34,19 @@ class RunnerTests(unittest.TestCase):
         self.git('config', 'user.email', 'fixture@example.invalid')
         self.git('config', 'user.name', 'Fixture')
         self.counter = 0
+
+    def cleanup_fixture(self):
+        result = self._outcome.result
+        failed = any(test is self or getattr(test, 'test_case', None) is self
+                     for test, _ in result.failures + result.errors)
+        if failed:
+            files = {str(p.relative_to(self.base)): r.digest(p)
+                     for p in self.base.rglob('*') if p.is_file() and '.git' not in p.parts}
+            (self.base / 'failure-diagnostics.json').write_text(json.dumps(
+                {'files_sha256': files, 'last_output': str(getattr(self, 'last_output', ''))}, indent=2) + '\n')
+            print('RUNNER FIXTURE DIAGNOSTICS retained at ' + str(self.base))
+        else:
+            shutil.rmtree(self.base)
 
     def git(self, *args):
         return subprocess.check_output(['git', '-C', str(self.root), *args], stderr=subprocess.STDOUT)
@@ -53,7 +66,7 @@ class RunnerTests(unittest.TestCase):
 
     def run_profile(self, mode='isolated', **options):
         self.counter += 1
-        output = Path(self.tmp.name) / f'evidence-{self.counter}'
+        output = self.base / f'evidence-{self.counter}'
         self.last_output = output
         result = r.run(self.root, mode, output, self.ledger, 'fixture', timeout=options.pop('timeout', 3),
                        admission_timeout=.15, **options)
@@ -125,7 +138,7 @@ class RunnerTests(unittest.TestCase):
         children = []
         try:
             for n in range(2):
-                output = Path(self.tmp.name) / f'outer-{n}'
+                output = self.base / f'outer-{n}'
                 children.append(subprocess.Popen([os.sys.executable, str(HERE / 'runner.py'), 'run',
                     '--root', str(self.root), '--mode', 'isolated', '--output', str(output),
                     '--budget-file', str(self.ledger), '--slot-grant', 'fixture', '--timeout', '3',
@@ -212,19 +225,29 @@ class RunnerTests(unittest.TestCase):
 
     def test_real_four_node_validator_chain_is_exclusive_in_both_modes(self):
         # Match source-check -> tools/check -> guidebook/check -> node --check.
+        # Inherit the runner's bounded regular-file logs throughout the chain.
+        # Nested synchronous pipe capture is unnecessary for this topology test
+        # and can produce EPERM in the execution sandbox, even with status zero.
         # The syntax child's preload waits briefly so the actual four-process
         # overlap can be sampled; the child still performs a real syntax check.
         (self.root / 'tools/guidebook').mkdir()
         (self.root / 'tools/check.mjs').write_text(
             "import {execFileSync} from 'node:child_process';\n"
-            "execFileSync(process.execPath,['tools/guidebook/check.mjs']);\n")
+            "execFileSync(process.execPath,['tools/guidebook/check.mjs'],{stdio:'inherit',timeout:1000});\n")
         (self.root / 'tools/guidebook/check.mjs').write_text(
             "import {execFileSync} from 'node:child_process';\n"
-            "execFileSync(process.execPath,['--import','./delay.mjs','--check','template.js']);\n")
+            "execFileSync(process.execPath,['--import','./delay.mjs','--check','template.js'],{stdio:'inherit',timeout:1000});\n")
         (self.root / 'delay.mjs').write_text('await new Promise(r=>setTimeout(r,150));\n')
         (self.root / 'template.js').write_text('const valid = true;\n')
         self.cases("import {spawnSync} from 'node:child_process';\n"
-                   "test('chain',()=>{const p=spawnSync(process.execPath,['tools/check.mjs']);"
+                   "import {appendFileSync} from 'node:fs';\n"
+                   "test('chain',()=>{const p=spawnSync(process.execPath,['tools/check.mjs'],"
+                   "{stdio:'inherit',timeout:2000});"
+                   "appendFileSync(new URL('../../validator-diagnostics.jsonl',import.meta.url),JSON.stringify({"
+                   "argv:[process.execPath,'tools/check.mjs'],stdio:'inherit',"
+                   "status:p.status,signal:p.signal,error:p.error?{code:p.error.code,message:p.error.message.slice(0,2048)}:null,"
+                   "stdout:p.stdout,stderr:p.stderr})+'\\n');"
+                   "assert.equal(p.error,undefined);assert.equal(p.signal,null);"
                    "assert.equal(p.status,0,p.stderr?.toString());});",
                    "test('ordinary',()=>assert.equal(1,1));", weights=[4, 1])
         serial, a = self.run_profile('serial')
@@ -261,6 +284,30 @@ class RunnerTests(unittest.TestCase):
         self.commit()
         with self.assertRaisesRegex(ValueError, 'exceeds reserved weight'):
             self.run_profile()
+        # Real syntax failure must remain a failed job with bounded raw child
+        # diagnostics, not disappear inside JSON.stringify(Error)'s empty fields.
+        rows[0]['weight'] = 4
+        inv.write_text(json.dumps(rows))
+        (self.root / 'template.js').write_text('const invalid = ;\n')
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'Child failure: 1'):
+            self.run_profile('serial')
+        diagnostic = json.loads((self.base / 'validator-diagnostics.jsonl').read_text().splitlines()[-1])
+        self.assertEqual(diagnostic['status'], 1)
+        self.assertIsNone(diagnostic['error'])
+        self.assertIsNone(diagnostic['signal'])
+        self.assertEqual(diagnostic['stdio'], 'inherit')
+        failed = json.loads((self.last_output / 'report.json').read_text())
+        self.assertEqual(failed['status'], 'failed')
+        self.assertEqual(failed['jobs'][0]['exit'], 1)
+        raw = ''
+        for key in ('stdout', 'stderr', 'events'):
+            path = self.last_output / failed['jobs'][0][key]
+            self.assertEqual(r.digest(path), failed['jobs'][0][key + '_sha256'])
+            self.assertLess(path.stat().st_size, 65536)
+            raw += path.read_text()
+        self.assertIn('SyntaxError', raw)
+        self.assertEqual(json.loads(self.ledger.read_text())['leases'], {})
 
     def test_inventory_and_ledger_never_allow_weight_above_four(self):
         self.cases("test('must not launch',()=>assert.fail('weight five admitted'));", weights=[5])
@@ -282,7 +329,7 @@ class RunnerTests(unittest.TestCase):
         for option in ['--timeout', '--admission-timeout', '--rss-limit-mib']:
             for value in ['inf', '-inf', 'nan', '0', '-1', '1e999']:
                 with self.subTest(option=option, value=value):
-                    output = Path(self.tmp.name) / 'invalid-bound-evidence'
+                    output = self.base / 'invalid-bound-evidence'
                     argv = [os.sys.executable, str(HERE / 'runner.py'), 'run',
                             '--root', str(self.root), '--mode', 'isolated', '--output', str(output),
                             '--budget-file', str(self.ledger), '--slot-grant', 'fixture',
@@ -297,7 +344,7 @@ class RunnerTests(unittest.TestCase):
         for option in ['timeout', 'admission_timeout', 'rss_limit_mib']:
             for value in [float('inf'), -float('inf'), float('nan'), 0, -1]:
                 with self.subTest(option=option, value=value):
-                    output = Path(self.tmp.name) / 'invalid-api-evidence'
+                    output = self.base / 'invalid-api-evidence'
                     with self.assertRaisesRegex(ValueError, 'finite and positive'):
                         r.run(self.root, 'isolated', output, self.ledger, 'fixture', **{option: value})
                     self.assertFalse(output.exists())
