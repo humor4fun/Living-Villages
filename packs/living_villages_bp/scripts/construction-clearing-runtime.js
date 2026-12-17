@@ -12,7 +12,6 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
   const key=`${at.x},${at.y},${at.z}`;
   if(cells.has(key))return;
   if(protectedAt(at)||placedAt(at)||b.hasInventory||b.waterlogged||b.liquid||at.y<=-64)throw Error(`Protected, wet or unsafe work face at ${key}`);
-  if(cells.size>=CLEARING_LIMIT)throw Error(`Clearing survey exceeds ${CLEARING_LIMIT} cells; no order was created`);
   cells.set(key,{at:{...at},before:canonical({typeId:b.typeId,states:b.states??{}}),kind,tool});
  };
  let count=0;
@@ -28,12 +27,11 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
    const tree=yield* inspectTree(read,at,{protectedAt,placedAt});
    if(!tree)throw Error('Unrecognized/protected tree; preserve it and inspect the plot');
    // Attachments and the complete recognized canopy are explicitly part of approval.
-   for(const entry of [...tree.attachments,...tree.leaves,...tree.logs].sort((a,b)=>b.location.y-a.location.y))add(entry.location,entry,'tree','axe');
+   for(const group of [tree.attachments,tree.leaves,tree.logs])for(const entry of [...group].sort((a,b)=>b.location.y-a.location.y))add(entry.location,entry,'tree','axe');
   }else{
    const tool=terrainTool(b.typeId);
    if(!tool){
     if(b.typeId.endsWith('_leaves')||['minecraft:azalea_leaves_flowered','minecraft:cocoa','minecraft:vine','minecraft:mangrove_propagule','minecraft:mangrove_roots','minecraft:muddy_mangrove_roots'].includes(b.typeId)){
-     if(deferred.length>=CLEARING_LIMIT)throw Error('Tree review exceeds bounded clearing capacity');
      deferred.push({at,b});
     }else throw Error(`Preserve unsupported block ${b.typeId} at ${at.x}, ${at.y}, ${at.z}`);
    }else add(at,b,'terrain',tool);

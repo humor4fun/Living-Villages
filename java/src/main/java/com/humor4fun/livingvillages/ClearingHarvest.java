@@ -90,23 +90,19 @@ final class ClearingHarvest {
       var source = BlockPos.fromLong(r.getLong("source"));
       switch (r.getString("phase")) {
         case "issued" -> {
-          if (restart) {
-            if (!ClearingToolIssue.receipt(world, id, r)) {
-              // A missing participant is NOT proof of an undebited source. receipt() throws
-              // on missing original entity data; keep authority for the lifecycle adapter.
-              r.putString("phase", "aborted"); journal.put(id, r);
-              ClearingToolIssue.reservations(world, journal); return;
-            }
-            r.putString("phase", "tool"); journal.put(id, r); ClearingToolIssue.reservations(world, journal);
-          } else {
-            var actor = world.getEntity(r.getUuid("worker"));
-            if (!(actor instanceof WorkerEntity worker)) throw new Wait("Load original equipped worker");
-            ClearingToolIssue.issue(world, worker, id, journal, hook);
+          var outcome = ClearingToolIssue.recover(world, id, journal);
+          if (outcome == ClearingToolIssue.Outcome.PRIVATE) return;
+          if (outcome == ClearingToolIssue.Outcome.UNAVAILABLE) throw new Wait("Native tool issuance participant unavailable; load its retained region before settlement");
+          var actor = world.getEntity(r.getUuid("worker"));
+          if (cancel || r.getBoolean("departed") || actor instanceof WorkerEntity dead && !dead.isAlive()) {
+            r.putString("phase", "aborted"); journal.put(id, r); ClearingToolIssue.reservations(world, journal); return;
           }
+          if (!(actor instanceof WorkerEntity worker)) throw new Wait("Load original equipped worker");
+          ClearingToolIssue.issue(world, worker, id, journal, hook);
         }
         case "tool" -> {
           var actor = world.getEntity(r.getUuid("worker"));
-          if (cancel || actor instanceof WorkerEntity dead && !dead.isAlive()) {
+          if (cancel || r.getBoolean("departed") || actor instanceof WorkerEntity dead && !dead.isAlive()) {
             r.putBoolean("harvested", false); r.putString("phase", "settling"); journal.put(id, r); return;
           }
           if (!(actor instanceof WorkerEntity)) throw new Wait("Assigned worker unloaded; load it or cancel to settle the private tool");
@@ -140,7 +136,7 @@ final class ClearingHarvest {
           int empty = 0;
           for (int i = 0; i < pinned.inventory().size(); i++)
             if (pinned.inventory().getStack(i).isEmpty() && !FactionCustody.reserved(pinned.inventory(), i)) empty++;
-          if (empty < payloads.size()) throw new Wait("Output needs " + payloads.size() + " empty real slots before harvest");
+          if (empty < payloads.size() + (remainingToolForHarvest(r).isEmpty() ? 0 : 1)) throw new Wait("Output needs loot plus emergency tool capacity: " + payloads.size() + " empty real slots before harvest");
           r.putBoolean("attempted", true); journal.put(id, r);
           ClearingAfterimage.commit(world, id, source, NativeCatalog.state(r.getString("before")), r.getCompound("rewards"), hook);
           r.putBoolean("harvested", true); r.putString("phase", "source"); journal.put(id, r);
@@ -151,7 +147,18 @@ final class ClearingHarvest {
         case "settling" -> {
           var items = payloads(r, r.getBoolean("harvested"));
           int cursor = r.getInt("admitted");
-          if (cursor >= items.size()) { r.putString("phase", "done"); journal.put(id, r); return; }
+          if (cursor >= items.size()) {
+            var tool = remainingTool(r);
+            if (!r.getBoolean("toolSettled")) {
+              if (tool.isEmpty() || ClearingToolIssue.returnTool(world, id, journal, tool, hook)) {
+                r = journal.get(id); r.putBoolean("toolSettled", true); journal.put(id, r); return;
+              }
+              // Dead/removed worker or occupied original slot: use the same checked public
+              // recipient as loot. A separate stable ID prevents tool/loot index collisions.
+              settleTool(id, r, tool); return;
+            }
+            r.putString("phase", "done"); journal.put(id, r); return;
+          }
           ItemStack exact = items.get(cursor);
           var proof = new NbtCompound(); proof.putString("operation", id); proof.putInt("index", cursor);
           proof.put("payload", exact.encode(world.getRegistryManager()));
@@ -192,9 +199,36 @@ final class ClearingHarvest {
     var result = new ArrayList<ItemStack>();
     if (harvested) {
       for (var raw : r.getCompound("rewards").getList("loot", 10)) result.add(decode((NbtCompound) raw));
-      if (r.getCompound("rewards").contains("toolAfter", 10)) result.add(decode(r.getCompound("rewards").getCompound("toolAfter")));
-    } else result.add(decode(r.getCompound("tool")));
+
+    }
     return result;
+  }
+
+  private ItemStack remainingToolForHarvest(NbtCompound r) throws IOException {
+    return r.getCompound("rewards").contains("toolAfter", 10) ? decode(r.getCompound("rewards").getCompound("toolAfter")) : ItemStack.EMPTY;
+  }
+
+  private ItemStack remainingTool(NbtCompound r) throws IOException {
+    if (!r.getBoolean("harvested")) return decode(r.getCompound("tool"));
+    return r.getCompound("rewards").contains("toolAfter", 10) ? decode(r.getCompound("rewards").getCompound("toolAfter")) : ItemStack.EMPTY;
+  }
+
+  private void settleTool(String id, NbtCompound r, ItemStack exact) throws IOException {
+    String credit = id + ":tool"; var at = BlockPos.fromLong(r.getCompound("output").getLong("pos"));
+    var proof = new NbtCompound(); proof.putString("operation", id); proof.putString("kind", "tool"); proof.put("payload", exact.encode(world.getRegistryManager()));
+    if (ClearingStoreAdmission.received(world, at, credit, proof)) {
+      var physical = GraveDisk.chunk(world, new ChunkPos(at), false);
+      if (!physical.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).getCompound(credit).equals(proof))
+        throw new IOException("Forced native tool recipient receipt differs");
+      r.putBoolean("toolSettled", true); r.putBoolean("toolInOutput", true); journal.put(id, r); return;
+    }
+    var pinned = r.getCompound("output"); var store = output(pinned);
+    for (int slot = 0; slot < store.inventory().size(); slot++) {
+      if (!store.inventory().getStack(slot).isEmpty() || FactionCustody.reserved(store.inventory(), slot)) continue;
+      var address = pinned.copy(); address.putInt("slot", slot);
+      ClearingStoreAdmission.admit(world, credit, address, exact, proof, hook); return;
+    }
+    throw new Wait("Free an output slot to return the exact retained tool from the departed worker");
   }
 
   private ItemStack decode(NbtCompound raw) throws IOException {
@@ -228,6 +262,10 @@ final class ClearingHarvest {
         var proof = new NbtCompound(); proof.putString("operation", id); proof.putInt("index", i); proof.put("payload", items.get(i).encode(world.getRegistryManager()));
         cleanup(at, ClearingStoreAdmission.ID, ClearingStoreAdmission.RECEIPTS, id + ":" + i, proof);
       }
+    }
+    if (r.getBoolean("toolInOutput")) {
+      var proof = new NbtCompound(); proof.putString("operation", id); proof.putString("kind", "tool"); proof.put("payload", remainingTool(r).encode(world.getRegistryManager()));
+      cleanup(BlockPos.fromLong(r.getCompound("output").getLong("pos")), ClearingStoreAdmission.ID, ClearingStoreAdmission.RECEIPTS, id + ":tool", proof);
     }
     r.putBoolean("receiptsRetired", true); journal.put(id, r);
     journal.retire(id); ClearingToolIssue.reservations(world, journal);

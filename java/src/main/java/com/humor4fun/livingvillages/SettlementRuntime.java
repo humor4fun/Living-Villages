@@ -527,7 +527,7 @@ public final class SettlementRuntime {
       return;
     }
     String phase = job.get("phase").getAsString();
-    if (phase.equals("funding") && ClearingOrders.blocks(t)) {
+    if (phase.equals("funding") && (ClearingOrders.blocks(t) || job.has("clearingRequired") && job.get("clearingRequired").getAsBoolean())) {
       job.addProperty("status", "Clearing review/approval pending; use Clearing order status or cancel clearing");
       return;
     }
@@ -614,8 +614,11 @@ public final class SettlementRuntime {
                   + job.get("lastReject"));
           return;
         }
+        boolean replaceable = replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t);
+        boolean clearing = c.get(1).getAsInt() > 0 && !w.getBlockState(at).isAir()
+            && !w.getBlockState(at).isReplaceable() && ClearingOrders.surveyCandidate(w, t, at);
         if (c.get(1).getAsInt() == 0 && !w.getBlockState(at.down()).isSolidBlock(w, at.down())
-            || !replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t)) {
+            || !replaceable && !clearing) {
           job.addProperty(
               "lastReject",
               w.getBlockState(at).toString()
@@ -626,6 +629,7 @@ public final class SettlementRuntime {
           reject(job);
           return;
         }
+        if (clearing) job.addProperty("clearingRequired", true);
         String old = NativeCatalog.encode(w.getBlockState(at));
         if (!names.containsKey(old)) {
           names.put(old, bp.size());
@@ -892,6 +896,7 @@ public final class SettlementRuntime {
   }
 
   private static void reject(JsonObject job) {
+    job.remove("clearingRequired");
     job.remove("palette");
     job.remove("x");
     job.remove("y");

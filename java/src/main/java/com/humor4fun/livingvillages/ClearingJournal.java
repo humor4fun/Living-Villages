@@ -40,6 +40,28 @@ final class ClearingJournal {
       var plan = root.getCompound("orders").getCompound(order);
       if (!plan.contains("cells", 10) || !plan.contains("used", 10) || plan.getCompound("cells").isEmpty()
           || plan.getCompound("cells").getSize() > ClearingOrders.LIMIT) throw new IOException("Invalid frozen plan authority");
+      if (plan.contains("sequence")) {
+        var sequence = plan.getLongArray("sequence"); var unique = new HashSet<Long>();
+        if (!plan.contains("sequence", 12) || sequence.length != plan.getCompound("cells").getSize()
+            || !plan.contains("progress", 3) || plan.getInt("progress") < 0 || plan.getInt("progress") > sequence.length
+            || !plan.contains("batch", 3) || plan.getInt("batch") < 0 || !plan.contains("binding", 8) || plan.getString("binding").isEmpty()) throw new IOException("Invalid native batch progress");
+        for (long at : sequence) if (!unique.add(at) || !plan.getCompound("cells").contains(Long.toString(at))) throw new IOException("Invalid native batch sequence");
+      }
+      if (plan.contains("survey")) {
+        if (!plan.contains("survey",9)) throw new IOException("Unsupported frozen survey geometry");
+        var batches=plan.getList("survey",9);int selected=plan.getInt("batch");var seen=new HashSet<Long>();
+        if (batches.isEmpty() || selected<0 || selected>=batches.size()) throw new IOException("Invalid frozen survey batch");
+        for (int batch=0;batch<batches.size();batch++) {
+          var cells=(NbtList)batches.get(batch);if(cells.isEmpty()||cells.size()>ClearingOrders.LIMIT)throw new IOException("Invalid frozen survey segment");
+          for(var raw:cells) {
+            if(!(raw instanceof NbtCompound c)||!c.contains("pos",4)||!seen.add(c.getLong("pos"))||!c.contains("before",8)
+                ||!Set.of("terrain","tree").contains(c.getString("kind"))||!Set.of("pickaxe","shovel","axe").contains(c.getString("tool")))throw new IOException("Invalid frozen survey cell");
+          }
+        }
+        var active=(NbtList)batches.get(selected);var sequence=plan.getLongArray("sequence");
+        if(active.size()!=sequence.length)throw new IOException("Native survey/sequence differs");
+        for(int n=0;n<sequence.length;n++){var c=active.getCompound(n);if(c.getLong("pos")!=sequence[n]||!c.getString("before").equals(plan.getCompound("cells").getString(Long.toString(sequence[n]))))throw new IOException("Native current batch differs from frozen survey");}
+      }
       for (String cell : plan.getCompound("cells").getKeys()) {
         try { if (!Long.toString(Long.parseLong(cell)).equals(cell)) throw new IOException("Noncanonical frozen cell"); }
         catch (NumberFormatException ex) { throw new IOException("Invalid frozen cell", ex); }
@@ -106,7 +128,7 @@ final class ClearingJournal {
     next.putLong("next", next.getLong("next") + 1);
     var r = new NbtCompound(); r.putInt("version", 1); r.putUuid("order", order); r.putUuid("worker", worker);
     r.putLong("source", source.position()); r.putString("before", source.state()); r.putInt("toolSlot", toolSlot);
-    r.put("tool", exactTool.copy()); r.put("output", output.copy()); r.putString("phase", "issued"); operations.put(id, r);
+    r.put("tool", exactTool.copy()); r.put("output", output.copy()); r.putString("phase", "issued"); r.putBoolean("issueStarted", false); operations.put(id, r);
     var used = plan.getCompound("used").copy(); used.putString(cellKey, id); plan.put("used", used);
     commit(next); return id;
   }
@@ -119,6 +141,60 @@ final class ClearingJournal {
     var plan = new NbtCompound(); var cells = new NbtCompound();
     frozenCells.forEach((at, before) -> cells.putString(Long.toString(at), before));
     plan.put("cells", cells); plan.put("used", new NbtCompound()); plans.put(order.toString(), plan); commit(next);
+  }
+
+  NbtCompound plan(UUID order) { return root.getCompound("orders").getCompound(order.toString()).copy(); }
+
+  /** Idempotent startup admission, bound to the exact design and monotonic batch. */
+  void authorizeBatch(UUID order, String binding, int batch, Map<Long, String> frozenCells) throws IOException {
+    if (frozenCells.isEmpty() || frozenCells.size() > ClearingOrders.LIMIT || batch < 0) throw new IOException("Invalid frozen batch");
+    var old = plan(order); var cells = new NbtCompound(); frozenCells.forEach((at, state) -> cells.putString(Long.toString(at), state));
+    if (old.getBoolean("cancelled")) throw new IOException("Native order is cancelled; stale JSON cannot reopen it");
+    if (!old.isEmpty() && old.getInt("batch") == batch) {
+      if (!old.getString("binding").equals(binding) || !old.getCompound("cells").equals(cells)) throw new IOException("Frozen batch differs from native authority");
+      return;
+    }
+    if (!old.isEmpty()) {
+      if (!old.getString("binding").equals(binding) || batch != old.getInt("batch") + 1
+          || old.getInt("progress") != old.getLongArray("sequence").length) throw new IOException("Previous batch not durably complete");
+      for (String id : ids()) if (get(id).getUuid("order").equals(order)) throw new IOException("Retire settled previous batch before continuation");
+    } else if (batch != 0) throw new IOException("Missing original native batch authority");
+    var next = root.copy(); var plans = next.getCompound("orders");
+    if (old.isEmpty() && plans.getSize() >= LIMIT) throw new IOException("Native order capacity exhausted");
+    var p = new NbtCompound(); p.put("cells", cells); p.put("used", new NbtCompound()); p.putString("binding", binding);
+    if (old.contains("survey", 9)) p.put("survey", old.getList("survey", 9).copy());
+    p.putInt("batch", batch); p.putInt("progress", 0); p.putLongArray("sequence", frozenCells.keySet().stream().mapToLong(Long::longValue).toArray());
+    plans.put(order.toString(), p); commit(next);
+  }
+
+  /** Retain immutable batch geometry independently of settlement JSON save timing. */
+  void freezeSurvey(UUID order, NbtList survey) throws IOException {
+    var p = plan(order);
+    if (p.contains("survey", 9)) {
+      if (!p.getList("survey", 9).equals(survey)) throw new IOException("Native frozen survey differs");
+      return;
+    }
+    if (p.isEmpty() || p.getInt("batch") != 0 || p.getInt("progress") != 0 || !p.getCompound("used").isEmpty()) throw new IOException("Cannot adopt geometry after native execution");
+    if (survey.isEmpty()) throw new IOException("Empty frozen batch geometry");
+    var next=root.copy();next.getCompound("orders").getCompound(order.toString()).put("survey",survey.copy());commit(next);
+  }
+
+  String operation(UUID order, long source) { return plan(order).getCompound("used").getString(Long.toString(source)); }
+
+  /** A terminal recipient/source/tool proof precedes this cursor; JSON can lag safely. */
+  void advance(String id) throws IOException {
+    var r = get(id); var p = plan(r.getUuid("order"));
+    if (!r.getString("phase").equals("done") || !r.getBoolean("harvested") || !r.getBoolean("toolSettled")) throw new IOException("Native physical obligations are not settled");
+    if (r.getBoolean("orderCommitted")) return;
+    int cursor = p.getInt("progress"); var sequence = p.getLongArray("sequence");
+    if (cursor >= sequence.length || sequence[cursor] != r.getLong("source")) throw new IOException("Native cursor does not own this frozen cell");
+    var next = root.copy(); next.getCompound("orders").getCompound(r.getUuid("order").toString()).putInt("progress", cursor + 1);
+    r.putBoolean("orderCommitted", true); next.getCompound("operations").put(id, r); commit(next);
+  }
+
+  void cancelOrder(UUID order) throws IOException {
+    for (String id : ids()) if (get(id).getUuid("order").equals(order)) throw new IOException("Settle original native operation first");
+    var next=root.copy();next.getCompound("orders").getCompound(order.toString()).putBoolean("cancelled",true);commit(next);
   }
 
   void finishOrder(UUID order) throws IOException {

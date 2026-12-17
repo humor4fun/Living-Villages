@@ -174,6 +174,7 @@ public class WorkerEntity extends VillagerEntity {
     NbtCompound bag = new NbtCompound();
     Inventories.writeNbt(bag, items, getRegistryManager());
     nbt.put("living_villages:pack", bag);
+    ClearingToolIssue.protectSave(this, nbt);
   }
 
   @Override
@@ -241,8 +242,13 @@ public class WorkerEntity extends VillagerEntity {
     if (!hostile() && !WorkerEngine.FIELD.contains(role())) super.mobTick();
   }
 
+  public void prepareClearingRemoval(net.minecraft.entity.Entity.RemovalReason reason) {
+    ClearingToolIssue.departing(this, reason.shouldDestroy());
+  }
+
   @Override
   protected void dropInventory() {
+    ClearingToolIssue.departing(this, true);
     super.dropInventory();
     if (!getWorld().isClient) {
       // Reserved native slots remain represented by the durable faction WAL. Never drop a

@@ -7,6 +7,7 @@ import net.minecraft.nbt.*;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.ChunkSerializer;
 
 /** Clearing producer credits use the actual checked custody image builder, with their own receipts. */
@@ -51,6 +52,7 @@ final class ClearingStoreAdmission {
     var baseline = ChunkSerializer.serialize(w, w.getWorldChunk(at));
     var snapshot = NativeStoreCustody.creditImage(w, at, baseline, slot.index(), exact, ID, id, proof);
     var saved = NativeStoreCustody.persistSnapshot(w, at, snapshot, ClearingAfterimage.unchanged(w, at, baseline, hook));
+    if (!GraveDisk.chunk(w, new ChunkPos(at), false).equals(snapshot)) throw new IOException("Forced native region bytes differ from clearing afterimage");
     if (!saved.equals(snapshot)) throw new IOException("Output native afterimage readback differs");
     if (!ChunkSerializer.serialize(w, w.getWorldChunk(at)).equals(baseline)) throw new IOException("Output chunk changed during proof; restart before reconciliation");
     // The credit receipt is physical chunk metadata, surviving item collection or a broken store.

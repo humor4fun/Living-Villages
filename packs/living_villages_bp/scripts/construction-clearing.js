@@ -43,17 +43,21 @@ export function validateClearing(o){
   ![null,'miner','lumberjack'].includes(o.role)||!(o.staff===null||typeof o.staff==='string'))throw Error('Unsupported clearing order; preserve record');
  const seen=new Set();
  if(o.crew!==undefined&&(!o.crew||typeof o.crew!=='object'||Array.isArray(o.crew)||Object.entries(o.crew).some(([k,v])=>!['miner','lumberjack'].includes(k)||!(v===null||typeof v==='string'))))throw Error('Invalid clearing crew');
- for(const c of o.cells){
+ if(o.batches!==undefined&&(!Array.isArray(o.batches)||o.batches.some(b=>!Array.isArray(b)||!b.length||b.length>CLEARING_LIMIT)))throw Error('Invalid bounded clearing batches');
+ if(o.batch!==undefined&&(!Number.isSafeInteger(o.batch)||o.batch<0))throw Error('Invalid native batch projection');
+ for(const c of [o.cells,...(o.batches??[])].flat()){
   if(!point(c.at)||!['terrain','tree'].includes(c.kind)||typeof c.before!=='string'||!c.before||
    c.before.length>2048||!['pickaxe','shovel','axe'].includes(c.tool)||seen.has(key(c.at)))throw Error('Invalid frozen clearing cells');
   seen.add(key(c.at));
  }
  if(o.operation!==null&&(!o.operation||typeof o.operation!=='object'||typeof o.operation.id!=='string'||o.operation.cursor!==o.cursor))throw Error('Invalid clearing custody projection');
- if(o.state==='clear'&&(o.cursor!==o.cells.length||o.operation!==null))throw Error('Unsettled plot cannot be clear');
+ if(o.state==='clear'&&(o.cursor!==o.cells.length||o.operation!==null||o.batches?.length))throw Error('Unsettled plot cannot be clear');
  return o;
 }
 export function newClearing({id,village,binding,origin,cells}){
- return validateClearing({schema:1,id,village,binding,origin:{...origin},cells:cells.map(c=>({...c,at:{...c.at}})),state:'review',cursor:0,staff:null,role:null,cancel:false,operation:null,reason:'Review the frozen cells before approval'});
+ const copied=cells.map(c=>({...c,at:{...c.at}})),batches=[];
+ for(let offset=CLEARING_LIMIT;offset<copied.length;offset+=CLEARING_LIMIT)batches.push(copied.slice(offset,offset+CLEARING_LIMIT));
+ return validateClearing({schema:1,id,village,binding,origin:{...origin},cells:copied.slice(0,CLEARING_LIMIT),batches,batch:0,state:'review',cursor:0,staff:null,role:null,cancel:false,operation:null,reason:'Review the frozen cells before approval'});
 }
 export function clearingStep(order,{binding,backend,ready,clear,put}){
  validateClearing(order);
@@ -66,11 +70,19 @@ export function clearingStep(order,{binding,backend,ready,clear,put}){
   const outcome=backend?.settle?.(order);
   if(!outcome?.settled)return write({state:'settling',reason:outcome?.reason??'Native harvest settlement pending; keep storage loaded'});
   if(outcome.id!==order.operation.id||outcome.cursor!==order.cursor||!outcome.sourceReceipt||!outcome.toolReceipt||!outcome.outputReceipt)throw Error('Backend did not prove all physical harvest obligations');
-  return write({operation:null,cursor:order.cursor+1,state:order.cancel?'cancelled':'approved',reason:order.cancel?'Cancelled after settling the accepted harvest':'Harvest settled; rechecking frozen plot'});
+  const harvested=outcome.harvested!==false;
+  return write({operation:null,cursor:order.cursor+(harvested?1:0),state:order.cancel||!harvested?'cancelled':'approved',reason:order.cancel||!harvested?'Cancelled after settling the accepted tool/harvest':'Harvest settled; rechecking frozen plot'});
  }
  if(order.cancel)return write({state:'cancelled',reason:'Cancelled before another harvest; commissioned design retained'});
  if(binding!==order.binding)return write({state:'pending',reason:'Commissioned design or survey changed; cancel this order and review the current plot'});
  if(order.cursor===order.cells.length){
+  if(order.batches?.length){
+   // Advancing JSON alone cannot discard a batch's native used-cell tombstones.
+   const next=backend?.nextBatch?.(order,order.batches[0]);
+   if(!next?.settled)return write({state:'settling',reason:next?.reason??'Native batch checkpoint pending; original design retained'});
+   if(next.batch!==(order.batch??0)+1||next.binding!==order.binding)throw Error('Native batch does not match frozen continuation');
+   return write({cells:order.batches[0],batches:order.batches.slice(1),batch:next.batch,cursor:0,state:'approved',reason:'Checked batch complete; continuing the same frozen survey'});
+  }
   if(!clear(order))return write({state:'pending',reason:'Plot or safe approaches changed; construction remains paused'});
   return write({state:'clear',reason:'Approved plot clear; original commissioned design may resume'});
  }

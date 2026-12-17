@@ -26,12 +26,23 @@ required_server = [
     'nativeToolTierWornToolLastUseAndFullRealOutputNeverSilentlyRemoveSource',
     'equippedNativeWorkerToolOreAndCollectedStoreSettleAcrossFreshWalObjectsThenRetire',
     'retainedNativeHarvestWithoutOriginalEntityNeedsPhysicalReceipt',
+    'interruptedToolProofThenRemovedWorkerSettlesExactOriginalToolWithoutHarvest',
+    'removalBeforeToolProofDebitsRealToolBeforeOriginalEntityDisappears',
+    'nativeWorkerDeathReturnsOriginalToolToCheckedRecipientBeforeCancellationCompletes',
+    'issuedToolSurvivesNativeUnloadedRemovalReasonAndCancellation',
+    'exactOpaqueToolReturnsAndIsReissuedAcrossTwoNativeOreCells',
+    'nativeLastTwoUsesBreakToolOnlyAfterSecondProvenCell',
+    'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign',
 ]
 required_units = [
     'oldPendingConstructionNbtRoundTripDoesNotCreateOrRewriteClearing',
     'checkedIssuanceSurvivesFreshObjectsAndStaleCellCannotReplayAfterRetirement',
     'everyActualWalBoundaryKeepsSourceAuthoritativeUntilCheckedIssuanceReturns',
     'detachedPaletteExpansionChangesOnlyApprovedCellAndPreservesUnrelatedNativeData',
+    'nativeBatchCursorRequiresTerminalHarvestAndSurvivesOldJsonAndRetirement',
+    'orderMigrationAcceptsDurableOperationButNeverChangesOldConstruction',
+    'checkedClearedPreimageChangesOnlyProvenFundingCellsAndKeepsDesign',
+    'largeFrozenSurveyRestoresLaterBatchFromOlderOrderProjection',
 ]
 for required, actual in [(required_server, cases(server)), (required_units, [case for p in units for case in cases(p)])]:
     for name in required:

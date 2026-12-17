@@ -76,7 +76,7 @@ test('Tree survey handles foliage before trunk and retains native cocoa, canopy 
  set(1,67,0,'minecraft:cocoa',{age:2});
  const api={plan:{blocks:[{x:1,y:4,z:0},{x:0,y:1,z:0}]},origin:{x:0,y:64,z:0},read:p=>blocks.get(k(p))??{typeId:'minecraft:air',states:{}},protectedAt:()=>false,placedAt:()=>false};
  const finish=()=>{const it=surveyClearing(api);let result;do{result=it.next();}while(!result.done);return result.value;};
- const cells=finish();assert.equal(cells.length,9);assert(cells.every(c=>c.kind==='tree'&&c.tool==='axe'));assert(cells.some(c=>c.before.includes('cocoa')&&c.before.includes('"age":2')));
+ const cells=finish();assert.equal(cells.length,9);assert(cells.every(c=>c.kind==='tree'&&c.tool==='axe'));assert(cells.some(c=>c.before.includes('cocoa')&&c.before.includes('"age":2')));assert(cells[0].before.includes('cocoa'),'Attachments settle before all supporting logs, including higher ones');
  api.placedAt=p=>p.x===0&&p.y===66&&p.z===0;assert.throws(finish,/tree|Protected/);
  api.placedAt=()=>false;set(1,66,0,'minecraft:bee_nest');assert.throws(finish,/tree/);
 });
@@ -92,4 +92,38 @@ test('Actual control readiness reports full real storage then the gated backend,
  const controls=createClearingControls(api);controls.step(v,project,plan);assert.match(v.clearing.reason,/capacity/);assert.equal(v.clearing.cursor,0);
  full=false;controls.step(v,project,plan);assert.match(v.clearing.reason,/verification pending/);assert.equal(v.clearing.cursor,0);assert.equal(actor.getComponent().container.getItem(0),tool);
  v.pending={phase:'building',foreign:'preserve'};const old=structuredClone(v.pending);assert.throws(()=>controls.review(v,project,plan).next());assert.deepEqual(v.pending,old);
+});
+
+test('Cancelled unharvested issuance settles the original tool without claiming a cleared cell',()=>{
+ const f=fixture();f.step();f.replace(cancelClearing(f.saved));
+ f.api.backend.settle=()=>({settled:true,id:'native:1',cursor:0,harvested:false,sourceReceipt:true,toolReceipt:true,outputReceipt:true});
+ f.step();assert.equal(f.saved.cursor,0);assert.equal(f.saved.state,'cancelled');assert.equal(f.saved.cells[0].before,'native:stone');
+});
+
+test('Shared lifecycle waits for tool proof across worker death/unload and collected output before cursor commit',()=>{
+ // This is a scheduler contract model. Native receipts/provenance are tested by server fixtures.
+ for(const status of ['issue-before-proof','issue-after-proof','dead','removed','unloaded','collected-before-cursor']){
+  const f=fixture();f.step();let terminal=false;
+  f.api.backend.settle=()=>terminal?{settled:true,id:'native:1',cursor:0,sourceReceipt:true,toolReceipt:true,outputReceipt:true}:{settled:false,reason:status};
+  f.step();assert.equal(f.saved.cursor,0);assert.equal(f.saved.reason,status);assert.equal(f.begins,1);
+  terminal=true;f.step();assert.equal(f.saved.cursor,1);assert.equal(f.begins,1);
+ }
+});
+
+test('More than 4096 frozen cells continue in checked batches under the unchanged commissioned design',()=>{
+ const cells=Array.from({length:4098},(_,x)=>({...cell,at:{x,y:10,z:3}}));
+ const o=approveClearing(newClearing({id,village:'town',binding:'frozen',origin:{x:0,y:9,z:0},cells}),'miner','miner');
+ assert.equal(o.cells.length,4096);assert.equal(o.batches[0].length,2);
+ const f=fixture({...o,cursor:4096});f.step();assert.equal(f.saved.batch,0);assert.equal(f.saved.state,'settling');
+ f.api.backend.nextBatch=()=>({settled:true,batch:1,binding:'foreign'});assert.throws(()=>f.step(),/frozen continuation/);
+ f.api.backend.nextBatch=()=>({settled:true,batch:1,binding:'frozen'});f.step();assert.equal(f.saved.cursor,0);assert.equal(f.saved.batch,1);assert.equal(f.saved.cells[0].at.x,4096);assert.equal(f.saved.binding,'frozen');
+ assert.equal(f.saved.batches.length,0);assert(clearingBlocksConstruction(f.saved));
+});
+
+test('Two-cell tool reuse and break shortages never skip a cell or switch its required crew',()=>{
+ let o=approveClearing(newClearing({id,village:'town',binding:'frozen',origin:{x:0,y:9,z:0},cells:[cell,{...cell,at:{...at,x:3},kind:'tree',tool:'axe'}]}),'miner','miner');
+ o=approveClearing(o,'woodcutter','lumberjack');let saved=o,toolUses=0,hasTool=true;
+ const api={binding:'frozen',clear:()=>true,put:v=>saved=v,ready(order,c){assert.equal(order.crew[c.kind==='tree'?'lumberjack':'miner'],c.kind==='tree'?'woodcutter':'miner');if(!hasTool)throw Error('Real tool broke; equip a replacement');},backend:{verified:true,begin:()=>({id:'op:'+saved.cursor}),settle(order){toolUses++;hasTool=false;return {id:order.operation.id,cursor:order.cursor,settled:true,sourceReceipt:true,toolReceipt:true,outputReceipt:true};}}};
+ clearingStep(saved,api);clearingStep(saved,api);assert.equal(saved.cursor,1);clearingStep(saved,api);assert.equal(saved.state,'pending');assert.match(saved.reason,/broke/);assert.equal(toolUses,1);
+ hasTool=true;clearingStep(saved,api);clearingStep(saved,api);assert.equal(saved.cursor,2);clearingStep(saved,api);assert.equal(saved.state,'clear');assert.equal(toolUses,2);
 });
