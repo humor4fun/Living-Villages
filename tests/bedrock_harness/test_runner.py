@@ -38,6 +38,32 @@ class ParserTests(unittest.TestCase):
                      row('READY',tick=True),row('READY',tick=6001),'[LV26] {"kind":"READY","kind":"END"}',
                      '[LV26] {"tick":NaN}',row('READY',unsupported_required=True)]:
             with self.subTest(line=line),self.assertRaises(EvidenceError):parser().line(line)
+    def test_initial_tick_requires_nonnegative_integer_without_coercion(self):
+        for tick in [-2, -1, False, True, 0.0, '0', None]:
+            with self.subTest(tick=tick):
+                p=parser()
+                with self.assertRaisesRegex(EvidenceError,'tick'):
+                    p.line(row('READY',tick=tick))
+                self.assertEqual(p.last_tick,-1)
+                self.assertFalse(p.ready)
+                self.assertEqual(p.records,[])
+    def test_zero_and_same_tick_case_events_remain_valid(self):
+        p=parser()
+        p.line('Version: '+VERSION)
+        p.line('[LV26-NET] '+json.dumps(dict(host_inode=1,net_inode=2,interfaces=['lo'],loopback_up=True)))
+        for line in [row('READY'),row('CASE_START',case='stable_import'),
+                     row('OBS',case='stable_import'),row('CASE_END',case='stable_import',status='observed'),
+                     row('END',status='observed')]:p.line(line)
+        p.complete()
+        self.assertEqual([record['tick'] for record in p.records],[0]*5)
+    def test_nonnegative_tick_still_cannot_move_backwards(self):
+        p=parser()
+        p.line(row('READY',tick=0))
+        p.line(row('CASE_START',case='stable_import',tick=1))
+        with self.assertRaisesRegex(EvidenceError,'tick'):
+            p.line(row('OBS',case='stable_import',tick=0))
+        self.assertEqual(p.last_tick,1)
+        self.assertEqual(len(p.records),2)
     def test_wrapper_nul_and_native_error_guards(self):
         wrapper='[2026-12-17 02:02:37:786 WARN] [Scripting] '
         p=parser();p.line('\0'+wrapper+row('READY'));self.assertTrue(p.ready)

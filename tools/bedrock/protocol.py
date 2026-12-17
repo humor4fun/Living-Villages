@@ -87,7 +87,7 @@ class Protocol:
         if any(row.get(k) != v for k, v in self.identity.items()) or row.get("phase") != self.phase:
             raise EvidenceError("wrong probe/source/runtime identity")
         tick = row.get("tick")
-        if type(tick) is not int or tick < self.last_tick or tick > self.max_ticks:
+        if type(tick) is not int or tick < 0 or tick < self.last_tick or tick > self.max_ticks:
             raise EvidenceError("invalid/backwards/unbounded tick")
         self.last_tick = tick
         kind = row.get("kind")
