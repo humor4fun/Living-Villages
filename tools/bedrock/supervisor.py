@@ -8,6 +8,7 @@ import subprocess
 import time
 from pathlib import Path
 from .protocol import EvidenceError
+from .native_output import inspect_native_output
 
 
 def process_rss_kib(pid):
@@ -67,9 +68,10 @@ def private_disk_bytes(root):
     return sum(p.stat().st_size for p in Path(root).rglob("*") if not p.is_symlink() and p.is_file())
 
 
-def supervise(argv, cwd, log, protocol, start_command, limits):
+def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_native_output=False):
     if not argv or not all(isinstance(x, str) and "\0" not in x for x in argv):
         raise EvidenceError("invalid fixed argv")
+    inspect_native_output(cwd, require_absent=not allow_existing_native_output)
     wall, rss, maxlog = limits["wall_seconds"], limits["rss_kib"], limits["log_bytes"]
     if not (0 < wall <= 600 and 0 < rss <= 4 * 1024 * 1024 and 0 < maxlog <= 16 * 1024 * 1024):
         raise EvidenceError("invalid finite resource limits")
@@ -93,12 +95,14 @@ def supervise(argv, cwd, log, protocol, start_command, limits):
     started = stopped = False
     stop_at = None
     error = None; disk_at = begin
+    cleanup_errors = []
     try:
         with open(log, "xb") as output:
             while True:
                 elapsed = time.monotonic() - begin
                 if elapsed > wall:
                     raise EvidenceError("wall timeout")
+                inspect_native_output(cwd)
                 peak = max(peak, process_rss_kib(proc.pid))
                 if peak > rss:
                     raise EvidenceError("owned process-tree RSS limit")
@@ -142,9 +146,20 @@ def supervise(argv, cwd, log, protocol, start_command, limits):
         selector.close()
         cleanup = stop_owned(proc, limits.get("stop_seconds", 20))
         for stream in [proc.stdin, proc.stdout]:
-            stream.close()
+            try: stream.close()
+            except OSError as exc:
+                cleanup_errors.append(str(exc))
+                error = error or "owned stream close failed: " + str(exc)
+    native_outputs = []; native_output_error = None
+    try: native_outputs = inspect_native_output(cwd, capture=True)
+    except Exception as exc:
+        native_output_error = str(exc)
+        error = error or native_output_error
     result = {"argv": argv, "exit": proc.returncode, "error": error,
               "wall_seconds": round(time.monotonic() - begin, 3), "peak_rss_kib": peak,
               "log_bytes": written, "clean_stop_waited": stopped and error is None,
-              "records": protocol.records, "cleanup_action": cleanup}
+              "records": protocol.records, "cleanup_action": cleanup,
+              "cleanup_errors": cleanup_errors,
+              "native_outputs": native_outputs, "native_output_error": native_output_error}
+    result["native_output_absent_preflight"] = not allow_existing_native_output
     return result

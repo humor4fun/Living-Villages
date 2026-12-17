@@ -209,3 +209,41 @@ the earlier interpretation: old no-ops failed at an unnecessary SET; they did
 not establish missing network capability. They remain failed historical evidence.
 Fresh full-no-op results and raw hashes live in the durable handoff. No API,
 paid-moat, GameTest, restart or device result follows from loopback/layout checks.
+
+### Offline disposable configuration and one typed native output
+
+Only this private harness uses `online-mode=false`. Keep its empty enabled
+allow-list, LAN disabled, loopback-only namespace, read-only host/engine and
+query-only require-UP guard. This removes the documented authentication-service
+requirement relevant to the failed44962 startup; it is not proof a new API smoke
+will succeed. No production/server/global setting changes. File content logging
+is disabled; console content logging and error-first detection remain enabled.
+Preparation rejects conflicting duplicate properties and checks the effective
+private settings. See [Microsoft's properties documentation](https://learn.microsoft.com/en-us/minecraft/creator/documents/bedrockserver/server-properties?view=minecraft-bedrock-stable)
+and the exact shipped1.26.71.1 README/properties; unrelated old public port prose
+never replaces the pinned runtime's networking layout.
+
+Only exact run-root `Dedicated_Server.txt` is typed mutable native output. It
+must be absent at fresh preparation and initial execution. It must remain a
+regular nonsymlink file owned by the current user, link count1, <=1MiB. The
+supervisor checks type/size during execution and captures bounded SHA256/size
+only after owned stop/wait. Capture rejects replacements and changing files;
+absent preflight and owned-process receipts supply provenance. It is evidence,
+never authored input or API success. Restart, when separately admitted, requires
+the preceding exact output hash before allowing that existing output to append.
+
+All other immutable layout files/links/directories remain sealed. There is no
+`.txt` wildcard or root skip; `Other.txt`, nested Dedicated_Server.txt, a logs
+folder/content log and config changes fail layout checks. Declared world,
+evidence, HOME and cache mutation areas retain their previous scope. Postguards
+for source/layout/host tools/full engine/archive and typed output are recorded on
+failure too; a service/loader error or missing markers still fails even when its
+native log is valid. Invalid/oversized/symlink/hardlink/preexisting pretend output
+never authorizes execution or success. Console2MiB, native log1MiB and private
+smoke disk128MiB ceilings remain separate and sampled as documented.
+
+The explicitly admitted full fake-engine no-op writes a labelled fake file at
+this exact output path and validates its capture while preserving all namespace,
+RO/write-denial, private-RW and waited-cleanup assertions. No real engine is used.
+All previous actual failed attempts remain immutable; manager prepares any next
+real BDS UUID/world/plan in its intended context after source/probe review.

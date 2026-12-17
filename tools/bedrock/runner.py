@@ -20,6 +20,7 @@ if __package__ in (None, ""):
 from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
+from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, POLICY as OUTPUT_POLICY, inspect_native_output
 
 PROJECT = Path(__file__).resolve().parents[2]
 TOOLS = Path(__file__).resolve().parent
@@ -127,19 +128,36 @@ def write_json(path, value):
 
 
 def layout_inventory(run):
+    inspect_native_output(run)
     rows = []
     # World files evolve only while this run's native process owns them. Seal
     # all preparation files/links separately from the ordinary whole-world hash.
     for p in sorted(run.rglob("*")):
         rel = p.relative_to(run).as_posix()
-        if rel.startswith(("worlds/", "evidence/", "home/", "cache/", "logs/")) or rel in ("plan.json", "plan.sha256"):
+        if rel.startswith(("worlds/", "evidence/", "home/", "cache/")) or rel in ("plan.json", "plan.sha256", NATIVE_OUTPUT):
             continue
         if p.is_symlink(): rows.append({"path": rel, "link": os.readlink(p)})
         elif p.is_file(): rows.append({"path": rel, "sha256": digest(p)})
+        elif p.is_dir(): rows.append({"path": rel, "type": "directory"})
     return rows
 
 
 def layout_hash(run): return inventory_hash(layout_inventory(run))
+
+
+def validate_private_properties(text):
+    values = {}
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"): continue
+        if "=" not in line: raise EvidenceError("malformed private property")
+        key, value = (s.strip() for s in line.split("=", 1))
+        if key in values: raise EvidenceError("duplicate private property: " + key)
+        values[key] = value
+    for key, expected in {"online-mode":"false", "allow-list":"true", "enable-lan-visibility":"false",
+                          "server-ip":"127.0.0.1", "content-log-file-enabled":"false",
+                          "content-log-console-output-enabled":"true"}.items():
+        if values.get(key) != expected: raise EvidenceError("unsafe private property: " + key)
+    return values
 
 
 def host_tools():
@@ -198,11 +216,13 @@ def prepare(args):
         if not getattr(args, "smoke_receipt", None): raise EvidenceError("qualify stable 2.9 smoke before native/GameTest stages")
         smoke = qualified_smoke(args.smoke_receipt, args.version, args.binary_sha, source)
     run.mkdir(parents=True, mode=0o700)
+    inspect_native_output(run, require_absent=True)
     probe = str(uuid.uuid4()); pack, script, data = (str(uuid.uuid4()) for _ in range(3))
     world_name = "moat_" + probe.replace("-", "")
     for name in ["engine", "home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]: (run / name).mkdir(parents=True, exist_ok=True)
     for child in engine.iterdir():
         if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
+        if child.name == NATIVE_OUTPUT: raise EvidenceError("runtime contains pretend native output input")
         (run / child.name).symlink_to("/run/engine/" + child.name, target_is_directory=child.is_dir())
     for child in (engine / "behavior_packs").iterdir():
         if child.name == "lv26_probe": raise EvidenceError("reserved probe pack name in runtime")
@@ -226,6 +246,7 @@ def prepare(args):
     activation = run / "worlds" / world_name / "world_behavior_packs.json"
     activation.write_text(json.dumps([{"pack_id": pack, "version": [1, 0, 0]}]) + "\n")
     (run / "server.properties").write_text(Template((TOOLS / "templates/server.properties").read_text()).substitute(WORLD_NAME=world_name))
+    validate_private_properties((run / "server.properties").read_text())
     write_json(run / "permissions.json", []); write_json(run / "allowlist.json", [])
     write_json(run / "config/default/permissions.json", {"allowed_modules": ["@minecraft/server"]})
     write_json(run / "config" / script / "permissions.json", {"allowed_modules": ["@minecraft/server"] + (["@minecraft/server-gametest"] if fixture else [])})
@@ -244,6 +265,8 @@ def prepare(args):
             "limits": runtime_limits(args.stage),
             "layout_sha256": layout_hash(run), "layout_files": layout_inventory(run), "host_tools": tools,
             "executed": False}
+    inspect_native_output(run, require_absent=True)
+    plan["native_output_policy"] = OUTPUT_POLICY
     if args.stage == "smoke":
         plan["expected_evidence"] = {
             "version": args.version, "declared_module": "@minecraft/server@2.9.0",
@@ -287,6 +310,9 @@ def execute(args):
     plan = json.loads(path.read_text()); admission = json.loads(plain(args.admission).read_text())
     if plan["limits"] != runtime_limits(plan["stage"]) or plan["native_argv"] != execution_argv(plan):
         raise EvidenceError("execution bounds/namespace invocation changed")
+    if plan["native_output_policy"] != OUTPUT_POLICY: raise EvidenceError("native output policy changed")
+    inspect_native_output(run, require_absent=True)
+    validate_private_properties((run / "server.properties").read_text())
     if admission.get("plan_sha256") != args.plan_sha or admission.get("authority") != "manager" or not admission.get("grant"):
         raise EvidenceError("explicit manager plan-bound grant required")
     if plan["run"] != str(run) or source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]:
@@ -300,28 +326,44 @@ def execute(args):
         raise EvidenceError("archive changed since preparation")
     if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
     receipt = {"plan_sha256": args.plan_sha, "grant": admission, "phases": [], "status": "STARTED",
-               "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only"}
+               "engine_version": plan["engine_version"], "identity": plan["identity"], "scope": "Linux BDS observations only",
+               "native_output_absent_preflight": True, "native_output_policy": OUTPUT_POLICY}
     write_json(run / "evidence/execution.json", receipt)
     try:
         for phase, cases in [("initial", plan["cases"])] + ([("restart", plan["restart_cases"])] if plan["restart_cases"] else []):
             world = run / "worlds" / plan["world_name"]
             if phase == "restart":
                 if inventory(world) != receipt["phases"][-1]["world_after_exit"]: raise EvidenceError("whole world changed between clean exit and restart")
+                if inspect_native_output(run, capture=True) != receipt["phases"][-1]["native_outputs"]:
+                    raise EvidenceError("native output changed between exit and restart")
             identity = {k: plan["identity"][k] for k in ["probe_uuid", "source_head", "source_tree", "runtime_sha256", "declared_module", "stage"]}
             protocol = Protocol(identity, plan["engine_version"], cases, phase)
             command = "gametest run lv26:qualified" if plan["stage"] == "gametest" else "scriptevent lv26:driver " + ("resume" if phase == "restart" else "start")
             log = run / "evidence" / (phase + ".log")
-            result = supervise(execution_argv(plan), run, log, protocol, command, plan["limits"])
+            result = supervise(execution_argv(plan), run, log, protocol, command, plan["limits"], allow_existing_native_output=phase=="restart")
             result.update({"phase": phase, "console_command": command, "log_sha256": digest(log), "world_after_exit": inventory(world)})
             result["world_checkpoint_sha256"] = inventory_hash(result["world_after_exit"]); receipt["phases"].append(result)
             if result["error"]: raise EvidenceError(result["error"])
-        if source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]: raise EvidenceError("source/config/runtime changed during run")
-        verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
-        if runtime_directories(Path(plan["engine"])) != plan["runtime_directories"]:
-            raise EvidenceError("runtime directories changed during run")
         receipt["status"] = "OBSERVED_LINUX_BDS_ONLY"
     except Exception as exc:
         receipt["status"] = "FAILED"; receipt["error"] = str(exc)
+    # Capture postguards on failure too. A service/loader failure never becomes
+    # success merely because its native log is a permitted output.
+    receipt["postguards"] = {}
+    for name, check in {"source":lambda: source_binding()==plan["source"],
+                        "layout":lambda: layout_hash(run)==plan["layout_sha256"],
+                        "host_tools":lambda: host_tools()==plan["host_tools"],
+                        "runtime_directories":lambda: runtime_directories(Path(plan["engine"]))==plan["runtime_directories"],
+                        "archive":lambda: digest(plain(plan["archive"]))==plan["archive_sha256"],
+                        "engine_full_runtime":lambda: verify_engine(plan["engine"], {"files":plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])==plan["runtime_files"]}.items():
+        try: receipt["postguards"][name] = check()
+        except Exception as exc: receipt["postguards"][name] = False; receipt.setdefault("postguard_errors", {})[name] = str(exc)
+    try:
+        receipt["native_outputs"] = inspect_native_output(run, capture=True)
+        receipt["postguards"]["native_output"] = True
+    except Exception as exc: receipt["postguards"]["native_output"] = False; receipt.setdefault("postguard_errors", {})["native_output"] = str(exc)
+    if not all(receipt["postguards"].values()):
+        receipt["status"] = "FAILED"; receipt.setdefault("error", "post-run immutable input/native output check failed")
     # Keep STARTED receipt immutable. Final receipt is a new file, never a replay.
     write_json(run / "evidence/result.json", receipt)
     if receipt["status"] == "FAILED": raise EvidenceError(receipt["error"])

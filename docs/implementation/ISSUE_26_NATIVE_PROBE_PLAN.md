@@ -159,3 +159,19 @@ network/interface fallback or host permission change. One fresh full fake-engine
 no-op is authorized after this source fix; exact reached checks/raw evidence are
 in the handoff. Manager still owns any next fresh BDS plan and root's separate
 execution grant. No engine preparation/execution by this worker.
+
+## Failed44962 startup: private offline mode and typed output
+
+Actual1.26.71.1 banner and private loUP were observed, then required-online-service
+startup failed (exit3, no READY/API/case/end and not a clean stop). Preserve the
+attempt and its2442-byte Dedicated_Server.txt archive; it is not a source input.
+The private harness now sets online-mode=false, allow-list=true/empty, LANfalse,
+content-log-file-enabled=false and consoletrue, without network/capability changes.
+Only exact run-root Dedicated_Server.txt is declared mutable output: initially
+absent, owned regular nonsymlink/single-link, <=1MiB, sampled during execution and
+hash/size/provenance captured after waited cleanup, also on failure. Immutable
+layout checks still reject every other unexpected file or input edit. Offline
+negative cases and independent failure postguards remain required. Root permits
+one fresh full fake-engine-only no-op of this revision; actual results/hashes are
+in the handoff. Worker prepares/runs no final BDS plan; manager owns new intended-
+context preparation and root separate exact execution grant. Full issue incomplete.

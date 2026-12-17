@@ -3,6 +3,8 @@ import json
 import signal
 import sys
 import time
+import os
+from pathlib import Path
 
 mode = sys.argv[1]
 identity = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
@@ -13,6 +15,15 @@ print('[LV26-NET] ' + json.dumps({"host_inode": 1, "net_inode": 2, "interfaces":
 print("Version: " + ("9.9.9.9" if mode == "version" else "1.26.71.1"), flush=True)
 if mode == "loader":
     print("[Scripting][error] Missing required module", flush=True); sys.exit(1)
+if mode in ['native-output','native-service-error','native-oversize']:
+    Path('Dedicated_Server.txt').write_text('OFFLINE FAKE NATIVE OUTPUT\n' if mode!='native-oversize' else 'x'*(1024*1024+1))
+if mode=='native-symlink':Path('Dedicated_Server.txt').symlink_to('foreign-fixture')
+if mode=='native-directory':Path('Dedicated_Server.txt').mkdir()
+if mode=='native-hardlink':
+    Path('foreign-fixture').write_text('preserve');os.link('foreign-fixture','Dedicated_Server.txt')
+if mode=='native-service-error':
+    print('[2026-12-16 23:54:29:066 ERROR] Could not connect to Minecraft services. This is required to accept connections in online mode.',flush=True)
+    sys.exit(3)
 row("READY")
 if mode == "sleep":
     signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(3); sys.exit()

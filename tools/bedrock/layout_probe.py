@@ -17,10 +17,11 @@ from tools.bedrock import runner
 from tools.bedrock.ns_exec import verify_private_loopback
 from tools.bedrock.protocol import EvidenceError, structured_payload
 from tools.bedrock.supervisor import supervise
+from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, inspect_native_output
 
 PREFIX = '[LV26-LAYOUT] '
 CHECKS = ['private_net', 'loopback_up', 'private_pid', 'private_proc', 'engine_readonly',
-          'host_readonly', 'original_run_alias_readonly', 'run_writable', 'home_writable', 'tmp_writable']
+          'host_readonly', 'original_run_alias_readonly', 'run_writable', 'home_writable', 'tmp_writable', 'typed_output_validated']
 
 
 class LayoutProtocol:
@@ -71,9 +72,14 @@ def inside(args):
     for name, path in [('run_writable',Path('/run/private-write')),('home_writable',Path('/run/home/private-write')),
                        ('tmp_writable',Path('/tmp')/('lv26-layout-'+token))]:
         path.write_text(token); checks[name] = path.read_text() == token
+    # A small clearly labelled FAKE output exercises the exact typed-log path.
+    # It is never an engine log or evidence of native API startup.
+    with (Path('/run')/NATIVE_OUTPUT).open('x') as stream: stream.write('FAKE NO-OP OUTPUT '+token+'\n')
+    output=inspect_native_output('/run',capture=True)
+    checks['typed_output_validated']=len(output)==1 and output[0]['path']==NATIVE_OUTPUT
     if not all(checks.values()): raise EvidenceError('actual namespace/layout invariant failed')
     def emit(kind, **extra): print(PREFIX+json.dumps({'token':token,'kind':kind,**extra}),flush=True)
-    emit('READY',checks=checks,network=network,
+    emit('READY',checks=checks,network=network,native_output_fixture=output,
          pid_inode=os.stat('/proc/self/ns/pid').st_ino,pid=os.getpid(),marker_sha256=marker_sha,
          scope='REAL NO-OP MOUNT LAYOUT ONLY; NO ENGINE/API EVIDENCE')
     if sys.stdin.readline().strip() != 'layout_go': raise EvidenceError('no-op start command mismatch')
@@ -94,6 +100,7 @@ def probe(attempt):
     marker=engine/'marker.txt';marker.write_text('LV26 FAKE READONLY MARKER\n')
     sentinel=scratch/'host-sentinel';sentinel.write_text('UNRELATED OWNED SENTINEL\n')
     (run/'alias-sentinel').write_text('ORIGINAL ALIAS READONLY\n')
+    inspect_native_output(run,require_absent=True)
     token=str(uuid.uuid4());tmp=Path('/tmp')/('lv26-layout-'+token)
     if tmp.exists(): raise EvidenceError('unexpected host tmp collision')
     before={str(p):runner.digest(p) for p in [marker,sentinel,run/'alias-sentinel']}
@@ -103,7 +110,8 @@ def probe(attempt):
     limits={'wall_seconds':8,'rss_kib':96*1024,'cpus':2,'log_bytes':64*1024,'stop_seconds':2,'disk_bytes':2*1024*1024}
     receipt={'scope':'REAL NO-OP ONLY; NO BDS','source':runner.source_binding(),'host_tools':runner.host_tools(),
              'argv':argv,'limits':limits,'overall_alarm_seconds':8,'maximum_cleanup_seconds':6,
-             'parent_address_space_limit_bytes':128*1024*1024,'marker_sha256':runner.digest(marker),'status':'STARTED'}
+             'parent_address_space_limit_bytes':128*1024*1024,'marker_sha256':runner.digest(marker),'status':'STARTED',
+             'native_output_absent_preflight':True}
     runner.write_json(scratch/'started.json',receipt)
     old={}
     def interrupted(number, frame):
@@ -119,6 +127,7 @@ def probe(attempt):
         receipt['postguards']={'sentinels_unchanged':all(runner.digest(Path(p))==h for p,h in before.items()),
             'engine_mountpoint_still_empty':not list((run/'engine').iterdir()),'fake_engine_only_marker':sorted(p.name for p in engine.iterdir())==['marker.txt'],
             'host_tmp_absent':not tmp.exists(),
+            'typed_output_fixture_captured':len(result['native_outputs'])==1 and result['native_outputs'][0]['sha256']==runner.digest(run/NATIVE_OUTPUT) if result['error'] is None else False,
             'run_writes_match':all((run/p).read_text()==token for p in ['private-write','home/private-write']) if result['error'] is None else False}
         receipt['status']='PASS_NOOP_ONLY' if not result['error'] and all(receipt['postguards'].values()) else 'FAILED_OR_UNSUPPORTED'
     except Exception as exc:

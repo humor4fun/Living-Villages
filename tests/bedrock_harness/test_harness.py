@@ -19,6 +19,7 @@ from tools.bedrock.supervisor import supervise
 from tools.bedrock import supervisor
 from tools.bedrock import ns_exec
 from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
+from tools.bedrock.native_output import NAME as NATIVE_OUTPUT, MAX_BYTES, inspect_native_output
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
 FAKE = str(Path(__file__).with_name("fake_server.py").resolve())
@@ -203,6 +204,10 @@ class HarnessTests(unittest.TestCase):
                 manifest=json.loads((run/'behavior_packs/lv26_probe/manifest.json').read_text())
                 self.assertEqual(manifest['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
                 props=(run/'server.properties').read_text();self.assertIn('enable-lan-visibility=false',props)
+                self.assertEqual(runner.validate_private_properties(props)['online-mode'],'false')
+                self.assertIn('content-log-file-enabled=false',props);self.assertIn('content-log-console-output-enabled=true',props)
+                self.assertEqual(json.loads((run/'allowlist.json').read_text()),[])
+                self.assertEqual(inspect_native_output(run,require_absent=True),[])
                 self.assertIn('server-udp-ports=39127-39128',props);self.assertNotIn('server-portv6',props)
                 self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
                 # A correct-looking admission cannot authorize changed world
@@ -239,6 +244,94 @@ class HarnessTests(unittest.TestCase):
         raw=empty_structure();self.assertEqual(raw[:3],b'\x0a\x00\x00')
         self.assertLess(len(raw),70000);self.assertIn(struct.pack('<i',8192),raw)
         self.assertIn(b'block_indices',raw);self.assertIn(b'structure_world_origin',raw)
+
+    def test_private_configuration_cannot_override_offline_or_console_guards(self):
+        text=(runner.TOOLS/'templates/server.properties').read_text()
+        runner.validate_private_properties(text)
+        for modified in [text+'\nonline-mode=true\n',text.replace('online-mode=false','online-mode=true'),
+                         text.replace('content-log-file-enabled=false','content-log-file-enabled=true'),
+                         text.replace('content-log-console-output-enabled=true','content-log-console-output-enabled=false'),
+                         text.replace('allow-list=true','allow-list=false'),text.replace('enable-lan-visibility=false','enable-lan-visibility=true')]:
+            with self.subTest(config=modified),self.assertRaises(EvidenceError):runner.validate_private_properties(modified)
+
+    def test_only_exact_typed_native_log_is_mutable_and_other_layout_changes_fail(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp);(run/'server.properties').write_text('immutable input')
+            before=runner.layout_hash(run);self.assertEqual(inspect_native_output(run,require_absent=True),[])
+            log=run/NATIVE_OUTPUT;log.write_bytes(b'native fixture output')
+            self.assertEqual(runner.layout_hash(run),before)
+            captured=inspect_native_output(run,capture=True)[0]
+            self.assertEqual(captured['bytes'],21);self.assertEqual(captured['sha256'],runner.digest(log))
+            with self.assertRaisesRegex(EvidenceError,'must be absent'):inspect_native_output(run,require_absent=True)
+            for rel in ['Other.txt','nested/Dedicated_Server.txt','logs/ContentLog.txt']:
+                path=run/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('unexpected')
+                self.assertNotEqual(runner.layout_hash(run),before);path.unlink()
+                if path.parent!=run:path.parent.rmdir()
+                self.assertEqual(runner.layout_hash(run),before)
+            (run/'server.properties').write_text('changed input');self.assertNotEqual(runner.layout_hash(run),before)
+        for kind in ['symlink','directory','hardlink','oversize']:
+            with self.subTest(kind=kind),tempfile.TemporaryDirectory() as tmp:
+                run=Path(tmp);log=run/NATIVE_OUTPUT
+                if kind=='symlink':log.symlink_to('missing')
+                if kind=='directory':log.mkdir()
+                if kind=='hardlink':
+                    (run/'foreign').write_text('preserve');os.link(run/'foreign',log)
+                if kind=='oversize':
+                    with log.open('wb') as stream:stream.truncate(MAX_BYTES+1)
+                with self.assertRaises(EvidenceError):inspect_native_output(run,capture=True)
+                with self.assertRaises(EvidenceError):runner.layout_hash(run)
+
+    def test_fake_native_output_service_errors_and_output_limits_reap_owned_process(self):
+        for mode in ['native-output','native-service-error','native-oversize','native-symlink','native-directory','native-hardlink']:
+            with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
+                result=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/'console.log',
+                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                    {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
+                self.assertIsNotNone(result['exit'])
+                if mode=='native-output':
+                    self.assertIsNone(result['error']);self.assertTrue(result['clean_stop_waited'])
+                    self.assertEqual(result['native_outputs'][0]['sha256'],runner.digest(Path(tmp)/NATIVE_OUTPUT))
+                else:
+                    self.assertIsNotNone(result['error']);self.assertFalse(result['clean_stop_waited'])
+                if mode=='native-service-error':
+                    self.assertIn('native loader/script error',result['error']);self.assertEqual(result['records'],[])
+                    self.assertTrue(result['native_outputs'])  # Allowed output never suppresses ERROR.
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp)/NATIVE_OUTPUT).write_text('preexisting pretend native log')
+            with patch.object(supervisor.subprocess,'Popen',side_effect=AssertionError('must not launch')):
+                with self.assertRaisesRegex(EvidenceError,'must be absent'):
+                    supervise([sys.executable,FAKE,'good'],tmp,Path(tmp)/'console.log',
+                        Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                        {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1})
+
+    def test_failed_execution_still_captures_independent_postguards_and_typed_output(self):
+        for interference in ['none','unexpected-file','changed-config']:
+            with self.subTest(interference=interference),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);engine,inv,_=self.fake_engine(root);run=root/'private'
+                args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
+                    readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),
+                    inventory=str(inv),stage='smoke',fixture=None,fixture_manifest=None,gametest_version=None)
+                binding={'head':'a'*40,'tree':'b'*40,'files':[]}
+                def failed_child(argv,cwd,log,*unused,**kw):
+                    # A mocked execution result, NOT an engine launch.
+                    Path(log).write_text('[ERROR] offline service fixture\n')
+                    (run/NATIVE_OUTPUT).write_text('offline native failure fixture\n')
+                    if interference=='unexpected-file':(run/'Other.txt').write_text('reject')
+                    if interference=='changed-config':(run/'server.properties').write_text('changed')
+                    return {'error':'native loader/script error: offline fixture','exit':3,'clean_stop_waited':False,
+                            'native_outputs':inspect_native_output(run,capture=True)}
+                with patch.object(runner,'source_binding',return_value=binding),patch.object(runner,'output_path',return_value=run):
+                    runner.prepare(args);plan_sha=runner.digest(run/'plan.json');grant=root/'grant.json'
+                    grant.write_text(json.dumps({'authority':'manager','grant':'OFFLINE MOCK ONLY','plan_sha256':plan_sha}))
+                    execute=argparse.Namespace(attempt='offline',plan_sha=plan_sha,admission=str(grant))
+                    with patch.object(runner,'supervise',side_effect=failed_child):
+                        with self.assertRaisesRegex(EvidenceError,'native loader/script error'):runner.execute(execute)
+                receipt=json.loads((run/'evidence/result.json').read_text())
+                self.assertEqual(receipt['status'],'FAILED');self.assertTrue(receipt['native_output_absent_preflight'])
+                self.assertEqual(receipt['native_outputs'][0]['sha256'],runner.digest(run/NATIVE_OUTPUT))
+                self.assertEqual(receipt['postguards']['layout'],interference=='none')
+                for guard in ['source','host_tools','runtime_directories','engine_full_runtime','archive','native_output']:
+                    self.assertTrue(receipt['postguards'][guard],receipt)
 
     def test_mount_layout_requires_private_empty_mountpoint_and_noop_invariants(self):
         with tempfile.TemporaryDirectory() as tmp:
