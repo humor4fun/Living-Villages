@@ -41,7 +41,7 @@ def main():
     paths = subprocess.check_output(['git','diff','--name-only','origin/main','--','*.java'],text=True).splitlines()
     paths += subprocess.check_output(['git','ls-files','--others','--exclude-standard','--','*.java'],text=True).splitlines()
     paths = sorted(set(paths))
-    command = [str(a.javac.resolve()), '-J-Xint', '-J-XX:ActiveProcessorCount=1', '-J-Xmx64m', '-J-XX:MaxMetaspaceSize=32m', '-J-XX:CompressedClassSpaceSize=16m', '-J-XX:ReservedCodeCacheSize=12m',
+    command = [str(a.javac.resolve()), '-J-Xint', '-J-XX:ActiveProcessorCount=1', '-J-Xmx96m', '-J-XX:MaxMetaspaceSize=32m', '-J-XX:CompressedClassSpaceSize=16m', '-J-XX:ReservedCodeCacheSize=12m',
                '-J-XX:+UseSerialGC', '-proc:none', '-implicit:none', '--release','21','-encoding','UTF-8',
                '-Xprefer:source', '-sourcepath', str(Path('java/src/main/java').resolve()), '-classpath', ':'.join([str(classes)]+[str(p) for p in jars]),
                '-d', str(state/'classes')] + paths
