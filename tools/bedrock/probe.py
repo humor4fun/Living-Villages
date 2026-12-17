@@ -29,8 +29,8 @@ def load_probe(project, name):
             raise EvidenceError('invalid/duplicate expected cases')
     if not spec['cases'] or bool(spec['restart_cases']) != (spec['stage'] == 'restart'):
         raise EvidenceError('missing cases or wrong restart stage')
-    if spec['stage'] == 'smoke' and spec['cases'] != ['stable_import']:
-        raise EvidenceError('smoke must use stable_import case')
+    if spec['stage'] == 'smoke' and spec['cases'] != ['stable_import', 'stackable_property_rejection', 'nonstackable_property_clone']:
+        raise EvidenceError('smoke requires stable import, paper rejection and nonstackable clone cases')
     files = spec['files']
     if not isinstance(files, list) or not 1 <= len(files) <= 128:
         raise EvidenceError('finite explicit script/data closure required')

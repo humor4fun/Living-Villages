@@ -1,11 +1,13 @@
-import {ItemStack} from '@minecraft/server';
+import {itemSpecs,createItem,assertItem,rejectPaperProperty} from './item-metadata.js';
 export async function run(probe) {
+ const token=probe.identity.probe_uuid,[paperSpec,toolSpec]=itemSpecs(token);
  await probe.case('stable_import',()=>{
-  const item=new ItemStack('minecraft:paper',1);
-  item.nameTag=probe.identity.probe_uuid;item.setLore(['owned native smoke']);
-  item.setDynamicProperty('lv_probe:token',probe.identity.probe_uuid);
-  const clone=item.clone();
-  if(clone.nameTag!==item.nameTag||clone.getLore()[0]!==item.getLore()[0]||clone.getDynamicProperty('lv_probe:token')!==probe.identity.probe_uuid)throw Error('native clone metadata mismatch');
-  return {typeId:clone.typeId,name:clone.nameTag,lore:clone.getLore(),token:clone.getDynamicProperty('lv_probe:token')};
+  const item=createItem(paperSpec),original=assertItem(item,paperSpec);
+  return {original,clone:assertItem(item.clone(),paperSpec),scope:'minecraft:paper type/amount/name/lore clone only'};
+ });
+ await probe.case('stackable_property_rejection',()=>rejectPaperProperty(createItem(paperSpec),paperSpec,token));
+ await probe.case('nonstackable_property_clone',()=>{
+  const item=createItem(toolSpec),original=assertItem(item,toolSpec);
+  return {original,clone:assertItem(item.clone(),toolSpec),scope:'minecraft:iron_pickaxe type/amount/name/lore/dynamic-property clone only'};
  });
 }

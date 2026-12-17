@@ -12,7 +12,12 @@
     {
       "path": "tools/bedrock/templates/restart.js",
       "target": "restart.js",
-      "sha256": "65b9952472f7c569defbdda21330ef092d287d42db4f3e7d12f156653893f0a6"
+      "sha256": "bb8374ac1d77a04f1c7a8ea98c8dcf8a00ee1ff6933596cdbb07a2d5da951222"
+    },
+    {
+      "path": "tools/bedrock/templates/item-metadata.js",
+      "target": "item-metadata.js",
+      "sha256": "4d8a9ac25851b643611d27043a8beeb2c25cd7f97aee5b34f3cb7d33c31ca9b6"
     }
   ],
   "cases": [

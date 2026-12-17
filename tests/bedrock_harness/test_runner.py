@@ -109,10 +109,10 @@ class InputTests(unittest.TestCase):
             with self.assertRaises(EvidenceError):inspect_native_output(tmp)
     def test_probe_closure_is_pinned_and_finite(self):
         spec,closure=load_probe(runner.PROJECT,'tools/bedrock/smoke.json')
-        self.assertEqual(spec['cases'],['stable_import']);self.assertEqual(len(closure),1)
+        self.assertEqual(spec['cases'],['stable_import','stackable_property_rejection','nonstackable_property_clone']);self.assertEqual(len(closure),2)
         base=copy.deepcopy(spec)
         for mutate in [lambda s:s.update(command='say arbitrary'),lambda s:s.update(cases=['a','a']),
-                       lambda s:s.update(max_ticks=0),lambda s:s['files'][0].update(target='../escape'),
+                       lambda s:s.update(cases=['stable_import']),lambda s:s.update(max_ticks=0),lambda s:s['files'][0].update(target='../escape'),
                        lambda s:s['files'][0].update(sha256='0'*64),lambda s:s.update(restart_cases=['reload'])]:
             bad=copy.deepcopy(base);mutate(bad)
             with patch('tools.bedrock.probe.structured_payload',return_value=bad),self.assertRaises(EvidenceError):

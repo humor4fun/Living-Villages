@@ -107,14 +107,41 @@ only `scriptevent lv_probe:driver initial|restart` and `stop`, through owned pip
 It never interprets observations as commands. Script code is trusted reviewed
 probe code, not a sandbox for untrusted JavaScript.
 
-First qualify `smoke.json` on this exact source/runtime. It covers stable import
-and ItemStack clone metadata only. Then prepare `restart.json` in a **new** attempt
-with `--smoke-receipt /absolute/smoke/evidence/result.json`, and separately admit
-its two phases. The restart probe stores an actual native item in an entity
-inventory and compares its name/lore/dynamic property after a clean same-world
-restart. It does not reconstruct a passing native item from stored JSON.
-The entity/chunk setup is a proposed probe requiring native validation; failure
-must be repaired and resealed, never reported as engine acceptance.
+First qualify `smoke.json` on this exact source/runtime. Its three mandatory
+cases are `stable_import` (paper type/amount/name/lore clone),
+`stackable_property_rejection` (the exact observed paper setter rejection), and
+`nonstackable_property_clone` (iron-pickaxe type/amount/name/lore/property clone).
+The negative control fails if the setter succeeds or throws any other error;
+it never treats an arbitrary exception as API acceptance. The positive tool
+case requires a non-stackable native item and an actually retained property,
+then checks every listed field on its clone. These are narrow per-item probes,
+not evidence for every item or inventory capability.
+
+Then prepare `restart.json` in a **new** attempt with
+`--smoke-receipt /absolute/smoke/evidence/result.json`, and separately admit its
+two phases. `metadata_checkpoint` stores both the actual named/lore paper item
+and actual named/lore/property iron pickaxe in two native entity-inventory slots
+and verifies readback. `metadata_reload` retrieves that same entity's actual
+items after clean same-world restart and asserts both complete snapshots against
+the source expectations and saved checkpoint. It never constructs replacement
+items from JSON. Paper's property getter is outside this probe contract. Both
+slots must exist and match; one surviving item cannot qualify the restart.
+The entity/chunk setup and repaired positive cases require new native validation;
+failure must be repaired and resealed, never reported as engine acceptance.
+
+On source `11bbcdc8f9c8f6e986bef1a9d4ca8bd1e3808a1d`, actual BDS1.26.71.1
+(binary SHA256 `e8acca93e468e523677c2958c9c93c1aab8e26e85c38a7cced9aa1c85514c765`)
+with declared stable `@minecraft/server` 2.9.0 rejected the paper setter with:
+`UnsupportedFunctionalityError: Unsupported functionality: Cannot set dynamic properties on stackable items.`
+That failed smoke is preserved, not qualified: clean-stop and EOF were false,
+even though owned-group cleanup and all eight input postguards passed. The
+review packet SHA256 is
+`f434e55a732bfd118ca91e1ce4fcc785b262b3c3318fd29e682c046a1517e7ab`.
+This observation motivates an explicit negative control; it does not establish
+all stackable-item behavior, non-stackable support, or minimum 1.26.40 acceptance.
+The old source's ordinary checks passed, but those results are historical after
+this repair. New full source/offline/npm gates and separately admitted fresh
+smoke/restart attempts are required. Never reuse or overwrite the failed attempt.
 
 Feature owners provide their own reviewed manifest, case assertions and full
 closure, then obtain separate admission. Bakery/Rancher/food/payment/flow cases
@@ -169,6 +196,10 @@ or STARTED receipt alone is never a pass.
 
 Offline test command, only after manager admission:
 `python3 -m unittest discover -s tests/bedrock_harness -p 'test_*.py'`.
+The preflight plan also includes targeted synthetic probe assertions:
+`node --experimental-vm-modules tests/bedrock_harness/item-metadata.test.mjs`.
+These use API doubles to detect weakened assertions, wrong exception handling,
+clone/reload metadata loss and JSON reconstruction; they cannot prove BDS support.
 Full `npm test`, approved source-only checks and any applicable native checks
 also require exact-source grants. No guide/PDF/package/publication runs are needed
 under the artifact pause. Record commands, start/end, exits, log SHA256 and exact
