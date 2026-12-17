@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import signal
+import stat
 import subprocess
 from string import Template
 import sys
@@ -69,11 +70,27 @@ def inventory(root):
 def inventory_hash(rows): return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def runtime_directories(engine):
+    # inventory() has already rejected symlinks throughout this tree.
+    return sorted(p.relative_to(engine).as_posix() for p in engine.rglob("*") if p.is_dir())
+
+
 def verify_engine(engine, supplied, binary_sha, readme_sha):
     engine = plain(engine, True); rows = supplied["files"]
-    expected = {str(relative(r["path"])): r for r in rows}
-    if len(expected) != len(rows): raise EvidenceError("duplicate runtime inventory entry")
+    expected = {}; directories = set(); seen = set()
+    for row in rows:
+        directory = row["path"].endswith("/")
+        path = str(relative(row["path"][:-1] if directory else row["path"]))
+        if path in seen: raise EvidenceError("duplicate runtime inventory entry")
+        seen.add(path)
+        if directory:
+            if row.get("bytes") != 0 or "sha256" in row or not stat.S_ISDIR(int(row.get("original_mode", "0"), 8)):
+                raise EvidenceError("invalid declared archive directory")
+            directories.add(path)
+        else: expected[path] = row
     actual = inventory(engine)
+    if directories and directories != set(runtime_directories(engine)):
+        raise EvidenceError("runtime directory inventory mismatch")
     if set(expected) != {r["path"] for r in actual}: raise EvidenceError("runtime file inventory mismatch")
     for r in actual:
         if r["sha256"] != expected[r["path"]]["sha256"] or r["bytes"] != expected[r["path"]]["bytes"]:
@@ -216,6 +233,7 @@ def prepare(args):
             "binary_sha256": args.binary_sha, "readme_sha256": args.readme_sha,
             "archive": str(archive), "archive_sha256": args.archive_sha, "archive_bytes": archive.stat().st_size,
             "runtime_files": runtime, "runtime_inventory_sha256": inventory_hash(runtime),
+            "runtime_directories": runtime_directories(engine),
             "manager_inventory_sha256": digest(invpath), "source": source, "identity": config,
             "world_name": world_name, "stage": args.stage, "fixture": fixture, "smoke_qualification": smoke,
             "fixture_input": str(plain(args.fixture, True)) if fixture else None,
@@ -271,6 +289,8 @@ def execute(args):
     if (run / "evidence/execution.json").exists() or any((run / "evidence").iterdir()):
         raise EvidenceError("attempt already used; no automatic retry")
     verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
+    if runtime_directories(Path(plan["engine"])) != plan["runtime_directories"]:
+        raise EvidenceError("runtime directories changed since preparation")
     if digest(plain(plan["archive"])) != plan["archive_sha256"]:
         raise EvidenceError("archive changed since preparation")
     if inventory(run / "worlds" / plan["world_name"]) != plan["initial_world_files"]: raise EvidenceError("initial private world changed since freeze")
@@ -292,6 +312,8 @@ def execute(args):
             if result["error"]: raise EvidenceError(result["error"])
         if source_binding() != plan["source"] or layout_hash(run) != plan["layout_sha256"] or host_tools() != plan["host_tools"]: raise EvidenceError("source/config/runtime changed during run")
         verify_engine(plan["engine"], {"files": plan["runtime_files"]}, plan["binary_sha256"], plan["readme_sha256"])
+        if runtime_directories(Path(plan["engine"])) != plan["runtime_directories"]:
+            raise EvidenceError("runtime directories changed during run")
         receipt["status"] = "OBSERVED_LINUX_BDS_ONLY"
     except Exception as exc:
         receipt["status"] = "FAILED"; receipt["error"] = str(exc)

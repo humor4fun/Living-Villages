@@ -160,3 +160,9 @@ manager inventory's archive SHA256 to match. The frozen plan stores the exact
 bwrap/native argv, archive path/size/hash and stage-specific bounds. Execute
 rejects a changed archive, invocation or bounds. This is archive/runtime identity
 verification, not a download, extraction or engine run.
+
+Official ZIP inventories may include explicit trailing-slash directory rows.
+Preparation accepts only safe relative directory paths with zero bytes and a
+native directory mode, rejects duplicate/file-directory collisions, and verifies
+the complete directory set as well as file bytes. The plan seals that directory
+set and execution rechecks it. This does not weaken plain-file/symlink checks.
