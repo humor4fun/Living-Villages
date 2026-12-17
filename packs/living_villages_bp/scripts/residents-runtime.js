@@ -5,7 +5,7 @@ import {housingSlots,assignHomes,planStaffing} from "./housing.js";
 import {JOBS,POPULATION,populationLimit,roleLabel,workplacesFor,residentPhase,biomeMark} from "./jobs.js";
 const key=b=>`${b.id}:${b.variant ?? DEFAULT_VARIANT[b.id]}`;
 const address=(a,field)=>a ? `${a.building}:${a[field]}` : "";
-export function createResidents({world,save,getState}) {
+export function createResidents({world,save,getState,serviceAssigned=()=>false}) {
   let settlementTurn=0;const activityTurns=new Map();
   const dim=()=>world.getDimension("overworld");
   const entity=id=>{try{return world.getEntity(id);}catch{return undefined;}};
@@ -126,6 +126,7 @@ export function createResidents({world,save,getState}) {
     for(let n=0;n<Math.min(budget,v.residents.length);n++) {
       const index=(activityTurns.get(v.id)??0)%v.residents.length,r=v.residents[index];activityTurns.set(v.id,index+1);
       if(r.kind!=="custom")continue;const e=entity(r.id);if(!e?.isValid)continue;
+      if(serviceAssigned(r.id))continue;
       const mode=phase==="work" && r.work ? "work" : phase==="home" ? "home" : "gather";
       const event=mode==="work" ? "work_"+r.role : mode;
       if(e.getDynamicProperty("living_villages:phase")!==event){e.triggerEvent("living_villages:"+event);e.setDynamicProperty("living_villages:phase",event);}

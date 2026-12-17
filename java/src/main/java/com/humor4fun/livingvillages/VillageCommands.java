@@ -351,11 +351,28 @@ public final class VillageCommands {
                                                                 VillageWorkersUI.stock(p, t);
                                                               })))))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
+          root.then(literal("farmfield").then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
+              .executes(c -> run(c.getSource(), p -> {
+                var w = VillageWorkersUI.worker(p,town(p),number(c));
+                FarmerOrders.field(p.getServerWorld(),w,p.getBlockPos());
+                p.sendMessage(Text.literal("Assigned 5 by 5 field centered at your feet. Link a single chest/barrel nearby in the same chunk, then use farmorder."),false);
+              }))));
+          root.then(literal("farmorder").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("crops",StringArgumentType.word())
+              .then(argument("quota",IntegerArgumentType.integer(1,4096))
+              .then(argument("reserve",IntegerArgumentType.integer(0,64))
+              .then(argument("repeat",BoolArgumentType.bool()).executes(c -> run(c.getSource(),p -> {
+                var t=town(p);var w=VillageWorkersUI.worker(p,t,number(c));
+                var plan=FarmerPlan.create(StringArgumentType.getString(c,"crops"),IntegerArgumentType.getInteger(c,"quota"),IntegerArgumentType.getInteger(c,"reserve"),BoolArgumentType.getBool(c,"repeat"));
+                FarmerOrders.configure(p.getServerWorld(),t,w,plan);
+                p.sendMessage(Text.literal(FarmerPlan.summary(plan)),false);
+              }))))))));
+
           root.then(
               literal("services")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
-          root.then(
-              literal("serviceorder")
+          for (String serviceCommand : List.of("serviceorder", "bakeorder")) root.then(
+              literal(serviceCommand)
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
                           .then(
@@ -370,7 +387,8 @@ public final class VillageCommands {
                                                     p.getServerWorld(),
                                                     t,
                                                     VillageWorkersUI.worker(p, t, number(c)),
-                                                    IntegerArgumentType.getInteger(c, "slot") - 1);
+                                                    IntegerArgumentType.getInteger(c, "slot") - 1,
+                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
           for (String action : List.of("servicecancel", "servicearchive"))
@@ -399,6 +417,7 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
+                                        if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
                                         for (String key : List.of("store", "station"))

@@ -1,3 +1,4 @@
+import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
 import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
 import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
 import {JOBS,roleLabel} from "./jobs.js";
@@ -9,18 +10,42 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  const context=(p,v)=>!!v&&p?.isValid&&p.dimension.id==="minecraft:overworld"&&!hostile(v)&&!v.defeated&&!workforce.isDisabled();
  async function select(player,title,items,label){let page=0;while(player.isValid){const shown=items.slice(page*10,page*10+10),form=new ActionFormData().title(title).body(`Page ${page+1}/${Math.max(1,Math.ceil(items.length/10))}`);for(const item of shown)form.button(label(item));if((page+1)*10<items.length)form.button("Next page");if(page>0)form.button("Previous page");const result=await form.show(player);if(result.canceled)return;const i=result.selection;if(i<shown.length)return shown[i];if(i===shown.length&&(page+1)*10<items.length)page++;else page--;}}
  function bind(player,v,worker){bindings.set(player.id,{village:v.id,worker:worker?.id??null,expires:world.getAbsoluteTime()+2400});say(player,"Sneak and interact with the chest/barrel you want to use. This links its real contents; players may freely add or remove items.");}
+ async function cropNumber(player,v,title,min,max){
+  let value=24;
+  while(context(player,v)){
+   const deltas=[1,8,64,512,-1,-8,-64,-512];
+   const form=new ActionFormData().title(title).body(`Value ${value}; range ${min}–${max}`).button('Use '+value);
+   for(const n of deltas)form.button((n>0?'+':'')+n);
+   const result=await form.show(player);if(result.canceled||!context(player,v))return;
+   if(result.selection===0)return value;
+   const delta=deltas[result.selection-1];if(delta===undefined)return;value=Math.max(min,Math.min(max,value+delta));
+  }
+ }
+ async function cropOrders(player,v,r){
+  if(r.role!=="farmer")throw Error("Assign a Farmer first");
+  const chosen=await select(player,'First crop',Object.keys(CROP),c=>c);if(!chosen||!context(player,v))return;
+  const mode=await select(player,'Harvest-cycle rotation',['single','pair','four'],m=>({single:'Only this crop',pair:'Choose a second crop',four:'All four crops in order'})[m]);if(!mode||!context(player,v))return;
+  let crops=[chosen];if(mode==='pair'){const second=await select(player,'Next crop',Object.keys(CROP).filter(c=>c!==chosen),c=>c);if(!second)return;crops.push(second);}else if(mode==='four'){while(crops.length<4){const next=await select(player,'Next crop in rotation',Object.keys(CROP).filter(c=>!crops.includes(c)),c=>c);if(!next||!context(player,v))return;crops.push(next);}}
+  let quota=await select(player,'Native produce per crop order',[24,64,128,256,'custom'],String);if(quota==='custom')quota=await cropNumber(player,v,'Produce quota',1,4096);if(quota===undefined||!context(player,v))return;
+  let reserve=await select(player,'Keep planting items before export',[24,32,64,16,0,'custom'],String);if(reserve==='custom')reserve=await cropNumber(player,v,'Planting-item export reserve',0,64);if(reserve===undefined||!context(player,v))return;
+  const repeat=await select(player,'After the last crop',['once','repeat'],String);if(!repeat||!context(player,v))return;
+  const resident=v.residents.find(current=>current.id===r.id);if(!resident||resident.role!=='farmer')throw Error('Farmer assignment changed');
+  const job=workforce.getJob(v,resident);workforce.api.put(requestCropPlan(job,cropPlan(crops,quota,reserve,repeat==='repeat')));
+  say(player,'Crop order saved. Mature old crops are harvested before rotation; immature and player crops stay. Supply a hoe, water bucket, planting stock and accessible storage. '+cropSummary(workforce.records.get(r.id).cropPlan));
+ }
  async function editWorker(player,v,r){
   r=v.residents.find(current=>current.id===r.id);if(!r)return;
   const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
-  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").show(player);
+  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
   if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
   else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}
+  else if(result.selection===7||(result.selection===2&&r.role==="farmer")){await cropOrders(player,v,r);}
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
    if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
-  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
  async function stockMenu(player,v){
@@ -39,26 +64,28 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  async function serviceMenu(player,v){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");
   const orders=[...workforce.services.records.values()].filter(o=>o.village===v.id);
-  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New whole-stack depot delivery");
+  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New depot delivery or bread food order");
   if(!context(player,v)||choice===undefined)return;
   if(choice){
    const current=workforce.services.records.get(choice.id);if(!current)return;
    const finished=["completed","cancelled"].includes(current.state),inspect=current.service==='storekeeper_sort'&&current.state==='paused';
-   const result=await new ActionFormData().title("Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
+   const result=await new ActionFormData().title(current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
    if(!result.canceled&&context(player,v)){if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
   }
-  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"),r=>r.name??r.id);if(!selected||!context(player,v))return;
+  const service=await select(player,"Choose service",["native_delivery","baker_bread"],s=>s==="baker_bread"?"Food order: 3 wheat in a reusable bundle → 1 bread":"Whole-stack depot delivery");
+  if(!service||!context(player,v))return;
+  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(service!=="baker_bread"||r.role==="baker")),r=>r.name??r.id);if(!selected||!context(player,v))return;
   const r=v.residents.find(r=>r.id===selected.id);if(!r)return;
   const job=workforce.getJob(v,r),source=job.store,destination=workforce.publicStores(v)[0];
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
-  const slot=await select(player,"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
+  const slot=await select(player,service==="baker_bread"?"Ingredient bundle slot: 3 plain wheat inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
   if(slot===undefined||!context(player,v))return;
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error("Service identity counter is unavailable; original stores preserved");id="delivery:"+(++sequence);}while(world.getDynamicProperty("living_villages:service_"+id)!==undefined);
   world.setDynamicProperty(sequenceKey,sequence);
-  workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service:"native_delivery",definition:1,source:{...source},destination:{...destination},slot});
-  say(player,"Depot delivery queued. Keep staff within eight blocks of both accessible stores. Source slot contents at handoff are moved intact. Trades and free clinic care stay separate.");
+  workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service,definition:1,source:{...source},destination:{...destination},slot});
+  say(player,(service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{

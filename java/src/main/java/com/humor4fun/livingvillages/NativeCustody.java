@@ -22,6 +22,10 @@ public final class NativeCustody {
     /** Checked inventory+receipt write, sync and saved receipt verification. */
     void prove(NbtCompound record, String side) throws IOException;
 
+    /** Optional producer-owned checked phases before the ordinary final admission. */
+    default boolean beforeAdmission(String id, NbtCompound record, boolean cancel, Journal journal)
+        throws IOException { return false; }
+
     /** Prove extraction before ownership. Role adapters may complete additional checked inputs. */
     default void own(NbtCompound record, boolean cancel) throws IOException {
       prove(record, "source");
@@ -44,6 +48,10 @@ public final class NativeCustody {
         || !r.contains("destination", 10)
         || !r.contains("returning", 1))
       throw new IllegalStateException("Unsupported custody operation; preserve native record");
+    if (r.contains("recipe") && (!r.getString("recipe").equals("baker_bread")
+        || !terminal(r) && (!r.contains("inputSnapshot", 10) || !r.contains("creditPayload", 10))))
+      throw new IllegalStateException("Unsupported recipe custody; preserve record");
+    BakerCustodyProtocol.require(r);
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");
@@ -80,7 +88,13 @@ public final class NativeCustody {
       throws IOException {
     var next = r.copy();
     next.putString("phase", phase);
-    if (Set.of("done", "aborted").contains(phase)) next.remove("payload");
+    if (Set.of("done", "aborted").contains(phase)) {
+      next.remove("payload");
+      if (next.contains("recipe")) {
+        next.remove("inputSnapshot");
+        next.remove("creditPayload");
+      }
+    }
     journal.put(id, next);
   }
 
@@ -114,6 +128,7 @@ public final class NativeCustody {
           throw new IllegalStateException(
               "Durable source receipt missing; preserve journal/chunks and restore coherent"
                   + " backup");
+        if (adapter.beforeAdmission(id, r, cancel || r.getBoolean("returning"), journal)) return;
         var next = r.copy();
         next.putBoolean("returning", cancel || r.getBoolean("returning"));
         next.put("admission", adapter.admission(next, next.getBoolean("returning")));

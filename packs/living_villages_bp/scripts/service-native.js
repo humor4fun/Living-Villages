@@ -1,17 +1,21 @@
+import {prepareBread,recoverBread} from "./baker-custody.js";
 import {nativeCapacity} from "./storekeeper.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
-export function createNativeServiceAdapter({stores,read,entity,locked=()=>false}){
- function prepare(o){
+export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,bakerReady=()=>{throw Error("Baker context unavailable");}}){
+ function sites(o){
   for(const at of [o.source,o.destination]){
    if(locked(at))throw Error("Store is recovering another operation");
    const block=read(at);if(!block)throw Error("Source or output store is unloaded");
    if(!["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"].includes(block.typeId))throw Error("Storage equipment is missing or broken");
-   const actor=entity(o.staff);if(!actor?.isValid||workerDistance(actor.location,at)>8)throw Error("Assigned staff must be within eight blocks of both stores");
+   const actor=entity(o.staff);if(!actor?.isValid||o.service!=="baker_bread"&&workerDistance(actor.location,at)>8)throw Error("Assigned staff must be within eight blocks of both stores");
    const accessible=[[1,0],[-1,0],[0,1],[0,-1]].some(([x,z])=>{const p={x:at.x+x,y:at.y,z:at.z+z};return read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid;});
    if(!accessible)throw Error("Store needs a clear standing space");
   }
+ }
+ function prepare(o){
+  sites(o);
   const from=stores.container(o.source),to=stores.container(o.destination);
   if(workerKey(o.source)===workerKey(o.destination)||from===to||
    from.size>27&&Math.abs(o.source.x-o.destination.x)+Math.abs(o.source.y-o.destination.y)+Math.abs(o.source.z-o.destination.z)===1)throw Error("Choose separate stores; double-chest halves share one inventory");
@@ -27,6 +31,10 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false}
   }
   let slot=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){slot=n;break;}
   if(slot<0)throw Error("Output storage is full; needs an empty slot");
+  if(o.service==="baker_bread"){
+   const attend=()=>{bakerReady(o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
+   return {...prepareBread({o,from,to,slot,ItemStack,ready:attend}),attend};
+  }
   if(typeof from.moveItem!=="function")throw Error("Native whole-stack custody unsupported; original item remains in source");
   return {reservation:{slot},commit(){
    // Synchronous engine call retains all native data, including unknown components.
@@ -35,5 +43,9 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false}
    from.moveItem(o.slot,slot,to);
   }};
  }
- return {prepare};
+ return {prepare,recover(o){
+  if(o.service!=="baker_bread"||o.bedrockCustody!==2)throw Error("Legacy handoff has no native bundle custody; preserve records and inspect stores");
+  const from=stores.container(o.source),to=stores.container(o.destination);
+  return recoverBread(o,{from,to,validate:()=>{sites(o);bakerReady(o);}});
+ }};
 }
