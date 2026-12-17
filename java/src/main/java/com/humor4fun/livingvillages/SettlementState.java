@@ -80,9 +80,7 @@ public final class SettlementState extends PersistentState {
     // NBT strings use a 65,535-byte modified UTF limit. Large construction
     // journals must be byte arrays; the native persistent-state file compresses them.
     nbt.remove("towns");
-    nbt.putByteArray(
-        "townsData",
-        NativeCatalog.JSON.toJson(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    nbt.putByteArray("townsData", SettlementJson.encode(root));
     return nbt;
   }
 

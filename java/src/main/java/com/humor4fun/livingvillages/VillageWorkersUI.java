@@ -153,10 +153,11 @@ public final class VillageWorkersUI {
                   + " be recreated or moved."),
           false);
     p.sendMessage(
-        Text.literal("Service orders · Depot delivery or bread food orders: 3 real wheat → 1 bread."), false);
+        Text.literal("Service orders · Milling: 3 wheat → 3 flour. Bread: 3 wheat or 3 flour → 1 bread."), false);
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
       n++;
+      if(o.get("service").getAsString().equals(BakerRecipe.MILL))p.sendMessage(Text.literal(MillerService.report(p.getServerWorld(),o)),false);
       p.sendMessage(
           Text.literal(
               n
@@ -202,7 +203,7 @@ public final class VillageWorkersUI {
         false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
+            "Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"
