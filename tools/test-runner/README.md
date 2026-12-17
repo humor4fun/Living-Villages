@@ -306,3 +306,78 @@ separate exact combined-candidate gates. Preserve all parent frozen evidence.
 Do not merge before #234 / PR235. Keep this PR draft until its full required
 gates pass; guide/PDF/release artifacts remain paused. Native gameplay is
 unchanged, and no device or hosted result is implied.
+
+## Whole-npm observer (issue #245; no live adoption before normal merge)
+
+`observe.py` factors the manager's verified PR239 whole-npm sampling template into
+tracked tooling. It does not change npm dispatch, inventory, default serial order,
+worker weights, admission or strict report verification. The ESRCH/ENOENT fix in
+`runner.process_tree` applies only to disappearing proc entries; permission,
+malformed and unrelated I/O failures remain fatal. A vanished thread's children
+entry does not hide other surviving threads.
+
+After tests, normal merge, a new manager grant and workflow freeze, the manager
+may invoke `python3 tools/test-runner/observe.py --plan /absolute/frozen-plan.json`.
+The plan is a JSON object with these explicit fields (no defaults):
+
+| Field | Meaning |
+| --- | --- |
+| `argv` | Complete actual npm argv, beginning with the canonical absolute Node executable and npm CLI path; no shell command string |
+| `cwd` | Absolute frozen worktree |
+| `output` | Fresh observer evidence directory, separate from npm's evidence output |
+| `node` | Canonical absolute Node executable used for process counts |
+| `bindings` | Absolute file path to SHA-256 mapping, including executable, Node, npm CLI, workflow runtime freeze, wrapper reservation and complete immutable input/tool closure |
+| `timeout` | Finite positive whole-job seconds |
+| `cleanup_timeout` | Finite positive graceful cleanup seconds; manager must allow coordinator/worker cleanup time |
+| `rss_limit_mib` | Finite positive whole-npm sampled RSS bound |
+
+Bind the plan itself and `observe.py` **plus `runner.py`** in the workflow freeze;
+the helper imports its sibling sampler. Bind Node and Python runtime bytes with
+the existing workflow helper. Runtime, source, reservation, admission and strict
+full-report guards remain mandatory external stages. The observer checks declared
+immutable file hashes before launch and after cleanup. Mutable shared ledgers
+remain under their existing guards; do not hash-bind a live ledger as immutable.
+A plan or receipt grants no admission. Root owns final runtime bindings and the
+combined candidate. This helper never adopts historical results or retries.
+
+The sampling scope is the launched npm subtree, including shell, dispatcher,
+coordinator/workers and verifier; observer/workflow/agent ancestry is excluded.
+Previously witnessed descendants are resampled only with matching Linux starttime
+and non-zombie state. Neither witness identities nor receipt PIDs authorize kills.
+RSS sums may double-count shared pages, miss short-lived peaks and cannot establish
+host-wide or kernel-enforced limits. The manager separately accounts for ancestry.
+
+Captured stdout/stderr use private pipes rather than inheriting the workflow log.
+The observer keeps the live Popen handle, forwards TERM to its owned group on
+exception, timeout, RSS excess or INT/TERM, and drains output while the npm
+dispatcher relays cleanup to its detached coordinator. Repeated signals do not
+interrupt cleanup. The coordinator owns its workers and lease release; this
+observer never edits a ledger. If graceful cleanup expires, only the still-live
+Popen-owned group can receive KILL. Detached/escaped descendants require owner
+inspection; no saved PID kills, global scan or recovery from old receipts occurs.
+The direct child is always reaped. Capture streams close before log hashes and
+receipt finalization, so late detached writes cannot append to sealed logs or the
+outer workflow log. Hard-killing the observer itself remains unsupported.
+
+`receipt.json` records the actual child exit, errors, observation/cleanup coverage,
+EOF, residual witnesses, bounds, unchanged bindings and final raw-log hashes.
+An observer exception permanently marks sampling incomplete. Child success with
+an observer failure is still failed; timeout, interruption, incomplete cleanup,
+missing EOF, residual processes or changed inputs also fail. Cleanup timeout
+preserves partial output and reports incomplete coverage, even if descendants
+later exit. Receipt creation failure propagates nonzero. Consumers require both
+CLI exit zero and a passing receipt; normal strict npm verification remains
+separately required. Endpoint hashing cannot detect edits restored mid-run.
+
+Bounded offline fixtures (not full npm/Python/source qualification):
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_observer.py -v
+```
+
+They exercise proc read races, unexpected errors, observer/capture/launch failures,
+real detached coordinator/worker cleanup using a private `Budget` ledger, INT/TERM,
+cleanup timeout, unchanged failed-log hashes after late writes, input changes,
+receipt write failure and unrelated sentinel survival. Full exact-source gates
+still require manager admission. Original failed packets, including recovery244,
+remain failed and untouched; inner case success cannot replace whole-job evidence.
