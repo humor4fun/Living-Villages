@@ -28,6 +28,30 @@ Retain configured model/medium effort and workspaceWrite/auto_review boundaries.
    closure, engine, host tools, API, cases or probe requires a new freeze/grant.
    Do not edit source while a plan is active. No retry overwrites evidence.
 
+Source preflight commands (freeze does not execute the plan; `run` needs the
+separately issued exact-freeze resource grant):
+
+```sh
+python3 skills/living-villages-workflow/scripts/workflow.py freeze \
+  --state .build-cache/preflight/issue267-UNIQUE --base origin/main \
+  --plan tools/bedrock/preflight-plan.json
+# Only after the manager grants these exact commands and resource costs:
+python3 skills/living-villages-workflow/scripts/workflow.py run \
+  --state .build-cache/preflight/issue267-UNIQUE --slot-grant MANAGER_REFERENCE
+python3 skills/living-villages-workflow/scripts/workflow.py verify \
+  --state .build-cache/preflight/issue267-UNIQUE
+python3 skills/living-villages-workflow/scripts/workflow.py report \
+  --state .build-cache/preflight/issue267-UNIQUE --format markdown
+```
+
+The source plan intentionally has no engine command. Native preparation/smoke/
+restart require their own input, slot and exact-plan admissions. Retain this
+source snapshot unchanged while evidence is collected. Required hosted checks
+also need admission: the repository starts npm and Java/Gradle checks even when
+a PR is a draft. A source-only branch push does not trigger them. If no hosted
+grant exists, hold PR creation and record the pending draft rather than change
+workflows, skip required checks, or start ungranted jobs.
+
 Preparation admission JSON (a local binding, not authentication of authority):
 
 ```json

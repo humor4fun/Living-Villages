@@ -1,0 +1,5 @@
+[
+  {"name":"bedrock-harness-offline","argv":["python3","-m","unittest","discover","-s","tests/bedrock_harness","-p","test_*.py"],"platform":"linux-mock"},
+  {"name":"npm","argv":["npm","test"],"platform":"linux-mock"},
+  {"name":"source-only","argv":["npm","run","check:source"],"platform":"linux-source"}
+]
