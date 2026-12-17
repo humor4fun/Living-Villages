@@ -148,3 +148,14 @@ Exact result/log/limits are in the durable handoff. Preserve both prior namespac
 and mount refusal attempts. Manager owns fresh preparation in its actual intended
 context after source review and a separate future engine grant; no new final
 engine plan is prepared by this worker. Both-edition paid scope stays incomplete.
+
+## Query-only loopback correction
+
+Root's independently authorized flags query observed private lo already UP,
+flags73/0x49; unconditional SET caused previous EPERM and is unnecessary. A shared
+query-only require-UP helper now serves ns_exec and layout_probe, with observed
+flags/stage reported and explicit DOWN/error failure. No SET, added capability,
+network/interface fallback or host permission change. One fresh full fake-engine
+no-op is authorized after this source fix; exact reached checks/raw evidence are
+in the handoff. Manager still owns any next fresh BDS plan and root's separate
+execution grant. No engine preparation/execution by this worker.

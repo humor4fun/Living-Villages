@@ -63,8 +63,8 @@ operator provenance explaining legitimate activation. Never supply a user world.
 The only execution path uses installed `bwrap`: private user, network and PID
 namespaces; host and engine read-only; only the owned run bind and private
 `/tmp`, `/proc`, `/dev` writable. It never changes host settings/firewall. A helper
-checks a different network namespace inode, only `lo`, brings **private** loopback
-up and verifies the engine binary before exec. Failure refuses the run; there is
+checks a different network namespace inode, only `lo`, queries and requires already-UP **private** loopback
+and verifies the engine binary before exec. Failure refuses the run; there is
 no host-network fallback. The root-provisioned 1.26.71.1 README/properties define
 `server-ip` as TCP signaling and `server-udp-ports` for native UDP; this template
 uses loopback signaling 39126, UDP39127–39128 and disables LAN visibility (whose
@@ -194,3 +194,18 @@ RSS,2CPU affinity,64KiB output,2MiB private disk. A refused namespace/mount is
 FAILED_OR_UNSUPPORTED with preserved evidence; no fallback or retry. The no-op
 never calls `ns_exec` or BDS, accepts no real engine path and provides no native
 API/gameplay/save/device acceptance. Offline tests never invoke bwrap.
+
+### Query-only loopback verification
+
+`ns_exec.verify_private_loopback` is shared with the full fake-engine no-op. It
+requires a different parent/network inode and exactly `lo`, queries SIOCGIFFLAGS,
+validates the response/interface, and requires IFF_UP. It never calls SET or
+changes flags/capabilities. Returned evidence includes actual decimal/hex flags,
+query/require-UP stage and `set_ioctl_called:false`. DOWN or denied/malformed/
+unexpected queries fail explicitly for master decision without fallback.
+
+Root's separate query-only diagnostic observed flags73/0x49 and UP. This corrects
+the earlier interpretation: old no-ops failed at an unnecessary SET; they did
+not establish missing network capability. They remain failed historical evidence.
+Fresh full-no-op results and raw hashes live in the durable handoff. No API,
+paid-moat, GameTest, restart or device result follows from loopback/layout checks.
