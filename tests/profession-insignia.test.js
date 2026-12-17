@@ -9,6 +9,13 @@ import {JOB_ORDER} from '../packs/living_villages_bp/scripts/jobs.js';
 const read=p=>JSON.parse(fs.readFileSync(p));
 function pixels(bytes){let idat=[];for(let o=8;o<bytes.length;){let n=bytes.readUInt32BE(o),t=bytes.toString('ascii',o+4,o+8);if(t==='IDAT')idat.push(bytes.subarray(o+8,o+8+n));o+=n+12;}const rows=inflateSync(Buffer.concat(idat));return (x,y)=>[...rows.subarray(y*257+1+x*4,y*257+5+x*4)];}
 const root='packs/living_villages_rp/';
+// Inspect the actual registered renderer pass, accepting ordinary Java formatting changes.
+function javaClassBody(source,name){
+ const match=new RegExp(String.raw`\bclass\s+${name}\b`).exec(source);assert(match,'Missing renderer class '+name);
+ const start=source.indexOf('{',match.index);let depth=1,end=start+1;
+ for(;depth&&end<source.length;end++){if(source[end]==='{')depth++;else if(source[end]==='}')depth--;}
+ assert.equal(depth,0,'Unclosed renderer class '+name);return source.slice(start+1,end-1);
+}
 test('Back insignia: all 41 jobs, three standalone identities and five convoy positions have unique semantic silhouettes',()=>{
  assert.equal(Object.keys(INSIGNIA).length,49);
  assert.equal(new Set(Object.values(INSIGNIA).map(i=>i.rows.join(''))).size,49);
@@ -52,7 +59,23 @@ test('Special identities and all caravan variant/cloak render paths select seman
  assert.deepEqual(cube.uv.south,{uv:[20,44],uv_size:[8,12]});
  for(const face of ['north','east','west','up','down'])assert.deepEqual(cube.uv[face],{uv:[0,0],uv_size:[16,16]});
  const java=fs.readFileSync('java/src/main/java/com/humor4fun/livingvillages/client/VillageClient.java','utf8');
- assert(!java.includes('role = "carpenter"'));assert(java.includes('extends FeatureRenderer'));assert(java.includes('renderModel(getContextModel()'));
+ assert(!/role\s*=\s*"carpenter"/.test(java));
+ const passes=[
+  ['WorkerOutfit',/renderModel\s*\(\s*getContextModel\s*\(\s*\)\s*,\s*outfitTexture\s*\(\s*role\s*,\s*hostile\s*\)\s*,\s*matrices\s*,\s*vertices\s*,\s*light\s*,\s*entity\s*,\s*-1\s*\)/],
+  ['HostileWorkerOutfit',/renderModel\s*\(\s*getContextModel\s*\(\s*\)\s*,\s*outfitTexture\s*\(\s*entity\.role\s*\(\s*\)\s*,\s*true\s*\)\s*,\s*matrices\s*,\s*vertices\s*,\s*light\s*,\s*entity\s*,\s*-1\s*\)/],
+  ['CompanyOutfit',/renderModel\s*\(\s*getContextModel\s*\(\s*\)\s*,\s*companyOutfitTexture\s*\(\s*crew\.role\s*\(\s*\)\s*,\s*crew\.pillagerCharter\s*\(\s*\)\s*\)\s*,\s*matrices\s*,\s*vertices\s*,\s*light\s*,\s*entity\s*,\s*-1\s*\)/]
+ ];
+ for(const [name,call]of passes){
+  assert.match(java,new RegExp(String.raw`class\s+${name}\s+extends\s+FeatureRenderer`),'Typed outfit pass '+name);
+  assert.match(javaClassBody(java,name),call,name+' must draw the actual context model with its semantic texture');
+ }
+ const company=javaClassBody(java,'CompanyRenderer').replace(/\s+/g,'');
+ for(const pass of ['CompanyOutfit','CompanyCloak'])assert(company.includes('addFeature(new'+pass+'(this))'),'Register actual company '+pass);
+ assert(!company.includes('getTexture(')||company.includes('returnsuper.getTexture(entity)'),'Retain native neutral base beneath transparent clothing');
+ const cloak=javaClassBody(java,'CompanyCloak').replace(/\s+/g,'');
+ assert(cloak.includes('!crew.pillagerCharter())return;'),'Cloak is restricted to charcoal charters');
+ assert(cloak.includes('getContextModel().getPart().getChild("body").rotate(matrices)'),'Cloak follows the actual animated body');
+ assert(cloak.includes('cloak.render(matrices,vertices.getBuffer(')&&cloak.includes('companyCloakTexture(crew.role())'),'Render semantic cloak texture as a real feature pass');
 });
 
 test('Guide source embeds actual front/back texture details for all identifiers',()=>{

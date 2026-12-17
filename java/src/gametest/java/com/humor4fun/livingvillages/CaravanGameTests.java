@@ -328,13 +328,16 @@ public class CaravanGameTests implements FabricGameTest {
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 200)
   public void realHopperCanTakePublishedCargoBeforeArrivalCheckpoint(TestContext c) {
-    c.waitAndRun(
-        10,
+    Fixture[] holder = {null};
+    var item = original();
+    long firstTick = c.getTick() + 10;
+    // Both callbacks are registered at test entry, never from a running scheduled callback.
+    c.runAtTick(
+        firstTick,
         () ->
             checked(
                 () -> {
                   var f = new Fixture(c);
-                  var item = original();
                   f.w.setBlockState(f.destination.down(), Blocks.HOPPER.getDefaultState());
                   f.w.setBlockState(f.destination.down(2), Blocks.BARREL.getDefaultState());
                   f.pack.cargo.setStack(0, item.copy());
@@ -343,41 +346,42 @@ public class CaravanGameTests implements FabricGameTest {
                       CaravanCustody.packAddress(f.pack, 0),
                       f.custody.blockAddress(f.outputSlot()));
                   f.custody.recover("unload-0");
-                  c.waitAndRun(
-                      40,
-                      () ->
-                          checked(
-                              () -> {
-                                try (f) {
-                                  var hopper = (Inventory) f.w.getBlockEntity(f.destination.down());
-                                  var collector =
-                                      (Inventory) f.w.getBlockEntity(f.destination.down(2));
-                                  int count = 0;
-                                  for (var inventory : List.of(hopper, collector))
-                                    for (int n = 0; n < inventory.size(); n++)
-                                      if (ItemStack.areItemsAndComponentsEqual(
-                                          item, inventory.getStack(n)))
-                                        count += inventory.getStack(n).getCount();
-                                  c.assertTrue(
-                                      count == 1,
-                                      "Real native hopper moved the actual public original into a"
-                                          + " third participant");
-                                  c.assertTrue(
-                                      f.outputSlot().inventory().isEmpty(),
-                                      "Original arrival slot was emptied by native hopper ticks");
-                                  f.w.setBlockState(f.destination, Blocks.AIR.getDefaultState());
-                                  f.pack.discard();
-                                  var reopened =
-                                      new CaravanCustody(f.w, CaravanJournal.open(f.file, null));
-                                  finish(reopened, "unload-0");
-                                  finish(reopened, "unload-0");
-                                  c.assertTrue(
-                                      reopened.op("unload-0").getString("phase").equals("done"),
-                                      "Physical chunk receipt defeats replay after hopper"
-                                          + " extraction and destroyed collector");
-                                  c.complete();
-                                }
-                              }));
+                  holder[0] = f;
+                }));
+    c.runAtTick(
+        firstTick + 40,
+        () ->
+            checked(
+                () -> {
+                  var f = holder[0];
+                  c.assertTrue(
+                      f != null, "Original native hopper fixture initialized before observation");
+                  try (f) {
+                    var hopper = (Inventory) f.w.getBlockEntity(f.destination.down());
+                    var collector = (Inventory) f.w.getBlockEntity(f.destination.down(2));
+                    int count = 0;
+                    for (var inventory : List.of(hopper, collector))
+                      for (int n = 0; n < inventory.size(); n++)
+                        if (ItemStack.areItemsAndComponentsEqual(item, inventory.getStack(n)))
+                          count += inventory.getStack(n).getCount();
+                    c.assertTrue(
+                        count == 1,
+                        "Real native hopper moved the actual public original into a"
+                            + " third participant");
+                    c.assertTrue(
+                        f.outputSlot().inventory().isEmpty(),
+                        "Original arrival slot was emptied by native hopper ticks");
+                    f.w.setBlockState(f.destination, Blocks.AIR.getDefaultState());
+                    f.pack.discard();
+                    var reopened = new CaravanCustody(f.w, CaravanJournal.open(f.file, null));
+                    finish(reopened, "unload-0");
+                    finish(reopened, "unload-0");
+                    c.assertTrue(
+                        reopened.op("unload-0").getString("phase").equals("done"),
+                        "Physical chunk receipt defeats replay after hopper"
+                            + " extraction and destroyed collector");
+                    c.complete();
+                  }
                 }));
   }
 
@@ -968,47 +972,46 @@ public class CaravanGameTests implements FabricGameTest {
       tickLimit = 2000)
   public void freshFullRelayProductionDispatchesFullRosterWalksAndResumesFullPhysicalArrival(
       TestContext c) {
-    c.waitAndRun(
-        10,
+    // Pre-register before GameTestState iterates ticksByRunnables; callbacks never add tasks.
+    Journey[] holder = {null};
+    long firstTick = c.getTick() + 10;
+    c.runAtEveryTick(
         () ->
             checked(
                 () -> {
-                  var f = new Journey(c, true);
-                  f.begin();
-                  c.runAtEveryTick(
-                      () ->
-                          checked(
-                              () -> {
-                                f.observe();
-                                var m = Caravans.manifest(f.journal);
-                                if (!f.outputPaused && m.getString("phase").equals("delivering")) {
-                                  c.assertTrue(
-                                      f.loaded && f.intermediate.containsAll(f.roster),
-                                      "Formation and native ten-member walking preceded arrival");
-                                  f.same(
-                                      f.nativeStore(f.destination),
-                                      f.fillerStacks,
-                                      "Full physical recipient retains its preexisting stacks");
-                                  f.retainPhysicalAndPrivateOriginals(false);
-                                  for (int slot = 0; slot < 27; slot++)
-                                    f.inventory(f.overflow)
-                                        .setStack(
-                                            slot, f.inventory(f.destination).removeStack(slot));
-                                  f.same(
-                                      f.nativeStore(f.overflow),
-                                      f.fillerStacks,
-                                      "Opening capacity moves test-owned filler into another real"
-                                          + " native barrel");
-                                  f.outputPaused = true;
-                                }
-                                if (m.getBoolean("cleaned")) {
-                                  c.assertTrue(
-                                      f.outputPaused, "Real full output paused before resuming");
-                                  f.finishProof(false);
-                                  f.cleanup();
-                                  c.complete();
-                                }
-                              }));
+                  if (c.getTick() < firstTick) return;
+                  if (holder[0] == null) {
+                    holder[0] = new Journey(c, true);
+                    holder[0].begin();
+                  }
+                  var f = holder[0];
+                  f.observe();
+                  var m = Caravans.manifest(f.journal);
+                  if (!f.outputPaused && m.getString("phase").equals("delivering")) {
+                    c.assertTrue(
+                        f.loaded && f.intermediate.containsAll(f.roster),
+                        "Formation and native ten-member walking preceded arrival");
+                    f.same(
+                        f.nativeStore(f.destination),
+                        f.fillerStacks,
+                        "Full physical recipient retains its preexisting stacks");
+                    f.retainPhysicalAndPrivateOriginals(false);
+                    for (int slot = 0; slot < 27; slot++)
+                      f.inventory(f.overflow)
+                          .setStack(slot, f.inventory(f.destination).removeStack(slot));
+                    f.same(
+                        f.nativeStore(f.overflow),
+                        f.fillerStacks,
+                        "Opening capacity moves test-owned filler into another real"
+                            + " native barrel");
+                    f.outputPaused = true;
+                  }
+                  if (m.getBoolean("cleaned")) {
+                    c.assertTrue(f.outputPaused, "Real full output paused before resuming");
+                    f.finishProof(false);
+                    f.cleanup();
+                    c.complete();
+                  }
                 }));
   }
 
@@ -1018,51 +1021,49 @@ public class CaravanGameTests implements FabricGameTest {
       tickLimit = 2000)
   public void dispatchedFullRosterWalkingCasualtyRetainsAllPhysicalCargoBeforeRoadsideRecovery(
       TestContext c) {
-    c.waitAndRun(
-        10,
+    // Pre-register before GameTestState iterates ticksByRunnables; callbacks never add tasks.
+    Journey[] holder = {null};
+    long firstTick = c.getTick() + 10;
+    c.runAtEveryTick(
         () ->
             checked(
                 () -> {
-                  var f = new Journey(c, false);
-                  f.begin();
-                  c.runAtEveryTick(
-                      () ->
-                          checked(
-                              () -> {
-                                f.observe();
-                                var m = Caravans.manifest(f.journal);
-                                if (!f.casualty
-                                    && f.loaded
-                                    && f.intermediate.containsAll(f.roster)
-                                    && m.getString("phase").equals("travelling")) {
-                                  f.casualty = true;
-                                  var pack = (CaravanPackEntity) f.w.getEntity(f.roster.get(8));
-                                  pack.damage(f.w.getDamageSources().generic(), 1000);
-                                  c.assertTrue(
-                                      !pack.isAlive(),
-                                      "Actual dispatched animal dies after checked original cargo"
-                                          + " extraction");
-                                  f.retainPhysicalAndPrivateOriginals(true);
-                                  c.assertTrue(
-                                      Caravans.manifest(f.journal)
-                                          .getString("owner")
-                                          .equals("recovery"),
-                                      "Fatal travel casualty commits only recovery ownership");
-                                  f.same(
-                                      f.nativeStore(f.destination),
-                                      List.of(),
-                                      "No arrival copy is created by a fatal journey");
-                                }
-                                if (Caravans.manifest(f.journal).getBoolean("cleaned")) {
-                                  c.assertTrue(
-                                      f.casualty,
-                                      "Real walking casualty triggered recovery, not an endpoint"
-                                          + " fixture");
-                                  f.finishProof(true);
-                                  f.cleanup();
-                                  c.complete();
-                                }
-                              }));
+                  if (c.getTick() < firstTick) return;
+                  if (holder[0] == null) {
+                    holder[0] = new Journey(c, false);
+                    holder[0].begin();
+                  }
+                  var f = holder[0];
+                  f.observe();
+                  var m = Caravans.manifest(f.journal);
+                  if (!f.casualty
+                      && f.loaded
+                      && f.intermediate.containsAll(f.roster)
+                      && m.getString("phase").equals("travelling")) {
+                    f.casualty = true;
+                    var pack = (CaravanPackEntity) f.w.getEntity(f.roster.get(8));
+                    pack.damage(f.w.getDamageSources().generic(), 1000);
+                    c.assertTrue(
+                        !pack.isAlive(),
+                        "Actual dispatched animal dies after checked original cargo"
+                            + " extraction");
+                    f.retainPhysicalAndPrivateOriginals(true);
+                    c.assertTrue(
+                        Caravans.manifest(f.journal).getString("owner").equals("recovery"),
+                        "Fatal travel casualty commits only recovery ownership");
+                    f.same(
+                        f.nativeStore(f.destination),
+                        List.of(),
+                        "No arrival copy is created by a fatal journey");
+                  }
+                  if (Caravans.manifest(f.journal).getBoolean("cleaned")) {
+                    c.assertTrue(
+                        f.casualty,
+                        "Real walking casualty triggered recovery, not an endpoint" + " fixture");
+                    f.finishProof(true);
+                    f.cleanup();
+                    c.complete();
+                  }
                 }));
   }
 }
