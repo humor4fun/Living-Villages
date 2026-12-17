@@ -29,7 +29,11 @@ export function* showcaseModels(){
  const q=scene('scene--quarry',17,15,t);
  for(let x=0;x<17;x++)for(let z=0;z<15;z++)for(let y=-4;y<=0;y++){if(x>=6&&x<=8&&z<=6&&y>=-3)continue;q.set(x,y,z,y===0?'grass_block':y>=-2?'dirt':'stone');}
  q.set(7,-4,5,'diamond_ore');q.set(8,-3,6,'coal_ore');
- for(let x=5;x<=9;x++)for(let z=3;z<=7;z++)if(x===5||x===9||z===3||z===7)q.set(x,1,z,x===5&&z===3?'living_villages:quarry':'living_villages:quarry_frame');q.set(3,1,4,'chest',{'minecraft:cardinal_direction':'north'});q.set(3,1,6,'chest',{'minecraft:cardinal_direction':'north'});q.entities.push({kind:'resident',role:'quarry_operator',position:[12,1,5]});yield q.finish();
+ for(let x=5;x<=9;x++)for(let z=3;z<=7;z++)if(x===5||x===9||z===3||z===7)q.set(x,1,z,x===5&&z===3?'living_villages:quarry':'living_villages:quarry_frame');q.set(3,1,4,'chest',{'minecraft:cardinal_direction':'north'});q.set(3,1,6,'chest',{'minecraft:cardinal_direction':'north'});q.set(3,1,8,'barrel');
+ // A frozen operational scene uses the same inventory-free native visual models.
+ for(let x=5;x<=9;x++)q.entities.push({kind:'quarry_beam',position:[x+.5,2.25,5.5]});
+ for(let y=-2;y<=1;y++)q.entities.push({kind:'quarry_arm',position:[7.5,y,5.5]});
+ q.entities.push({kind:'quarry_drill',position:[7.5,-2.5,5.5]},{kind:'quarry_load',position:[7.5,.25,5.5]},{kind:'resident',role:'quarry_operator',position:[12,1,5]});yield q.finish();
  for(const raider of [false,true]){const c=scene(raider?'scene--pillager-caravan':'scene--caravan',15,30,raider?RENDER_THEMES[9]:t);for(let x=0;x<15;x++)for(let z=0;z<30;z++){c.set(x,-1,z,'dirt');c.set(x,0,z,x>=5&&x<=9?'cobblestone':raider?'red_sand':'grass_block');}for(const [role,x,z] of [['worker',6,4],['worker',9,8],['trader',6,11],['trader',9,13],['guard',6,19],['guard',9,24],['farmer',6,26],['blacksmith',9,27]])c.entities.push({kind:'caravan_crew',role,position:[x,1,z],raider});c.entities.push({kind:'caravan_llama',position:[7.5,1,8],cargo:3,raider},{kind:'caravan_llama',position:[7.5,1,17],cargo:2,raider});yield c.finish();}
  for(const [key,deep] of [['bridge--ocean',false],['bridge--ravine',true],['bridge--pillager',false]]){
   const src=sources.get(key),t=sourceTheme(src.theme),faction=key==='bridge--pillager'?'pillager':'friendly',palette=paletteForFaction(themePalette(t),faction);
