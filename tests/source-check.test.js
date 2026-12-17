@@ -80,11 +80,14 @@ test('Source fixture retains only registered authored illustration inputs in the
   // Read the actual fixture's source closure. No cwd/argv mutation can leak into
   // the canonical serial runner while its next test module is importing.
   const {renderSourcePaths,renderSourceBytes}=await import(pathToFileURL(path.join(root,'tools/guidebook/data.mjs')).href);
-  for(const source of authored)assert(renderSourcePaths().includes(source));
+  assert.deepEqual(renderSourcePaths().filter(p=>p.startsWith('guidebook/assets/')),authored,'Render provenance includes precisely the registered authored assets');
   assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),authored);
   for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf'])assert(!fs.existsSync(path.join(root,'guidebook',file)),file);
   // A registered authored input is required source, never deferred generated art.
-  const input=path.join(root,authored.find(p=>p.endsWith('hostile-sites.svg')));fs.unlinkSync(input);
-  assert.throws(()=>renderSourceBytes(),/ENOENT/);
+  for(const source of authored){
+   const input=path.join(root,source),bytes=fs.readFileSync(input);fs.unlinkSync(input);
+   try{assert.throws(()=>renderSourceBytes(),/ENOENT/,source);}finally{fs.writeFileSync(input,bytes);}
+  }
+  assert.deepEqual(assetInventory(),authored);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
