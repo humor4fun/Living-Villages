@@ -83,6 +83,7 @@ public class WorkerEntity extends VillagerEntity {
         || work.contains("cargoLoaded"))
       throw new IllegalArgumentException(
           "Finish or inspect the saved native cargo/supply operation before changing profession");
+    if(role().equals("gardener")&&getWorld() instanceof net.minecraft.server.world.ServerWorld gardenWorld&&GardenerOrders.assigned(gardenWorld,this))throw new IllegalArgumentException("Registered gardens retain their owner and native journal; choose another resident for a different profession");
     if(role().equals("farmer")&&getWorld() instanceof net.minecraft.server.world.ServerWorld world&&FarmerOrders.assigned(world,this)) {
       var field=FarmerFieldCustody.get(world,net.minecraft.util.math.BlockPos.fromLong(work.getLong("site")),getUuidAsString());
       if(field.contains("pending"))throw new IllegalArgumentException("Finish retained native field custody before reassignment");

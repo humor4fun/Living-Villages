@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300" role="img" aria-labelledby="title desc">
+<title id="title">Public garden: four planted corners with a walking aisle</title><desc id="desc">A three by three area contains paid planting cells in its four corners. Its center cross is a clear walking aisle. Real stock becomes plants, native growth becomes mature drops, and replacement stock stays before surplus deliveries.</desc>
+<rect width="760" height="300" rx="18" fill="#f3eedc"/>
+<g transform="translate(22 44)" stroke="#6a7351" stroke-width="2">
+<path d="M0 0h210v210H0z" fill="#d5ceae"/><path d="M70 0v210M140 0v210M0 70h210M0 140h210"/>
+<g fill="#82a45e"><path d="M0 0h70v70H0zM140 0h70v70h-70zM0 140h70v70H0zM140 140h70v70h-70z"/></g>
+<g fill="#ad3245" stroke="none"><circle cx="35" cy="35" r="13"/><circle cx="175" cy="35" r="13"/><circle cx="35" cy="175" r="13"/><circle cx="175" cy="175" r="13"/></g>
+</g>
+<g font-family="sans-serif" fill="#2e493d"><text x="24" y="27" font-size="19" font-weight="bold">Explicit 3 × 3 area</text><text x="24" y="282" font-size="16">Four corners planted · cross kept clear</text>
+<text x="267" y="57" font-size="21" font-weight="bold">Real planting stock → native plant</text><text x="267" y="92" font-size="17">Wait for native growth. Keep an ordinary hoe.</text>
+<text x="267" y="139" font-size="21" font-weight="bold">Mature native drops → replacement + surplus</text><text x="267" y="174" font-size="17">Retain real stock; the next planting consumes one.</text>
+<text x="267" y="220" font-size="18" font-weight="bold">Explicit stock target → ingredient / decoration delivery</text><text x="267" y="255" font-size="17">Player edits retire a cell. Nearby gardens stay untouched.</text></g></svg>

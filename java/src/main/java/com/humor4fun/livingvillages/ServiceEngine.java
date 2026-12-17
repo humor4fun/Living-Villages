@@ -57,8 +57,15 @@ public final class ServiceEngine {
     return enqueue(w, town, staff, slot, service, null, null);
   }
 
-  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
-      String service, BlockPos source, BlockPos destination) {
+  static JsonObject enqueue(
+      ServerWorld w,
+      JsonObject town,
+      WorkerEntity staff,
+      int slot,
+      String service,
+      BlockPos source,
+      BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
     if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
         || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
@@ -92,6 +99,7 @@ public final class ServiceEngine {
     o.addProperty("role", staff.role());
     o.addProperty("service", service);
     o.addProperty("definition", 1);
+    if(gardenDemand)o.addProperty("gardenDemand",true);
     o.addProperty("source", source == null ? staff.work.getLong("store") : source.asLong());
     o.addProperty(
         "destination",
@@ -123,6 +131,11 @@ public final class ServiceEngine {
     if (FactionCustody.busy(staff))
       throw new IllegalArgumentException(
           "Staff has a pending faction transfer; repair/restart before this duty");
+    if(staff.role().equals("gardener"))GardenerOrders.station(w,town,staff);
+    if(o.has("gardenDemand")&&o.get("gardenDemand").getAsBoolean()){
+      ServiceCustody.requireGardenDestinationIdle(w, BlockPos.fromLong(o.get("destination").getAsLong()));
+      var candidate=GardenerOrders.demand(w,town,staff);if(candidate==null||candidate.source().asLong()!=o.get("source").getAsLong()||candidate.destination().asLong()!=o.get("destination").getAsLong()||candidate.slot()!=o.get("slot").getAsInt())throw new IllegalArgumentException("Garden ingredient/decoration target or surplus changed; cancel and replan");
+    }
     if(staff.role().equals("farmer")&&FarmerOrders.assigned(w,staff)&&!FarmerOrders.housed(w,town,staff))throw new IllegalArgumentException("Farmer needs a loaded intact assigned bed");
     if (!staff.role().equals(o.get("role").getAsString()) || staff.role().equals("citizen"))
       throw new IllegalArgumentException(
@@ -163,6 +176,8 @@ public final class ServiceEngine {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
     var destination = BlockPos.fromLong(o.get("destination").getAsLong());
+    if (o.has("gardenDemand") && o.get("gardenDemand").getAsBoolean())
+      ServiceCustody.requireGardenDestinationIdle(w, destination);
     if (o.get("service").getAsString().equals("storekeeper_sort")) {
       var move = StorekeeperService.validate(w, o, staff);
       if(move==null)throw new IllegalArgumentException("Storekeeper is walking to the assigned station; no goods extracted");
@@ -185,6 +200,7 @@ public final class ServiceEngine {
     if (input >= from.size() || from.getStack(input).isEmpty())
       throw new IllegalArgumentException("Missing input: selected source slot is empty");
     FarmerOrders.delivery(w, staff, from, from.getStack(input));
+    GardenerOrders.delivery(w, staff, from, from.getStack(input));
     int output = -1;
     for (int i = 0; i < to.size(); i++)
       if (!FactionCustody.reserved(to, i) && to.getStack(i).isEmpty()) {
