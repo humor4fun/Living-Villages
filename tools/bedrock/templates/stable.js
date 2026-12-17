@@ -1,5 +1,6 @@
 import {world,system,ItemStack,BlockPermutation,Direction} from '@minecraft/server';
 import {stageMoatVessels} from './moat-vessels.js';
+import {movePrivateMoatVessel} from './moat-native-custody.js';
 import {CONFIG} from './run-config.js';
 import {observeVessel,probeNativeVesselCapacity} from './moat-capacity-fixture.js';
 let phase='initial',origin=0,active=false,finished=false,watchdog;
@@ -135,13 +136,15 @@ async function custodyCheckpoint(){
   for(let i=0;i<slot;i++){
    const storage=new ItemStack('minecraft:bundle',1),bag=storage.getComponent('minecraft:inventory')?.container;
    if(!bag)throw Error('UNSUPPORTED_REQUIRED_API native bundle inventory');
-   source.moveItem(i,0,bag);escrow.setItem(i,storage);
+   movePrivateMoatVessel(source,i,bag,0,originals[i].typeId==='minecraft:water_bucket'?'water':'lava');
+   escrow.setItem(i,storage);
    if(source.getItem(i)||!bag.getItem(0))throw Error('Native move did not remove source/retain filled vessel');
   }
   const retained=Array.from({length:slot},(_,i)=>observeVessel(escrow.getItem(i)?.getComponent('minecraft:inventory')?.container?.getItem(0)));
   if(JSON.stringify(retained)!==JSON.stringify(originals))throw Error('Native escrow writeback observations differ');
+  set(at(20,81,20),'minecraft:stone_bricks'); // disposable world persistence sentinel, not fluid authority
   const saved={probe:CONFIG.probe_uuid,kind:'native-custody',sourceAt,escrowAt,collectorAt,cases,originals,
-   world:snapshot(at(20,81,20)),methods};
+   world:snapshot(at(20,81,20)),methods,capacityLineage:CONFIG.capacity_lineage};
   world.setDynamicProperty('lv26:checkpoint',JSON.stringify(saved));
   return {...saved,scope:'Disposable exact native movement into one storage item per vessel; no production paid/barrier/crash proof'};
  });
@@ -155,7 +158,27 @@ async function custodyReload(){
   const [source,escrow,collector]=containers;
   const retained=saved.originals.map((_,i)=>observeVessel(escrow.getItem(i)?.getComponent('minecraft:inventory')?.container?.getItem(0)));
   if(saved.originals.some((_,i)=>source.getItem(i)||collector.getItem(i))||JSON.stringify(retained)!==JSON.stringify(saved.originals))throw Error('Ordinary reload original vessel observations differ');
-  return {saved,retained,world:snapshot(saved.world.at),scope:'Same-whole-world clean stop/restart only; diagnostic JSON never reconstructs native items; no mixed prefixes/crash/refund proof'};
+  if(JSON.stringify(saved.capacityLineage)!==JSON.stringify(CONFIG.capacity_lineage))throw Error('Checkpoint capacity lineage changed');
+  const worldAfter=snapshot(saved.world.at);
+  if(JSON.stringify(worldAfter)!==JSON.stringify(saved.world))throw Error('Ordinary reload fixture block changed');
+  // Extract the actual retained native items, not the diagnostic observations.
+  // setItem writes the now-empty shell back; the physical collector is read back.
+  // This observes normal-stop storage semantics, NOT a production save barrier.
+  for(let i=0;i<saved.originals.length;i++){
+   const shell=escrow.getItem(i),bag=shell?.getComponent('minecraft:inventory')?.container;
+   if(!bag)throw Error('Reloaded private vessel shell unavailable');
+   movePrivateMoatVessel(bag,0,collector,i,saved.originals[i].typeId==='minecraft:water_bucket'?'water':'lava');
+   escrow.setItem(i,shell);
+  }
+  const collected=saved.originals.map((_,i)=>observeVessel(collector.getItem(i)));
+  if(JSON.stringify(collected)!==JSON.stringify(saved.originals)||saved.originals.some((_,i)=>source.getItem(i)||escrow.getItem(i)?.getComponent('minecraft:inventory')?.container?.getItem(0)))
+   throw Error('Native collector/original/emptied-shell observations differ');
+  let repeatedExtractionRejected=false;
+  try{movePrivateMoatVessel(escrow.getItem(0).getComponent('minecraft:inventory').container,0,collector,saved.originals.length,'water');}
+  catch(error){if(!String(error).includes('not one original filled vessel'))throw error;repeatedExtractionRejected=true;}
+  if(!repeatedExtractionRejected||collector.getItem(saved.originals.length))throw Error('Repeated native extraction admitted');
+  return {saved,retained,collected,world:worldAfter,repeatedExtractionRejected,
+   scope:'Same-whole-world clean stop/restart and live native extraction only; no mixed prefixes/crash/production refund or independent-save proof'};
  });
 }
 async function resumed(){

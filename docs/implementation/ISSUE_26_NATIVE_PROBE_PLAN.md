@@ -247,3 +247,43 @@ both rejection and clean terminal behavior offline. No old logs/result changed o
 requalified. Prepare NEW capacity-only source/world/plan for separate review and
 root grant with90+30s/4GiB/2CPU/2MiBconsole/128MiBdisk. Prior custody-reload1f920
 NOT_GRANTED and not reused across changed source. Full both-edition paid work open.
+
+## Qualified capacity lineage and next ordinary custody reload
+
+Manager actual90919 on4895d2a completed outer/native0, owned clean stop/wait,
+six ordered records and all eight native/full-runtime guards. Qualification SHA
+36358c9ec9a968422419fa1e5df9ccd2247fe61e211ce9f77d6315f602f36153;
+independent packet53d0c4d3edc7f47a4e9044cc3b868d2f6f94435988203eec216fa26dc41d1747.
+Only capacity/private staging qualified: weight64/limit64, second filled bucket
+returned unchanged from shared bundle; eight1/20/21/40 rows retained14 observable
+originals, water2 and lava1/1/2/2. Old56072 remains FAILED.
+
+Next exact-source `custody-reload` preparation requires BOTH pinned packets AND
+raw stdout replay with the fixed strict parser. Source closure includes the new
+`moat-native-custody.js` helper, which moves native originals via Container.moveItem
+without JSON reconstruction, clone+delete or empty-bucket issuance. Its result is
+explicitly live/uncommitted, never a payment or durable refund receipt. Occupied,
+invalid and reentrant requests fail; native exceptions must be reconciled against
+actual retained inventories, without automatic rollback/retry. No production
+public paid service is enabled by this primitive.
+
+Initial phase moves14 fixture originals from source barrel8/84/48 into independent
+native bundle shells physically stored in escrow40/84/48; collector8/84/8 stays
+empty. A stone-brick world sentinel20/81/20 and diagnostic observations are saved.
+Console stop must yield owned waited zero exit; hash the SAME WHOLE WORLD and
+native outputs, then restart unchanged. Restart checks original observable native
+metadata, empty source/collector, lineage and world sentinel. It then extracts
+actual native retained vessels into collector, writes emptied shells back and
+reads physical collector/escrow back. A repeated extraction from the empty shell
+must be rejected without creating another item. Diagnostic JSON is never an item
+payload. Collector save/reload after this extraction is NOT covered by two phases.
+
+Bounds remain120s/phase,300s overall alarm+60s bounded cleanup,2400 script ticks,
+4GiB sampled group RSS,2CPU,8MiB console,256MiB private disk. Exact typed native
+outputs/eight directories, readonly runtime/host, private user/net/PID and lo-UP
+query-only policy remain unchanged. Separate manager review/grant is mandatory;
+no worker engine run. Unsupported method, errors, missing markers, guards or
+metadata differences fail the entire probe. No GameTest/Beta/player actor is
+required for these stable native inventory calls. This does not qualify public
+payment/refund, fluid ownership/ABA, independent save/crash prefixes, oldest
+engine or physical devices. Full issue26 both editions remains incomplete.
