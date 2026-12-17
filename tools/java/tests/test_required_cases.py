@@ -417,6 +417,74 @@ class DeclaredTemplateTests(unittest.TestCase):
         self.src.write_text(source); self.manifest = v.inventory(self.root)
         self.assertEqual(self.check()['required_cases'], 3)
 
+    def payload(self, declaration):
+        return self.original.replace('public class NativeCases implements FabricGameTest {',
+            'public class NativeCases implements FabricGameTest { ' + declaration)
+
+    def test_unicode_literal_payload_and_controls_preserve_views_and_case_inventory(self):
+        declaration = (r'String payload="\u202e\u0000\u0009\u000c\u0040Test void phantom() {}\u0027"; '
+                       r"char opposite='\u0022'; char letter='\uuuu0041'; " +
+                       'String block="""\n' + r'\u202e\u0000\u0027' + '\n"""; ')
+        source = self.payload(declaration)
+        code, authored = v.java_views(source)
+        self.assertEqual(len(code), len(source)); self.assertEqual(len(authored), len(source))
+        self.assertEqual(authored, source)
+        self.assertNotIn('phantom', code)
+        self.src.write_text(source); self.manifest = v.inventory(self.root)
+        self.assertEqual(self.check()['required_cases'], 3)
+        unit = self.root / 'java/src/test/java/example/PayloadTest.java'; unit.parent.mkdir(parents=True)
+        unit.write_text('package example; class PayloadTest { @Test void payload() { String value="' +
+                        r'\u202e\u0000\u0040Test void phantom() {}' + '"; } }')
+        inventory = v.inventory(self.root, [unit.relative_to(self.root).as_posix()])
+        self.assertEqual([(c['name'], c['display_name']) for c in inventory['cases'] if c['kind']=='unit'],
+                         [('payload', 'payload()')])
+
+    def test_literal_backslash_eligibility_does_not_translate_ineligible_unicode_text(self):
+        for slashes in (2, 4, 6):
+            for text in ('u0022', 'u005c', 'u000a', 'uZZZZ', 'uu12'):
+                source = self.payload('String literal="' + '\\' * slashes + text + '"; ')
+                self.src.write_text(source)
+                with self.subTest(slashes=slashes, text=text):
+                    self.manifest = v.inventory(self.root)
+                    self.assertEqual(self.check()['required_cases'], 3)
+        # A raw even-backslash comment does not acquire a translated line end.
+        self.src.write_text(self.payload('// ' + '\\' * 2 + 'u000a @GameTest void phantom() {}\n'))
+        self.manifest = v.inventory(self.root); self.assertEqual(self.check()['required_cases'], 3)
+
+    def test_eligible_odd_backslashes_and_repeated_u_payloads_are_checked(self):
+        for slashes in (1, 3, 5):
+            self.src.write_text(self.payload('String value="' + '\\' * slashes + 'uu202e"; '))
+            self.manifest = v.inventory(self.root); self.assertEqual(self.check()['required_cases'], 3)
+            for codepoint in ('0022', '005c', '000a', '000d'):
+                self.src.write_text(self.payload('String value="' + '\\' * slashes + 'uu' + codepoint + '"; '))
+                with self.subTest(slashes=slashes, codepoint=codepoint), self.assertRaisesRegex(ValueError, 'boundary-changing'):
+                    v.inventory(self.root)
+        # Reject translated backslash before it could affect later eligibility.
+        for payload in (r'\u005c\u0022', r'\u005cu0022', r'\u005c\u005c\u006e'):
+            self.src.write_text(self.payload('String value="' + payload + '"; '))
+            with self.subTest(payload=payload), self.assertRaisesRegex(ValueError, 'boundary-changing'):
+                v.inventory(self.root)
+
+    def test_unicode_declaration_comment_and_annotation_boundaries_fail_closed(self):
+        variants = [self.original.replace('class NativeCases', r'cl\u0061ss NativeCases'),
+                    self.original.replace('package example;', r'package example\u003b'),
+                    self.original.replace('@GameTest', r'@Game\u0054est', 1),
+                    self.original.replace('templateName=', r'\u0074emplateName=', 1),
+                    self.payload(r'// \u000a @GameTest(templateName="borrowed:x") void hidden() {}' + '\n'),
+                    self.payload(r'/* \u002a/ @GameTest(templateName="borrowed:x") void hidden() {} */'),
+                    self.payload(r'// \u0000 harmless but unreviewed comment escape' + '\n'),
+                    self.payload(r'String value="\u0022; @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE) void hidden() {} //";'),
+                    self.payload(r"char value='\u0027';")]
+        for source in variants:
+            self.src.write_text(source)
+            with self.subTest(source=source), self.assertRaises(ValueError): v.inventory(self.root)
+
+    def test_malformed_eligible_unicode_payloads_are_not_masked_as_ordinary_escapes(self):
+        for text in (r'\u12', r'\uXXXX', r'\uu123z', r'\u', r'\uuu'):
+            self.src.write_text(self.payload('String value="' + text + '"; '))
+            with self.subTest(text=text), self.assertRaisesRegex(ValueError, 'Malformed eligible'):
+                v.inventory(self.root)
+
     def test_unsupported_template_expressions_annotations_and_class_shapes_fail_closed(self):
         original_mark = '@GameTest(templateName="living_villages:clearing_support", batchId="focus,one", tickLimit=3000)'
         marks = ['@GameTest()', '@GameTest', '@GameTest(templateName=TEMPLATE)',

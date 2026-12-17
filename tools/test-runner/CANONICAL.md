@@ -347,12 +347,29 @@ The other reviewed annotation members are `batchId` (ordinary quoted Java string
 and `tickLimit` (decimal digits); duplicate or other members fail closed. Commas,
 parentheses, URLs or comment-like text inside strings cannot supply annotation
 members. Comments are removed without changing source offsets; unrelated strings
-cannot register tests. Unicode escapes, escaped/text-block template literals,
+cannot register tests. Structural Unicode escapes, escaped/text-block template literals,
 concatenations, aliases, method calls, omitted/default templates, qualified test
 annotations, nested test classes/methods and other unreviewed styles fail rather
 than guess their runtime meaning. This is not a Java compiler or constant evaluator.
 Extend the grammar only with owning tests and independent review of actual source
 and runtime behavior.
+
+Unicode handling follows the eligibility rule in [JLS21 section3.3](https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.3).
+Eligible escapes with one or more `u` markers and exactly four hex digits may occur
+in ordinary string, character or text-block **payloads**, including control values
+such as `\u0000` and `\u202e`. They remain unchanged in the authored view and are
+masked only as part of their complete literal, preserving source offsets. They
+must not translate to that literal's quote delimiter, a backslash, CR or LF.
+Eligible escapes in declarations, annotation syntax or comments, malformed eligible
+escapes, and boundary-changing literal escapes fail closed rather than being
+removed or used to infer declarations. Translated backslashes are rejected before
+they can affect subsequent eligibility. Raw contiguous-backslash parity therefore
+suffices for every accepted prefix: an ineligible escape-looking sequence after a
+literal backslash pair stays ordinary text, even if its following digits would
+be invalid as a Unicode escape. Custom template IDs still require plain unescaped
+literals or the reviewed imported constant; payload support never decodes a
+custom template criterion or relaxes report identity. This is a conservative
+source grammar, not general Java compilation or native execution evidence.
 
 Verification regenerates the entire inventory from the exact source before
 matching reports, including registration/source hashes and every method's template.

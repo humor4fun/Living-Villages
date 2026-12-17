@@ -39,7 +39,38 @@ JAVA_NONCODE = re.compile(r'"""[\s\S]*?"""|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\
 
 def java_views(source):
     """Position-preserving code and comment-free views, not a Java evaluator."""
-    require(not re.search(r'\\u+[0-9a-fA-F]{4}', source), 'Unsupported Java Unicode escape')
+    # JLS3.3 translates eligible Unicode escapes BEFORE tokenization. Permit
+    # payload-only escapes without changing raw offsets; never let a translated
+    # delimiter/backslash/newline or an escape in code/comments alter our tokens.
+    # Since translated backslashes are refused, raw contiguous-backslash parity
+    # exactly determines eligibility for every accepted source prefix.
+    tokens = list(JAVA_NONCODE.finditer(source))
+    index = token_index = backslashes = 0
+    while index < len(source):
+        if source[index] != '\\':
+            backslashes = 0
+            index += 1
+            continue
+        if backslashes % 2 == 0 and source[index + 1:index + 2] == 'u':
+            end = index + 1
+            while end < len(source) and source[end] == 'u':
+                end += 1
+            digits = source[end:end + 4]
+            require(re.fullmatch('[0-9a-fA-F]{4}', digits) is not None,
+                    'Malformed eligible Java Unicode escape')
+            while token_index < len(tokens) and tokens[token_index].end() <= index:
+                token_index += 1
+            token = tokens[token_index] if token_index < len(tokens) else None
+            require(token is not None and token.start() < index < token.end() and
+                    token[0][0] in ('"', "'"), 'Unsupported structural Java Unicode escape')
+            decoded = chr(int(digits, 16))
+            require(decoded not in ('\\', '\r', '\n', token[0][0]),
+                    'Unsupported boundary-changing Java Unicode escape')
+            index = end + 4
+            backslashes = 0
+        else:
+            backslashes += 1
+            index += 1
     blank = lambda match: re.sub(r'[^\n]', ' ', match[0])
     return (JAVA_NONCODE.sub(blank, source),
             JAVA_NONCODE.sub(lambda match: blank(match) if match[0].startswith('/') else match[0], source))
