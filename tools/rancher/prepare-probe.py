@@ -19,7 +19,7 @@ def write(path,value):
     path.write_text(json.dumps(value,indent=2)+'\n')
 
 def prepare(root,engine,out,mode):
-    root=root.resolve();engine=engine.resolve();out=out.absolute()
+    root=root.resolve();engine=engine.resolve();out=out.resolve()
     if mode not in ['shear','eggs','dispenser-milk','dispenser-feed']:raise ValueError('Unknown probe mode')
     if out.exists():raise ValueError('Use a new exclusive attempt directory; existing receipts are immutable')
     if not out.is_relative_to(root/'.build-cache/issue50'):raise ValueError('Output must be inside this worker issue50 evidence directory')
