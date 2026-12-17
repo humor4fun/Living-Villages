@@ -17,6 +17,9 @@ test('Supply graph covers all actual families, professions and four distinct spe
  assert.equal(Object.keys(SUPPLY_HOSTS).length,89);
  for(const node of SUPPLY_GRAPH.nodes.filter(n=>n.id.startsWith('service:planned:')))assert.equal(node.planned,true);
  assert(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:clinic').description.includes('free'));
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:farmer_orders').planned,false);
+ assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:farmer'));
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:baker').planned,true);
 });
 test('Supply graph rejects missing catalog coverage, dangling references, accidental service claims and unexplained cycles',()=>{
  for(const mutate of [g=>g.nodes.splice(g.nodes.findIndex(n=>n.id==='building:bakery'),1),g=>g.edges.push({from:'missing:source',to:'role:baker'}),g=>g.nodes.find(n=>n.id==='service:planned:profession:baker').inputs.push('missing:ingredient'),g=>g.nodes.find(n=>n.id==='service:planned:profession:baker').planned=false,g=>g.cycles=[],g=>g.nodes.find(n=>n.kind==='service'&&n.owner).owner='missing:owner',g=>g.nodes.find(n=>n.id==='resource:minecraft:wheat').items.push('minecraft:wheat')]){const g=structuredClone(SUPPLY_GRAPH);mutate(g);assert.throws(()=>validateSupplyGraph(g),/Supply graph:/);}

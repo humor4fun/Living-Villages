@@ -107,6 +107,7 @@ public final class WorkerEngine {
   private static void tick(ServerWorld w) {
     if (w.getTime() % 20 != 0) return;
     ServiceEngine.tick(w);
+    try{FarmerOrders.reconcile(w);}catch(RuntimeException ex){LivingVillages.LOGGER.debug("Native Farmer recovery waits",ex);}
     var towns = SettlementState.get(w).towns;
     var schedule = schedules.computeIfAbsent(w, key -> new RosterScheduler());
     Set<String> seen = new HashSet<>();
@@ -141,6 +142,7 @@ public final class WorkerEngine {
               .isEmpty()) WorkerCombat.step(w, t, worker);
           continue;
         }
+        if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
         if (ServiceEngine.assigned(w, worker)) {
           status(worker, "Assigned to a depot delivery; see Service orders");
           continue;
@@ -176,7 +178,7 @@ public final class WorkerEngine {
           StorekeeperService.tick(w, t, worker);
           continue;
         }
-        if (logistics(w, t, worker)) continue;
+        if (!(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
         switch (worker.role()) {
           case "explorer", "road_builder", "pioneer" -> WorkerRoutes.step(w, t, worker);
           case "farmer" -> WorkerFarming.crop(w, t, worker);
@@ -223,7 +225,8 @@ public final class WorkerEngine {
   }
 
   public static boolean blocked(ServerWorld w, BlockPos at, WorkerEntity except) {
-    return SettlementRuntime.protectedAt(w, at)
+    return FarmerFieldCustody.protectedAt(w, at, except.getUuidAsString())
+        || SettlementRuntime.protectedAt(w, at)
         || MachineBlockEntity.protectedAt(w, at)
         || sites(w, at, except);
   }

@@ -183,6 +183,7 @@ public final class SettlementSupplyGraph {
         if(clinics.isEmpty())service(s,"service:clinic",false,"Healer must attend an intact completed clinic. Basic care stays free.",uuid,null);
         else for(String building:clinics)service(s,"service:clinic",true,null,uuid,building);
       }
+      if(role.equals("farmer")){String reason=FarmerOrders.readiness(world,town,worker);service(s,"service:farmer_orders",reason==null,reason,uuid,null);}
       boolean tool=requiredTool(role).isEmpty(),space=false;
       for(int slot=0;slot<worker.pack().size();slot++){
         var item=worker.pack().getStack(slot);

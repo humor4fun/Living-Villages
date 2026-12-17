@@ -214,6 +214,13 @@ public final class VillageWorkersUI {
 
   public static void roles(ServerPlayerEntity p, JsonObject t, int index, int page) {
     var w = worker(p, t, index);
+    if(w.role().equals("farmer")) {
+      p.sendMessage(Text.literal("Crop orders: /livingvillages farmfield <number> centers a new 5 by 5 field at your feet. Link a single field chest/barrel with storage <number>, then /livingvillages farmorder <number> wheat,carrot 24 24 false. Crops are comma-separated; arguments are native produce quota, seed reserve (0–64), repeat true/false. Same-chunk store and field, real hoe, water bucket, seeds, intact home and accessible storage required. Old crops drain naturally. Shop stock is separate."),false);
+      if(w.work.getBoolean("cropOrders")) {
+        var e=FarmerFieldCustody.get(p.getServerWorld(),BlockPos.fromLong(w.work.getLong("site")),w.getUuidAsString());
+        if(!e.isEmpty())p.sendMessage(Text.literal(FarmerPlan.summary(FarmerOrders.plan(e))+(e.contains("pending")?" · Native output retained; inspect field and original store":"")),false);
+      }
+    }
     var jobs = NativeCatalog.index().getAsJsonArray("professions");
     int start = (page - 1) * 10;
     p.sendMessage(
@@ -335,7 +342,11 @@ public final class VillageWorkersUI {
     BlockPos at = hit.getBlockPos();
     if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
       throw new IllegalArgumentException("Choose storage near this settlement");
-    if (index != null) worker(p, town, index).work.putLong("store", at.asLong());
+    if (index != null) {
+      var staff=worker(p,town,index);
+      if(staff.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),staff)&&staff.work.getLong("store")!=at.asLong())throw new IllegalArgumentException("Configured Farmer fields retain their original store; restore that chest/barrel rather than replacing the link");
+      staff.work.putLong("store",at.asLong());
+    }
     else {
       if (!town.has("stores")) town.add("stores", new JsonArray());
       var list = town.getAsJsonArray("stores");
