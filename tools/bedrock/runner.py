@@ -325,6 +325,7 @@ def prepare(args):
     if args.stage == "gametest": manifest["dependencies"].append({"module_name": "@minecraft/server-gametest", "version": args.gametest_version})
     write_json(target / "manifest.json", manifest)
     for name in ["stable.js", "gametest.js"]: (scripts / name).write_bytes((TOOLS / "templates" / name).read_bytes())
+    (scripts / "fixture-area.js").write_bytes((TOOLS / "templates/fixture-area.js").read_bytes())
     (scripts / "moat-capacity-fixture.js").write_bytes((PROJECT / "tests/bedrock/moat-capacity-fixture.js").read_bytes())
     for name in ["moat-vessels.js","moat-claims.js","moat-native-custody.js"]:
         (scripts/name).write_bytes((PROJECT/"packs/living_villages_bp/scripts"/name).read_bytes())

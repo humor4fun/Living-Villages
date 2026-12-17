@@ -287,3 +287,30 @@ metadata differences fail the entire probe. No GameTest/Beta/player actor is
 required for these stable native inventory calls. This does not qualify public
 payment/refund, fluid ownership/ABA, independent save/crash prefixes, oldest
 engine or physical devices. Full issue26 both editions remains incomplete.
+
+## Restart fixture setup correction after68bf review
+
+The unexecuted7484 plan is superseded, not failed native evidence or acceptance.
+`fixture-area.js` now creates the fixed named command area only in the initial
+phase. It writes/readbacks a probe/stage/dimension/bounds/preload identity marker.
+Restart requires that exact marker and queries `tickingarea preload lv26_probe`
+without the optional setting argument; it does NOT add, remove or change the
+persisted area. It queries each of the16 required chunk centers and checks all
+are loaded within80ticks. Every command must return exactly one successful
+application; exceptions/zero/malformed/multiple results fail closed. No missing
+area fallback, fresh-world replacement or swallowed command failure exists.
+The separate native unload observation explicitly validates/removes its area and
+clears the marker before its later explicit initial creation.
+
+Stable CommandResult exposes only successCount. Native command bounding-box text
+is not available through that result; TickingAreaManager cannot query command
+areas. The helper therefore does NOT claim a native geometry readback: bounds
+are established by the fixed initial command, persisted identity, full required
+chunk coverage and runner's unchanged SAME-world checkpoint. Native query return
+values and persistence remain UNRUN on this new source, not assumed from mocks.
+Full custody/metadata/world/collector/extraction assertions remain intact.
+
+Primary command reference:
+https://learn.microsoft.com/en-us/minecraft/creator/commands/commands/tickingarea?view=minecraft-bedrock-stable
+Command result contract:
+https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/commandresult?view=minecraft-bedrock-stable

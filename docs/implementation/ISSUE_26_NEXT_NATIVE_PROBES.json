@@ -37,7 +37,8 @@
       "tests/bedrock/moat-capacity-fixture.js",
       "packs/living_villages_bp/scripts/moat-vessels.js",
       "packs/living_villages_bp/scripts/moat-claims.js",
-      "packs/living_villages_bp/scripts/moat-native-custody.js"
+      "packs/living_villages_bp/scripts/moat-native-custody.js",
+      "tools/bedrock/templates/fixture-area.js"
     ],
     "runtime": "same official complete extracted file+directory inventory, binary/README/archive hashes; readonly engine assets, namespace Python/bwrap/runner Python/kernel binding",
     "prepared_inputs": "new UUID/config/scripts/helper hashes, exact8directory tree, empty world activation hash, exact bwrap/native argv and policy/limits",
@@ -150,7 +151,14 @@
         "private_disk_mib": 256
       },
       "evidence": "Actual native source removal, physical nested independent storage retention, same-world clean restart metadata+stone sentinel, live native collector extraction, empty-shell writeback/readback, repeated extraction rejection. No production checked barriers or collector durability after extraction.",
-      "admission": "NOT_GRANTED; fresh exact head/world/plan required; old1f920 never reused"
+      "admission": "NOT_GRANTED; fresh exact head/world/plan required; old1f920 never reused",
+      "fixture_area": {
+        "initial": "Fixed named area creation, checked successCount1, persisted probe/stage/dimension/bounds/preload identity readback",
+        "restart": "Exact persisted identity plus query-only named preload and16required chunk centers; all loaded within80ticks; never re-add or create fallback",
+        "native_geometry_readback": false,
+        "geometry_provenance": "fixed initial command plus identity/required coverage/unchanged same-whole-world checkpoint",
+        "native_query_semantics": "NOT_RUN new source; strict successCount1 requirement subject to actual native observations"
+      }
     }
   ],
   "later_world_authority": "Existing native stage probes command/setPermutation ABA,1/20/21/40 basins, liner/two-source/collision/piston/unload observations. A real player or separately qualified GameTest actor is required for genuine player bucket actions/event coverage; console null sourceEntity is not a capability impossibility result.",
