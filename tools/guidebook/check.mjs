@@ -9,7 +9,7 @@ const sourceOnly=args.includes('--source-only');
 // Source-only checks bind authored inputs to the target checkout's working directory.
 const sourceRoot=sourceOnly?process.cwd():fileURLToPath(new URL('../..',import.meta.url));
 const sourceModule=relative=>import(pathToFileURL(path.join(sourceRoot,relative)).href);
-const {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART}=await sourceModule('guidebook/coverage.mjs');
+const {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,RECIPE_TOPICS,ENTITY_ART,JAVA_PUBLIC_SPACE_SOURCES}=await sourceModule('guidebook/coverage.mjs');
 const {BUILDING_NOTES,PROFESSION_NOTES}=await sourceModule('guidebook/reference.mjs');
 const {ROOM_SHOWCASE,roomDescription}=await sourceModule('guidebook/rooms.mjs');
 const {verifyCommandReference}=await sourceModule('tools/guidebook/commands.mjs');
@@ -43,6 +43,8 @@ assert.deepEqual([...new Set(contents.map(c=>c[1]))].sort(),manifest.topics.filt
 const documented=new Set(Object.values(TOPIC_SOURCES).flat().map(n=>n+'.js'));
 for(const file of files(path.join(ROOT,'packs/living_villages_bp/scripts')).filter(f=>f.endsWith('.js')))assert(documented.has(path.basename(file)),`Document the new gameplay module ${path.basename(file)} in guidebook/coverage.mjs and the player guide.`);
 const topic=id=>assert(manifest.topics.includes(id),'Missing reader-facing topic '+id);
+for(const [file,id] of Object.entries(JAVA_PUBLIC_SPACE_SOURCES)){assert(fs.existsSync(path.join(ROOT,'java/src/main/java/com/humor4fun/livingvillages',file)),'Missing native source '+file);topic(id);}
+assert(manifest.pages.some(p=>p.id==='commands-java-public-spaces'),'Document native public-space modules in the illustrated guide');
 for(const [folder,key,map] of [['entities','minecraft:entity',ENTITY_TOPICS],['blocks','minecraft:block',BLOCK_TOPICS]])for(const file of files(path.join(ROOT,'packs/living_villages_bp',folder))){const def=JSON.parse(fs.readFileSync(file))[key],id=def.description.identifier.replace('living_villages:','');assert(Object.hasOwn(map,id),`Document the new ${folder} content ${id}`);topic(map[id]);if(folder==='entities'){assert(Object.hasOwn(ENTITY_ART,id),'Provide guidebook artwork or explicitly mark an internal entity '+id);if(ENTITY_ART[id])assert(html.includes('assets/'+ENTITY_ART[id]),'Missing visible entity artwork '+id);}}
 for(const file of files(path.join(ROOT,'packs/living_villages_bp/recipes'))){const recipe=Object.values(JSON.parse(fs.readFileSync(file))).find(v=>v?.description?.identifier);const id=recipe.description.identifier.replace('living_villages:','');assert(RECIPE_TOPICS[id],'Document new recipe '+id);topic(RECIPE_TOPICS[id]);assert(html.includes('data-recipe="living_villages:'+id+'"'),'Missing visible crafting instruction '+id);}
 const F=generated.F;verifyArchitectureComparison(F,html);verifySupplyGuide(F,html,manifest);verifyIllustrationBadges(F,html,manifest.illustrations);verifyBiomeComparison(F,html,manifest.pages);assert.equal(manifest.buildings.length,F.buildings.length);assert.equal(manifest.jobs.length,F.jobs.length);assert.equal(manifest.rooms.length,F.rooms.length);

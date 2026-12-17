@@ -37,7 +37,7 @@ test('Hostile guide: actual issue30 modules, native actor and marker blocks have
 
 test('Hostile guide: actual public command enumeration verifies authored claimvictory syntax and rendered source instruction',()=>{
  const h=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
- const pages=commandPages({}, {h,callout:(title,body)=>`<aside>${h(title)} ${h(body)}</aside>`}),html=pages.map(p=>p.body).join('');
+ const pages=commandPages({}, {h,fig:art.fig,callout:(title,body)=>`<aside>${h(title)} ${h(body)}</aside>`}),html=pages.map(p=>p.body).join('');
  const result=verifyCommandReference(process.cwd(),html);assert(result.java>30);assert(result.bedrock>0);
  const command=JAVA_COMMANDS.find(c=>c.id==='claimvictory');assert.equal(command.syntax,'/livingvillages claimvictory <settlement-id>');
  for(const term of ['128 blocks','same world','No operator','first unclaimed','checked save','three to eight'])assert(command.effect.includes(term),term);

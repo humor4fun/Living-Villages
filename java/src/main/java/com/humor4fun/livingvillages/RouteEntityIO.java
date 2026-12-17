@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
 import net.minecraft.nbt.*;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
 import net.minecraft.util.math.*;
@@ -61,6 +63,24 @@ final class RouteEntityIO {
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {
     validate(world, worker);
+    return persistEntity(world,worker,hook,detached);
+  }
+
+  /** Same checked fully loaded entity-region path, for a typed private native item candidate. */
+  static NbtCompound admitItem(ServerWorld world,ItemEntity item,NbtCompound after,CustodyJournal.IOHook hook)
+      throws IOException {
+    if(item.getClass()!=ItemEntity.class||world.getEntity(item.getUuid())!=item||item.getWorld()!=world
+        ||!world.getServer().isOnThread()||!after.getString("id").equals("minecraft:item")
+        ||!after.containsUuid("UUID")||!after.getUuid("UUID").equals(item.getUuid()))
+      throw new IOException("Unsupported native item candidate identity");
+    return persistEntity(world,item,hook,nbt->{
+      for(var key:new java.util.ArrayList<>(nbt.getKeys()))nbt.remove(key);
+      nbt.copyFrom(after);
+    });
+  }
+
+  private static NbtCompound persistEntity(ServerWorld world,Entity worker,CustodyJournal.IOHook hook,
+      java.util.function.Consumer<NbtCompound> detached) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     var pos = new ChunkPos(worker.getBlockPos());
     if (!manager.isLoaded(pos.toLong())

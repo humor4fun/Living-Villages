@@ -144,7 +144,8 @@ public final class WorkerEngine {
               .isEmpty()) WorkerCombat.step(w, t, worker);
           continue;
         }
-        if (!WorkerRoutes.ownsDuty(w, t, worker) && NativeTransport.step(w, t, worker)) continue;
+        if (!PublicSpaces.assigned(w, worker)
+            && !WorkerRoutes.ownsDuty(w, t, worker) && NativeTransport.step(w, t, worker)) continue;
         if (!FIELD.contains(worker.role())) {
           restock(w, worker);
           continue;
@@ -175,6 +176,7 @@ public final class WorkerEngine {
           StorekeeperService.tick(w, t, worker);
           continue;
         }
+        if (PublicSpaces.step(w, t, worker)) continue;
         if (!(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
         switch (worker.role()) {
           case "explorer", "road_builder", "pioneer" -> WorkerRoutes.step(w, t, worker);
@@ -230,6 +232,7 @@ public final class WorkerEngine {
   public static boolean blocked(ServerWorld w, BlockPos at, WorkerEntity except) {
     return FarmerFieldCustody.protectedAt(w, at, except.getUuidAsString())
         || SettlementRuntime.protectedAt(w, at)
+        || PublicSpaces.reserved(w, at, null)
         || MachineBlockEntity.protectedAt(w, at)
         || sites(w, at, except);
   }
