@@ -201,3 +201,212 @@ full current case identities/counts must come from actual same-source runs.
 Until actual full parity plus timing/memory review succeeds,
 keep the serial default and make no full-suite speed claim. Guide/PDF rendering,
 packaging/publication and device acceptance are outside this work.
+
+## Explicit npm entrypoint (issue #238, depends on #234 / PR235)
+
+Zero-argument `npm test` retains the canonical serial import order and shared
+process behavior. Any arguments select the strict opt-in dispatcher before test
+imports; there is no automatic fallback. This bridge requires Linux `/proc`,
+Python 3 and Node 22. Unknown, positional, duplicate, subset, root, mode,
+inventory and reporter overrides are errors. Only the paired options below are
+accepted, all required, with exactly two workers and finite positive bounds.
+
+After source review, a fresh workflow freeze and **explicit manager admission**:
+
+```bash
+npm test -- --isolated \
+  --output .build-cache/issue238/npm-isolated-FRESH \
+  --budget-file /absolute/shared/npm-process-budget.json \
+  --slot-grant MANAGER-GRANT --workers 2 \
+  --timeout 900 --admission-timeout 30 --rss-limit-mib 4096 \
+  --wrapper-reservation /absolute/manager/npm-wrapper-reservation.json \
+  --runtime-binding /absolute/issue238/npm-freeze/freeze.json
+```
+
+This is a command template, not a grant. The manager must separately reserve
+**two passive outer Node wrappers** (npm and this dispatcher), plus their memory,
+in addition to the Python coordinator and the unchanged four-token worker-chain
+budget. Do not subtract two from total four, increase the worker cap, or share a
+wrapper reservation across concurrent invocations. Drain/regrant before reuse.
+The reservation is a separate regular manager-created JSON file, immutable
+through the invocation, for example:
+
+```json
+{"schema":1,"grant":"MANAGER-GRANT","npm_node_wrappers":2,"reserved_memory_mib":256}
+```
+
+The amount is an explicit host allocation chosen by the manager, not a measured
+peak or a memory enforcement mechanism. Manager evidence must bind that separate
+reservation to the exact frozen invocation, source and command; the file is not
+a self-service admission ledger. Normal calling shell/workflow ancestry also
+needs the manager's usual host accounting. These two Node wrappers are outside
+the runner's worker ledger, sampled RSS and process count. The extra verifier
+Python process runs only after the coordinator closes; it does not overlap that
+coordinator or its workers. Neither direct-runner RSS nor this declared wrapper
+allocation is whole-npm RSS. `npm-admission.json` preserves wrapper scope and
+coordinator outcome even after failed/interrupted execution that created output.
+`npm-verification.json` records successful current-source verification, report
+hash, bridge hashes, bounds and the separate wrapper reservation/hash.
+
+The dispatcher pins the repository to its own location, resolves caller evidence
+paths, and spawns the existing Python runner with argv and no shell. The required
+`--runtime-binding` names the tracked workflow helper's schema-1 freeze JSON.
+Its `binding.runtime.python_path` must be a canonical absolute executable path,
+and `binding.runtime.python_sha256` must match that executable's bytes before
+launch. The dispatcher resolves this declaration once and uses that exact path
+for both the coordinator and verifier, never bare `python3` or PATH selection.
+It rehashes the executable and binding before each launch and after each child
+closes; mutation fails closed, including mutation after verifier success. The
+verifier independently requires its own executable and the report's Python to
+match the declared path/hash. Freeze and manager-review this binding and the
+exact command first; supplying a file is not admission. `npm-admission.json` and
+`npm-verification.json` include the selected executable and runtime-binding hash.
+A verification receipt is usable only with dispatcher exit zero, including its
+final runtime rehash; retain nonzero exits/logs even if a verifier receipt exists.
+Exit zero
+alone is insufficient: a second, sequential Python invocation uses the existing
+strict verifier to rehash logs and reparse all cases, then checks fresh timestamps,
+current clean HEAD/tree/source hashes, runtime bytes, root, canonical full-file
+inventory, runner/reporter bytes, admission and per-file source/argv/weight/order.
+Missing, malformed, truncated, stale or mismatched evidence fails closed with
+retained files. No retry, fallback, cached report or fake green is permitted.
+Do not edit source while running; endpoint hashes cannot detect edits restored
+before verification. This is local integrity evidence, not signed attestation
+against an adversary replacing all source, executables and evidence.
+
+SIGINT/SIGTERM go only to the currently live owned coordinator handle. The
+dispatcher waits for close so the existing coordinator can kill its owned worker
+groups, reap workers and release leases. There is no stale-PID recovery or outer
+forced-kill timer. The coordinator starts in its own session so terminal group
+signals cannot double-deliver alongside forwarding; repeated outer interrupts
+are suppressed while cleanup finishes. Hard-killed coordinators or descendants that escape their
+owned group require owner inspection, never automatic process control from old
+reports. As with the parent runner, the finite timeout is per worker job and the
+admission timeout bounds waits for worker-chain tokens, not a global npm deadline.
+
+Small bridge fixtures, including actual npm on a two-case temporary repository:
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_npm_bridge.py -v
+```
+
+These fixtures create private temporary ledgers/reservations only. They check
+serial order/portability, strict flags/inventory, missing Python/platform, fake
+exit-zero and corrupted evidence, PATH shadow rejection, pinned-runtime and
+binding mutation, real child failure, and real timeout/SIGINT/
+SIGTERM cleanup with a sleeping grandchild and unrelated sentinel. Fixture
+success does not verify the actual repository's full npm opt-in.
+
+The parent's single direct-runner trial measured serial 465 s versus isolated
+296 s for all 2,795 cases on its own exact source. That is neither a generic speed
+claim nor a wrapped-npm timing/RSS guarantee. This follow-up still requires
+manager-granted exact-source source checks, ordinary `npm test`, actual full
+`npm test -- --isolated`, strict same-source direct serial/isolated parity, and
+separate exact combined-candidate gates. Preserve all parent frozen evidence.
+Do not merge before #234 / PR235. Keep this PR draft until its full required
+gates pass; guide/PDF/release artifacts remain paused. Native gameplay is
+unchanged, and no device or hosted result is implied.
+
+## Whole-npm observer (issue #245; no live adoption before normal merge)
+
+`observe.py` factors the manager's verified PR239 whole-npm sampling template into
+tracked tooling. It does not change npm dispatch, inventory, default serial order,
+worker weights, admission or strict report verification. The ESRCH/ENOENT fix in
+`runner.process_tree` applies only to disappearing proc entries; permission,
+malformed and unrelated I/O failures remain fatal. A vanished thread's children
+entry does not hide other surviving threads.
+
+After tests, normal merge, a new manager grant and workflow freeze, the manager
+may invoke `python3 tools/test-runner/observe.py --plan /absolute/frozen-plan.json`.
+The plan is a JSON object with these explicit fields (no defaults):
+
+| Field | Meaning |
+| --- | --- |
+| `argv` | Complete actual npm argv, beginning with the canonical absolute Node executable and npm CLI path; no shell command string |
+| `cwd` | Absolute frozen worktree |
+| `output` | Fresh observer evidence directory, separate from npm's evidence output |
+| `node` | Canonical absolute Node executable used for process counts |
+| `bindings` | Absolute file path to SHA-256 mapping, including executable, Node, npm CLI, workflow runtime freeze, wrapper reservation and complete immutable input/tool closure |
+| `timeout` | Finite positive whole-job seconds |
+| `cleanup_timeout` | Finite positive graceful cleanup seconds; manager must allow coordinator/worker cleanup time |
+| `rss_limit_mib` | Finite positive whole-npm sampled RSS bound |
+| `per_stream_limit_bytes` | Strictly positive integer byte ceiling for each captured stream; booleans/floats/strings rejected |
+| `total_limit_bytes` | Strictly positive integer byte ceiling for stdout and stderr combined |
+
+Bind the plan itself and `observe.py` **plus `runner.py`** in the workflow freeze;
+the helper imports its sibling sampler. Bind Node and Python runtime bytes with
+the existing workflow helper. Runtime, source, reservation, admission and strict
+full-report guards remain mandatory external stages. The observer checks declared
+immutable file hashes before launch and after cleanup. Mutable shared ledgers
+remain under their existing guards; do not hash-bind a live ledger as immutable.
+A plan or receipt grants no admission. Root owns final runtime bindings and the
+combined candidate. This helper never adopts historical results or retries.
+
+The sampling scope is the launched npm subtree, including shell, dispatcher,
+coordinator/workers and verifier; observer/workflow/agent ancestry is excluded.
+Previously witnessed descendants are resampled only with matching Linux starttime
+and non-zombie state. Neither witness identities nor receipt PIDs authorize kills.
+RSS sums may double-count shared pages, miss short-lived peaks and cannot establish
+host-wide or kernel-enforced limits. The manager separately accounts for ancestry.
+
+Captured stdout/stderr use private pipes rather than inheriting the workflow log.
+The observer keeps the live Popen handle, forwards TERM to its owned group on
+exception, timeout, RSS/output excess or INT/TERM, and drains output while the npm
+dispatcher relays cleanup to its detached coordinator. Repeated signals do not
+interrupt cleanup. The coordinator owns its workers and lease release; this
+observer never edits a ledger. If graceful cleanup expires, only the still-live
+Popen-owned group can receive KILL. Detached/escaped descendants require owner
+inspection; no saved PID kills, global scan or recovery from old receipts occurs.
+The direct child is always reaped. Capture streams close before log hashes and
+receipt finalization, so late detached writes cannot append to sealed logs or the
+outer workflow log. Hard-killing the observer itself remains unsupported.
+
+The explicit byte ceilings are frozen plan inputs. Each write retains at most
+both the remaining stream allowance and remaining combined allowance. The first
+byte beyond either ceiling permanently fails the invocation and triggers owned
+cleanup; bytes read thereafter are drained and discarded. Logs retain only the
+bounded prefix, even if a child floods both pipes during cleanup. An exact-length
+output at the ceiling is allowed. The receipt records ceilings, per-stream bytes
+read/written, overflow and captured-output completeness; truncated output never
+qualifies as complete or passing evidence.
+
+`receipt.json` records the actual child exit, errors, observation/cleanup coverage,
+EOF, residual witnesses, bounds, unchanged bindings and final raw-log hashes.
+An observer exception permanently marks sampling incomplete. Child success with
+an observer failure is still failed; timeout, interruption, incomplete cleanup,
+missing EOF, residual processes or changed inputs also fail. Cleanup timeout
+preserves partial output and reports incomplete coverage, even if descendants
+later exit. Receipt creation failure propagates nonzero. Consumers require both
+CLI exit zero and a passing receipt; normal strict npm verification remains
+separately required. Endpoint hashing cannot detect edits restored mid-run.
+
+Bounded offline fixtures (not full npm/Python/source qualification):
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_observer.py -v
+```
+
+They exercise proc read races, unexpected errors, observer/capture/launch failures,
+real detached coordinator/worker cleanup using a private `Budget` ledger, INT/TERM,
+cleanup timeout, unchanged failed-log hashes after late writes, input changes,
+receipt write failure, sustained stdout/stderr floods, stream/total byte ceilings
+and unrelated sentinel survival. The separate actual-bridge fixture reuses
+`test_npm_bridge.py`'s private tiny-repository helpers:
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_observer_bridge.py -v
+```
+
+It launches the actual Node dispatcher, detached Python coordinator and Node
+worker, injecting observer failure and TERM after a worker marker. It asserts
+failed receipts, owned handle closure, worker termination, private lease release,
+sentinel survival and stable terminal log/receipt hashes. Children self-expire.
+This fixture needs the separately authorized 768 MiB host allocation and must
+**not** inherit the Python-only 256 MiB address-space limit: V8 reserves much more
+virtual address space than its RSS. It reports measured Node-subtree peaks and
+callback-sampled Python-driver-subtree RSS separately. Callback measurements stop
+on an injected observer exception, so they exclude subsequent cleanup; they are
+sampled observations, not aggregate OS enforcement or full-lifetime peaks. No
+`NODE_OPTIONS` override is used. Full exact-source gates
+still require manager admission. Original failed packets, including recovery244,
+remain failed and untouched; inner case success cannot replace whole-job evidence.
