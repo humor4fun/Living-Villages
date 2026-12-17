@@ -1,0 +1,176 @@
+# Bedrock Rancher source — qualification and full-scope hold
+
+This is an enabled production **source draft**, not a server/device acceptance
+claim or completion of issue #50. Java's approved custody and both-parent changes
+remain intact. Bedrock native autonomous milk and species feeding/breeding are
+still missing; the order handler refuses them before consuming supplies. No
+synthetic harvested stack, love timer, breeding cooldown or offspring substitutes
+for those missing native actions.
+
+## Contracts and evidence
+
+Production stays on engine minimum **1.26.40**, `@minecraft/server` **2.9.0** and
+server-ui **2.0.0** with the existing pack UUIDs. The exact official 2.9.0 npm
+archive's SHA-512 integrity, archive/declaration SHA-256 and relevant API fields
+are recorded in [native-contract.json](../../tools/rancher/native-contract.json).
+No dependency installation/folder copy was used for this inspection.
+
+The declarations expose `entityItemDrop` with **source Entity plus exact dropped
+Entity[]**, cancellable `beforeEvents.entityItemPickup` with the exact item
+entity, successful pickup observation, and `Container.moveItem`. These declared
+contracts provide a route to test; they do not prove native shearing/laying emits
+the required events, the private pickup goal runs, or world-save ordering is safe.
+Root's BDS1.26.71.1 clone-only smoke and Java5502 API-only compile prove none of
+those Bedrock behaviors. BDS1.26.71.1 is also not minimum-engine acceptance.
+
+## Source controls and real physical owners
+
+The Mayor's existing worker form now opens Rancher herd/produce/custody controls.
+Registration requires original living managed staff, a loaded intact assigned
+home, an actual hay/cauldron/barrel station and a bounded level safe enclosure.
+The player explicitly enters the interior, species, local cap and stock/feed
+reserves. Existing native identities are registered; named/tamed/owned/leashed or
+unresolved animals and duplicate identities/overlapping herds are refused.
+Native `isLeashed` and tame ownership fields come from the pinned declarations.
+
+Exactly one existing unassigned chest minecart inside the paddock and within
+four blocks of the player becomes the recipient, bound by opaque native entity
+ID. A new private native inventory entity is the cargo owner. Registration
+reserves identities before creating that owner; a missing/unloaded original
+owner is never replaced with empty cargo. Old generations and native death
+receipts are retained. Actual native components/items are not round-tripped
+through JSON.
+
+For wool, explicitly authorize an existing horizontal boundary dispenser, its
+outside empty power cell and a completely closed one-cell sheep stall. The
+dispenser forms the back wall; three actual closed barriers form its sides/end.
+The shared inspection still requires real safe flooring, closed barriers and
+two clear dry blocks elsewhere. The rest of the paddock does not silently become
+passable. Provide a clear supported staff approach behind/beside the unit.
+Exactly one eligible original adult sheep may occupy the stall, and exactly one
+real usable shears stack may occupy the dispenser. Named/owned/leashed sheep are
+rechecked. The real native dispenser handles fleece, native wool and tool wear;
+script never invokes a sheared event, generates wool loot or changes durability.
+The unit and its barriers are protected against ordinary player edits and nearby
+explosions during a pending pulse. Actual interference still needs native tests.
+
+The pulse intent binds animal ID, sequence, actual dispenser/tool slot witness,
+power cell, barriers and recipient before placing a real redstone block. It is
+never pulsed again by recovery. Actual wool-drop candidates require an exact
+native animal/item event during that intent; pickup waits for the real sheep's
+sheared state. This permits either order of native drop/state notifications.
+The script removes only its expected redstone block, preserves unexpected player
+changes and retains uncertain native actions instead of replaying them.
+
+Eggs come from the exact registered adult chicken's native item-drop event,
+including climate egg types. Loose/player eggs and spatial proximity do not
+establish provenance. No worker laying timer or `spawnItem` produce grant exists.
+The event binds actual animal/item identities and native type/count. Real item
+entities are moved apart within the authorized paddock to reduce native merging;
+changed/merged identities/counts are refused, not reconstructed.
+
+## Pickup, delivery and recovery
+
+The v2 journal is a dynamic property on the **same native carrier** as the
+actual private inventory, with a monotonic revision. The world index is a
+recoverable pointer/status copy, not authority to replay a delivery. Loaded
+original carriers can repair stale/missing index metadata without creating or
+copying cargo; native animal/staff/cart markers prevent new registration from
+interpreting an unloaded or missing authority as unowned. Genuine native death
+facts can be retained conservatively in the index while the owner is unloaded
+and merged into its original journal on return. Unsupported provisional v1
+Rancher-authority bytes are held, not converted into items; ordinary older worker
+birth/save records are separately preserved as described below.
+
+The journal declares the **one exact item entity** before the private carrier
+moves within native pickup range. Native before-pickup admits only that item to
+an empty native owner and blocks player/unproven pickup of held produce. Living
+housed staff, intact station, enclosure and physical reach are checked again.
+The native pickup goal performs the ownership transfer; script does not clone a
+drop into an inventory and delete the original. A successful native callback
+records the claim. Interrupted callback recovery requires the sole saved intent,
+actual matching private cargo and absent original source; contradictory evidence
+holds both owners. No public after-image authorizes an item refund. A missing temporary item proof
+can be restored only from the exact saved native drop identity/event record;
+contradictory proof or altered/merged item identity is preserved and refused.
+
+Delivery records actual private slots, original claims and target native cart ID
+before moving each entire stack natively into an empty recipient slot. Before/
+after transfer failures recover from the private source, never from comparing
+public inventory to an old balance. A full/dead/unloaded cart leaves real native
+cargo in its original private owner. Previously delivered output is never
+recreated after player pickup or recipient replacement. Actual stacks retain
+opaque components because the script has no item codec.
+
+The Mayor’s independent “Rancher herds / recovery after staff loss” menu keeps
+original authority reachable after death removes staff from the living roster.
+The original authorizer alone can cancel new work, bind an existing replacement
+cart, assign another living housed Rancher in the same settlement, retire settled
+custody or release external/missing drop delivery claims. Release does not
+destroy/recreate/refund items; a late-loaded original drop becomes available
+without service credit. Private cargo and pending native actions cannot be
+discarded through that operation. Staff death stops new orders but already-owned
+cargo can recover without the staff. Missing original animal IDs are not native
+death proof; actual `entityDie` removes known dead stock from authorization.
+
+The old prototype's `birth`, `pending.next.birth`, token, parents, real supply
+receipt and `nextBreed` data stay unchanged and quarantined, before generic
+inventory recovery. It no longer consumes two food items and directly spawns an
+entity-borne child. Already existing old children are not removed/adopted as new
+native births, and missing children are never recreated. Manual inspection of
+those historical ambiguous records remains necessary; it is not a native birth
+migration pass.
+
+## Remaining route and native test work
+
+Bedrock native milk transformation, real species feed consumption, native love/
+cooldown visibility, both-parent authority, birth proof and population/reserve
+enforcement **are not implemented**. They must precede full scope/readiness.
+Neither event signatures nor failed dispenser hypotheses prove impossibility.
+No player-assisted or GameTest-only action is substituted into production.
+
+The tracked probe/preparer now has six modes, all awaiting fresh admission:
+
+- `shear`: actual dispenser/sheep action, native tool wear/state, and exact
+  source/item drop attribution; no manually invoked sheared event/loot.
+- `eggs`: untouched 300–600 second native laying and exact source/item callback.
+  It retains the separate 660-second request; no shortened native egg timer.
+- `native-custody`: actual private pickup of a supplied metadata-bearing tool,
+  full recipient retention and native whole-stack move into a real cart. This
+  probe creates supplies, not harvested produce or animal-action evidence.
+- `dispenser-milk` / `dispenser-feed`: real supplies/animals and native redstone
+  action. Ejected supplies remain unspent; milk or a native Born child is required.
+- `component-feed`: preserves the pinned vanilla cow's breedable/offspring/
+  cooldown components, adding native inventory/pickup/eat-carried-item goals only
+  in a private fixture. It requires actual consumed wheat **and** a native Born
+  child. No love event, cooldown write or offspring spawn is invoked. A negative
+  result excludes only that concrete hypothesis.
+
+The private component patch declares exact pinned Mojang cow bytes; it is never
+installed as a production vanilla override. All plans must bind exact source,
+runtime/helper/input closure, qualified namespace/owned launcher, terminal exit,
+cleanup, logs and explicit manager slot. No engine has been launched here.
+
+Twenty-one port fixtures cover authority, authoritative owner/index failure and
+stale-index retirement/delivery, protected animals, exact event provenance, native
+transfer failure boundaries, interrupted pickup, opaque cargo, full/dead carts,
+staff death, changed/merged identities, drop-claim release, old birth quarantine
+and the real-dispenser-call path. They model engine ports and cannot qualify
+these APIs. Required real tests still include event timing/coverage, isolated-cell
+interference, native pickup/metadata, save/reload ordering of index/items/owners,
+death/unload/merge/capacity, commands/UI and full exact-head npm/source gates.
+Java's 23 GameTests also remain authored/unrun. Guide rendering/PDF/releases stay
+paused; source previews do not claim generated visual or device acceptance.
+
+## Current merged harness proposals
+
+New native admission proposals use the merged issue267 owned namespace, finite
+engine capture and same-world restart facilities. The tracked
+[manifest and assertion sources](../../tools/rancher/harness/README.md) cover
+real dispenser shearing, milk/feed hypotheses and a native move/journal restart
+primitive. They are unexecuted; no animal capability, private-carrier pickup or
+production recovery qualification follows. Older private-wrapper plans remain
+historical evidence and are not the new launch route. Natural egg windows and
+the custom native entity data profiles still require reviewed harness extensions
+and separate admission. Production milk/native breeding remain incomplete;
+full issue50 acceptance and both-parent/reserve/population guards are unchanged.

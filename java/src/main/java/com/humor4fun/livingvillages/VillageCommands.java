@@ -354,6 +354,35 @@ public final class VillageCommands {
                                                                 VillageWorkersUI.stock(p, t);
                                                               })))))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
+          root.then(literal("ranchherd").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("min",net.minecraft.command.argument.BlockPosArgumentType.blockPos())
+              .then(argument("max",net.minecraft.command.argument.BlockPosArgumentType.blockPos())
+              .then(argument("species",StringArgumentType.word())
+              .then(argument("limit",IntegerArgumentType.integer(2,16))
+              .then(argument("stock",IntegerArgumentType.integer(2,16))
+              .then(argument("feed",IntegerArgumentType.integer(0,64)).executes(c->run(c.getSource(),p->{
+                var t=town(p);RancherService.configure(p,t,VillageWorkersUI.worker(p,t,number(c)),
+                    net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(c,"min"),
+                    net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(c,"max"),
+                    StringArgumentType.getString(c,"species"),IntegerArgumentType.getInteger(c,"limit"),
+                    IntegerArgumentType.getInteger(c,"stock"),IntegerArgumentType.getInteger(c,"feed"));
+              }))))))))));
+          root.then(literal("ranchorder").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("action",StringArgumentType.word())
+              .then(argument("quantity",IntegerArgumentType.integer(1,4096)).executes(c->run(c.getSource(),p->{
+                var t=town(p);var worker=VillageWorkersUI.worker(p,t,number(c));
+                RancherService.order(p.getServerWorld(),t,worker,StringArgumentType.getString(c,"action"),IntegerArgumentType.getInteger(c,"quantity"));
+                p.sendMessage(Text.literal(RancherService.summary(p.getServerWorld(),worker)),false);
+              }))))));
+          root.then(literal("ranchcancel").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->RancherService.cancel(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))))));
+          root.then(literal("ranchstatus").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->p.sendMessage(Text.literal(RancherService.summary(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))),false)))));
+          for(String operation:List.of("ranchrepair","ranchretire","ranchrecipient","ranchsettle"))
+            root.then(literal(operation).then(argument("custody",StringArgumentType.word()).executes(c->run(c.getSource(),p->{
+              var id=StringArgumentType.getString(c,"custody");
+              switch(operation){case "ranchrepair"->RancherService.repair(p,id);case "ranchretire"->RancherService.retire(p,id);case "ranchrecipient"->RancherService.bindRecipient(p,id);default->RancherService.settleDeliveryClaims(p,id);}
+            }))));
+          root.then(literal("ranchstaff").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("custody",StringArgumentType.word()).executes(c->run(c.getSource(),p->{var t=town(p);RancherService.reassign(p,t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"custody"));})))));
           root.then(literal("farmfield").then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(), p -> {
                 var w = VillageWorkersUI.worker(p,town(p),number(c));
@@ -420,6 +449,7 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
+                                        if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();

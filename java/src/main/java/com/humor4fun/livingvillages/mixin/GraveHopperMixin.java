@@ -16,6 +16,7 @@ public abstract class GraveHopperMixin {
       cancellable = true)
   private static void livingVillages$guardRelease(
       Inventory target, ItemEntity item, CallbackInfoReturnable<Boolean> ci) {
-    if (!com.humor4fun.livingvillages.GraveService.mayCollect(item)) ci.setReturnValue(false);
+    if (!com.humor4fun.livingvillages.GraveService.mayCollect(item)
+        || com.humor4fun.livingvillages.RancherService.locked(item)) ci.setReturnValue(false);
   }
 }

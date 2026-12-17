@@ -215,6 +215,9 @@ public final class VillageWorkersUI {
 
   public static void roles(ServerPlayerEntity p, JsonObject t, int index, int page) {
     var w = worker(p, t, index);
+    if(w.role().equals("rancher")) {
+      p.sendMessage(Text.literal("Rancher: assign an intact home and a hay block, cauldron or barrel station. Stop one existing chest minecart inside a level enclosed 3–12 block paddock whose perimeter fits one chunk. Bring the Rancher into that chunk and stand within four blocks of the cart. /livingvillages ranchherd <worker> <min x y z> <max x y z> <cow|sheep|pig|chicken> <limit> <adult stock reserve> <feed reserve> explicitly registers the existing unnamed, unowned, unleashed species there. Supply the cart with real tools, buckets and species feed; it stays freely accessible. /livingvillages ranchorder <worker> <wool|milk|eggs|breed> <quantity>; ranchstatus and ranchcancel inspect/cancel orders. Paid breeding waits for native birth or love expiry; no feed refund or scripted offspring. ranchstatus also shows the durable custody UUID. Its original authorizer can use ranchrepair, ranchrecipient or ranchsettle with that UUID; ranchretire releases a fully settled herd, and ranchstaff <new worker> <custody UUID> assigns replacement housed staff. Actual cargo survives recipient or staff death."),false);
+    }
     if(w.role().equals("farmer")) {
       p.sendMessage(Text.literal("Crop orders: /livingvillages farmfield <number> centers a new 5 by 5 field at your feet. Link a single field chest/barrel with storage <number>, then /livingvillages farmorder <number> wheat,carrot 24 24 false. Crops are comma-separated; arguments are native produce quota, seed reserve (0–64), repeat true/false. Same-chunk store and field, real hoe, water bucket, seeds, intact home and accessible storage required. Old crops drain naturally. Shop stock is separate."),false);
       if(w.work.getBoolean("cropOrders")) {

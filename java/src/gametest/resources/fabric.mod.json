@@ -22,7 +22,8 @@
       "com.humor4fun.livingvillages.BakerGameTests",
       "com.humor4fun.livingvillages.PumpTierGameTests",
       "com.humor4fun.livingvillages.HostileSitesGameTests",
-      "com.humor4fun.livingvillages.PublicSpaceGameTests"
+      "com.humor4fun.livingvillages.PublicSpaceGameTests",
+      "com.humor4fun.livingvillages.RancherGameTests"
     ]
   },
   "depends": {
