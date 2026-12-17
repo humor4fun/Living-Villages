@@ -10,7 +10,7 @@ export function supplyProfile(kind,id,U){
  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===node.id&&n.kind==='service');
  if(services.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
  const service=services[0],group=SUPPLY_GROUPS.find(g=>g.id===node.group);
- if(!group||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
+ if(!group||typeof group.name!=='string'||!group.name.trim()||typeof service.id!=='string'||!service.id.trim()||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
  const status=service.planned?'planned':'implemented';
  const description=service.planned?(service.name.split(': ').slice(1).join(': ')||service.name):service.description;
  if(typeof description!=='string'||!description.trim())throw Error('Missing '+status+' economic service description for '+node.id);

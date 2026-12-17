@@ -1,10 +1,11 @@
+import {createFarmerOrders} from './farmer-plan.js';
 import {CROP,LIVESTOCK,WORKER,miningTool,suitableTool,mineRoute,workerDistance,workerKey} from "./worker-catalog.js";
 import {inspectTree,encodeTreeJob,decodeTreeJob,SOIL} from "./trees.js";
 const id=t=>t.includes(":")?t:"minecraft:"+t,plain=p=>[p.x,p.y,p.z],point=a=>({x:a[0],y:a[1],z:a[2]});
 const snapshot=b=>({type:b.typeId,states:b.permutation.getAllStates()});
 const plants=new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 export function createWorkerProduction(api){
- const {world,ItemStack,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,trees=new Map();
+ const {world,ItemStack,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,trees=new Map(),farmer=createFarmerOrders(api);
  const edit=(at,type,states={})=>{const b=read(at);if(!b)throw Error("Work site unloaded");if(b.getComponent?.("minecraft:inventory"))throw Error("A container protects this location");return {at:{...at},before:snapshot(b),after:{type:id(type),states}};};
  function act(job,inputs,outputs,blocks,next={},tool){stepBudget();const plan=Object.keys(inputs).length||outputs.length||tool?stores.plan(supplyAddresses(job),inputs,outputs,tool):{slots:[]};return stores.commit(job,{slots:plan.slots,blocks,next});}
  function findSite(v,job,width,depth,{radius=32}={}){
@@ -15,6 +16,7 @@ export function createWorkerProduction(api){
   }throw Error("Needs a clear, supported work site outside buildings and roads");
  }
  function farm(job,v,actor,now){
+  if(job.cropPlan)return farmer.step(job,v,actor,now,{findSite,edit});
   if(!job.task){const site=findSite(v,job,5,5,{radius:56});put({...job,task:{kind:"farm",site,crop:job.crop??Object.keys(CROP)[(job.index??0)%4],cursor:0,irrigated:false}});return;}
   const t=job.task,crop=CROP[t.crop];if(!crop)throw Error("Unknown crop assignment");
   const cells=[];for(let x=0;x<5;x++)for(let z=0;z<5;z++)if(x!==2||z!==2)cells.push({x:t.site.x+x,y:t.site.y,z:t.site.z+z});

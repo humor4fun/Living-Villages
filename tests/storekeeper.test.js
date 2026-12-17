@@ -72,8 +72,9 @@ test('Bedrock prepared intent after uncertain native call never replays on reloa
  // The paused native intent itself blocks all automatic replanning until acknowledgment.
  f.r.failTransfer=false;const reload=f.create();for(let n=0;n<8;n++)reload.tick();assert.equal(reload.services.records.size,1);assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0).amount,40);
 });
-test('Supply graph marks only Storekeeper service implemented; other profession expansions remain planned',()=>{
+test('Supply graph marks integrated Storekeeper and Farmer services implemented; Baker expansion remains planned',()=>{
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:storekeeping').planned,false);
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:farmer_orders').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:baker').planned,true);
 });
 
