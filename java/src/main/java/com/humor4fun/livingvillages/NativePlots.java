@@ -64,6 +64,7 @@ final class NativePlots {
   }
 
   static boolean collidesWithCompleted(JsonArray towns, BlockPos origin, JsonObject template) {
+    if (PublicSpaces.fixtureOverlap(towns,origin,template)) return true;
     for (JsonElement t : towns)
       for (JsonElement b : t.getAsJsonObject().getAsJsonArray("completed"))
         if (overlaps(origin, template, b.getAsJsonObject())) return true;

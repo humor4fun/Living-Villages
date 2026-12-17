@@ -114,9 +114,10 @@ test('Service command instructions cover literal action-list registrations and r
  const file=path.join(root,'java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java');
  const java=fs.readFileSync('java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java','utf8');
  const h=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const html=commandPages({}, {h,callout:(title,body)=>`<aside><b>${h(title)}</b>${h(body)}</aside>`}).map(p=>p.body).join('\n');
+ const html=commandPages({}, {h,fig:(file,alt,cls,after)=>`<figure><img src="assets/${h(file)}" alt="${h(alt)}">${after}</figure>`,callout:(title,body)=>`<aside><b>${h(title)}</b>${h(body)}</aside>`}).map(p=>p.body).join('\n');
  try{
   fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,java);
+  fs.copyFileSync('java/src/main/java/com/humor4fun/livingvillages/PublicSpaceCommands.java',path.join(path.dirname(file),'PublicSpaceCommands.java'));
   fs.cpSync('packs/living_villages_bp/scripts',path.join(root,'packs/living_villages_bp/scripts'),{recursive:true});
   assert.deepEqual(verifyCommandReference(root,html),{java:JAVA_COMMANDS.length,bedrock:BEDROCK_EVENTS.length});
   for(const id of ['services','serviceorder','servicecancel','servicearchive'])assert(html.includes(`data-guide-command="java:${id}"`));

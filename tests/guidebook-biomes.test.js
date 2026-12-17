@@ -62,3 +62,20 @@ test('Cutaway rendering preserves cached full blueprints across full-cutaway-ful
   assert.equal(sha(JSON.stringify(after)),sha(JSON.stringify(before)),'Full render must remain identical after '+source.key);
  }
 });
+
+test('Public works illustrations bind the real reinforced armory and all three site images to saved source badges',()=>{
+ const source=sources.find(s=>s.key==='armory--reinforced');assert(source);
+ assert.equal(source.family,'armory');assert.equal(source.variant,'reinforced');assert.equal(source.faction,'friendly');
+ assert(F.buildings.find(b=>b.id==='armory').variants.some(v=>v.id===source.variant));
+ const palette=paletteForFaction(themePalette(sourceTheme(source.theme)),source.faction);
+ const actual=blueprint('armory','reinforced',palette,0,3),model=buildingIllustrationModel(source);
+ assert.deepEqual([model.width,model.depth,model.height],[actual.width,actual.depth,actual.height]);
+ assert.deepEqual(model.blocks,actual.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}]));
+ assert.notDeepEqual(model.blocks,buildingIllustrationModel(sources.find(s=>s.key==='armory--storehouse')).blocks,'Never alias the different equipment-store model');
+ const {html,manifest}=guide();
+ for(const [page,keys] of [['commands-java-public-spaces',['armory--reinforced','streetscape--crook']],['commands-java-public-furnishings',['streetscape--bench']]]){
+  const body=html.match(new RegExp('<article\\b[^>]*id="'+page+'"[^>]*>([\\s\\S]*?)</article>'))?.[1];assert(body,page);
+  for(const key of keys){assert(body.includes('data-render-key="'+key+'"'),key);assert(body.includes('assets/'+key+'.png'),key);}
+ }
+ verifyIllustrationBadges(F,html,manifest.illustrations);
+});

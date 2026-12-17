@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import {JAVA_COMMANDS,BEDROCK_EVENTS} from '../../guidebook/java.mjs';
 export function verifyCommandReference(root,html){
- const java=fs.readFileSync(path.join(root,'java/src/main/java/com/humor4fun/livingvillages/VillageCommands.java'),'utf8');
+ const java=['VillageCommands.java','PublicSpaceCommands.java'].map(file=>fs.readFileSync(path.join(root,'java/src/main/java/com/humor4fun/livingvillages',file),'utf8')).join('\n');
  const registered=new Set([...java.matchAll(/literal\s*\(\s*"([a-z]+)"\s*\)/g)].map(m=>m[1]).filter(id=>id!=='lv'));
  for(const [,id] of java.matchAll(/root\s*\.\s*then\s*\(\s*order\s*\(\s*"([a-z]+)"/g))registered.add(id);
  // A literal action list registers each name through the same command builder.
