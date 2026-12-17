@@ -858,12 +858,21 @@ createStreetscape({world,system,BlockPermutation,getVillages:()=>disabled?undefi
 // are harmless if another add-on cancels the corresponding world change.
 world.beforeEvents.playerBreakBlock.subscribe(event=>{
   if(event.block.dimension.id!=="minecraft:overworld")return;
-  const at={...event.block.location};system.run(()=>{if(!disabled && state)roads.invalidate(at);});
+  const at={...event.block.location};if(workforce?.stores.farmerReservedAt(at)){event.cancel=true;return;}system.run(()=>{if(!disabled && state)roads.invalidate(at);});
 });
 world.beforeEvents.explosion.subscribe(event=>{
   if(event.dimension.id!=="minecraft:overworld")return;
+  event.setImpactedBlocks(event.getImpactedBlocks().filter(b=>!workforce?.stores.farmerReservedAt(b.location)));
   const affected=event.getImpactedBlocks().map(b=>({...b.location}));
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
 
 clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+
+// Stable interaction hook also guards placement/seed use into the one reserved
+// work face. Public chests and all unreserved field cells stay accessible.
+world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
+ if(event.block.dimension.id!=="minecraft:overworld")return;
+ const p=event.block.location,offset={Up:[0,1,0],Down:[0,-1,0],North:[0,0,-1],South:[0,0,1],East:[1,0,0],West:[-1,0,0]}[event.blockFace]??[0,0,0];
+ if(workforce?.stores.farmerReservedAt(p)||(!event.block.getComponent("minecraft:inventory")||event.player.isSneaking)&&workforce?.stores.farmerReservedAt({x:p.x+offset[0],y:p.y+offset[1],z:p.z+offset[2]}))event.cancel=true;
+});

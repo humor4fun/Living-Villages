@@ -11,6 +11,7 @@ public final class LivingVillages implements ModInitializer {
   @Override
   public void onInitialize() {
     NativeStoreCustody.initialize();
+    FarmerFieldCustody.initialize();
     QuarryCustody.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();

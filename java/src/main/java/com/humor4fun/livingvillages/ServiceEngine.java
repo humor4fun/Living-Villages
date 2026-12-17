@@ -123,6 +123,7 @@ public final class ServiceEngine {
     if (FactionCustody.busy(staff))
       throw new IllegalArgumentException(
           "Staff has a pending faction transfer; repair/restart before this duty");
+    if(staff.role().equals("farmer")&&FarmerOrders.assigned(w,staff)&&!FarmerOrders.housed(w,town,staff))throw new IllegalArgumentException("Farmer needs a loaded intact assigned bed");
     if (!staff.role().equals(o.get("role").getAsString()) || staff.role().equals("citizen"))
       throw new IllegalArgumentException(
           "Assigned staff changed profession; cancel and create a new order");
@@ -183,6 +184,7 @@ public final class ServiceEngine {
           "Selected slot has pending faction custody; other slots remain usable");
     if (input >= from.size() || from.getStack(input).isEmpty())
       throw new IllegalArgumentException("Missing input: selected source slot is empty");
+    FarmerOrders.delivery(w, staff, from, from.getStack(input));
     int output = -1;
     for (int i = 0; i < to.size(); i++)
       if (!FactionCustody.reserved(to, i) && to.getStack(i).isEmpty()) {
