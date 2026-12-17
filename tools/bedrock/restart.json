@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "restart.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/restart.js",
+      "target": "restart.js",
+      "sha256": "193a79e1b96852ae2dd5077d65fd9ca732f3a997b5c79df221e9f8944a755a88"
+    },
+    {
+      "path": "tools/bedrock/templates/item-metadata.js",
+      "target": "item-metadata.js",
+      "sha256": "4d8a9ac25851b643611d27043a8beeb2c25cd7f97aee5b34f3cb7d33c31ca9b6"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "metadata_checkpoint"
+  ],
+  "restart_cases": [
+    "metadata_reload"
+  ],
+  "max_ticks": 1200
+}
