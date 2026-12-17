@@ -1,7 +1,7 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`be5d9622133e9c8cb48e1743ae7319758a2a6291`. Merged Route/pump/outfit assets and the
+`aac5506a2ebc90d4462667195e2ee4859bd2bd36`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
 
@@ -33,6 +33,18 @@ marker entity and blocks to the existing authored faction chapter. Focused tests
 import the mechanics entrypoint directly; no guide HTML/PDF is generated. These
 checks do not constitute a rerun of the failed full gate. Prior catalog output
 may only be reused through manager-verified input provenance.
+
+The later manager source run on `e0b5548` also failed: the public Java
+`claimvictory` command was absent from the authored command registry. That failed
+run remains failed; no native/npm jobs started. The command now has its actual
+player-only syntax, permissions, distance/world/record/ownership conditions,
+checked-save result and deferred monument behavior in the authored appendix and
+Java instructions. A focused test invokes the unchanged real command-reference
+verifier on `commandPages` source, including negative reproduction of the omitted
+registry entry and missing rendered instruction. The focused coverage audit also
+checks all actual gameplay modules, entities, blocks, recipes and entity-art
+files; the visible hostile marker uses the existing registered schematic. None
+of these checks replaces the manager's full source gate.
 
 ## Source-first gate plan
 

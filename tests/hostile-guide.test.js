@@ -4,8 +4,10 @@ import fs from 'node:fs';
 import {facts,renderSourcePaths} from '../tools/guidebook/data.mjs';
 import {illustrationSources} from '../tools/guidebook/render-catalog.mjs';
 import {authoredIllustrations,illustrationHelpers,verifyIllustrationBadges} from '../tools/guidebook/illustrations.mjs';
+import {JAVA_COMMANDS,commandPages} from '../guidebook/java.mjs';
+import {verifyCommandReference} from '../tools/guidebook/commands.mjs';
 import {mechanics} from '../guidebook/content.mjs';
-import {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS} from '../guidebook/coverage.mjs';
+import {TOPIC_SOURCES,ENTITY_TOPICS,BLOCK_TOPICS,ENTITY_ART,RECIPE_TOPICS} from '../guidebook/coverage.mjs';
 const F=facts(),sources=illustrationSources(F),art=illustrationHelpers(F,String);
 test('Hostile guide: actual authored schematic is registered, source-bound and used by mechanics entrypoint',()=>{
  const source=authoredIllustrations.find(s=>s.key==='hostile-sites');assert.equal(source.file,'hostile-sites.svg');
@@ -30,4 +32,32 @@ test('Hostile guide: closed registry rejects unknown SVG, wrong registered suffi
 test('Hostile guide: actual issue30 modules, native actor and marker blocks have authored faction coverage',()=>{
  for(const module of ['hostile-sites','hostile-markers'])assert(TOPIC_SOURCES.factions.includes(module));
  assert.equal(ENTITY_TOPICS.hostile_marker,'factions');for(const block of ['hostile_spawn_site','victory_monument'])assert.equal(BLOCK_TOPICS[block],'factions');
+});
+
+test('Hostile guide: actual public command enumeration verifies authored claimvictory syntax and rendered source instruction',()=>{
+ const h=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const pages=commandPages({}, {h,callout:(title,body)=>`<aside>${h(title)} ${h(body)}</aside>`}),html=pages.map(p=>p.body).join('');
+ const result=verifyCommandReference(process.cwd(),html);assert(result.java>30);assert(result.bedrock>0);
+ const command=JAVA_COMMANDS.find(c=>c.id==='claimvictory');assert.equal(command.syntax,'/livingvillages claimvictory <settlement-id>');
+ for(const term of ['128 blocks','same world','No operator','first unclaimed','checked save','three to eight'])assert(command.effect.includes(term),term);
+ assert.match(html,/data-guide-command="java:claimvictory"/);assert.match(html,/server console/);
+ assert.throws(()=>verifyCommandReference(process.cwd(),html.replace('data-guide-command="java:claimvictory"','data-omitted-command="java:claimvictory"')),/Missing Java command instruction claimvictory/);
+ // Recreate the original omission in the authored command list. Restore before
+ // the canonical serial test runner imports another module.
+ const index=JAVA_COMMANDS.indexOf(command);JAVA_COMMANDS.splice(index,1);
+ try{assert.throws(()=>verifyCommandReference(process.cwd(),html),/Document every public Java command/);}finally{JAVA_COMMANDS.splice(index,0,command);}
+});
+test('Hostile guide: full gameplay source and native-content coverage retain actual files and visible marker art',()=>{
+ const documented=new Set(Object.values(TOPIC_SOURCES).flat().map(name=>name+'.js'));
+ for(const file of fs.readdirSync('packs/living_villages_bp/scripts').filter(f=>f.endsWith('.js')))assert(documented.has(file),'Undocumented gameplay module '+file);
+ for(const [folder,key,mapping] of [['entities','minecraft:entity',ENTITY_TOPICS],['blocks','minecraft:block',BLOCK_TOPICS],['recipes',null,RECIPE_TOPICS]]){
+  for(const file of fs.readdirSync('packs/living_villages_bp/'+folder).filter(f=>f.endsWith('.json'))){
+   const definition=JSON.parse(fs.readFileSync('packs/living_villages_bp/'+folder+'/'+file,'utf8'));
+   const content=key?definition[key]:Object.entries(definition).find(([k])=>k.startsWith('minecraft:recipe_'))?.[1];
+   if(!content)continue;const id=content.description.identifier.replace('living_villages:','');assert(Object.hasOwn(mapping,id),'Missing '+folder+' guide coverage '+id);
+   if(folder==='entities'){assert(Object.hasOwn(ENTITY_ART,id),'Missing entity art decision '+id);if(ENTITY_ART[id])assert(fs.existsSync('guidebook/assets/'+ENTITY_ART[id]),'Missing authored/existing entity art '+id);}
+  }
+ }
+ assert.equal(ENTITY_ART.hostile_marker,'hostile-sites.svg');
+ for(const source of authoredIllustrations)assert(fs.existsSync(source.source),source.source);
 });
