@@ -94,7 +94,7 @@ function custody(){
  floor();const supplied=new ItemStack('minecraft:shears');supplied.nameTag='Native custody supply';supplied.setLore(['original native input']);supplied.setDynamicProperty('rancher:opaque','receipt-50');supplied.getComponent('minecraft:durability').damage=17;
  const carrier=dimension().spawnEntity('living_villages:rancher_custody',{x:1.5,y:120,z:.5});let itemId,complete=false;
  const native=carrier.getComponent('minecraft:inventory'),inv=native?.container;if(!inv||inv.size!==27||native.private!==true||native.canBeSiphonedFrom!==false)throw new Error('Real private native inventory contract differs');
- world.beforeEvents.entityItemPickup.subscribe(event=>{if(event.entity.id===carrier.id&&event.item.id!==itemId)event.cancel=true;else if(event.item.id===itemId&&event.entity.id!==carrier.id)event.cancel=true;});
+ world.beforeEvents.entityItemPickup.subscribe(event=>{if(event.entity.id===carrier.id&&(event.item.id!==itemId||event.item.getDynamicProperty('living_villages:rancher_drop')!==JSON.stringify({input:itemId,carrier:carrier.id})))event.cancel=true;else if(event.item.id===itemId&&event.entity.id!==carrier.id)event.cancel=true;});
  world.afterEvents.entityItemPickup.subscribe(event=>{
   if(event.entity.id!==carrier.id||complete)return;complete=true;
   system.run(()=>{
@@ -112,12 +112,12 @@ function custody(){
  });
  // This is the actual supplied TOOL for a private pickup/move probe, not
  // harvested produce or a fabricated animal-action result.
- const item=dimension().spawnItem(supplied,{x:1.5,y:120,z:.5});itemId=item.id;log('BEFORE',{carrier:carrier.id,input:itemId});
+ const item=dimension().spawnItem(supplied,{x:1.5,y:120,z:.5});itemId=item.id;item.setDynamicProperty('living_villages:rancher_drop',JSON.stringify({input:itemId,carrier:carrier.id}));log('BEFORE',{carrier:carrier.id,input:itemId});
  system.runTimeout(()=>{if(!complete)finish(false,'Native private pickup goal did not complete within its admitted window');},600);
 }
 function componentFeed(){
  floor();for(let x=-3;x<=5;x++)for(let z=-3;z<=3;z++)if(x===-3||x===5||z===-3||z===3)dimension().getBlock({x,y:120,z}).setType('minecraft:oak_fence');const parents=[];let child;
- world.afterEvents.entitySpawn.subscribe(event=>{if(event.cause===EntityInitializationCause.Born&&event.entity.typeId==='minecraft:cow'&&Math.hypot(event.entity.location.x,event.entity.location.z)<12)child=event.entity.id;});
+ world.afterEvents.entitySpawn.subscribe(event=>{if(event.cause===EntityInitializationCause.Born&&event.entity.typeId==='minecraft:cow'&&event.entity.location.y>=119&&event.entity.location.y<=124&&Math.hypot(event.entity.location.x,event.entity.location.z)<12)child=event.entity.id;});
  for(let i=0;i<2;i++){const cow=dimension().spawnEntity('minecraft:cow',{x:1.5,y:120,z:i*2+.5});cow.triggerEvent('minecraft:spawn_adult');parents.push(cow);dimension().spawnItem(new ItemStack('minecraft:wheat'),cow.location);}
  log('BEFORE',{parents:parents.map(e=>e.id),hypothesis:'Native pickup/eat_carried_item plus otherwise unchanged pinned cow breedable/AI can consume accepted species food and enter native mating; NO love event or child is invoked'});
  system.runTimeout(()=>{

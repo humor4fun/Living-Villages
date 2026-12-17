@@ -71,6 +71,17 @@ changed/merged identities/counts are refused, not reconstructed.
 
 ## Pickup, delivery and recovery
 
+The v2 journal is a dynamic property on the **same native carrier** as the
+actual private inventory, with a monotonic revision. The world index is a
+recoverable pointer/status copy, not authority to replay a delivery. Loaded
+original carriers can repair stale/missing index metadata without creating or
+copying cargo; native animal/staff/cart markers prevent new registration from
+interpreting an unloaded or missing authority as unowned. Genuine native death
+facts can be retained conservatively in the index while the owner is unloaded
+and merged into its original journal on return. Unsupported provisional v1
+Rancher-authority bytes are held, not converted into items; ordinary older worker
+birth/save records are separately preserved as described below.
+
 The journal declares the **one exact item entity** before the private carrier
 moves within native pickup range. Native before-pickup admits only that item to
 an empty native owner and blocks player/unproven pickup of held produce. Living
@@ -79,7 +90,9 @@ The native pickup goal performs the ownership transfer; script does not clone a
 drop into an inventory and delete the original. A successful native callback
 records the claim. Interrupted callback recovery requires the sole saved intent,
 actual matching private cargo and absent original source; contradictory evidence
-holds both owners. No public after-image authorizes an item refund.
+holds both owners. No public after-image authorizes an item refund. A missing temporary item proof
+can be restored only from the exact saved native drop identity/event record;
+contradictory proof or altered/merged item identity is preserved and refused.
 
 Delivery records actual private slots, original claims and target native cart ID
 before moving each entire stack natively into an empty recipient slot. Before/
@@ -138,7 +151,8 @@ installed as a production vanilla override. All plans must bind exact source,
 runtime/helper/input closure, qualified namespace/owned launcher, terminal exit,
 cleanup, logs and explicit manager slot. No engine has been launched here.
 
-Port fixtures cover authority, protected animals, exact event provenance, native
+Twenty-one port fixtures cover authority, authoritative owner/index failure and
+stale-index retirement/delivery, protected animals, exact event provenance, native
 transfer failure boundaries, interrupted pickup, opaque cargo, full/dead carts,
 staff death, changed/merged identities, drop-claim release, old birth quarantine
 and the real-dispenser-call path. They model engine ports and cannot qualify
