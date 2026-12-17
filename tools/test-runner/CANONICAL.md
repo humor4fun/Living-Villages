@@ -321,3 +321,13 @@ committed head, independent source review, then distinct exact combined gates.
 Generated guide/PDF/release work remains paused under current manager artifact
 policy. Synthetic adapter fixtures are not full gates or Minecraft/Android/Xbox
 acceptance. Full tests require a slot; never self-admit from this static result.
+
+## Independent native profile preparation (issue 257)
+
+For new, separately reviewed/admitted attempts, see
+[`tools/java/NATIVE_PROFILES.md`](../java/NATIVE_PROFILES.md). The tracked profile
+provisioner reuses these input guards, source identity, bounded owned observer
+and exact required-case checker. Preparation runs no build/server and grants no
+slot. Its first implementation is fixture-qualified only; actual clean-home,
+endpoint and concurrency qualification remain separate master-granted work.
+Keep active/historical plans and held inputs unchanged.
