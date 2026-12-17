@@ -13,10 +13,10 @@ final class ClearingFrontier {
   private static final List<BlockPos> REACH=new ArrayList<>();
   static {for(int x=-3;x<=3;x++)for(int y=-3;y<=3;y++)for(int z=-3;z<=3;z++)if(x*x+y*y+z*z<=16)REACH.add(new BlockPos(x,y,z));}
   private static final class Search {
-    final String token;final BlockPos start;final Map<Long,JsonObject> cells=new HashMap<>();
+    final String token;final BlockPos start;final Set<Long> excluded;final Map<Long,JsonObject> cells=new HashMap<>();
     final Map<Long,Long> parents=new HashMap<>();final ArrayDeque<BlockPos> queue=new ArrayDeque<>(),route=new ArrayDeque<>();
     int indexed,offset;BlockPos node,trace;Choice choice;boolean invalid,exhausted;
-    Search(String token,BlockPos start){this.token=token;this.start=start.toImmutable();queue.add(this.start);parents.put(start.asLong(),start.asLong());}
+    Search(String token,BlockPos start,Set<Long> excluded){this.excluded=Set.copyOf(excluded);this.token=token;this.start=start.toImmutable();queue.add(this.start);parents.put(start.asLong(),start.asLong());}
   }
   static void reset(WorkerEntity worker){SEARCHES.remove(worker);ClearingApproach.stop(worker);}
   static void blocked(WorkerEntity worker){var s=SEARCHES.get(worker);if(s!=null)s.invalid=true;}
@@ -26,12 +26,15 @@ final class ClearingFrontier {
     }
   }
   static Choice step(ServerWorld w,WorkerEntity worker,String token,JsonArray cells,net.minecraft.nbt.NbtCompound plan) {
+    return step(w,worker,token,cells,plan,Set.of());
+  }
+  static Choice step(ServerWorld w,WorkerEntity worker,String token,JsonArray cells,net.minecraft.nbt.NbtCompound plan,Set<Long> excluded) {
     token=token+":"+worker.role();var s=SEARCHES.get(worker);
-    if(s==null||!s.token.equals(token)||s.invalid){reset(worker);s=new Search(token,worker.getBlockPos());SEARCHES.put(worker,s);}
+    if(s==null||!s.token.equals(token)||!s.excluded.equals(excluded)||s.invalid){reset(worker);s=new Search(token,worker.getBlockPos(),excluded);SEARCHES.put(worker,s);}
     int budget=BUDGET;
     while(s.indexed<cells.size()&&budget-->0) {
       int index=s.indexed++;var c=cells.get(index).getAsJsonObject();var at=ClearingOrders.pos(c.getAsJsonObject("at"));String kind=c.get("kind").getAsString();
-      if(index>=plan.getInt("progress")&&!plan.getCompound("completed").getBoolean(Long.toString(at.asLong()))
+      if(!excluded.contains(at.asLong())&&index>=plan.getInt("progress")&&!plan.getCompound("completed").getBoolean(Long.toString(at.asLong()))
           &&(kind.equals("delivery")||worker.role().equals(kind.equals("tree")?"lumberjack":"miner")))s.cells.put(at.asLong(),c);
     }
     if(s.indexed<cells.size())return null;

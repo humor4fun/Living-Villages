@@ -27,6 +27,7 @@ public final class ClearingProtection {
     if(!proof.contains("sections"))proof.put("sections",new NbtCompound());return proof;
   }
   public static void changed(ServerWorld w,net.minecraft.world.chunk.WorldChunk physical,BlockPos at) {
+    ClearingAccess.changed(w,at);
     ClearingFrontier.changed(w,at);
     var chunk=(AttachmentTarget)physical;var origin=chunk.getAttached(ORIGIN);
     chunk.setAttached(ORIGIN,remember(origin,at)); // An old/load-time mutation is not a generation receipt.
@@ -63,6 +64,7 @@ public final class ClearingProtection {
     var bits=old.clone();int index=((at.getY()&15)<<8)|((at.getZ()&15)<<4)|(at.getX()&15);bits[index>>>6]|=1L<<(index&63);sections.putLongArray(section,bits);next.put("sections",sections);return next;
   }
   public static void placed(ServerWorld w,BlockPos at) {
+    ClearingAccess.changed(w,at);ClearingFrontier.changed(w,at);
     var chunk=(AttachmentTarget)w.getWorldChunk(at);chunk.setAttached(PLACED,remember(chunk.getAttached(PLACED),at));w.getWorldChunk(at).setNeedsSaving(true);
   }
   static boolean protectedIn(NbtCompound r,BlockPos at) {

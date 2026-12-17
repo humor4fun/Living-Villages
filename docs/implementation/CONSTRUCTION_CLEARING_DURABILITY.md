@@ -346,3 +346,82 @@ native world, and no speculative grouped-world harness was added. Bedrock's real
 physical tool/loot/wear/reload qualification remains assigned and pending; neither
 platform is removed. Authored guide sources were updated; rendering/PDF/release
 artifacts remain paused.
+
+
+## Remaining-support review continuation (not yet observed in the engine)
+
+The independent ffffa2 review describes a **static possible self-blocking** case:
+a near commissioned bridge support could be removed before far-side commissioned
+work. No old-head native run has demonstrated that failure. The new fixtures trace
+actual `ClearingOrders` store previsit, frontier proposal, navigation and producer;
+they do not substitute a direct `begin` call for dispatch. Their results are still
+unrun, so this document does not call the old defect observed.
+
+`ClearingAccess` now qualifies a proposal before tool issuance. Its exact
+one-cell-to-air, native `BlockView` afterimage checks a real supported return to
+the registered output store. It shares the native collision, step, dry-space and
+outline-ray predicates with actual walking. Deleting a block that is not a
+standing support cannot remove a current walking node; a walking-support cut
+also checks pending work from every immutable segment, including inactive partial
+and old monotonic-complete batches via `ClearingJournal.batchWork`.
+
+The remaining-work **envelope is a necessary test, not a physical world or a
+complete demolition-sequence proof**. Approved remaining cells may be air for
+body/headroom/ray checks or retain their native floor support. It deliberately
+includes possible later clearance states: failure means that proposed cut has no
+possible supported approach to some remaining work in the loaded removal-only
+plot. Success alone does not establish a consistent legal sequence of future
+excavations, tree dependencies or neighbor-update physics. It never directs a
+worker through virtual air and never proves tool/item custody. Those obligations
+still use actual native navigation, source/protection checks and physical receipts.
+The full feature remains unverified; more complex access/dependency cases may
+require stronger qualification before the destructive backend can be enabled.
+
+Enumeration, return search and envelope search use bounded 32-cell/node/face
+windows with no total plot cutoff. A rejected support is deferred while the
+actual frontier tries another approved face or frozen segment. A final floor
+support can still be harvested from a safe stance. Read-footprint block and
+placement changes, chunk load/unload, actor-stance changes or native progress
+invalidate cached qualification/defer state. Native tool/source IO hooks require
+that qualification to remain current. A restart rebuilds it before a new debit;
+already accepted private source/tool receipts retain the existing settlement path.
+The native journal cursor/geometry and old construction formats are unchanged.
+
+Four actual `ClearingSupportGameTests` are authored: sole bridge with far work in
+a later frozen batch, viable alternate route, complete commissioned corridor-floor
+removal, and blocked access with no tool/terrain debit. They create a physical
+home/intact bed, registered housed resident, exact real tool and native store;
+use actual Orders dispatch/navigation; and save native raw source/credit/tool
+images plus position/proposal/cursor traces under the owned test world's
+`living_villages/access-fixtures`. Controlled `fixtureNatural` setup is explicitly
+not a generation-provenance claim. All four cases remain **uncompiled/unrun** on
+this new source. Their raw first proposal and first issued operation will decide
+whether the proposed old ordering concern is actually exercised.
+
+For a separately admitted partial mechanics run, the tracked Gradle option
+`-PclearingSupportOnly=true` changes only the generated gametest descriptor to
+this four-case class and excludes the separate cold-restart entrypoint. The
+canonical tracked manifest retains every upstream/native registration, including
+Baker's. The resource task declares the option as an input; the default invocation
+copies the full canonical manifest again. This new configuration is unrun and
+needs manager validation before admission. `verify-clearing-durability.py
+--support-only` requires exactly these four server cases and all ClearingJournalTest
+cases, rejects extra/missing/duplicate cases, and labels the result PARTIAL.
+It cannot satisfy the default full gate. Offline synthetic XML guard tests prove
+only that report contract, not Minecraft mechanics or physical provenance.
+
+Requested sequence remains fresh exact-source compile/configuration, admitted
+four-case actual mechanics plus affected units, six cold baseline scenarios with
+12 distinct seed/resume starts, and only then the separately admitted 96-case/
+192-start matrix and remaining full gates. The normal Gradle DAG includes
+`exportCatalog`; no Gradle/export/native task was executed here. Native resource
+budget includes each server's 512 MiB heap + 256 MiB metaspace + 64 MiB code cache,
+the possible 2 GiB Gradle driver, Python/launchers and native/library/OS overhead;
+512 MiB is not the total job budget. Guide/PDF/package/release artifacts stay paused.
+
+The manager's fresh 35-source Java21 qualification for **ffffa2 only** passed API/
+typecheck in 3.32 s, 238,560 KiB process RSS. Qualification packet SHA-256:
+`b900a136a4d5749099d4624eda7de940c5af48031bf171ccb69e0e18031cb64d`.
+This is historical compilation, not a pass on the changed head or a behavior,
+unit, server, reload, device or full-feature result. Both-edition/provenance/
+transport/restart scope remains assigned; `VERIFIED` stays false.

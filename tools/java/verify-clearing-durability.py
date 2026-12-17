@@ -2,8 +2,12 @@
 from pathlib import Path
 import hashlib
 import json
+import sys
 import xml.etree.ElementTree as ET
 
+if sys.argv[1:] not in ([], ['--support-only']):
+    raise SystemExit('Usage: verify-clearing-durability.py [--support-only]')
+support_only = sys.argv[1:] == ['--support-only']
 server = Path('java/build/reports/gametest.xml')
 units = sorted(Path('java/build/test-results/test').glob('TEST-*ClearingJournalTest.xml'))
 if not units:
@@ -20,6 +24,10 @@ def cases(report):
     return found
 
 required_server = [
+    'actualDispatchRetainsSoleBridgeUntilFarSideWorkThenClearsItsCommissionedFloor',
+    'actualDispatchCanClearBridgeFirstWhenNativeWalkingUsesAnAlternateReturnRoute',
+    'actualDispatchCompletesEveryCommissionedCorridorFloorWithoutBanningSupportHarvest',
+    'actualDispatchWithNoSupportedRemainingAccessWaitsWithoutToolOrTerrainDebit',
     'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders',
     'actualNativeStructureStartBoundsProtectNaturalLookingForeignBuildWithoutWholeChunkLock',
     'actualNativeRaycastAndLivingSupportPreventHiddenFaceAndOwnFloorToolIssuance',
@@ -48,6 +56,7 @@ required_server = [
     'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign',
 ]
 required_units = [
+    'accessEnumerationReadsInactivePartialBatchProofWithoutInventingCompletionFromCurrentCursor',
     'overlappingCrewsCannotIssueTheSameFaceBeforeTheOriginalNativeOperationRetires',
     'generationReceiptPreservesLoadTimeChangesAndMalformedBitmapsRemainConservative',
     'noncontiguousFrontierProofSurvivesRestartWithoutMovingTheFrozenCursorAcrossAHole',
@@ -71,11 +80,16 @@ required_units = [
     'preimagesTraverseTheEntireLargeFrozenTemplateWithoutSkippingOrRewritingLegacyJournals',
     'placementBitsScalePast8192WithoutBlockingUneditedNaturalCellsAndKeepLegacyMarkers',
 ]
-for required, actual in [(required_server, cases(server)), (required_units, [case for p in units for case in cases(p)])]:
+server_cases = cases(server)
+if support_only:
+    required_server = required_server[:4]  # Explicit partial mechanics admission, never the full gate.
+    if len(server_cases) != len(required_server):
+        raise SystemExit('Unexpected/missing server cases outside the four-case support-only admission')
+for required, actual in [(required_server, server_cases), (required_units, [case for p in units for case in cases(p)])]:
     for name in required:
         matched = [c for c in actual if name.lower() in c.get('name', '').lower()]
         if len(matched) != 1:
             raise SystemExit('Required native case did not execute exactly once: ' + name)
 print(json.dumps({'reports': [{'path': str(p), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()} for p in [server, *units]],
                   'required_server': required_server, 'required_units': required_units,
-                  'scope': 'Java native source/tool/admission fixtures only; full issue24 acceptance remains incomplete'}))
+                  'support_only': support_only, 'scope': 'PARTIAL four support/dispatch GameTests plus full ClearingJournalTest; NOT full Java/issue24 readiness' if support_only else 'Java native source/tool/admission fixtures only; full issue24 acceptance remains incomplete'}))

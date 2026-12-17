@@ -46,7 +46,7 @@ final class ClearingOrders {
     return j.activeOrder(id)||j.ids().stream().anyMatch(operation->j.get(operation).getUuid("order").equals(id));
   }
   static void initialize() {
-    ClearingApproach.initialize();
+    ClearingApproach.initialize();ClearingAccess.initialize();
     net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.register((server, w) -> {
       if ((java.nio.file.Files.exists(journalPath(w)) || java.nio.file.Files.exists(journalPath(w).resolveSibling(journalPath(w).getFileName() + ".initialized")))) try { journal(w); }
       catch (IOException ex) { throw new IllegalStateException("Cannot load retained native clearing authority", ex); }
@@ -62,7 +62,7 @@ final class ClearingOrders {
         if(found)continue;
         try {
           var producer=PRODUCERS.get(w);producer.step(id,true,true);r=retained.get(id);
-          if(Set.of("done","aborted").contains(r.getString("phase"))){producer.retire(id);retained.cancelOrder(r.getUuid("order"));}
+          if(Set.of("done","aborted").contains(r.getString("phase"))){producer.retire(id);retained.cancelOrder(r.getUuid("order"));ClearingAccess.retire(w,r.getUuid("order"));}
         }catch(IOException ex){LivingVillages.LOGGER.warn("Orphan clearing settlement waits: {}",ex.getMessage());}
         break; // At most one orphan physical phase per work turn.
       }
@@ -301,11 +301,12 @@ final class ClearingOrders {
     if(!terminal.isEmpty()) {
       if(!terminal.getString("binding").equals(o.get("binding").getAsString()))throw new IOException("Terminal native order binding differs");
       if(!p.isEmpty())j.finishOrder(uuid,terminal.getString("state"));
+      ClearingAccess.retire(w,uuid);
       o.addProperty("state",terminal.getString("state"));o.add("operation",JsonNull.INSTANCE);SettlementState.get(w).checkpoint(w);return true;
     }
     if(p.getBoolean("cancelled")) {
       o.addProperty("cancel",true);if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
-      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");return true;
+      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");ClearingAccess.retire(w,uuid);return true;
     }
     if (p.isEmpty()) {
       if (!allowBegin || !o.get("reviewComplete").getAsBoolean() || o.get("state").getAsString().equals("review") || o.get("cancel").getAsBoolean()) return false;
@@ -342,7 +343,7 @@ final class ClearingOrders {
     int cursor = p.getInt("progress"); o.addProperty("cursor", cursor); o.add("operation", JsonNull.INSTANCE);
     if (o.get("cancel").getAsBoolean()) {
       if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
-      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");ClearingScan.close(w,uuid);return true;
+      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");ClearingAccess.retire(w,uuid);ClearingScan.close(w,uuid);return true;
     }
     if (!binding(town).equals(p.getString("binding"))) throw new IOException("Commissioned design changed; cancel after native settlement");
     int batchCount=p.contains("survey",9)?p.getList("survey",9).size():p.getInt("surveyCount");
@@ -372,11 +373,14 @@ final class ClearingOrders {
           WORK_STORES.put(worker,output);ClearingFrontier.reset(worker);
         }
         String token=uuid+":"+batch+":"+cursor+":"+p.getCompound("completed").getSize();
-        var choice=ClearingFrontier.step(w,worker,token,o.getAsJsonArray("cells"),p);
+        var choice=ClearingFrontier.step(w,worker,token,o.getAsJsonArray("cells"),p,ClearingAccess.excluded(w,uuid,j));
         if(choice==null){exhausted&=ClearingFrontier.exhausted(worker);continue;}
         var cell=choice.cell();Class<? extends Item> tool=switch(cell.get("tool").getAsString()){case "axe"->AxeItem.class;case "shovel"->ShovelItem.class;default->PickaxeItem.class;};
         try {
-          ClearingApproach.stop(worker);String id=producer.begin(uuid,worker,pos(cell.getAsJsonObject("at")),cell.get("before").getAsString(),output,tool);
+          ClearingApproach.stop(worker);var access=ClearingAccess.prepare(w,worker,uuid,j,pos(cell.getAsJsonObject("at")),output);
+          if(access==ClearingAccess.Status.CHECKING){o.addProperty("reason","Checking safe return and remaining frozen work before tool issuance");o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;}
+          if(access==ClearingAccess.Status.DEFERRED){ClearingFrontier.reset(worker);o.addProperty("reason","Retaining this walking support; complete dependent far-side work or restore an alternate loaded supported approach");o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;}
+          String id=producer.begin(uuid,worker,pos(cell.getAsJsonObject("at")),cell.get("before").getAsString(),output,tool);
           WORK_STORES.remove(worker);ClearingFrontier.reset(worker);
           for(var crew:o.getAsJsonObject("crew").entrySet()){var other=w.getEntity(UUID.fromString(crew.getValue().getAsString()));if(other instanceof WorkerEntity staff){WORK_STORES.remove(staff);ClearingFrontier.reset(staff);}}
           o.addProperty("operation",id);o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;
@@ -390,7 +394,7 @@ final class ClearingOrders {
       if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
       forceSettlement(w,town);if(batchCount>1)j.switchBatch(uuid,(batch+1)%batchCount);
       for(var crew:o.getAsJsonObject("crew").entrySet()){var actor=w.getEntity(UUID.fromString(crew.getValue().getAsString()));if(actor instanceof WorkerEntity worker){WORK_STORES.remove(worker);ClearingFrontier.reset(worker);}}
-      o.addProperty("reason","Searching the next frozen frontier segment; expose a dry supported entrance if no segment has safe access");
+      o.addProperty("reason",ClearingAccess.excluded(w,uuid,j).isEmpty()?"Searching the next frozen frontier segment; expose a dry supported entrance if no segment has safe access":"Retaining commissioned supports: restore loaded safe access to remaining work, complete far-side work or cancel");
     }else o.addProperty("reason",shortage==null?"Searching/walking the exposed frozen frontier in bounded work turns":shortage.getMessage());
     o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;
   }
@@ -452,7 +456,7 @@ final class ClearingOrders {
     if(watch.invalid)throw new ClearingHarvest.Wait("A checked plot cell changed; repeat the bounded final check");
     job.remove("clearingRequired");
     o.addProperty("state", "clear"); o.addProperty("reason", "All checked harvest settled and original plot clear; original funding/construction resumes");
-    forceSettlement(w,town);journal(w).finishOrder(uuid,"clear");ClearingScan.close(w,uuid);BINDINGS.remove(job);return true;
+    forceSettlement(w,town);journal(w).finishOrder(uuid,"clear");ClearingAccess.retire(w,uuid);ClearingScan.close(w,uuid);BINDINGS.remove(job);return true;
   }
 
   static void approve(ServerPlayerEntity player, JsonObject town, UUID uuid) {
