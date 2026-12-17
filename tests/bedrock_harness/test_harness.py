@@ -17,6 +17,7 @@ from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
 from tools.bedrock import supervisor
+from tools.bedrock.layout_probe import LayoutProtocol, CHECKS
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
 FAKE = str(Path(__file__).with_name("fake_server.py").resolve())
@@ -156,6 +157,14 @@ class HarnessTests(unittest.TestCase):
                 self.assertEqual(p['limits']['rss_kib'],4*1024*1024);self.assertEqual(p['limits']['cpus'],2)
                 self.assertEqual(p['archive_sha256'],runner.digest(root/'fixture.zip'))
                 self.assertEqual(p['native_argv'],runner.execution_argv(p))
+                self.assertTrue((run/'engine').is_dir());self.assertEqual(list((run/'engine').iterdir()),[])
+                argv=p['native_argv'];bind=argv.index('--bind');ro=argv.index('--ro-bind',argv.index('--ro-bind')+1)
+                self.assertLess(bind,ro);self.assertEqual(argv[bind:bind+3],['--bind',str(run),'/run'])
+                self.assertEqual(argv[ro:ro+3],['--ro-bind',str(engine),'/run/engine'])
+                self.assertNotIn('/engine',argv)
+                self.assertEqual(os.readlink(run/'bedrock_server'),'/run/engine/bedrock_server')
+                self.assertEqual(os.readlink(run/'behavior_packs/vanilla'),'/run/engine/behavior_packs/vanilla')
+
                 self.assertEqual(p['identity']['max_ticks'],1200)
 
                 self.assertEqual(p['layout_sha256'],runner.layout_hash(run))
@@ -198,6 +207,25 @@ class HarnessTests(unittest.TestCase):
         raw=empty_structure();self.assertEqual(raw[:3],b'\x0a\x00\x00')
         self.assertLess(len(raw),70000);self.assertIn(struct.pack('<i',8192),raw)
         self.assertIn(b'block_indices',raw);self.assertIn(b'structure_world_origin',raw)
+
+    def test_mount_layout_requires_private_empty_mountpoint_and_noop_invariants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            run=Path(tmp);plan={'run':str(run),'engine':'/fake-engine'}
+            with self.assertRaises(EvidenceError):runner.mount_argv(plan)
+            (run/'engine').mkdir();argv=runner.mount_argv(plan)
+            first=argv.index('--bind');second=argv.index('--ro-bind',argv.index('--ro-bind')+1)
+            self.assertLess(first,second);self.assertEqual(argv[second+2],'/run/engine')
+            (run/'engine/unexpected').write_text('no overlay masking')
+            with self.assertRaisesRegex(EvidenceError,'must be empty'):runner.mount_argv(plan)
+        ns=(runner.TOOLS/'ns_exec.py').read_text()
+        self.assertIn('"/run/engine/bedrock_server"',ns);self.assertIn('"LD_LIBRARY_PATH": "/run/engine"',ns)
+        self.assertNotIn('"/engine',ns)
+        row={'token':'offline','kind':'READY','checks':{k:True for k in CHECKS}}
+        p=LayoutProtocol('offline');p.line('[LV26-LAYOUT] '+json.dumps(row))
+        p.line('[LV26-LAYOUT] '+json.dumps({'token':'offline','kind':'END'}));p.complete()
+        for key in CHECKS:
+            bad=copy.deepcopy(row);bad['checks'][key]=False
+            with self.subTest(check=key),self.assertRaises(EvidenceError):LayoutProtocol('offline').line('[LV26-LAYOUT] '+json.dumps(bad))
 
     def test_official_archive_directory_rows_are_verified_without_relaxing_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
