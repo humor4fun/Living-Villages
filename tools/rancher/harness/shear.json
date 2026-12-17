@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "shear.js",
+  "files": [
+    {
+      "path": "tools/rancher/harness/shear.js",
+      "target": "shear.js",
+      "sha256": "4b4536cb0a21a4df21205574050ab9bfd53ef8675aa0ba99c0db20c805f68eef"
+    },
+    {
+      "path": "tools/rancher/harness/actions.js",
+      "target": "actions.js",
+      "sha256": "1015d255d80157143941830484343b3559181fbecbcc4fb6761604ccdf54992b"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "native_shear"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}
