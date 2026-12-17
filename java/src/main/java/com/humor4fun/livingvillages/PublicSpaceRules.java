@@ -80,15 +80,43 @@ final class PublicSpaceRules {
     var lines = new ArrayList<String>();
     String line = "";
     for (String word : name.split(" ")) {
-      if (word.length() > 15) throw new IllegalArgumentException("Building name needs shorter words");
+      if (word.length() > 15) word = word.substring(0,12) + "...";
       if (!line.isEmpty() && line.length() + word.length() + 1 > 15) {
         lines.add(line); line = "";
       }
       line += (line.isEmpty() ? "" : " ") + word;
     }
     if (!line.isEmpty()) lines.add(line);
-    if (lines.size() > 4) throw new IllegalArgumentException("Building name exceeds native plaque");
+    if (lines.size() > 4) {
+      lines = new ArrayList<>(lines.subList(0,4));
+      String last = lines.get(3);
+      lines.set(3,last.substring(0,Math.min(12,last.length())) + "...");
+    }
     return lines;
+  }
+
+  static String shortCount(long n) {
+    long[] sizes = {1_000_000_000_000L,1_000_000_000L,1_000_000L,1_000L};
+    String[] suffixes = {"t","b","m","k"};
+    for (int i=0;i<sizes.length;i++) if(n>=sizes[i]) return (n/sizes[i])+suffixes[i];
+    return Long.toString(n);
+  }
+
+  static List<String> plaqueValues(JsonObject building, JsonObject plan) {
+    var needs=remaining(building,plan); var armor=armor(building);
+    long level=integer(armor,"level",0), max=level*integer(plan,"points",0);
+    String r="R: "+shortCount(level), b="B: "+(max==0 ? 0 : (long)Math.floor((double)integer(armor,"durability",0)/max*100))+"%";
+    String l="L: "+shortCount(integer(needs,"logs",0)), m="M: "+shortCount(integer(needs,"minecraft:cobblestone",0));
+    return (r+" "+b).length()<=15 ? List.of(r+" "+b,l,m,"Use builder") : List.of(r,b,l,m);
+  }
+
+  // Recognize our prior value layout without treating arbitrary player text as managed.
+  static boolean managedValues(List<String> lines) {
+    String count="[0-9]+[kbmt]?";
+    return (lines.get(0).matches("R: "+count+" B: [0-9]+%")
+        && lines.get(1).matches("L: "+count) && lines.get(2).matches("M: "+count) && lines.get(3).equals("Use builder"))
+        || (lines.get(0).matches("R: "+count) && lines.get(1).matches("B: [0-9]+%")
+        && lines.get(2).matches("L: "+count) && lines.get(3).matches("M: "+count));
   }
 
   private PublicSpaceRules() {}
