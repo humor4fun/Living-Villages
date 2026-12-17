@@ -8,6 +8,7 @@ import re
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from execution import validate_execution
 from prepare import require, sha256, version_for_tag, SHA
 
 class SafeRedirect(HTTPRedirectHandler):
@@ -119,9 +120,12 @@ def validate_files(folder):
     require(folder.is_dir(), 'Missing prepared release directory')
     require(not any(p.is_symlink() or not p.is_file() for p in folder.iterdir()), 'Release directory must contain only regular files')
     files = {p.name: p.read_bytes() for p in folder.iterdir()}
+    return validate_payload(files)
+
+def validate_payload(files):
     require('release-provenance.json' in files and 'SHA256SUMS.txt' in files, 'Missing release provenance/checksums')
     provenance = json.loads(files['release-provenance.json'])
-    require(provenance['schema'] == 1 and SHA.fullmatch(provenance['commit']), 'Invalid provenance')
+    require(provenance['schema'] == 2 and SHA.fullmatch(provenance['commit']), 'Invalid provenance')
     version = version_for_tag(provenance['tag'])
     require(version == provenance['version'], 'Release provenance version differs from tag')
     java_version = provenance['javaVersion']
@@ -134,6 +138,19 @@ def validate_files(folder):
     require({entry['name'] for entry in assets} == set(files) - {'SHA256SUMS.txt', 'release-provenance.json'}, 'Unexpected release files')
     for entry in assets:
         require(entry['sha256'] == sha256(files[entry['name']]) and entry['size'] == len(files[entry['name']]), 'Release provenance hash differs')
+    for field in ('guideSourceDigest', 'javaContentDigest'):
+        require(isinstance(provenance.get(field), str) and re.fullmatch(r'[0-9a-f]{64}', provenance[field]), 'Invalid content digest')
+    builds = provenance.get('verifiedBuilds', [])
+    require(len(builds) == 4, 'Missing required verified builds')
+    for build, kind, host in zip(builds, ['bedrock', 'java', 'java', 'guide'],
+                                 ['ubuntu-latest', 'ubuntu-latest', 'macos-latest', 'ubuntu-latest']):
+        require(build.get('commit') == provenance['commit'] and build.get('version') == version, 'Build source differs from release')
+        if kind != 'guide':
+            require(build.get('kind') == kind and build.get('platform') == host, 'Build platform differs')
+            require(build.get('javaVersion') == java_version, 'Build Java version differs')
+        else:
+            require(build.get('sourceDigest') == provenance['guideSourceDigest'], 'Guide source digest differs')
+        validate_execution(build, kind, host)
     return provenance, files
 
 def asset_map(release):
@@ -149,7 +166,17 @@ def publish(client, folder):
     require(client.tag_commit(tag) == commit, 'Remote tag changed or differs from prepared source')
     marker = '<!-- living-villages-release ' + tag + ' ' + commit + ' -->'
     release = client.release(tag)
-    body = marker + '\n\nPrototype prerelease built from `' + commit + '`.\n\nBedrock npm tests/checks, native Java Linux/macOS server tests and the illustrated Letter guide checks passed in GitHub Actions. Download the add-on, Java JAR/Mac kit, printable guide or offline web guide below. `SHA256SUMS.txt` and `release-provenance.json` record the exact files and source.\n\nGraphical Minecraft, Android and Xbox device acceptance is separate; these builds do not establish a device playtest.\n'
+    descriptions = []
+    for build in provenance['verifiedBuilds']:
+        e = build['execution']
+        label = {'hosted': 'GitHub Actions hosted', 'self-hosted': 'GitHub Actions self-hosted', 'local': 'local'}[e['environment']]
+        identity = '' if e['environment'] == 'local' else ' (run ' + e['runId'] + ', attempt ' + e['runAttempt'] + ')'
+        descriptions.append('- ' + e['kind'] + ': ' + e['os'] + ', ' + label + identity + '; required gates passed.')
+    body = (marker + '\n\nPrototype prerelease built from `' + commit + '`.\n\nVerified execution:\n'
+            + '\n'.join(descriptions)
+            + '\n\nDownload the add-on, Java JAR/Mac kit, printable guide or offline web guide below. '
+              '`SHA256SUMS.txt` and `release-provenance.json` record the exact files, source and execution receipts.\n\n'
+              'Graphical Minecraft, Android and Xbox device acceptance is separate; these builds do not establish a device playtest.\n')
     if release is None:
         release = client.create(tag, commit, body)
     require(marker in (release.get('body') or ''), 'Existing release is not owned by this source commit; leave it unchanged')
@@ -159,12 +186,11 @@ def publish(client, folder):
         # A rerun may have different binary ZIP/PDF bytes. Validate the already
         # published set against its own recorded checksums, then leave it intact.
         require(set(remote) == set(files), 'Published release is incomplete; do not replace public assets automatically')
-        remote_provenance = json.loads(client.download(remote['release-provenance.json']))
+        downloaded = {name: client.download(asset) for name, asset in remote.items()}
+        for name, digest in parse_sums(downloaded['SHA256SUMS.txt']).items():
+            require(name in downloaded and sha256(downloaded[name]) == digest, 'Published asset is corrupt: ' + name)
+        remote_provenance, _ = validate_payload(downloaded)
         require(remote_provenance['commit'] == commit and remote_provenance['tag'] == tag and remote_provenance['version'] == provenance['version'] and remote_provenance['javaVersion'] == provenance['javaVersion'], 'Published source differs')
-        expected = parse_sums(client.download(remote['SHA256SUMS.txt']))
-        require(set(expected) == set(remote) - {'SHA256SUMS.txt'}, 'Published checksum inventory differs')
-        for name, digest in expected.items():
-            require(sha256(client.download(remote[name])) == digest, 'Published asset is corrupt: ' + name)
         require(client.tag_commit(tag) == commit, 'Remote tag moved during verification')
         return 'already-published'
     for name, data in sorted(files.items()):
