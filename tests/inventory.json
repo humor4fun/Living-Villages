@@ -242,5 +242,9 @@
   {
     "path": "tests/hostile-authority.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/hostile-guide.test.js",
+    "weight": 1
   }
 ]

@@ -1,7 +1,7 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`b40d8b119b2ff460efde6f76edabf029548f6978`. Merged Route/pump/outfit assets and the
+`be5d9622133e9c8cb48e1743ae7319758a2a6291`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
 
@@ -23,6 +23,16 @@ exact head/tree/base, commands, logs/hashes, runtime/tool/dependency bindings an
 all actual native case names. Failed/superseded attempts are retained. The cheap
 javac check is not a full native gate and does not execute Minecraft or annotation
 processors. No generated catalog/guide/PDF/archive output was produced.
+
+The manager's actual source-first run on `ae0b112` passed catalog generation but
+failed the full source gate at the unregistered authored `hostile-sites.svg`.
+Subsequent mock/Python jobs in that run did not execute. The fix registers the
+actual SVG as a closed, source-bound schematic (without a biome render badge),
+checks its exact file/figure binding, and maps the actual gameplay modules,
+marker entity and blocks to the existing authored faction chapter. Focused tests
+import the mechanics entrypoint directly; no guide HTML/PDF is generated. These
+checks do not constitute a rerun of the failed full gate. Prior catalog output
+may only be reused through manager-verified input provenance.
 
 ## Source-first gate plan
 
