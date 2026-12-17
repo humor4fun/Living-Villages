@@ -118,11 +118,13 @@ explicit authored `@GameTest` annotation. That method's exact template identifie
 accepted only with an exact qualified class-and-method report name. A template
 from another method/class cannot be borrowed. No namespace wildcard or XML-derived
 criteria are accepted. Java classname matching and absent-classname qualified
-name support remain available. Short qualified names such as
+name support remain available only for methods declaring the exact pinned
+default-empty template. Custom templates require the exact template classname
+and qualified Java case name together. Short qualified names such as
 `villagegametests.method` require exactly one class/method match across the entire
 inventory; bare methods, substrings and ambiguous short-class identities cannot
-use the template fallback. Existing Java-class-plus-method report forms are
-unchanged; unit identity has no template fallback. Missing,
+use the template fallback. Existing default-empty Java-class-plus-method report
+forms are unchanged; unit identity has no template fallback. Missing,
 extra, colliding or duplicate identities fail. Retain existing custody, quarry,
 Storekeeper and route verifiers as additional mechanic-specific gates; this helper
 supplies common complete accounting and does not copy their assertion frameworks.
@@ -371,6 +373,18 @@ server report names retain the existing Fabric case-folding/optional `()` contra
 and must be exactly `Class.method` or `package.Class.method`; short-class ambiguity
 fails globally even if their declared templates differ; use the full package-class
 identity in that case. No bare method gains authority from a template classname.
+
+Custom qualification applies to every source-derived `template_name` other than
+exactly `fabric-gametest-api-v1:empty`, including `living_villages:clearing_support`.
+Such a method requires **both** its exact template in the report's `classname`
+and its qualified Java case name. An absent/empty classname, Java full/short
+classname, default-empty template, unknown template or another method's template
+cannot substitute for that proof, even when the method name is correct.
+Only methods explicitly declaring the exact pinned default-empty ID (via the
+supported literal or imported constant) retain the legacy Java-class+method and
+empty/Java-class+qualified-method report forms. That legacy path makes no custom
+template claim. Bare names remain forbidden for template-classname reports and
+absent-class reports. JUnit matching is separate and unchanged.
 
 Source-derived metadata acceptance is **not** native engine metadata, template
 loading, callback composition, gameplay or harvest-conservation proof. Bind actual

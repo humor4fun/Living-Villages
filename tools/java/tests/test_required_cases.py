@@ -309,9 +309,44 @@ class DeclaredTemplateTests(unittest.TestCase):
         self.write([(clazz, 'example.' + name + '()') for clazz, name in self.valid])
         self.assertEqual(self.check()['required_cases'], 3)
 
-    def test_existing_java_class_and_absent_class_qualified_paths_remain_supported(self):
-        self.write([('example.NativeCases', 'first'), ('NativeCases', 'second()'), ('', 'example.NativeCases.third')])
+    def test_default_empty_alone_retains_java_class_and_absent_class_qualified_paths(self):
+        for clazz, name in [('example.NativeCases', 'second'), ('NativeCases', 'second()'),
+                            ('example.NativeCases', 'nativecases.second'),
+                            ('NativeCases', 'example.NativeCases.second()'),
+                            ('', 'nativecases.second'), ('', 'example.NativeCases.second()')]:
+            self.write([self.valid[0], (clazz, name), self.valid[2]])
+            with self.subTest(clazz=clazz, name=name):
+                self.assertEqual(self.check()['required_cases'], 3)
+        # The same default ID as an explicit literal has the same legacy scope.
+        self.src.write_text(self.original.replace('FabricGameTest.EMPTY_STRUCTURE',
+                                                  '"fabric-gametest-api-v1:empty"'))
+        self.manifest = v.inventory(self.root)
+        self.write([self.valid[0], ('NativeCases', 'second'), self.valid[2]])
         self.assertEqual(self.check()['required_cases'], 3)
+
+    def test_custom_templates_cannot_use_java_class_or_absent_class_fallback(self):
+        for index, method in [(0, 'first'), (2, 'third')]:
+            for clazz in ('example.NativeCases', 'NativeCases', '',
+                          'unknown:template', 'fabric-gametest-api-v1:empty'):
+                for name in (method, 'nativecases.' + method, 'example.NativeCases.' + method + '()'):
+                    rows = self.valid.copy(); rows[index] = (clazz, name); self.write(rows)
+                    with self.subTest(method=method, clazz=clazz, name=name), self.assertRaisesRegex(ValueError, 'unexpected'):
+                        self.check()
+            self.write(self.valid)
+            xml = v.ET.parse(self.report); del xml.getroot()[index].attrib['classname']; xml.write(self.report)
+            with self.subTest(method=method, missing_classname=True), self.assertRaisesRegex(ValueError, 'unexpected'):
+                self.check()
+
+    def test_custom_and_default_colliding_cases_require_their_own_template_proof(self):
+        self.other('another', 'NativeCases', 'fabric-gametest-api-v1:empty')
+        valid = [('living_villages:clearing_support', 'example.nativecases.first'),
+                 *self.valid[1:], ('NativeCases', 'another.nativecases.first')]
+        self.write(valid); self.assertEqual(self.check()['required_cases'], 4)
+        for wrong in ('', 'example.NativeCases', 'NativeCases', 'fabric-gametest-api-v1:empty'):
+            self.write([(wrong, 'example.nativecases.first'), *valid[1:]])
+            with self.subTest(wrong=wrong), self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+        self.write([valid[0], *self.valid[1:], ('living_villages:clearing_support', 'another.nativecases.first')])
+        with self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
 
     def test_wrong_template_method_borrowed_template_and_bare_names_refused(self):
         for bad in [('unknown:clearing_support', 'nativecases.first'),
