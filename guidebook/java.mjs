@@ -110,6 +110,7 @@ export function javaPages(F,U){
 }
 // Explicit groups keep new commands from shifting unrelated instructions off a page.
 export const JAVA_COMMAND_SECTIONS={
+ victory:['claimvictory'],
  build:['livingvillages','discover','deliver','pause','retry','catalog','choose','population','survey'],
  workers:['workers','workpause','roles','assign','pack','storage','rolecatalog','supply','storekeeperstation'],
  settlement:['controls','roster','resurvey','resident','routes','road','found','routeupgrade'],
@@ -147,7 +148,7 @@ export function commandPages(F,U){
  ${callout('Java route commands','Run these as a player within 128 blocks of a friendly settlement. This mod does not require operator permission for these Java commands. Read workers for resident numbers and routes for destination IDs; replace the sample UUIDs with IDs from your world. Bedrock uses its own menus and script events, not these Java commands.')}
  ${callout('Your layout stays saved','A new project saves its creation seed before background preparation. Reloading or retrying never rerolls that request. Surveying and pricing finish before deliveries; the Builder rechecks the plot before spending shared credit. Clear changed cells to resume paid construction.')}`},
  {id:'commands-java-victory',topic:'commands',appendix:true,className:'command-appendix',title:'Java: claim an uncredited victory',subtitle:'Appendix B · An environmental defeat may leave nobody credited.',body:`
- ${rows(JAVA_COMMANDS.filter(c=>c.id==='claimvictory'))}
+ ${rowsFor('victory')}
  ${callout('Read the settlement record first','Use /livingvillages or /lv near the hostile camp to read its status and copy the settlement ID. The claim command also accepts the /lv alias. An unknown ID, a still-active camp, a missing victory record, being too far away or a claim owned by someone else is rejected. Run the command as your player, not from the server console. It reports a saved victory record; the automatically visible inscription belongs to the unique physical monument when placement completes.')}`},
  {id:'commands-java-orders',topic:'commands',appendix:true,className:'command-appendix',title:'Java: field work orders',subtitle:'Appendix B · Give an existing Farmer or Miner a clear, supplied task.',body:`
  <p class="command-key">Run these as a player near a friendly settlement (within 128 blocks); no cheats or operator permission is required. Use its worker numbers, 1–128. Assign a Farmer before farmfield or farmorder. Finish active service deliveries and faction custody before configuring the field.</p>

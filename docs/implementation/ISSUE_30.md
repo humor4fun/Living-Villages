@@ -1,7 +1,7 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`aac5506a2ebc90d4462667195e2ee4859bd2bd36`. Merged Route/pump/outfit assets and the
+`48f379cc081536f9a5177efa3859dde2754580a6`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
 
@@ -59,6 +59,16 @@ workshop appends both noncraftable objects, reuses the registered schematic,
 links their existing tutorial and tests both lookup anchors and zero recipes.
 The invisible/native helper is not listed as a craftable item. The old npm run
 remains failed; Native setup-only context is sealed, not passing Native evidence.
+
+Current-main integration preserves Farmer dispatch/custody/protection and command
+sections alongside Hostile, Route and Storekeeper behavior. The Hostile victory
+command uses its own section in the shared closed command-section registry.
+The source-reviewed tree-fixture delta from `e2511dc` is adopted only in
+`VillageGameTests.placedLogsStayProtectedFromTreeFelling`: a loaded unprotected
+survey envelope, actual natural/placed assertions, preserved prior placement bits,
+owned-ticket cleanup and diagnostics. Review `5f206c…` and terminal geometry
+packet `ce676f…` define that test-only scope. No Baker production code or dependency
+was adopted; this fixture edit is not Native passing evidence.
 
 ## Source-first gate plan
 
