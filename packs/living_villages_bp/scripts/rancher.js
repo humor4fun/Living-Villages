@@ -172,7 +172,14 @@ export function createRancher(api){
   if(b.typeId==='minecraft:redstone_block')b.setType('minecraft:air');else if(!b.isAir)throw Error('Power cell changed; preserve player interference and original receipt');
   if(has(r.deaths,op.animal)){r.remaining=0;r.lastAction={...clone(op),outcome:'native parent death; no replay/refund'};delete r.operation;return save(r);}
   const a=entity(op.animal);if(!valid(a))throw Error('Load the original sheep; no missing identity is substituted');
-  if(!a.hasComponent('minecraft:is_sheared'))throw Error('Interrupted/rejected native shear remains uncertain: inspect original dispenser/sheep; no second pulse, loot or tool refund is issued');
+  if(!a.hasComponent('minecraft:is_sheared'))throw Error(op.nativeShearedObserved?'Original native fleece changed, but source proof is still missing; regrowth never authorizes replay or credit':'Interrupted/rejected native shear remains uncertain: inspect original dispenser/sheep; no second pulse, loot or tool refund is issued');
+  if(!op.nativeShearedObserved){r.operation.nativeShearedObserved=true;r=save(r);}
+  const proofs=Object.values(r.drops).filter(p=>p.herd===r.herd.id&&p.animal===op.animal&&p.sequence===op.sequence&&p.action==='wool'&&/^minecraft:(?:white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_wool$/.test(p.type));
+  const amount=proofs.reduce((n,p)=>n+p.amount,0);
+  // be99 BDS observed native fleece/tool/wool but NO entityItemDrop proof.
+  // Keep the original pulse journal across reload/regrowth; a nearby item or
+  // a hopper after-image is not a producer receipt. Never repeat or invent loot.
+  if(amount<1||amount>3)throw Error('Native shear changed fleece but exact source/drop proof is missing or ambiguous; original pulse held without replay, pickup or credit');
   r.lastAction={...clone(op),nativeSheared:true};delete r.operation;return save(r);
  }
  function shear(r,job,actor,now){
@@ -186,6 +193,7 @@ export function createRancher(api){
   const occupants=dim().getEntities({location:front,maxDistance:.9}).filter(e=>Object.hasOwn(RANCH_SPECIES,e.typeId.replace('minecraft:','')));if(occupants.length!==1||occupants[0].id!==sheep.id)throw Error('The closed native shear cell must contain only the one original eligible sheep');
   const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>({x:s.power.x+x,y:s.power.y,z:s.power.z+z})).sort((a,b)=>distance(a,sheep.location)-distance(b,sheep.location)).find(p=>read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid&&distance({x:p.x+.5,y:p.y,z:p.z+.5},sheep.location)<=3.2);if(!approach)throw Error('Provide a clear dry standing place behind/beside the shearing unit');
   if(!go(job,actor,approach,now))return;if(distance(actor.location,sheep.location)>3.2)throw Error('Bring the living Rancher within native working reach of the isolated sheep');
+  if(dim().getEntities({type:'minecraft:item',location:front,maxDistance:1.8}).length)throw Error('Clear loose items from the native shear cell before a new action; contamination cannot become produce');
   stepBudget();r.operation={phase:'entered',sequence:++r.sequence,animal:sheep.id,action:'wool',dispenser:clone(s.dispenser),power:clone(s.power),suppliedTool:tool,protectedCells:[...setup.walls,{x:Math.floor(front.x),y:front.y,z:Math.floor(front.z)}],recipient:r.recipient};save(r);
   // This is a real native redstone/dispenser action, not an on_sheared event,
   // script durability mutation, loot-table call or harvested ItemStack grant.

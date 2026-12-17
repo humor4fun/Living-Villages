@@ -66,3 +66,20 @@ same-world restart cannot establish crash consistency by itself.
 Java's approved both-parent/custody/lifecycle source is retained; its current
 compile/mixin/unit/23 native GameTests and full npm/source gates remain pending.
 Authored guide continues to label these limits. Render/PDF/release work is paused.
+
+## Priority source-event investigation after be99 failure
+
+The be99 root shear workflow failed despite real fleece/wool/tool facts because
+there were no native `entityItemDrop` proofs. Do not rerun that failed attempt
+or drop the source assertion. `shear-diagnostic.json` is a distinct, unexecuted
+negative-control/native-hopper investigation. It requires a clean empty native
+pulse followed by actual native shearing and actual wool in a native barrel,
+with no foreign/loose/interfered cargo. Its only successful diagnostic status is
+`HELD_UNPROVEN_DIAGNOSTIC_ONLY`: no producer authority or production credit.
+No wool ItemStack, loot command, scripted durability or synthetic offspring is
+created. The native hopper performs all output transfers. Logs include original
+entity IDs, initialization causes, native drop events and actual container
+transitions, bounded to100 samples/64 event rows per stream. Shell/interference
+controls are private fixture diagnostics, not a qualified public-world custody
+guarantee. Root must admit a fresh generic smoke on the repaired source before
+the harness can prepare this same-source feature plan. Old passes stay historical.

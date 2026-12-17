@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "shear-diagnostic.js",
+  "files": [
+    {
+      "path": "tools/rancher/harness/shear-diagnostic.js",
+      "target": "shear-diagnostic.js",
+      "sha256": "bc65de5873ee1876aca7da2ce13f9e434b432f13db6959aaf4b0cc9879729d6d"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "shear_custody_diagnostic"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}
