@@ -155,6 +155,14 @@ final class ServiceCustody {
               .filter(o -> o.get("id").getAsString().equals(id))
               .findFirst()
               .orElse(null);
+      if(PantryCustody.is(r)) {
+        if(!advanced) {
+          advanced=true;
+          try { PantryCustody.reconcile(w,id,r); }
+          catch(IOException | IllegalArgumentException ex) { status(w,order,"prepared","Pantry custody retained: "+ex.getMessage()); }
+        }
+        continue;
+      }
       if (!NativeCustody.terminal(r) && !advanced) {
         advanced = true;
         try {

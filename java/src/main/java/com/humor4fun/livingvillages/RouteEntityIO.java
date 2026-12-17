@@ -56,6 +56,16 @@ final class RouteEntityIO {
         });
   }
 
+  static NbtCompound admitPantry(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, String id, NbtCompound after, NbtCompound address)
+      throws IOException {
+    return persist(world, worker, hook, nbt -> {
+      var pack=after.copy();pack.remove("size");nbt.put("living_villages:pack",pack);
+      var receipts=nbt.getCompound(PantryCustody.RECEIPTS).copy();
+      receipts.put(id+"/credit",address.copy());nbt.put(PantryCustody.RECEIPTS,receipts);
+    });
+  }
+
   private static NbtCompound persist(
       ServerWorld world,
       WorkerEntity worker,
@@ -117,6 +127,43 @@ final class RouteEntityIO {
     var snapshot = NbtHelper.putDataVersion(new NbtCompound());
     snapshot.put("Entities", entities);
     snapshot.putIntArray("Position", new int[] {pos.x, pos.z});
+    var saved=writeSnapshot(world,pos,snapshot,hook);
+    return saved.getList("Entities",10).stream().map(e->(NbtCompound)e)
+        .filter(e->e.containsUuid("UUID")&&e.getUuid("UUID").equals(worker.getUuid()))
+        .findFirst().orElseThrow(()->new IOException("Saved worker receipt entity missing"));
+  }
+
+  /** Complete checked native entity image after an OBSERVED permanent removal.
+   * Missing/unloaded lookup alone never authorizes this operation. The caller's
+   * immutable pantry loss WAL binds the observed UUID and every known IO chunk.
+   */
+  static void persistAbsent(ServerWorld world, java.util.UUID uuid, ChunkPos pos,
+      CustodyJournal.IOHook hook) throws IOException {
+    var manager=((RouteWorldEntityAccessor)world).livingVillages$routeEntityManager();
+    if(!world.getServer().isOnThread()||!world.isChunkLoaded(pos.getStartPos())||!manager.isLoaded(pos.toLong()))
+      throw new IOException("Load complete original pantry entity receipt chunks for checked removal");
+    for(var dimension:world.getServer().getWorlds())if(dimension.getEntity(uuid)!=null)
+      throw new IOException("Original pantry actor is still registered; removal is not proven");
+    var entities=new NbtList();
+    var all=((RouteEntityManagerAccessor)manager).livingVillages$routeEntityCache()
+        .getTrackingSections(pos.toLong()).flatMap(section->section.stream()).toList();
+    if(all.stream().anyMatch(e->e.getUuid().equals(uuid)))
+      throw new IOException("Wait for permanent pantry removal from native entity cache");
+    for(var entity:all){var nbt=new NbtCompound();if(entity.saveNbt(nbt))entities.add(nbt);}
+    var snapshot=NbtHelper.putDataVersion(new NbtCompound());snapshot.put("Entities",entities);
+    snapshot.putIntArray("Position",new int[]{pos.x,pos.z});
+    var saved=writeSnapshot(world,pos,snapshot,hook);
+    if(saved.getList("Entities",10).stream().map(e->(NbtCompound)e)
+        .anyMatch(e->e.containsUuid("UUID")&&e.getUuid("UUID").equals(uuid)))
+      throw new IOException("Original pantry actor survived checked removal proof");
+  }
+
+  private static NbtCompound writeSnapshot(ServerWorld world, ChunkPos pos,
+      NbtCompound snapshot, CustodyJournal.IOHook hook) throws IOException {
+    var manager=((RouteWorldEntityAccessor)world).livingVillages$routeEntityManager();
+    var access=((RouteEntityManagerAccessor)manager).livingVillages$routeDataAccess();
+    if(!(access instanceof EntityChunkDataAccess))throw new IOException("Unsupported native entity storage");
+    var storage=((RouteEntityStorageAccessor)access).livingVillages$routeEntityStorage();
     try {
       hook.boundary("entity-write", false);
       storage.set(pos, snapshot).join();
@@ -152,11 +199,7 @@ final class RouteEntityIO {
       if (!saved.equals(snapshot))
         throw new IOException(
             "Complete native entity-region readback differs from detached snapshot");
-      return saved.getList("Entities", 10).stream()
-          .map(e -> (NbtCompound) e)
-          .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(worker.getUuid()))
-          .findFirst()
-          .orElseThrow(() -> new IOException("Saved worker receipt entity missing"));
+      return saved;
     } catch (java.util.concurrent.CompletionException ex) {
       throw new IOException("Checked entity write/sync/read failed", ex);
     }

@@ -136,16 +136,17 @@ public final class CustodyJournal {
       throw new IOException("Unissued or retired custody ID; no debit permitted");
     if(previous==null && operation.getBoolean("sortBaseSkipped"))
       throw new IOException("Initial sorting intent cannot skip an unproven input");
-    if (previous != null && operation.getString("phase").equals("extract"))
+    if (previous != null && operation.getString("phase").equals("extract") && !PantryRecovery.transition(previous,operation))
       throw new IOException("Extraction already issued; never debit twice");
     if (previous != null && !previous.equals(operation)) {
       String before = previous.getString("phase"), after = operation.getString("phase");
-      boolean allowed =
+      PantryCustody.immutable(previous,operation);
+      boolean allowed = PantryRecovery.transition(previous,operation) ||
           switch (before) {
             case "extract" -> java.util.Set.of("owned", "aborted").contains(after);
             case "owned" -> after.equals("admit") || bakerStep;
             case "admit" -> java.util.Set.of("owned", "done").contains(after);
-            default -> false;
+            default -> PantryCustody.settledTransition(previous,operation);
           };
       // Optional Storekeeper inputs are immutable authority, never editable after debit.
       for (String key : new String[] {"sortInput", "sortMerge", "sortBase"})

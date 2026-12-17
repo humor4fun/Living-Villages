@@ -1,4 +1,6 @@
 import {gardenStation,GARDEN_PLANTS} from './gardener.js';
+import {storekeeperStation} from './storekeeper.js';
+import {pantryHome} from './household-pantry.js';
 import {farmerHoused} from './farmer-plan.js';
 import {CROP} from './worker-catalog.js';
 import {workplacesFor} from './jobs.js';
@@ -49,6 +51,18 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}
    service('service:storekeeping',ready,ready?null:reason,r.id);if(ready)for(let i=0;i<3;i++)equipment('equipment:profession:storekeeper:'+i,r.id);
+   let pantryReady=false,pantryReason='Explicitly assign a household pantry and food targets in Mayor controls';
+   try{
+    storekeeperStation(v,r,read,e,false);
+    for(const p of workforce.pantries?.records.values()??[]){if(p.village!==v.id||p.retired||p.broken||!workforce.pantries.confirmed(p.id)||!p.targets.length||!v.residents.some(t=>p.occupants.includes(t.id)&&pantryHome(v,t)===p.home))continue;
+     const inv=workforce.stores.container(p.at),counts={};for(let n=0;n<inv.size;n++){const item=inv.getItem(n);if(item)counts[item.typeId]=(counts[item.typeId]??0)+item.amount;}
+     const shortage=p.targets.find(t=>(counts[t.item]??0)<t.count);
+     if(shortage){pantryReason=`Pantry shortage: ${shortage.count-(counts[shortage.item]??0)} ${shortage.item}; see household food orders`;continue;}
+     pantryReady=true;service('service:household_pantry',true,null,r.id,p.home.replace('@',':'));
+    }
+   }catch(error){pantryReason=String(error.message??error);}
+   if(!pantryReady)service('service:household_pantry',false,pantryReason,r.id);
+
   }
   if(r.role==='healer'&&!hostile(v)&&!v.defeated){let attended=false;for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(slot=>slot.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType&&distance(e.location,at)<=8){attended=true;service('service:clinic',true,null,r.id,key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z);}}if(!attended)service('service:clinic',false,'Healer must attend an intact completed clinic station. Basic care stays free.');}
   service('service:trade:'+r.role,false,stationReady?'Native shop stock/payment must be checked in the trade screen; stock is not linked-store production.':'Needs a loaded assigned worker at an intact matching workstation.');

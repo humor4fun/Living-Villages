@@ -1,4 +1,5 @@
 import {gardenReserves,gardenStation,gardenDelivery} from './gardener.js';
+import {createHouseholdPantries} from './household-pantry.js';
 import {farmerReserves,farmerHoused} from './farmer-plan.js';
 import {observeStock,nextStockMove,storekeeperStation} from "./storekeeper.js";
 import {createRosterScheduler} from "./roster-scheduler.js";
@@ -31,8 +32,8 @@ export function createWorkforce(options){
  const configure=(v,patch)=>{const s=validateWorkforce({...config(v),...patch});if(!Array.isArray(s.public)||s.public.length>8)throw Error("At most eight communal stores");world.setDynamicProperty(SETTINGS+v.id,JSON.stringify(s));settings.set(v.id,s);return s;};
  const nativeStore=p=>{const b=read(p);return b&&["minecraft:chest","minecraft:barrel","minecraft:trapped_chest"].includes(b.typeId);};
  function publicStores(v){const s=config(v);if(s.public.length)return s.public;const buildings=v.completed.filter(b=>["town_hall","granary","market"].includes(b.id));return buildings.flatMap(b=>designMetadata(b.id,b.variant,null,b.layoutSeed??0,b.decorVersion??0).containers.slice(0,1).map(c=>({x:b.origin.x+c.x,y:b.origin.y+c.y,z:b.origin.z+c.z}))).slice(0,8);}
- function personalStore(v,r){const building=v.completed.find(b=>key(b)===(r.work?.building??r.home?.building));if(!building)return;const used=new Set([...records.values()].filter(j=>j.id!==r.id&&j.store).map(j=>workerKey(j.store))),shared=new Set(publicStores(v).map(workerKey));return designMetadata(building.id,building.variant,null,building.layoutSeed??0,building.decorVersion??0).containers.map(c=>({x:building.origin.x+c.x,y:building.origin.y+c.y,z:building.origin.z+c.z})).find(p=>!used.has(workerKey(p))&&!shared.has(workerKey(p)));}
- const supplyAddresses=job=>{const v=getVillages()?.find(v=>v.id===job.village);return [{entity:job.id},job.store,...(v?publicStores(v):[])].filter(Boolean);};
+ function personalStore(v,r){const building=v.completed.find(b=>key(b)===(r.work?.building??r.home?.building));if(!building)return;const used=new Set([...records.values()].filter(j=>j.id!==r.id&&j.store).map(j=>workerKey(j.store))),shared=new Set(publicStores(v).map(workerKey));return designMetadata(building.id,building.variant,null,building.layoutSeed??0,building.decorVersion??0).containers.map(c=>({x:building.origin.x+c.x,y:building.origin.y+c.y,z:building.origin.z+c.z})).find(p=>!used.has(workerKey(p))&&!shared.has(workerKey(p))&&!pantries.isPantry(p));}
+ const supplyAddresses=job=>{const v=getVillages()?.find(v=>v.id===job.village);return [{entity:job.id},job.store,...(v?publicStores(v):[])].filter(p=>p&&!pantries.isPantry(p));};
  const stepBudget=()=>{if(++operations>WORKER.operations)throw Error("Waiting for the shared worker action budget");};
  function protectedAt(p,except,{machinery:machine=false}={}){
   for(const j of records.values())if(j.id!==except&&j.garden?.cells.some(c=>p.x===c.at.x&&p.z===c.at.z&&Math.abs(p.y-c.at.y)<=1))return true;
@@ -51,7 +52,7 @@ export function createWorkforce(options){
  const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
  const production=createWorkerProduction(api),exploration=createWorkerExploration({...api,production}),quarries=createWorkerQuarries({...api,production}),upgrades=createWorkerUpgrades(api);
  const serviceRecords=new Map(),serviceErrors=[];
- const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{
+ const services=createServiceOrders({records:serviceRecords,canAssign:id=>!pantries.busy(id),put:(o,id)=>{
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
   world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
@@ -69,13 +70,14 @@ export function createWorkforce(options){
   if(r.role!==o.role||r.role==="citizen")throw Error("Assigned staff changed profession; cancel and create a new order");
   if(!config(v).enabled||v.pending||v.defeated)throw Error("Settlement work is paused");
   if(o.service==='storekeeper_sort'){
+   if(pantries.reserved(o.source,o.slot))throw Error('Food source slot reserved for a household pantry');
    stockReady(v,r,a);
    const candidate=nextStockMove(stock(v,r),stores.aliases);
    if(!candidate||workerKey(candidate.source)!==workerKey(o.source)||workerKey(candidate.destination)!==workerKey(o.destination)||candidate.slot!==o.slot)throw Error('Stock/category/target changed; cancel this order and let Storekeeper replan');
   }
   const j=records.get(o.staff);if(j?.pending||j?.infraReceipt||j?.birth||j?.colony)throw Error("Assigned staff is recovering another operation");
  }});
- function stock(v,r){const links=config(v).public;const report=observeStock([...(r?[records.get(r.id)?.store].filter(Boolean):[]),...links],stores,config(v).stockRules??[]);for(const row of report)row.public=links.some(at=>stores.aliases(at,row.at));return report;}
+ function stock(v,r){const links=config(v).public.filter(at=>!pantries.isPantry(at));const report=observeStock([...(r?[records.get(r.id)?.store].filter(at=>at&&!pantries.isPantry(at)):[]),...links],stores,config(v).stockRules??[]);for(const row of report)row.public=links.some(at=>stores.aliases(at,row.at));return report;}
  function stockReady(v,r,a){
   storekeeperStation(v,r,read,a);
   for(const row of stock(v,r)){
@@ -90,6 +92,7 @@ export function createWorkforce(options){
   stockReady(v,r,actor);
   if(!config(v).public.length)throw Error('Explicitly link public stores in Mayor controls first');
   const move=nextStockMove(stock(v,r),stores.aliases);
+  if(move&&pantries.reserved(move.source,move.slot))throw Error("Food source slot is reserved for a household pantry");
   if(!move){statuses.set(r.id,'Stock surveyed: no whole stack fits category/target rules; see Storekeeper stock orders');return;}
   const sequenceKey='living_villages:serviceSequence';let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error('Service identity counter unavailable');id='sort:'+(++sequence);}while(world.getDynamicProperty(SERVICE+id)!==undefined);
@@ -97,11 +100,12 @@ export function createWorkforce(options){
   services.enqueue({id,village:v.id,staff:r.id,role:'storekeeper',service:'storekeeper_sort',definition:1,...move});
   statuses.set(r.id,'Storekeeper native sorting order queued; see Service orders');
  }
+ const pantries=createHouseholdPantries({world,read,entity,stores,getVillages,publicStores,config,getJob:(v,r)=>records.get(r.id),go:navigation.go,stepBudget,statuses,busy:id=>[...serviceRecords.values()].some(o=>o.staff===id&&!['completed','cancelled'].includes(o.state))});
  function getJob(v,r){let job=records.get(r.id);if(!job)job=put({version:1,id:r.id,village:v.id,role:r.role,...(v.founding&&r.role==="farmer"?{crop:"wheat"}:{}),index:v.residents.findIndex(t=>t.id===r.id),store:personalStore(v,r)??null,task:null,pending:null});
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;
  }
- const serviceAssigned=id=>[...serviceRecords.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state));
+ const serviceAssigned=id=>pantries.busy(id)||[...serviceRecords.values()].some(o=>o.staff===id&&!["completed","cancelled","paused"].includes(o.state));
  function assign(v,r,role){
   r=v.residents.find(current=>current.id===r.id);if(!r)throw Error("Worker no longer belongs to this settlement");
   if(r.kind!=="custom"||role!=="citizen"&&!Object.hasOwn(JOBS,role))throw Error("Only managed custom workers can be reassigned");
@@ -134,7 +138,7 @@ export function createWorkforce(options){
  }
  const needsTool=(job,item)=>job.role==="miner"?/_pickaxe$|_shovel$/.test(item.typeId):["farmer","gardener"].includes(job.role)?item.typeId.endsWith("_hoe"):job.role==="lumberjack"?item.typeId.endsWith("_axe"):false;
  function approach(p){if(p.entity)return floor(entity(p.entity).location);for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){const at={x:p.x+x,y:p.y,z:p.z+z};if(plants.has(read(at)?.typeId)&&read({...at,y:at.y+1})?.isAir&&read({...at,y:at.y-1})?.isSolid)return at;}throw Error("Supply store needs an accessible side");}
- function logistics(job,v,actor,now){
+ function logistics(job,v,actor,now){if(job.store&&pantries.isPantry(job.store))throw Error('Assigned pantry: link a separate personal work store');
   const bag={entity:job.id},inv=stores.container(bag),keep=keepFor(job,v),bagCounts=stores.counts([bag]),shared=publicStores(v),sources=[job.store,...shared].filter(Boolean);
   if(job.haul){const reserved=["farmer","gardener"].includes(job.role)?(keep[job.haul.type.replace("minecraft:","")]??0):0;const surplus=Math.max(0,(bagCounts[job.haul.type]??0)-reserved);if(!surplus){put({...job,haul:null});return true;}const destination=shared[0];if(!destination)throw Error("A communal store is needed to finish this delivery");if(!navigation.go(job,actor,approach(destination),now))return true;
    for(let slot=0;slot<inv.size;slot++)if(inv.getItem(slot)?.typeId===job.haul.type){stepBudget();stores.moveSlot(job,bag,destination,slot,Math.min(job.haul.amount,inv.getItem(slot).amount,surplus));break;}
@@ -194,8 +198,9 @@ export function createWorkforce(options){
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}
      if(job.birth){production.birth(job,now);continue;}
      if(job.trailAppend){exploration.recoverAppend(job);continue;}
+     if(job.role==='storekeeper'&&pantries.busy(r.id)){pantries.step(v,r,actor,job,now);continue;}
      if(residentPhase(world.getTimeOfDay())==="home"&&!COMBAT.has(job.role)){navigation.release(job.id);actor.triggerEvent("living_villages:home");continue;}
-     if(job.role==='storekeeper'){sortStore(job,v,r,actor,now);continue;}
+     if(job.role==='storekeeper'){if(!pantries.step(v,r,actor,job,now))sortStore(job,v,r,actor,now);continue;}
      if(job.role==='gardener'&&job.garden)gardenStation(v,job,read);
      if(job.haul&&logistics(job,v,actor,now))continue;
      job=upgrades.prepare(job,v,now);
@@ -220,7 +225,7 @@ export function createWorkforce(options){
    }navigation.clean(selected);
   }catch(error){console.warn("[Living Villages] Workforce: "+error);}
  }
- function init(){try{
+ function init(){pantries.init();try{
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(JOB)){const r=JSON.parse(world.getDynamicProperty(key));validateWorker(r);if(key!==JOB+r.id)throw Error("Invalid worker save");records.set(r.id,r);}else if(key.startsWith(SETTINGS)){const s=JSON.parse(world.getDynamicProperty(key));validateWorkforce(s);if(key!==SETTINGS+s.village)throw Error("Invalid workforce settings key");settings.set(s.village,s);}
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(SERVICE)){try{const o=validateServiceOrder(JSON.parse(world.getDynamicProperty(key)));if(key!==SERVICE+o.id)throw Error("Invalid service key");serviceRecords.set(o.id,o);}catch{serviceErrors.push(key);console.warn("[Living Villages] Unsupported service record preserved: "+key);}}
   exploration.init();navigation.init();upgrades.init();initialized=true;
@@ -237,5 +242,5 @@ export function createWorkforce(options){
  }
  Object.assign(api,{queueGardenDelivery,records,configure,config,exploration,navigation,upgrades});
  services.errors=serviceErrors;
- return {tick,init,records,services,stock,stockReady,statuses,config,configure,assign,getJob,publicStores,stores,production,navigation,exploration,upgrades,api,read,surface,inventoryLocked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1)),protectedAt,collides:(o,p)=>[...records.values()].some(j=>j.task?.site&&protectedAt(j.task.site)&&j.task.site.x>=o.x-10&&j.task.site.x<o.x+p.width+10&&j.task.site.z>=o.z-10&&j.task.site.z<o.z+p.depth+10),crewAt,refreshBudget:()=>{reads=0;operations=0;},roadIds:()=>roads.all().filter(r=>r.crewVillage).map(r=>r.id),isDisabled:()=>disabled};
+ return {tick,init,records,services,pantries,stock,stockReady,statuses,config,configure,assign,getJob,publicStores,stores,production,navigation,exploration,upgrades,api,read,surface,inventoryLocked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1)),protectedAt,collides:(o,p)=>[...records.values()].some(j=>j.task?.site&&protectedAt(j.task.site)&&j.task.site.x>=o.x-10&&j.task.site.x<o.x+p.width+10&&j.task.site.z>=o.z-10&&j.task.site.z<o.z+p.depth+10),crewAt,refreshBudget:()=>{reads=0;operations=0;},roadIds:()=>roads.all().filter(r=>r.crewVillage).map(r=>r.id),isDisabled:()=>disabled};
 }

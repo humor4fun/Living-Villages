@@ -51,6 +51,7 @@ public final class VillageWorkersUI {
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
     link(p, "[Storekeeper stock / categories / targets]", "/livingvillages stock");
+    link(p,"[Household pantries / food requests]","/livingvillages pantries");
     services(p, t);
     p.sendMessage(
         Text.literal(
@@ -225,7 +226,13 @@ public final class VillageWorkersUI {
         throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
       SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
       SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
-    } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    } else {
+      if(o.get("service").getAsString().equals("household_pantry")){
+        var retained=ServiceCustody.journal(p.getServerWorld()).get(id);
+        if(retained!=null)HouseholdPantries.retire(p.getServerWorld(),town,retained.getString("pantry"));
+      }
+      ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    }
     ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);
   }
@@ -360,6 +367,7 @@ public final class VillageWorkersUI {
     BlockPos at = hit.getBlockPos();
     if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
       throw new IllegalArgumentException("Choose storage near this settlement");
+    if(HouseholdPantries.isPantry(p.getServerWorld(),at))throw new IllegalArgumentException("Assigned household pantry: choose separate work/communal storage");
     if (index != null) {
       var staff=worker(p,town,index);
       if(staff.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
