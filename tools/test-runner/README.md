@@ -330,6 +330,8 @@ The plan is a JSON object with these explicit fields (no defaults):
 | `timeout` | Finite positive whole-job seconds |
 | `cleanup_timeout` | Finite positive graceful cleanup seconds; manager must allow coordinator/worker cleanup time |
 | `rss_limit_mib` | Finite positive whole-npm sampled RSS bound |
+| `per_stream_limit_bytes` | Strictly positive integer byte ceiling for each captured stream; booleans/floats/strings rejected |
+| `total_limit_bytes` | Strictly positive integer byte ceiling for stdout and stderr combined |
 
 Bind the plan itself and `observe.py` **plus `runner.py`** in the workflow freeze;
 the helper imports its sibling sampler. Bind Node and Python runtime bytes with
@@ -349,7 +351,7 @@ host-wide or kernel-enforced limits. The manager separately accounts for ancestr
 
 Captured stdout/stderr use private pipes rather than inheriting the workflow log.
 The observer keeps the live Popen handle, forwards TERM to its owned group on
-exception, timeout, RSS excess or INT/TERM, and drains output while the npm
+exception, timeout, RSS/output excess or INT/TERM, and drains output while the npm
 dispatcher relays cleanup to its detached coordinator. Repeated signals do not
 interrupt cleanup. The coordinator owns its workers and lease release; this
 observer never edits a ledger. If graceful cleanup expires, only the still-live
@@ -358,6 +360,15 @@ inspection; no saved PID kills, global scan or recovery from old receipts occurs
 The direct child is always reaped. Capture streams close before log hashes and
 receipt finalization, so late detached writes cannot append to sealed logs or the
 outer workflow log. Hard-killing the observer itself remains unsupported.
+
+The explicit byte ceilings are frozen plan inputs. Each write retains at most
+both the remaining stream allowance and remaining combined allowance. The first
+byte beyond either ceiling permanently fails the invocation and triggers owned
+cleanup; bytes read thereafter are drained and discarded. Logs retain only the
+bounded prefix, even if a child floods both pipes during cleanup. An exact-length
+output at the ceiling is allowed. The receipt records ceilings, per-stream bytes
+read/written, overflow and captured-output completeness; truncated output never
+qualifies as complete or passing evidence.
 
 `receipt.json` records the actual child exit, errors, observation/cleanup coverage,
 EOF, residual witnesses, bounds, unchanged bindings and final raw-log hashes.
@@ -378,6 +389,24 @@ python3 -m unittest discover -s tools/test-runner/tests -p test_observer.py -v
 They exercise proc read races, unexpected errors, observer/capture/launch failures,
 real detached coordinator/worker cleanup using a private `Budget` ledger, INT/TERM,
 cleanup timeout, unchanged failed-log hashes after late writes, input changes,
-receipt write failure and unrelated sentinel survival. Full exact-source gates
+receipt write failure, sustained stdout/stderr floods, stream/total byte ceilings
+and unrelated sentinel survival. The separate actual-bridge fixture reuses
+`test_npm_bridge.py`'s private tiny-repository helpers:
+
+```bash
+python3 -m unittest discover -s tools/test-runner/tests -p test_observer_bridge.py -v
+```
+
+It launches the actual Node dispatcher, detached Python coordinator and Node
+worker, injecting observer failure and TERM after a worker marker. It asserts
+failed receipts, owned handle closure, worker termination, private lease release,
+sentinel survival and stable terminal log/receipt hashes. Children self-expire.
+This fixture needs the separately authorized 768 MiB host allocation and must
+**not** inherit the Python-only 256 MiB address-space limit: V8 reserves much more
+virtual address space than its RSS. It reports measured Node-subtree peaks and
+callback-sampled Python-driver-subtree RSS separately. Callback measurements stop
+on an injected observer exception, so they exclude subsequent cleanup; they are
+sampled observations, not aggregate OS enforcement or full-lifetime peaks. No
+`NODE_OPTIONS` override is used. Full exact-source gates
 still require manager admission. Original failed packets, including recovery244,
 remain failed and untouched; inner case success cannot replace whole-job evidence.

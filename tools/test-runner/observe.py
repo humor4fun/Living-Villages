@@ -24,7 +24,7 @@ def identity(pid):
 
 
 def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
-            rss_limit_mib, sample=process_tree):
+            rss_limit_mib, per_stream_limit_bytes, total_limit_bytes, sample=process_tree):
     """Capture to private pipes, reap the launched child, then seal logs and receipt.
 
     bindings is an explicit absolute-path/SHA256 mapping supplied by a frozen
@@ -37,6 +37,8 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
         raise ValueError('Absolute existing working directory required')
     if not all(math.isfinite(v) and v > 0 for v in (timeout, cleanup_timeout, rss_limit_mib)):
         raise ValueError('Finite positive timeout/cleanup/RSS bounds required')
+    if not all(type(v) is int and v > 0 for v in (per_stream_limit_bytes, total_limit_bytes)):
+        raise ValueError('Output ceilings must be strictly positive integers in bytes')
     if not argv or not Path(argv[0]).is_absolute() or not Path(node).is_absolute():
         raise ValueError('Absolute executable and Node paths required')
     if not bindings or str(Path(argv[0])) not in bindings or node not in bindings:
@@ -50,6 +52,9 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
     proc = None
     selector = selectors.DefaultSelector()
     logs = {}
+    read_bytes = dict(stdout=0, stderr=0)
+    written_bytes = dict(stdout=0, stderr=0)
+    output_overflow = False
     known = {}
     errors = []
     stop_at = None
@@ -126,7 +131,19 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
             for key, _ in selector.select(.02):
                 chunk = os.read(key.fileobj.fileno(), 65536)
                 if chunk:
-                    logs[key.data].write(chunk)
+                    name = key.data
+                    read_bytes[name] += len(chunk)
+                    if not output_overflow:
+                        remaining = min(per_stream_limit_bytes - written_bytes[name],
+                                        total_limit_bytes - sum(written_bytes.values()))
+                        retained = chunk[:remaining]
+                        logs[name].write(retained)
+                        written_bytes[name] += len(retained)
+                        if len(retained) != len(chunk):
+                            output_overflow = True
+                            stop('output byte ceiling exceeded: ' + name)
+                    # Continue draining/discarding during owned cleanup. No more
+                    # bytes go to disk after overflow; neither pipe can deadlock.
                 else:
                     selector.unregister(key.fileobj)
                     key.fileobj.close()
@@ -196,11 +213,15 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
                   max_observed_node_processes=nodes, samples=samples,
                   sample_interval_ms=20, timeout=timeout, cleanup_timeout=cleanup_timeout,
                   whole_tree_rss_limit_mib=rss_limit_mib,
+                  per_stream_limit_bytes=per_stream_limit_bytes,
+                  total_limit_bytes=total_limit_bytes, output_overflow=output_overflow,
+                  captured_output_complete=eof and not output_overflow,
+                  read_bytes=read_bytes, written_bytes=written_bytes,
                   scope='Launched npm subtree; excludes observer/workflow/agent ancestry',
                   sampling_limits='Sampled RSS can double-count shared pages and miss short-lived peaks; no host-wide claim',
                   logs={name: {'path': name + '.log', 'sha256': digest(output / (name + '.log'))}
                         for name in logs})
-    if code == 0 and not errors and unchanged and cleanup_complete and sampling_complete and eof and not residual:
+    if code == 0 and not output_overflow and not errors and unchanged and cleanup_complete and sampling_complete and eof and not residual:
         result['status'] = 'passed'
     # A write failure propagates; no successful invocation without a receipt.
     with (output / 'receipt.json').open('x') as stream:

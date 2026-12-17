@@ -112,17 +112,20 @@ class ObserverTests(unittest.TestCase):
                     cwd=str(self.root), output=str(self.output),
                     node=self.python, bindings={self.python: runner.digest(Path(self.python)),
                     str(self.script): runner.digest(self.script)},
-                    timeout=2, cleanup_timeout=.5, rss_limit_mib=128)
+                    timeout=2, cleanup_timeout=.5, rss_limit_mib=128,
+                    per_stream_limit_bytes=1048576, total_limit_bytes=2097152)
 
     def sealed(self, result):
         self.assertIsNone(self.sentinel.poll())
         self.assertEqual(json.loads(self.ledger.read_text())['leases'], {})
+        receipt_hash = runner.digest(self.output / 'receipt.json')
         before = {name: runner.digest(self.output / (name + '.log')) for name in ('stdout', 'stderr')}
         time.sleep(.1)
         for name, value in before.items():
             self.assertEqual(value, result['logs'][name]['sha256'])
             self.assertEqual(value, runner.digest(self.output / (name + '.log')))
         self.assertEqual(json.loads((self.output / 'receipt.json').read_text()), result)
+        self.assertEqual(receipt_hash, runner.digest(self.output / 'receipt.json'))
 
     def test_observer_exception_relays_reaps_closes_and_releases_lease(self):
         def sample(pid):
@@ -241,6 +244,56 @@ class ObserverTests(unittest.TestCase):
                     result = observer.observe(**self.options([self.python, '-c', 'import time; time.sleep(.05)']))
                 self.assertEqual(result['status'], 'passed' if number in (errno.ENOENT, errno.ESRCH) else 'failed')
                 self.sealed(result)
+
+    def test_sustained_stdout_stderr_flood_is_bounded_and_sealed(self):
+        code = ("import os,signal,time; deadline=time.monotonic()+3\n"
+                "def stop(sig,frame):\n global deadline; deadline=min(deadline,time.monotonic()+.1)\n"
+                "signal.signal(signal.SIGTERM,stop)\n"
+                "while time.monotonic()<deadline:\n os.write(1,b'o'*4096); os.write(2,b'e'*4096)\n")
+        for stream_cap, total_cap in [(8192, 1048576), (1048576, 25000)]:
+            with self.subTest(stream_cap=stream_cap, total_cap=total_cap):
+                self.output = self.root / str(total_cap)
+                options = self.options([self.python, '-c', code])
+                options.update(per_stream_limit_bytes=stream_cap, total_limit_bytes=total_cap)
+                result = observer.observe(**options)
+                self.assertEqual(result['status'], 'failed')
+                self.assertTrue(result['output_overflow'])
+                self.assertFalse(result['captured_output_complete'])
+                self.assertTrue(result['cleanup_complete'])
+                self.assertTrue(result['captured_eof'])
+                self.assertTrue(any('output byte ceiling' in e for e in result['errors']))
+                self.assertLessEqual(sum(result['written_bytes'].values()), total_cap)
+                self.assertGreater(sum(result['read_bytes'].values()), sum(result['written_bytes'].values()))
+                for name in ('stdout', 'stderr'):
+                    self.assertGreater(result['read_bytes'][name], 0)
+                    size = (self.output / (name + '.log')).stat().st_size
+                    self.assertEqual(size, result['written_bytes'][name])
+                    self.assertLessEqual(size, stream_cap)
+                self.sealed(result)
+
+    def test_exact_output_ceiling_and_single_byte_overflow(self):
+        for size in (8, 9):
+            self.output = self.root / ('boundary-' + str(size))
+            options = self.options([self.python, '-c', f"import os; os.write(1,b'x'*{size})"])
+            options.update(per_stream_limit_bytes=8, total_limit_bytes=8)
+            result = observer.observe(**options)
+            self.assertEqual(result['status'], 'passed' if size == 8 else 'failed')
+            self.assertEqual(result['output_overflow'], size == 9)
+            self.assertEqual(result['written_bytes']['stdout'], 8)
+            self.assertEqual((self.output / 'stdout.log').read_bytes(), b'x' * 8)
+            self.sealed(result)
+
+    def test_output_ceilings_require_positive_integers_before_launch(self):
+        for field in ('per_stream_limit_bytes', 'total_limit_bytes'):
+            for value in (0, -1, True, False, 1.5, 1.0, '10', None, float('inf'), float('nan')):
+                with self.subTest(field=field, value=value):
+                    options = self.options()
+                    options[field] = value
+                    with patch.object(subprocess, 'Popen') as launch:
+                        with self.assertRaises(ValueError):
+                            observer.observe(**options)
+                        launch.assert_not_called()
+        self.assertFalse(self.output.exists())
 
     def test_invalid_bindings_and_bounds_never_launch(self):
         for field, value in [('timeout', float('nan')), ('cleanup_timeout', 0),
