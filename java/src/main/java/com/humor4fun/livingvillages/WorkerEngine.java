@@ -20,6 +20,7 @@ import net.minecraft.util.math.*;
 public final class WorkerEngine {
   public static final Set<String> FIELD =
       Set.of(
+          "storekeeper",
           "healer",
           "farmer",
           "miner",
@@ -60,6 +61,14 @@ public final class WorkerEngine {
             return ActionResult.SUCCESS;
           }
           if (player.isSneaking()) {
+            if (!RouteNativeCustody.packAvailable(worker)) {
+              player.sendMessage(
+                  Text.literal(
+                      "This carried pack is in checked private custody; recovery is preserving its"
+                          + " original items."),
+                  false);
+              return ActionResult.SUCCESS;
+            }
             ItemStack held = player.getStackInHand(hand);
             if (held.isEmpty() && worker.role().equals("healer")) {
               try {
@@ -113,7 +122,14 @@ public final class WorkerEngine {
               .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        if (!RouteNativeCustody.packAvailable(worker)) {
+          status(
+              worker,
+              "Carried pack is privately held by native recovery; original items are preserved");
+          continue;
+        }
         if (pauseForFactionCustody(worker)) continue;
+        WorkerRoutes.reconcileMembership(w, t, worker);
         if (pauseForServiceOrder(w, worker)) continue;
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;
@@ -126,7 +142,7 @@ public final class WorkerEngine {
               .isEmpty()) WorkerCombat.step(w, t, worker);
           continue;
         }
-        if (NativeTransport.step(w, t, worker)) continue;
+        if (!WorkerRoutes.ownsDuty(w, t, worker) && NativeTransport.step(w, t, worker)) continue;
         if (!FIELD.contains(worker.role())) {
           restock(w, worker);
           continue;
@@ -148,8 +164,18 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
+        if (WorkerRoutes.reserved(w, worker.getUuidAsString())) {
+          WorkerRoutes.step(w, t, worker);
+          continue;
+        }
+        if (worker.role().equals("storekeeper")) {
+          restock(w, worker);
+          StorekeeperService.tick(w, t, worker);
+          continue;
+        }
         if (logistics(w, t, worker)) continue;
         switch (worker.role()) {
+          case "explorer", "road_builder", "pioneer" -> WorkerRoutes.step(w, t, worker);
           case "farmer" -> WorkerFarming.crop(w, t, worker);
           case "rancher" -> WorkerFarming.animals(w, t, worker);
           case "miner" -> WorkerMining.step(w, t, worker);
@@ -161,6 +187,7 @@ public final class WorkerEngine {
         }
       } catch (Exception ex) {
         status(worker, "Waiting: " + ex.getMessage());
+        WorkerRoutes.waiting(w, worker, "Waiting: " + ex.getMessage());
         LivingVillages.LOGGER.debug("Worker waits", ex);
       }
     }
@@ -311,6 +338,17 @@ public final class WorkerEngine {
       out.put(WorkerFarming.seed(crop), 24);
       out.put(Items.WATER_BUCKET, 1);
     }
+    if (role.equals("explorer")) {
+      out.put(Items.TORCH, 16);
+      out.put(Items.BREAD, 8);
+    }
+    if (role.equals("road_builder")) {
+      out.put(Items.COBBLESTONE, 64);
+      out.put(Items.OAK_LOG, 32);
+      out.put(Items.STONE_BRICKS, 64);
+    }
+    if (role.equals("pioneer"))
+      RouteRules.KIT.forEach((id, n) -> out.put(WorkerRoutes.item(id), n));
     if (role.equals("miner")) out.put(Items.TORCH, 24);
     if (role.equals("rancher")) {
       out.put(Items.WHEAT, 24);
@@ -330,6 +368,11 @@ public final class WorkerEngine {
 
   private static boolean usefulTool(WorkerEntity worker, ItemStack item) {
     return switch (worker.role()) {
+      case "explorer" -> item.getItem() instanceof ShovelItem;
+      case "road_builder" ->
+          item.getItem() instanceof ShovelItem || item.getItem() instanceof PickaxeItem;
+      case "pioneer" ->
+          item.getItem() instanceof MiningToolItem || item.getItem() instanceof HoeItem;
       case "farmer" -> item.getItem() instanceof HoeItem;
       case "miner" -> item.getItem() instanceof PickaxeItem || item.getItem() instanceof ShovelItem;
       case "lumberjack" -> item.getItem() instanceof AxeItem;

@@ -1,4 +1,5 @@
 import {prepareBread,recoverBread} from "./baker-custody.js";
+import {nativeCapacity} from "./storekeeper.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
@@ -19,6 +20,15 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   if(workerKey(o.source)===workerKey(o.destination)||from===to||
    from.size>27&&Math.abs(o.source.x-o.destination.x)+Math.abs(o.source.y-o.destination.y)+Math.abs(o.source.z-o.destination.z)===1)throw Error("Choose separate stores; double-chest halves share one inventory");
   if(o.slot>=from.size||!from.getItem(o.slot))throw Error("Missing input: selected source slot is empty");
+  if(o.service==='storekeeper_sort'){
+   const item=from.getItem(o.slot);
+   if(typeof from.transferItem!=='function'||nativeCapacity(to,item)<item.amount)throw Error('Full output or native merging unavailable; supplies remain in source');
+   return {reservation:{slot:0},commit(){
+    const current=from.getItem(o.slot);
+    if(!current||current.typeId!==item.typeId||current.amount!==item.amount||nativeCapacity(to,current)<current.amount)throw Error('Stock changed before native handoff');
+    const remainder=from.transferItem(o.slot,to);if(remainder||from.getItem(o.slot))throw Error('Native handoff incomplete; inspect real stores before replanning');
+   }};
+  }
   let slot=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){slot=n;break;}
   if(slot<0)throw Error("Output storage is full; needs an empty slot");
   if(o.service==="baker_bread"){

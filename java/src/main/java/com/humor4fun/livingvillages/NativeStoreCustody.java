@@ -137,7 +137,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   private String key(String side) {
-    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : "credit");
+    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : side.equals("sortBase") ? "base" : "credit");
   }
 
   private NbtCompound receipts(BlockPos at) {
@@ -174,11 +174,15 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
       throw new IllegalArgumentException(
           "Source slot has pending faction custody; other slots remain usable");
     var old = source.inventory().getStack(source.index());
-    var item = payload(world, r);
+    var item = StorekeeperMerge.source(world, r);
+    StorekeeperMerge.validate(world, this, r);
     if (!ItemStack.areEqual(old, item))
       throw new IllegalArgumentException(
           "Source components/count changed; original supplies untouched");
+    if (receipts(source.entity().getPos()).getSize() >= 3 * CustodyJournal.LIMIT)
+      throw new IllegalStateException("Custody receipt limit reached");
     source.inventory().setStack(source.index(), ItemStack.EMPTY);
+    StorekeeperMerge.debit(this, r);
     receipt(r, "source", source);
   }
 
@@ -189,8 +193,32 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   @Override
+  public void own(NbtCompound r, boolean cancel) throws IOException {
+    prove(r, "source");
+    StorekeeperMerge.own(world, this, r, cancel);
+  }
+
+  void extractBase(NbtCompound r, Slot base) {
+    if (!world.getServer().isOnThread())
+      throw new IllegalStateException("Native base extraction requires server-thread ownership");
+    // Capacity and all addresses validated BEFORE either mutation; vanilla slots are synchronous.
+    noOrphans(base.entity().getPos());
+    var next = receipts(base.entity().getPos()).copy();
+    next.put(key("sortBase"), r.getCompound("sortBase").copy());
+    if (next.getSize() > 3 * CustodyJournal.LIMIT)
+      throw new IllegalStateException("Custody receipt limit reached");
+    base.inventory().setStack(base.index(), ItemStack.EMPTY);
+    ((AttachmentTarget) world.getWorldChunk(base.entity().getPos())).setAttached(RECEIPTS, next);
+    base.inventory().markDirty();
+  }
+
+  @Override
   public void admit(NbtCompound r) throws IOException {
-    admitStack(r, "admission", BakerRecipe.credit(world, r));
+    admitStack(r, "admission", credit(r));
+  }
+
+  private ItemStack credit(NbtCompound r) {
+    return r.contains("recipe") ? BakerRecipe.credit(world, r) : StorekeeperMerge.cargo(world, this, r);
   }
 
   /** Shared private-before-proof native snapshot writer; producer selects only its exact paid item. */
@@ -247,7 +275,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   public NbtCompound admission(NbtCompound r, boolean returning) {
     var original = r.getCompound(returning ? "source" : "destination");
     var pinned = slot(original);
-    var item = BakerRecipe.credit(world, r);
+    var item = credit(r);
     // Stay in the originally pinned physical half; do not redirect into a replacement half.
     for (int i = 0; i < pinned.inventory().size(); i++)
       if (!FactionCustody.reserved(pinned.inventory(), i)
@@ -322,9 +350,10 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     }
   }
 
-  /** Terminal WAL remains authoritative until BOTH receipt removals have checked chunk proof.
-   * A crash between chunks is safe: cleanup is idempotent and never moves an item.
-   * Unloaded chunks retain their bounded record; no chunk is force-loaded or guessed absent.
+  /**
+   * Terminal WAL remains authoritative until ALL receipt removals have checked chunk proof. A
+   * crash between chunks is safe: cleanup is idempotent and never moves an item. Unloaded chunks
+   * retain their bounded record; no chunk is force-loaded or guessed absent.
    */
   public void retire(NbtCompound record) throws IOException {
     NativeCustody.require(record);
@@ -332,15 +361,16 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
       throw new IOException("Only the exact checked terminal record can retire");
     var positions = new LinkedHashSet<BlockPos>();
     positions.add(BlockPos.fromLong(record.getCompound("source").getLong("pos")));
-    for (String side : new String[] {"admission", "remainder"})
+    for (String side : new String[] {"admission", "remainder", "sortBase"})
       if (record.contains(side, 10)) positions.add(BlockPos.fromLong(record.getCompound(side).getLong("pos")));
     for (var at : positions)
       if (!world.isChunkLoaded(at))
-        throw new IllegalArgumentException("Retained history: load receipt chunk " + at.toShortString());
+        throw new IllegalArgumentException(
+            "Retained history: load receipt chunk " + at.toShortString());
     for (var at : positions) {
       var next = receipts(at).copy();
       // Validate every present receipt before deleting; unknown/native metadata stays intact.
-      for (String side : new String[] {"source", "admission", "remainder"}) {
+      for (String side : new String[] {"source", "sortBase", "admission", "remainder"}) {
         if (!next.contains(key(side))) continue;
         if (!record.contains(side, 10)
             || !next.getCompound(key(side)).equals(record.getCompound(side)))
@@ -371,6 +401,11 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   NbtCompound prepare(BlockPos source, int input, BlockPos destination, int output)
       throws IOException {
+    return prepare(source, input, destination, output, false);
+  }
+
+  NbtCompound prepare(BlockPos source, int input, BlockPos destination, int output, boolean merge)
+      throws IOException {
     var from = slots(world, source).get(input);
     var to = slots(world, destination).get(output);
     if (FactionCustody.reserved(from.inventory(), from.index())
@@ -385,12 +420,13 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     var b = address(to);
     var stack = from.inventory().getStack(from.index());
     if (stack.isEmpty()
-        || !to.inventory().getStack(to.index()).isEmpty()
+        || !to.inventory().getStack(to.index()).isEmpty() && !merge
         || stack.getCount() > to.inventory().getMaxCount(stack))
       throw new IllegalArgumentException("Reserved storage changed; supplies untouched");
+    var record = StorekeeperMerge.prepare(world, from, to, a, b, merge);
     // Pin durable store incarnations before intent; no item mutation yet.
     persist(world, from.entity().getPos());
     persist(world, to.entity().getPos());
-    return NativeCustody.prepared(a, b, (NbtCompound) stack.encode(world.getRegistryManager()));
+    return record;
   }
 }

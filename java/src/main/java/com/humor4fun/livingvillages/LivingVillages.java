@@ -22,6 +22,7 @@ public final class LivingVillages implements ModInitializer {
     VillageCommands.initialize();
     TreeFelling.initialize();
     GraveService.initialize();
+    RouteNativeCustody.initialize();
     WorkerEngine.initialize();
     LOGGER.info("Living Villages Java preview loaded for Minecraft 1.21.1");
   }

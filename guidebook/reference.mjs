@@ -78,7 +78,7 @@ export const PROFESSION_NOTES={
  petkeeper:worker('Trades for bones and leather and provides leads and fish for animal care.','Animal-care fittings mark work; pets are not automatically sold, tamed or bred.'),
  bath_attendant:worker('Trades for white wool and supplies bathing and changing-room goods.','Cauldrons and storage fittings mark work; no automatic cleaning or health effect.'),
  quartermaster:worker('Trades for iron and coal and provides basic protective equipment and arrows.','Works near equipment storage or an anvil; does not automatically arm a garrison.'),
- storekeeper:worker('Trades for crops and supplies food, hay and storage goods.','Storage and grain fittings mark work; does not sort inventories or operate item pumps.'),
+ storekeeper:worker('Sorts whole native stacks between linked stores, maintains public category/stock targets and reports real shortages/surplus. Trades remain separate.','Needs housed staff at an intact granary/storehouse station and accessible stores within eight blocks. Players keep free access; full/unloaded stores pause. See Keep the village supplied for controls and recovery. Item pumps use their own controls.'),
  blacksmith:worker('Provides armor and a shield through an armorer-style trading role.','The blast furnace is the assigned workstation; no automatic ore intake or metal output.'),
  repairer:worker('Provides replacement iron tools and an anvil through toolsmith-style trades.','The smithing table is the workstation; this is not an automatic damaged-tool repair service.'),
  fletcher:worker('Trades for sticks and flint and supplies arrows and ranged weapons.','Uses a fletching table; does not automatically craft from nearby storage or act as a guard.'),

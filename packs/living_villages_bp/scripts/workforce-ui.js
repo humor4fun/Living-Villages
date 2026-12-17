@@ -1,9 +1,10 @@
+import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
 import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
 import {JOBS,roleLabel} from "./jobs.js";
 import {WORKER,CROP,LIVESTOCK,workerKey} from "./worker-catalog.js";
 import {COLONY_SUPPLIES} from "./worker-colonies.js";
 import {hostile} from "./factions.js";
-export function createWorkforceUI({world,system,ActionFormData,workforce,getVillages}){
+export function createWorkforceUI({world,system,ActionFormData,ModalFormData,workforce,getVillages}){
  const forms=new Set(),bindings=new Map(),say=(p,t)=>p.sendMessage("§6[Living Villages]§r "+t);
  const context=(p,v)=>!!v&&p?.isValid&&p.dimension.id==="minecraft:overworld"&&!hostile(v)&&!v.defeated&&!workforce.isDisabled();
  async function select(player,title,items,label){let page=0;while(player.isValid){const shown=items.slice(page*10,page*10+10),form=new ActionFormData().title(title).body(`Page ${page+1}/${Math.max(1,Math.ceil(items.length/10))}`);for(const item of shown)form.button(label(item));if((page+1)*10<items.length)form.button("Next page");if(page>0)form.button("Previous page");const result=await form.show(player);if(result.canceled)return;const i=result.selection;if(i<shown.length)return shown[i];if(i===shown.length&&(page+1)*10<items.length)page++;else page--;}}
@@ -22,6 +23,19 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
   }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
+ async function stockMenu(player,v){
+  workforce.refreshBudget();const report=workforce.stock(v);
+  const lines=report.map((s,i)=>`${i+1}. ${workerKey(s.at)} · ${s.rule.category}\n${s.error??Object.entries(s.counts).map(([id,n])=>n+' '+id).join(', ')}\n`+s.orders.map(o=>`${o.item}: observed ${o.observed??'unknown'}, shortage ${o.shortage??'unknown'}, surplus ${o.surplus??'unknown'} (target ${o.min}–${o.max})`).join('\n')).join('\n\n');
+  say(player,lines||'Explicitly link public stores first.');
+  const selected=await select(player,'Public stock orders — live, no shop credit',report,s=>workerKey(s.at)+' · '+s.rule.category);
+  if(!selected||!context(player,v))return;
+  const form=await new ModalFormData().title('Storekeeper public stock').dropdown('Category',STORE_CATEGORIES,{defaultValueIndex:STORE_CATEGORIES.indexOf(selected.rule.category)}).textField('Native item ID (blank changes category only)','minecraft:wheat').textField('Minimum stock','0',{defaultValue:'16'}).textField('Maximum reserve / surplus threshold','0',{defaultValue:'64'}).show(player);
+  if(form.canceled||!context(player,v))return;
+  const [categoryIndex,raw,minText,maxText]=form.formValues,item=String(raw).trim(),min=Number(minText),max=Number(maxText),s=workforce.config(v),store=workerKey(selected.at);
+  const rules=(s.stockRules??[]).map(r=>({...r,targets:r.targets.map(t=>({...t}))})),rule=rules.find(r=>r.store===store)??{store,category:'all',targets:[]};
+  rule.category=STORE_CATEGORIES[categoryIndex];if(item){new workforce.api.ItemStack(item,1);rule.targets=rule.targets.filter(t=>t.item!==item);if(max!==0)rule.targets.push({item,min,max});else if(min!==0)throw Error('Minimum must be zero when removing a target');}
+  if(!rules.includes(rule))rules.push(rule);validateStockRules(rules);workforce.configure(v,{stockRules:rules});say(player,'Stock rules saved. Zero/zero removes an item target. Whole stacks stay put when the target cannot accept all items.');
+ }
  async function serviceMenu(player,v){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");
   const orders=[...workforce.services.records.values()].filter(o=>o.village===v.id);
@@ -29,9 +43,9 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
   if(!context(player,v)||choice===undefined)return;
   if(choice){
    const current=workforce.services.records.get(choice.id);if(!current)return;
-   const finished=["completed","cancelled"].includes(current.state);
-   const result=await new ActionFormData().title(current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(finished?"Archive finished order":"Cancel before handoff").show(player);
-   if(!result.canceled&&context(player,v)){if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
+   const finished=["completed","cancelled"].includes(current.state),inspect=current.service==='storekeeper_sort'&&current.state==='paused';
+   const result=await new ActionFormData().title(current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
+   if(!result.canceled&&context(player,v)){if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
   }
   const service=await select(player,"Choose service",["native_delivery","baker_bread"],s=>s==="baker_bread"?"Food order: 3 wheat in a reusable bundle → 1 bread":"Whole-stack depot delivery");
   if(!service||!context(player,v))return;
@@ -50,7 +64,7 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{
-   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").show(player);
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").show(player);
    if(result.canceled||!context(player,v))return;
    if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
    else if(result.selection===1)bind(player,v,null);
@@ -72,6 +86,7 @@ export function createWorkforceUI({world,system,ActionFormData,workforce,getVill
    else if(result.selection===7)workforce.configure(v,{upgrades:s.upgrades===false});
    else if(result.selection===8){const role=await select(player,"Role catalog — read only",[...ROLE_CATALOG.roles.filter(role=>role.kind==="special"),...ROLE_CATALOG.roles.filter(role=>role.kind==="profession")],role=>role.name+(role.kind==="special"?" — special role":" — profession"));if(role&&context(player,v))await new ActionFormData().title(role.name).body(`${role.assignment}\n\n${role.bedrock.description}\n\nJava preview: ${role.java.description}`).button("Close").show(player);}
    else if(result.selection===9)await serviceMenu(player,v);
+   else if(result.selection===10)await stockMenu(player,v);
   }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
  }
  function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);
