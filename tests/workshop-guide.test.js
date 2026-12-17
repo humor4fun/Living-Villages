@@ -22,7 +22,7 @@ test('Workshop directory precedes every linked tutorial and separates machinery 
  assert(page('useful-objects').number<page('first-village').number);
  assert.deepEqual(WORKSHOP_GROUPS.map(g=>g.kind),['machinery','quality-of-life']);
  assert.deepEqual(WORKSHOP_GROUPS[0].objects.map(o=>o[0]),['quarry','quarry_frame','item_pump','item_pipe']);
- assert.deepEqual(WORKSHOP_GROUPS[1].objects.map(o=>o[0]),['light_paver','oak_stump','gravestone','pillager_standard','construction_site']);
+ assert.deepEqual(WORKSHOP_GROUPS[1].objects.map(o=>o[0]),['light_paver','oak_stump','gravestone','pillager_standard','construction_site','hostile_spawn_site','victory_monument']);
  for(const group of WORKSHOP_GROUPS){
   const body=article(html,group.page);assert(body.includes('data-object-group="'+group.kind+'"'));
   assert.deepEqual([...body.matchAll(/data-object="([^"]+)"/g)].map(m=>m[1]),group.objects.map(o=>o[0]));

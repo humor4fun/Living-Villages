@@ -41,7 +41,7 @@ public final class WorkerEngine {
     ServerLivingEntityEvents.AFTER_DEATH.register(
         (entity, damage) -> {
           if (!(entity.getWorld() instanceof ServerWorld w)) return;
-          NativeFactions.death(w, entity.getUuidAsString());
+          NativeFactions.death(w, entity.getUuidAsString(), damage.getAttacker() instanceof ServerPlayerEntity p ? p : null);
         });
     UseEntityCallback.EVENT.register(
         (player, world, hand, target, hit) -> {
@@ -122,7 +122,7 @@ public final class WorkerEngine {
           || w.getPlayers().stream()
               .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
       try {
-        if (worker.getCustomer() != null || !worker.isAlive()) continue;
+        if (worker.getCustomer() != null || !worker.isAlive() || NativeHostileSites.staged(t, id)) continue;
         if (!RouteNativeCustody.packAvailable(worker)) {
           status(
               worker,

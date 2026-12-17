@@ -4,6 +4,19 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {pathToFileURL} from 'node:url';
+import {authoredIllustrations} from '../tools/guidebook/illustrations.mjs';
+
+function copySourceFixture(root){
+  for(const item of ['package.json','packs','tools','docs','java','guidebook'])fs.cpSync(item,path.join(root,item),{recursive:true,filter:source=>!/(?:^|\/)(?:assets|build|\.gradle)(?:\/|$)/.test(source)&&!/^guidebook\/(?:index\.html|manifest\.json|print-proof\.json|.*\.pdf)$/.test(source)});
+  // Authored diagrams are source inputs. Copy only registered sources; keep
+  // generated art, HTML and PDF absent so source mode cannot rely on them.
+  const authored=[...new Set(authoredIllustrations.map(s=>s.source))].sort();
+  for(const source of authored){assert(source.startsWith('guidebook/assets/'));const dest=path.join(root,source);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(source,dest);}
+  const assetInventory=()=>fs.readdirSync(path.join(root,'guidebook/assets'),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.relative(root,path.join(e.parentPath,e.name))).sort();
+  assert.deepEqual(assetInventory(),authored,'Fixture contains precisely registered authored illustration sources');
+  return {authored,assetInventory};
+}
 
 // Exercise the real entry point with actual pack/guide source and no rendered guide.
 // Generator subprocess fixtures keep this focused test cheap; check:source separately
@@ -19,10 +32,11 @@ test('Source gate defers only guide artifacts and retains source, manifest and c
  const rejects=(pattern,entry,args)=>{const result=run(entry,args);assert.notEqual(result.status,0,result.output);assert.match(result.output,pattern);};
  const edit=(file,change,check)=>{const dest=path.join(root,file),original=fs.readFileSync(dest,'utf8');try{fs.writeFileSync(dest,change(original));check();}finally{fs.writeFileSync(dest,original);}};
  try{
-  for(const item of ['package.json','packs','tools','docs','java','guidebook'])fs.cpSync(item,path.join(root,item),{recursive:true,filter:source=>!/(?:^|\/)(?:assets|build|\.gradle)(?:\/|$)/.test(source)&&!/^guidebook\/(?:index\.html|manifest\.json|print-proof\.json|.*\.pdf)$/.test(source)});
+  const {authored,assetInventory}=copySourceFixture(root);
   for(const file of fs.readdirSync(path.join(root,'tools')).filter(f=>/^generate_.*\.mjs$/.test(f)))fs.writeFileSync(path.join(root,'tools',file),`import assert from 'node:assert/strict';\nassert.deepEqual(process.argv.slice(2),['--check']);\n`);
   const valid=run();assert.equal(valid.status,0,valid.output);assert.match(valid.output,/Authored guide coverage/);assert.match(valid.output,/DEFERRED:.*verified PDF/);
-  for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf','assets'])assert(!fs.existsSync(path.join(root,'guidebook',file)),`Source validation wrote ${file}`);
+  for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf'])assert(!fs.existsSync(path.join(root,'guidebook',file)),`Source validation wrote ${file}`);
+  assert.deepEqual(assetInventory(),authored,'Source validation must not generate or change the authored-only asset inventory');
   // An absolute checker path must use target cwd source and generators, even when
   // the older target checkout has no compatible source-mode guide helper.
   edit('tools/guidebook/check.mjs',()=> 'throw Error("Wrong target checker executed");\n',()=>{
@@ -32,7 +46,7 @@ test('Source gate defers only guide artifacts and retains source, manifest and c
     edit('tools/generate_catalog.mjs',s=>s+'\nthrow Error("Target catalog fixture failed");\n',()=>rejects(/Target catalog fixture failed/,externalChecker,['--source-only']));
    });
   });
-  fs.mkdirSync(path.join(root,'guidebook/assets'));
+  fs.mkdirSync(path.join(root,'guidebook/assets'),{recursive:true});
   // Default validation still refuses absent/stale artifacts; it never regenerates them.
   rejects(/Guidebook is stale: index.html/,'tools/check.mjs',[]);
   for(const entry of ['tools/check.mjs','tools/guidebook/check.mjs','tools/guidebook/generate.mjs']){
@@ -54,5 +68,23 @@ test('Source gate defers only guide artifacts and retains source, manifest and c
   edit('guidebook/java.mjs',s=>s.replace("id:'commands-java-build'","id:'missing-command-page'"),()=>rejects(/Missing appendix commands-java-build/,'tools/guidebook/check.mjs',['--source-only']));
   edit('guidebook/java.mjs',s=>s.replace('href="#java-preview"','href="#missing-source-check-anchor"'),()=>rejects(/Broken internal guide link missing-source-check-anchor/,'tools/guidebook/check.mjs',['--source-only']));
 
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+// The larger mutation matrix above stays intact. This focused case checks the
+// precise authored-input copy contract against the real guide checker cheaply.
+test('Source fixture retains only registered authored illustration inputs in the real render-source inventory',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-authored-fixture-'));
+ try{
+  const {authored,assetInventory}=copySourceFixture(root);
+  // Read the actual fixture's source closure. No cwd/argv mutation can leak into
+  // the canonical serial runner while its next test module is importing.
+  const {renderSourcePaths,renderSourceBytes}=await import(pathToFileURL(path.join(root,'tools/guidebook/data.mjs')).href);
+  for(const source of authored)assert(renderSourcePaths().includes(source));
+  assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),authored);
+  for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf'])assert(!fs.existsSync(path.join(root,'guidebook',file)),file);
+  // A registered authored input is required source, never deferred generated art.
+  const input=path.join(root,authored.find(p=>p.endsWith('hostile-sites.svg')));fs.unlinkSync(input);
+  assert.throws(()=>renderSourceBytes(),/ENOENT/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

@@ -1,0 +1,34 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:block": {
+    "description": {
+      "identifier": "living_villages:victory_monument",
+      "states": {
+        "living_villages:identity": {
+          "values": {
+            "min": 0,
+            "max": 127
+          }
+        }
+      }
+    },
+    "components": {
+      "minecraft:display_name": "Permanent Victory Monument",
+      "minecraft:geometry": "geometry.living_villages.victory_monument",
+      "minecraft:material_instances": {
+        "*": {
+          "texture": "gold_block",
+          "render_method": "opaque"
+        }
+      },
+      "minecraft:destructible_by_mining": {
+        "seconds_to_destroy": 1.5
+      },
+      "minecraft:destructible_by_explosion": {
+        "explosion_resistance": 3
+      },
+      "minecraft:light_emission": 10,
+      "minecraft:loot": "loot_tables/blocks/hostile_marker_empty.json"
+    }
+  }
+}

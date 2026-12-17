@@ -16,6 +16,11 @@ public class FactionGameTests implements FabricGameTest {
     var w = context.getWorld();
     var at = context.getAbsolutePos(new BlockPos(1, 2, 1));
     var t = new JsonObject();
+    for (int x=-10; x<=10; x++) for (int z=-10; z<=10; z++) {
+      w.setBlockState(at.add(x,-1,z), Blocks.STONE.getDefaultState(), Block.FORCE_STATE);
+      w.setBlockState(at.add(x,0,z), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+      w.setBlockState(at.add(x,1,z), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+    }
     t.addProperty("id", UUID.randomUUID().toString());
     t.addProperty("faction", "pillager");
     t.addProperty("name", "Native hostile fixture");
@@ -38,6 +43,7 @@ public class FactionGameTests implements FabricGameTest {
   public void patrolsDoNotFoundButOutpostClusterCreatesOnePersistentForeman(TestContext c) {
     var w = c.getWorld();
     var at = c.getAbsolutePos(new BlockPos(1, 2, 1));
+    for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++)w.setBlockState(at.add(x,-1,z),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
     var existing = SettlementState.get(w).towns.deepCopy();
     SettlementState.get(w).towns = new JsonArray();
     var actors = new ArrayList<PillagerEntity>();
@@ -145,7 +151,7 @@ public class FactionGameTests implements FabricGameTest {
         "pillager_v1",
         "Completion pins appearance");
     c.assertTrue(foreman.pack().getStack(0).getDamage() > 0, "Real construction tool wears");
-    SettlementPopulation.recruit(w, t, 400);
+    SettlementPopulation.recruit(w, t, w.getTime() + 400);
     c.assertEquals(
         t.getAsJsonArray("residents").size(),
         1,
@@ -200,7 +206,13 @@ public class FactionGameTests implements FabricGameTest {
     NativeFactions.death(w, foreman.getUuidAsString());
     c.assertTrue(!NativeFactions.defeated(t), "Remaining founder prevents premature defeat");
     NativeFactions.death(w, founder);
-    c.assertTrue(NativeFactions.defeated(t), "Only confirmed final death defeats camp");
+    c.assertTrue(!NativeFactions.defeated(t), "Surviving spawn site still prevents defeat");
+    for (var e : NativeHostileSites.sites(t)) {
+      var site = net.minecraft.util.math.BlockPos.fromLong(e.getAsJsonObject().get("pos").getAsLong());
+      w.setBlockState(site, Blocks.AIR.getDefaultState());
+      NativeHostileSites.broken(w, site, null);
+    }
+    c.assertTrue(NativeFactions.defeated(t), "Final death plus every destroyed site defeats camp");
     c.assertTrue(
         SettlementRuntime.builder(w, t) == null, "Defeated camp cannot spawn a replacement");
     SettlementState.get(w).towns.remove(t);

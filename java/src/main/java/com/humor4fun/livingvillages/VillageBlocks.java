@@ -31,6 +31,11 @@ public final class VillageBlocks {
       register(
           "pillager_standard",
           new Block(AbstractBlock.Settings.copy(Blocks.GRAY_WOOL).noCollision()));
+  public static final Block SPAWN_SITE = register("hostile_spawn_site", new HostileMarkerBlock(AbstractBlock.Settings.copy(Blocks.CRYING_OBSIDIAN).strength(1.5F, 3F).luminance(s -> 8)));
+  public static final Block VICTORY = register("victory_monument", new HostileMarkerBlock(AbstractBlock.Settings.copy(Blocks.GOLD_BLOCK).strength(1.5F, 3F).luminance(s -> 10)));
+  public static final net.minecraft.block.entity.BlockEntityType<HostileMarkerBlockEntity> HOSTILE_MARKER_ENTITY =
+      Registry.register(Registries.BLOCK_ENTITY_TYPE, Identifier.of(LivingVillages.ID,"hostile_marker"),
+          net.minecraft.block.entity.BlockEntityType.Builder.create(HostileMarkerBlockEntity::new, SPAWN_SITE, VICTORY).build(null));
   public static final Block FRAME =
       register(
           "quarry_frame",

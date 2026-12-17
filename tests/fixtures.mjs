@@ -68,7 +68,7 @@ export function resetRuntime(saved) {
     spawnEntity(typeId,location) {
       if(++r.spawnCount===r.failSpawnAt) throw new Error("Injected resident spawn failure");
       const e={id:`entity-${r.entities.length}`,typeId,location,isValid:true,tags:new Set(),props:{},mode:"idle",events:[],addTag(t){this.tags.add(t);},remove(){this.isValid=false;},getDynamicProperty(k){return this.props[k];},setDynamicProperty(k,v){this.props[k]=v;},triggerEvent(event){this.events.push(event);this.mode=event.split(":")[1];}};
-      e.dimension=r.dimension;e.removeTag=t=>e.tags.delete(t);e.setProperty=(k,v)=>{(e.properties ??= {})[k]=v;};e.teleport=p=>{e.location={...p};};
+      e.dimension=r.dimension;e.removeTag=t=>e.tags.delete(t);e.setProperty=(k,v)=>{(e.properties ??= {})[k]=v;};e.getProperty=k=>e.properties?.[k];e.teleport=p=>{e.location={...p};};
       if(["living_villages:grave_inventory","living_villages:pump_packet","living_villages:farmer_custody"].includes(typeId)){
         const slots=new Map();e.inventory={size:typeId==="living_villages:pump_packet"?2:54,getItem(i){return slots.get(i)?.clone();},setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw new Error("Injected cargo write failure");if(item)slots.set(i,item.clone());else slots.delete(i);},moveItem(i,j,target){if(r.failTransfer)throw new Error("Injected cargo move failure");const item=slots.get(i);if(!item)return;if(target.getItem(j))throw new Error("Occupied cargo destination");target.setItem(j,item);slots.delete(i);},transferItem(i,target){if(r.failTransfer)throw new Error("Injected native custody transfer failure");const item=slots.get(i);if(!item)return;let left=item.amount;for(const empty of [false,true])for(let j=0;j<target.size&&left;j++){const old=target.getItem(j);if(empty?!!old:!old||!old.isStackableWith(item))continue;const n=Math.min(left,item.maxAmount-(old?.amount??0));if(n<=0)continue;const next=old??item.clone();next.amount=(old?.amount??0)+n;target.setItem(j,next);left-=n;}if(left){const rest=item.clone();rest.amount=left;slots.set(i,rest);return rest.clone();}slots.delete(i);}};
         e.getComponent=name=>name==="minecraft:inventory" ? {container:e.inventory} : undefined;
@@ -79,7 +79,7 @@ export function resetRuntime(saved) {
   r.player=(id="parent",items=[])=>{
     const slots=items.map(e=>e ? stack(...e) : undefined);
     const inventory={size:slots.length,getItem(i){return slots[i]?.clone();},setItem(i,s){slots[i]=s?.clone();}};
-    const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
+    const player={id,typeId:"minecraft:player",location:{x:0,y:64,z:0},dimension:r.dimension,name:id,getViewDirection(){return {x:0,y:0,z:1};},isValid:true,isSneaking:true,selectedSlotIndex:0,isOnGround:true,isInWater:false,getGameMode(){return "Survival";},getEffect(){return undefined;},onScreenDisplay:{setActionBar(m){r.messages.push(m);}},sendMessage(m){r.messages.push(m);},getComponent(){return {container:inventory};},inventory};
     const tags=new Set();player.addTag=t=>tags.add(t);player.removeTag=t=>tags.delete(t);
     const props=new Map();player.getDynamicProperty=k=>props.get(k);player.setDynamicProperty=(k,v)=>props.set(k,v);
     r.players.push(player); return player;
@@ -136,11 +136,11 @@ export const world={
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
-  afterEvents:{entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+  afterEvents:{projectileHitEntity:{subscribe(fn){subscribe("projectileHitEntity",fn);}},entityHitEntity:{subscribe(fn){subscribe("entityHitEntity",fn);}},entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
     playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},
-    playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);}},
+    playerBreakBlock:{subscribe(fn){subscribe("treeAfter",fn);runtime.playerBreakBlock=event=>runtime.treeAfter(event);}},
     playerPlaceBlock:{subscribe(fn){subscribe("treePlace",fn);}},
     playerLeave:{subscribe(fn){subscribe("treeLeave",fn);}}
   }
@@ -152,7 +152,7 @@ export const system={
   afterEvents:{scriptEventReceive:{subscribe(fn){runtime.scriptHandlers.push(fn);runtime.scriptEvent=event=>runtime.scriptHandlers.forEach(handler=>handler(event));}}}
 };
 export function permutation(typeId,states={}) {
-  return {typeId,states,type:{id:typeId},getAllStates(){return states;},matches(type,wanted){return typeId===type && JSON.stringify(states)===JSON.stringify(wanted);}};
+  return {typeId,states,type:{id:typeId},getState(key){return states[key];},getAllStates(){return states;},matches(type,wanted){return typeId===type && JSON.stringify(states)===JSON.stringify(wanted);}};
 }
 export const BlockPermutation={resolve:permutation};
 export class ItemStack {
