@@ -285,9 +285,28 @@ public final class VillageCommands {
           root.then(literal("pantries").executes(c -> run(c.getSource(),p -> HouseholdPantries.show(p,town(p)))));
           root.then(literal("pantryassign").then(argument("resident",IntegerArgumentType.integer(1,128))
               .executes(c -> run(c.getSource(),p -> HouseholdPantries.assignLook(p,town(p),IntegerArgumentType.getInteger(c,"resident"))))));
-          root.then(literal("pantrytarget").then(argument("pantry",StringArgumentType.word())
-              .then(argument("food",StringArgumentType.string()).then(argument("count",IntegerArgumentType.integer(0,3456))
-                  .executes(c -> run(c.getSource(),p -> {var t=town(p);HouseholdPantries.target(p.getServerWorld(),t,StringArgumentType.getString(c,"pantry"),StringArgumentType.getString(c,"food"),IntegerArgumentType.getInteger(c,"count"));HouseholdPantries.show(p,t);})))));
+          root.then(
+              literal("pantrytarget")
+                  .then(
+                      argument("pantry", StringArgumentType.word())
+                          .then(
+                              argument("food", StringArgumentType.string())
+                                  .then(
+                                      argument("count", IntegerArgumentType.integer(0, 3456))
+                                          .executes(
+                                              c ->
+                                                  run(
+                                                      c.getSource(),
+                                                      p -> {
+                                                        var t = town(p);
+                                                        HouseholdPantries.target(
+                                                            p.getServerWorld(),
+                                                            t,
+                                                            StringArgumentType.getString(c, "pantry"),
+                                                            StringArgumentType.getString(c, "food"),
+                                                            IntegerArgumentType.getInteger(c, "count"));
+                                                        HouseholdPantries.show(p, t);
+                                                      }))))));
           for(String action:List.of("pantryretire","pantryrelease")) root.then(literal(action)
               .then(argument("pantry",StringArgumentType.word()).executes(c -> run(c.getSource(),p -> {
                 var t=town(p);String id=StringArgumentType.getString(c,"pantry");
