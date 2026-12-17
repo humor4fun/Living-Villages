@@ -1,0 +1,6 @@
+package com.humor4fun.livingvillages;
+import org.junit.jupiter.api.Test;
+class FarmerPlanTest {
+ @Test void checkedIndexRestartsRejectsMissingMarkerAndPinsOriginalField(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {}
+ @Test void orderBoundsAndCropIdentitiesPreserveInvalidRecords() {}
+}
