@@ -88,4 +88,61 @@ class ClearingJournalTest {
     assertThrows(java.io.IOException.class, () -> ClearingAfterimage.remove(image, at, NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState())));
     assertThrows(java.io.IOException.class, () -> ClearingAfterimage.remove(image, at.east(), palette.getCompound(15)));
   }
+  @Test void nativeBatchCursorRequiresTerminalHarvestAndSurvivesOldJsonAndRetirement() throws Exception {
+    var file = directory.resolve("batch.nbt"); var order = UUID.randomUUID(); var worker = UUID.randomUUID();
+    var j = new ClearingJournal(file, (a,b) -> {}); var cells = new LinkedHashMap<Long,String>();
+    cells.put(1L,"minecraft:stone"); cells.put(2L,"minecraft:diamond_ore");
+    j.authorizeBatch(order,"full-design",0,cells);
+    var tool = new NbtCompound(); tool.putString("id","minecraft:diamond_pickaxe");
+    String id = j.issue(order,worker,new ClearingJournal.BlockPosData(1,"minecraft:stone"),0,tool,address());
+    assertThrows(java.io.IOException.class, () -> j.advance(id)); assertEquals(0,j.plan(order).getInt("progress"));
+    var r = j.get(id); r.putString("phase","done"); r.putBoolean("harvested",true); j.put(id,r);
+    assertThrows(java.io.IOException.class, () -> j.advance(id));
+    // A unit protocol fixture supplies terminal flags; actual native provenance belongs to GameTests.
+    r.putBoolean("toolSettled",true); j.put(id,r); j.advance(id); j.advance(id);
+    assertEquals(1,new ClearingJournal(file,(a,b)->{}).plan(order).getInt("progress"));
+    r=j.get(id); r.putBoolean("receiptsRetired",true); j.put(id,r); j.retire(id);
+    assertThrows(java.io.IOException.class, () -> j.authorizeBatch(order,"full-design",1,Map.of(3L,"minecraft:stone")));
+    String second=j.issue(order,worker,new ClearingJournal.BlockPosData(2,"minecraft:diamond_ore"),0,tool,address());
+    r=j.get(second);r.putString("phase","done");r.putBoolean("harvested",true);r.putBoolean("toolSettled",true);j.put(second,r);j.advance(second);
+    r=j.get(second);r.putBoolean("receiptsRetired",true);j.put(second,r);j.retire(second);
+    j.authorizeBatch(order,"full-design",1,Map.of(3L,"minecraft:stone"));
+    var fresh=new ClearingJournal(file,(a,b)->{}); assertEquals(1,fresh.plan(order).getInt("batch"));
+    assertThrows(java.io.IOException.class, () -> fresh.authorizeBatch(order,"full-design",0,cells));
+    assertThrows(java.io.IOException.class, () -> fresh.authorizeBatch(order,"foreign-design",1,Map.of(3L,"minecraft:stone")));
+  }
+
+  @Test void orderMigrationAcceptsDurableOperationButNeverChangesOldConstruction() {
+    var town=com.google.gson.JsonParser.parseString("{\"job\":{\"phase\":\"building\",\"cursor\":37,\"foreign\":{\"keep\":true}}}").getAsJsonObject();
+    var old=town.get("job").deepCopy();
+    var o=com.google.gson.JsonParser.parseString("{\"schema\":1,\"id\":\"00000000-0000-4000-8000-000000000024\",\"binding\":\"frozen\",\"reviewComplete\":true,\"surveyCursor\":0,\"cancel\":false,\"reason\":\"native settlement\",\"cursor\":0,\"state\":\"settling\",\"operation\":\"clearing:17\",\"cells\":[],\"batches\":[]}").getAsJsonObject();
+    assertSame(o,ClearingOrders.require(o)); assertNull(SurveyPreview.surveyedJob(town)); assertEquals(old,town.get("job"));
+    o.addProperty("operation","foreign:17");assertThrows(IllegalArgumentException.class,()->ClearingOrders.require(o));assertEquals(old,town.get("job"));
+  }
+
+  @Test void checkedClearedPreimageChangesOnlyProvenFundingCellsAndKeepsDesign() throws Exception {
+    String stone=NativeCatalog.encode(Blocks.STONE.getDefaultState());String ore=NativeCatalog.encode(Blocks.DIAMOND_ORE.getDefaultState());
+    var town=com.google.gson.JsonParser.parseString("{\"job\":{\"phase\":\"funding\",\"x\":0,\"y\":10,\"z\":0,\"layoutSeed\":971,\"palette\":{},\"before\":[0,1],\"beforePalette\":[],\"template\":{\"blocks\":[[0,1,0,0],[1,1,0,0]],\"palette\":[\"minecraft:air\"]}}}").getAsJsonObject();
+    var job=town.getAsJsonObject("job");job.getAsJsonArray("beforePalette").add(stone);job.getAsJsonArray("beforePalette").add(ore);
+    var design=job.get("template").deepCopy();var o=new com.google.gson.JsonObject();o.addProperty("binding",ClearingOrders.binding(town));o.add("origin",com.google.gson.JsonParser.parseString("{\"x\":0,\"y\":10,\"z\":0}"));
+    var authority=new NbtCompound();authority.putLongArray("sequence",new long[]{new BlockPos(0,11,0).asLong(),new BlockPos(1,11,0).asLong()});authority.putInt("progress",1);
+    var cells=new NbtCompound();cells.putString(Long.toString(new BlockPos(0,11,0).asLong()),stone);cells.putString(Long.toString(new BlockPos(1,11,0).asLong()),ore);authority.put("cells",cells);
+    ClearingOrders.updatePreimages(town,o,authority);ClearingOrders.updatePreimages(town,o,authority);
+    assertEquals(NativeCatalog.encode(Blocks.AIR.getDefaultState()),job.getAsJsonArray("beforePalette").get(job.getAsJsonArray("before").get(0).getAsInt()).getAsString());
+    assertEquals(1,job.getAsJsonArray("before").get(1).getAsInt());assertEquals(design,job.get("template"));assertEquals(971,job.get("layoutSeed").getAsInt());assertEquals(o.get("binding").getAsString(),ClearingOrders.binding(town));
+    job.addProperty("phase","building");var old=job.deepCopy();ClearingOrders.updatePreimages(town,o,authority);assertEquals(old,job);
+  }
+
+  @Test void largeFrozenSurveyRestoresLaterBatchFromOlderOrderProjection() throws Exception {
+    // Scheduler geometry fixture, not physical provenance for 4096 harvested blocks.
+    var survey=new NbtList();
+    for(int batch=0;batch<2;batch++){var cells=new NbtList();int length=batch==0?4096:2;
+      for(int n=0;n<length;n++){var c=new NbtCompound();c.putLong("pos",new BlockPos(batch*4096+n,10,0).asLong());c.putString("before","minecraft:stone");c.putString("kind","terrain");c.putString("tool","pickaxe");cells.add(c);}survey.add(cells);}
+    var authority=new NbtCompound();authority.put("survey",survey);authority.putInt("batch",1);authority.putInt("progress",1);
+    var old=new com.google.gson.JsonObject();old.addProperty("batchIndex",0);old.addProperty("cursor",4096);old.add("cells",new com.google.gson.JsonArray());
+    ClearingOrders.restoreBatch(old,authority);
+    assertEquals(1,old.get("batchIndex").getAsInt());assertEquals(1,old.get("cursor").getAsInt());assertEquals(2,old.getAsJsonArray("cells").size());
+    assertEquals(4096,old.getAsJsonArray("cells").get(0).getAsJsonObject().getAsJsonObject("at").get("x").getAsInt());assertTrue(old.getAsJsonArray("batches").isEmpty());
+  }
+
 }

@@ -8,7 +8,7 @@ old/new fixture snapshots are not evidence of reachable Bedrock crash prefixes.
 ## Player controls implemented in source
 
 The Builder exposes **Clearing order / status** in both editions. A completed
-frozen survey can create a bounded review (4,096 cells maximum) with an order UUID,
+frozen survey can create a frozen review with 4,096-cell execution batches and an order UUID,
 unchanged commissioned design binding, exact source signatures and crew identity.
 Recognized trees include their complete canopy/attachments in the review. Existing
 tree recognition rejects protected timber, bee nests and ambiguous construction.
@@ -24,7 +24,8 @@ journal. Optional order fields round-trip without retroactively creating orders
 for old saves. Unsupported records refuse use and remain preserved.
 
 **Destructive execution is gated.** Java `ClearingHarvest.VERIFIED` is false and
-the controls do not invoke the low-level producer yet. Bedrock also reports pending
+new production orders cannot start the producer. The Java scheduler can reconcile
+retained authority; new destructive issuance remains disabled. Bedrock also reports pending
 native capability verification. Approval removes no blocks and issues no tool
 debit. This is an incomplete intermediate implementation, not the finished feature;
 permanent pending status does not satisfy acceptance. The illustrated survey guide
@@ -37,14 +38,26 @@ worker branch or class-name claim of certification:
 
 - `ClearingJournal`: checked bounded WAL, initialization marker, compare-before-write,
   monotonic operation issuance, explicit frozen-cell authority, retired-cell replay
-  refusal and checked terminal retirement. Settlement/order JSON is a projection.
+  refusal and checked terminal retirement. The native authority owns the sequential
+  cursor, batch index and immutable whole-survey geometry; older settlement JSON
+  reconstructs the current batch without reissuing completed cells. Settlement/order
+  JSON is a projection. The existing checked WAL's 16 MiB reader budget remains a
+  storage bound requiring sharding before exceptionally large surveys can be enabled.
 - `ClearingToolIssue`: actual worker pack/tool preimage, native entity-file private
   afterimage removing the exact tool and retaining opaque escrow in the same entity
   record, checked write/sync/force/readback before live publication. It reuses the
   actual `RouteEntityIO` complete native serializer now merged on main, with a
   clearing-specific detached transformation. Other native entities are preserved and their live set is checked at proof hooks. Pending tool
   issuance reserves its original slot at gameplay/death boundaries; accepted custody
-  pauses ordinary duties. No tool is fabricated.
+  pauses ordinary duties. `GraveDisk` forces and reads actual native region bytes;
+  typed observations distinguish not-started, original-public, private, returned,
+  unavailable and retired outcomes. A native `Entity.setRemoved` injection and the
+  pre-death-drop handoff retain the actual tool before the worker disappears.
+  An interrupted native return preserves its receipt after collection/use; ordinary
+  serialization must not reinsert an already published result. Original-slot return
+  uses checked native admission, enabling exact worn-tool reuse across cells.
+  Dead/removed/unloaded workers can settle retained tools to the checked output
+  recipient. No tool is fabricated.
 - `ClearingAfterimage`: native loot/enchantments and the actual item's `postMine`
   behavior evaluate once on a private tool copy. Rewards/wear enter the WAL before
   a source attempt. A detached section palette edits one approved cell to air and
@@ -65,12 +78,26 @@ worker branch or class-name claim of certification:
   the original unworn tool; after proven debit it settles legitimate results.
   Capacity/unload waits differ from uncertain IO requiring repair/restart.
 
-These sources **do not yet certify** the new participant protocols. Worker
-removal/death while tool issuance is uncertain needs a complete tested settlement
-path; retained authority alone is not successful cancellation. Source/escrow
-load/publication, heightmap/light behavior, third-recipient prefixes, multi-chunk
-whole-tree sequencing, and source-to-order cursor/construction-resume integration
-still need validation and completion before enabling the backend. Historical
+The Java order scheduler now calls the native lifecycle with durable operation IDs,
+recovers operations before new issuance, chooses Miner/Lumberjack from the reviewed
+crew, and advances only after terminal harvest/tool/recipient settlement. Native
+progress commits precede receipt retirement and settlement JSON. Immutable native
+batch geometry recovers continuation after older order JSON. New obstructed Java
+surveys can remain frozen awaiting clearing; existing pending building journals do
+not enter this path. Only proven harvested funding-survey preimages become air;
+the template, seed, palette and commissioned design remain unchanged. Construction
+is released only after the plot is clear. Attachments precede canopy and supporting
+logs. Native geometry/protection checks remain active throughout.
+
+These sources **do not yet certify** the new participant protocols. The new typed
+issuance/death/removal/return paths and high-level integration are uncompiled and
+unrun. Unavailable/malformed participant evidence or a failed native force still
+requires repair/reload; this is not completed cancellation. Source/escrow
+load/publication (especially same-process failure after a private write),
+heightmap/light behavior, actual process-restart prefixes, third recipients,
+multi-chunk whole-tree sequencing, bounded whole-plot verification, capacity
+reservation under interference and exceptionally large survey storage still need
+validation and further completion before enabling the backend. Historical
 unrecorded player placement needs evidence/recognition; new tracking alone cannot
 prove every old stone block natural.
 
@@ -86,7 +113,14 @@ cell replay refusal, and native-NBT palette expansion across all 4,096 neighbors
 Registered `ClearingSourceGameTests` cases cover native Silk Touch/wear, exact
 saved escrow/foreign inventory, source IO failures, a durably saved foreign edit
 before source write, and equipped worker issuance → ore → collected store → fresh
-WAL objects → terminal retirement. They await manager-admitted compile/unit/server
+WAL objects → terminal retirement. Additional actual native fixture sources cover
+interruption after forced tool proof, removal before proof, native death/unloaded
+removal reason, original-entity absence, checked tool recipients, two-cell native
+reuse/break and both-crew order/tree-attachment/design-resume integration. Worker
+fixtures use distinct native batch IDs to avoid concurrent private WAL authorities.
+The unloaded-removal fixture is not a full server-process/chunk reload. The
+high-level order fixture uses a fixture-local town and the actual native authority,
+not a claim of a persisted town restart. They await manager-admitted compile/unit/server
 execution and do not yet cover the full lifecycle/prefix/process-restart matrix.
 
 The original `construction-clearing-durability.test.js` is a **conditional

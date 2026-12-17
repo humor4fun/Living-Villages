@@ -111,6 +111,7 @@ final class ClearingAfterimage {
     var staged = image(baseline, operation, at, expected, exactRewards);
     geometry(w, chunk, at, staged);
     var saved = NativeStoreCustody.persistSnapshot(w, at, staged, unchanged(w, at, baseline, hook));
+    if (!GraveDisk.chunk(w, new ChunkPos(at), false).equals(staged)) throw new IOException("Forced native region bytes differ from clearing afterimage");
     if (!saved.equals(staged)) throw new IOException("Source afterimage proof differs; no live publication");
     if (!ChunkSerializer.serialize(w, chunk).equals(baseline))
       throw new IOException("Live chunk changed during private source proof; preserve both for recovery");
