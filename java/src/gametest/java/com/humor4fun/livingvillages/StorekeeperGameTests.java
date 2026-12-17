@@ -24,7 +24,8 @@ public class StorekeeperGameTests implements FabricGameTest {
     var bed = station.east(2);
     w.getChunk(a);
     w.getChunk(b);
-    for (int x = -1; x <= 7; x++)
+    // Include the far waiting position, not just the stores and arrival cell.
+    for (int x = -1; x <= 14; x++)
       for (int z = -1; z <= 6; z++) {
         w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
         w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
@@ -69,8 +70,11 @@ public class StorekeeperGameTests implements FabricGameTest {
     try {
       var from = NativeInventories.at(w, a);
       var to = NativeInventories.at(w, b);
-      from.setStack(0, new ItemStack(Items.WHEAT, 8));
-      to.setStack(0, new ItemStack(Items.WHEAT, 40));
+      var nativeWheat = new ItemStack(Items.WHEAT, 8);
+      nativeWheat.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
+          net.minecraft.text.Text.literal("Original Storekeeper wheat"));
+      from.setStack(0, nativeWheat.copy());
+      to.setStack(0, nativeWheat.copyWithCount(40));
       for (int n = 1; n < 27; n++) to.setStack(n, new ItemStack(Items.STONE, 64));
       resident.remove("slot");
       staff.work.remove("station");
@@ -98,7 +102,7 @@ public class StorekeeperGameTests implements FabricGameTest {
       c.assertTrue(
           rejected && from.getStack(0).getCount() == 8,
           "Player/hopper edits replan without stale-count purchase");
-      to.setStack(0, new ItemStack(Items.WHEAT, 40));
+      to.setStack(0, nativeWheat.copyWithCount(40));
       w.setBlockState(station, Blocks.AIR.getDefaultState());
       rejected = false;
       try {
@@ -117,17 +121,52 @@ public class StorekeeperGameTests implements FabricGameTest {
       }
       c.assertTrue(rejected, "Unhoused staff cannot sort");
       resident.addProperty("bed", bed.asLong());
-      staff.refreshPositionAndAngles(a.getX() + 12.5, a.getY(), a.getZ() + .5, 0, 0);
-      rejected = false;
+      var waitingAt = a.east(12);
+      var arrival = station.north();
+      for (var position : List.of(waitingAt, arrival))
+        c.assertTrue(
+            w.isChunkLoaded(position)
+                && w.getBlockState(position).isAir()
+                && w.getBlockState(position.up()).isAir()
+                && w.getBlockState(position.down()).isSolidBlock(w, position.down()),
+            "Fixture staff positions need actual loaded standing space: " + position);
+      // Recheck the restored home/station/live stores before isolating attendance.
+      try {
+        StorekeeperService.ready(w, town, staff);
+      } catch (IllegalArgumentException invalidSetup) {
+        throw new AssertionError("Restored readiness failed: "
+            + attendanceDiagnostic(w, staff, resident, station, order, from, to), invalidSetup);
+      }
+      c.assertTrue(!staff.hostile() && !FactionCustody.busy(staff),
+          "Waiting case needs friendly staff without faction custody");
+      c.assertTrue(order.get("service").getAsString().equals("storekeeper_sort"),
+          "Waiting case uses the actual queued Storekeeper adapter");
+      var cachedSource = from.getStack(0);
+      var cachedBase = to.getStack(0);
+      staff.refreshPositionAndAngles(waitingAt.getX() + .5, waitingAt.getY(), waitingAt.getZ() + .5, 0, 0);
+      c.assertTrue(!station.isWithinDistance(staff.getPos(), 6), "Waiting staff is actually far from station");
+      String waitingReason = "prepare returned an extractable plan";
       try {
         ServiceEngine.prepare(w, order);
       } catch (IllegalArgumentException waiting) {
-        rejected = waiting.getMessage().contains("walking");
+        waitingReason = waiting.toString();
       }
+      String diagnostic = attendanceDiagnostic(w, staff, resident, station, order, from, to);
       c.assertTrue(
-          rejected && from.getStack(0).getCount() == 8 && to.getStack(0).getCount() == 40,
-          "Walking returns waiting before a production plan can extract goods");
-      staff.refreshPositionAndAngles(a.getX() + .5, a.getY(), a.getZ() + .5, 0, 0);
+          waitingReason.contains("Storekeeper is walking to the assigned station"),
+          "Expected actual walking wait, got " + waitingReason + "; " + diagnostic);
+      c.assertTrue(staff.work.getString("status").startsWith("Walking to "),
+          "Production navigation must run before waiting; " + diagnostic);
+      c.assertTrue(from.getStack(0).getCount() == 8 && to.getStack(0).getCount() == 40,
+          "Walking cannot extract either original input; " + diagnostic);
+      c.assertTrue(from.getStack(0) == cachedSource && to.getStack(0) == cachedBase,
+          "Walking retains the actual public native stack objects; " + diagnostic);
+      c.assertTrue(ItemStack.areItemsAndComponentsEqual(from.getStack(0), nativeWheat)
+              && ItemStack.areItemsAndComponentsEqual(to.getStack(0), nativeWheat),
+          "Walking preserves original native components; " + diagnostic);
+      staff.refreshPositionAndAngles(arrival.getX() + .5, arrival.getY(), arrival.getZ() + .5, 0, 0);
+      c.assertTrue(station.isWithinDistance(staff.getPos(), 6), "Arrival actually attends station");
+      StorekeeperService.ready(w, town, staff);
       var plan = ServiceEngine.prepare(w, order);
       plan.commit().run();
       c.assertTrue(
@@ -146,6 +185,8 @@ public class StorekeeperGameTests implements FabricGameTest {
       c.assertTrue(
           from.getStack(0).getCount() == 48 && to.getStack(0).isEmpty(),
           "Interrupted/dead staff cancellation returns exact combined payload once");
+      c.assertTrue(ItemStack.areItemsAndComponentsEqual(from.getStack(0), nativeWheat),
+          "Arrival, custody and interrupted cancellation retain the original native components");
       c.assertTrue(
           ServiceEngine.orders(w, town).getFirst().get("state").getAsString().equals("cancelled"),
           "Traceable terminal service order survives reconciliation");
@@ -154,5 +195,21 @@ public class StorekeeperGameTests implements FabricGameTest {
       staff.discard();
     }
     c.complete();
+  }
+  private static String attendanceDiagnostic(
+      net.minecraft.server.world.ServerWorld w, WorkerEntity staff, JsonObject resident,
+      BlockPos station, JsonObject order, net.minecraft.inventory.Inventory from,
+      net.minecraft.inventory.Inventory to) {
+    var stands = new ArrayList<String>();
+    for (var direction : Direction.Type.HORIZONTAL) {
+      var p = station.offset(direction);
+      stands.add(p + " loaded=" + w.isChunkLoaded(p) + " feet=" + w.getBlockState(p)
+          + " head=" + w.getBlockState(p.up()) + " support=" + w.getBlockState(p.down()));
+    }
+    return "staff=" + staff.getUuidAsString() + " resolved=" + (w.getEntity(staff.getUuid()) == staff)
+        + " alive=" + staff.isAlive() + " hostile=" + staff.hostile() + " role=" + staff.role() + " pos=" + staff.getPos()
+        + " work=" + staff.work + " resident=" + resident + " station=" + w.getBlockState(station)
+        + " order=" + order + " source=" + from.getStack(0) + " destination=" + to.getStack(0)
+        + " stands=" + stands;
   }
 }

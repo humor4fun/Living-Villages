@@ -110,6 +110,7 @@ class WebSocket:
         self.events = 0
         self.changed = set()
         self.activity = set()
+        self.observed = set()
         try:
             self.budget()
             self.sock.connect(str(path))
@@ -223,6 +224,9 @@ class WebSocket:
                 return value['result']
             require(isinstance(value.get('method'), str) and isinstance(value.get('params'), dict), 'malformed RPC notification')
             params = value['params']
+            self.observed.add(params.get('threadId'))
+            if isinstance(params.get('thread'), dict):
+                self.observed.add(params['thread'].get('id'))
             if value['method'] in {'thread/status/changed', 'thread/queue/changed', 'turn/started'}:
                 self.changed.add(params.get('threadId'))
                 if value['method'] != 'thread/status/changed' or params.get('status') != {'type': 'idle'}:
@@ -234,9 +238,15 @@ class WebSocket:
         self.sock.close()
 
 
-def snapshot(ws, target):
+def snapshot(ws, target, *, failed_recovery=False):
     reply = ws.rpc('thread/read', {'threadId': target['thread_id'], 'includeTurns': False})
-    return thread_snapshot(reply, target)
+    result = thread_snapshot(reply, target)
+    if failed_recovery:
+        require(reply['thread']['status'] == {'type': 'systemError'},
+                'failed recovery requires exact systemError runtime without flags')
+        # Internal precondition token only; status output remains unknown.
+        result['state'] = 'failed-system-error'
+    return result
 
 
 def thread_snapshot(reply, target):
@@ -258,7 +268,7 @@ def thread_snapshot(reply, target):
     return {'worker': target['worker'], 'thread_id': target['thread_id'], 'cwd': target['cwd'], 'state': state}
 
 
-def terminal_turn(ws, target, expected):
+def terminal_turn(ws, target, expected, *, failed_only=False):
     """Only the selected thread's newest turn metadata; never hydrate item/history pages."""
     reply = ws.rpc('thread/turns/list', {'threadId': target['thread_id'], 'limit': 1,
                    'sortDirection': 'desc', 'itemsView': 'notLoaded'})
@@ -266,7 +276,7 @@ def terminal_turn(ws, target, expected):
             'latest terminal turn is unavailable or ambiguous')
     turn = reply['data'][0]
     require(isinstance(turn, dict) and turn.get('id') == expected and
-            turn.get('status') in {'completed', 'failed', 'interrupted'} and
+            turn.get('status') in ({'failed'} if failed_only else {'completed', 'failed', 'interrupted'}) and
             type(turn.get('completedAt')) is int and turn['completedAt'] > 0 and
             turn.get('itemsView') == 'notLoaded' and turn.get('items') == [],
             'latest turn must match the expected authoritative terminal metadata; private work may still be active')
@@ -276,6 +286,25 @@ def terminal_turn(ws, target, expected):
 def verify_binding(args, target, ws):
     require(selected(args.root, args.registry, args.worker) == target, 'ownership changed during status check')
     require(trusted_socket(ws.path) == ws.identity, 'socket changed before mutation')
+
+
+def failed_runtime(ws, target):
+    """An exact recovery precondition, never an idle classification."""
+    snapshot(ws, target, failed_recovery=True)
+
+
+def verify_failed_start(args, target, ws, receipt):
+    expected = owners.owner_id(args.expected_terminal_turn)
+    failed_runtime(ws, target)
+    terminal = terminal_turn(ws, target, expected, failed_only=True)
+    verify_binding(args, target, ws)
+    failed_runtime(ws, target)
+    require(terminal_turn(ws, target, expected, failed_only=True) == terminal,
+            'latest failed turn changed before recovery')
+    require(target['thread_id'] not in ws.observed,
+            'worker activity observed during failed recovery; no start sent')
+    verify_binding(args, target, ws)
+    receipt['terminal_turn'] = terminal
 
 
 def resume_for_start(args, target, ws, receipt, save):
@@ -377,13 +406,13 @@ def mutate(args, target, ws, first):
     text = owners.read_bytes(args.message_file).decode('utf-8')
     require(text.strip() and len(text.encode('utf-8')) <= MAX_TEXT, 'message must be nonempty UTF-8, at most 32 KiB')
     require(len(args.authorization) <= 512, 'authorization reference too long')
-    if args.action in {'start', 'resume-start'}:
+    if args.action in {'start', 'resume-start', 'recover-failed-start'}:
         require(args.exclusive_control, 'start requires --exclusive-control; daemon has no atomic idle guard')
-    if args.action == 'resume-start':
-        require(getattr(args, 'expected_terminal_turn', None), 'resume-start requires --expected-terminal-turn')
+    if args.action in {'resume-start', 'recover-failed-start'}:
+        require(getattr(args, 'expected_terminal_turn', None), 'recovery requires --expected-terminal-turn')
         owners.owner_id(args.expected_terminal_turn)
     else:
-        require(not getattr(args, 'expected_terminal_turn', None), 'expected terminal turn is only valid for resume-start')
+        require(not getattr(args, 'expected_terminal_turn', None), 'expected terminal turn is only valid for explicit recovery')
     with ledger(target, operation) as (save, receipt_path):
         receipt = {'version': 1, 'operation': operation, 'action': args.action,
                    'worker': target['worker'], 'thread_id': target['thread_id'], 'cwd': target['cwd'],
@@ -392,23 +421,30 @@ def mutate(args, target, ws, first):
         save(receipt)
         try:
             require(selected(args.root, args.registry, args.worker) == target, 'ownership changed before mutation')
-            second = snapshot(ws, target)
+            second = snapshot(ws, target, failed_recovery=args.action == 'recover-failed-start')
             require(second == first and target['thread_id'] not in ws.changed, 'worker state changed before mutation')
-            allowed = {'not-loaded'} if args.action == 'resume-start' else {'idle'} if args.action == 'start' else {'active', 'idle'}
+            allowed = ({'failed-system-error'} if args.action == 'recover-failed-start' else
+                       {'not-loaded'} if args.action == 'resume-start' else
+                       {'idle'} if args.action == 'start' else {'active', 'idle'})
             require(second['state'] in allowed, 'worker is not in an allowed state; unknown/approval is never idle')
             verify_binding(args, target, ws)
             if args.action == 'resume-start':
                 resume_for_start(args, target, ws, receipt, save)
+            elif args.action == 'recover-failed-start':
+                verify_failed_start(args, target, ws, receipt)
             # This write-ahead receipt also covers a process crash during delivery.
             receipt['outcome'] = 'ambiguous'
-            receipt['stage'] = 'start' if args.action in {'start', 'resume-start'} else 'queue'
+            receipt['stage'] = 'start' if args.action in {'start', 'resume-start', 'recover-failed-start'} else 'queue'
             save(receipt)
-            if args.action in {'start', 'resume-start'}:
+            if args.action in {'start', 'resume-start', 'recover-failed-start'}:
                 reply = ws.rpc('turn/start', {'threadId': target['thread_id'],
                                'input': [{'type': 'text', 'text': text}], 'effort': 'medium'})
                 turn = reply.get('turn') if isinstance(reply, dict) else None
                 require(isinstance(turn, dict) and isinstance(turn.get('id'), str) and turn['id'] and
                         turn.get('status') == 'inProgress', 'malformed start acknowledgement; inspect evidence before any new invocation')
+                if args.action == 'recover-failed-start':
+                    require(turn['id'] != args.expected_terminal_turn,
+                            'recovery acknowledged the failed turn again; delivery remains ambiguous')
                 receipt.update(outcome='started', turn_id=turn['id'])
             else:
                 # Documented CLI queue; no --resume, model, sandbox or approval overrides.
@@ -429,7 +465,7 @@ def mutate(args, target, ws, first):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['status', 'queue', 'start', 'resume-start'], nargs='?', default='status')
+    parser.add_argument('action', choices=['status', 'queue', 'start', 'resume-start', 'recover-failed-start'], nargs='?', default='status')
     parser.add_argument('--root', type=Path, default=Path.cwd())
     parser.add_argument('--registry', type=Path, required=True)
     parser.add_argument('--worker', required=True, help='exact key in repository workers registry')
@@ -437,10 +473,10 @@ def main(argv=None):
     parser.add_argument('--timeout', type=float, default=8)
     parser.add_argument('--authorized-manager', action='store_true', help='attest human authorization for this exact invocation')
     parser.add_argument('--authorization', help='nonsecret human/task authorization reference; not a permission grant')
-    parser.add_argument('--exclusive-control', action='store_true', help='attest no other client can start/steer this worker during invocation')
+    parser.add_argument('--exclusive-control', action='store_true', help='attest no competing sender/executor can act on this worker during invocation')
     parser.add_argument('--operation', help='new UUID; existing receipts are never retried')
     parser.add_argument('--message-file', type=Path)
-    parser.add_argument('--expected-terminal-turn', help='exact latest terminal turn UUID required only for resume-start')
+    parser.add_argument('--expected-terminal-turn', help='exact newest terminal turn UUID for resume-start or recover-failed-start (failed only)')
     args = parser.parse_args(argv)
     ws = None
     try:
@@ -453,7 +489,7 @@ def main(argv=None):
                     'explicit manager authorization and message required')
         target = selected(args.root, args.registry, args.worker)
         ws = WebSocket(args.socket, args.timeout)
-        first = snapshot(ws, target)
+        first = snapshot(ws, target, failed_recovery=args.action == 'recover-failed-start')
         result = first if args.action == 'status' else mutate(args, target, ws, first)
         print(json.dumps(result, indent=2))
         return 0
