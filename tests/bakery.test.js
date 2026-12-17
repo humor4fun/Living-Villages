@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {prepareBakery,recoverBakery} from '../packs/living_villages_bp/scripts/bakery-custody.js';
 import {BAKERY_RECIPES} from '../packs/living_villages_bp/scripts/bakery-recipes.js';
-import {createServiceOrders} from '../packs/living_villages_bp/scripts/service-orders.js';
+import {createServiceOrders,validateServiceOrder} from '../packs/living_villages_bp/scripts/service-orders.js';
 import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/service-native.js';
 import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
 import {IngredientBundle} from './baker-bundle-fixtures.mjs';
@@ -65,11 +65,22 @@ test('Player replacement, missing staff, full output and cancellation never mint
  f.o.cancelRequested=true;assert.equal(f.recover().state,'cancelled');assert.deepEqual(totals(f.from),before);
 });
 test('Production service adapter and persistent prepared-order recovery execute fueled cake once',()=>{
- const f=fixture(),records=new Map(),put=o=>{records.set(o.id,structuredClone(o));return o;};
- const adapter=createNativeServiceAdapter({...f.api,stores:f.stores,read:f.read,entity:()=>f.actor,ItemStack:SupplyItem,bakerReady:()=>{}});
- const engine=()=>createServiceOrders({records,put,adapter,ready:()=>{}}),s=engine();s.enqueue(f.o);
- for(let n=0;n<5;n++)s.step(f.o.id);assert.equal(records.get(f.o.id).state,'completed');
- for(let n=0;n<5;n++)engine().step(f.o.id);assert.deepEqual(totals(f.to),{'minecraft:cake':1,'minecraft:bucket':3});
+ for(const afterMove of [false,true]){
+  const f=fixture(),records=new Map(),put=o=>{records.set(o.id,structuredClone(o));return o;};
+  const adapter=createNativeServiceAdapter({...f.api,stores:f.stores,read:f.read,entity:()=>f.actor,ItemStack:SupplyItem,bakerReady:()=>{}});
+  const engine=()=>createServiceOrders({records,put,adapter,ready:()=>{}}),s=engine();s.enqueue(f.o);
+  const move=f.from.moveItem.bind(f.from);let fired=false;
+  f.from.moveItem=(...args)=>{if(!fired){fired=true;if(afterMove)move(...args);throw Error('interrupted native package delivery');}return move(...args);};
+  for(let n=0;n<3;n++)s.step(f.o.id);
+  assert(fired);assert.equal(records.get(f.o.id).state,'prepared');
+  assert.deepEqual(totals(f.from,f.to),{'minecraft:cake':1,'minecraft:bucket':3});
+  // Reopen only the persisted intent. Native package ownership, not JSON credits,
+  // decides what can be retried after a before/after native delivery interruption.
+  const disk=JSON.stringify([...records]);records.clear();for(const [id,o] of JSON.parse(disk))records.set(id,o);
+  f.from.moveItem=move;const recovered=engine();recovered.step(f.o.id);
+  assert.equal(records.get(f.o.id).state,'completed');assert.deepEqual(totals(f.to),{'minecraft:cake':1,'minecraft:bucket':3});
+  for(let n=0;n<5;n++)engine().step(f.o.id);assert.deepEqual(totals(f.to),{'minecraft:cake':1,'minecraft:bucket':3});
+ }
 });
 
 test('Collected paid cake plus an independently older staged source never authorizes another conversion',()=>{
@@ -83,4 +94,14 @@ test('Collected paid cake plus an independently older staged source never author
 test('A named native non-stackable milk bucket is never treated as plain milk',()=>{
  const f=fixture(),milk=item('milk_bucket');assert.equal(milk.maxAmount,1);milk.nameTag='Keep this milk';f.from.setItem(2,new IngredientBundle([milk]));
  const before=totals(f.from);assert.throws(()=>f.plan(),/plain milk_bucket/);assert.deepEqual(totals(f.from),before);
+});
+
+test('Cake reservations contain exactly four distinct available outer slots, preserving strict validation',()=>{
+ const f=fixture(),plan=f.plan();assert.deepEqual(plan.reservation,{slot:0,slots:[0,1,2,3]});
+ const records=new Map(),put=o=>{records.set(o.id,o);return o;},engine=createServiceOrders({records,put,adapter:{prepare:()=>plan},ready:()=>{}});
+ engine.enqueue(f.o);engine.step(f.o.id);assert.deepEqual(records.get(f.o.id).reservation,plan.reservation);
+ // One remaining empty slot beyond the selected four is not a reservation.
+ for(const bad of [[0,1,2,3,4],[0,1,1,3],[1,2,3,4]]){
+  assert.throws(()=>validateServiceOrder({...records.get(f.o.id),reservation:{slot:0,slots:bad}}),/Invalid native batch reservation/);
+ }
 });

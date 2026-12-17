@@ -17,7 +17,7 @@ export function bakerContext({v,r,actor,read,job,go,now,heat=false}){
  const stand={x:b.origin.x+station.x,y:b.origin.y+station.y,z:b.origin.z+station.z};
  if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!read({...stand,y:stand.y-1})?.isSolid)throw Error('Clear the bakery workstation standing space');
  if(heat){
-  let oven=false;for(let x=-4;x<=4;x++)for(let y=-2;y<=2;y++)for(let z=-4;z<=4;z++)if(read({x:at.x+x,y:at.y+y,z:at.z+z})?.typeId==='minecraft:smoker')oven=true;
+  let oven=false;scan:for(let x=-4;x<=4;x++)for(let y=-2;y<=2;y++)for(let z=-4;z<=4;z++)if(read({x:at.x+x,y:at.y+y,z:at.z+z})?.typeId==='minecraft:smoker'){oven=true;break scan;}
   if(!oven)throw Error('Restore/load a smoker within four blocks of the assigned bakery workstation');
  }
  // Readiness first checks ingredients and output in the adapter. Only then walk.

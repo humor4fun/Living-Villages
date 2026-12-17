@@ -123,6 +123,13 @@ test('Service command instructions cover literal action-list registrations and r
   for(const id of ['services','serviceorder','servicecancel','servicearchive'])assert(html.includes(`data-guide-command="java:${id}"`));
   fs.writeFileSync(file,java.replace('"servicecancel"','"undocumentedservice"'));
   assert.throws(()=>verifyCommandReference(root,html),/Document every public Java command/);
+  for(const id of ['bakerybread','bakerycookies','bakerypie','bakerycake']){
+   assert(html.includes(`data-guide-command="java:${id}"`));
+   fs.writeFileSync(file,java.replace('"'+id+'"','"undocumentedbakery"'));
+   assert.throws(()=>verifyCommandReference(root,html),/Document every public Java command/);
+  }
+  fs.writeFileSync(file,java.replace('List.of("bakerybread", "bakerycookies", "bakerypie", "bakerycake")','List.of("bakerybread", bakeryActionName)'));
+  assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
   fs.writeFileSync(file,java.replace('List.of("servicecancel", "servicearchive")','List.of("servicecancel", serviceActionName)'));
   assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}

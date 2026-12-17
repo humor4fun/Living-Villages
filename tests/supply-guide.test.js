@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
 import {SUPPLY_GRAPH,supplyNode,supplyNeighbours} from '../packs/living_villages_bp/scripts/supply-graph.js';
 import test from 'node:test';
@@ -40,10 +41,10 @@ test('Native trades and free clinic care do not relabel planned expanded profile
 test('Actual profile source covers every building, profession and special economic owner with explicit classification',()=>{
  const owners=SUPPLY_GRAPH.nodes.filter(n=>['building','profession','special'].includes(n.kind));assert.equal(owners.length,134);
  for(const owner of owners){
-  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');assert.equal(services.length,1,owner.id);
-  const service=services[0],html=supplyProfile(owner.kind,owner.key,{});
+  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');assert.deepEqual(services.map(s=>s.id),owner.economicServices??[services[0]?.id],owner.id);
+  const html=supplyProfile(owner.kind,owner.key,{});
   assert(html.includes('data-supply-profile="'+owner.id+'"'),owner.id);assert(html.includes('data-economic-group="'+owner.group+'"'),owner.id);assert(html.includes('href="#economy-'+owner.group+'"'),owner.id);
-  assert(html.includes('data-supply-service="'+service.id+'"'),owner.id);assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),owner.id);
+  for(const service of services){assert.equal(html.split('data-supply-service="'+service.id+'"').length-1,1,service.id);assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),service.id);}
   assert(!html.includes('undefined'),owner.id);
  }
  assert.throws(()=>supplyProfile('profession','missing-required-profile',{}),/Missing economic profile/);
@@ -106,7 +107,56 @@ test('Integrated Storekeeper Farmer and Baker profiles name only their implement
   const html=supplyProfile('role',role,{});assert(html.includes('<strong>Implemented:</strong>'));assert(html.includes('data-supply-service="'+service+'"'));assert(!html.includes('<strong>Planned:'));
  }
  const html=supplyProfile('role','baker',{}),bakery=supplyProfile('building','bakery',{});
- for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Flour, cakes and other baking recipes remain planned','shop stock is separate'])assert(html.includes(text),text);
+ for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Use the separate fueled bakery batches for pastries and cake','flour remains planned','Shop stock is separate'])assert(html.includes(text),text);
  assert(bakery.includes('data-supply-service="service:bakery_bread"'));assert(bakery.includes('<strong>Implemented:</strong>'));
  assert.equal(supplyNode('service:planned:profession:miller').planned,true);assert(!supplyNode('service:planned:profession:baker'));
+});
+
+
+test('Bakery profile lists every declared native recipe once with quantities, fuel, packaging and returns',()=>{
+ const owner=supplyNode('building:bakery'),html=supplyProfile('building','bakery',{});
+ assert.deepEqual(owner.economicServices,['service:bakery_bread','service:bakery_cookies','service:bakery_pie','service:bakery_cake']);
+ assert.equal(html.split('data-supply-profile="building:bakery"').length-1,1);
+ for(const id of owner.economicServices){
+  const service=supplyNode(id);assert.equal(service.owner,owner.id);assert.equal(service.planned,false);
+  assert.equal(html.split('data-supply-service="'+id+'"').length-1,1,id);assert(html.includes(service.description),id);
+ }
+ for(const text of ['Oven bread: 3 wheat + 1 coal','Cookies: 2 wheat + 1 cocoa_beans + 1 coal','Pumpkin pie: 1 pumpkin + 1 sugar + 1 egg + 1 coal','3 milk buckets','3 returned buckets','Intact','smoker','shulker','milk bundles'])assert(html.toLowerCase().includes(text.toLowerCase()),text);
+});
+test('Multiple recipe profiles reject missing, duplicate, undeclared or malformed owned membership',()=>{
+ for(const mutate of [
+  g=>g.nodes=g.nodes.filter(n=>n.id!=='service:bakery_cake'),
+  g=>g.nodes.push({...g.nodes.find(n=>n.id==='service:bakery_cake')}),
+  g=>g.nodes.push({...g.nodes.find(n=>n.id==='service:bakery_cake'),id:'service:foreign_bakery'}),
+  g=>g.nodes.find(n=>n.id==='building:bakery').economicServices.push('service:bakery_cake'),
+  g=>g.nodes.find(n=>n.id==='building:bakery').economicServices=['service:baker_bread'],
+  g=>g.nodes.find(n=>n.id==='building:bakery').economicServices=[],
+  g=>delete g.nodes.find(n=>n.id==='building:bakery').economicServices
+ ]){
+  const graph=structuredClone(SUPPLY_GRAPH);mutate(graph);
+  const render=vm.runInNewContext(profileBody+'\nsupplyProfile',{SUPPLY_GRAPH:graph,SUPPLY_GROUPS:graph.groups,supplyNode:id=>graph.nodes.find(n=>n.id===id),supplyNeighbours,supplyAnchor});
+  assert.throws(()=>render('building','bakery',{}),/Expected .*owned economic service/);
+ }
+});
+
+
+test('In-memory source guide verifier requires every bakery recipe profile and exact classification',()=>{
+ const artifacts=['guidebook/index.html','guidebook/manifest.json','guidebook/print-proof.json','guidebook/Living-Villages-Field-Guide.pdf'];
+ const before=artifacts.map(file=>fs.readFileSync(file));
+ execFileSync(process.execPath,['--input-type=module','-e',`
+  process.argv=[process.execPath,'economic-profile-regression','--source-only'];
+  const {html,manifest}=await import('./tools/guidebook/generate.mjs');
+  const {facts}=await import('./tools/guidebook/data.mjs');
+  const {verifySupplyGuide}=await import('./tools/guidebook/supply.mjs');
+  const assert=(await import('node:assert/strict')).default;
+  const F=facts();verifySupplyGuide(F,html,manifest);
+  for(const id of ['service:bakery_bread','service:bakery_cookies','service:bakery_pie','service:bakery_cake']){
+   const marker='data-supply-service="'+id+'" data-supply-status="implemented"';
+   assert(html.includes(marker),id);
+   assert.throws(()=>verifySupplyGuide(F,html.replace(marker,''),manifest),/every owned economic service/);
+   assert.throws(()=>verifySupplyGuide(F,html.replace(marker,'data-supply-service="'+id+'" data-supply-status="planned"'),manifest),/Classify economic service/);
+   assert.throws(()=>verifySupplyGuide(F,html.replace(marker,marker+' '+marker),manifest),/every owned economic service/);
+  }
+ `],{stdio:'pipe'});
+ artifacts.forEach((file,i)=>assert.deepEqual(fs.readFileSync(file),before[i],'In-memory source checks changed '+file));
 });

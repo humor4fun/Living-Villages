@@ -11,7 +11,17 @@ export function verifySupplyGuide(F,html,manifest){
  assert.equal(profiles('building').length,89);assert.equal(profiles('profession').length,41);
  const chapters=manifest.pages.filter(p=>p.economicChapter);assert.deepEqual(chapters.map(p=>p.supplyGroup),groups);
  let previous=-1;for(const p of manifest.pages.filter(p=>p.supplyGroup&&!p.appendix)){assert(rank.get(p.supplyGroup)>=previous,'Economic chapters must be contiguous');previous=rank.get(p.supplyGroup);assert(chapters.find(c=>c.supplyGroup===p.supplyGroup).number<=p.number,'Open each economic chapter before its profiles');}
- for(const n of graph.nodes.filter(n=>['building','profession','special'].includes(n.kind))){assert(html.includes(`data-supply-profile="${n.id}"`),'Explain graph classification/planned service for '+n.id);assert(html.includes(`data-economic-group="${n.group}"`),'Label economic group '+n.id);}
+ const profileRows=[...html.matchAll(/<div data-supply-profile="([^"]+)" data-economic-group="([^"]+)">([\s\S]*?)<\/div>/g)];
+ for(const n of graph.nodes.filter(n=>['building','profession','special'].includes(n.kind))){
+  const matches=profileRows.filter(([,id])=>id===n.id);assert.equal(matches.length,1,'Explain each economic owner exactly once: '+n.id);
+  const [,id,group,body]=matches[0];assert.equal(group,n.group,'Label economic group '+id);
+  const owned=graph.nodes.filter(service=>service.kind==='service'&&service.owner===id);
+  const services=[...body.matchAll(/data-supply-service="([^"]+)" data-supply-status="([^"]+)"/g)];
+  if(n.economicServices===undefined)assert.equal(owned.length,1,'Declare multiple owned economic services: '+id);
+  else {assert(Array.isArray(n.economicServices)&&n.economicServices.length>0&&new Set(n.economicServices).size===n.economicServices.length,'Invalid economic service membership '+id);assert.deepEqual([...n.economicServices].sort(),owned.map(service=>service.id).sort(),'Incomplete economic service membership '+id);}
+  assert.deepEqual(services.map(([,service])=>service),n.economicServices??owned.map(service=>service.id),'Explain every owned economic service exactly once: '+id);
+  for(const [,service,status] of services){const expected=owned.find(row=>row.id===service);assert(expected,'Unknown economic service '+service);assert.equal(typeof expected.planned,'boolean','Missing economic service classification '+service);assert.equal(status,expected.planned?'planned':'implemented','Classify economic service '+service);}
+ }
  for(const [,group,body] of html.matchAll(/<article\b[^>]*data-supply-group="([^"]*)"[^>]*>([\s\S]*?)<\/article>/g))for(const [,kind,key] of body.matchAll(/data-(building|profession)="([^"]+)"/g)){const node=graph.nodes.find(n=>n.id===(kind==='building'?'building:':'role:')+key);assert.equal(group,node.group,'Put the actual profile in its economic chapter '+key);}
  assert(html.includes('scene--village.png'),'Preserve the cover artwork');
  for(const [,id] of html.matchAll(/data-supply-node="([^"]+)"/g))assert(graph.nodes.some(n=>n.id===id),'Unknown nested supply explanation '+id);

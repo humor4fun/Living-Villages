@@ -98,7 +98,8 @@ for(const service of ['baker_bread','bakery_cake'])test(`Registered workforce ti
  if(service==='bakery_cake'){
   f.chest(source).setItem(0,new IngredientBundle([new SupplyItem('minecraft:wheat',3),new SupplyItem('minecraft:sugar',2),new SupplyItem('minecraft:egg',1),new SupplyItem('minecraft:coal',1)]));
   for(let slot=1;slot<=3;slot++)f.chest(source).setItem(slot,new IngredientBundle([new SupplyItem('minecraft:milk_bucket',1)]));
-  f.read({...at,y:at.y+2}).setType('minecraft:smoker');
+  // Last search cell exercises the full oven region within the real shared read budget.
+  f.read({x:at.x+4,y:at.y+2,z:at.z+4}).setType('minecraft:smoker');
  }
  for(const p of [source,destination]){f.read({...p,z:p.z-1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y+1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y-1}).setType('minecraft:stone');}
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
