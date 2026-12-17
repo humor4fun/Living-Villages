@@ -68,7 +68,16 @@ final class ClearingJournal {
         || root.getCompound("operations").getSize() > LIMIT || !root.contains("orders", 10)
         || root.getCompound("orders").getSize() > LIMIT) throw new IOException("Unsupported clearing WAL; preserve raw data");
     if(root.contains("garbageOperations")&&!root.contains("garbageOperations",9))throw new IOException("Unsupported native page retirement queue");
-    for(var raw:root.getList("garbageOperations",10)){var job=(NbtCompound)raw;if(!job.getString("manifest").matches("[0-9a-f]{64}")||!job.contains("total",3)||job.getInt("total")<1||!job.contains("cursor",3)||job.getInt("cursor")<0||job.getInt("cursor")>job.getInt("total")||job.contains("pending")&&!job.getString("pending").matches("[0-9a-f]{64}"))throw new IOException("Invalid native page retirement cursor");}
+    for(var raw:root.getList("garbageOperations",10)){
+      var job=(NbtCompound)raw;if(!job.getString("manifest").matches("[0-9a-f]{64}")||!job.contains("total",3)||job.getInt("total")<1||!job.contains("cursor",3)||job.getInt("cursor")<0||job.getInt("cursor")>job.getInt("total")||job.contains("pending")&&!job.getString("pending").matches("[0-9a-f]{64}"))throw new IOException("Invalid native page retirement cursor");
+      if(job.contains("order")&&!job.containsUuid("order")||job.containsUuid("order")&&(!job.contains("batch",3)||job.getInt("batch")<0))throw new IOException("Invalid retirement work ownership");
+      if(job.contains("refs")){
+        var refs=job.getList("refs",8);var unique=new HashSet<String>();
+        if(!job.contains("refs",9)||refs.size()!=job.getInt("total")||!refs.getString(refs.size()-1).equals(job.getString("manifest")))throw new IOException("Invalid durable retirement closure");
+        for(var ref:refs)if(!ref.asString().matches("[0-9a-f]{64}")||!unique.add(ref.asString()))throw new IOException("Invalid retirement page identity");
+        if(job.contains("pending")&&(job.getInt("cursor")==refs.size()||!job.getString("pending").equals(refs.getString(job.getInt("cursor")))))throw new IOException("Retirement intent differs from closure cursor");
+      }
+    }
     for (String order : root.getCompound("orders").getKeys()) {
       try { UUID.fromString(order); } catch (IllegalArgumentException ex) { throw new IOException("Invalid frozen order UUID", ex); }
       var plan = root.getCompound("orders").getCompound(order);
@@ -156,19 +165,66 @@ final class ClearingJournal {
       if (!readState(previous).equals(root)) throw new IOException("Clearing authority changed outside writer");
       validate(next);
       var encoded=writeState(next,previous);
-      var retained=new HashSet<String>();for(String table:List.of("operations","orders"))for(String id:encoded.getCompound(table).getKeys())retained.add(encoded.getCompound(table).getCompound(id).getString("page"));
       var garbage=next.getList("garbageOperations",10).copy();
+      var retained=retainedManifests(next,encoded,garbage);
       for(String table:List.of("operations","orders"))for(String id:previous.getCompound(table).getKeys()) {
         String old=previous.getCompound(table).getCompound(id).getString("page");
-        if(!old.isEmpty()&&!retained.contains(old)){var job=new NbtCompound();job.putString("manifest",old);job.putInt("total",pages.operationRefs(old).size());job.putInt("cursor",0);garbage.add(job);}
+        if(!old.isEmpty()&&!retained.contains(old))garbage.add(retirement(old));
       }
-      if(!garbage.isEmpty()){next.put("garbageOperations",garbage);encoded.put("garbageOperations",garbage.copy());}
+      garbage=coalesceRetirements(garbage,retained);
+      if(next.contains("garbageOperations")||!garbage.isEmpty()){next.put("garbageOperations",garbage);encoded.put("garbageOperations",garbage.copy());}
+      validate(next);
       CustodyJournal.write(path, encoded, hook);
       hook.boundary("committed-read", false);
       if (!CustodyJournal.read(path).equals(encoded) || !readState(encoded).equals(next)) throw new IOException("Committed clearing authority readback differs");
       hook.boundary("committed-read", true);
       root = next;
     } catch (IOException | RuntimeException ex) { poisoned = true; throw ex; }
+  }
+
+  /** Capture the deletion closure while its checked immutable manifest still exists. */
+  private NbtCompound retirement(String manifest)throws IOException {
+    var job=new NbtCompound();var refs=new NbtList();for(String ref:pages.operationRefs(manifest))refs.add(NbtString.of(ref));
+    job.putString("manifest",manifest);job.put("refs",refs);job.putInt("total",refs.size());job.putInt("cursor",0);return job;
+  }
+
+  private Set<String> retainedManifests(NbtCompound state,NbtCompound encoded,NbtList jobs)throws IOException {
+    var retained=new HashSet<String>();
+    for(String table:List.of("operations","orders"))for(String id:encoded.getCompound(table).getKeys()){
+      String digest=encoded.getCompound(table).getCompound(id).getString("page");if(!digest.isEmpty())retained.add(digest);
+    }
+    // Work byte pages include their order/batch identity, so only that index leaf
+    // can share this job's bytes. Keep its current revision (including ABA reuse).
+    for(var raw:jobs){var job=(NbtCompound)raw;if(!job.containsUuid("order"))continue;var owner=job.getUuid("order");
+      if(state.getCompound("orders").contains(owner.toString())){
+        String live=pages.get(state.getCompound("orders").getCompound(owner.toString()).getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.add(live);
+      }else for(var queued:state.getList("garbage",10)){var tree=(NbtCompound)queued;
+        if(tree.containsUuid("order")&&tree.getUuid("order").equals(owner)&&tree.contains("workRoot",8)){
+          String live=pages.get(tree.getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.add(live);
+        }
+      }
+    }
+    return retained;
+  }
+
+  /** Upgrade old queues before unlink, and give a repeated content identity one owner. */
+  private NbtList coalesceRetirements(NbtList jobs,Set<String> retained)throws IOException {
+    var unique=new LinkedHashMap<String,NbtCompound>();
+    for(var raw:jobs){var job=((NbtCompound)raw).copy();String manifest=job.getString("manifest");
+      if(job.getInt("cursor")==job.getInt("total")||retained.contains(manifest))continue;
+      if(!job.contains("refs",9)){
+        // Old code unlinked the manifest last. This exact persisted final intent
+        // needs only an idempotent unlink, even if unlink preceded interruption.
+        if(job.getString("pending").equals(manifest)&&job.getInt("cursor")==job.getInt("total")-1){var refs=new NbtList();refs.add(NbtString.of(manifest));job.put("refs",refs);job.putInt("cursor",0);job.putInt("total",1);}
+        else {var refs=retirement(manifest);if(refs.getInt("total")!=job.getInt("total"))throw new IOException("Legacy retirement closure differs; preserve raw queue/pages");job.put("refs",refs.get("refs").copy());}
+      }
+      var previous=unique.putIfAbsent(manifest,job);if(previous==null)continue;
+      if(previous.containsUuid("order")!=job.containsUuid("order")||previous.containsUuid("order")&&(!previous.getUuid("order").equals(job.getUuid("order"))||previous.getInt("batch")!=job.getInt("batch")))throw new IOException("Retirement ownership differs for the same manifest");
+      var remaining=new LinkedHashSet<String>();for(var part:List.of(previous,job)){var refs=part.getList("refs",8);for(int i=part.getInt("cursor");i<refs.size();i++)remaining.add(refs.getString(i));}
+      remaining.remove(manifest);var refs=new NbtList();for(String ref:remaining)refs.add(NbtString.of(ref));refs.add(NbtString.of(manifest));
+      previous.put("refs",refs);previous.putInt("total",refs.size());previous.putInt("cursor",0);previous.remove("pending");
+    }
+    var result=new NbtList();for(var job:unique.values())result.add(job);return result;
   }
 
   String issue(UUID order, UUID worker, BlockPosData source, int toolSlot, NbtCompound exactTool, NbtCompound output) throws IOException {
@@ -255,7 +311,7 @@ final class ClearingJournal {
     for(String key:List.of("cells","used","sequence","progress","completed","reported")){plan.remove(key);if(active.contains(key))plan.put(key,active.get(key).copy());}
     plan.put("requires",requirements(frozen));
     plan.putInt("batch",selected);plan.putInt("completedBatches",finished);plan.putInt("legacyPrefix",legacy);plan.putString("workRoot",index);
-    if(!prior.isEmpty()&&!prior.equals(saved)){var gc=next.getList("garbageOperations",10).copy();var job=new NbtCompound();job.putString("manifest",prior);job.putInt("total",pages.operationRefs(prior).size());job.putInt("cursor",0);job.putUuid("order",order);job.putInt("batch",current);gc.add(job);next.put("garbageOperations",gc);}
+    if(!prior.isEmpty()&&!prior.equals(saved)){var gc=next.getList("garbageOperations",10).copy();var job=retirement(prior);job.putUuid("order",order);job.putInt("batch",current);gc.add(job);next.put("garbageOperations",gc);}
     commit(next);
     var retainedPath=new HashSet<>(pages.indexPath(index,current));
     for(String obsolete:replaced)if(!retainedPath.contains(obsolete))try{pages.forgetSurvey(obsolete,order);}catch(IOException pending){LivingVillages.LOGGER.warn("Inert frontier index revision waits: {}",pending.getMessage());}
@@ -347,24 +403,34 @@ final class ClearingJournal {
 
   /** At most budget page retirements; durable traversal state precedes every unlink. */
   void maintain(int budget) throws IOException {
+    if(poisoned)throw new IOException("Clearing WAL failed; restart before retirement");
+    try {maintainPages(budget);}catch(IOException|RuntimeException failure){poisoned=true;throw failure;}
+  }
+
+  private void maintainPages(int budget)throws IOException {
     for(int n=0;n<budget;n++) {
       var operationGc=root.getList("garbageOperations",10);
       if(!operationGc.isEmpty()) {
+        // No page may disappear until ALL legacy jobs have durable closures and
+        // duplicate identities have been coalesced by a checked authority commit.
+        boolean legacy=false;var seen=new HashSet<String>();for(var raw:operationGc){var job=(NbtCompound)raw;if(!job.contains("refs",9)||!seen.add(job.getString("manifest")))legacy=true;}
+        if(legacy){commit(root.copy());continue;}
         var next=root.copy();var jobs=next.getList("garbageOperations",10);var job=jobs.getCompound(0);
         if(job.getInt("cursor")>=job.getInt("total")){jobs.remove(0);commit(next);continue;}
         var retained=new HashSet<String>();var raw=CustodyJournal.read(path);
-        for(String table:List.of("operations","orders"))for(String id:raw.getCompound(table).getKeys()){String digest=raw.getCompound(table).getCompound(id).getString("page");if(!digest.isEmpty())retained.addAll(pages.operationRefs(digest));}
-        if(job.containsUuid("order")&&activeOrder(job.getUuid("order"))){String live=pages.get(plan(job.getUuid("order")).getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.addAll(pages.operationRefs(live));}
-        if(job.containsUuid("order")&&!activeOrder(job.getUuid("order")))for(var queued:root.getList("garbage",10)){var tree=(NbtCompound)queued;if(tree.containsUuid("order")&&tree.getUuid("order").equals(job.getUuid("order"))&&tree.contains("workRoot",8)){String live=pages.get(tree.getString("workRoot"),job.getInt("batch"));if(!live.isEmpty())retained.addAll(pages.operationRefs(live));}}
+        for(String digest:retainedManifests(root,raw,operationGc))retained.addAll(pages.operationRefs(digest));
+        // Later queued revisions can share opaque byte pages. Their remaining
+        // closures are authority too; never remove a dependency before its owner.
+        for(int i=1;i<operationGc.size();i++){var other=operationGc.getCompound(i);var refs=other.getList("refs",8);for(int at=other.getInt("cursor");at<refs.size();at++)retained.add(refs.getString(at));}
         String pending=job.getString("pending");
-        if(!pending.isEmpty()){if(!retained.contains(pending))pages.forget(pending);job.remove("pending");job.putInt("cursor",job.getInt("cursor")+1);commit(next);continue;}
-        var refs=pages.operationRefs(job.getString("manifest"));job.putString("pending",refs.get(job.getInt("cursor")));commit(next);continue;
+        if(!pending.isEmpty()){if(!retained.contains(pending))unlink(pending,null);job.remove("pending");job.putInt("cursor",job.getInt("cursor")+1);commit(next);continue;}
+        job.putString("pending",job.getList("refs",8).getString(job.getInt("cursor")));commit(next);continue;
       }
       var gc=root.getList("garbage",10);if(gc.isEmpty())return;
       var next=root.copy();var jobs=next.getList("garbage",10);var job=jobs.getCompound(0);
       if(!job.containsUuid("order")||root.getCompound("orders").contains(job.getUuid("order").toString())||terminal(job.getUuid("order")).isEmpty())throw new IOException("Cannot retire active or unproven native order pages");
       var owner=job.getUuid("order");String pending=job.getString("pending");
-      if(!pending.isEmpty()){pages.forgetSurvey(pending,owner);job.remove("pending");commit(next);continue;}
+      if(!pending.isEmpty()){unlink(pending,owner);job.remove("pending");commit(next);continue;}
       var stack=job.getList("stack",8);
       if(stack.isEmpty()){jobs.remove(0);commit(next);continue;}
       String digest=stack.getString(stack.size()-1);var page=pages.read(digest);
@@ -374,6 +440,14 @@ final class ClearingJournal {
       else if(page.getInt("format")==2)for(var child:page.getList("chunks",8))stack.add(child.copy());
       job.putString("pending",digest);commit(next); // Retry unlink after a real interruption.
     }
+  }
+
+  private void unlink(String digest,UUID surveyOwner)throws IOException {
+    try {
+      hook.boundary("gc-unlink",false);
+      if(surveyOwner==null)pages.forget(digest);else pages.forgetSurvey(digest,surveyOwner);
+      hook.boundary("gc-unlink",true);
+    }catch(IOException|RuntimeException failure){poisoned=true;throw failure;}
   }
 
   String operation(UUID order, long source) { return plan(order).getCompound("used").getString(Long.toString(source)); }
