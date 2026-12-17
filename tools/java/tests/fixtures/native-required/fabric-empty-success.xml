@@ -1,0 +1,4 @@
+<testsuite>
+  <testcase classname="fabric-gametest-api-v1:empty" name="custodygametests.storekeepermergerejectsmetadatachangescrosschunkinputsandfulloutputretainscustody" time="0.161" />
+  <testcase classname="fabric-gametest-api-v1:empty" name="custodygametests.storekeepersamechunkmergeeveryextractionandadmissionfaultrestartandthirdrecipient" time="3.015" />
+</testsuite>

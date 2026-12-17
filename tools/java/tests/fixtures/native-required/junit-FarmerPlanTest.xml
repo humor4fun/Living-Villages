@@ -1,0 +1,4 @@
+<testsuite name="com.humor4fun.livingvillages.FarmerPlanTest" tests="2" skipped="0" failures="0" errors="0" time="0.01">
+  <testcase name="orderBoundsAndCropIdentitiesPreserveInvalidRecords()" classname="com.humor4fun.livingvillages.FarmerPlanTest" time="0.003" />
+  <testcase name="checkedIndexRestartsRejectsMissingMarkerAndPinsOriginalField(Path)" classname="com.humor4fun.livingvillages.FarmerPlanTest" time="0.005" />
+</testsuite>

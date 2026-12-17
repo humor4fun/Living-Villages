@@ -14,6 +14,27 @@ import time
 from runner import digest, process_tree
 
 
+def descendants(pid):
+    """Witness only the owned descendant tree, without reading memory counters."""
+    found = {}
+    def visit(current):
+        if current in found:
+            return
+        found[current] = 0
+        try:
+            for task in Path(f"/proc/{current}/task").iterdir():
+                try:
+                    children = (task / "children").read_text().split()
+                except (FileNotFoundError, ProcessLookupError):
+                    continue
+                for child in children:
+                    visit(int(child))
+        except (FileNotFoundError, ProcessLookupError):
+            pass
+    visit(pid)
+    return found
+
+
 def identity(pid):
     """Only a witnessed PID's starttime/state; never used for signalling."""
     try:
@@ -24,7 +45,7 @@ def identity(pid):
 
 
 def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
-            rss_limit_mib, per_stream_limit_bytes, total_limit_bytes, sample=process_tree):
+            rss_limit_mib, per_stream_limit_bytes, total_limit_bytes, sample=process_tree, measure_rss=True):
     """Capture to private pipes, reap the launched child, then seal logs and receipt.
 
     bindings is an explicit absolute-path/SHA256 mapping supplied by a frozen
@@ -35,7 +56,8 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
         raise ValueError('Linux /proc required')
     if not Path(cwd).is_absolute() or not Path(cwd).is_dir():
         raise ValueError('Absolute existing working directory required')
-    if not all(math.isfinite(v) and v > 0 for v in (timeout, cleanup_timeout, rss_limit_mib)):
+    if not all(math.isfinite(v) and v > 0 for v in (timeout, cleanup_timeout)) or (
+            measure_rss and (rss_limit_mib is None or not math.isfinite(rss_limit_mib) or rss_limit_mib <= 0)):
         raise ValueError('Finite positive timeout/cleanup/RSS bounds required')
     if not all(type(v) is int and v > 0 for v in (per_stream_limit_bytes, total_limit_bytes)):
         raise ValueError('Output ceilings must be strictly positive integers in bytes')
@@ -46,6 +68,8 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
     for path, expected in bindings.items():
         if not Path(path).is_absolute() or digest(Path(path)) != expected:
             raise ValueError('Input binding mismatch: ' + path)
+    if not measure_rss:
+        sample = descendants
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     started, wall = time.monotonic(), time.time()
@@ -122,7 +146,7 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
                     nodes = max(nodes, node_count)
                     samples += 1
                     residual = alive()
-                    if sum(scoped.values()) > rss_limit_mib * 1024 and stop_at is None:
+                    if measure_rss and sum(scoped.values()) > rss_limit_mib * 1024 and stop_at is None:
                         stop('RSS limit')
                 except Exception as exc:
                     sampling_complete = False
@@ -204,7 +228,7 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
         errors.append(pending_signal)
     code = proc.returncode if proc is not None else None
     result = dict(schema=1, status='failed', argv=argv, cwd=str(cwd), bindings=bindings,
-                  binding_unchanged=unchanged, started_unix=wall,
+                  binding_unchanged=unchanged, started_unix=wall, ended_unix=time.time(),
                   wall_ms=(time.monotonic() - started) * 1000, exit_code=code,
                   errors=errors, sampling_complete=sampling_complete,
                   cleanup_complete=cleanup_complete, captured_eof=eof,
@@ -223,10 +247,19 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
                         for name in logs})
     if code == 0 and not output_overflow and not errors and unchanged and cleanup_complete and sampling_complete and eof and not residual:
         result['status'] = 'passed'
+    if not measure_rss:
+        for key in ('peak_tree_rss_kib', 'max_observed_processes', 'max_observed_node_processes',
+                    'samples', 'sample_interval_ms', 'whole_tree_rss_limit_mib', 'sampling_limits',
+                    'sampling_complete'):
+            result.pop(key)
+        result['rss_scope'] = 'NOT_MEASURED'
+        result['scope'] = 'Owned child capture and descendant cleanup; no profiling lease'
     # A write failure propagates; no successful invocation without a receipt.
     with (output / 'receipt.json').open('x') as stream:
         json.dump(result, stream, indent=2, sort_keys=True)
         stream.write('\n')
+        stream.flush()
+        os.fsync(stream.fileno())
     return result
 
 
