@@ -83,7 +83,7 @@ test('Implemented Storekeeper profile renders real sorting, targets and accessib
  assert(html.includes('href="#building-granary"'),'Retain the real workplace economic link');
 });
 test('Existing trades and clinic care do not relabel still-planned expanded service profiles',()=>{
- for(const [kind,id] of [['role','baker'],['role','healer'],['building','granary']]){
+ for(const [kind,id] of [['role','miller'],['role','healer'],['building','granary']]){
   const node=supplyNode((kind==='building'?'building:':'role:')+id),planned=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service');assert.equal(planned.planned,true);
   const html=supplyProfile(kind,id,{});assert(html.includes('<strong>Planned:</strong>'));assert(html.includes('data-supply-status="planned"'));assert(html.includes('data-supply-service="'+planned.id+'"'));assert(!html.includes('<strong>Implemented:'));
  }
@@ -99,4 +99,14 @@ test('Actual guide profile callers cover every economic owner with required serv
   assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),node.id);
  }
  assert.throws(()=>supplyProfile('role','missing-required-profile',{}),/Missing economic profile/);
+});
+
+test('Integrated Storekeeper Farmer and Baker profiles name only their implemented native work',()=>{
+ for(const [role,service] of [['storekeeper','service:storekeeping'],['farmer','service:farmer_orders'],['baker','service:baker_bread']]){
+  const html=supplyProfile('role',role,{});assert(html.includes('<strong>Implemented:</strong>'));assert(html.includes('data-supply-service="'+service+'"'));assert(!html.includes('<strong>Planned:'));
+ }
+ const html=supplyProfile('role','baker',{}),bakery=supplyProfile('building','bakery',{});
+ for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Flour, cakes and other baking recipes remain planned','shop stock is separate'])assert(html.includes(text),text);
+ assert(bakery.includes('data-supply-service="service:bakery_bread"'));assert(bakery.includes('<strong>Implemented:</strong>'));
+ assert.equal(supplyNode('service:planned:profession:miller').planned,true);assert(!supplyNode('service:planned:profession:baker'));
 });
