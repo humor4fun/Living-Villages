@@ -64,4 +64,98 @@ public class GardenerGameTests implements FabricGameTest {
       if(!FarmerFieldCustody.get(w,g.site(),owner).contains("pending")){g.staff().work=new NbtCompound();FarmerFieldIndex.forget(w);if(!GardenerOrders.assigned(w,g.staff())||g.staff().work.getLong("site")!=g.site().asLong())throw new AssertionError("Stale entity lost pinned garden");}
     }c.complete();
   }
+  static CustodyJournal reopenServiceJournal(net.minecraft.server.world.ServerWorld w) throws Exception {
+    var old=ServiceCustody.journal(w);var file=old.path();
+    // Evict only the in-memory reader; checked WAL bytes and initialization
+    // marker stay intact. The real production opener must read the saved file.
+    var cache=ServiceCustody.class.getDeclaredField("JOURNALS");cache.setAccessible(true);
+    ((Map<?,?>)cache.get(null)).remove(w);
+    var fresh=ServiceCustody.journal(w);
+    if(fresh==old||!fresh.path().equals(file))throw new AssertionError("Custody reader did not reopen original checked WAL");
+    return fresh;
+  }
+  static JsonObject currentOrder(net.minecraft.server.world.ServerWorld w,JsonObject town,String id){
+    return ServiceEngine.orders(w,town).stream().filter(o->o.get("id").getAsString().equals(id)).findFirst().orElseThrow();
+  }
+  static void advanceOrder(net.minecraft.server.world.ServerWorld w,JsonObject town,String id){
+    var order=currentOrder(w,town,id);
+    ServiceOrders.step(order,()->ServiceEngine.ready(w,order),o->ServiceEngine.prepare(w,o),o->ServiceEngine.save(w,o));
+  }
+  static void phase(net.minecraft.server.world.ServerWorld w,String id,String desired){
+    for(int n=0;n<1024&&!ServiceCustody.journal(w).get(id).getString("phase").equals(desired);n++)ServiceCustody.reconcile(w);
+    if(!ServiceCustody.journal(w).get(id).getString("phase").equals(desired))throw new AssertionError("Actual service reconciliation never reached "+desired);
+  }
+  static JsonObject demandTown(net.minecraft.server.world.ServerWorld w,WorkerEntity staff,BlockPos site,BlockPos store,BlockPos output){
+    var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());town.addProperty("builder","");
+    var residents=new JsonArray();var r=new JsonObject();r.addProperty("uuid",staff.getUuidAsString());r.addProperty("role","gardener");
+    var bed=site.south(6);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());r.addProperty("bed",bed.asLong());
+    String file=NativeCatalog.find("greenhouse","glasshouse").get("file").getAsString();r.addProperty("slot",file+":0");residents.add(r);town.add("residents",residents);
+    var station=site.north(2);w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());var completed=new JsonArray();var b=new JsonObject();b.addProperty("file",file);b.addProperty("x",station.getX());b.addProperty("y",station.getY());b.addProperty("z",station.getZ());
+    b.add("workplaces",JsonParser.parseString("[{\"slot\":0,\"role\":\"gardener\",\"station\":{\"x\":0,\"y\":0,\"z\":0},\"stationType\":\"minecraft:composter\"}]"));completed.add(b);town.add("completed",completed);
+    var stores=new JsonArray();stores.add(output.asLong());town.add("stores",stores);
+    var target=new JsonObject();target.addProperty("item","minecraft:sweet_berries");target.addProperty("min",8);target.addProperty("max",8);var targets=new JsonArray();targets.add(target);
+    var rule=new JsonObject();rule.addProperty("store",output.asLong());rule.addProperty("category","food");rule.add("targets",targets);var rules=new JsonArray();rules.add(rule);town.add("stockRules",rules);
+    staff.membership(town);staff.work.putLong("store",store.asLong());GardenerOrders.register(w,town,staff,site,"berries",8);return town;
+  }
+  static void assertUncharged(net.minecraft.server.world.ServerWorld w,JsonObject town,String id,net.minecraft.inventory.Inventory source,int publicCount,BlockPos output){
+    if(NativeInventories.count(source,Items.SWEET_BERRIES)!=11||source.getStack(2).getCount()!=3||ServiceCustody.journal(w).get(id)!=null||!ServiceCustody.journal(w).reserved(id))throw new AssertionError("Second Gardener paid before retained output settled");
+    if(NativeInventories.count(NativeInventories.at(w,output),Items.SWEET_BERRIES)!=publicCount)throw new AssertionError("Shared physical public target exceeded its exact bound");
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="gardener-demand-custody",tickLimit=400)
+  public void gardenerTwoSourcesSerializeRetainedReopenedWalAcrossDoubleChestAliases(TestContext c){
+    var w=c.getWorld();var anchor=c.getAbsolutePos(new BlockPos(1,3,1)).east(150000);var origin=new ChunkPos(anchor).getStartPos().withY(anchor.getY());
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();var center=new ChunkPos(origin);
+    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(center.x+x,center.z+z);boolean had=w.getForcedChunks().contains(cp.toLong());tickets.put(cp,had);if(!had)w.setChunkForced(cp.x,cp.z,true);}
+    var a=VillageEntities.WORKER.create(w);var b=VillageEntities.WORKER.create(w);a.role("gardener");b.role("gardener");
+    var done=new java.util.concurrent.atomic.AtomicBoolean();var spawned=new java.util.concurrent.atomic.AtomicBoolean();var towns=new ArrayList<JsonObject>();
+    Runnable cleanup=()->{if(!done.compareAndSet(false,true))return;for(var town:towns){SettlementState.get(w).towns.remove(town);SettlementState.get(w).serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));}a.discard();b.discard();tickets.forEach((cp,had)->{if(!had)w.setChunkForced(cp.x,cp.z,false);});};
+    a.refreshPositionAndAngles(origin.getX()+5.5,origin.getY(),origin.getZ()+7.5,0,0);b.refreshPositionAndAngles(origin.getX()+10.5,origin.getY(),origin.getZ()+7.5,0,0);
+    c.runAtEveryTick(()->{
+      if(done.get())return;
+      try{
+        if(c.getTick()>160)throw new AssertionError("Gardener entity/chunk tracking did not become ready");
+        if(!spawned.get()){
+          if(!tickets.keySet().stream().allMatch(cp->w.shouldTickEntity(cp.getStartPos())&&w.getChunkManager().isTickingFutureReady(cp.toLong())))return;
+          if(!w.spawnEntity(a)||!w.spawnEntity(b))throw new AssertionError("Both actual native Gardeners must spawn");spawned.set(true);return;
+        }
+        if(w.getEntity(a.getUuid())!=a||w.getEntity(b.getUuid())!=b)return;
+        for(int x=0;x<16;x++)for(int z=0;z<12;z++){var at=origin.add(x,0,z);w.setBlockState(at.down(),Blocks.DIRT.getDefaultState());w.setBlockState(at,Blocks.AIR.getDefaultState());w.setBlockState(at.up(),Blocks.AIR.getDefaultState());}
+        var sourceA=origin.add(3,0,7);var sourceB=origin.add(11,0,7);var left=origin.add(7,0,8);var right=left.east();
+        w.setBlockState(sourceA,Blocks.BARREL.getDefaultState());w.setBlockState(sourceB,Blocks.BARREL.getDefaultState());
+        var chest=Blocks.CHEST.getDefaultState().with(ChestBlock.FACING,Direction.NORTH);
+        w.setBlockState(left,chest.with(ChestBlock.CHEST_TYPE,net.minecraft.block.enums.ChestType.LEFT));w.setBlockState(right,chest.with(ChestBlock.CHEST_TYPE,net.minecraft.block.enums.ChestType.RIGHT));
+        var output=NativeInventories.at(w,left);if(output==null||output.size()!=54||NativeInventories.at(w,right).size()!=54)throw new AssertionError("Fixture must use real joined double-chest aliases");
+        var fromA=NativeInventories.at(w,sourceA);var fromB=NativeInventories.at(w,sourceB);
+        for(var inv:List.of(fromA,fromB)){inv.setStack(0,new ItemStack(Items.IRON_HOE));inv.setStack(1,new ItemStack(Items.SWEET_BERRIES,8));inv.setStack(2,new ItemStack(Items.SWEET_BERRIES,3));}
+        var marked=fromA.getStack(2);var nativeData=new NbtCompound();nativeData.putString("other_addon","retain exact paid berries");marked.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(nativeData));var expected=marked.copy();
+        output.setStack(0,new ItemStack(Items.SWEET_BERRIES,5));
+        var townA=demandTown(w,a,origin.add(3,0,3),sourceA,left);var townB=demandTown(w,b,origin.add(11,0,3),sourceB,right);towns.add(townA);towns.add(townB);SettlementState.get(w).towns.add(townA);SettlementState.get(w).towns.add(townB);
+        // Actual Gardener automatic selection/queueing, then actual engine plans.
+        GardenerOrders.step(w,townA,a);GardenerOrders.step(w,townB,b);
+        var orderA=ServiceEngine.orders(w,townA).getFirst();var orderB=ServiceEngine.orders(w,townB).getFirst();String idA=orderA.get("id").getAsString(),idB=orderB.get("id").getAsString();
+        if(!orderA.get("gardenDemand").getAsBoolean()||!orderB.get("gardenDemand").getAsBoolean()||orderA.get("slot").getAsInt()!=2||orderB.get("slot").getAsInt()!=2)throw new AssertionError("Both automatic demand orders must select separate 3-berry surplus slots");
+        ServiceEngine.ready(w,orderB);var staleB=ServiceEngine.prepare(w,orderB);
+        for(int n=0;n<3;n++)advanceOrder(w,townA,idA);
+        if(!ServiceCustody.journal(w).get(idA).getString("phase").equals("extract")||!fromA.getStack(2).isEmpty())throw new AssertionError("First actual service debit must own checked extract WAL");
+        for(String held:List.of("extract","owned","admit")){
+          phase(w,idA,held);var journal=reopenServiceJournal(w);var retained=journal.get(idA);int physical=held.equals("admit")?8:5;
+          // Even a previously prepared plan is rechecked at ServiceCustody.begin.
+          try{staleB.commit().run();throw new AssertionError("Stale second plan debited behind retained "+held);}catch(IllegalArgumentException expectedWait){if(!expectedWait.getMessage().contains("retained native delivery"))throw expectedWait;}
+          assertUncharged(w,townB,idB,fromB,physical,right);
+          advanceOrder(w,townB,idB);if(!currentOrder(w,townB,idB).get("reason").getAsString().contains("retained native delivery"))throw new AssertionError("Runtime service must wait visibly before debit");
+          if(!journal.get(idA).equals(retained))throw new AssertionError("Admission wait changed paid WAL authority");
+          // Paid recovery must not ask the emptied/edited source or changed
+          // request to buy these berries again. Public/player access stays open.
+          if(held.equals("owned")){fromA.removeStack(1);townA.getAsJsonArray("stockRules").get(0).getAsJsonObject().getAsJsonArray("targets").get(0).getAsJsonObject().addProperty("max",0);townA.getAsJsonArray("stockRules").get(0).getAsJsonObject().getAsJsonArray("targets").get(0).getAsJsonObject().addProperty("min",0);}
+        }
+        phase(w,idA,"done");reopenServiceJournal(w);advanceOrder(w,townB,idB);
+        assertUncharged(w,townB,idB,fromB,8,right);
+        if(currentOrder(w,townB,idB).get("reason").getAsString().contains("retained native delivery"))throw new AssertionError("Terminal output should now fail the live maximum, not hold a stale lock");
+        int paid=0;for(int n=0;n<output.size();n++)if(ItemStack.areEqual(expected,output.getStack(n)))paid++;
+        if(paid!=1)throw new AssertionError("Exactly one native metadata-preserving paid stack must be public; no 11-berry over-admission");
+        cleanup.run();c.complete();
+      }catch(Throwable failure){cleanup.run();throw new AssertionError("Actual two-Gardener custody regression failed",failure);}
+    });
+  }
+
 }
