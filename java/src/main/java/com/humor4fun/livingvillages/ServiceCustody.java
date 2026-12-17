@@ -114,10 +114,10 @@ final class ServiceCustody {
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
               output, order.get("service").getAsString().equals("storekeeper_sort"));
-      if (order.get("service").getAsString().equals(BakerRecipe.ID)) {
+      if (BakerRecipe.service(order.get("service").getAsString())) {
         ServiceEngine.ready(w, order);
         BakerService.ready(w, order, true);
-        BakerRecipe.prepare(w, record);
+        BakerRecipe.prepareBatch(w, record, order.get("service").getAsString());
       }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
@@ -201,7 +201,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("recipe") ? "Food order completed: paid native food package delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

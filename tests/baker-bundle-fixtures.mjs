@@ -6,7 +6,8 @@ export class IngredientBundle extends SupplyItem{
   super('minecraft:bundle',1);this.props={...metadata};this.slots=items.map(item=>item?.clone());this.maxAmount=1;
   const baseComponent=this.getComponent;
   this.getComponent=id=>id==='minecraft:inventory'?{container:{size:64,getItem:n=>this.slots[n]?.clone(),setItem:(n,item)=>{this.slots[n]=item?.clone();},addItem:item=>{
-   const total=this.slots.filter(Boolean).reduce((n,item)=>n+item.amount,0);if(total+item.amount>64)return item.clone();
+   const weight=item=>item.amount*(/minecraft:(milk_bucket|cake)$/.test(item.typeId)?64:/minecraft:(egg|bucket)$/.test(item.typeId)?4:1);
+   const total=this.slots.filter(Boolean).reduce((n,item)=>n+weight(item),0);if(total+weight(item)>64)return item.clone();
    const empty=Array.from({length:64},(_,n)=>n).find(n=>!this.slots[n]);if(empty===undefined)return item.clone();this.slots[empty]=item.clone();
   }}}:baseComponent(id);
   this.getDynamicProperty=k=>this.props[k];this.getDynamicPropertyIds=()=>Object.keys(this.props);this.setDynamicProperty=(k,v)=>{this.props[k]=v;};

@@ -1,4 +1,43 @@
-# Ingredient-backed bread food orders (#41)
+# Bakery oven batches (#130)
+
+Existing bakery geometry, assigned composter workplaces and #41 direct bread orders are retained. The new oven services require a **living housed Baker**, its intact assigned bakery station and clear standing space, an intact **smoker within four blocks horizontally and two vertically** of that station, and separate accessible linked personal ingredient / communal output chests or barrels within eight blocks of the worker at its station. This is an explicit staffed oven service, not vanilla automatic smoker recipes or shop stock. Each batch consumes **one actual plain coal** from its ingredient package. No fuel or ingredient is drawn from credits, startup loot, Rancher or Miller services. Players can supply everything.
+
+| Customer batch | Plain ingredients, plus 1 coal | Actual native result |
+| --- | --- | --- |
+| Oven bread | 3 wheat | 1 bread |
+| Cookies | 2 wheat + 1 cocoa beans | 8 cookies |
+| Pumpkin pie | 1 pumpkin + 1 sugar + 1 egg | 1 pumpkin pie |
+| Cake | 3 wheat + 2 sugar + 1 egg + 3 milk buckets | 1 cake + 3 empty buckets |
+
+One request creates one bounded batch under the requesting player's name and stable order ID. No ambient production, repeating stock target or automatic milk/flour service is implied. Named/custom ingredients are excluded; unrelated contents, packaging names, colors and native metadata stay intact. Player and hopper access remains ordinary. Basic clinic care stays free.
+
+![Existing bakery layout and station](../guidebook/assets/bakery--bakers_home.png)
+
+1. House and assign the Baker; preserve its existing workplace and supply or restore the smoker nearby. Link the two stores using the ordinary worker / communal storage controls.
+2. **Java 1.21.1:** put the complete chosen batch and one coal inside one reusable shulker box (any color), then put that box in the selected personal-store slot. Leave capacity inside for the food and, for cake, a separate stack of three returned buckets. The service conservatively uses empty internal slots rather than merging into unrelated stacks. Leave one empty outer output slot. Use `/livingvillages bakerybread`, `bakerycookies`, `bakerypie` or `bakerycake`, followed by the worker number and slot 1–54. For example `/livingvillages bakerycake 1 1`.
+3. **Bedrock:** put the non-milk ingredients and one coal in a real reusable bundle in the selected slot. For cake, put **one milk bucket inside each of three more real bundles in the immediately following input slots**. Leave four empty output slots for cake, one for the other batches. The main cake bundle must have no leftover contents: cake fills a bundle's native weight capacity. Other recipes may retain unused ingredients if the finished package fits. Milk bundles retain their unused contents only when native capacity permits.
+4. Bedrock: Mayor → Service orders → New delivery or baking batch → select the explicit recipe, Baker and main bundle slot. The menu lists exact ingredients, fuel and returns. Java: `/livingvillages workers` lists staff; `/livingvillages services` shows the batch's customer, service, actual staff, input/output addresses, progress, reservation and actionable shortages. Missing staff/home/equipment, blocked access, missing ingredients and full stores wait without starting consumption.
+5. Collect the real shulker/bundles from communal output and unpack normally. Cake returns three actual empty buckets, one per milk bundle on Bedrock and together in the Java box. Archive finished orders through the service controls. Orders are bounded by the existing 32-per-settlement / 256-world history limits.
+
+## Custody, interruption and native differences
+
+**Java:** `recipeCustody=3` extends #41's checked `CustodyJournal` / `NativeStoreCustody` protocol. The entire original native shulker is escrowed under a checked source receipt; the exact before-image and detached transformed credit retain native contents and metadata. The WAL validator independently recomputes the recipe's complete native output, including three buckets, rejecting altered credit/recipe/remainder authority. Food and buckets are admitted together only through the ordinary checked private native snapshot and receipt. Cancellation returns the entire original unspent box; no separate milk debit or bucket refund occurs. The v2 wheat remainder protocol remains intact for legacy orders. New batches need no extra receipt budget.
+
+**Bedrock:** #41's exact detached `ItemStack.clone`, `ItemInventoryComponent`, native outer `setItem` and whole `moveItem` package operations are reused. The supported storage-item weight limit is 64; three milk buckets and a cake cannot be held together in one bundle. No enlarged custom bundle or unsupported shulker-item inventory API is assumed. Cake therefore has four real native packages. Before any live conversion, the adapter checks every ingredient and prepares every complete food/returned-bucket package on detached native clones, reserves all outer delivery slots, and checks staff/site. It stamps staged identities without consuming anything, then performs one synchronous conversion attempt: each milk package is replaced with its real bucket, followed by the main food package. A paid phase marker shares that same native item with its result. Only after all four conversions succeed does delivery begin.
+
+**Important interruption difference:** recovery never repeats a staged Bedrock conversion. If interrupted before every package is paid, the order cancels for inspection; all surviving unspent ingredients and any already-returned buckets remain accessible in their real packages. Milk already converted during a started batch is not refunded, and an incomplete started batch may yield buckets without cake. This conservative interruption behavior avoids replay from an independently older staged source snapshot. It is visible in the order reason. If every paid package survives, recovery retries physical delivery without paying again. A package absent from linked stores is unstarted/collected/unknown, never authority for replacement food or containers. Duplicate native markers pause for inspection. Cancellation leaves surviving packages where they are and never creates guessed compensation. Native external rollback/duplication guarantees are no stronger than #41; Java checked-file proof and Bedrock package ownership are distinct mechanisms.
+
+The documented stable [storage-item component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_storage_item?view=minecraft-bedrock-stable), [weight limit](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/itemreference/examples/itemcomponents/minecraft_storage_weight_limit?view=minecraft-bedrock-stable), and [item inventory API](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/iteminventorycomponent?view=minecraft-bedrock-stable) define the Bedrock boundary. Native capability/weight failures occur on detached preparation, before live consumption. Fresh physical Bedrock validation is required; fixture success alone cannot qualify this engine behavior.
+
+## Evidence status
+
+Authored focused fixtures cover all four native-item recipes, all cake conversion write and delivery boundaries before/after write, missing ingredients/fuel, internal/output capacity, player collection/replacement, metadata, cancellation and no replay from staged source snapshots. Java authored unit/WAL/GameTest cases cover actual native container codec, housed-worker production flow, smoker/output shortages, exact bucket output, source/admission IO boundaries and independent native file reload. These are authored cases, **not passing evidence until manager-admitted execution**.
+
+Applicable exact-head gates remain npm, source-only repository checks, Java compile/unit/native server tests, plus physical Bedrock/Minecraft/Android/Xbox acceptance reported separately. Geometry is unchanged; no catalog generation is requested for geometry. The native resource exporter will include the new service registry when admitted. Authored illustrated instructions are manually source-reviewed; guide/PDF rendering, packaging, publication and generated freshness remain deferred under the user pause.
+
+---
+
+# Legacy direct bread food orders (#41)
 
 The Baker keeps ordinary native trades. Shop credits and restocks do not fund manufactured bread. The initial explicit direct crafting recipe consumes **3 plain `minecraft:wheat` → 1 `minecraft:bread`**. It does not consume fuel, tools, eggs, milk or sugar. Flour compatibility and other recipes remain planned. The assigned bakery workplace is the existing composter station in current/legacy bakery layouts; this direct recipe does not operate a furnace or smoker.
 

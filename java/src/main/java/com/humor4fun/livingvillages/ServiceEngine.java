@@ -66,8 +66,8 @@ public final class ServiceEngine {
       BlockPos source,
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
-        || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
+    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service)
+        || BakerRecipe.service(service) && !staff.role().equals("baker")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
     ServiceCustody.journal(
@@ -184,7 +184,7 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
-    boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
+    boolean bakery = BakerRecipe.service(o.get("service").getAsString());
     var from = store(w, source, staff, !bakery);
     var to = store(w, destination, staff, !bakery);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
@@ -209,10 +209,10 @@ public final class ServiceEngine {
       }
     if (output < 0)
       throw new IllegalArgumentException("Output storage is full; needs an empty slot");
-    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
-      BakerRecipe.ingredient(from.getStack(input));
+    if (BakerRecipe.service(o.get("service").getAsString())) {
+      BakerRecipe.batchIngredient(w, from.getStack(input), o.get("service").getAsString());
     }
-    if (!o.get("service").getAsString().equals(BakerRecipe.ID) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+    if (!BakerRecipe.service(o.get("service").getAsString()) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))

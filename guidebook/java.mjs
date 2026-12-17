@@ -44,6 +44,7 @@ export const JAVA_COMMANDS=[
  {id:'resident',syntax:'/livingvillages resident <uuid> <action>',example:'/livingvillages roster',effect:'Use the roster’s saved-identity links: roles <page>, assign <role>, pack, or automatic. Automatic releases a manual role override without replacing the resident or carried inventory.'},
  {id:'survey',syntax:'/livingvillages survey',example:'/livingvillages survey',effect:'Show or hide the shared two-minute particle frame for a completed local survey awaiting materials. The Builder also shows exact saved dimensions, origin and buried depth. Wait for generation, pricing and survey to finish; no frame is shown during construction. Clear obstacles manually, preserving belongings; worker-clearing orders are not implemented. Reloading hides particles but keeps the frozen project and survey.'}
 ];
+for(const product of ['bread','cookies','pie','cake'])JAVA_COMMANDS.push({id:'bakery'+product,syntax:'/livingvillages bakery'+product+' <worker> <slot>',example:'/livingvillages bakery'+product+' 1 1',effect:'Order one player-named '+product+' batch. Supply the explicit recipe plus one coal inside a reusable shulker box in this personal-store slot. Requires a housed living Baker, intact assigned bakery station, smoker within four blocks horizontally/two vertically, accessible linked stores within eight blocks and output/internal food and bucket capacity. Cake returns three actual buckets inside the delivered box. Read services for shortages and checked recovery.'});
 JAVA_COMMANDS.push({id:'bakeorder',syntax:'/livingvillages bakeorder <worker> <slot>',example:'/livingvillages bakeorder 1 1',effect:'Order 1 bread from exactly 3 plain wheat in the selected personal-store slot. Requires a housed Baker at an intact assigned bakery workstation, separate linked communal output storage within eight blocks and an empty output slot. No fuel or tool is consumed. Progress and ingredient shortages appear under services; trades stay separate.'});
 JAVA_COMMANDS.push({id:'supply',syntax:'/livingvillages supply [settlement node-or-group direction page]',example:'/livingvillages supply',effect:'Read this settlement’s supply graph. Click economic groups, nodes, upstream/downstream and page links; links stay bound to the selected settlement. Counts distinguish recorded, loaded and operational capacity; planned services stay planned. Browsing never locks construction or spends items.'});
 JAVA_COMMANDS.push(
@@ -130,7 +131,7 @@ export const JAVA_COMMAND_SECTIONS={
  orders:['crop','gardenerstation','gardenplot','farmfield','farmorder','pattern','clear'],
  publicspaces:['publicspaces','reinforce','lightaudit','pavers'],
  furnishings:['furnish','fixtureupgrade','publiccancel','publicarchive'],
- services:['services','serviceorder','bakeorder','servicecancel','servicearchive','stock','storecategory','storetarget']
+ services:['services','serviceorder','bakeorder','bakerybread','bakerycookies','bakerypie','bakerycake','servicecancel','servicearchive','stock','storecategory','storetarget']
 };
 export function commandPages(F,U){
  const {h,callout,fig}=U;
@@ -181,6 +182,6 @@ export function commandPages(F,U){
  ${callout('Keep room for returns','On-site crafting uses whole batches. Leave carried space for surplus items and the returned torch from paver conversion. The order remembers the site’s source biome across reloads and later upgrades. Archive completed or cancelled history to release an old claim; it never removes blocks or refunds payments.')}`},
  {id:'commands-java-services',topic:'commands',appendix:true,className:'command-appendix',title:'Java: depot delivery orders',subtitle:'Appendix B · Move supplied goods through native storage.',body:`
  ${rowsFor('services')}
- ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. Bread food orders consume exactly 3 real plain wheat for 1 bread. No flour, other baking, repair or medicine recipes are registered.')}`}
+ ${callout('Read the order before acting','Copy the stable order ID from services; the sample UUID is only a placeholder. Stores remain freely accessible. Missing staff, broken or unloaded stores, missing input and full output wait without consuming supplies. Trade stock and free basic clinic care stay separate. Bread food orders consume exactly 3 real plain wheat for 1 bread. Fueled bakerybread, bakerycookies, bakerypie and bakerycake orders instead use recipe ingredients and one coal in a reusable shulker at a staffed smoker. Cake returns three buckets. Flour, repair and medicine recipes remain planned.')}`}
  ];
 }

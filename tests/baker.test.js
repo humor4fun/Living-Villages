@@ -83,10 +83,10 @@ test('Baker site adapter resolves a real legacy layout, home, assigned station a
  const at={x:b.origin.x+station.station.x,y:b.origin.y+station.station.y,z:b.origin.z+station.station.z},stand={x:b.origin.x+station.x,y:b.origin.y+station.y,z:b.origin.z+station.z};
  f.read(at).setType(station.stationType);f.read(stand).setType('minecraft:air');f.read({...stand,y:stand.y+1}).setType('minecraft:air');f.read({...stand,y:stand.y-1}).setType('minecraft:stone');
  const args={v:f.v,r,actor:f.actor,read:f.read,job:f.job,go:f.api.go,now:0};
- assert.throws(()=>bakerContext(args),/walking/);assert.deepEqual(bakerContext(args),at);r.home=null;assert.throws(()=>bakerContext(args),/housed/);r.home={building:'bakery:bakers_home',bed:0};f.read(at).setType('minecraft:air');assert.throws(()=>bakerContext(args),/Restore/);
+ assert.throws(()=>bakerContext(args),/walking/);assert.deepEqual(bakerContext(args),at);assert.throws(()=>bakerContext({...args,heat:true}),/smoker/);f.read({...at,y:at.y+2}).setType('minecraft:smoker');assert.deepEqual(bakerContext({...args,heat:true}),at);r.home=null;assert.throws(()=>bakerContext(args),/housed/);r.home={building:'bakery:bakers_home',bed:0};f.read(at).setType('minecraft:air');assert.throws(()=>bakerContext(args),/Restore/);
 });
 
-test('Registered workforce tick runs a housed Baker food order and preserves the native carried pack',async()=>{
+for(const service of ['baker_bread','bakery_cake'])test(`Registered workforce tick runs housed Baker ${service} and preserves the native carried pack`,async()=>{
  const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
  const f=workerFixture(),b={id:'bakery',variant:'bakers_home',origin:{x:20,y:64,z:20}},site=workplacesFor(b).find(s=>s.role==='baker');f.v.completed=[b];
  const stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z},at={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z};
@@ -95,14 +95,24 @@ test('Registered workforce tick runs a housed Baker food order and preserves the
  f.actor.location={x:stand.x+.5,y:stand.y,z:stand.z+.5};
  const resident={id:f.actor.id,kind:'custom',role:'baker',home:{building:home.building,bed:home.bed},work:{building:'bakery:bakers_home',slot:String(site.slot)}};f.v.residents=[resident];
  const source={...stand,x:stand.x-2},destination={...stand,x:stand.x+2};f.chest(source).setItem(0,new IngredientBundle());f.chest(destination);
+ if(service==='bakery_cake'){
+  f.chest(source).setItem(0,new IngredientBundle([new SupplyItem('minecraft:wheat',3),new SupplyItem('minecraft:sugar',2),new SupplyItem('minecraft:egg',1),new SupplyItem('minecraft:coal',1)]));
+  for(let slot=1;slot<=3;slot++)f.chest(source).setItem(slot,new IngredientBundle([new SupplyItem('minecraft:milk_bucket',1)]));
+  // Last search cell exercises the full oven region within the real shared read budget.
+  f.read({x:at.x+4,y:at.y+2,z:at.z+4}).setType('minecraft:smoker');
+ }
  for(const p of [source,destination]){f.read({...p,z:p.z-1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y+1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y-1}).setType('minecraft:stone');}
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
  const job=w.getJob(f.v,resident);w.api.put({...job,store:source});
- w.services.enqueue({id:'runtime-bread',village:f.v.id,staff:resident.id,role:'baker',service:'baker_bread',definition:1,source,destination,slot:0});
+ w.services.enqueue({id:'runtime-bread',village:f.v.id,staff:resident.id,role:'baker',service,definition:1,source,destination,slot:0});
  for(let n=0;n<3;n++)w.tick();
  assert.equal(w.services.records.get('runtime-bread').state,'completed',JSON.stringify(w.services.records.get('runtime-bread')));
  assert.equal(f.stores.container(destination).getItem(0).typeId,'minecraft:bundle');
- assert.deepEqual(nativeTotals(f.stores.container(source),f.stores.container(destination),f.actor.inventory),{wheat:9,bread:1});
+ if(service==='baker_bread')assert.deepEqual(nativeTotals(f.stores.container(source),f.stores.container(destination),f.actor.inventory),{wheat:9,bread:1});
+ else {
+  assert.equal(f.stores.container(destination).getItem(0).getComponent('minecraft:inventory').container.getItem(0).typeId,'minecraft:cake');
+  for(let slot=1;slot<=3;slot++)assert.equal(f.stores.container(destination).getItem(slot).getComponent('minecraft:inventory').container.getItem(0).typeId,'minecraft:bucket');
+ }
 });
 
 test('Missing native storage-item capability or a bare wheat stack refuses before live inventory mutation',()=>{
@@ -116,4 +126,16 @@ test('A reloaded native custody order never overwrites a player replacement in t
  const realPackage=f.from.getItem(0);f.from.setItem(0,new SupplyItem('minecraft:diamond',4));f.from.moveItem=move;f.run(f.reload());
  assert.equal(f.from.getItem(0).typeId,'minecraft:diamond');assert.equal(f.from.getItem(0).amount,4);assert.equal(f.to.getItem(0),undefined);
  assert.deepEqual(nativeTotals({size:1,getItem:()=>realPackage}),{wheat:9,bread:1});assert.equal(f.records.get('bread:1').state,'cancelled');
+});
+
+for(const role of ['baker','miller','farmer'])test(`Generic field duty stays Farmer-only after Bakery/Gardener integration: ${role}`,async()=>{
+ const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
+ const f=workerFixture(),resident={id:f.actor.id,kind:'custom',role,home:null,work:null};f.v.residents=[resident];
+ const workforce=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});workforce.init();
+ workforce.configure(f.v,{enabled:true,automatic:false,upgrades:false,public:[]});
+ let fields=0;workforce.production.farm=()=>{fields++;};
+ workforce.tick();
+ assert.equal(fields,role==='farmer'?1:0,'Baker/Miller shop roles cannot acquire generic crop work');
+ assert.equal(workforce.statuses.get(resident.id),'Working','Reach ordinary duty dispatch rather than an unrelated guard');
+ assert.equal(workforce.records.get(resident.id).task,null,'The fence preserves existing work/inventory state');
 });

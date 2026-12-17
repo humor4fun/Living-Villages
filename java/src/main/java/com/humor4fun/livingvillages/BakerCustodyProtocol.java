@@ -16,12 +16,14 @@ final class BakerCustodyProtocol {
 
   static void require(NbtCompound r) {
     if (!present(r)) return;
-    check(r.contains("recipe", 8) && r.getString("recipe").equals("baker_bread")
-        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == 2,
+    boolean batch = BakeryBatchRecipe.supports(r.getString("recipe"));
+    check(r.contains("recipe", 8) && (r.getString("recipe").equals("baker_bread") || batch)
+        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == (batch ? 3 : 2),
         "Unsupported Baker recipe authority");
     for (String key : Set.of("sortBase", "sortInput", "sortMerge", "sortBaseSkipped"))
       check(!r.contains(key), "Baker and sorting authority cannot be combined");
     String phase = r.getString("phase"), stage = r.getString("recipeStage");
+    check(!batch || !r.contains("recipeStage") && !r.contains("remainder"), "Packaged batch cannot carry legacy wheat remainder");
     check(!r.contains("recipeStage") || r.contains("recipeStage", 8)
         && Set.of("remainder_admit", "remainder_done").contains(stage), "Unknown Baker stage");
     check(r.contains("remainder") == !stage.isEmpty(), "Incomplete Baker remainder intent");
@@ -39,11 +41,16 @@ final class BakerCustodyProtocol {
       check(r.contains("inputSnapshot", 10) && r.contains("creditPayload", 10)
           && r.contains("payload", 10), "Missing Baker input/output authority");
       var input = r.getCompound("inputSnapshot");
-      plain(input, "minecraft:wheat", 3, 64);
-      plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+      if (batch) {
+        check(BakeryBatchRecipe.bake(input,r.getString("recipe")).equals(r.getCompound("creditPayload")),
+            "Packaged bakery output differs from exact recipe");
+      } else {
+        plain(input, "minecraft:wheat", 3, 64);
+        plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+      }
       check(input.equals(r.getCompound("payload")), "Baker original payload changed");
       check(stage.isEmpty() || input.getInt("count") > 3, "Three wheat needs no remainder");
-      if (phase.equals("admit"))
+      if (!batch && phase.equals("admit"))
         check(r.getBoolean("returning") || input.getInt("count") == 3
             || stage.equals("remainder_done"), "Bread requires proved remainder phase");
     }
@@ -125,7 +132,7 @@ final class BakerCustodyProtocol {
         check(terminal.equals(after), "Baker terminal cleanup changed authority");
       } else throw new IllegalStateException("Unsupported Baker custody transition");
       return false;
-    } catch (IllegalStateException ex) {
+    } catch (IllegalStateException | IllegalArgumentException ex) {
       throw new IOException("Illegal Baker custody transition; preserve committed operation", ex);
     }
   }

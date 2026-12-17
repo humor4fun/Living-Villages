@@ -27,7 +27,7 @@ function fixture(){
  return {records,persisted,request,item,slots,from,to,native,read,put,engine,reload,setFault:f=>{fault=f;},shortage:s=>{shortage=s;},get moves(){return moves;}};
 }
 test('Services register only implemented real input/output work; future recipes cannot run',()=>{
- assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['baker_bread','storekeeper_sort','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
+ assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['bakery_bread','bakery_cookies','bakery_pie','bakery_cake','baker_bread','storekeeper_sort','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.equal(f.slots[0].get(0),f.item);
 });
 test('Bedrock journal fixtures reject fractional/coerced numeric fields and preserve unsupported records',()=>{
  const f=fixture(),s=f.engine();s.enqueue(f.request);const valid=f.records.get(f.request.id);
@@ -123,6 +123,13 @@ test('Service command instructions cover literal action-list registrations and r
   for(const id of ['services','serviceorder','servicecancel','servicearchive'])assert(html.includes(`data-guide-command="java:${id}"`));
   fs.writeFileSync(file,java.replace('"servicecancel"','"undocumentedservice"'));
   assert.throws(()=>verifyCommandReference(root,html),/Document every public Java command/);
+  for(const id of ['bakerybread','bakerycookies','bakerypie','bakerycake']){
+   assert(html.includes(`data-guide-command="java:${id}"`));
+   fs.writeFileSync(file,java.replace('"'+id+'"','"undocumentedbakery"'));
+   assert.throws(()=>verifyCommandReference(root,html),/Document every public Java command/);
+  }
+  fs.writeFileSync(file,java.replace('List.of("bakerybread", "bakerycookies", "bakerypie", "bakerycake")','List.of("bakerybread", bakeryActionName)'));
+  assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
   fs.writeFileSync(file,java.replace('List.of("servicecancel", "servicearchive")','List.of("servicecancel", serviceActionName)'));
   assert.throws(()=>verifyCommandReference(root,html),/action lists must contain literal names/);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
