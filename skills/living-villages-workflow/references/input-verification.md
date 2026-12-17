@@ -63,5 +63,67 @@ must still match the full protected inventory. Prior manifests must come from
 recorded approved evidence: the audit cannot establish their historical truth.
 
 Exit 0 reports unchanged protected paths; nonzero means verification failed.
-No inventory capture or automatic approval is offered. Offline fixtures:
+No automatic approval is offered. Explicit-path capture is documented below. Offline fixtures:
 `python3 -m unittest discover -s tools/workflow/tests -p test_verify_inputs.py`.
+
+## Capture explicitly selected symlink closures (issue 260)
+
+`tools/workflow/capture_inputs.py` is a standard-library CLI/library for **new**
+plans after normal review, full gates and merge. It never changes historical
+manifests, verifier semantics, native-profile requirements or active guards.
+The #257/#258 missing-intermediate-row repair is independent of this tooling.
+
+Put a JSON array of selected canonical path strings in ignored evidence, then
+choose a **new** output directory beneath `.build-cache/` (or external ignored
+evidence). No root inventory, host scan, import discovery, network dependency
+resolution or complete language/runtime closure is provided. Only explicitly
+selected files and the symlink nodes/regular targets they reach are read:
+
+```bash
+python3 tools/workflow/capture_inputs.py --paths .build-cache/selected-paths.json --output .build-cache/input-attempt-001
+python3 tools/workflow/verify_inputs.py --manifest .build-cache/input-attempt-001/manifest.json --manifest-sha256 REVIEWED_MANIFEST_SHA256
+```
+
+Run capture and verification from the same directory for relative paths. Selected
+paths use the verifier's canonical spelling; relative link text (including `..`)
+is preserved exactly, while target node paths are normalized only after rejecting
+linked ancestors. Directory targets, special files, cycles, dangling links,
+symlink ancestors and chains exceeding 40 links fail closed. Repeated selections
+are deduplicated; distinct lexical aliases remain selected. All intermediate
+links and final regular files become sorted explicit `files` and `inventory`
+rows. Shared nodes must have identical observations. Archives receive raw-byte
+hashes, without ZIP-entry normalization.
+
+`manifest.json` uses the existing strict v1 schema unchanged. Supplemental
+`receipt.json` records selected paths, the manifest SHA-256 and `metadata` rows:
+the same path/kind/target-or-sha256 fields plus integer permission `mode`
+(`stat.S_IMODE`) and absolute final `real_path`. A symlink's link text is preserved;
+its final file's raw-byte hash is in the regular-file row, not a hash of link text.
+The v1 verifier does not check permission modes or discover symlink closure:
+use `capture_inputs.validate(selected, manifest, metadata)` to recheck both the
+complete selected closure and supplemental metadata, followed by its built-in
+tracked verifier check. The library's `capture(selected)` returns that manifest
+and metadata after repeated stable observations. Bind both tracked Python files
+in future frozen tool bundles; this is not a relaxation of stricter native guards.
+
+Publication exclusively creates the requested directory with private permissions;
+an existing directory/path is refused without overwrite. `status.json` starts as
+`capturing`, becomes `failed` on a handled failure, and becomes `captured` only
+after stable capture, hash-bound manifest loading and tracked verification. A
+crash may leave `capturing` or partial files: those are failed/incomplete evidence,
+never a valid receipt. Unchanged inputs yield deterministic manifest/receipt
+bytes. Identity/mode/size/mtime/ctime checks bracket file reads and repeated
+observations, detecting observed replacements and mutations. This is a point-in-
+time audit, not a lock or proof against temporary changes restored between checks;
+freeze inputs against concurrent editing. Review and independently bind the
+manifest before a run; a newly calculated hash is not approved policy.
+
+Keep raw selections, captures, receipts and logs ignored. Synthetic fixtures use
+only temporary files and aliases; never substitute real host inventories, private
+paths, settings or credentials. Capture grants no slot, readiness, merge or
+publication. Focused offline checks:
+
+```bash
+python3 -m unittest discover -s tools/workflow/tests -p test_capture_inputs.py
+python3 -m unittest discover -s tools/workflow/tests -p test_verify_inputs.py
+```

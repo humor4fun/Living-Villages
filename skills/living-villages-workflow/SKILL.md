@@ -28,7 +28,7 @@ Review the candidate path/head and intended ownership before using its real UUID
 
 ## Verify explicit runtime/native payloads
 
-For hash-bound raw inventories, individually named ZIP-entry inventories and read-only retirement audits, read [input-verification.md](references/input-verification.md). The tracked verifier is adopted only after tests and normal merge; retain existing immutable guards for active runs. It never grants slots, launches builds or deletes files.
+For explicit-path symlink-closure capture, hash-bound raw inventories, individually named ZIP-entry inventories and read-only retirement audits, read [input-verification.md](references/input-verification.md). The tracked verifier is adopted only after tests and normal merge; retain existing immutable guards for active runs. It never grants slots, launches builds or deletes files.
 
 ## Freeze and verify source evidence
 
