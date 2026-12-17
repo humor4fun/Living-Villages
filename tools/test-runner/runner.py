@@ -206,11 +206,15 @@ def process_tree(pid):
             found[current] = rss
             # Include children of every thread (not just the group leader).
             for task in Path(f'/proc/{current}/task').iterdir():
-                for child in (task / 'children').read_text().split():
+                try:
+                    children = (task / 'children').read_text().split()
+                except (FileNotFoundError, ProcessLookupError):
+                    continue  # A vanished thread must not hide surviving siblings.
+                for child in children:
                     if int(child) not in found:
                         visit(int(child))
-        except FileNotFoundError:
-            pass  # exit between /proc reads
+        except (FileNotFoundError, ProcessLookupError):
+            pass  # ENOENT/ESRCH only: exit between /proc reads
     visit(pid)
     return found
 
