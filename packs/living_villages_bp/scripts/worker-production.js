@@ -1,3 +1,4 @@
+import {createGardener} from './gardener.js';
 import {createFarmerOrders} from './farmer-plan.js';
 import {CROP,LIVESTOCK,WORKER,miningTool,suitableTool,mineRoute,workerDistance,workerKey} from "./worker-catalog.js";
 import {inspectTree,encodeTreeJob,decodeTreeJob,SOIL} from "./trees.js";
@@ -5,7 +6,7 @@ const id=t=>t.includes(":")?t:"minecraft:"+t,plain=p=>[p.x,p.y,p.z],point=a=>({x
 const snapshot=b=>({type:b.typeId,states:b.permutation.getAllStates()});
 const plants=new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 export function createWorkerProduction(api){
- const {world,ItemStack,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,trees=new Map(),farmer=createFarmerOrders(api);
+ const {world,ItemStack,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,trees=new Map(),farmer=createFarmerOrders(api),gardener=createGardener(api);
  const edit=(at,type,states={})=>{const b=read(at);if(!b)throw Error("Work site unloaded");if(b.getComponent?.("minecraft:inventory"))throw Error("A container protects this location");return {at:{...at},before:snapshot(b),after:{type:id(type),states}};};
  function act(job,inputs,outputs,blocks,next={},tool){stepBudget();const plan=Object.keys(inputs).length||outputs.length||tool?stores.plan(supplyAddresses(job),inputs,outputs,tool):{slots:[]};return stores.commit(job,{slots:plan.slots,blocks,next});}
  function findSite(v,job,width,depth,{radius=32}={}){
@@ -118,5 +119,5 @@ export function createWorkerProduction(api){
   for(const parent of b.parents){const e=world.getEntity(parent);if(e?.isValid)e.setDynamicProperty("living_villages:last_bred",now);}
   return put({...job,birth:null});
  }
- return {farm,mine,forest,lumber,animals,birth,findSite,act,edit};
+ return {garden:(...args)=>gardener.step(...args,{edit}),registerGarden:gardener.register,gardenEdited:gardener.edited,farm,mine,forest,lumber,animals,birth,findSite,act,edit};
 }

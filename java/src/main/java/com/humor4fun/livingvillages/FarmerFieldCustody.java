@@ -25,6 +25,7 @@ final class FarmerFieldCustody {
   static final AttachmentType<NbtCompound> FIELDS = AttachmentRegistry.createPersistent(Identifier.of(ID), NbtCompound.CODEC);
   private static final Set<ServerWorld> FAILED = Collections.newSetFromMap(new WeakHashMap<>());
   static void initialize() {}
+  static void validatePlan(NbtCompound e){var p=com.google.gson.JsonParser.parseString(e.getString("plan")).getAsJsonObject();if(p.has("kind")&&p.get("kind").getAsString().equals("garden"))GardenPlan.validate(p);else FarmerPlan.validate(p);}
   static NbtCompound fields(ServerWorld w, BlockPos site) {
     if (!w.isChunkLoaded(site)) throw new IllegalArgumentException("Load the whole field and its original store");
     var all = ((AttachmentTarget)w.getWorldChunk(site)).getAttached(FIELDS);
@@ -33,11 +34,11 @@ final class FarmerFieldCustody {
     for(var owner:all.getKeys()){
       var entry=all.getCompound(owner);
       if(!all.contains(owner,10)||entry.getInt("version")!=1||!entry.contains("site",4)||!entry.contains("store",4)||!entry.containsUuid("identity")||!entry.contains("plan",8))throw new IllegalArgumentException("Unsupported field journal; preserve raw chunk");
-      FarmerPlan.validate(com.google.gson.JsonParser.parseString(entry.getString("plan")).getAsJsonObject());
+      validatePlan(entry);
       if(entry.contains("pending")){
         var pending=entry.getCompound("pending");var next=pending.getCompound("next");
         if(!entry.contains("pending",10)||!pending.contains("outputs",9)||pending.getList("outputs",10).size()>27||!pending.contains("slots",9)||pending.getList("slots",10).size()>27||!pending.contains("at",4)||!pending.contains("expected",10)||!pending.getCompound("expected").contains("Name",8)||!pending.contains("after",10)||!pending.getCompound("after").contains("Name",8)||next.contains("pending")||next.getInt("version")!=1||next.getLong("site")!=entry.getLong("site")||next.getLong("store")!=entry.getLong("store")||!next.containsUuid("identity")||!next.getUuid("identity").equals(entry.getUuid("identity")))throw new IllegalArgumentException("Unsupported pending field custody; preserve raw chunk");
-        FarmerPlan.validate(com.google.gson.JsonParser.parseString(next.getString("plan")).getAsJsonObject());
+        validatePlan(next);
         var slots=new HashSet<Integer>();for(var raw:pending.getList("slots",10)){var slot=(NbtCompound)raw;if(!slot.contains("slot",3)||slot.getInt("slot")<0||slot.getInt("slot")>=27||!slots.add(slot.getInt("slot")))throw new IllegalArgumentException("Unsupported field slot receipt");}
       }
     }

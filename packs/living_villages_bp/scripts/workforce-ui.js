@@ -1,3 +1,4 @@
+import {GARDEN_PLANTS} from './gardener.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
 import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
 import {ROLE_CATALOG,mayorRoleIds} from "./role-catalog.js";
@@ -33,19 +34,29 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   const job=workforce.getJob(v,resident);workforce.api.put(requestCropPlan(job,cropPlan(crops,quota,reserve,repeat==='repeat')));
   say(player,'Crop order saved. Mature old crops are harvested before rotation; immature and player crops stay. Supply a hoe, water bucket, planting stock and accessible storage. '+cropSummary(workforce.records.get(r.id).cropPlan));
  }
+ async function gardenOrders(player,v,r){
+  if(r.role!=='gardener')throw Error('Assign a Gardener first');
+  const plant=await select(player,'Public garden planting',Object.keys(GARDEN_PLANTS),String);if(!plant||!context(player,v))return;
+  const reserve=await select(player,'Keep planting stock before export',[8,16,32,64],String);if(!reserve||!context(player,v))return;
+  const resident=v.residents.find(t=>t.id===r.id);if(!resident)throw Error('Resident changed');
+  workforce.refreshBudget();const p=player.location;
+  workforce.production.registerGarden(workforce.getJob(v,resident),v,{x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)},plant,reserve);
+  say(player,'Registered the four empty corners of a 3 by 3 bed starting at your feet toward +X/+Z. Supply ordinary hoe and planting stock. Player edits retire a cell. Use Service orders for surplus ingredient/decoration deliveries.');
+ }
  async function editWorker(player,v,r){
   r=v.residents.find(current=>current.id===r.id);if(!r)return;
   const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
-  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").show(player);
+  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
   if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
   else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}
+  else if(result.selection===8){await gardenOrders(player,v,r);}
   else if(result.selection===7||(result.selection===2&&r.role==="farmer")){await cropOrders(player,v,r);}
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
    if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
-  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
  async function stockMenu(player,v){
@@ -124,7 +135,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   const at={...event.block.location},player=event.player;system.run(()=>{try{
    bindings.delete(player.id);if(world.getAbsoluteTime()>binding.expires)throw Error("Supply link expired; speak to the Mayor again");const v=getVillages().find(v=>v.id===binding.village);if(!context(player,v)||!v||Math.hypot(at.x-v.center.x,at.z-v.center.z)>192)throw Error("Choose a store near this settlement");
    workforce.refreshBudget();workforce.stores.container(at);
-   if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending)throw Error("Finish the pending store operation first");workforce.api.put({...job,store:at});}
+   if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending||job.garden)throw Error("Registered gardens retain the original recovery store; finish pending custody first");workforce.api.put({...job,store:at});}
    else{const list=workforce.publicStores(v);if(!list.some(p=>workerKey(p)===workerKey(at)))list.push(at);workforce.configure(v,{public:list});}
    say(player,"Supply store linked. Its native contents remain freely accessible.");
   }catch(error){say(player,String(error.message??error));}});return true;
