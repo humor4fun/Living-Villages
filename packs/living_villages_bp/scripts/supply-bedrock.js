@@ -1,4 +1,5 @@
 import {gardenStation,GARDEN_PLANTS} from './gardener.js';
+import {clerkContext} from './clerk.js';
 import {farmerHoused} from './farmer-plan.js';
 import {CROP} from './worker-catalog.js';
 import {workplacesFor} from './jobs.js';
@@ -45,6 +46,7 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    }catch(e){reason=e.message;}
    service('service:gardener_orders',!reason,reason,r.id);
   }
+  if(r.role==='clerk'){let ready=false,reason;try{if(!workforce.config(v).enabled)throw Error('Enable settlement work at the Mayor');clerkContext({v,r,actor:e,read});ready=true;}catch(error){reason=String(error.message??error);}service('service:clerk_records',ready,reason,r.id);}
   if(r.role==='storekeeper'){
    let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}

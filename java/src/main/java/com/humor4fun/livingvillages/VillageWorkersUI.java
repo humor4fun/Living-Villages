@@ -154,6 +154,7 @@ public final class VillageWorkersUI {
           false);
     p.sendMessage(
         Text.literal("Service orders · Depot delivery or bread food orders: 3 real wheat → 1 bread."), false);
+    link(p,"[Town Clerk ledger and shortages]","/livingvillages ledger");
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
       n++;
