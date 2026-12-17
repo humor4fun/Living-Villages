@@ -29,7 +29,7 @@ test('Actual Farmer profession profile labels crop orders implemented and keeps 
 });
 
 test('Native trades and free clinic care do not relabel planned expanded profiles',()=>{
- for(const [kind,id] of [['profession','baker'],['profession','healer'],['building','granary']]){
+ for(const [kind,id] of [['profession','miller'],['profession','healer'],['building','granary']]){
   const owner=supplyNode((kind==='building'?'building:':'role:')+id),service=SUPPLY_GRAPH.nodes.find(n=>n.owner===owner.id&&n.kind==='service');
   assert.equal(service.planned,true);const html=supplyProfile(kind,id,{});
   assert(html.includes('<strong>Planned:</strong>'));assert(html.includes('data-supply-status="planned"'));assert(html.includes('data-supply-service="'+service.id+'"'));assert(!html.includes('<strong>Implemented:'));

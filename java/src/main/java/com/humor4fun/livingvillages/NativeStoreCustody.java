@@ -15,7 +15,7 @@ import net.minecraft.world.ChunkSerializer;
 
 /** Vanilla chest/barrel adapter. Chunk receipts persist even after a store is broken. */
 public final class NativeStoreCustody implements NativeCustody.Adapter {
-  // One debit, one optional Baker remainder credit, one final admission per bounded operation.
+  // Source plus either Storekeeper base or Baker remainder, then final admission: three receipts.
   static final int RECEIPT_LIMIT = 3 * CustodyJournal.LIMIT;
   static final String RECEIPTS_ID = "living_villages:custody_receipts";
   static final AttachmentType<NbtCompound> RECEIPTS =
