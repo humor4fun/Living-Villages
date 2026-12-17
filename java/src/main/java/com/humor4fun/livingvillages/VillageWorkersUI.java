@@ -153,14 +153,17 @@ public final class VillageWorkersUI {
                   + " be recreated or moved."),
           false);
     p.sendMessage(
-        Text.literal("Service orders · Depot delivery or bread food orders: 3 real wheat → 1 bread."), false);
+        Text.literal("Service orders · /livingvillages bakerybread, bakerycookies, bakerypie, bakerycake <worker> <slot>: one coal plus recipe ingredients in a reusable shulker. Intact smoker required."), false);
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
+      if(BakeryBatchRecipe.supports(o.get("service").getAsString()))p.sendMessage(Text.literal(BakeryBatchRecipe.description(o.get("service").getAsString())),false);
       n++;
       p.sendMessage(
           Text.literal(
               n
                   + ". "
+                  + (o.has("customer") ? o.get("customer").getAsString()+" · " : "")
+                  + o.get("service").getAsString()+" · "
                   + o.get("id").getAsString()
                   + " · "
                   + o.get("state").getAsString()

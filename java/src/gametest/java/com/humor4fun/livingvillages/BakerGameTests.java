@@ -370,6 +370,31 @@ public class BakerGameTests implements FabricGameTest {
           NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
           c.assertEquals(NativeInventories.count(NativeInventories.at(w,a),Items.WHEAT),12,"Cancellation before remainder proof returns whole original twelve");
           c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Unproved cancellation creates no bread");
+          ServiceOrders.cancel(second,o->ServiceEngine.save(w,o));
+          for(String product:List.of("bread","cookies","pie","cake")) {
+            String service="bakery_"+product;var original=batchBox(service);NativeInventories.at(w,a).setStack(0,original);NativeInventories.at(w,b).clear();
+            var batch=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,service));
+            var oven=station.south();w.setBlockState(oven,Blocks.AIR.getDefaultState());
+            try{BakerService.ready(w,batch.get(),true);throw new AssertionError("Missing smoker accepted");}catch(IllegalArgumentException expected){}
+            w.setBlockState(oven,Blocks.SMOKER.getDefaultState());
+            for(int n=0;n<27;n++)NativeInventories.at(w,b).setStack(n,new ItemStack(Items.STONE,64));
+            try{ServiceEngine.prepare(w,batch.get());throw new AssertionError("Full output accepted");}catch(IllegalArgumentException expected){}
+            c.assertTrue(ItemStack.areEqual(original,NativeInventories.at(w,a).getStack(0)),"Full output does not consume any native ingredient");
+            NativeInventories.at(w,b).clear();
+            for(int n=0;n<3;n++)ServiceOrders.step(batch.get(),()->ServiceEngine.ready(w,batch.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);batch.set(o);});
+            for(int n=0;n<12;n++)ServiceCustody.reconcile(w);
+            c.assertTrue(NativeInventories.at(w,a).getStack(0).isEmpty(),"Whole real supplied package delivered");
+            var delivered=NativeInventories.at(w,b).getStack(0);
+            c.assertTrue(delivered.isOf(Items.RED_SHULKER_BOX),"Same native packaging kind delivered");
+            c.assertEquals(delivered.getName().getString(),"Bakery keepsake box","Outer native metadata preserved");
+            var contents=delivered.get(net.minecraft.component.DataComponentTypes.CONTAINER);
+            var food=switch(product){case "bread"->Items.BREAD;case "cookies"->Items.COOKIE;case "pie"->Items.PUMPKIN_PIE;default->Items.CAKE;};
+            c.assertEquals(contents.stream().filter(i->i.isOf(food)).mapToInt(ItemStack::getCount).sum(),product.equals("cookies")?8:1,"Actual supported food batch");
+            c.assertEquals(contents.stream().filter(i->i.isOf(Items.BUCKET)).mapToInt(ItemStack::getCount).sum(),product.equals("cake")?3:0,"Exactly once actual returned buckets");
+            var player=c.createMockCreativeServerPlayerInWorld();player.getInventory().setStack(0,NativeInventories.at(w,b).removeStack(0));
+            for(int n=0;n<6;n++)ServiceCustody.reconcile(w);
+            c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Collected paid food and buckets never replay");player.discard();
+          }
           phase.set("dead/unloaded staff guard");staff.discard();
           try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Baker accepted");}catch(IllegalArgumentException expected){}
           cleanup.run();c.complete();
@@ -381,5 +406,54 @@ public class BakerGameTests implements FabricGameTest {
     }catch(RuntimeException|Error setupFailure){
       retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),setupFailure);cleanup.run();throw setupFailure;
     }
+  }
+
+  private static ItemStack batchBox(String recipe) {
+    var items=new ArrayList<ItemStack>();
+    switch(recipe){
+      case "bakery_bread" -> items.add(new ItemStack(Items.WHEAT,3));
+      case "bakery_cookies" -> {items.add(new ItemStack(Items.WHEAT,2));items.add(new ItemStack(Items.COCOA_BEANS));}
+      case "bakery_pie" -> {items.add(new ItemStack(Items.PUMPKIN));items.add(new ItemStack(Items.SUGAR));items.add(new ItemStack(Items.EGG));}
+      default -> {items.add(new ItemStack(Items.WHEAT,3));items.add(new ItemStack(Items.SUGAR,2));items.add(new ItemStack(Items.EGG));for(int n=0;n<3;n++)items.add(new ItemStack(Items.MILK_BUCKET));}
+    }
+    items.add(new ItemStack(Items.COAL));var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.setDamage(37);items.add(tool);
+    var box=new ItemStack(Items.RED_SHULKER_BOX);box.set(net.minecraft.component.DataComponentTypes.CONTAINER,net.minecraft.component.type.ContainerComponent.fromStacks(items));
+    box.set(net.minecraft.component.DataComponentTypes.CUSTOM_NAME,net.minecraft.text.Text.literal("Bakery keepsake box"));return box;
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="bakery-physical",tickLimit=400)
+  public void bakeryCakeNativePackageCheckedProofReloadAndCancellationNeverDuplicateContainers(TestContext c) throws Exception {
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(95000);var b=a.east(32);
+    for(boolean cancel:List.of(false,true))for(String side:List.of("source","admission"))
+      for(String boundary:List.of("write","sync","directory-force","read"))for(boolean after:List.of(false,true)){
+        stores(c,a,b);var original=batchBox("bakery_cake");NativeInventories.at(w,a).setStack(0,original);
+        var j=journal();String id=j.issue();var normal=new NativeStoreCustody(w,id,j);
+        var record=BakerRecipe.prepareBatch(w,normal.prepare(a,0,b,0),"bakery_cake");
+        c.assertTrue(BakeryBatchRecipe.bake((NbtCompound)original.encode(w.getRegistryManager()),"bakery_cake").equals(record.getCompound("creditPayload")),"Exact native container codec matches checked transform");
+        NativeStoreCustody.persist(w,a);NativeStoreCustody.persist(w,b);
+        NativeCustody.begin(id,record,j::put,normal);
+        if(side.equals("admission"))for(int n=0;n<2;n++)NativeCustody.recover(id,j.get(id),cancel,j::put,normal);
+        var fired=new AtomicBoolean();var fault=new NativeStoreCustody(w,id,j,(name,post)->{
+          if(name.equals(boundary)&&post==after&&fired.compareAndSet(false,true))throw new java.io.IOException("bakery native IO fault");
+        });
+        try{NativeCustody.recover(id,j.get(id),cancel,j::put,fault);}catch(java.io.IOException expected){}
+        c.assertTrue(fired.get(),"Every declared packaged cake native boundary injected");
+        // Reopen ACTUAL independent native files; never save the failed live after-state.
+        var io=(net.minecraft.world.storage.StorageIoWorker)w.getChunkManager().getChunkIoWorker();io.completeAll(true).join();
+        CustodyGameTests.reloadParticipant(w,a,io.readChunkData(new ChunkPos(a)).join().orElseThrow());
+        CustodyGameTests.reloadParticipant(w,b,io.readChunkData(new ChunkPos(b)).join().orElseThrow());
+        j=new CustodyJournal(j.path());
+        for(int n=0;n<8;n++)NativeCustody.recover(id,j.get(id),cancel,j::put,new NativeStoreCustody(w,id,j));
+        int cake=0,bucket=0,milk=0;
+        for(var inv:List.of(NativeInventories.at(w,a),NativeInventories.at(w,b)))for(int n=0;n<inv.size();n++){
+          var box=inv.getStack(n);var contents=box.get(net.minecraft.component.DataComponentTypes.CONTAINER);if(contents==null)continue;
+          cake+=contents.stream().filter(i->i.isOf(Items.CAKE)).mapToInt(ItemStack::getCount).sum();
+          bucket+=contents.stream().filter(i->i.isOf(Items.BUCKET)).mapToInt(ItemStack::getCount).sum();
+          milk+=contents.stream().filter(i->i.isOf(Items.MILK_BUCKET)).mapToInt(ItemStack::getCount).sum();
+        }
+        c.assertTrue((cake==0&&bucket==0&&milk==3)||(!cancel&&cake==1&&bucket==3&&milk==0),"One complete unpaid original or one complete paid cake and three returned buckets");
+        new NativeStoreCustody(w,id,j).retire(j.get(id));
+      }
+    c.complete();
   }
 }

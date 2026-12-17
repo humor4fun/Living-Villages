@@ -48,7 +48,7 @@ public final class NativeCustody {
         || !r.contains("destination", 10)
         || !r.contains("returning", 1))
       throw new IllegalStateException("Unsupported custody operation; preserve native record");
-    if (r.contains("recipe") && (!r.getString("recipe").equals("baker_bread")
+    if (r.contains("recipe") && ((!r.getString("recipe").equals("baker_bread") && !BakeryBatchRecipe.supports(r.getString("recipe")))
         || !terminal(r) && (!r.contains("inputSnapshot", 10) || !r.contains("creditPayload", 10))))
       throw new IllegalStateException("Unsupported recipe custody; preserve record");
     BakerCustodyProtocol.require(r);
