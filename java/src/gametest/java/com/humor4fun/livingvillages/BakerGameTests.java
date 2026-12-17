@@ -229,50 +229,127 @@ public class BakerGameTests implements FabricGameTest {
     c.complete();
   }
 
+  private static JsonObject policyDiagnostic(TestContext c, net.minecraft.server.world.ServerWorld w,
+      WorkerEntity staff, BlockPos source, BlockPos output, BlockPos station, JsonArray trace,
+      Map<ChunkPos, Boolean> tickets, String phase) {
+    var n = new JsonObject();n.addProperty("phase", phase);n.addProperty("tick", c.getTick());
+    n.addProperty("uuid", staff.getUuidAsString());n.addProperty("alive", staff.isAlive());
+    n.addProperty("lookupSameActor", w.getEntity(staff.getUuid()) == staff);
+    n.addProperty("actorTicking", w.shouldTickEntity(staff.getBlockPos()));
+    n.addProperty("actorPosition", staff.getPos().toString());n.addProperty("work", staff.work.toString());
+    var chunks = new JsonArray();tickets.forEach((pos, prior) -> chunks.add(pos + " loaded="
+        + w.isChunkLoaded(pos.getStartPos()) + " ticking=" + w.shouldTickEntity(pos.getStartPos())
+        + " futureReady=" + w.getChunkManager().isTickingFutureReady(pos.toLong()) + " wasForced=" + prior));
+    n.add("chunks", chunks);n.add("orderTrace", trace.deepCopy());
+    var current = new JsonArray();for (var e : SettlementState.get(w).serviceOrders)
+      if (e.isJsonObject() && e.getAsJsonObject().has("staff") && e.getAsJsonObject().get("staff").getAsString().equals(staff.getUuidAsString())) current.add(e.deepCopy());
+    n.add("currentOrders", current);
+    for (var at : List.of(source, output, station, source.west(), source.east(2)))
+      n.addProperty(at.toShortString(), "loaded=" + w.isChunkLoaded(at) + " block=" + w.getBlockState(at)
+          + " below=" + w.getBlockState(at.down()) + " above=" + w.getBlockState(at.up()));
+    var inventory=NativeInventories.at(w,source);
+    n.addProperty("sourceInventory",inventory==null?"missing":FactionCustody.inventoryNbt(inventory,w.getRegistryManager()).toString());
+    var delivered=NativeInventories.at(w,output);
+    n.addProperty("outputInventory",delivered==null?"missing":FactionCustody.inventoryNbt(delivered,w.getRegistryManager()).toString());
+    return n;
+  }
+
+  private static void retainPolicyDiagnostic(net.minecraft.server.world.ServerWorld w,
+      WorkerEntity staff, JsonObject diagnostic, Throwable failure) {
+    // Always print before cleanup; retain a small native-test receipt even if finally removes town/order.
+    LivingVillages.LOGGER.error("Baker policy fixture BEFORE cleanup: {}", diagnostic, failure);
+    try {
+      var folder = w.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT).resolve("baker-test-diagnostics");
+      Files.createDirectories(folder);Files.writeString(folder.resolve(staff.getUuidAsString() + ".json"), diagnostic.toString());
+    } catch (Exception diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+  }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="baker-policy",tickLimit=400)
   public void bakerNativeEngineChecksHousingStaffStationEditsAndRecoverableCancellation(TestContext c) throws Exception {
-    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(90000);var b=a.east(4);stores(c,a,b);
-    for(int x=-1;x<=7;x++)for(int z=-2;z<=2;z++){
-      w.setBlockState(a.add(x,-1,z),Blocks.STONE.getDefaultState());
-      if(!a.add(x,0,z).equals(a)&&!a.add(x,0,z).equals(b))w.setBlockState(a.add(x,0,z),Blocks.AIR.getDefaultState());
-      w.setBlockState(a.add(x,1,z),Blocks.AIR.getDefaultState());
+    var w=c.getWorld();var callback=new AtomicReference<Runnable>();
+    // Pre-register once, before setup/spawn. Never add native tick callbacks from another callback.
+    c.runAtEveryTick(()->{var step=callback.get();if(step!=null)step.run();});
+    var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(90000);var b=a.east(4);var station=a.add(2,0,1);
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();
+    for(var center:List.of(new ChunkPos(a),new ChunkPos(b)))for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+      var pos=new ChunkPos(center.x+x,center.z+z);tickets.putIfAbsent(pos,w.getForcedChunks().contains(pos.toLong()));
     }
-    var station=a.add(2,0,1);w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());
-    var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);w.spawnEntity(staff);
-    staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",a.asLong());
+    var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);
     var town=JsonParser.parseString("{\"id\":\"baker-test\",\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();
-    var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");
-    resident.addProperty("bed",a.add(-1,0,0).asLong());w.setBlockState(a.add(-1,0,0),Blocks.RED_BED.getDefaultState());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
-    var building=JsonParser.parseString("{\"file\":\"bakery--bakers_home\",\"x\":0,\"y\":0,\"z\":0,\"workplaces\":[{\"role\":\"baker\",\"slot\":0,\"stationType\":\"minecraft:composter\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
-    building.addProperty("x",a.getX());building.addProperty("y",a.getY());building.addProperty("z",a.getZ());town.getAsJsonArray("completed").add(building);
-    var state=SettlementState.get(w);state.towns.add(town);
+    var state=SettlementState.get(w);var trace=new JsonArray();var phase=new AtomicReference<>("setup");
+    var finished=new AtomicBoolean();var spawned=new AtomicBoolean();
+    Runnable cleanup=()->{
+      if(!finished.compareAndSet(false,true))return;
+      state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));
+      state.towns.remove(town);staff.discard();state.markDirty();
+      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,false);});
+    };
     try {
-      var order=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID));
-      for(int i=0;i<3;i++)ServiceOrders.step(order.get(),()->ServiceEngine.ready(w,order.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);order.set(o);});
-      for(int i=0;i<12;i++)ServiceCustody.reconcile(w);
-      c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Real production engine pays exactly 3 wheat");
-      c.assertTrue(NativeInventories.at(w,b).getStack(0).isOf(Items.BREAD),"Production output is bread, separate from trades");
-      var second=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);
-      w.setBlockState(station,Blocks.AIR.getDefaultState());
-      var waiting=ServiceOrders.step(second,()->ServiceEngine.ready(w,second),o->ServiceEngine.prepare(w,o),o->ServiceEngine.save(w,o));
-      c.assertEquals(waiting.get("state").getAsString(),"waiting","Broken bakery pauses safely");
-      w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());resident.remove("bed");
-      try{BakerService.ready(w,second,true);throw new AssertionError("Unhoused Baker accepted");}catch(IllegalArgumentException expected){}
-      resident.addProperty("bed",a.add(-1,0,0).asLong());staff.role("farmer");
-      try{ServiceEngine.ready(w,second);throw new AssertionError("Wrong staff accepted");}catch(IllegalArgumentException expected){}
-      staff.role("baker");
-      NativeInventories.at(w,b).clear();
-      var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var record=recipe(c,a,b,id,j);
-      NativeInventories.at(w,a).setStack(0,new ItemStack(Items.CARROT,9));
-      try{NativeCustody.begin(id,record,j::put,adapter);throw new AssertionError("Edited input accepted");}catch(IllegalArgumentException expected){}
-      NativeCustody.recover(id,j.get(id),false,j::put,adapter);c.assertEquals(j.get(id).getString("phase"),"aborted","Interference never guesses another debit");
-      adapter.retire(j.get(id));
-      NativeInventories.at(w,a).setStack(0,new ItemStack(Items.WHEAT,12));NativeInventories.at(w,b).clear();
-      String cancel=j.issue();var returning=new NativeStoreCustody(w,cancel,j);
-      NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
-      staff.discard();
-      try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Baker accepted");}catch(IllegalArgumentException expected){}
-    } finally {state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));state.towns.remove(town);staff.discard();state.markDirty();}
-    c.complete();
+      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,true);w.getChunk(pos.getStartPos());});
+      stores(c,a,b);
+      for(int x=-1;x<=7;x++)for(int z=-2;z<=2;z++){
+        w.setBlockState(a.add(x,-1,z),Blocks.STONE.getDefaultState());
+        if(!a.add(x,0,z).equals(a)&&!a.add(x,0,z).equals(b))w.setBlockState(a.add(x,0,z),Blocks.AIR.getDefaultState());
+        w.setBlockState(a.add(x,1,z),Blocks.AIR.getDefaultState());
+      }
+      w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());
+      staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",a.asLong());
+      var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");
+      resident.addProperty("bed",a.add(-1,0,0).asLong());w.setBlockState(a.add(-1,0,0),Blocks.RED_BED.getDefaultState());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
+      var building=JsonParser.parseString("{\"file\":\"bakery--bakers_home\",\"x\":0,\"y\":0,\"z\":0,\"workplaces\":[{\"role\":\"baker\",\"slot\":0,\"stationType\":\"minecraft:composter\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
+      building.addProperty("x",a.getX());building.addProperty("y",a.getY());building.addProperty("z",a.getZ());town.getAsJsonArray("completed").add(building);
+      state.towns.add(town);phase.set("native ticking/spawn readiness");
+      callback.set(()->{
+        if(finished.get())return;
+        try {
+          c.assertTrue(c.getTick()<160,"Bounded native actor readiness: "+policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()));
+          if(!spawned.get()){
+            if(tickets.keySet().stream().anyMatch(pos->!w.shouldTickEntity(pos.getStartPos())||!w.getChunkManager().isTickingFutureReady(pos.toLong())))return;
+            c.assertTrue(w.spawnEntity(staff),"Native spawn must accept Baker");spawned.set(true);return;
+          }
+          if(w.getEntity(staff.getUuid())!=staff)return;
+          phase.set("tracked live service execution");
+          c.assertTrue(staff.isAlive()&&w.getEntity(staff.getUuid())==staff&&w.shouldTickEntity(staff.getBlockPos()),"Same live UUID actor is ticking before policy steps");
+          var order=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID));
+          trace.add(order.get().deepCopy());
+          for(int i=0;i<3;i++){
+            phase.set("order step "+i);
+            ServiceOrders.step(order.get(),()->ServiceEngine.ready(w,order.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);order.set(o);});
+            trace.add(order.get().deepCopy());
+            c.assertEquals(order.get().get("progress").getAsInt(),Math.min(i+1,2),"Real order progress: "+order.get());
+            c.assertEquals(order.get().get("state").getAsString(),i<2?"working":"prepared","Real order state/reason: "+order.get());
+          }
+          phase.set("checked custody reconciliation");for(int i=0;i<12;i++)ServiceCustody.reconcile(w);
+          c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Real production engine pays exactly 3 wheat");
+          c.assertTrue(NativeInventories.at(w,b).getStack(0).isOf(Items.BREAD),"Production output is bread, separate from trades");
+          var second=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);trace.add(second.deepCopy());
+          phase.set("broken station guard");w.setBlockState(station,Blocks.AIR.getDefaultState());
+          var waiting=ServiceOrders.step(second,()->ServiceEngine.ready(w,second),o->ServiceEngine.prepare(w,o),o->ServiceEngine.save(w,o));trace.add(waiting.deepCopy());
+          c.assertEquals(waiting.get("state").getAsString(),"waiting","Broken bakery pauses safely");
+          w.setBlockState(station,Blocks.COMPOSTER.getDefaultState());resident.remove("bed");
+          phase.set("housing and role guards");
+          try{BakerService.ready(w,second,true);throw new AssertionError("Unhoused Baker accepted");}catch(IllegalArgumentException expected){}
+          resident.addProperty("bed",a.add(-1,0,0).asLong());staff.role("farmer");
+          try{ServiceEngine.ready(w,second);throw new AssertionError("Wrong staff accepted");}catch(IllegalArgumentException expected){}
+          staff.role("baker");NativeInventories.at(w,b).clear();
+          phase.set("input interference guard");
+          var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var record=recipe(c,a,b,id,j);
+          NativeInventories.at(w,a).setStack(0,new ItemStack(Items.CARROT,9));
+          try{NativeCustody.begin(id,record,j::put,adapter);throw new AssertionError("Edited input accepted");}catch(IllegalArgumentException expected){}
+          NativeCustody.recover(id,j.get(id),false,j::put,adapter);c.assertEquals(j.get(id).getString("phase"),"aborted","Interference never guesses another debit");adapter.retire(j.get(id));
+          NativeInventories.at(w,a).setStack(0,new ItemStack(Items.WHEAT,12));NativeInventories.at(w,b).clear();
+          phase.set("recoverable cancellation");String cancel=j.issue();var returning=new NativeStoreCustody(w,cancel,j);
+          NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
+          phase.set("dead/unloaded staff guard");staff.discard();
+          try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Baker accepted");}catch(IllegalArgumentException expected){}
+          cleanup.run();c.complete();
+        }catch(Throwable failure){
+          retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),failure);
+          cleanup.run();if(failure instanceof Error error)throw error;if(failure instanceof RuntimeException error)throw error;throw new RuntimeException(failure);
+        }
+      });
+    }catch(RuntimeException|Error setupFailure){
+      retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),setupFailure);cleanup.run();throw setupFailure;
+    }
   }
 }

@@ -30,7 +30,7 @@ final class BakerStoreCustody {
       // No loaded remainder receipt means no public remainder escaped. Return the entire native
       // original using the ordinary checked admission, with no guessed partial refund.
       if (stage.isEmpty()) return false;
-      var next=r.copy();next.remove("remainder");next.remove("recipeStage");journal.put(id,next);
+      var next=r.copy();next.remove("remainder");next.remove("recipeStage");next.putBoolean("returning",true);journal.put(id,next);
       return true;
     }
     var returning = r.copy();returning.putBoolean("returning", true);
