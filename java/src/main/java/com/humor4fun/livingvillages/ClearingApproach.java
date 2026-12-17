@@ -9,28 +9,38 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
 import net.minecraft.world.RaycastContext;
+import net.minecraft.world.BlockView;
+import java.util.function.Function;
 
 /** Read-only, loaded-space approaches. Never digs a passage or removes a walking support. */
 final class ClearingApproach {
   private record Move(BlockPos from,BlockPos to,Vec3d last,long progress) {}
   private static final Map<WorkerEntity,Move> MOVES=new WeakHashMap<>();
   static boolean clear(ServerWorld w,BlockPos p) {
-    return w.isChunkLoaded(p)&&w.getBlockEntity(p)==null&&w.getBlockState(p).getFluidState().isEmpty()
-        &&w.getBlockState(p).getCollisionShape(w,p).isEmpty()&&!hazard(w.getBlockState(p).getBlock());
+    return clear(w,w,p);
+  }
+  static boolean clear(BlockView view,ServerWorld w,BlockPos p) {
+    return w.isChunkLoaded(p)&&view.getBlockEntity(p)==null&&view.getBlockState(p).getFluidState().isEmpty()
+        &&view.getBlockState(p).getCollisionShape(view,p).isEmpty()&&!hazard(view.getBlockState(p).getBlock());
   }
   private static boolean hazard(Block b) {
     return b instanceof FallingBlock||b instanceof AbstractFireBlock||b instanceof CampfireBlock
         ||b==Blocks.MAGMA_BLOCK||b==Blocks.CACTUS||b==Blocks.SWEET_BERRY_BUSH||b==Blocks.POWDER_SNOW||b==Blocks.WITHER_ROSE;
   }
   static boolean stand(ServerWorld w,BlockPos p) {
-    var floor=p.down();return p.getY()>w.getBottomY()&&w.isChunkLoaded(floor)&&clear(w,p)&&clear(w,p.up())
-        &&w.getBlockState(floor).getFluidState().isEmpty()&&!hazard(w.getBlockState(floor).getBlock())
-        &&w.getBlockState(floor).isSideSolidFullSquare(w,floor,Direction.UP);
+    return stand(w,w,p,w::getBlockState);
+  }
+  static boolean stand(BlockView view,ServerWorld w,BlockPos p,Function<BlockPos,BlockState> support) {
+    var floor=p.down();if(p.getY()<=w.getBottomY()||!w.isChunkLoaded(floor)||!clear(view,w,p)||!clear(view,w,p.up()))return false;
+    var state=support.apply(floor);return state.getFluidState().isEmpty()&&!hazard(state.getBlock())&&state.isSideSolidFullSquare(view,floor,Direction.UP);
   }
   static boolean edge(ServerWorld w,BlockPos from,BlockPos to) {
+    return edge(w,w,from,to,w::getBlockState);
+  }
+  static boolean edge(BlockView view,ServerWorld w,BlockPos from,BlockPos to,Function<BlockPos,BlockState> support) {
     int dx=Math.abs(from.getX()-to.getX()),dz=Math.abs(from.getZ()-to.getZ()),dy=to.getY()-from.getY();
-    return dx+dz==1&&Math.abs(dy)<=1&&stand(w,from)&&stand(w,to)
-        &&(dy<=0||clear(w,from.up(2)))&&(dy>=0||clear(w,to.up(2)));
+    return dx+dz==1&&Math.abs(dy)<=1&&stand(view,w,from,support)&&stand(view,w,to,support)
+        &&(dy<=0||clear(view,w,from.up(2)))&&(dy>=0||clear(view,w,to.up(2)));
   }
   static boolean supportOccupied(ServerWorld w,BlockPos target) {
     return supportOccupied(w,target,null);
@@ -42,10 +52,13 @@ final class ClearingApproach {
     return false;
   }
   static boolean visible(ServerWorld w,WorkerEntity worker,BlockPos feet,BlockPos target) {
-    if(!stand(w,feet)||target.equals(feet.down())||target.equals(feet)||target.equals(feet.up())
+    return visible(w,w,worker,feet,target,w::getBlockState);
+  }
+  static boolean visible(BlockView view,ServerWorld w,WorkerEntity worker,BlockPos feet,BlockPos target,Function<BlockPos,BlockState> support) {
+    if(!stand(view,w,feet,support)||target.equals(feet.down())||target.equals(feet)||target.equals(feet.up())
         ||Vec3d.ofBottomCenter(feet).squaredDistanceTo(Vec3d.ofCenter(target))>12.25||!w.isChunkLoaded(target))return false;
     var eye=new Vec3d(feet.getX()+.5,feet.getY()+worker.getEyeY()-worker.getY(),feet.getZ()+.5);
-    return visibleFrom(w,worker,eye,target);
+    return visibleFrom(view,w,worker,eye,target);
   }
   static boolean visibleNow(ServerWorld w,WorkerEntity worker,BlockPos target) {
     var feet=worker.getBlockPos();
@@ -55,6 +68,9 @@ final class ClearingApproach {
         &&worker.squaredDistanceTo(Vec3d.ofCenter(target))<=12.25&&visibleFrom(w,worker,worker.getEyePos(),target);
   }
   private static boolean visibleFrom(ServerWorld w,WorkerEntity worker,Vec3d eye,BlockPos target) {
+    return visibleFrom(w,w,worker,eye,target);
+  }
+  private static boolean visibleFrom(BlockView view,ServerWorld w,WorkerEntity worker,Vec3d eye,BlockPos target) {
     // A diagonal ray can cross two additional chunks even when both endpoints
     // are loaded. Never let raycast's block reads provision those chunks for us.
     int ex=MathHelper.floor(eye.x),ez=MathHelper.floor(eye.z);
@@ -62,9 +78,9 @@ final class ClearingApproach {
       for(int z=Math.min(ez,target.getZ())>>4;z<=(Math.max(ez,target.getZ())>>4);z++)
         if(!w.isChunkLoaded(new BlockPos(x<<4,target.getY(),z<<4)))return false;
     for(var side:Direction.values()) {
-      var outside=target.offset(side);if(!clear(w,outside))continue;
+      var outside=target.offset(side);if(!clear(view,w,outside))continue;
       var aim=Vec3d.ofCenter(target).add(side.getOffsetX()*.499,side.getOffsetY()*.499,side.getOffsetZ()*.499);
-      var hit=w.raycast(new RaycastContext(eye,aim,RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.ANY,worker));
+      var hit=view.raycast(new RaycastContext(eye,aim,RaycastContext.ShapeType.OUTLINE,RaycastContext.FluidHandling.ANY,worker));
       if(hit.getType()==HitResult.Type.BLOCK&&hit.getBlockPos().equals(target))return true;
     }
     return false;

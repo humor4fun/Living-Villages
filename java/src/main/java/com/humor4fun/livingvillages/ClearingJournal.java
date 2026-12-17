@@ -221,6 +221,15 @@ final class ClearingJournal {
   }
   static int completedBatches(NbtCompound p){return p.contains("completedBatches",3)?p.getInt("completedBatches"):p.getInt("batch");}
 
+  /** Read-only pending geometry for access checks includes inactive partial and legacy batches. */
+  NbtCompound batchWork(UUID order,int index) throws IOException {
+    var p=plan(order);if(index==p.getInt("batch"))return p;
+    String hash=pages.get(p.getString("workRoot"),index);
+    if(!hash.isEmpty()){var state=pages.operation(hash);if(!state.containsUuid("order")||!state.getUuid("order").equals(order)||state.getInt("batch")!=index)throw new IOException("Wrong access-work page identity");return state;}
+    var state=new NbtCompound();int legacy=p.contains("legacyPrefix",3)?p.getInt("legacyPrefix"):p.contains("workRoot")?0:p.getInt("batch");
+    if(index<legacy)state.putInt("progress",surveyBatch(order,index).size());return state;
+  }
+
   /** Switch work segments, preserving their original geometry and every settled/noncontiguous proof. */
   void switchBatch(UUID order,int selected) throws IOException {
     var old=plan(order);int current=old.getInt("batch");if(current==selected)return;

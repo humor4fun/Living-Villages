@@ -254,4 +254,10 @@ class ClearingJournalTest {
     assertThrows(java.io.IOException.class,()->j.issue(b,UUID.randomUUID(),new ClearingJournal.BlockPosData(7,"minecraft:stone"),0,tool,address()));assertEquals(Set.of(first),j.ids());assertEquals(0,j.plan(b).getInt("progress"));
   }
 
+  @Test void accessEnumerationReadsInactivePartialBatchProofWithoutInventingCompletionFromCurrentCursor()throws Exception {
+    var file=directory.resolve("access-batches.nbt");var j=new ClearingJournal(file,(a,b)->{});var order=UUID.randomUUID();var first=new LinkedHashMap<Long,String>();first.put(1L,"minecraft:stone");first.put(2L,"minecraft:stone");j.authorizeBatch(order,"same-design",0,first);j.freezeBatch(order,0,2,nativeSegment(1,2));j.freezeBatch(order,1,2,nativeSegment(3));var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");
+    settleProtocolFixture(j,j.issue(order,UUID.randomUUID(),new ClearingJournal.BlockPosData(2,"minecraft:stone"),0,tool,address()));j.switchBatch(order,1);j=new ClearingJournal(file,(a,b)->{});
+    var inactive=j.batchWork(order,0);assertEquals(0,inactive.getInt("progress"));assertTrue(inactive.getCompound("completed").getBoolean("2"));assertFalse(inactive.getCompound("completed").getBoolean("1"));assertEquals(2,j.surveyBatch(order,0).size());assertEquals(0,j.batchWork(order,1).getInt("progress"));assertEquals(1,j.plan(order).getInt("batch"));
+  }
+
 }
