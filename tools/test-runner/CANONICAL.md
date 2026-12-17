@@ -151,3 +151,33 @@ size/input/receipt handling first; do not resuscitate a private cache runner.
 Move lasting Baker mechanic assertions from focused-coverage into the owning
 Baker/guide tests in that worker's PR; generic guide/inventory checks use tracked
 source checks. This tooling PR changes no other worker's branch or fixtures.
+
+## Observer fixture readiness and failed-test diagnostics
+
+The observer lifecycle fixture installs dispatcher handlers before creating its
+coordinator. Early signals are latched until an invocation-owned child handle and
+coordinator worker/lease readiness are established. Sampling fault injection waits
+for explicit dispatcher relay-ready **and** worker/lease-ready markers. Deterministic
+cases signal before spawn and during a forced pause after coordinator readiness but
+before child-handle assignment. A negative control restores the old unhandled-signal
+schedule and requires a failed dispatcher result; a parent-death EOF channel still
+allows the coordinator to reap its own worker and release only its own lease.
+
+Fixture cleanup uses live owned Popen handles, a private cooperative stop marker,
+parent-death EOF and finite watchdogs. Observer execution/cleanup deadlines and all
+EOF, residual, reap, empty-ledger, unrelated-sentinel and stable-log assertions are
+retained. No historical saved PID is used for signalling. On any real test/subtest
+assertion or cleanup failure the private `lv-observer-*` temporary directory is
+retained, and its path is printed in the outer log. It contains the raw receipt,
+stdout/stderr, ledger, dispatcher/coordinator event traces and
+`failure-diagnostics.json` with results and current owned-handle return codes.
+A synthetic private-TestResult regression checks that retention before deleting
+only its own deliberately failed, fully reaped probe.
+
+The earlier combined-candidate failure's precise dynamic cause remains unknown:
+its original inner diagnostics were deleted. The old fixture had a concrete relay
+readiness gap; lease presence alone did not prove dispatcher readiness. The actual
+Node adapter already installs handlers before spawn. This fixture repair does not
+claim a proven production observer or Node adapter defect, alter their behavior,
+or transfer an earlier own-head pass to a distinct combined candidate. Full gates
+and independent review must use a fresh exact-source freeze.
