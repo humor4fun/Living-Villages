@@ -27,7 +27,10 @@ test('Clearing reference covers all four real controls with player permissions, 
  const syntax=['/livingvillages clearing','/livingvillages clearingreview','/livingvillages clearingapprove <worker-uuid>','/livingvillages clearingcancel'];
  for(let i=0;i<ids.length;i++){const c=JAVA_COMMANDS.find(c=>c.id===ids[i]);assert.equal(c.syntax,syntax[i]);assert(body.includes(h(c.syntax)));assert(body.includes(h(c.example)));assert(body.includes(h(c.effect)));}
  assert.match(JAVA_COMMANDS.find(c=>c.id==='clearingapprove').example,/^\/livingvillages clearingapprove [0-9a-f-]{36}$/);
- for(const text of ['as a player','nearest settlement must be friendly','128 blocks','not from the server console','No cheats or operator permission','/lv','local frozen survey','chunks loaded','32 plan cells','living loaded Miner or Lumberjack','worker UUID, not a resident number','idle','commissioned design unchanged','does not start destructive clearing','approval spends no tools and removes no blocks','checked tool/harvest settlement','construction recovery journal','unpaid project','paid construction','matching world backup'])assert(body.includes(text),text);
+ const cancel=JAVA_COMMANDS.find(c=>c.id==='clearingcancel').effect;
+ for(const text of ['your chosen building plan','saved construction progress','tools or harvested items','returned or delivered','cancellation waits for their recovery','saved recovery data'])assert(cancel.includes(text),text);
+ assert.doesNotMatch(cancel,/construction recovery journal/);
+ for(const text of ['as a player','nearest settlement must be friendly','128 blocks','not from the server console','No cheats or operator permission','/lv','local frozen survey','chunks loaded','32 plan cells','living loaded Miner or Lumberjack','worker UUID, not a resident number','idle','commissioned design unchanged','does not start destructive clearing','approval spends no tools and removes no blocks','your chosen building plan','saved construction progress','cancellation waits for their recovery','unpaid project','paid construction','matching world backup'])assert(body.includes(text),text);
 });
 test('All four clearing instructions remain required and the exact-once grouping rejects missing or duplicate entries',()=>{
  const ids=['clearing','clearingreview','clearingapprove','clearingcancel'];
