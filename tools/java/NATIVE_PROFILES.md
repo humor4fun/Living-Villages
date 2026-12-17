@@ -140,7 +140,8 @@ never resumes a prior capture or trusts a saved PID. A profile is one attempt.
 The child uses the tracked Gradle entrypoint with explicit project/cache/home/JDK/
 temp/build/world/report paths, `--offline --no-daemon --max-workers=1`, Java
 auto-download/detection disabled, and the ordinary `check` task. The profile Gradle
-properties relocate build, GameTest run directory and server/unit reports; ordinary
+properties relocate build, GameTest run directory and server/unit reports, and
+explicitly pass private temp/home properties into unit and GameTest JVMs; ordinary
 zero-argument defaults remain compatible. The quarry report gate receives the
 actual report path. Other mechanic-specific gates still require their existing
 explicit admitted workflow commands; generic case accounting does not replace

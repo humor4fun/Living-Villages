@@ -149,6 +149,7 @@ def execution(config, paths):
             '-Djava.io.tmpdir=' + str(paths['temp']), '-Duser.home=' + str(paths['home']),
             '-Dorg.gradle.java.installations.auto-download=false', '-Dorg.gradle.java.installations.auto-detect=false',
             '-Dorg.gradle.java.installations.paths=' + config['jdk'],
+            '-PlvTempDir=' + str(paths['temp']), '-PlvHomeDir=' + str(paths['home']),
             '-PlvBuildDir=' + str(paths['build']), '-PlvGameDir=' + str(paths['world']), '-PlvReportsDir=' + str(paths['reports']), 'check']
     return env, argv
 

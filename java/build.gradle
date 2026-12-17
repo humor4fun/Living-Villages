@@ -38,6 +38,10 @@ tasks.withType(JavaCompile).configureEach { options.release = 21 }
 java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
 test {
     useJUnitPlatform()
+    if (providers.gradleProperty('lvTempDir').isPresent()) {
+        systemProperty 'java.io.tmpdir', providers.gradleProperty('lvTempDir').get()
+        systemProperty 'user.home', providers.gradleProperty('lvHomeDir').get()
+    }
     if (providers.gradleProperty('lvReportsDir').isPresent()) {
         reports.junitXml.outputLocation.set(file(providers.gradleProperty('lvReportsDir').get() + '/unit'))
         reports.html.outputLocation.set(file(providers.gradleProperty('lvReportsDir').get() + '/unit-html'))
@@ -74,6 +78,10 @@ loom {
             server()
             name 'Living Villages native game tests'
             vmArg '-Dfabric-api.gametest'
+            if (providers.gradleProperty('lvTempDir').isPresent()) {
+                vmArg "-Djava.io.tmpdir=${providers.gradleProperty('lvTempDir').get()}"
+                vmArg "-Duser.home=${providers.gradleProperty('lvHomeDir').get()}"
+            }
             vmArg "-Dfabric-api.gametest.report-file=${gameTestReport}"
             runDir providers.gradleProperty('lvGameDir').getOrElse('build/gametest')
             source sourceSets.gametest
