@@ -14,7 +14,7 @@ import net.minecraft.world.storage.*;
 
 /** Checked entity-region IO; serializes ALL native entities in the fully loaded chunk. */
 final class RouteEntityIO {
-  static void validate(ServerWorld world, WorkerEntity worker) throws IOException {
+  static void validate(ServerWorld world, net.minecraft.entity.Entity worker) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     if (!world.getServer().isOnThread()
         || !world.isChunkLoaded(worker.getBlockPos())
@@ -56,9 +56,9 @@ final class RouteEntityIO {
         });
   }
 
-  private static NbtCompound persist(
+  static NbtCompound persist(
       ServerWorld world,
-      WorkerEntity worker,
+      net.minecraft.entity.Entity worker,
       CustodyJournal.IOHook hook,
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {
