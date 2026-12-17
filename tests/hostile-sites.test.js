@@ -49,9 +49,11 @@ test('Hostile reward: blocked/unloaded placement retries, preserves native inven
  const chest=s.r.dimension.getBlock({x:0,y:64,z:3});chest.setType('minecraft:chest');const inventory=chest.getComponent('minecraft:inventory').container;
  for(let z=4;z<=8;z++)s.r.dimension.getBlock({x:0,y:64,z}).setType('minecraft:stone');
  s.api.reward(s.v);assert.equal(s.v.hostileSites.reward.phase,'pending');assert.equal(chest.typeId,'minecraft:chest');assert.equal(chest.getComponent('minecraft:inventory').container,inventory);
- s.r.dimension.getBlock({x:0,y:64,z:4}).setType('minecraft:air');s.r.failSpawnAt=s.r.spawnCount+1;
- assert.throws(()=>s.api.reward(s.v));const at=s.v.hostileSites.reward.at;s.r.unloaded=new Set([`${at.x},${at.y},${at.z}`]);s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),0);
- s.r.unloaded.clear();s.r.failSpawnAt=-1;for(let n=0;n<3;n++)s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(chest.typeId,'minecraft:chest');
+ s.r.dimension.getBlock({x:0,y:64,z:4}).setType('minecraft:air');
+ const spawn=s.r.dimension.spawnEntity.bind(s.r.dimension);let fail=true;
+ s.r.dimension.spawnEntity=(type,at)=>{const e=spawn(type,at),set=e.setProperty;e.setProperty=(key,value)=>{if(fail&&key==='living_villages:shown'){fail=false;throw Error('Injected marker presentation failure');}set(key,value);};return e;};
+ assert.throws(()=>s.api.reward(s.v));const at=s.v.hostileSites.reward.at;s.r.unloaded=new Set([`${at.x},${at.y},${at.z}`]);s.r.unloadedEntities=new Set([s.v.hostileSites.reward.publication.id]);s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),0);
+ s.r.unloaded.clear();s.r.unloadedEntities.clear();for(let n=0;n<3;n++)s.api.reward(s.v);assert.equal(typeCount(s.r,VICTORY),1);assert.equal(chest.typeId,'minecraft:chest');
 });
 test('Hostile reward: native marker retained before town commit recovers same footprint; dismantling never creates another monument',()=>{
  const s=setup(),p=s.r.player('winner');s.api.death(s.v,'founder',p);s.api.broken(s.v.hostileSites.sites[0].at,p);
@@ -63,9 +65,11 @@ test('Hostile reward: native marker retained before town commit recovers same fo
 test('Hostile sites: legacy defeated saves stay defeated without new sites or rewards',()=>{
  const s=setup();delete s.v.hostileSites;s.v.defeated=true;s.api.inspect(s.v);s.api.reward(s.v);assert(!s.v.hostileSites);assert(parseState(JSON.stringify(s.state)).villages[0].defeated);
 });
-test('Hostile spawn: failed native spawn retries the reserved operation without a permanent failure latch',()=>{
+test('Hostile spawn: no returned native identity retains uncertain intent instead of guessing a retry',()=>{
  const s=setup();s.r.failSpawnAt=s.r.spawnCount+1;assert.throws(()=>s.api.admit(s.v,{builder:true,type:'living_villages:pillager_builder'}));
- assert(s.v.hostileSites.pending);s.r.failSpawnAt=-1;s.api.inspect(s.v);assert(s.v.builderId);assert(!s.v.hostileSites.pending);assert.equal(s.r.entities.filter(e=>e.isValid&&e.typeId==='living_villages:pillager_builder').length,1);
+ const pending=s.v.hostileSites.pending;assert.equal(pending.creation,'uncertain');s.r.failSpawnAt=-1;
+ const attempts=s.r.spawnCount;for(let n=0;n<8;n++)s.api.inspect(s.v);
+ assert.equal(s.r.spawnCount,attempts);assert.equal(s.v.hostileSites.pending,pending);assert(!s.v.builderId);assert.match(pending.status,/uncertain/);
 });
 
 test('Hostile victory: environmental defeat has explicit nearby first-claim path and immutable multiplayer credit',()=>{

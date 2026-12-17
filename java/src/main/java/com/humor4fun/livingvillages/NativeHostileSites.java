@@ -338,22 +338,32 @@ public final class NativeHostileSites {
     try { var actor = spawn(w, t, null, w.getTime()); return actor != null && actor.role().equals("builder") ? actor : null; } catch (IOException ex) { status(t, ex); return null; }
   }
 
+  static JsonObject replacementRecord(JsonObject t, JsonObject supplied) {
+    var record = supplied.deepCopy();
+    if (!journal(t).has("vacancies")) return record;
+    JsonObject vacancy = null;
+    for (var e : journal(t).getAsJsonArray("vacancies")) {
+      var candidate = e.getAsJsonObject();
+      if (candidate.has("role") && candidate.get("role").getAsString().equals("builder")) continue;
+      if (candidate.has("bed") && candidate.get("bed").equals(record.get("bed"))) { vacancy=candidate; break; }
+      if (vacancy==null && !candidate.has("bed")) vacancy=candidate;
+    }
+    if (vacancy!=null) {
+      // A new actor inherits the assignment, never the deceased worker's Route
+      // migration/team receipts, carried pack or native transaction provenance.
+      for (String key : List.of("role","manual","name")) if(vacancy.has(key))record.add(key,vacancy.get(key).deepCopy());
+      record.remove("slot");record.addProperty("replacement",true);record.add("replacementOf",vacancy.get("uuid").deepCopy());
+    }
+    return record;
+  }
+
   /** New native actors start empty. Existing packs are never reconstructed from JSON. */
   static WorkerEntity spawn(ServerWorld w, JsonObject t, JsonObject resident, long now) throws IOException {
     if (journal(t) != null && journal(t).has("spawn")) return recoverSpawn(w, t);
     var at = point(w, t, now); if (at == null) return null;
     var actor = (resident == null ? VillageEntities.PILLAGER_BUILDER : VillageEntities.PILLAGER_RESIDENT).create(w);
     if (actor == null) return null;
-    if (resident != null && journal(t).has("vacancies")) {
-      for (var ve : journal(t).getAsJsonArray("vacancies")) {
-        var vacancy = ve.getAsJsonObject();
-        if (vacancy.get("bed").getAsLong() == resident.get("bed").getAsLong()) {
-          for (var field : vacancy.entrySet()) if (!field.getKey().equals("uuid")) resident.add(field.getKey(), field.getValue().deepCopy());
-          // Re-employment restores the native station only after its intact equipment check.
-          resident.remove("slot"); resident.addProperty("replacement", true); break;
-        }
-      }
-    }
+    if (resident != null) resident = replacementRecord(t, resident);
     actor.membership(t); actor.role(resident == null ? "builder" : resident.has("role") ? resident.get("role").getAsString() : "citizen"); actor.setPersistent(); actor.setAiDisabled(true);
     actor.work.putLong("hostileSpawnAnchor", at.asLong());
     actor.refreshPositionAndAngles(at.getX() + .5, at.getY(), at.getZ() + .5, 0, 0);
@@ -412,7 +422,11 @@ public final class NativeHostileSites {
     FAULT.get().at("after-entity-flush");
     if (j.has("vacancies")) {
       var record = t.getAsJsonArray("residents").asList().stream().map(JsonElement::getAsJsonObject).filter(r -> r.get("uuid").getAsString().equals(id.toString())).findFirst().orElse(null);
-      if (record != null) j.getAsJsonArray("vacancies").asList().removeIf(r -> r.getAsJsonObject().get("bed").getAsLong() == record.get("bed").getAsLong());
+      if (record != null) j.getAsJsonArray("vacancies").asList().removeIf(r -> {
+        var vacancy=r.getAsJsonObject();
+        return record.has("replacementOf") ? record.get("replacementOf").equals(vacancy.get("uuid"))
+            : vacancy.has("bed") && record.has("bed") && vacancy.get("bed").equals(record.get("bed"));
+      });
     }
     // Entity-load recovery releases the persisted staging flag after this checked commit.
     j.remove("spawn");

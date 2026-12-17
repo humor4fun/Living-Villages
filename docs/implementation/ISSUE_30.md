@@ -1,7 +1,7 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`391fc4b7bdf865ef190f43beb921ab6159cb0526`. Merged pump/outfit assets and the
+`b40d8b119b2ff460efde6f76edabf029548f6978`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
 
@@ -26,9 +26,9 @@ processors. No generated catalog/guide/PDF/archive output was produced.
 
 ## Source-first gate plan
 
-1. Keep draft. Obtain actual Bedrock marker capability/save/reload evidence,
-   particularly native actor-loading timing and interruption during identity
-   publication. Bounded mocked sampling is not proof of native uniqueness.
+1. Keep draft. Review the committed source fixes and focused identity-authority
+   regressions. Bedrock native interruption/load evidence remains separate from
+   admission of full mock/source and Java compilation/unit/headless gates.
 2. Freeze the final committed source and complete command/tool/runtime/dependency
    binding using the tracked workflow helper. Freeze never grants execution.
 3. After explicit manager admission, run `npm test`, `npm run check:source`, and

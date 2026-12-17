@@ -185,7 +185,7 @@ public final class NativeFactions {
           if (!j.has("dead")) j.add("dead", new JsonArray());
           if (!j.getAsJsonArray("dead").contains(new JsonPrimitive(uuid))) j.getAsJsonArray("dead").add(uuid);
           if (!j.has("vacancies")) j.add("vacancies", new JsonArray());
-          for (var r : t.getAsJsonArray("residents")) if (r.getAsJsonObject().get("uuid").getAsString().equals(uuid)) j.getAsJsonArray("vacancies").add(r.deepCopy());
+          for (var r : t.getAsJsonArray("residents")) if (r.getAsJsonObject().get("uuid").getAsString().equals(uuid) && !t.get("builder").getAsString().equals(uuid)) j.getAsJsonArray("vacancies").add(r.deepCopy());
         }
       }
       boolean changed =

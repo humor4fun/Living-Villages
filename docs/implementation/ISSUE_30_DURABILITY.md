@@ -30,9 +30,10 @@ Type plus a seven-bit block slot is no longer used as ownership evidence. Old
 block lookalikes, foreign blocks and another settlement's actor are not adopted.
 A save failure before publication leaves a reservation; a later foreign block
 causes selection of another safe cell, never replacement/adoption of the foreign
-object. Failure while configuring a newly created actor removes only that local
-unpublished reference. Reconciliation repairs incomplete presentation from its
-full native identity.
+object. A returned actor UUID is checkpointed before metadata, tags, roles or presentation
+can fail. Initialization retries use that same UUID even after movement or delayed
+loading. Reconciliation repairs incomplete presentation from its full native
+identity; it never replaces a known actor because a query omits it.
 
 Bedrock sites are dismantled by striking their labeled purple actor. Its native
 retirement event hides the body, disables collision and retains the native actor
@@ -86,17 +87,31 @@ replaced with engine-representable retention, dismantling, incomplete publicatio
 foreign lookalike interference, unloaded terrain and inscription regressions.
 The live reservation-write-failure/foreign-lookalike bug is directly covered.
 
-Bedrock native persistence ordering is still **unverified**, not declared
-universally impossible. Native markers are persistent, stationary and never enter
-an inventory. Reconciliation first searches the full native identity, including
-retired tombstones. A missing indexed projection waits for loaded terrain and
-three reconciliation samples to allow actor loading to catch up before retrying
-an incomplete placement. This bounded sampling is **not a checked disk barrier**.
-Native entity-load timing, hard interruption between spawn and identity publication,
-and a delayed native actor appearing after those samples require actual target
-runtime evidence before readiness. If those real tests expose duplicate/lost
-physical markers, repair that narrow path; do not waive uniqueness, declare an
-indefinite wait complete, or invent a global arbitrary-backup-restore requirement.
+Bedrock publication now records an operation and explicit creation stage. A
+positively unissued reservation may attempt creation; the actual returned UUID is
+captured and checkpointed before fallible initialization. Known UUID lookup takes
+precedence over dimension queries. Twenty or twenty-five loaded samples without
+that actor do not authorize replacement, completion, site destruction or defeat.
+A returning actor resumes its own publication. Site destruction requires actual
+owned native retirement, or cancellation of a positively unissued reservation
+before creation. A final resident death cannot turn an unqueryable intact site
+into a tombstone.
+
+Tag, property, role and captured-ID checkpoint failures retain the same worker
+UUID for automatic initialization retry. An uncertain ID-less index can recover
+from the native actor's full town/operation receipt. A positively unattempted
+worker reservation can cancel when every site has actually retired. Recovery
+status exposes the retained identity and recorded location in settlement status.
+
+Native persistence ordering remains **unverified**. A hard interruption after
+creation but before either the returned UUID checkpoint or native operation
+receipt persists is a narrow unresolved publication window. A throwing creation
+call with no returned identity also retains its attempted intent, rather than
+assuming no actor exists. The implementation does not infer safe reissuance from
+query absence or advertise waiting in that state as completed recovery. Actual
+target interruption/load evidence and any resulting recovery repair remain
+required. The positive-receipt tests model representable state-machine prefixes;
+they are not observed Bedrock crash traces or a universal backup-atomicity claim.
 
 The focused javac check is `-proc:none` against pinned cached jars/current source
 closure. It proves Java type/signature compatibility only, not mixin application,

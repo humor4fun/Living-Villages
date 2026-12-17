@@ -238,5 +238,9 @@
   {
     "path": "tests/hostile-provenance.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/hostile-authority.test.js",
+    "weight": 1
   }
 ]
