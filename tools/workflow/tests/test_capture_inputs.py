@@ -189,6 +189,95 @@ class CaptureTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'inconsistent duplicate'):
                 c.capture(self.selected + [str(self.final)])
 
+    def test_publication_rejects_direct_output_inputs_before_creation(self):
+        for name in ('status.json', 'manifest.json', 'receipt.json', 'nested/input'):
+            with self.subTest(name=name):
+                output = self.root / 'direct-output'
+                with self.assertRaises(OSError):
+                    c.publish([str(output / name)], output)
+                self.assertFalse(output.exists())
+
+    def test_publication_rejects_outside_alias_to_output_before_creation(self):
+        output = self.root / 'alias-output'
+        outside = self.root / 'outside'
+        outside.symlink_to('alias-output/status.json')
+        hop = self.root / 'outside-hop'
+        hop.symlink_to('outside')
+        for alias in (outside, hop):
+            with self.subTest(alias=alias.name):
+                with self.assertRaises(OSError):
+                    c.publish([str(self.final), str(alias)], output)
+                self.assertFalse(output.exists())
+                self.assertEqual(os.readlink(outside), 'alias-output/status.json')
+
+    def test_publication_does_not_make_invalid_dotdot_dependency_valid(self):
+        output = self.root / 'absent-output'
+        outside = self.root / 'outside'
+        # Creating output first would make this otherwise dangling link valid.
+        outside.symlink_to('absent-output/../payload')
+        with self.assertRaises(OSError):
+            c.publish([str(outside)], output)
+        self.assertFalse(output.exists())
+        outside.unlink()
+        outside.symlink_to('payload/../payload')
+        with self.assertRaises(OSError):
+            c.publish([str(outside)], output)
+        self.assertFalse(output.exists())
+
+    def test_completed_publications_remain_verifier_valid(self):
+        other = self.root / 'other'
+        other.symlink_to('middle')
+        for index, selected in enumerate(([str(self.final)], self.selected,
+                                          [str(other), str(self.alias), str(self.final)])):
+            with self.subTest(selected=selected):
+                output = self.root / ('valid-' + str(index))
+                receipt = c.publish(selected, output)
+                self.assertEqual(receipt['status'], 'captured')
+                self.assertEqual(json.loads((output / 'status.json').read_bytes())['status'], 'captured')
+                manifest = c.verifier.load_bound(output / 'manifest.json', receipt['manifest_sha256'])
+                self.assertEqual(c.verifier.verify(manifest), len(manifest['inventory']))
+                c.validate(selected, manifest, receipt['metadata'])
+
+    def test_existing_or_racing_output_never_overwritten(self):
+        output = self.root / 'existing'
+        output.mkdir()
+        sentinel = output / 'sentinel'
+        sentinel.write_bytes(b'owned elsewhere')
+        with patch.object(c, '_capture', side_effect=AssertionError('must refuse first')):
+            with self.assertRaises(FileExistsError):
+                c.publish(self.selected, output)
+        self.assertEqual(list(output.iterdir()), [sentinel])
+        self.assertEqual(sentinel.read_bytes(), b'owned elsewhere')
+        racing = self.root / 'racing'
+        original = c._capture
+
+        def another_publisher(selected):
+            result = original(selected)
+            racing.mkdir()
+            (racing / 'sentinel').write_bytes(b'other publisher')
+            return result
+
+        with patch.object(c, '_capture', side_effect=another_publisher):
+            with self.assertRaises(FileExistsError):
+                c.publish(self.selected, racing)
+        self.assertEqual([p.name for p in racing.iterdir()], ['sentinel'])
+        self.assertEqual((racing / 'sentinel').read_bytes(), b'other publisher')
+
+    def test_mutation_during_final_publication_cannot_report_success(self):
+        output = self.root / 'mutated'
+        original = Path.write_bytes
+
+        def mutate(path, data):
+            result = original(path, data)
+            if path == output / 'status.json' and json.loads(data)['status'] == 'captured':
+                self.final.write_bytes(b'changed on publication')
+            return result
+
+        with patch.object(Path, 'write_bytes', new=mutate):
+            with self.assertRaisesRegex(ValueError, 'changed'):
+                c.publish(self.selected, output)
+        self.assertEqual(json.loads((output / 'status.json').read_bytes()), {'status': 'failed'})
+
     def test_publication_ownership_failure_and_cli_verifier(self):
         paths = self.root / 'paths.json'
         paths.write_text(json.dumps(self.selected))
@@ -209,9 +298,7 @@ class CaptureTests(unittest.TestCase):
         self.final.unlink()
         with self.assertRaises(OSError):
             c.publish(self.selected, failed)
-        self.assertEqual(json.loads((failed / 'status.json').read_bytes()), {'status': 'failed'})
-        self.assertFalse((failed / 'manifest.json').exists())
-        self.assertFalse((failed / 'receipt.json').exists())
+        self.assertFalse(failed.exists())  # Invalid inputs never acquire output ownership.
         # A failure after writing manifest bytes remains visibly invalid evidence.
         self.final.write_bytes(b'restored')
         partial = self.root / 'partial'

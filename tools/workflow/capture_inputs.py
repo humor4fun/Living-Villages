@@ -123,11 +123,20 @@ def publish(selected, output):
     """Own a new directory; incomplete/failed attempts never have status captured."""
     output = Path(output)
     verifier.no_link_parents(output)
+    # Refuse existing attempts before reading inputs; mkdir remains the exclusive
+    # ownership check if another publisher creates this path during capture.
+    if os.path.lexists(output):
+        raise FileExistsError('output already exists: ' + str(output))
+    # Complete the stable closure while the output is still absent. Any direct
+    # input, link hop or target depending on this directory must fail here. In
+    # particular, publication cannot create an input that capture then accepts.
+    # snapshot's strict traversal checks also reject output/../input bypasses.
+    manifest, metadata, stamps = _capture(selected)
+    verifier.no_link_parents(output)
     output.mkdir(mode=0o700)  # Exclusive ownership; never overwrite an attempt.
     status = output / 'status.json'
     status.write_bytes(encoded({'status': 'capturing'}))
     try:
-        manifest, metadata, stamps = _capture(selected)
         data = encoded(manifest)
         manifest_path = output / 'manifest.json'
         manifest_path.write_bytes(data)
@@ -140,6 +149,11 @@ def publish(selected, output):
         (output / 'receipt.json').write_bytes(encoded(receipt))
         status.write_bytes(encoded({'status': 'captured',
                                    'manifest_sha256': verifier.digest(data)}))
+        # No publication writes follow this check: successful return means the
+        # completed output did not invalidate any selected input or closure node.
+        verifier.verify(bound)
+        if snapshot(selected) != (manifest, metadata, stamps):
+            raise ValueError('input changed during publication')
         return receipt
     except Exception:
         status.write_bytes(encoded({'status': 'failed'}))

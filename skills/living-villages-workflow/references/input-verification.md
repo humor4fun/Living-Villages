@@ -106,10 +106,18 @@ tracked verifier check. The library's `capture(selected)` returns that manifest
 and metadata after repeated stable observations. Bind both tracked Python files
 in future frozen tool bundles; this is not a relaxation of stricter native guards.
 
-Publication exclusively creates the requested directory with private permissions;
-an existing directory/path is refused without overwrite. `status.json` starts as
+Publication refuses an existing output path before reading inputs, then captures
+and validates the complete stable input closure **before creating any output**.
+Dependencies on the absent output directory or its subtree (direct paths, outside
+aliases, intermediate links, or otherwise-invalid `output/../input` targets) fail
+without creating evidence. No requested input is silently skipped. After capture,
+exclusive directory creation with private permissions rechecks ownership: a
+concurrently created output is refused without overwrite. `status.json` starts as
 `capturing`, becomes `failed` on a handled failure, and becomes `captured` only
-after stable capture, hash-bound manifest loading and tracked verification. A
+after stable capture, hash-bound manifest loading and tracked verification.
+After all output writes, the unchanged tracked verifier and stable-identity checks
+run again before success is returned. Input-validation failures before directory
+creation leave no output; handled failures after ownership leave `failed`. A
 crash may leave `capturing` or partial files: those are failed/incomplete evidence,
 never a valid receipt. Unchanged inputs yield deterministic manifest/receipt
 bytes. Identity/mode/size/mtime/ctime checks bracket file reads and repeated
