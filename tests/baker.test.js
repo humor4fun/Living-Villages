@@ -127,3 +127,15 @@ test('A reloaded native custody order never overwrites a player replacement in t
  assert.equal(f.from.getItem(0).typeId,'minecraft:diamond');assert.equal(f.from.getItem(0).amount,4);assert.equal(f.to.getItem(0),undefined);
  assert.deepEqual(nativeTotals({size:1,getItem:()=>realPackage}),{wheat:9,bread:1});assert.equal(f.records.get('bread:1').state,'cancelled');
 });
+
+for(const role of ['baker','miller','farmer'])test(`Generic field duty stays Farmer-only after Bakery/Gardener integration: ${role}`,async()=>{
+ const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
+ const f=workerFixture(),resident={id:f.actor.id,kind:'custom',role,home:null,work:null};f.v.residents=[resident];
+ const workforce=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});workforce.init();
+ workforce.configure(f.v,{enabled:true,automatic:false,upgrades:false,public:[]});
+ let fields=0;workforce.production.farm=()=>{fields++;};
+ workforce.tick();
+ assert.equal(fields,role==='farmer'?1:0,'Baker/Miller shop roles cannot acquire generic crop work');
+ assert.equal(workforce.statuses.get(resident.id),'Working','Reach ordinary duty dispatch rather than an unrelated guard');
+ assert.equal(workforce.records.get(resident.id).task,null,'The fence preserves existing work/inventory state');
+});
