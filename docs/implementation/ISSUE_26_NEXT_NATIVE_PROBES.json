@@ -164,5 +164,14 @@
     "independent crash-prefix safety",
     "player ABA protection",
     "minimum-version/Beta/GameTest/device acceptance"
-  ]
+  ],
+  "latest_capacity_attempt": {
+    "source": "f984cf7d160b525668ecdf59e9075c02cb12d12c",
+    "handle": 56072,
+    "status": "FAILED_CLI1_NATIVE0_NO_AGGREGATE_PASS",
+    "failure_packet_sha256": "0276ca260ce6fcb2c833c60d254c66c02f38a676a1602de6b9c5341fbfb2b4b0",
+    "diagnosis_sha256": "73f478ccd29f3c96ebd08a5c63931a98eedea4a778dcd0d96abe25be9ef3fa11",
+    "framing": "Exactly one leading NUL before native WARN staging CASE_START; originalrawbyteoffset10697. No causal threshold/script/multiline conclusion.",
+    "next": "Fresh exact-source capacity-only preparation; separate review/grant. Old custody-reload1f920 NOT_GRANTED."
+  }
 }

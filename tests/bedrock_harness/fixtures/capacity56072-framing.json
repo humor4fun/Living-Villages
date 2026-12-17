@@ -1,0 +1,21 @@
+{
+  "source": "failed actual capacity56072 stdout, never repaired/merged into a pass",
+  "raw_log_sha256": "5880078cf590c29cc42b02f846d49c0e9b2dbb8e1220edcf5c10ef4d493508e0",
+  "raw_log_bytes": 19938,
+  "nul_offset": 10697,
+  "nul_line_1_based": 43,
+  "fixtures": [
+    {
+      "path": "capacity56072-nul-case-start.bin",
+      "bytes": 441,
+      "sha256": "a4c9bfe65139cbf60e8f320df58cb26fcdcd9d39d02517e6f8d097b156b654a0",
+      "excludes_lf": true
+    },
+    {
+      "path": "capacity56072-capacity-end.bin",
+      "bytes": 6710,
+      "sha256": "ad1481650e2e8e5a4cae4a0e605cbda17ac0c10ae83702ec51797a196380e889",
+      "excludes_lf": true
+    }
+  ]
+}

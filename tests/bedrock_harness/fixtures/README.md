@@ -17,3 +17,21 @@ Actual failed packet SHA256:
 79584e2d5559aefa96c1c9b5e66418b93f84a5f771139125d338ea7644deb54b.
 All original attempts remain unchanged; these small tracked copies are reusable
 regressions, never a retry, engine input or native acceptance report.
+
+# Failed56072 single-NUL framing fixtures
+
+`capacity56072-nul-case-start.bin` is the exact441-byte captured stdout line43,
+excluding LF, INCLUDING byte0. SHA256:
+a4c9bfe65139cbf60e8f320df58cb26fcdcd9d39d02517e6f8d097b156b654a0.
+`capacity56072-capacity-end.bin` is its preceding complete6710-byte capacity
+CASE_END, also excluding LF. SHA256:
+ad1481650e2e8e5a4cae4a0e605cbda17ac0c10ae83702ec51797a196380e889.
+The JSON manifest pins the full failed stdout hash/length and NUL offset10697.
+Original stdout SHA256:
+5880078cf590c29cc42b02f846d49c0e9b2dbb8e1220edcf5c10ef4d493508e0.
+
+The fake supervisor sequence reuses these two lines between synthetic offline
+READY/case/terminal records. That tests transport/cleanup only; it NEVER repairs
+or splices the old engine log into a pass. Dedicated_Server.txt later staging/END
+is not stdout qualification. Failed56072 remains FAILED/clean_stop_waitedfalse.
+No JavaScript-error/multiline/size-limit cause or NUL-emission threshold is known.

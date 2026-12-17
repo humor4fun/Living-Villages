@@ -1,2 +1,3 @@
 # Preserve exact native counter bytes, including its observed trailing blank lines.
 packet-statistics-42613.txt -text whitespace=-blank-at-eof
+capacity56072-*.bin -text
