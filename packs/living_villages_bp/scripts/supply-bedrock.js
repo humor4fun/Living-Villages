@@ -1,3 +1,5 @@
+import {farmerHoused} from './farmer-plan.js';
+import {CROP} from './worker-catalog.js';
 import {workplacesFor} from './jobs.js';
 import {workerItem} from './worker-stores.js';
 import {hostile} from './factions.js';
@@ -47,6 +49,11 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    const ready=!reserved&&status==='Working'&&config.enabled&&!v.defeated&&!v.pending&&!job.pending&&!job.birth&&hasTool&&gearReady&&outputReady&&(combat.has(r.role)||world.getTimeOfDay()<12000)&&taskReady&&!!read(job.task?.site??job.task?.root??v.center);
    const reason=reserved?'Assigned to a depot delivery; see Service orders.':v.pending?'Construction/recovery currently pauses settlement workers.':!config.enabled?'Enable working professions at the Mayor.':!hasTool?'Supply a usable '+tool+' in this worker’s pack.':!gearReady?'Equip the guard with its native weapon; Rangers also need carried arrows.':!outputReady?'Free output capacity in the worker pack.':job.pending?'Worker is recovering an operation.':status&&status!=='Working'?status:'Awaiting a verified loaded work site and working observation; real supplies and native safety checks still apply.';
    service('service:work:'+r.role,ready,reason,r.id);
+   if(r.role==='farmer'){
+    const housed=farmerHoused(v,r.id,read),plan=job.cropPlan,counts=workforce.stores.counts([{entity:r.id}]),seed=CROP[job.task?.crop??'wheat'].seed;
+    const why=!plan?'Configure Farmer crop orders at the Mayor.':plan.done?'Crop orders completed.':!housed?'Farmer needs an intact assigned home bed.':!counts['minecraft:'+seed]?'Supply '+seed+' in the carried pack.':reason;
+    service('service:farmer_orders',ready&&!!plan&&!plan.done&&housed&&!!counts['minecraft:'+seed],why,r.id);
+   }
   }
  }
  for(const at of workforce?.publicStores(v)??[])addStore(at);

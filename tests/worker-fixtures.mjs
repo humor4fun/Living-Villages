@@ -8,7 +8,7 @@ export class SupplyItem{
 export function workerFixture(){
  const r=resetRuntime(),records=new Map(),actors=new Map(),v={id:'town',name:'Green Meadow Village',center:{x:0,y:64,z:0},palette:{wood:'oak'},completed:[],residents:[]};
  const read=p=>r.dimension.getBlock(p),entity=id=>actors.get(id)??world.getEntity(id),put=j=>{world.setDynamicProperty('test-worker:'+j.id,JSON.stringify(j));records.set(j.id,j);return j;};
- const stores=createWorkerStores({read,entity,ItemStack:SupplyItem,BlockPermutation,put});
+ const stores=createWorkerStores({world,read,entity,ItemStack:SupplyItem,BlockPermutation,put,getJob:id=>records.get(id)});
  const actor=r.dimension.spawnEntity('living_villages:resident',{x:0.5,y:64,z:.5}),slots=new Map();actor.inventory={size:16,getItem:i=>slots.get(i)?.clone(),setItem(i,item){if(++r.containerWrites===r.failContainerAt)throw Error('Injected inventory failure');if(item)slots.set(i,item.clone());else slots.delete(i);}};actor.getComponent=name=>name==='minecraft:inventory'?{container:actor.inventory}:undefined;actors.set(actor.id,actor);
  const job=put({version:1,id:actor.id,village:v.id,role:'miner',index:0,task:null,pending:null});
  const api={world,system,ItemStack:SupplyItem,BlockPermutation,SignSide,read,entity,put,stores,getJob:id=>records.get(id),records,protect:()=>false,protectedAt:()=>false,trailBlocked:()=>false,go:(j,a,p)=>{a.location={x:p.x+.5,y:p.y,z:p.z+.5};return true;},surface:p=>({x:Math.floor(p.x),y:64,z:Math.floor(p.z)}),getVillages:()=>[v],supplyAddresses:j=>[{entity:j.id}],sourceAddresses:j=>[{entity:j.id}],stepBudget:()=>{},placedAt:()=>false};
