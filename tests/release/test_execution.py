@@ -160,7 +160,8 @@ class RunnerTests(unittest.TestCase):
                     return subprocess.CompletedProcess(argv, code)
                 def capture(root, kind, host, target):
                     target.mkdir(); (target / 'fixture.jar').write_bytes(b'fixture')
-                with patch.object(execution, 'git', side_effect=lambda root, *args: COMMIT if args[0] == 'rev-parse' else ''), \
+                with patch.object(execution, 'seal_inputs', return_value=set()), \
+                     patch.object(execution, 'git', side_effect=lambda root, *args: COMMIT if args[0] == 'rev-parse' else ''), \
                      patch.object(execution, 'source_metadata', return_value={'version': VERSION, 'javaVersion': JAVA}), \
                      patch.object(execution, 'observe', return_value={'environment': 'local', 'os': 'Linux', 'runId': None, 'runAttempt': None}), \
                      patch.object(execution.platform, 'system', return_value='Linux'), \

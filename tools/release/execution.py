@@ -9,6 +9,7 @@ from pathlib import Path
 import platform
 import re
 import subprocess
+from source_seal import seal_inputs
 from prepare import (ROOT, capture, git, json_bytes, require, sha256,
                      source_metadata, write_inventory)
 
@@ -21,9 +22,6 @@ GATES = {
               ['npm', 'run', 'guidebook'], ['node', 'tools/guidebook/artifact.mjs']],
 }
 HOSTS = {'ubuntu-latest': 'Linux', 'macos-latest': 'Darwin'}
-SOURCE_PATHS = ['.', ':!guidebook/index.html', ':!guidebook/manifest.json', ':!guidebook/print-proof.json',
-                ':!guidebook/Living-Villages-Field-Guide.pdf', ':!guidebook/assets']
-
 
 def observe():
     system = platform.system()
@@ -67,6 +65,10 @@ def validate_execution(manifest, kind, host, files=None):
     return e
 
 
+def run_gate(argv, root, stream):
+    return subprocess.run(argv, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+
+
 def verify(root, kind, host, output):
     require(HOSTS[host] == platform.system(), 'Requested platform contradicts observed OS')
     require(kind == 'java' or host == 'ubuntu-latest', 'Guide and Bedrock require Linux')
@@ -74,8 +76,7 @@ def verify(root, kind, host, output):
     commit = git(root, 'rev-parse', 'HEAD')
     # Generated guide outputs may differ; authored/tracked source must be sealed
     # before this command. The endpoint check also rejects gate source mutations.
-    before = git(root, 'diff', 'HEAD', '--', *SOURCE_PATHS)
-    require(not before, 'Tracked source differs from HEAD')
+    allowed = seal_inputs(root, commit)
     metadata = source_metadata(root)
     evidence = {'schema': 1, 'kind': kind, 'commit': commit, 'version': metadata['version'], **observe(), 'checks': []}
     logs = output.parent / (output.name + '-execution')
@@ -84,11 +85,12 @@ def verify(root, kind, host, output):
     for i, argv in enumerate(GATES[kind]):
         path = logs / (str(i) + '.log')
         with path.open('wb') as stream:
-            result = subprocess.run(argv, cwd=root, stdout=stream, stderr=subprocess.STDOUT)
+            result = run_gate(argv, root, stream)
         evidence['checks'].append({'argv': argv, 'exit': result.returncode, 'log': 'verification/' + path.name, 'sha256': sha256(path.read_bytes())})
         (logs / 'execution.json').write_bytes(json_bytes(evidence))
         require(result.returncode == 0, 'Release gate failed; inspect ' + str(path))
-    require(git(root, 'rev-parse', 'HEAD') == commit and git(root, 'diff', 'HEAD', '--', *SOURCE_PATHS) == before, 'Source changed during verification')
+    require(git(root, 'rev-parse', 'HEAD') == commit, 'Source changed during verification')
+    seal_inputs(root, commit, allowed)
     if kind == 'guide':
         import shutil
         shutil.copytree(root / 'dist/guidebook', output)
@@ -103,6 +105,8 @@ def verify(root, kind, host, output):
         target = output / 'verification' / (str(i) + '.log')
         target.parent.mkdir(exist_ok=True)
         target.write_bytes((logs / target.name).read_bytes())
+    require(git(root, 'rev-parse', 'HEAD') == commit, 'Source changed during capture')
+    seal_inputs(root, commit, allowed)
     write_inventory(output, {**manifest, 'execution': evidence})
 
 
