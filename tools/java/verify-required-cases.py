@@ -184,15 +184,18 @@ def verify(root, manifest, reports, not_before):
                         matches.append(i)
                     continue
                 name = reported_name.lower().removesuffix('()')
-                # Fabric classname is a structure template, not a Java class.
-                # Bind to THIS method's authored template and exact qualified
-                # name; the common len(matches) check still rejects short-class
-                # collisions across registered packages. Never allow unit fallback.
+                # Custom-template qualification needs BOTH the exact authored
+                # template classname and a unique qualified Java case identity.
+                # Only the pinned default-empty template retains legacy Java /
+                # absent-class report compatibility. JUnit never uses this path.
                 qualified = name == full + '.' + method or (
                     name == short + '.' + method and short_server_ids[short, method] == 1)
                 fabric_template = case.get('classname') == wanted['template_name']
-                if (clazz in (full, short) and name == method) or (
-                        qualified and (clazz in ('', full, short) or fabric_template)):
+                default_template = wanted['template_name'] == 'fabric-gametest-api-v1:empty'
+                legacy_default = default_template and (
+                    (clazz in (full, short) and name == method) or
+                    (qualified and clazz in ('', full, short)))
+                if (qualified and fabric_template) or legacy_default:
                     matches.append(i)
             require(len(matches) == 1, 'Missing/ambiguous/unexpected case identity: ' + reported_name)
             seen[matches[0]] += 1
