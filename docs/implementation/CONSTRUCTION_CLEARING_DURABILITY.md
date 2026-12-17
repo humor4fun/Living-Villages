@@ -515,3 +515,82 @@ physical receipt/tool/navigation/cursor assertions. Full source/npm, actual
 process restart baselines12starts and the96-case/192-start objective, Bedrock
 qualification and the whole issue24 feature remain pending. `VERIFIED=false`
 and the artifact pause remain unchanged.
+
+## Persisted attachment and shared-world support repair checkpoint
+
+The sealed manager attempt `1797528556936313697-21ad23dc` at **753349e** again
+compiled and passed exactly **23 units**, but **all four support GameTests failed**.
+Failure-packet SHA-256:
+`11ab6b80045f4af827802ef8bb6a3c9ee3be3f29dc7f026566e49c91abf78b6f`;
+server stdout SHA-256:
+`3e7d3664a8aee010827adbe7977622372b8027331d2d6ba5fe4d71a6892d5e0b`.
+The unit/server counts and failures are actual engine/test results. The separate
+warm-cache postrun inventory failed with missing/extra paths; that infrastructure
+guard is retained as a failure, never a test pass or an explanation that erases
+these four behavioral failures. Source/runtime/private/pinned afterguards passed,
+and the build owner released source mutation.
+
+Read-only inspection of the retained failed world found the sole operation still
+settling, its real output barrel holding the diamond, and the saved output chunk
+lacking the chunk attachment map. The world/WAL/region reads are end-of-run
+forensics, not a newly induced crash prefix or positive harvest-provenance test.
+The unmodified `Saved collected admission receipt missing` check correctly stopped
+cursor advance. Once that IO failure poisons the per-world producer, later cases
+can encounter the same failed-closed state; the alternate case's recorded reason
+is that the clearing IO failed. Neither that protection nor its persistence check
+was removed. The clock warnings fixed in the prior checkpoint are absent here.
+
+The serializer hook used `cancellable=true` and always called `setReturnValue`,
+even when projection returned the original NBT. A return cancellation can bypass
+other serializer callbacks, including Fabric's actual persistent-attachment write.
+Pinned Fabric 1.4.5 bytecode writes attachments in its priority-1000 RETURN hook.
+The clearing hook now runs at priority500, mutates the completed return image in
+place only when projection is necessary, and never cancels callbacks. This keeps
+Fabric, route and packet serialization in the call chain while preserving private
+source/output projections. The private-afterimage, forced-region readback and
+exact persistent receipt checks remain in force. Actual callback composition and
+recovery still require the next native execution; a class/annotation alone is
+not passing protocol evidence.
+
+Two demonstrated fixture precondition errors are repaired, and native receipt
+regressions are strengthened without narrowing the intended outcomes:
+
+- A no-access assertion required the *entire shared dimension journal* to be
+  empty, even though the failed sole case retained another order's custody. It
+  now requires no operation for the tested order, plus its original no-issued-ID,
+  unchanged real tool/source and deferred-support assertions. Other retained
+  orders are allowed, not discarded or treated as proof for this one.
+- The four fixtures declared Fabric's 8x8x8 empty template but edited a23-wide
+  region and protected a14x21 project. Actual case origins were13 blocks apart.
+  Those edit regions overlapped. The new authored `clearing_support.snbt` declares
+  a32x16x32 region, and the internal origin moves from X8 to X12 so the moat,
+  home, full project and store lie inside it. Relative bridge, wall, alternate
+  walkway, commissioned floor geometry and all physical outcomes are retained.
+  The resource path/compact SNBT format follow the pinned real Fabric GameTest
+  template. Its engine loading/spacing are still unrun at this new head.
+- The support setup now requires an actual ordinary-save plus independent forced
+  region round trip of native Fabric provenance metadata before dispatch. The
+  existing collected-store native fixture additionally requires the exact receipt
+  after loot is physically moved to its separate real collector and the original
+  output is saved, before cursor commit. These are native regressions to execute,
+  not matching JSON/counts presented as positive physical proof.
+
+The four original required case names/count remain unchanged. The new template
+resource and expected XML template/classname are exactly
+`living_villages:clearing_support`; a fresh manager scope binding must name that
+value explicitly rather than accept arbitrary report classes. On failure the
+support fixture logs worker position, order/proposal and retained proof IDs, then
+rethrows the original failure. It does not swallow IO errors or change time bounds.
+The existing offline wrapper includes two new static fixture-region tests
+(`test_clearing_support_layout.py`): containment in the declared template and a
+model of the observed old13-block overlap. These are explicitly static geometry,
+not engine navigation/crash tests; the wrapper now runs13 Python guard cases.
+No catalog/building layout, pack UUID, inventory or player command changed.
+Authored player controls still accurately describe the unqualified destructive
+gate. No stronger walking/dependency guarantees are inferred from this source fix.
+
+This repair is **uncompiled/unrun in Minecraft**. Fresh manager compile/unit/server
+freezes must rerun all four original outcomes, with persistence checks intact, and
+investigate any remaining receipt/walking/mining failure. Full source/npm, original
+both-edition feature scope, true cold baselines12starts and later96/192 remain
+pending. `VERIFIED=false`, draft/open issue status and the artifact pause remain.

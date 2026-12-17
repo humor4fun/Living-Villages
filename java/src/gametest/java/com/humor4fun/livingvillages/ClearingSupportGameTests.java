@@ -20,21 +20,24 @@ import net.minecraft.util.math.*;
 
 /** Actual Orders -> native walking -> producer fixtures; authored, not an observed old-head failure. */
 public class ClearingSupportGameTests implements FabricGameTest {
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-sole-support",tickLimit=3000)
+  @GameTest(templateName="living_villages:clearing_support",batchId="clearing-sole-support",tickLimit=3000)
   public void actualDispatchRetainsSoleBridgeUntilFarSideWorkThenClearsItsCommissionedFloor(TestContext c)throws Exception{run(c,"sole");}
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-alternate-support",tickLimit=3000)
+  @GameTest(templateName="living_villages:clearing_support",batchId="clearing-alternate-support",tickLimit=3000)
   public void actualDispatchCanClearBridgeFirstWhenNativeWalkingUsesAnAlternateReturnRoute(TestContext c)throws Exception{run(c,"alternate");}
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-full-floor",tickLimit=3000)
+  @GameTest(templateName="living_villages:clearing_support",batchId="clearing-full-floor",tickLimit=3000)
   public void actualDispatchCompletesEveryCommissionedCorridorFloorWithoutBanningSupportHarvest(TestContext c)throws Exception{run(c,"floor");}
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-blocked-support",tickLimit=1200)
+  @GameTest(templateName="living_villages:clearing_support",batchId="clearing-blocked-support",tickLimit=1200)
   public void actualDispatchWithNoSupportedRemainingAccessWaitsWithoutToolOrTerrainDebit(TestContext c)throws Exception{run(c,"blocked");}
 
   private static JsonObject at(BlockPos at){var p=new JsonObject();p.addProperty("x",at.getX());p.addProperty("y",at.getY());p.addProperty("z",at.getZ());return p;}
   private static Inventory inventory(ServerWorld w,BlockPos at,NbtCompound image){for(var raw:image.getList("block_entities",10)){var n=(NbtCompound)raw;if(n.getInt("x")==at.getX()&&n.getInt("y")==at.getY()&&n.getInt("z")==at.getZ())return (Inventory)BlockEntity.createFromNbt(at,Blocks.BARREL.getDefaultState(),n,w.getRegistryManager());}throw new AssertionError("Actual native store absent");}
   private static void run(TestContext c,String scenario)throws Exception {
-    var w=c.getWorld();c.assertTrue(w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_TILE_DROPS),"Native loot fixture requires the declared default tile-drops game rule");var origin=c.getAbsolutePos(new BlockPos(8,8,8));var start=origin.up();var bridge=origin.east(2);var far=origin.east(9).up();var output=start.north();boolean floors=scenario.equals("floor"),blocked=scenario.equals("blocked"),alternate=scenario.equals("alternate");
+    var w=c.getWorld();c.assertTrue(w.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_TILE_DROPS),"Native loot fixture requires the declared default tile-drops game rule");var origin=c.getAbsolutePos(new BlockPos(12,8,8));var start=origin.up();var bridge=origin.east(2);var far=origin.east(9).up();var output=start.north();boolean floors=scenario.equals("floor"),blocked=scenario.equals("blocked"),alternate=scenario.equals("alternate");
     var forced=new HashSet<Long>();
     for(int x=(origin.getX()-9)>>4;x<=((origin.getX()+13)>>4);x++)for(int z=(origin.getZ()-4)>>4;z<=((origin.getZ()+4)>>4);z++){long key=ChunkPos.toLong(x,z);if(!w.getForcedChunks().contains(key)){forced.add(key);w.setChunkForced(x,z,true);}w.getChunk(new BlockPos(x<<4,origin.getY(),z<<4));}
+    // The declared 32x16x32 template contains the entire moat, house and
+    // 14x21 project bounds. The old 8-cube template placed cases only 13 blocks
+    // apart while these 23-wide edits overlapped retained prior participants.
     // A >1-block void moat makes the sole/alternate path a real native fixture
     // property; neighboring test structures cannot secretly supply a stepping stone.
     for(int x=-9;x<=13;x++)for(int z=-4;z<=4;z++)for(int y=-4;y<=5;y++)w.setBlockState(origin.add(x,y,z),Blocks.AIR.getDefaultState());
@@ -51,12 +54,21 @@ public class ClearingSupportGameTests implements FabricGameTest {
     // Even paused towns run the real 100-tick settlement clock callback.
     town.addProperty("last",w.getTime());town.addProperty("bank",0L);town.addProperty("age",0L);town.addProperty("layoutSeed",240L);
     c.assertTrue(town.get("last").getAsLong()==w.getTime()&&town.get("bank").getAsLong()==0L&&town.get("age").getAsLong()==0L&&town.get("layoutSeed").getAsLong()==240L,"Support fixture starts with the required native settlement clock and saved plan defaults");
+    var designLayout=NativeCatalog.byFile(town.get("project").getAsString());
+    c.assertTrue(12+designLayout.get("width").getAsInt()<=32&&8+designLayout.get("depth").getAsInt()<=32,"Declared native fixture region contains the full project protection bounds");
     var house=at(origin.add(-7,0,-2));house.addProperty("file",town.get("project").getAsString());house.addProperty("w",5);house.addProperty("h",4);house.addProperty("d",5);house.add("beds",JsonParser.parseString("[{\"x\":1,\"y\":1,\"z\":2}]"));town.getAsJsonArray("completed").add(house);
     var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(start.getX()+.5,start.getY(),start.getZ()+.5,0,0);worker.role("miner");worker.membership(town);worker.getBrain().remember(MemoryModuleType.HOME,GlobalPos.create(w.getRegistryKey(),bed));w.spawnEntity(worker);var tool=new ItemStack(Items.DIAMOND_PICKAXE);tool.setDamage(17);tool.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Support-route exact tool "+town.get("id").getAsString()));worker.pack().setStack(0,tool.copy());var resident=new JsonObject();resident.addProperty("uuid",worker.getUuidAsString());resident.addProperty("bed",bed.asLong());resident.addProperty("role","miner");town.getAsJsonArray("residents").add(resident);SettlementPopulation.validate(town);
     c.assertTrue(w.getBlockState(bed).get(BedBlock.PART)==BedPart.FOOT&&w.getBlockState(bed.east()).get(BedBlock.PART)==BedPart.HEAD,"Real housed native crew has an intact bed and registered home");
     var job=new JsonObject();job.addProperty("phase","funding");job.addProperty("x",origin.getX());job.addProperty("y",origin.getY()-1);job.addProperty("z",origin.getZ());job.addProperty("layoutSeed",240);job.addProperty("clearingRequired",true);job.add("palette",new JsonObject());var template=new JsonObject();var blocks=new JsonArray();var before=new JsonArray();var palette=new JsonArray();var frozen=new JsonArray();
     for(var p:positions){var b=new JsonArray();b.add(p.getX()-origin.getX());b.add(p.getY()-origin.getY()+1);b.add(p.getZ()-origin.getZ());b.add(0);blocks.add(b);before.add(palette.size());palette.add(NativeCatalog.encode(w.getBlockState(p)));var cell=new JsonObject();cell.add("at",at(p));cell.addProperty("before",NativeCatalog.encode(w.getBlockState(p)));cell.addProperty("kind","terrain");cell.addProperty("tool","pickaxe");frozen.add(cell);NativeStoreCustody.persist(w,p);}
     template.add("blocks",blocks);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);var design=template.deepCopy();var o=new JsonObject();var order=UUID.randomUUID();o.addProperty("schema",1);o.addProperty("id",order.toString());o.addProperty("binding",ClearingOrders.binding(town));o.addProperty("reviewComplete",true);o.addProperty("surveyCursor",positions.size());o.addProperty("cursor",0);o.addProperty("state","approved");o.addProperty("reason","Actual native dispatch support fixture");o.addProperty("cancel",false);o.add("operation",JsonNull.INSTANCE);if(scenario.equals("sole")||blocked){var first=new JsonArray();first.add(frozen.get(0));var later=new JsonArray();later.add(frozen.get(1));var batches=new JsonArray();batches.add(later);o.add("cells",first);o.add("batches",batches);}else{o.add("cells",frozen);o.add("batches",new JsonArray());}o.add("origin",at(origin.down()));var crew=new JsonObject();crew.addProperty("miner",worker.getUuidAsString());o.add("crew",crew);town.add("clearing",o);SettlementState.get(w).towns.add(town);NativeStoreCustody.persist(w,output);
+    // A real ordinary serializer/forced-region round trip must retain Fabric's
+    // pre-existing native provenance attachment before any tool/source debit.
+    // This detects an early-return callback which bypasses Fabric serialization.
+    var provenance=((AttachmentTarget)w.getWorldChunk(output)).getAttached(ClearingProtection.ORIGIN).copy();
+    var ordinary=NativeStoreCustody.persist(w,output);
+    c.assertTrue(ordinary.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated").equals(provenance),"Ordinary serialization retains the actual Fabric attachment before dispatch");
+    c.assertTrue(GraveDisk.chunk(w,new ChunkPos(output),false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated").equals(provenance),"Forced native region retains the same independently read Fabric attachment");
     boolean[] done={false},baseline={false},deferredBridge={false};int[] ticks={0};long[] firstProposal={Long.MIN_VALUE},firstIssued={Long.MIN_VALUE};double[] maxZ={worker.getZ()};var sourceProofs=new NbtCompound();var creditProofs=new NbtCompound();var toolProofs=new NbtCompound();var trace=new NbtList();var sourceIds=new HashMap<String,Long>();
     c.runAtEveryTick(()->{if(done[0])return;try {
       c.assertTrue(++ticks[0]<2800,"Bounded actual support-dispatch fixture");maxZ[0]=Math.max(maxZ[0],worker.getZ());
@@ -76,7 +88,7 @@ public class ClearingSupportGameTests implements FabricGameTest {
       c.assertTrue(job.get("template").equals(design)&&job.get("layoutSeed").getAsInt()==240,"Commissioned design and saved seed never reorder with support dependencies");
       if(!floors&&!alternate&&!w.getBlockState(far).isAir())c.assertTrue(w.getBlockState(bridge).isOf(Blocks.STONE),"Sole support stays until far-side commissioned cell is physically harvested");
       if(blocked) {
-        if(ticks[0]<350)return;c.assertTrue(deferredBridge[0]&&sourceIds.isEmpty()&&j.ids().isEmpty(),"Actual pipeline has no issued tool/source operation for the no-access fixture");c.assertTrue(ItemStack.areEqual(worker.pack().getStack(0),tool)&&w.getBlockState(bridge).isOf(Blocks.STONE)&&w.getBlockState(far).isOf(Blocks.DIAMOND_ORE),"Physical original tool and both original source faces remain intact");c.assertTrue(o.get("reason").getAsString().contains("support")||o.get("reason").getAsString().contains("access"),"Actionable support/access wait");o.addProperty("cancel",true);ClearingOrders.stepNative(w,town,o,true);
+        if(ticks[0]<350)return;c.assertTrue(deferredBridge[0]&&sourceIds.isEmpty()&&j.ids().stream().noneMatch(id->j.get(id).getUuid("order").equals(order)),"Actual pipeline has no issued tool/source operation for the no-access fixture, independently of other retained orders");c.assertTrue(ItemStack.areEqual(worker.pack().getStack(0),tool)&&w.getBlockState(bridge).isOf(Blocks.STONE)&&w.getBlockState(far).isOf(Blocks.DIAMOND_ORE),"Physical original tool and both original source faces remain intact");c.assertTrue(o.get("reason").getAsString().contains("support")||o.get("reason").getAsString().contains("access"),"Actionable support/access wait");o.addProperty("cancel",true);ClearingOrders.stepNative(w,town,o,true);
       }else {
         if(!o.get("state").getAsString().equals("clear"))return;
         if(!floors){c.assertEquals(firstProposal[0],bridge.asLong(),"Actual store-previsit/frontier pipeline proposed the bridge before the far cell; this is not a direct begin shortcut");if(alternate){c.assertEquals(firstIssued[0],bridge.asLong(),"An actual alternate route permits the commissioned bridge first");c.assertTrue(maxZ[0]>origin.getZ()+1.8,"Actual native navigation used the alternate walkway");}else{c.assertTrue(deferredBridge[0],"Raw proposed support was deferred before tool debit");c.assertEquals(firstIssued[0],far.asLong(),"Actual native dispatch selected reachable far-side work first");}}
@@ -85,6 +97,9 @@ public class ClearingSupportGameTests implements FabricGameTest {
       }
       var proof=new NbtCompound();proof.putString("case",scenario);proof.put("trace",trace);proof.put("sources",sourceProofs);proof.put("credits",creditProofs);proof.put("tools",toolProofs);proof.put("output",ClearingRecovery.disk(w,output));proof.putLong("firstProposal",firstProposal[0]);proof.putLong("firstIssued",firstIssued[0]);var file=w.getServer().getSavePath(WorldSavePath.ROOT).resolve("living_villages/access-fixtures/"+order+".nbt");CustodyJournal.write(file,proof);
       LivingVillages.LOGGER.info("LV_CLEARING_SUPPORT_NATIVE case={} proposal={} firstIssued={} proof={}",scenario,firstProposal[0],firstIssued[0],file);done[0]=true;worker.discard();SettlementState.get(w).towns.remove(town);SettlementState.get(w).checkpoint(w);for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}c.complete();
-    }catch(ClearingHarvest.Wait pendingAccess){}catch(Exception ex){throw new RuntimeException(ex);}});
+    }catch(ClearingHarvest.Wait pendingAccess){}catch(Exception ex){
+      LivingVillages.LOGGER.error("LV_CLEARING_SUPPORT_FAILURE case={} worker={} order={} proposal={} sourceProofs={} creditProofs={} toolProofs={}",scenario,worker.getPos(),o,ClearingAccess.proposal(w,worker.getUuid()),sourceProofs.getKeys(),creditProofs.getKeys(),toolProofs.getKeys(),ex);
+      throw new RuntimeException(ex);
+    }});
   }
 }

@@ -164,6 +164,11 @@ public class ClearingSourceGameTests implements FabricGameTest {
         for(int slot=0;slot<store.size();slot++)if(!store.getStack(slot).isEmpty()){
           var stack=store.removeStack(slot);int free=-1;for(int i=0;i<collector.size();i++)if(collector.getStack(i).isEmpty()){free=i;break;}
           c.assertTrue(free>=0,"Collector capacity");collector.setStack(free,stack);NativeStoreCustody.persist(w,collectorAt);
+          var admission=((AttachmentTarget)w.getWorldChunk(output)).getAttached(ClearingStoreAdmission.RECEIPTS);
+          c.assertTrue(admission!=null&&!admission.isEmpty(),"Actual collected loot retains its native public admission receipt");
+          var savedOutput=NativeStoreCustody.persist(w,output);
+          c.assertTrue(savedOutput.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).equals(admission),"Ordinary save after physical collection retains exact native admission metadata before cursor commit");
+          c.assertTrue(GraveDisk.chunk(w,new ChunkPos(output),false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).equals(admission),"Independent forced region still holds the collected receipt after items moved to the real collector");
         }
         if(!current.get(id).getString("phase").equals("done"))return;
         c.assertTrue(w.getBlockState(source).isAir(),"Approved native ore debit published");
