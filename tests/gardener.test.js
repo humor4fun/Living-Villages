@@ -1,3 +1,4 @@
+import {SUPPLY_HOSTS} from '../packs/living_villages_bp/scripts/supply-plans.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import {createWorkerStores} from '../packs/living_villages_bp/scripts/worker-sto
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {createWorkforce} from '../packs/living_villages_bp/scripts/workforce-runtime.js';
-import {createGardener,gardenReserves,validateGarden,gardenDelivery} from '../packs/living_villages_bp/scripts/gardener.js';
+import {createGardener,gardenReserves,validateGarden,gardenDelivery,gardenStation} from '../packs/living_villages_bp/scripts/gardener.js';
 import {SUPPLY_GRAPH} from '../packs/living_villages_bp/scripts/supply-graph.js';
 
 function garden(plant='berries'){
@@ -111,4 +112,15 @@ test('Gardener automatic demand pauses when the requested target changes before 
  const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();w.api.put(s.records.get(s.job.id));w.configure(s.v,{enabled:true,automatic:false,upgrades:false,public:[destination],stockRules:[{store:'18,64,10',category:'food',targets:[{item:'minecraft:sweet_berries',min:4,max:8}]}]});
  assert(w.api.queueGardenDelivery(s.records.get(s.job.id),s.v));const o=[...w.services.records.values()][0];assert(o.gardenDemand);assert.equal(o.slot,1);
  w.configure(s.v,{stockRules:[]});w.services.step(o.id);assert.match(w.services.records.get(o.id).reason,/target or surplus changed/);assert.equal(w.stores.container(s.depot).getItem(1).amount,3);assert.equal(w.stores.container(destination).getItem(0),undefined);
+});
+
+test('Gardener supply hosts include an actual usable assigned garden-house station without claiming Herbalist medicine',()=>{
+ const s=garden(),house=s.v.completed.find(b=>b.id==='house_garden'),slot=workplacesFor(house).find(w=>w.role==='gardener');
+ assert(slot?.station&&slot.stationType,'Garden-house Gardener needs a real station and standing slot');
+ const at={x:house.origin.x+slot.station.x,y:house.origin.y+slot.station.y,z:house.origin.z+slot.station.z};
+ s.read(at).setType(slot.stationType);s.v.residents[0].work={building:'house_garden:low',slot:slot.slot};
+ assert.deepEqual(gardenStation(s.v,s.records.get(s.job.id),s.read),at,'Runtime accepts this exact assigned intact station');
+ assert(SUPPLY_HOSTS.house_garden.includes('gardener'),'Supply graph must expose the implemented garden-house workplace');
+ assert(SUPPLY_HOSTS.greenhouse.includes('gardener'),'Retain existing greenhouse Gardener host');
+ assert(SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:herbalist'&&n.planned),'Medicine recipes stay planned');
 });

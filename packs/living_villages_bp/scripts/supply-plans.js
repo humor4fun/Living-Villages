@@ -3318,7 +3318,9 @@ export const SUPPLY_HOSTS={
   "house_courtyard": [],
   "house_chalet": [],
   "house_farmhouse": [],
-  "house_garden": [],
+  "house_garden": [
+    "gardener"
+  ],
   "house_tower": [],
   "house_hillside": [],
   "house_modern": [],
