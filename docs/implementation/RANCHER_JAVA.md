@@ -95,8 +95,13 @@ native bucket/milk results are retained, including opaque native components.
 
 Breeding reserves and local caps include unregistered animals and babies.
 Feeding reserves one native attempt, not an already-created child. Native AI
-does the mating; a mixin checks the original pair and headroom at the actual
-native birth, then records the actual admitted child and native parent state.
+does the mating. The mixin resolves BOTH parents through the checked index. If
+either is managed, both must share the original loaded custody and complete paid
+pair, independent of which parent calls native mating. Unmanaged/foreign mates,
+wrong or partial pairs, missing holders, protected parents and insufficient
+headroom refuse before the native body. Birth receipts revalidate both parents
+against that same paid pair and the saved native reservation before crediting
+the actual admitted child. Entirely unmanaged pairs retain vanilla behavior.
 Love expiry consumes the already-used feed without inventing a refund. A native
 child receipt can repair a pointer update interrupted after successful birth.
 
@@ -127,12 +132,16 @@ proof only, never a refund source. Known native deaths, staff death, explicit
 recipient/staff transfers and retirement are durable index/journal transitions.
 Missing original holders are never replaced with empty invented cargo.
 
-Twenty native GameTests are authored, **not executed**. They cover native
+Twenty-three native GameTests are authored, **not executed**. They cover native
 milk and bucket conservation, colored fleece and real tool break, species feed,
 AI child/cooldowns, reserves/local babies, protected animals, prerequisites,
 capacity, recipient pickup, first-parent interruption, full-cart retained native
 tool with a null-drop actor, recipient/staff loss, known native death and retired
-generation reuse. Eight cases inject persistent before/after failures at entity
+generation reuse. Reversed-parent cases cover unmanaged player-fed and foreign
+parents, missing holders, wrong/partial pairs, protection and headroom. A native
+AI case disables only the first paid parent's goal execution so the second paid
+parent must invoke real mating; it requires the actual child, receipt, spent
+feed and native cooldowns. No test calls breed or force-spawns offspring. Eight cases inject persistent before/after failures at entity
 write, sync, directory force and read, then reconstruct all participants from the
 actual stored region with animals/cart loaded before the holder. Index unit
 sources add restart holds, death, transfer, retirement and v1 migration cases.

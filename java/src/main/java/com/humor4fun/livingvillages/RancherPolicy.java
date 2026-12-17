@@ -12,6 +12,12 @@ final class RancherPolicy {
       "chicken", List.of("wheat_seeds", "beetroot_seeds", "melon_seeds", "pumpkin_seeds",
           "torchflower_seeds", "pitcher_pod"));
 
+  /** Caller-order independent proof; this never invokes mating or creates offspring. */
+  static boolean paidPair(String first,String second,String firstCustody,String secondCustody,String custody,String paidFirst,String paidSecond,boolean partial){
+    return !partial&&text(first)&&text(second)&&!first.equals(second)&&text(custody)&&custody.equals(firstCustody)&&custody.equals(secondCustody)&&text(paidFirst)&&text(paidSecond)&&!paidFirst.equals(paidSecond)
+        &&(first.equals(paidFirst)&&second.equals(paidSecond)||first.equals(paidSecond)&&second.equals(paidFirst));
+  }
+
   record Point(int x, int y, int z) {}
 
   record Herd(int version, String id, String world, String dimension, String village,

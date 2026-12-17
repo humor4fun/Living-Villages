@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RANCH_SPECIES,validateHerd,insidePaddock,protectedAnimal,requireAuthorizedAnimal,proposeHerd,inspectPaddock,selectBreedingPair,selectFeed} from '../packs/living_villages_bp/scripts/rancher-policy.js';
+import {RANCH_SPECIES,validateHerd,insidePaddock,protectedAnimal,requireAuthorizedAnimal,proposeHerd,inspectPaddock,selectBreedingPair,selectFeed,matchesPaidPair} from '../packs/living_villages_bp/scripts/rancher-policy.js';
 
 const herd=patch=>({version:1,id:'herd-a',world:'save-a',dimension:'minecraft:overworld',village:'village-a',staff:'staff-a',authorizedBy:'player-a',species:'cow',min:{x:2,y:64,z:2},max:{x:6,y:64,z:6},animals:['cow-a','cow-b'],limit:12,breedingReserve:2,feedReserve:0,...patch});
 const animal=(id,patch={})=>({id,world:'save-a',dimension:'minecraft:overworld',species:'cow',position:{x:3,y:64,z:3},alive:true,loaded:true,name:'',ownershipKnown:true,tamed:false,owned:false,leashed:false,adult:true,nativeCanBreed:true,inLove:false,...patch});
@@ -70,3 +70,11 @@ test('Rancher policy: real species feed planning respects export reserves and ne
 });
 
 test("Rancher policy: a depleted saved herd is readable but empty registration is not authorized",()=>{assert.doesNotThrow(()=>validateHerd(herd({animals:[]})));assert.throws(()=>proposeHerd(herd({animals:[]}),[]),/existing living/);});
+
+for(const reversed of [false,true])test('Rancher policy: paid mating identities reject unmanaged, foreign, wrong and partial pairs; reversed='+reversed,()=>{
+ const args=(first='cow-a',second='cow-b',a='custody-a',b='custody-a',partial=false)=>reversed?[second,first,b,a,'custody-a','cow-a','cow-b',partial]:[first,second,a,b,'custody-a','cow-a','cow-b',partial];
+ assert.equal(matchesPaidPair(...args()),true);
+ for(const input of [args('outsider','cow-b',null,'custody-a'),args('cow-a','cow-b','foreign','custody-a'),args('cow-c','cow-b'),args('cow-a','cow-b','custody-a','custody-a',true),args('cow-a','cow-a')])assert.equal(matchesPaidPair(...input),false);
+ assert.equal(matchesPaidPair(...args('cow-a','cow-b',null,null)),false);
+ assert.equal(matchesPaidPair('cow-a','cow-b','custody-a','custody-a','custody-a',null,null,false),false);
+});

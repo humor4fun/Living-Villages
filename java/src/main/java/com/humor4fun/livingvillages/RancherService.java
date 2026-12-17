@@ -437,20 +437,37 @@ public final class RancherService {
     // the native egg and timer now enter the same full entity-region image.
     laying.remove(chicken.getUuidAsString());n.put("laying",laying);checkpoint(w,c,n);release(w,c,n);
   }
+  /** null means BOTH parents are unmanaged, never a missing managed holder. */
+  private static RancherCustodyEntity birthCustody(ServerWorld w,AnimalEntity first,AnimalEntity second){
+    if(first.getWorld()!=w||second.getWorld()!=w||first.getUuid().equals(second.getUuid()))throw new IllegalArgumentException("Resolve two distinct original parents in the same world");
+    var index=RancherIndex.open(w);UUID firstOwner=index.owner(first.getUuid()),secondOwner=index.owner(second.getUuid());
+    if(firstOwner==null&&secondOwner==null)return null;
+    if(firstOwner==null||secondOwner==null||!firstOwner.equals(secondOwner))throw new IllegalArgumentException("Both native parents must belong to the same original Rancher custody");
+    var c=ownerCustody(w,first.getUuid());
+    if(c==null)throw new IllegalArgumentException("Load the original managed parents' custody; absence cannot authorize mating");
+    return c;
+  }
+  private static boolean matchesPaidPair(ServerWorld w,RancherCustodyEntity c,AnimalEntity first,AnimalEntity second,NbtCompound pair){
+    if(!pair.containsUuid("first")||!pair.containsUuid("second"))return false;
+    var index=RancherIndex.open(w);var firstOwner=index.owner(first.getUuid());var secondOwner=index.owner(second.getUuid());
+    return RancherPolicy.paidPair(first.getUuidAsString(),second.getUuidAsString(),firstOwner==null?null:firstOwner.toString(),secondOwner==null?null:secondOwner.toString(),c.getUuidAsString(),pair.getUuid("first").toString(),pair.getUuid("second").toString(),pair.getBoolean("partial"));
+  }
   public static boolean permitBirth(AnimalEntity first,AnimalEntity second){
-    if(!(first.getWorld() instanceof ServerWorld w))return true;var c=ownerCustody(w,first.getUuid());if(c==null)return true;var n=record(c);if(n.contains("operation")||n.contains("nativeBirth"))return false;var pair=n.getCompound("births").getCompound("pair");if(pair.isEmpty())return true;
-    if(pair.getBoolean("partial")||n.contains("operation")||n.getString("state").equals("retired"))return false;
-    if(!Set.of(pair.getUuid("first"),pair.getUuid("second")).equals(Set.of(first.getUuid(),second.getUuid())))return false;
+    if(!(first.getWorld() instanceof ServerWorld w))return true;
     try{
+      var c=birthCustody(w,first,second);if(c==null)return true;
+      var n=record(c);var pair=n.getCompound("births").getCompound("pair");
+      if(n.contains("operation")||n.contains("nativeBirth")||n.getString("state").equals("retired")||!matchesPaidPair(w,c,first,second,pair))return false;
       var h=policy(c,n);RancherPolicy.authorized(h,facts(w,first));RancherPolicy.authorized(h,facts(w,second));
       if(!new ChunkPos(first.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||!new ChunkPos(second.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||population(w,n).size()+1>h.limit()||!first.getBlockPos().isWithinDistance(second.getBlockPos(),3))return false;
       begin(w,c,n);var birth=new NbtCompound();birth.putUuid("first",first.getUuid());birth.putUuid("second",second.getUuid());birth.putString("stage","entered");n.put("nativeBirth",birth);checkpoint(w,c,n);return true;
     }catch(IllegalArgumentException ex){return false;}
   }
   public static void born(ServerWorld w,AnimalEntity first,AnimalEntity second,Entity child){
-    var c=ownerCustody(w,first.getUuid());if(c==null)return;var n=record(c);if(!n.contains("nativeBirth"))return;
+    var c=birthCustody(w,first,second);if(c==null)return;var n=record(c);var birth=n.getCompound("nativeBirth");
+    if(n.contains("operation")||n.getString("state").equals("retired")||!birth.getString("stage").equals("entered")||!matchesPaidPair(w,c,first,second,n.getCompound("births").getCompound("pair"))||!matchesPaidPair(w,c,first,second,birth)||child.getWorld()!=w)throw new IllegalArgumentException("Native offspring does not match both original paid parents and custody reservation");
     var owned=new NbtCompound();owned.putUuid("custody",c.getUuid());((AttachmentTarget)child).setAttached(OWNED,owned);
-    n.getCompound("nativeBirth").putUuid("child",child.getUuid());c.journal=n.copy();settleBirth(w,c,n);n=record(c);checkpoint(w,c,n);syncIndex(w,c,n);release(w,c,n);
+    birth.putUuid("child",child.getUuid());c.journal=n.copy();settleBirth(w,c,n);n=record(c);checkpoint(w,c,n);syncIndex(w,c,n);release(w,c,n);
   }
   private static void settleBirth(ServerWorld w,RancherCustodyEntity c,NbtCompound n){
     var birth=n.getCompound("nativeBirth");if(birth.isEmpty())return;
