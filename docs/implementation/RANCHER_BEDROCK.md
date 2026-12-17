@@ -89,6 +89,8 @@ cargo in its original private owner. Previously delivered output is never
 recreated after player pickup or recipient replacement. Actual stacks retain
 opaque components because the script has no item codec.
 
+The Mayor’s independent “Rancher herds / recovery after staff loss” menu keeps
+original authority reachable after death removes staff from the living roster.
 The original authorizer alone can cancel new work, bind an existing replacement
 cart, assign another living housed Rancher in the same settlement, retire settled
 custody or release external/missing drop delivery claims. Release does not

@@ -44,9 +44,9 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   say(player,'Registered the four empty corners of a 3 by 3 bed starting at your feet toward +X/+Z. Supply ordinary hoe and planting stock. Player edits retire a cell. Use Service orders for surplus ingredient/decoration deliveries.');
  }
  function ranchPoint(raw){const values=String(raw).trim().split(/[ ,]+/).map(Number);if(values.length!==3||values.some(n=>!Number.isSafeInteger(n)))throw Error('Use three integer coordinates: x y z');return {x:values[0],y:values[1],z:values[2]};}
- async function rancherOrders(player,v,resident){
-  if(resident.role!=='rancher')throw Error('Assign a Rancher first');
-  const current=workforce.rancher.forStaff(resident.id),items=current?['order','cancel','recipient','staff','settle','retire']:['register'];
+ async function rancherOrders(player,v,resident,authority){
+  if(!authority&&resident.role!=='rancher')throw Error('Assign a Rancher first');
+  const current=authority??workforce.rancher.forStaff(resident.id),items=current?['order','cancel','recipient','staff','settle','retire']:['register'];
   const choice=await select(player,'Rancher livestock orders',items,k=>({register:'Authorize existing herd and paddock',order:'Wool / naturally laid egg order',cancel:'Cancel new production; keep real cargo',recipient:'Bind an existing replacement produce cart',staff:'Assign living housed replacement Rancher',settle:'Release external/missing drop claims without replacement',retire:'Retire only settled native custody'})[k]);if(!choice||!context(player,v))return;
   workforce.refreshBudget();
   if(choice==='register'){
@@ -63,7 +63,14 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   else if(choice==='settle')workforce.rancher.settleDrops(player,current.herd.id);
   else if(choice==='retire')workforce.rancher.retire(player,current.herd.id);
   else if(choice==='staff'){const r=await select(player,'Existing replacement Rancher',v.residents.filter(r=>r.role==='rancher'&&r.id!==resident.id),r=>r.name??r.id);if(r&&context(player,v)){workforce.refreshBudget();workforce.rancher.reassign(player,current.herd.id,v,r);}}
-  say(player,workforce.rancher.status(resident.id));
+  say(player,workforce.rancher.status(workforce.rancher.records.get(current.herd.id)?.herd.staff??resident.id));
+ }
+ async function herdRecovery(player,v){
+  const owned=[...workforce.rancher.records.values()].filter(r=>r.herd.village===v.id&&r.herd.authorizedBy===player.id&&r.state!=='retired');
+  const chosen=await select(player,'Original Rancher herds / retained cargo',owned,r=>`${r.herd.id}: ${r.herd.species} — ${r.reason||r.action}`);if(!chosen||!context(player,v))return;
+  // Authority remains reachable even when entityDie removed the old staff
+  // from the living roster. Each mutation still authenticates the original owner.
+  await rancherOrders(player,v,{id:chosen.herd.staff,role:'rancher'},chosen);
  }
  async function editWorker(player,v,r){
   r=v.residents.find(current=>current.id===r.id);if(!r)return;
@@ -123,7 +130,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{
-   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").show(player);
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").button("Rancher herds / recovery after staff loss").show(player);
    if(result.canceled||!context(player,v))return;
    if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
    else if(result.selection===1)bind(player,v,null);
@@ -146,6 +153,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    else if(result.selection===8){const role=await select(player,"Role catalog — read only",[...ROLE_CATALOG.roles.filter(role=>role.kind==="special"),...ROLE_CATALOG.roles.filter(role=>role.kind==="profession")],role=>role.name+(role.kind==="special"?" — special role":" — profession"));if(role&&context(player,v))await new ActionFormData().title(role.name).body(`${role.assignment}\n\n${role.bedrock.description}\n\nJava preview: ${role.java.description}`).button("Close").show(player);}
    else if(result.selection===9)await serviceMenu(player,v);
    else if(result.selection===10)await stockMenu(player,v);
+   else if(result.selection===11)await herdRecovery(player,v);
   }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
  }
  function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);

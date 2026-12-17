@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRancher,RANCHER,holdLegacyRancher} from '../packs/living_villages_bp/scripts/rancher.js';
+import {createWorkforceUI} from '../packs/living_villages_bp/scripts/workforce-ui.js';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 
 function fixture(species='chicken'){
@@ -92,4 +93,12 @@ test('Rancher native port: home/station/death and changed native drop identities
 test('Rancher native port: original authorizer can release missing drop claims without replacement items or late credit',()=>{
  const s=fixture(),id=s.register();s.rancher.order(s.player,id,'eggs',1);const item=s.drop(s.animals[0].id);item.isValid=false;assert.throws(()=>s.rancher.step({id:s.actor.id},s.v,s.actor,0),/unloaded\/missing/);
  s.rancher.settleDrops(s.player,id);item.isValid=true;const e={entity:s.player,item,cancel:false};s.before.entityItemPickup.emit(e);assert.equal(e.cancel,false);assert.equal(s.cart.inventory.slots.size,0);assert.equal(s.rancher.records.get(id).remaining,0);s.rancher.retire(s.player,id);
+});
+
+test('Rancher UI port: original herd recovery survives removal of dead staff from the living roster',async()=>{
+ const s=fixture(),id=s.register();s.rancher.order(s.player,id,'eggs',1);const item=s.drop(s.animals[0].id);s.rancher.step({id:s.actor.id},s.v,s.actor,0);assert(s.pickup(id,item));s.cart.isValid=false;s.actor.isValid=false;s.after.entityDie.emit({deadEntity:s.actor});s.v.residents=[];
+ const replacement=s.dimension.spawnEntity('minecraft:chest_minecart',{x:4,y:64,z:5}),answers=[11,0,2],titles=[];
+ class Form{title(t){titles.push(t);return this;}body(){return this;}button(){return this;}async show(){return {canceled:false,selection:answers.shift()};}}
+ s.player.sendMessage=()=>{};const workforce={rancher:s.rancher,refreshBudget:()=>{},isDisabled:()=>false,config:()=>({enabled:true,automatic:false,quarryLicense:false})};
+ const ui=createWorkforceUI({world:s.world,system:{},ActionFormData:Form,ModalFormData:Form,workforce,getVillages:()=>[s.v]});await ui.menu(s.player,s.v);assert.equal(answers.length,0);assert(titles.some(t=>t.includes('retained cargo')));s.rancher.reconcile();assert.equal(replacement.inventory.slots.size,1);assert.equal(s.rancher.records.get(id).recipient,replacement.id);
 });
