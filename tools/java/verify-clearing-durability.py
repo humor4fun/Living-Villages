@@ -20,12 +20,17 @@ def cases(report):
     return found
 
 required_server = [
+    'nativeCapacityHoldsEmptySlotsAndForeignFillCancelsWithoutTerrainOrToolDebit',
     'privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
     'eachSourceNativeWriteSyncReadFailureExposesNeitherLiveAirNorPublicLoot',
     'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage',
     'nativeToolTierWornToolLastUseAndFullRealOutputNeverSilentlyRemoveSource',
     'equippedNativeWorkerToolOreAndCollectedStoreSettleAcrossFreshWalObjectsThenRetire',
     'retainedNativeHarvestWithoutOriginalEntityNeedsPhysicalReceipt',
+    'ordinarySaveAfterPrivateSourceFailureRetainsEscrowAndNewerForeignEditUntilSafeRetry',
+    'ordinarySaveAfterPrivateCollectorFailureRetainsExactlyOneCreditAndForeignInventory',
+    'largeFinalPlotScanRestartsAfterAnAlreadyInspectedNativeCellChanges',
+    'actualNativePlayerPlacementProtectsOreAndRootedTreeWithColdSectionBits',
     'interruptedToolProofThenRemovedWorkerSettlesExactOriginalToolWithoutHarvest',
     'removalBeforeToolProofDebitsRealToolBeforeOriginalEntityDisappears',
     'nativeWorkerDeathReturnsOriginalToolToCheckedRecipientBeforeCancellationCompletes',
@@ -35,6 +40,7 @@ required_server = [
     'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign',
 ]
 required_units = [
+    'checkedCapacityRoundTripsAndReleasesOnlySettledPhysicalObligations',
     'oldPendingConstructionNbtRoundTripDoesNotCreateOrRewriteClearing',
     'checkedIssuanceSurvivesFreshObjectsAndStaleCellCannotReplayAfterRetirement',
     'everyActualWalBoundaryKeepsSourceAuthoritativeUntilCheckedIssuanceReturns',
@@ -43,6 +49,13 @@ required_units = [
     'orderMigrationAcceptsDurableOperationButNeverChangesOldConstruction',
     'checkedClearedPreimageChangesOnlyProvenFundingCellsAndKeepsDesign',
     'largeFrozenSurveyRestoresLaterBatchFromOlderOrderProjection',
+    'opaqueNativeOperationPagesRoundTripBeyondTheOldWholeWalReaderBound',
+    'finishedOrdersReleaseActiveCapacityWhileAnInflightOriginalToolRemainsAuthoritative',
+    'immutableSurveyShardsSurviveColdReadersAndGcNeverTouchesAnotherOrdersProof',
+    'terminalReceiptInterruptedBeforeRootReleaseRetriesAfterOtherIssuance',
+    'deferredCanopyOver4096AndMutableJsonIndexResumeIn32CellWindows',
+    'preimagesTraverseTheEntireLargeFrozenTemplateWithoutSkippingOrRewritingLegacyJournals',
+    'placementBitsScalePast8192WithoutBlockingUneditedNaturalCellsAndKeepLegacyMarkers',
 ]
 for required, actual in [(required_server, cases(server)), (required_units, [case for p in units for case in cases(p)])]:
     for name in required:

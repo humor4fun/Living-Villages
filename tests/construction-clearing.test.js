@@ -127,3 +127,24 @@ test('Two-cell tool reuse and break shortages never skip a cell or switch its re
  clearingStep(saved,api);clearingStep(saved,api);assert.equal(saved.cursor,1);clearingStep(saved,api);assert.equal(saved.state,'pending');assert.match(saved.reason,/broke/);assert.equal(toolUses,1);
  hasTool=true;clearingStep(saved,api);clearingStep(saved,api);assert.equal(saved.cursor,2);clearingStep(saved,api);assert.equal(saved.state,'clear');assert.equal(toolUses,2);
 });
+
+test('Clearing survey yields through empty and supporting cells across the entire frozen design',()=>{
+ const plan={blocks:Array.from({length:257},(_,x)=>({x,y:x%2,z:0}))};let reads=0;
+ const iterator=surveyClearing({plan,origin:{x:0,y:64,z:0},read:()=>{reads++;return {typeId:'minecraft:air'};},protectedAt:()=>false,placedAt:()=>false});
+ let result,last=0,turns=0;do{result=iterator.next();assert(reads-last<=32);last=reads;turns++;}while(!result.done);
+ assert(turns>8);assert.deepEqual(result.value,[]);
+});
+
+test('Shared final inspection resumes bounded work and invalidates already checked foreign edits',()=>{
+ const project={id:'fixture',site:{x:0,y:9,z:0}},plan={blocks:[],width:96,height:2,depth:1};
+ let reads=0,foreign=false;
+ const api={world:{},save(){},read(){},protectedAt:()=>false,placedAt:()=>false,entity(){},
+  isClear:function*(v,plan,site,checked){for(let x=0;x<96;x++){checked({x,y:10,z:0});reads++;if(x===0&&foreign)return false;if((x+1)%32===0)yield;}return true;}};
+ const controls=createClearingControls(api),v={id:'town',residents:[],pending:null};
+ v.clearing=approveClearing(newClearing({id,village:'town',binding:clearingBinding(project,plan,project.site),origin:project.site,cells:[]}),'miner','miner');
+ controls.step(v,project,plan);assert.equal(reads,32);assert.equal(v.clearing.state,'settling');
+ foreign=true;controls.invalidate({x:0,y:10,z:0});controls.step(v,project,plan);assert.equal(v.clearing.state,'pending');assert.equal(v.clearing.cursor,0);
+ foreign=false;controls.invalidate({x:0,y:10,z:0});let count=0;
+ while(v.clearing.state!=='clear'){const before=reads;controls.step(v,project,plan);assert(reads-before<=32);assert(++count<6);}
+ assert.equal(v.clearing.binding,clearingBinding(project,plan,project.site));assert.equal(v.pending,null);
+});

@@ -58,6 +58,13 @@ loom {
         living_villages_test { sourceSet sourceSets.gametest }
     }
     runs {
+        clearingRestart {
+            server()
+            name 'Living Villages actual clearing restart fixture'
+            vmArg '-Xmx512m'
+            runDir project.findProperty('clearingRestartDir') ?: 'build/clearing-restart'
+            source sourceSets.gametest
+        }
         gameTest {
             server()
             name 'Living Villages native game tests'

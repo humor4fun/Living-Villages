@@ -250,7 +250,7 @@ public final class FactionCustody {
   }
 
   public static boolean reserved(Inventory inventory, int slot) {
-    if (internal.get() || slot < 0 || slot >= inventory.size()) return false;
+    if (slot < 0 || slot >= inventory.size()) return false;
     if (inventory instanceof DoubleInventory) {
       var pair = (CustodyDoubleInventoryAccess) inventory;
       var first = pair.livingVillages$custodyFirst();
@@ -258,6 +258,8 @@ public final class FactionCustody {
           ? reserved(first, slot)
           : reserved(pair.livingVillages$custodySecond(), slot - first.size());
     }
+    if(ClearingRecovery.reserved(inventory,slot))return true;
+    if(internal.get())return false;
     WorkerEntity worker = inventory instanceof FactionPackInventory pack ? pack.owner() : null;
     if (worker != null && ClearingToolIssue.reserved(worker, slot)) return true;
     ServerWorld world =
@@ -283,6 +285,7 @@ public final class FactionCustody {
   }
 
   public static boolean removalPending(net.minecraft.world.World world, BlockPos at) {
+    if(world instanceof ServerWorld clearingWorld&&!ClearingRecovery.mayChange(clearingWorld,at))return true;
     if (internal.get() || !(world instanceof ServerWorld w) || !roots.containsKey(w)) return false;
     for (var e : roots.get(w).getList("operations", 10))
       for (var entry : ((NbtCompound) e).getList("actions", 10)) {

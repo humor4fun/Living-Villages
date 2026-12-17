@@ -34,6 +34,11 @@ final class ClearingOrders {
     JOURNALS.put(w, j); PRODUCERS.put(w, new ClearingHarvest(w, j, (name, after) -> {})); return j;
   }
 
+  static boolean ownsCrew(ServerWorld w,UUID worker) {
+    var journal=JOURNALS.get(w);if(journal==null)return false;
+    for(var raw:SettlementState.get(w).towns){var town=raw.getAsJsonObject();if(!town.has("clearing"))continue;var o=town.getAsJsonObject("clearing");if(!o.has("crew")||!journal.activeOrder(UUID.fromString(o.get("id").getAsString())))continue;for(var entry:o.getAsJsonObject("crew").entrySet())if(entry.getValue().getAsString().equals(worker.toString()))return true;}
+    return false;
+  }
   static void initialize() {
     net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.register((server, w) -> {
       if ((java.nio.file.Files.exists(journalPath(w)) || java.nio.file.Files.exists(journalPath(w).resolveSibling(journalPath(w).getFileName() + ".initialized")))) try { journal(w); }
@@ -43,6 +48,7 @@ final class ClearingOrders {
       if (w.getTime() % 20 != 0) return;
       var towns = SettlementState.get(w).towns;
       var retained=JOURNALS.get(w);
+      if(retained!=null)try{retained.maintain(16);}catch(IOException ex){LivingVillages.LOGGER.warn("Clearing page retirement waits: {}",ex.getMessage());}
       if(retained!=null) for(String id:retained.ids().stream().sorted().toList()) {
         var r=retained.get(id); boolean found=false;
         for(var raw:towns){var t=raw.getAsJsonObject();if(t.has("clearing")&&t.getAsJsonObject("clearing").get("id").getAsString().equals(r.getUuid("order").toString()))found=true;}
@@ -57,6 +63,7 @@ final class ClearingOrders {
       int turn = Math.floorMod(TURNS.getOrDefault(w, 0), towns.size()); TURNS.put(w, turn + 1);
       var town = towns.get(turn).getAsJsonObject();
       if (!town.has("clearing")) return;
+      if(town.has("paused")&&town.get("paused").getAsBoolean()&&!town.getAsJsonObject("clearing").get("cancel").getAsBoolean())return;
       try { step(w, town); }
       catch (IllegalArgumentException ex) {
         // Unsupported records stay untouched; a future version or administrator may inspect them.
@@ -65,13 +72,18 @@ final class ClearingOrders {
     });
   }
 
+  private record BindingMemo(JsonObject template,String header,String digest) {}
+  private static final ClearingIdentityCache<JsonObject,BindingMemo> BINDINGS=new ClearingIdentityCache<>();
   static String binding(JsonObject town) {
     var job = SurveyPreview.surveyedJob(town);
     if (job == null) return "";
+    var header=new JsonObject();for(String key:List.of("palette","layoutSeed","x","y","z"))if(job.has(key))header.add(key,job.get(key));
+    String signature=NativeCatalog.JSON.toJson(header);var memo=BINDINGS.get(job);
+    if(memo!=null&&memo.template()==job.getAsJsonObject("template")&&memo.header().equals(signature))return memo.digest();
     var frozen = new JsonObject();
     for (String k : List.of("template", "palette", "layoutSeed", "x", "y", "z"))
       if (job.has(k)) frozen.add(k, job.get(k).deepCopy());
-    try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(NativeCatalog.JSON.toJson(frozen).getBytes(StandardCharsets.UTF_8))); }
+    try { String digest=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(NativeCatalog.JSON.toJson(frozen).getBytes(StandardCharsets.UTF_8)));BINDINGS.put(job,new BindingMemo(job.getAsJsonObject("template"),signature,digest));return digest; }
     catch (NoSuchAlgorithmException ex) { throw new IllegalStateException(ex); }
   }
 
@@ -162,8 +174,21 @@ final class ClearingOrders {
     return null;
   }
 
+  private static final class ReviewIndex {final Map<Long,JsonObject> cells=new HashMap<>();int batch,index;boolean ready;}
+  private static final ClearingIdentityCache<JsonObject,ReviewIndex> REVIEW_INDEX=new ClearingIdentityCache<>();
+  static boolean warmReview(JsonObject o) {
+    var state=REVIEW_INDEX.computeIfAbsent(o,key->new ReviewIndex());if(state.ready)return true;
+    int batches=1+(o.has("batches")?o.getAsJsonArray("batches").size():0),work=0;
+    while(state.batch<batches&&work<ClearingScan.BUDGET) {
+      var cells=state.batch==0?o.getAsJsonArray("cells"):o.getAsJsonArray("batches").get(state.batch-1).getAsJsonArray();
+      if(state.index==cells.size()){state.batch++;state.index=0;continue;}
+      var c=cells.get(state.index++).getAsJsonObject();state.cells.put(pos(c.getAsJsonObject("at")).asLong(),c);work++;
+    }
+    state.ready=state.batch==batches;return state.ready;
+  }
   private static void add(ServerWorld w, JsonObject town, JsonObject order, BlockPos at, String kind, String tool) {
-    for (var entry : allCells(order)) if (pos(entry.getAsJsonObject().getAsJsonObject("at")).equals(at)) return;
+    var index=REVIEW_INDEX.get(order);if(index==null||!index.ready)throw new IllegalArgumentException("Restore the bounded review index before adding cells");
+    if(index.cells.containsKey(at.asLong()))return;
     var target = order.getAsJsonArray("cells");
     if (order.has("batches") && !order.getAsJsonArray("batches").isEmpty()) {
       var batches = order.getAsJsonArray("batches"); target = batches.get(batches.size()-1).getAsJsonArray();
@@ -177,7 +202,7 @@ final class ClearingOrders {
       throw new IllegalArgumentException("Preserve protected, wet, unloaded or inventory face at " + at.toShortString());
     var c = new JsonObject(); var p = new JsonObject(); p.addProperty("x", at.getX()); p.addProperty("y", at.getY()); p.addProperty("z", at.getZ());
     c.add("at", p); c.addProperty("before", NativeCatalog.encode(w.getBlockState(at))); c.addProperty("kind", kind); c.addProperty("tool", tool);
-    target.add(c);
+    target.add(c);index.cells.put(at.asLong(),c);
   }
 
   static List<JsonElement> allCells(JsonObject o) {
@@ -193,6 +218,7 @@ final class ClearingOrders {
     if (Set.of("cancelled", "clear").contains(o.get("state").getAsString())) {
       var retained=JOURNALS.get(w);boolean active=false;
       if(retained!=null)for(String id:retained.ids())if(retained.get(id).getUuid("order").toString().equals(o.get("id").getAsString()))active=true;
+      if(retained!=null&&!retained.plan(UUID.fromString(o.get("id").getAsString())).isEmpty())active=true;
       if(!active)return; // A stale terminal JSON projection cannot strand an accepted native op.
     }
     // Existing native authority reconciles even when design, staff or JSON changed.
@@ -205,6 +231,7 @@ final class ClearingOrders {
       var job = SurveyPreview.surveyedJob(town); var template = job.getAsJsonObject("template");
       var cells = template.getAsJsonArray("blocks"); var origin = pos(o.getAsJsonObject("origin"));
       int cursor = o.get("surveyCursor").getAsInt();
+      if(!warmReview(o)){o.addProperty("reason","Restoring 32 frozen review cells per work turn");SettlementState.get(w).checkpoint(w);return;}
       try {
         for (int n = 0; n < 32 && cursor < cells.size(); n++, cursor++) {
           var c = cells.get(cursor).getAsJsonArray();
@@ -215,8 +242,7 @@ final class ClearingOrders {
           if (protectedAt(w, town, at)) throw new IllegalArgumentException("Protected player/build face at " + at.toShortString());
           if (b.isReplaceable() && b.getFluidState().isEmpty() && !(b.getBlock() instanceof LeavesBlock)) continue;
           if (!TreeFelling.wood(b).isEmpty()) {
-            boolean seen = false; for (var value : allCells(o)) if (pos(value.getAsJsonObject().getAsJsonObject("at")).equals(at)) seen = true;
-            if (seen) continue;
+            if(REVIEW_INDEX.get(o).cells.containsKey(at.asLong()))continue;
             var tree = TreeFelling.survey(w, at, p -> protectedAt(w, town, p));
             if (tree == null) throw new IllegalArgumentException("Unrecognized/protected tree; preserve it for inspection");
             var whole = new ArrayList<BlockPos>();
@@ -229,7 +255,6 @@ final class ClearingOrders {
             if (tool == null) {
               String name = Registries.BLOCK.getId(b.getBlock()).toString();
               if (b.getBlock() instanceof LeavesBlock || Set.of("minecraft:cocoa", "minecraft:vine", "minecraft:mangrove_propagule", "minecraft:mangrove_roots", "minecraft:muddy_mangrove_roots").contains(name)) {
-                if (o.getAsJsonArray("deferred").size() >= LIMIT) throw new IllegalArgumentException("Tree review exceeds bounded capacity");
                 var deferred = new JsonObject(); deferred.addProperty("pos", at.asLong()); deferred.addProperty("before", NativeCatalog.encode(b)); o.getAsJsonArray("deferred").add(deferred);
               } else throw new IllegalArgumentException("Preserve unsupported obstruction " + b + " at " + at.toShortString());
             } else add(w, town, o, at, "terrain", tool);
@@ -237,12 +262,8 @@ final class ClearingOrders {
         }
         o.addProperty("surveyCursor", cursor);
         if (cursor == cells.size()) {
-          for (var value : o.getAsJsonArray("deferred")) {
-            var d = value.getAsJsonObject(); boolean found = false;
-            for (var entry : allCells(o)) { var c = entry.getAsJsonObject(); if (pos(c.getAsJsonObject("at")).asLong() == d.get("pos").getAsLong() && c.get("before").equals(d.get("before"))) found = true; }
-            if (!found) throw new IllegalArgumentException("Unrecognized or changed canopy/attachment; preserve and review the full tree");
-          }
-          o.addProperty("reviewComplete", true); o.addProperty("reason", "Review " + allCells(o).size() + " frozen cells, including whole recognized trees and attachments, then approve staff");
+          if(!checkDeferred(o)){o.addProperty("reason","Checking deferred natural canopy in bounded work turns");SettlementState.get(w).checkpoint(w);return;}
+          o.addProperty("reviewComplete", true); o.addProperty("reason", "Review " + REVIEW_INDEX.get(o).cells.size() + " frozen cells, including whole recognized trees and attachments, then approve staff");
         }
       } catch (IllegalArgumentException ex) {
         o.addProperty("surveyCursor", cursor); o.addProperty("reason", ex.getMessage());
@@ -255,11 +276,27 @@ final class ClearingOrders {
     }
   }
 
+  static boolean checkDeferred(JsonObject o) {
+    var index=REVIEW_INDEX.get(o);if(index==null||!index.ready)throw new IllegalArgumentException("Restore bounded natural review index first");
+    int checked=o.has("deferredCursor")?o.get("deferredCursor").getAsInt():0;
+    var window=ClearingScan.window(checked,o.getAsJsonArray("deferred").size());
+    for(int n=window.start();n<window.end();n++){var d=o.getAsJsonArray("deferred").get(n).getAsJsonObject();var c=index.cells.get(d.get("pos").getAsLong());if(c==null||!c.get("before").equals(d.get("before")))throw new IllegalArgumentException("Unrecognized or changed canopy/attachment; preserve the full tree");}
+    o.addProperty("deferredCursor",window.end());return window.done();
+  }
+
   /** Native authority is the cursor owner. allowBegin is false in production until verified. */
   static boolean stepNative(ServerWorld w, JsonObject town, JsonObject o, boolean allowBegin) throws IOException {
     var j = journal(w); ClearingToolIssue.reservations(w,j); var producer = PRODUCERS.get(w); var uuid = UUID.fromString(o.get("id").getAsString());
-    var p = j.plan(uuid);
-    if(p.getBoolean("cancelled")){o.addProperty("cancel",true);o.addProperty("state","cancelled");SettlementState.get(w).checkpoint(w);return true;}
+    var p = j.plan(uuid);var terminal=j.terminal(uuid);
+    if(!terminal.isEmpty()) {
+      if(!terminal.getString("binding").equals(o.get("binding").getAsString()))throw new IOException("Terminal native order binding differs");
+      if(!p.isEmpty())j.finishOrder(uuid,terminal.getString("state"));
+      o.addProperty("state",terminal.getString("state"));o.add("operation",JsonNull.INSTANCE);SettlementState.get(w).checkpoint(w);return true;
+    }
+    if(p.getBoolean("cancelled")) {
+      o.addProperty("cancel",true);if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
+      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");return true;
+    }
     if (p.isEmpty()) {
       if (!allowBegin || !o.get("reviewComplete").getAsBoolean() || o.get("state").getAsString().equals("review") || o.get("cancel").getAsBoolean()) return false;
       var frozen = new LinkedHashMap<Long, String>();
@@ -267,17 +304,15 @@ final class ClearingOrders {
       if (frozen.isEmpty()) return finishClear(w, town, o);
       j.authorizeBatch(uuid, o.get("binding").getAsString(), 0, frozen); p = j.plan(uuid);
     }
-    if (!p.contains("survey", 9)) {
-      var survey = new net.minecraft.nbt.NbtList(); var batches = new ArrayList<JsonArray>(); batches.add(o.getAsJsonArray("cells"));
-      if (o.has("batches")) for (var raw : o.getAsJsonArray("batches")) batches.add(raw.getAsJsonArray());
-      for (var batch : batches) { var nativeCells = new net.minecraft.nbt.NbtList();
-        for (var raw : batch) { var c = raw.getAsJsonObject(); var n = new net.minecraft.nbt.NbtCompound(); n.putLong("pos",pos(c.getAsJsonObject("at")).asLong());
-          for (String key : List.of("before","kind","tool")) n.putString(key,c.get(key).getAsString()); nativeCells.add(n); }
-        survey.add(nativeCells);
-      }
-      j.freezeSurvey(uuid,survey); p=j.plan(uuid);
+    int count=p.contains("surveyCount")?p.getInt("surveyCount"):1+(o.has("batches")?o.getAsJsonArray("batches").size():0);
+    if(!p.contains("survey",9)&&p.getInt("surveyFrozen")<count) {
+      int index=p.getInt("surveyFrozen");var batch=index==0?o.getAsJsonArray("cells"):o.getAsJsonArray("batches").get(index-1).getAsJsonArray();
+      var nativeCells=new net.minecraft.nbt.NbtList();
+      for(var raw:batch){var c=raw.getAsJsonObject();var n=new net.minecraft.nbt.NbtCompound();n.putLong("pos",pos(c.getAsJsonObject("at")).asLong());for(String key:List.of("before","kind","tool"))n.putString(key,c.get(key).getAsString());nativeCells.add(n);}
+      j.freezeBatch(uuid,index,count,nativeCells);o.addProperty("reason","Freezing checked native survey segment "+(index+1)+"/"+count);SettlementState.get(w).checkpoint(w);return true;
     }
-    restoreBatch(o,p);
+    REVIEW_INDEX.remove(o);
+    restoreBatch(o,p,j.surveyBatch(uuid,p.getInt("batch")),p.contains("survey",9)?p.getList("survey",9).size():p.getInt("surveyCount"));
     // Retire only after the native progress commit, even if the order JSON save failed.
     for (String id : j.ids()) {
       var r = j.get(id); if (!r.getUuid("order").equals(uuid)) continue;
@@ -285,25 +320,30 @@ final class ClearingOrders {
       boolean cancel = !allowBegin || o.get("cancel").getAsBoolean() || !binding(town).equals(o.get("binding").getAsString());
       producer.step(id, cancel, true); r = j.get(id);
       if (r.getString("phase").equals("done") && r.getBoolean("harvested")) {
-        j.advance(id); updatePreimages(town, o, j.plan(uuid));
+        j.advance(id);
       }
       if (Set.of("done", "aborted").contains(r.getString("phase"))) {
         producer.retire(id); o.add("operation", JsonNull.INSTANCE);
-        if (!r.getBoolean("harvested")) { o.addProperty("state", "cancelled"); o.addProperty("reason", "Accepted tool settled; unchanged commissioned design retained"); }
+        if (!r.getBoolean("harvested")) { o.addProperty("cancel",true);o.addProperty("state", "cancelled"); o.addProperty("reason", "Accepted tool settled; unchanged commissioned design retained"); }
       } else { o.addProperty("state", "settling"); o.addProperty("reason", "Native " + r.getString("phase") + "; source/tool/recipient receipts precede cursor"); }
       o.addProperty("cursor", j.plan(uuid).getInt("progress")); SettlementState.get(w).checkpoint(w); return true;
     }
     int batch = p.getInt("batch");
-    updatePreimages(town, o, p);
     int cursor = p.getInt("progress"); o.addProperty("cursor", cursor); o.add("operation", JsonNull.INSTANCE);
-    if (o.get("cancel").getAsBoolean()) { o.addProperty("state", "cancelled"); SettlementState.get(w).checkpoint(w); return true; }
+    if (o.get("cancel").getAsBoolean()) {
+      if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
+      o.addProperty("state","cancelled");forceSettlement(w,town);j.finishOrder(uuid,"cancelled");ClearingScan.close(w,uuid);return true;
+    }
     if (!binding(town).equals(p.getString("binding"))) throw new IOException("Commissioned design changed; cancel after native settlement");
     if (cursor == o.getAsJsonArray("cells").size()) {
-      if (o.has("batches") && !o.getAsJsonArray("batches").isEmpty()) {
-        var next = o.getAsJsonArray("batches").get(0).getAsJsonArray(); var frozen = new LinkedHashMap<Long,String>();
-        for (var raw : next) { var c = raw.getAsJsonObject(); frozen.put(pos(c.getAsJsonObject("at")).asLong(), c.get("before").getAsString()); }
+      if(!updatePreimages(town,o,p)){SettlementState.get(w).checkpoint(w);return true;}
+      int batchCount=p.contains("survey",9)?p.getList("survey",9).size():p.getInt("surveyCount");
+      if (batch+1<batchCount) {
+        var next=j.surveyBatch(uuid,batch+1);var frozen=new LinkedHashMap<Long,String>();
+        for(var raw:next){var c=(net.minecraft.nbt.NbtCompound)raw;frozen.put(c.getLong("pos"),c.getString("before"));}
+        forceSettlement(w,town); // The prior batch's exact preimages survive before its authority moves.
         j.authorizeBatch(uuid, p.getString("binding"), batch+1, frozen);
-        restoreBatch(o,j.plan(uuid)); o.addProperty("cursor", 0);
+        restoreBatch(o,j.plan(uuid),next,batchCount); o.addProperty("cursor", 0);
         SettlementState.get(w).checkpoint(w); return true;
       }
       return finishClear(w, town, o);
@@ -323,65 +363,63 @@ final class ClearingOrders {
     throw new ClearingHarvest.Wait(shortage == null ? "Register loaded output capacity within worker reach" : shortage.getMessage());
   }
 
-  static void restoreBatch(JsonObject o, net.minecraft.nbt.NbtCompound authority) throws IOException {
-    var survey = authority.getList("survey",9); int current = authority.getInt("batch");
-    if (current < 0 || current >= survey.size()) throw new IOException("Native frozen batch geometry unavailable");
-    var remaining = new JsonArray();
-    for (int batch=current;batch<survey.size();batch++) {
-      var cells = new JsonArray();
-      for (var raw : (net.minecraft.nbt.NbtList)survey.get(batch)) {
-        var n=(net.minecraft.nbt.NbtCompound)raw;var at=BlockPos.fromLong(n.getLong("pos"));var c=new JsonObject();var pos=new JsonObject();
-        pos.addProperty("x",at.getX());pos.addProperty("y",at.getY());pos.addProperty("z",at.getZ());c.add("at",pos);
-        for (String key : List.of("before","kind","tool"))c.addProperty(key,n.getString(key));cells.add(c);
-      }
-      if(batch==current)o.add("cells",cells);else remaining.add(cells);
-    }
-    o.add("batches",remaining);o.addProperty("batchIndex",current);o.addProperty("cursor",authority.getInt("progress"));
+  static void restoreBatch(JsonObject o,net.minecraft.nbt.NbtCompound authority) throws IOException {
+    var survey=authority.getList("survey",9);int current=authority.getInt("batch");
+    if(current<0||current>=survey.size())throw new IOException("Native frozen batch geometry unavailable");
+    restoreBatch(o,authority,(net.minecraft.nbt.NbtList)survey.get(current),survey.size());
+  }
+  private static void restoreBatch(JsonObject o,net.minecraft.nbt.NbtCompound authority,net.minecraft.nbt.NbtList nativeCells,int count) {
+    var cells=new JsonArray();for(var raw:nativeCells){var n=(net.minecraft.nbt.NbtCompound)raw;var at=BlockPos.fromLong(n.getLong("pos"));var c=new JsonObject();var pos=new JsonObject();pos.addProperty("x",at.getX());pos.addProperty("y",at.getY());pos.addProperty("z",at.getZ());c.add("at",pos);for(String key:List.of("before","kind","tool"))c.addProperty(key,n.getString(key));cells.add(c);}
+    o.add("cells",cells);o.add("batches",new JsonArray());o.addProperty("batchIndex",authority.getInt("batch"));o.addProperty("batchCount",count);o.addProperty("paged",true);o.addProperty("cursor",authority.getInt("progress"));
   }
 
   /** Only new funding surveys participate; old building/recovery journals are untouched. */
-  static void updatePreimages(JsonObject town, JsonObject o, net.minecraft.nbt.NbtCompound authority) throws IOException {
-    var job = SurveyPreview.surveyedJob(town);
-    if (job == null || !binding(town).equals(o.get("binding").getAsString())) return;
-    if (!job.has("before") || !job.has("beforePalette")) throw new IOException("Frozen construction preimage missing; preserve original journal");
-    var before = job.getAsJsonArray("before"); var palette = job.getAsJsonArray("beforePalette");
-    var cells = job.getAsJsonObject("template").getAsJsonArray("blocks"); var origin = pos(o.getAsJsonObject("origin"));
-    if (before.size() != cells.size()) throw new IOException("Frozen construction preimage length differs");
-    var harvested = new HashMap<Long,String>(); var sequence = authority.getLongArray("sequence");
-    for (int n = 0; n < authority.getInt("progress"); n++) harvested.put(sequence[n], authority.getCompound("cells").getString(Long.toString(sequence[n])));
-    if (authority.contains("survey",9)) {
-      var survey=authority.getList("survey",9);
-      for (int batch=0;batch<authority.getInt("batch");batch++) for (var raw:(net.minecraft.nbt.NbtList)survey.get(batch)) {
-        var n=(net.minecraft.nbt.NbtCompound)raw;harvested.put(n.getLong("pos"),n.getString("before"));
-      }
+  static boolean updatePreimages(JsonObject town,JsonObject o,net.minecraft.nbt.NbtCompound authority) throws IOException {
+    var job=SurveyPreview.surveyedJob(town);if(job==null||!binding(town).equals(o.get("binding").getAsString()))return true;
+    if(!job.has("before")||!job.has("beforePalette"))throw new IOException("Frozen construction preimage missing; preserve original journal");
+    var before=job.getAsJsonArray("before");var palette=job.getAsJsonArray("beforePalette");var cells=job.getAsJsonObject("template").getAsJsonArray("blocks");var origin=pos(o.getAsJsonObject("origin"));
+    if(before.size()!=cells.size())throw new IOException("Frozen construction preimage length differs");
+    String token=authority.getInt("batch")+":"+authority.getInt("progress");
+    if(!o.has("preimageToken")||!o.get("preimageToken").getAsString().equals(token)){o.addProperty("preimageToken",token);o.addProperty("preimageCursor",0);}
+    if(authority.getInt("progress")==0)return true;
+    var harvested=new HashMap<Long,String>();var sequence=authority.getLongArray("sequence");
+    for(int n=0;n<authority.getInt("progress");n++)harvested.put(sequence[n],authority.getCompound("cells").getString(Long.toString(sequence[n])));
+    String air=NativeCatalog.encode(Blocks.AIR.getDefaultState());int airIndex=-1;
+    for(int n=0;n<palette.size();n++)if(palette.get(n).getAsString().equals(air))airIndex=n;
+    var window=ClearingScan.window(o.get("preimageCursor").getAsInt(),cells.size());var changed=new ArrayList<Integer>();
+    for(int n=window.start();n<window.end();n++) {
+      var c=cells.get(n).getAsJsonArray();var at=origin.add(c.get(0).getAsInt(),c.get(1).getAsInt(),c.get(2).getAsInt());String expected=harvested.get(at.asLong());if(expected==null)continue;
+      String old=palette.get(before.get(n).getAsInt()).getAsString();if(!old.equals(expected)&&!old.equals(air))throw new IOException("Foreign construction preimage changed; do not rewrite it");changed.add(n);
     }
-    String air = NativeCatalog.encode(Blocks.AIR.getDefaultState()); int airIndex = -1;
-    for (int n = 0; n < palette.size(); n++) if (palette.get(n).getAsString().equals(air)) airIndex = n;
-    var changed = new ArrayList<Integer>();
-    for (int n = 0; n < cells.size(); n++) {
-      var c = cells.get(n).getAsJsonArray(); var at = origin.add(c.get(0).getAsInt(),c.get(1).getAsInt(),c.get(2).getAsInt());
-      String expected = harvested.get(at.asLong()); if (expected == null) continue;
-      String old = palette.get(before.get(n).getAsInt()).getAsString();
-      if (!old.equals(expected) && !old.equals(air)) throw new IOException("Foreign construction preimage changed; do not rewrite it");
-      changed.add(n);
-    }
-    if (!changed.isEmpty()) {
-      if (airIndex < 0) { airIndex = palette.size(); palette.add(air); }
-      for (int n : changed) before.set(n,new JsonPrimitive(airIndex));
-    }
+    if(!changed.isEmpty()){if(airIndex<0){airIndex=palette.size();palette.add(air);}for(int n:changed)before.set(n,new JsonPrimitive(airIndex));}
+    o.addProperty("preimageCursor",window.end());o.addProperty("reason","Updating checked construction preimages "+window.end()+"/"+cells.size());return window.done();
   }
 
-  private static boolean finishClear(ServerWorld w, JsonObject town, JsonObject o) throws IOException {
+  static void forceSettlement(ServerWorld w,JsonObject town) throws IOException {
+    var state=SettlementState.get(w);boolean registered=false;for(var raw:state.towns)if(raw.getAsJsonObject()==town)registered=true;
+    if(!registered)throw new IOException("Native clearing settlement proof requires the actual registered town");
+    var expected=state.writeNbt(new net.minecraft.nbt.NbtCompound(),w.getRegistryManager());
+    var file=GraveDisk.dimension(w).resolve("data/living_villages.dat");state.markDirty();state.saveChecked(file.toFile(),w.getRegistryManager());GraveJournal.force(file);CustodyJournal.forceDirectory(file.getParent());
+    if(!net.minecraft.nbt.NbtIo.readCompressed(file,net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes()).getCompound("data").equals(expected))throw new IOException("Forced native settlement data differs; retain clearing authority");
+  }
+
+  static boolean finishClear(ServerWorld w, JsonObject town, JsonObject o) throws IOException {
     var job = SurveyPreview.surveyedJob(town); if (job == null) throw new IOException("Original frozen construction job unavailable; preserve pending recovery");
     var origin = pos(o.getAsJsonObject("origin"));
-    for (var raw : job.getAsJsonObject("template").getAsJsonArray("blocks")) {
-      var c = raw.getAsJsonArray(); if (c.get(1).getAsInt() <= 0) continue;
+    var uuid=UUID.fromString(o.get("id").getAsString());var watch=ClearingScan.open(w,uuid,o);var cells=job.getAsJsonObject("template").getAsJsonArray("blocks");
+    var window=ClearingScan.window(o.get("clearCursor").getAsInt(),cells.size());
+    for(int n=window.start();n<window.end();n++) {
+      var c = cells.get(n).getAsJsonArray(); if (c.get(1).getAsInt() <= 0) continue;
       var at = origin.add(c.get(0).getAsInt(), c.get(1).getAsInt(), c.get(2).getAsInt());
       if (!w.isChunkLoaded(at) || !(w.getBlockState(at).isAir() || w.getBlockState(at).isReplaceable() && w.getBlockState(at).getFluidState().isEmpty() && w.getBlockEntity(at) == null)) throw new ClearingHarvest.Wait("Approved plot is not yet clear; preserve foreign edits and original design");
+      watch.add(at);
     }
+    o.addProperty("clearCursor",window.end());
+    if(!window.done()){o.addProperty("reason","Checking original plot "+window.end()+"/"+cells.size());SettlementState.get(w).checkpoint(w);return true;}
+    if(watch.invalid)throw new ClearingHarvest.Wait("A checked plot cell changed; repeat the bounded final check");
     job.remove("clearingRequired");
     o.addProperty("state", "clear"); o.addProperty("reason", "All checked harvest settled and original plot clear; original funding/construction resumes");
-    SettlementState.get(w).checkpoint(w); return true;
+    forceSettlement(w,town);journal(w).finishOrder(uuid,"clear");ClearingScan.close(w,uuid);BINDINGS.remove(job);return true;
   }
 
   static void approve(ServerPlayerEntity player, JsonObject town, UUID uuid) {

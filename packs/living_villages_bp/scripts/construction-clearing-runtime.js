@@ -16,6 +16,7 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
  };
  let count=0;
  for(const cell of plan.blocks){
+  if(++count%32===0)yield;
   if(cell.y<=0)continue; // Preserve the commissioned supporting floor.
   const at={x:origin.x+cell.x,y:origin.y+cell.y,z:origin.z+cell.z},b=read(at);
   if(!b)throw Error('Clearing survey crosses unloaded terrain');
@@ -36,28 +37,35 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
     }else throw Error(`Preserve unsupported block ${b.typeId} at ${at.x}, ${at.y}, ${at.z}`);
    }else add(at,b,'terrain',tool);
   }
-  if(++count%32===0)yield;
  }
- for(const {at,b} of deferred){const c=cells.get(`${at.x},${at.y},${at.z}`);if(!c||c.before!==canonical({typeId:b.typeId,states:b.states??{}}))throw Error('Unrecognized or changed tree canopy/attachment; preserve it and review the full tree');}
+ for(const {at,b} of deferred){if(++count%32===0)yield;const c=cells.get(`${at.x},${at.y},${at.z}`);if(!c||c.before!==canonical({typeId:b.typeId,states:b.states??{}}))throw Error('Unrecognized or changed tree canopy/attachment; preserve it and review the full tree');}
  return [...cells.values()];
 }
 
 // This UUID binds a scheduling order, never issuance or item ownership authority.
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
 export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear}){
+ const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
+ function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
+ function check(v,o,plan,site){
+  let task=finalChecks.get(o.id);
+  if(!task||task.invalid){task={checked:new Set(),invalid:false};const result=isClear(v,plan,site,p=>task.checked.add(key(p)));if(!result||typeof result.next!=='function')return result;task.iterator=result;finalChecks.set(o.id,task);}
+  const result=task.iterator.next();if(!result.done)return undefined;finalChecks.delete(o.id);return result.value;
+ }
  function put(v,order){
   validateClearing(order);const previous=v.clearing;v.clearing=order;
   try{save();}catch(error){if(previous===undefined)delete v.clearing;else v.clearing=previous;throw error;}
+  if(['cancelled','clear'].includes(order.state))finalChecks.delete(order.id);
   return order;
  }
  return {
+  invalidate,
   review:function*(v,project,plan){
    if(v.pending||!project?.site)throw Error('Finish a frozen plot survey before reviewing clearing');
    if(v.clearing&&!['cancelled','clear'].includes(validateClearing(v.clearing).state))return v.clearing;
    const cells=yield* surveyClearing({plan,origin:project.site,read,protectedAt:p=>protectedAt(p,v),placedAt});
    const binding=clearingBinding(project,plan,project.site);
    const order=newClearing({id:uuid(),village:v.id,binding,origin:project.site,cells});
-   if(JSON.stringify(order).length>450000)throw Error('Frozen clearing record exceeds the native village record budget; no order was created');
    return put(v,order);
   },
   approve(v,staff,role){return put(v,approveClearing(v.clearing,staff,role));},
@@ -66,7 +74,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
    if(!v.clearing)return;
    return clearingStep(v.clearing,{binding:project?.site?clearingBinding(project,plan,project.site):'',
     backend:{verified:false,reason:'Bedrock native break/tool/loot/reload capability verification pending; no destructive clearing has started'},
-    clear:()=>isClear(v,plan,project.site),put:o=>put(v,o),ready(o,cell){
+    clear:o=>check(v,o,plan,project.site),put:o=>put(v,o),ready(o,cell){
      const role=cell.kind==='tree'?'lumberjack':'miner',staff=o.crew?.[role]??(o.role===role?o.staff:null);
      const r=v.residents.find(r=>r.id===staff),actor=entity(staff);
      if(!r||r.role!==role||!actor?.isValid)throw Error(`Assign a living loaded ${role}; current staff is absent or reassigned`);
@@ -90,6 +98,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
     }});
   },
   recordPlacement(at){
+   invalidate(at);
    const name=`living_villages:clearing_placed_${Math.floor(at.x/16)}_${Math.floor(at.y/16)}_${Math.floor(at.z/16)}`;
    const n=((at.y%16+16)%16)*256+((at.z%16+16)%16)*16+(at.x%16+16)%16,offset=Math.floor(n/4);
    let raw=world.getDynamicProperty(name)??'';

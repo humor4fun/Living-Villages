@@ -33,7 +33,9 @@
     "PublicBlastMutationMixin",
     "PublicDropItemMixin",
     "PublicDropHopperMixin",
-    "ClearingEntityRemovalMixin"
+    "ClearingEntityRemovalMixin",
+    "ClearingChunkMutationMixin",
+    "ClearingChunkSerializerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

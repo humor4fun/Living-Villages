@@ -88,11 +88,12 @@ final class ClearingAfterimage {
     var attachments = next.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
     if (attachments.contains(ID) && !attachments.contains(ID, 10)) throw new IOException("Unsupported clearing attachment");
     var all = attachments.getCompound(ID).copy();
-    if (all.contains(operation) || all.getSize() >= LIMIT) throw new IOException("Source escrow occupied; settle retained harvest first");
+    if (!all.contains(operation) && all.getSize() >= LIMIT) throw new IOException("Source escrow occupied; settle retained harvest first");
     var receipt = exactRewards.copy();
     receipt.putLong("source", at.asLong());
     receipt.put("before", NbtHelper.fromBlockState(expected));
     receipt.putInt("version", 1);
+    if(all.contains(operation)&&!all.getCompound(operation).equals(receipt))throw new IOException("Existing source receipt differs");
     all.put(operation, receipt);
     attachments.put(ID, all);
     next.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
@@ -107,22 +108,27 @@ final class ClearingAfterimage {
         || !expected.getFluidState().isEmpty() || at.getY() <= w.getBottomY())
       throw new IOException("Source protected, changed, wet or at world floor");
     var chunk = w.getWorldChunk(at);
-    var baseline = ChunkSerializer.serialize(w, chunk);
+    var baseline = ClearingRecovery.raw(()->ChunkSerializer.serialize(w, chunk));
     var staged = image(baseline, operation, at, expected, exactRewards);
     geometry(w, chunk, at, staged);
-    var saved = NativeStoreCustody.persistSnapshot(w, at, staged, unchanged(w, at, baseline, hook));
+    ClearingRecovery.source(w,operation,at,expected,exactRewards);
+    NbtCompound saved;
+    try{saved=NativeStoreCustody.persistSnapshot(w, at, staged, unchanged(w, at, baseline, hook));}finally{ClearingRecovery.written(w,operation);}
+    unchanged(w,at,baseline,hook).boundary("source-forced-proof",false);
     if (!GraveDisk.chunk(w, new ChunkPos(at), false).equals(staged)) throw new IOException("Forced native region bytes differ from clearing afterimage");
+    unchanged(w,at,baseline,hook).boundary("source-forced-proof",true);
     if (!saved.equals(staged)) throw new IOException("Source afterimage proof differs; no live publication");
-    if (!ChunkSerializer.serialize(w, chunk).equals(baseline))
+    if (!ClearingRecovery.raw(()->ChunkSerializer.serialize(w, chunk)).equals(baseline))
       throw new IOException("Live chunk changed during private source proof; preserve both for recovery");
     // No callback/IO/tick between the final comparison and this publication.
     ((AttachmentTarget) chunk).setAttached(ESCROW, escrow(staged).copy());
-    if (!w.setBlockState(at, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL))
+    if (!ClearingRecovery.publishAir(w,at))
       throw new IOException("Native source publication failed; saved escrow retains authority");
+    ClearingRecovery.published(w,operation);
   }
 
   /** Native heightmaps/light use the same detached-section pattern now available on main. */
-  private static void geometry(ServerWorld w, net.minecraft.world.chunk.WorldChunk live, BlockPos at, NbtCompound staged) {
+  static void geometry(ServerWorld w, net.minecraft.world.chunk.WorldChunk live, BlockPos at, NbtCompound staged) {
     var detached = new net.minecraft.world.chunk.WorldChunk(w, live.getPos());
     int touched = live.getSectionIndex(at.getY());
     for (int i = 0; i < live.getSectionArray().length; i++) {
@@ -148,7 +154,7 @@ final class ClearingAfterimage {
   static CustodyJournal.IOHook unchanged(ServerWorld w, BlockPos at, NbtCompound baseline, CustodyJournal.IOHook hook) {
     return (name, after) -> {
       hook.boundary(name, after);
-      if (!w.isChunkLoaded(at) || !ChunkSerializer.serialize(w, w.getWorldChunk(at)).equals(baseline))
+      if (!w.isChunkLoaded(at) || !ClearingRecovery.raw(()->ChunkSerializer.serialize(w, w.getWorldChunk(at))).equals(baseline))
         throw new IOException("Live chunk changed at native proof boundary; do not overwrite foreign edits");
     };
   }

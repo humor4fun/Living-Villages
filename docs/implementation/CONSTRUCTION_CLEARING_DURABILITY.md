@@ -41,8 +41,14 @@ worker branch or class-name claim of certification:
   refusal and checked terminal retirement. The native authority owns the sequential
   cursor, batch index and immutable whole-survey geometry; older settlement JSON
   reconstructs the current batch without reissuing completed cells. Settlement/order
-  JSON is a projection. The existing checked WAL's 16 MiB reader budget remains a
-  storage bound requiring sharding before exceptionally large surveys can be enabled.
+  JSON is a projection. `ClearingPages` stores immutable survey segments behind a
+  six-level checked hash index. Opaque operation NBT is streamed through compressed
+  64 KiB byte pages, preserving unknown components without putting the entire survey
+  or participant record inside the old 16 MiB root. Each index/payload pointer is
+  published only after checked file force/readback. The 64-entry table limits active
+  custody, not lifetime completed orders. Terminal UUID receipts reject stale-order
+  replay while freeing active capacity; bounded GC retains all in-flight page
+  references, including byte pages shared by successive operation revisions.
 - `ClearingToolIssue`: actual worker pack/tool preimage, native entity-file private
   afterimage removing the exact tool and retaining opaque escrow in the same entity
   record, checked write/sync/force/readback before live publication. It reuses the
@@ -56,8 +62,11 @@ worker branch or class-name claim of certification:
   An interrupted native return preserves its receipt after collection/use; ordinary
   serialization must not reinsert an already published result. Original-slot return
   uses checked native admission, enabling exact worn-tool reuse across cells.
-  Dead/removed/unloaded workers can settle retained tools to the checked output
-  recipient. No tool is fabricated.
+  Dead/removed workers and explicitly cancelled unloaded workers can settle retained
+  tools to the checked output recipient. Normal unloaded workers wait to reuse their
+  own exact tool. Entity queue completion precedes independent forced receipt reads.
+  Assigned crews remain reserved between cells until native order retirement.
+  No tool is fabricated.
 - `ClearingAfterimage`: native loot/enchantments and the actual item's `postMine`
   behavior evaluate once on a private tool copy. Rewards/wear enter the WAL before
   a source attempt. A detached section palette edits one approved cell to air and
@@ -76,13 +85,28 @@ worker branch or class-name claim of certification:
   settle native loot/remainder and reclaim terminal receipts. Restart does not
   blindly repeat source removal. Cancellation before proven source debit returns
   the original unworn tool; after proven debit it settles legitimate results.
-  Capacity/unload waits differ from uncertain IO requiring repair/restart.
+  Capacity/unload waits differ from uncertain IO requiring repair/restart. Real empty output slots (including original-tool cancellation capacity) are journaled before debit. Existing native inventory/removal guards reserve those slots; received physical credits release their individual holds. A foreign fill remains withdrawable and is rechecked immediately before the native source write.
+
+`ClearingRecovery` reconstructs pending publication from native authority on load.
+A failed private source/collector write cannot be erased by an ordinary chunk save:
+the serializer drains native IO and merges only the physically proven owned change
+into the current image. A pending private face/container cannot be destroyed before
+reconciliation. Safe source retry requires both the original forced native palette
+preimage and unchanged live face, and uses the already evaluated loot/wear. Collector
+recovery can use a fresh empty slot while preserving a newer foreign inventory.
+Retained public receipts prevent re-credit after actual collection. None of this is
+certified behavior until the newly authored fault/process fixtures pass.
 
 The Java order scheduler now calls the native lifecycle with durable operation IDs,
 recovers operations before new issuance, chooses Miner/Lumberjack from the reviewed
 crew, and advances only after terminal harvest/tool/recipient settlement. Native
 progress commits precede receipt retirement and settlement JSON. Immutable native
-batch geometry recovers continuation after older order JSON. New obstructed Java
+batch geometry recovers continuation after older order JSON. Preimage updates and
+final world checks each visit 32 template cells per work turn. Exact-cell mutation
+watches invalidate previously inspected cells; a new JVM restarts final inspection.
+Deferred canopy has no 4,096 total-review cap and checks 32 entries per work turn.
+The actual registered settlement's native checked file is forced/read back before
+advancing a completed batch or publishing terminal order authority. New obstructed Java
 surveys can remain frozen awaiting clearing; existing pending building journals do
 not enter this path. Only proven harvested funding-survey preimages become air;
 the template, seed, palette and commissioned design remain unchanged. Construction
@@ -95,11 +119,16 @@ unrun. Unavailable/malformed participant evidence or a failed native force still
 requires repair/reload; this is not completed cancellation. Source/escrow
 load/publication (especially same-process failure after a private write),
 heightmap/light behavior, actual process-restart prefixes, third recipients,
-multi-chunk whole-tree sequencing, bounded whole-plot verification, capacity
-reservation under interference and exceptionally large survey storage still need
-validation and further completion before enabling the backend. Historical
+multi-chunk whole-tree sequencing, capacity under interference, legacy historical
+placement and all new paging/retirement/publication paths still need native behavior
+validation before enabling the backend. Initial immutable blueprint serialization
+and native participant saves are engine/file operations; the explicit world/preimage
+scans are bounded, not a performance certification of all source paths. Historical
 unrecorded player placement needs evidence/recognition; new tracking alone cannot
-prove every old stone block natural.
+prove every old stone block natural. The current producer requires an already
+reachable supported face and nearby real output; automatic approach/frontier
+planning for a whole underground plot is unfinished. Neither this wait nor the
+verification gate is a completed large-plot clearing feature.
 
 ## Test sources and evidence boundaries
 
@@ -118,9 +147,11 @@ interruption after forced tool proof, removal before proof, native death/unloade
 removal reason, original-entity absence, checked tool recipients, two-cell native
 reuse/break and both-crew order/tree-attachment/design-resume integration. Worker
 fixtures use distinct native batch IDs to avoid concurrent private WAL authorities.
-The unloaded-removal fixture is not a full server-process/chunk reload. The
-high-level order fixture uses a fixture-local town and the actual native authority,
-not a claim of a persisted town restart. They await manager-admitted compile/unit/server
+The unloaded-removal fixture is not a full server-process/chunk reload. The high-level fixture now uses an actual registered paused town and checks its
+forced native settlement file; its test adapter drives the gated producer explicitly.
+Additional native cases exercise same-live source/collector failures followed by
+ordinary saves and newer foreign edits, and a 130-cell final scan invalidated by a
+native block mutation. They await manager-admitted compile/unit/server
 execution and do not yet cover the full lifecycle/prefix/process-restart matrix.
 
 The original `construction-clearing-durability.test.js` is a **conditional
@@ -171,3 +202,50 @@ Authored guide changes reuse existing illustrations. Rendering/PDF/archive/relea
 publication remain paused. No geometry/catalog generation was needed. Mock/Linux
 results remain separate from native Java, native Bedrock, graphical Minecraft,
 Android, Xbox, macOS and hosted acceptance.
+
+
+## Current continuation and real process fixture
+
+Manager bounded compile **77074** passed five stages for exactly
+`61bdf1983613b04c9a3a62edfe77002f8a4b948f` /
+`37a2636d16b7b029f6c10419291ad9b59931f522`: actual JDK 21 API/typecheck
+exit 0, 1.94 s, 231,684 KiB; log SHA-256
+`090ecafa533b6c87285e396d9fcde22f1d73cbd7a4501235c5a8bf8ce0ca4354`.
+It is not compilation evidence for this changed continuation, native behavior,
+process restart, device acceptance, or issue completion.
+
+The test-only `ClearingRestartServer` plus
+[`tools/java/clearing_restart.py`](../../tools/java/clearing_restart.py) launches
+separate seed/resume JVMs only under a separately admitted native job. The seed
+halts its own JVM at a selected real native IO/WAL boundary. Resume loads that
+same world without choosing participant backups. Ore/source, worker entity,
+output and third recipient occupy independently saved native files. The fixture
+checks actual cold palette, opaque tool, native source/return/credit receipts and
+physical recipient inventories before bounded receipt retirement. It tests retained
+collection before cursor commit and actual worker death/removal without the
+original entity. Plan/runner guard tests are offline only. The fixture is
+**authored, uncompiled and unrun** on this continuation.
+
+See [the runner instructions](../../tools/java/CLEARING_RESTART.md). Default
+coverage declares six main scenarios; the extended matrix declares both edges of
+native tool/source/collector/return and WAL boundaries. A process halt with the OS
+still running is not a machine-power-loss test. Full npm/source-only/N1 and all
+new native fixture results must be recorded for one exact frozen head before
+readiness is considered. `VERIFIED` remains false.
+
+Shared/Bedrock review records now have separately chunked control storage, avoiding
+the old 450,000-character review rejection/whole-village record limit. Existing
+pending terrain/recovery formats remain unchanged. This is control serialization,
+not native item custody or durable physical provenance. Final inspection advances
+the existing generator rather than draining it synchronously; known player/explosion
+mutations invalidate checked cells. Automatic/non-player mutation coverage still
+requires actual Bedrock qualification. No tool break, loot/wear or world-restart
+behavior is claimed from these mock checks.
+
+The native placement attachment now uses exact section bitsets instead of turning
+a heavily edited chunk into a new permanent `all` lock after 8,192 writes. Old
+exact-coordinate and legacy conservative `all` entries remain preserved. This
+fixes forward tracking capacity; it cannot infer placement history that an older
+world never recorded. Historical same-state player replacement is still an explicit
+unresolved provenance case, not an excuse to call all old stone natural or to mark
+permanent locks complete.

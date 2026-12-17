@@ -6,6 +6,7 @@ export function utf8Bytes(value) {
 }
 const key=id=>`living_villages:v_${id}`;
 const recordPrefix=id=>`living_villages:record_${id}__`;
+const clearingPrefix=id=>`living_villages:clearing_${id}__`;
 const terrainPrefix=id=>`living_villages:terrain_${id}__`;
 const checksum=value=>{
   let a=2166136261,b=0x9e3779b9;
@@ -13,6 +14,12 @@ const checksum=value=>{
   return (a>>>0).toString(36)+"_"+(b>>>0).toString(36)+"_"+value.length;
 };
 function hydrate(village,get,cache) {
+  const clearing=village.clearing?.external;
+  if(clearing){
+    if(typeof clearing.id!=="string"||!/^[a-z0-9_]+$/.test(clearing.id)||!Number.isSafeInteger(clearing.length)||clearing.length<=CHUNK||clearing.count!==Math.ceil(clearing.length/CHUNK))throw new Error("Invalid external clearing review");
+    const chunks=[];for(let i=0;i<clearing.count;i++){const name=clearingPrefix(village.id)+clearing.id+"_"+i,value=get(name);if(typeof value!=="string"||value.length>CHUNK)throw new Error("Missing clearing review chunk");chunks.push(value);cache.set(name,value);}
+    const data=chunks.join("");if(data.length!==clearing.length||checksum(data)!==clearing.id)throw new Error("Clearing review checksum mismatch");village.clearing=JSON.parse(data);
+  }
   const ref=village.pending?.terrain?.external;if(!ref)return village;
   if(typeof ref.id!=="string" || !/^[a-z0-9_]+$/.test(ref.id) || !Number.isInteger(ref.length) || ref.length<=CHUNK || ref.length>MAX_JOURNAL || ref.count!==Math.ceil(ref.length/CHUNK))throw new Error("Invalid external terrain journal");
   let data="";
@@ -61,6 +68,14 @@ export function saveState(state,set,cache) {
         record={...village,pending:{...village.pending,terrain:{external:{id,count,length:data.length}}}};
       }
     }
+    let clearingActive="";
+    if(village.clearing){
+      const data=JSON.stringify(village.clearing).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+      if(data.length>CHUNK){const ref={id:checksum(data),count:Math.ceil(data.length/CHUNK),length:data.length};clearingActive=clearingPrefix(village.id)+ref.id+"_";
+        for(let i=0;i<ref.count;i++){const name=clearingActive+i,part=data.slice(i*CHUNK,(i+1)*CHUNK);if(cache.get(name)!==part){set(name,part);cache.set(name,part);}}
+        record={...record,clearing:{external:ref}};
+      }
+    }
     let value=JSON.stringify(record),recordActive="";const id=key(village.id);
     if(utf8Bytes(value)>30000) {
       // ASCII record chunks cannot split a surrogate pair across native strings.
@@ -72,6 +87,7 @@ export function saveState(state,set,cache) {
     }
     if(cache.get(id)!==value){set(id,value);cache.set(id,value);}
     for(const name of [...cache.keys()])if(name.startsWith(recordPrefix(village.id)) && (!recordActive || !name.startsWith(recordActive))){try{set(name,undefined);cache.delete(name);}catch{}}
+    for(const name of [...cache.keys()])if(name.startsWith(clearingPrefix(village.id))&&(!clearingActive||!name.startsWith(clearingActive))){try{set(name,undefined);cache.delete(name);}catch{}}
     // Only collect known obsolete chunks after the new town record commits.
     for(const name of [...cache.keys()])if(name.startsWith(terrainPrefix(village.id)) && (!active || !name.startsWith(active))) {
       try {set(name,undefined);cache.delete(name);}catch {/* Retrying a later save is safe. */}

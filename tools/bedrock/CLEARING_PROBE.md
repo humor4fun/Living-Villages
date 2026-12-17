@@ -40,3 +40,34 @@ semantics, a supported engine-side custody/provenance participant, or a proven
 production native transaction sequence using the observed engine save behavior.
 None is asserted available or ruled out universally. No platform is removed and
 the original cross-edition feature acceptance remains unchanged.
+
+
+## Native mover candidate for the provisioned 1.26.71.1 harness
+
+The harness is now being recovered/provisioned by worker26; this worker has not
+started that engine, copied its cache, or qualified its script module/events.
+Source-only work must not describe the engine/account as unavailable.
+
+A concrete additional experiment is the documented native
+[`minecraft:break_blocks` component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_break_blocks?view=minecraft-bedrock-stable),
+which lists block types an entity may break while moving, paired with the native
+[`move_to_block` goal](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_move_to_block?view=minecraft-bedrock-stable).
+This is a supported native-movement candidate, **not** documentation that it uses
+an equipped tool, native enchantment loot, wear, capacity, or location-scoped
+approval. No production behavior group has been enabled on that assumption.
+
+Under a separate frozen BDS admission, give the actual worker one exact native
+pickaxe/axe with opaque metadata, appropriate enchantments and controlled wear;
+observe native movement/breaking of stone, ore and a recognized attachment-bearing
+tree. Do not supplement the goal with `setblock`, generated `loot mine` results or
+synthetic durability. Capture source, real equipment, actual item entities and
+recipient inventory before/after and after the same world is restarted. Include
+wrong/broken tools, full output, death/unload, same-type protected neighboring
+blocks, valuable attachments and two successive cells. If the component destroys
+an unapproved face, grants no legitimate native loot, ignores tool context or does
+not wear the real tool, that exact measured behavior rejects this candidate; it
+does not prove every Bedrock implementation impossible.
+
+Whole-world restart/module-event qualification and a supported complete producer
+sequence remain pending. The both-edition issue remains open; neither a Java-only
+cut nor a permanent pending lock is proposed as completion.

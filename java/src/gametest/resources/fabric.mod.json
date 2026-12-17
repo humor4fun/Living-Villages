@@ -26,6 +26,9 @@
       "com.humor4fun.livingvillages.GardenerGameTests",
       "com.humor4fun.livingvillages.ClearingDurabilityGameTests",
       "com.humor4fun.livingvillages.ClearingSourceGameTests"
+    ],
+    "server": [
+      "com.humor4fun.livingvillages.ClearingRestartServer"
     ]
   },
   "depends": {
