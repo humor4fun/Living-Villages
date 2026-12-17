@@ -3,7 +3,7 @@ import {farmerHoused} from './farmer-plan.js';
 
 // Native stacks never enter this JSON journal. The only delivery operation is
 // Container.moveItem from a private native inventory into an empty native slot.
-export const RANCHER={index:'living_villages:rancher_index_',proof:'living_villages:rancher_drop',carrier:'living_villages:rancher_custody',owner:'living_villages:rancher_owner'};
+export const RANCHER={index:'living_villages:rancher_index_',proof:'living_villages:rancher_drop',carrier:'living_villages:rancher_custody',owner:'living_villages:rancher_owner',journal:'living_villages:rancher_journal',authority:'living_villages:rancher_authority'};
 const has=(o,k)=>!!o&&Object.hasOwn(o,k),own=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:true,configurable:true,writable:true});
 const clone=v=>JSON.parse(JSON.stringify(v)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const cell=p=>`${p.x},${p.y},${p.z}`,distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -16,18 +16,42 @@ export function createRancher(api){
  const dim=()=>world.getDimension('overworld');
  const valid=e=>!!e?.isValid;
  function decode(raw){const r=JSON.parse(raw);validateHerd(r?.herd);const object=x=>x&&typeof x==='object'&&!Array.isArray(x),text=x=>typeof x==='string'&&x.length>0&&x.length<=200;
-  if(r.version!==1||!['active','retired','preparing'].includes(r.state)||!Number.isSafeInteger(r.sequence)||r.sequence<0||!object(r.drops)||!object(r.deaths)||!object(r.claims)||Object.keys(r.drops).length>64||Object.keys(r.claims).length>27||Object.keys(r.deaths).length>128||!Number.isSafeInteger(r.remaining)||r.remaining<0||r.remaining>4096||r.state!=='preparing'&&(!text(r.carrier)||!text(r.recipient)))throw Error('Unsupported Rancher authority; preserve native saves');
+  if(r.version!==2||!Number.isSafeInteger(r.revision)||r.revision<0||!['active','retired','preparing'].includes(r.state)||!Number.isSafeInteger(r.sequence)||r.sequence<0||!object(r.drops)||!object(r.deaths)||!object(r.claims)||Object.keys(r.drops).length>64||Object.keys(r.claims).length>27||Object.keys(r.deaths).length>128||!Number.isSafeInteger(r.remaining)||r.remaining<0||r.remaining>4096||r.state!=='preparing'&&(!text(r.carrier)||!text(r.recipient)))throw Error('Unsupported Rancher authority; preserve native saves');
   for(const [id,p] of Object.entries({...r.drops,...r.claims})){if(!p||p.item!==id||p.herd!==r.herd.id||!text(p.animal)||!text(p.type)||!Number.isSafeInteger(p.amount)||p.amount<1||p.amount>64||!Number.isSafeInteger(p.sequence)||!['eggs','wool'].includes(p.action))throw Error('Unsupported native Rancher produce proof; preserve original items');}
   return r;
  }
- function save(r){
-  decode(JSON.stringify(r));const raw=JSON.stringify(r);if(raw.length>30000)throw Error('Rancher receipt budget reached; preserve native cargo');
-  try{world.setDynamicProperty(RANCHER.index+r.herd.id,raw);}catch(error){if(world.getDynamicProperty(RANCHER.index+r.herd.id)!==raw)throw error;}
-  const actual=decode(world.getDynamicProperty(RANCHER.index+r.herd.id));if(!same(actual,r))throw Error('Native Rancher authority readback differs');rows.set(r.herd.id,actual);return clone(actual);
+ function rawRecord(r){decode(JSON.stringify(r));const raw=JSON.stringify(r);if(raw.length>30000)throw Error('Rancher receipt budget reached; preserve native cargo');return raw;}
+ function checkedWrite(target,key,raw){try{target.setDynamicProperty(key,raw);}catch(error){if(target.getDynamicProperty(key)!==raw)throw error;}if(target.getDynamicProperty(key)!==raw)throw Error('Native Rancher receipt readback differs');}
+ function index(r){const raw=rawRecord(r);checkedWrite(world,RANCHER.index+r.herd.id,raw);rows.set(r.herd.id,clone(r));return clone(r);}
+ function notes(native,pointer){
+  for(const [id,proof] of Object.entries(pointer.deaths??{})){if(proof.native!=='entityDie'||proof.animal!==id)throw Error('Unsupported native death note; preserve original records');own(native.deaths,id,clone(proof));}
+  native.herd.animals=native.herd.animals.filter(id=>!has(native.deaths,id));
+  if(pointer.staffDeathProof?.native==='entityDie'&&pointer.staffDeathProof.staff===native.herd.staff){native.staffDied=true;native.staffDeathProof=clone(pointer.staffDeathProof);native.remaining=0;}
+  native.indexReason=pointer.indexReason??'';return native;
  }
- function current(id){const r=rows.get(id);if(!r)throw Error('Load the original Rancher authority');return clone(r);}
- function active(){return [...rows.values()].filter(r=>r.state!=='retired');}
- function forStaff(staff){return active().find(r=>r.herd.staff===staff);}
+ function current(id){
+  const cached=rows.get(id);if(!cached)throw Error('Load the original Rancher authority');const encoded=world.getDynamicProperty(RANCHER.index+id),pointer=encoded===undefined?cached:decode(encoded),e=entity(pointer.carrier);
+  if(!valid(e))return clone(pointer);const raw=e.getDynamicProperty(RANCHER.journal);
+  if(raw===undefined){if(pointer.state==='preparing')return clone(pointer);throw Error('Original native Rancher journal is missing; preserve matching actor/index saves, never reconstruct cargo');}
+  const native=decode(raw);if(native.herd.id!==id||native.carrier!==e.id||e.typeId!==RANCHER.carrier||e.getDynamicProperty(RANCHER.owner)!==id||native.herd.world!==pointer.herd.world||native.herd.world!==world.getDynamicProperty('living_villages:rancher_world'))throw Error('Native Rancher journal/owner/world identities differ');
+  if(native.state==='retired'){
+   const inv=inventory(e);if(native.operation||native.delivery||native.pickup||Object.keys(native.drops).length||Object.keys(native.claims).length||Array.from({length:inv.size},(_,i)=>inv.getItem(i)).some(Boolean))throw Error('Retired native authority contradicts actual retained cargo; preserve original owners');
+  }
+  const actual=notes(native,pointer);rows.set(id,clone(actual));return clone(actual);
+ }
+ function save(r,{indexOnly=false}={}){
+  // Lifecycle facts may arrive while the original owner is UNLOADED. They
+  // become conservative index notes; they never authorize action/delivery credit.
+  if(r.state==='preparing'||indexOnly)return index(r);
+  r=clone(r);const c=carrier(r),latest=c.getDynamicProperty(RANCHER.journal);if(latest!==undefined){const previous=decode(latest);if(previous.herd.id!==r.herd.id||previous.carrier!==c.id)throw Error('Original native journal identity differs');r=notes(r,previous);r.revision=Math.max(r.revision,previous.revision);}r.revision++;r.indexReason='';checkedWrite(c,RANCHER.journal,rawRecord(r));rows.set(r.herd.id,clone(r));
+  // Native inventory and authoritative progress live on the SAME saved actor.
+  // A failed/stale index cannot replay a successful native handoff.
+  return index(r);
+ }
+ function active(){return [...rows.keys()].map(id=>{try{return current(id);}catch(error){return {...clone(rows.get(id)),authorityError:String(error.message??error)};}}).filter(r=>r.state!=='retired');}
+ function marked(e){const id=e?.getDynamicProperty(RANCHER.authority);if(!id)return;const p=rows.get(id);if(!p||!valid(entity(p.carrier)))throw Error('Load the original native Rancher owner to resolve its authority marker; no replacement is inferred');return current(id);}
+ function forStaff(staff){const r=active().find(r=>r.herd.staff===staff);if(r)return r;marked(entity(staff));}
+ function availableCart(e,except){const prior=marked(e);return (!prior||prior.state==='retired'||prior.recipient!==e.id||prior.herd.id===except)&&!active().some(r=>r.herd.id!==except&&r.recipient===e.id);}
  function forAnimal(id){return active().find(r=>r.herd.animals.includes(id));}
  function inventory(e){const inv=valid(e)&&e.getComponent('minecraft:inventory')?.container;if(!inv)throw Error('Load the original native inventory owner');return inv;}
  function carrier(r){const e=entity(r.carrier);if(!valid(e)||e.typeId!==RANCHER.carrier||e.dimension.id!==r.herd.dimension||!insidePaddock(r.herd,e.location)||e.getDynamicProperty(RANCHER.owner)!==r.herd.id)throw Error('Original native Rancher custody is dead/unloaded/missing; never create replacement cargo');const native=e.getComponent('minecraft:inventory');if(native?.private!==true||native.canBeSiphonedFrom!==false||native.container?.size!==27)throw Error('Native custody privacy/size contract differs; original items remain held');return e;}
@@ -64,21 +88,22 @@ export function createRancher(api){
   if(rows.size&&world.getDynamicProperty('living_villages:rancher_world')===undefined)throw Error('Original Rancher world binding is missing; preserve existing authorities');
   const id='herd:'+sequence,worldId=world.getDynamicProperty('living_villages:rancher_world')??('world:'+Array.from({length:4},()=>Math.floor(Math.random()*0x100000000).toString(16).padStart(8,'0')).join(''));
   const h={version:1,id,world:worldId,dimension:'minecraft:overworld',village:v.id,staff:resident.id,authorizedBy:player.id,species:options.species,min:options.min,max:options.max,limit:options.limit,breedingReserve:options.breedingReserve,feedReserve:options.feedReserve,animals:[]};
-  const draft={version:1,herd:h,state:'preparing',sequence:0,remaining:0,action:'none',station:options.station,shear:options.shear??null,drops:{},claims:{},deaths:{},history:[]};
+  const draft={version:2,revision:0,herd:h,state:'preparing',sequence:0,remaining:0,action:'none',station:options.station,shear:options.shear??null,drops:{},claims:{},deaths:{},history:[]};
   const observed=dim().getEntities({location:h.min,maxDistance:24}).filter(e=>Object.hasOwn(RANCH_SPECIES,e.typeId.replace('minecraft:',''))&&insidePaddock(h,e.location)).map(e=>facts(e,draft));
+  for(const a of observed){marked(entity(a.id));}
   h.animals=observed.filter(a=>a.species===h.species&&!protectedAnimal(a)).map(a=>a.id);if(h.animals.some(id=>[...rows.values()].some(r=>has(r.deaths,id))))throw Error('A known native death identity cannot be reauthorized');if(rows.has(id))throw Error('Rancher generation counter conflicts with retained history');proposeHerd(h,observed,active().map(r=>r.herd));ready(draft);
-  const recipients=dim().getEntities({type:'minecraft:chest_minecart',location:player.location,maxDistance:4}).filter(e=>valid(e)&&insidePaddock(h,e.location)&&!active().some(r=>r.recipient===e.id));
+  const recipients=dim().getEntities({type:'minecraft:chest_minecart',location:player.location,maxDistance:4}).filter(e=>valid(e)&&insidePaddock(h,e.location)&&availableCart(e));
   if(recipients.length!==1)throw Error('Stand near exactly one existing unassigned chest minecart inside the paddock');inventory(recipients[0]);draft.recipient=recipients[0].id;
   world.setDynamicProperty('living_villages:rancher_sequence',sequence);world.setDynamicProperty('living_villages:rancher_world',worldId);
   // Reserve identities before creating ANY private native owner. Interrupted
   // registration stays preparing; it cannot infer that an unloaded owner is empty.
-  save(draft);const c=dim().spawnEntity(RANCHER.carrier,{x:h.min.x+.5,y:h.min.y,z:h.min.z+.5});c.setDynamicProperty(RANCHER.owner,id);inventory(c);draft.carrier=c.id;draft.state='active';save(draft);return id;
+  save(draft);const c=dim().spawnEntity(RANCHER.carrier,{x:h.min.x+.5,y:h.min.y,z:h.min.z+.5});c.setDynamicProperty(RANCHER.owner,id);inventory(c);draft.carrier=c.id;draft.state='active';for(const animal of h.animals)entity(animal).setDynamicProperty(RANCHER.authority,id);entity(h.staff).setDynamicProperty(RANCHER.authority,id);recipients[0].setDynamicProperty(RANCHER.authority,id);save(draft);return id;
  }
  function order(player,id,action,count){let r=current(id);authorized(player,r);if(r.state!=='active')throw Error('Only the current active herd may accept a new order');ready(r);assertSettled(r);if(!['wool','eggs','milk','breed'].includes(action)||!Number.isSafeInteger(count)||count<1||count>4096)throw Error('Choose a native produce/breed order, quantity 1–4096');
   if(action==='milk'||action==='breed')throw Error('Milk and breeding orders are not available yet; no supplies were consumed. Existing livestock keeps its natural behavior.');
   if(action==='wool'&&r.herd.species!=='sheep'||action==='eggs'&&r.herd.species!=='chicken')throw Error('Choose the registered species produce');r.action=action;r.remaining=count;r.reason='';save(r);
  }
- function status(staff){const r=forStaff(staff);return r?`${r.herd.id}: ${r.action}, ${r.remaining} remaining; ${r.herd.animals.length} authorized identities. ${r.reason??''}`:'Register an existing herd and paddock first. Milk and breeding orders are not available yet.';}
+ function status(staff){const r=forStaff(staff);return r?`${r.herd.id}: ${r.action}, ${r.remaining} remaining; ${r.herd.animals.length} authorized identities. ${r.authorityError||r.indexReason||r.reason||''}`:'Register an existing herd and paddock first. Milk and breeding orders are not available yet.';}
  function isolation(r,except){
   for(let x=r.herd.min.x+.5;x<r.herd.max.x+1;x++)for(let z=r.herd.min.z+.5;z<r.herd.max.z+1;z++){const p={x,y:r.herd.min.y+.2,z},at={x:Math.floor(x),y:r.herd.min.y,z:Math.floor(z)};if(!read(at)?.isAir||!read({...at,y:at.y+1})?.isAir||!read({...at,y:at.y-1})?.isSolid)continue;if(!dim().getEntities({type:'minecraft:item',location:p,maxDistance:1.8}).some(e=>e.id!==except))return p;}
   throw Error('Make room for separated actual native drops; no item is copied or recreated');
@@ -102,7 +127,7 @@ export function createRancher(api){
   const e=event.entity,item=event.item;let proof;try{proof=JSON.parse(item.getDynamicProperty(RANCHER.proof)??'null');}catch{event.cancel=true;return;}
   const owner=active().find(r=>r.carrier===e.id);if(e.typeId===RANCHER.carrier&&!owner){event.cancel=true;return;}
   if(!proof){if(owner)event.cancel=true;return;}
-  const r=rows.get(proof.herd);if(has(r?.releasedDrops,item.id)){if(e.typeId===RANCHER.carrier)event.cancel=true;return;}const stack=item.getComponent('minecraft:item')?.itemStack;
+  const r=rows.has(proof.herd)?current(proof.herd):undefined;if(has(r?.releasedDrops,item.id)){if(e.typeId===RANCHER.carrier)event.cancel=true;return;}const stack=item.getComponent('minecraft:item')?.itemStack;
   // Private carrier collects only one exact item at a time. Arbitrary/player
   // drops and changed/merged native entities are not manufacture receipts.
   if(!r||r.state!=='active'||r.carrier!==e.id||!same(r.drops[item.id],proof)||item.id!==proof.item||!stack||stack.typeId!==proof.type||stack.amount!==proof.amount||r.delivery||r.operation||proof.action==='wool'&&!(r.lastAction?.nativeSheared===true&&r.lastAction.animal===proof.animal&&r.lastAction.sequence===proof.sequence)||r.pickup?.item!==item.id||!empty(r)||pickup.has(e.id)&&pickup.get(e.id).item!==item.id){event.cancel=true;return;}
@@ -143,7 +168,7 @@ export function createRancher(api){
   r.remaining=Math.max(0,r.remaining-r.delivery.actualProduce);r.lastDelivery=r.delivery;r.claims={};delete r.delivery;r.reason='';return save(r);
  }
  function settlePulse(r){
-  if(!r.operation)return r;const op=r.operation,b=read(op.power);if(!b)throw Error('Load original dispenser power cell; never replay a pending pulse');
+  if(!r.operation)return r;carrier(r);const op=r.operation,b=read(op.power);if(!b)throw Error('Load original dispenser power cell; never replay a pending pulse');
   if(b.typeId==='minecraft:redstone_block')b.setType('minecraft:air');else if(!b.isAir)throw Error('Power cell changed; preserve player interference and original receipt');
   if(has(r.deaths,op.animal)){r.remaining=0;r.lastAction={...clone(op),outcome:'native parent death; no replay/refund'};delete r.operation;return save(r);}
   const a=entity(op.animal);if(!valid(a))throw Error('Load the original sheep; no missing identity is substituted');
@@ -167,18 +192,25 @@ export function createRancher(api){
   power.setType('minecraft:redstone_block');
  }
  function step(job,v,actor,now){holdLegacyRancher(job);let r=forStaff(job.id);if(!r)throw Error('Explicitly register existing livestock/paddock in Rancher controls first');r=current(r.herd.id);ready(r);r=settlePulse(r);r=deliver(r);if(r.remaining===0)throw Error('Rancher produce order complete/cancelled; choose another order');
-  const id=Object.keys(r.drops)[0];if(id){const item=entity(id),proof=r.drops[id];if(!valid(item))throw Error('Original native drop is unloaded/missing/merged; retain its identity for inspection');if(item.dimension.id!==r.herd.dimension||!insidePaddock(r.herd,item.location))throw Error('Restore the original native drop inside its authorized paddock');const s=item.getComponent('minecraft:item')?.itemStack;if(!s||s.typeId!==proof.type||s.amount!==proof.amount)throw Error('Native drop changed or merged; no substitute item credited');if(go(job,actor,item.location,now)&&distance(actor.location,item.location)<=3.2){if(!empty(r))throw Error('Deliver original private cargo before another native pickup');r.pickup=clone(proof);save(r);carrier(r).teleport(item.location);}return;}
+  const id=Object.keys(r.drops)[0];if(id){const item=entity(id),proof=r.drops[id];if(!valid(item))throw Error('Original native drop is unloaded/missing/merged; retain its identity for inspection');if(item.dimension.id!==r.herd.dimension||!insidePaddock(r.herd,item.location))throw Error('Restore the original native drop inside its authorized paddock');const tag=item.getDynamicProperty(RANCHER.proof);if(tag===undefined)item.setDynamicProperty(RANCHER.proof,JSON.stringify(proof));else if(!same(JSON.parse(tag),proof))throw Error('Original native drop proof changed; preserve interference');const s=item.getComponent('minecraft:item')?.itemStack;if(!s||s.typeId!==proof.type||s.amount!==proof.amount)throw Error('Native drop changed or merged; no substitute item credited');if(go(job,actor,item.location,now)&&distance(actor.location,item.location)<=3.2){if(!empty(r))throw Error('Deliver original private cargo before another native pickup');r.pickup=clone(proof);save(r);carrier(r).teleport(item.location);}return;}
   if(r.action==='wool')shear(r,job,actor,now);else if(r.action==='eggs')throw Error('Waiting for the registered chicken’s real native egg-drop event; no worker timer or loose egg substitutes');else throw Error('Choose wool or naturally laid eggs; milk and breeding orders are not available yet and no supplies were consumed');
  }
  function settleDrops(player,id){let r=current(id);authorized(player,r);r=recoverPickup(r);if(r.operation||r.delivery||!empty(r))throw Error('Settle original native action and deliver all actual private cargo before releasing external claims');r.releasedDrops={...(r.releasedDrops??{}),...clone(r.drops)};r.drops={};delete r.pickup;r.remaining=0;r.reason='Original authorizer released external/missing drop claims; no item or refund recreated';save(r);}
  function retire(player,id){let r=current(id);authorized(player,r);assertSettled(r);r.state='retired';r.remaining=0;save(r);}
- function bindRecipient(player,id){let r=current(id);authorized(player,r);if(r.state!=='active')throw Error('Retired herd cannot receive output');const list=dim().getEntities({type:'minecraft:chest_minecart',location:player.location,maxDistance:4}).filter(e=>valid(e)&&insidePaddock(r.herd,e.location)&&!active().some(x=>x.herd.id!==id&&x.recipient===e.id));if(list.length!==1)throw Error('Stand near exactly one existing unassigned replacement cart');inventory(list[0]);r.history.push({previousRecipient:r.recipient,recipient:list[0].id,authorizedBy:player.id});r.recipient=list[0].id;save(r);}
- function reassign(player,id,v,resident){let r=current(id);authorized(player,r);if(r.state!=='active'||r.operation)throw Error('Settle original native pulse before staff replacement');if(v.id!==r.herd.village||forStaff(resident.id))throw Error('Choose an unassigned Rancher in the original settlement');const previous=r.herd.staff;r.herd.staff=resident.id;ready(r);r.history.push({previousStaff:previous,staff:resident.id,authorizedBy:player.id});delete r.staffDied;save(r);}
+ function bindRecipient(player,id){let r=current(id);authorized(player,r);if(r.state!=='active')throw Error('Retired herd cannot receive output');const list=dim().getEntities({type:'minecraft:chest_minecart',location:player.location,maxDistance:4}).filter(e=>valid(e)&&insidePaddock(r.herd,e.location)&&availableCart(e,id));if(list.length!==1)throw Error('Stand near exactly one existing unassigned replacement cart');inventory(list[0]);r.history.push({previousRecipient:r.recipient,recipient:list[0].id,authorizedBy:player.id});r.recipient=list[0].id;list[0].setDynamicProperty(RANCHER.authority,id);save(r);}
+ function reassign(player,id,v,resident){let r=current(id);authorized(player,r);if(r.state!=='active'||r.operation)throw Error('Settle original native pulse before staff replacement');if(v.id!==r.herd.village||forStaff(resident.id))throw Error('Choose an unassigned Rancher in the original settlement');const previous=r.herd.staff;r.herd.staff=resident.id;ready(r);r.history.push({previousStaff:previous,staff:resident.id,authorizedBy:player.id});delete r.staffDied;delete r.staffDeathProof;entity(resident.id).setDynamicProperty(RANCHER.authority,id);save(r);}
  function cancel(player,id){const r=current(id);authorized(player,r);r.remaining=0;save(r);}
- function reconcile(){const list=active();for(let i=0;i<Math.min(2,list.length);i++){let r=current(list[(cursor+i)%list.length].herd.id);try{r=settlePulse(r);deliver(r);}catch(error){r=current(r.herd.id);r.reason=String(error.message??error);save(r);}}cursor=list.length?(cursor+2)%list.length:0;}
+ function reconcile(){const list=active();for(let i=0;i<Math.min(2,list.length);i++){let r=current(list[(cursor+i)%list.length].herd.id);try{r=settlePulse(r);deliver(r);}catch(error){r=current(r.herd.id);r.indexReason=String(error.message??error);index(r);}}cursor=list.length?(cursor+2)%list.length:0;}
  function init(){try{
   rows.clear();for(const key of world.getDynamicPropertyIds().filter(k=>k.startsWith(RANCHER.index))){const r=decode(world.getDynamicProperty(key));if(key!==RANCHER.index+r.herd.id)throw Error('Rancher index key differs');rows.set(r.herd.id,r);}
   const worldId=world.getDynamicProperty('living_villages:rancher_world');if([...rows.values()].some(r=>r.herd.world!==worldId))throw Error('Original Rancher world binding differs; preserve all authorities');
+  for(const e of dim().getEntities({type:RANCHER.carrier})){
+   const raw=e.getDynamicProperty(RANCHER.journal);if(raw===undefined)continue;const native=decode(raw),old=rows.get(native.herd.id);
+   if(native.carrier!==e.id||e.getDynamicProperty(RANCHER.owner)!==native.herd.id||native.herd.world!==worldId||old?.carrier&&old.carrier!==e.id)throw Error('Conflicting original native Rancher owner; preserve all entities');
+   // This repairs METADATA ONLY from the actual saved owner. No stack is
+   // decoded, spawned, copied, refunded or adopted from an absent owner.
+   index(notes(native,old??native));
+  }
   const animals=new Set(),staff=new Set(),owners=new Set(),recipients=new Set();for(const r of active()){if(r.carrier&&owners.has(r.carrier)||r.recipient&&recipients.has(r.recipient))throw Error('Duplicate native Rancher owner or recipient');owners.add(r.carrier);recipients.add(r.recipient);if(staff.has(r.herd.staff))throw Error('Duplicate Rancher staff authority');staff.add(r.herd.staff);for(const id of r.herd.animals){if(animals.has(id))throw Error('Duplicate Rancher animal authority');animals.add(id);}}
   if(!world.afterEvents.entityItemDrop||!world.beforeEvents.entityItemPickup||!world.afterEvents.entityItemPickup)throw Error('Pinned 2.9 native drop/pickup hooks unavailable');
  }catch(error){disabled=true;throw error;}}
@@ -190,6 +222,6 @@ export function createRancher(api){
  world.beforeEvents.explosion?.subscribe(event=>{if(event.getImpactedBlocks().some(b=>protectedCell(b.location,true)))event.cancel=true;});
  world.beforeEvents.itemUse?.subscribe(event=>{if(event.itemStack?.typeId.endsWith('_spawn_egg')&&active().some(r=>r.operation&&distance(event.source.location,r.operation.dispenser)<8))event.cancel=true;});
  world.beforeEvents.playerInteractWithEntity?.subscribe(event=>{if(event.target.typeId===RANCHER.carrier||active().some(r=>r.operation?.animal===event.target.id))event.cancel=true;});
- world.afterEvents.entityDie?.subscribe(guarded(event=>{const id=event.deadEntity.id;for(const old of active()){const r=current(old.herd.id);if(r.herd.animals.includes(id)){own(r.deaths,id,{native:'entityDie',animal:id});r.herd.animals=r.herd.animals.filter(x=>x!==id);save(r);}else if(r.herd.staff===id){r.staffDied=true;r.remaining=0;save(r);}}}));
+ world.afterEvents.entityDie?.subscribe(guarded(event=>{const id=event.deadEntity.id;for(const old of active()){const r=current(old.herd.id);if(r.herd.animals.includes(id)){own(r.deaths,id,{native:'entityDie',animal:id});r.herd.animals=r.herd.animals.filter(x=>x!==id);save(r,{indexOnly:!valid(entity(r.carrier))});}else if(r.herd.staff===id){r.staffDied=true;r.staffDeathProof={native:'entityDie',staff:id};r.remaining=0;save(r,{indexOnly:!valid(entity(r.carrier))});}}}));
  return {init,reconcile,step,register,order,status,retire,bindRecipient,reassign,settleDrops,cancel,forStaff,records:rows,isDisabled:()=>disabled};
 }
