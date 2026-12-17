@@ -99,7 +99,9 @@ public final class CustodyJournal {
       if (!key.matches("[-\\w:]{1,100}") || !root.getCompound("operations").contains(key, 10))
         throw new IOException("Invalid custody operation; preserve raw file");
       try {
-        NativeCustody.require(root.getCompound("operations").getCompound(key));
+        var operation=root.getCompound("operations").getCompound(key);
+        NativeCustody.require(operation);
+        if(ClerkRecipe.present(operation)&&!operation.getCompound("clerk").getString("id").equals(key))throw new IllegalStateException("Clerk document identity differs from custody operation");
       } catch (RuntimeException ex) {
         throw new IOException("Unsupported custody record; preserve raw file", ex);
       }
@@ -132,6 +134,12 @@ public final class CustodyJournal {
     }
     var previous = get(id);
     boolean bakerStep = BakerCustodyProtocol.transition(previous, operation);
+    ClerkRecipe.require(operation);
+    if(ClerkRecipe.present(operation)&&!operation.getCompound("clerk").getString("id").equals(id))throw new IOException("Clerk document identity differs from custody operation");
+    if(previous!=null&&(ClerkRecipe.present(previous)||ClerkRecipe.present(operation))){
+      if(!java.util.Objects.equals(previous.get("clerk"),operation.get("clerk"))
+          || !NativeCustody.terminal(operation)&&!java.util.Objects.equals(previous.get("clerkOutput"),operation.get("clerkOutput")))throw new IOException("Clerk document authority changed; preserve custody");
+    }
     if (previous == null && (!reserved(id) || !operation.getString("phase").equals("extract")))
       throw new IOException("Unissued or retired custody ID; no debit permitted");
     if(previous==null && operation.getBoolean("sortBaseSkipped"))

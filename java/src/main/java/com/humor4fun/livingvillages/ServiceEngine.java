@@ -57,19 +57,26 @@ public final class ServiceEngine {
     return enqueue(w, town, staff, slot, service, null, null);
   }
 
-  static JsonObject enqueue(
-      ServerWorld w,
-      JsonObject town,
-      WorkerEntity staff,
-      int slot,
-      String service,
-      BlockPos source,
-      BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
-  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
+  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
+      String service, BlockPos source, BlockPos destination) {
+    return enqueue(w,town,staff,slot,service,source,destination,false,null);
+  }
+  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
+      String service, BlockPos source, BlockPos destination, boolean gardenDemand) {
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);
+  }
+  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
+      String service, BlockPos source, BlockPos destination, String clerkText) {
+    return enqueue(w,town,staff,slot,service,source,destination,false,clerkText);
+  }
+  private static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
+      String service, BlockPos source, BlockPos destination, boolean gardenDemand, String clerkText) {
+    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID, ClerkRecipe.ID).contains(service)
         || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
-        || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
+        || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper")
+        || service.equals(ClerkRecipe.ID) && !staff.role().equals("clerk"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
+    if(service.equals(ClerkRecipe.ID)){ClerkService.ready(w,town,staff);ClerkRecipe.lines("issued:9223372036854775807",clerkText);}
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -110,6 +117,7 @@ public final class ServiceEngine {
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
     o.addProperty("reason", "Waiting for assigned staff");
+    if(service.equals(ClerkRecipe.ID))o.addProperty("clerkText",clerkText);
     save(w, o);
     return o;
   }
@@ -184,6 +192,8 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
+    boolean clerk=o.get("service").getAsString().equals(ClerkRecipe.ID);
+    if(clerk)ClerkService.ready(w,o);
     boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
     var from = store(w, source, staff, !bakery);
     var to = store(w, destination, staff, !bakery);
@@ -215,11 +225,13 @@ public final class ServiceEngine {
     if (!o.get("service").getAsString().equals(BakerRecipe.ID) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
+    if(clerk)ClerkRecipe.paid(from.getStack(input),o.get("id").getAsString(),o.get("clerkText").getAsString());
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))
       throw new IllegalArgumentException(
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
+      if(clerk)ClerkService.ready(w,o);
       if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
     });
   }
@@ -265,6 +277,7 @@ public final class ServiceEngine {
             .filter(o -> !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()))
             .filter(o -> journal.get(o.get("id").getAsString()) == null)
             .toList();
+    ClerkService.tick(w);
     if (active.isEmpty()) return;
     var o = active.get(Math.floorMod((int) (w.getTime() / 20), active.size()));
     if (o.get("version").getAsInt() == 2 && !journal.reserved(o.get("id").getAsString())) {

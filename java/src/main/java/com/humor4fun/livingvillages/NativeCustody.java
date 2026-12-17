@@ -52,6 +52,7 @@ public final class NativeCustody {
         || !terminal(r) && (!r.contains("inputSnapshot", 10) || !r.contains("creditPayload", 10))))
       throw new IllegalStateException("Unsupported recipe custody; preserve record");
     BakerCustodyProtocol.require(r);
+    ClerkRecipe.require(r);
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");
@@ -90,6 +91,7 @@ public final class NativeCustody {
     next.putString("phase", phase);
     if (Set.of("done", "aborted").contains(phase)) {
       next.remove("payload");
+      next.remove("clerkOutput");
       if (next.contains("recipe")) {
         next.remove("inputSnapshot");
         next.remove("creditPayload");
