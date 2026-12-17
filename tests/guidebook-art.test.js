@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {RENDER_THEMES,themeFor,themePalette} from '../tools/guidebook/render-themes.mjs';
 import {CATALOG_VARIANTS,blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {facts,renderSourcePaths} from '../tools/guidebook/data.mjs';
@@ -35,8 +38,15 @@ test('Miller schematic rejects missing registration, wrong suffix and missing so
  // catalog dependency. The live checkout and registry remain unchanged.
  const source=fs.readFileSync(new URL('../tools/guidebook/illustrations.mjs',import.meta.url),'utf8');
  const missing=source.split('\n').filter(line=>!line.includes("key:'miller-flow'")).join('\n').replace("'./render-catalog.mjs'",JSON.stringify(new URL('../tools/guidebook/render-catalog.mjs',import.meta.url).href));
- const withoutMiller=await import('data:text/javascript;base64,'+Buffer.from(missing).toString('base64'));
- assert.throws(()=>withoutMiller.verifyIllustrationBadges(F,page.body,sources),/Register guide illustration source miller-flow/);
+ assert.notEqual(missing,source);assert(!missing.includes("key:'miller-flow'"));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-illustration-registry-'));
+ try{
+  const fixture=path.join(root,'illustrations.mjs');fs.writeFileSync(fixture,missing);
+  const withoutMiller=await import(pathToFileURL(fixture).href);
+  assert.deepEqual(withoutMiller.authoredIllustrations,authoredIllustrations.filter(s=>s.key!=='miller-flow'));
+  assert.throws(()=>withoutMiller.verifyIllustrationBadges(F,page.body,sources),/Register guide illustration source miller-flow/);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+ assert(!fs.existsSync(root));
  assert.throws(()=>art.fig('unregistered-miller.svg','Unknown'),/Register guide illustration source/);
 });
 test('Guidebook rooms: one page of four examples is pictured, with useful descriptions for every room',()=>{
