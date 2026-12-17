@@ -179,7 +179,7 @@ public final class WorkerEngine {
           continue;
         }
         if (PublicSpaces.step(w, t, worker)) continue;
-        if (!worker.role().equals("gardener") && !(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
+        if (!worker.role().equals("gardener") && !worker.role().equals("rancher") && !(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
         switch (worker.role()) {
           case "explorer", "road_builder", "pioneer" -> WorkerRoutes.step(w, t, worker);
           case "gardener" -> GardenerOrders.step(w,t,worker);

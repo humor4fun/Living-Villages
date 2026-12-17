@@ -1,10 +1,11 @@
 # Rancher #50: policy prerequisite and native integration hold
 
-**Incomplete; not a production implementation of #50.** The new Bedrock and Java
-policy modules are not connected to either worker engine. No new Rancher control,
-animal action, produce delivery, supply debit or recovery journal is enabled.
-Existing Rancher behavior remains the prototype. Neither policy tests nor API
-signatures establish native behavior. Keep the PR draft and the issue open.
+**Incomplete; PR254 remains under source hold.** The continuation adds Java
+production service/commands, native interaction and laying/breeding mixins,
+entity-region custody and native test source. Compilation and engine execution
+remain unperformed. Bedrock production integration is unfinished. See
+[Java native source and probe status](RANCHER_JAVA.md); keep the PR draft and
+the full issue open.
 
 ## Implemented source prerequisite
 
@@ -25,10 +26,11 @@ Policy output never authorizes replay or synthesizes a baby, wool, eggs or milk.
 ## Pinned primary research
 
 The initial research base is `cbd2219e9e8d3c585fb885114689c7ebd757084e`.
-Its manifest declares engine `[1,26,40]` and `@minecraft/server` `2.9.0`, while
-the worker instruction identifies production API `2.0`. Do not silently change
-the manifest or infer that a standalone 2.9 harness qualifies production 2.0.
-The master must resolve the intended runtime before an engine probe.
+The corrected production contracts are engine `[1,26,40]`, `@minecraft/server`
+`2.9.0` and `@minecraft/server-ui` `2.0.0`. Root explicitly withdrew the mistaken
+server API 2.0 requirement. No target or pack UUID was changed. Root’s real BDS
+1.26.71.1 clone smoke proves native ItemStack clone metadata preservation only,
+not animal actions or oldest-engine/device acceptance.
 
 Official vanilla sample tag **v1.26.40.05**, commit
 `7844835b6baad4c0010f46901a4accf87413a022`, matches the manifest's engine line.
@@ -59,7 +61,7 @@ Official API documentation pinned to MicrosoftDocs revision
   must fail closed when unavailable; a named animal is independently protected.
 
 Those pinned documents describe the revision downloaded; they are **not** a
-versioned 2.0 API compatibility guarantee. The later sample main revision
+animal-action compatibility guarantee. The later sample main revision
 `8f675ac1018d3c170a8cc1027421275c7867ad2b` was also inspected for discovery only
 and is not the target vanilla binding.
 
@@ -74,13 +76,15 @@ has a player interaction path;
 [ChickenEntity](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/entity/passive/ChickenEntity.html)
 has native egg state. These are signature checks only. Actual vanilla method
 bodies, feed predicates, baby/cooldown checks, drop recipients and durability
-must still be inspected from master-qualified pinned sources before native
-implementation. No classpath, JDK, S payload or raw worker221 copy was adopted.
+were subsequently inspected read-only from the manager-qualified named jar.
+See RANCHER_JAVA.md for disassembly bindings. No raw worker221 copy or dependency
+directory copy was adopted; no compilation or game engine was launched.
 
 ## Requested bounded native probe (not granted or run)
 
-The worker requested the master decision through the user-facing question; no
-other chat was contacted. No BDS, Gradle or native server was launched. A grant
+The worker requested bounded compile/probe admission through a user-facing
+question; no other chat was contacted. The API target question is resolved.
+No BDS, Gradle or native server was launched by this worker. A grant
 must name the executor, slot, exact source/tree, engine/API target, immutable input
 inventories, complete tool/runtime closure, wall/memory limits and log/report
 locations. Do not treat free-looking slot observations as admission.
@@ -113,7 +117,9 @@ rewrite all vanilla entity definitions as an untested workaround.
 
 The existing Bedrock worker spends two food items and spawns a tagged baby on a
 worker timer. The existing Java worker feeds unregistered nearby animals.
-These paths **do not satisfy #50**. This draft does not change or qualify them.
+These paths **do not satisfy #50**. The continuation replaces Java’s ambient
+breeding path with a drafted registered native service. Bedrock’s old path still
+needs replacement and journal migration; this PR does not qualify it.
 Old `birth`, parent and pending records must remain readable and be quarantined
 from automatic replay when the replacement engine is integrated. No JSON refund
 or re-spawn is a recovery strategy.
@@ -158,7 +164,7 @@ native tests are required; the new pure policy tests do not cover these cases.
 ## Evidence and admission plans
 
 Focused authoring command: `timeout 60s node --max-old-space-size=256
-tests/rancher-policy.test.js`. This tests pure decisions only. Java JUnit policy
+tests/rancher-policy.test.js`. This tests pure decisions only. Java JUnit policy/index and action/recovery GameTest
 tests are authored but unexecuted; no native compile or GameTest pass is claimed.
 The two policy implementations still need a shared cross-edition fixture gate.
 

@@ -363,6 +363,28 @@ public final class VillageCommands {
                 GardenerOrders.register(p.getServerWorld(),t,staff,p.getBlockPos(),StringArgumentType.getString(c,"plant"),IntegerArgumentType.getInteger(c,"reserve"));
                 p.sendMessage(Text.literal("Registered four empty public garden corners from your feet toward +X/+Z. Supply ordinary hoe and real planting stock. Player edits retire a cell. Service orders deliver surplus ingredients/decorations."),false);
               }))))));
+          root.then(literal("ranchherd").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("min",net.minecraft.command.argument.BlockPosArgumentType.blockPos())
+              .then(argument("max",net.minecraft.command.argument.BlockPosArgumentType.blockPos())
+              .then(argument("species",StringArgumentType.word())
+              .then(argument("limit",IntegerArgumentType.integer(2,16))
+              .then(argument("stock",IntegerArgumentType.integer(2,16))
+              .then(argument("feed",IntegerArgumentType.integer(0,64)).executes(c->run(c.getSource(),p->{
+                var t=town(p);RancherService.configure(p,t,VillageWorkersUI.worker(p,t,number(c)),
+                    net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(c,"min"),
+                    net.minecraft.command.argument.BlockPosArgumentType.getBlockPos(c,"max"),
+                    StringArgumentType.getString(c,"species"),IntegerArgumentType.getInteger(c,"limit"),
+                    IntegerArgumentType.getInteger(c,"stock"),IntegerArgumentType.getInteger(c,"feed"));
+              }))))))))));
+          root.then(literal("ranchorder").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("action",StringArgumentType.word())
+              .then(argument("quantity",IntegerArgumentType.integer(1,4096)).executes(c->run(c.getSource(),p->{
+                var t=town(p);var worker=VillageWorkersUI.worker(p,t,number(c));
+                RancherService.order(p.getServerWorld(),t,worker,StringArgumentType.getString(c,"action"),IntegerArgumentType.getInteger(c,"quantity"));
+                p.sendMessage(Text.literal(RancherService.summary(p.getServerWorld(),worker)),false);
+              }))))));
+          root.then(literal("ranchcancel").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->RancherService.cancel(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))))));
+          root.then(literal("ranchstatus").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX)).executes(c->run(c.getSource(),p->p.sendMessage(Text.literal(RancherService.summary(p.getServerWorld(),VillageWorkersUI.worker(p,town(p),number(c)))),false)))));
           root.then(literal("farmfield").then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(), p -> {
                 var w = VillageWorkersUI.worker(p,town(p),number(c));
@@ -430,6 +452,7 @@ public final class VillageCommands {
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
                                         if(worker.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
+                                        if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
