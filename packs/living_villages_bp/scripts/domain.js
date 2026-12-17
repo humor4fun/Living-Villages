@@ -1,3 +1,4 @@
+import {validateMoatClaim} from "./moat-claims.js";
 import {EXTERIOR_VERSION} from "./architectural-details.js";
 import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
@@ -172,6 +173,7 @@ export function parseState(raw) {
     validateAutonomy(v.autonomy);
     validateResidents(v.completed,v.residents);
     v.completed.forEach(validateReinforcement);
+    for(const b of v.completed)if(b.moatClaim){validateMoatClaim(b.moatClaim);if(["x","y","z"].some(k=>b.origin[k]!==b.moatClaim.origin[k]))throw new Error("Moat claim origin mismatch");}
     v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.layoutSeed!==undefined && (!Number.isInteger(b.layoutSeed) || b.layoutSeed<0 || b.layoutSeed>0xffffffff))throw new Error("Invalid layout seed");
     for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);

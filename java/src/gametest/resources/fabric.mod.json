@@ -21,6 +21,8 @@
       "com.humor4fun.livingvillages.FarmerGameTests",
       "com.humor4fun.livingvillages.BakerGameTests",
       "com.humor4fun.livingvillages.PumpTierGameTests",
+      "com.humor4fun.livingvillages.MoatGameTests",
+      "com.humor4fun.livingvillages.MoatNativeTransactionGameTests",
       "com.humor4fun.livingvillages.HostileSitesGameTests"
     ]
   },

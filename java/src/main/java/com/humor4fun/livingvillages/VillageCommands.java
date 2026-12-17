@@ -529,6 +529,7 @@ public final class VillageCommands {
                           run(
                               c.getSource(),
                               p -> SettlementControls.resurvey(p.getServerWorld(), town(p)))));
+          root.then(MoatControls.commands());
           root.then(literal("resident").then(SettlementControls.residentCommands()));
           dispatcher.register(root);
           dispatcher.register(

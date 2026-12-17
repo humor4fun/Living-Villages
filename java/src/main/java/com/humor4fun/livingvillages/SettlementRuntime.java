@@ -469,6 +469,7 @@ public final class SettlementRuntime {
   private static void start(ServerWorld w, JsonObject t) {
     JsonObject p = project(t);
     JsonObject job = new JsonObject();
+    job.addProperty("moatControlsVersion", 1);
     job.addProperty("phase", "survey");
     job.addProperty("candidate", 0);
     job.addProperty("cursor", 0);
@@ -481,7 +482,11 @@ public final class SettlementRuntime {
       job.add("layoutSeed", t.get("layoutSeed"));
       job.addProperty("decorVersion", 3);
       SeededConstruction.begin(t, job, p, null);
-    } else job.add("template", NativeCatalog.template(p).deepCopy());
+    } else {
+      var template = NativeCatalog.template(p).deepCopy();
+      if (p.get("id").getAsString().equals("moated_fortress")) MoatControls.dryCommission(template);
+      job.add("template", template);
+    }
     t.add("job", job);
     SettlementState.get(w).checkpoint(w);
   }
@@ -904,6 +909,7 @@ public final class SettlementRuntime {
     b.addProperty("faction", NativeFactions.faction(t));
     if (template.has("sourcePalette"))
       b.add("sourcePalette", template.get("sourcePalette").deepCopy());
+    if (template.has("moatBasin")) b.add("moatBasin", template.get("moatBasin").deepCopy());
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
     if (template.has("layoutSeed")) {

@@ -13,6 +13,8 @@ public final class LivingVillages implements ModInitializer {
     NativeStoreCustody.initialize();
     FarmerFieldCustody.initialize();
     QuarryCustody.initialize();
+    MoatWorld.initialize();
+    NativeMoats.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
     PumpPackets.initialize();

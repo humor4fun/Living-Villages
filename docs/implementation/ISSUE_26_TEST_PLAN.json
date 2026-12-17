@@ -1,0 +1,61 @@
+[
+  {
+    "name": "bedrock-harness-offline",
+    "argv": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/bedrock_harness",
+      "-v"
+    ],
+    "platform": "linux-offline-fake-process-not-native-bedrock"
+  },
+  {
+    "name": "native-source-payload-preparation",
+    "argv": [
+      "node",
+      "tools/java/export.mjs"
+    ],
+    "platform": "linux-source-generation"
+  },
+  {
+    "name": "canonical-npm-inventory-union",
+    "argv": [
+      "npm",
+      "test"
+    ],
+    "platform": "linux-mock"
+  },
+  {
+    "name": "source-only-repository-checks",
+    "argv": [
+      "npm",
+      "run",
+      "check:source"
+    ],
+    "platform": "linux-source"
+  },
+  {
+    "name": "native-compile-unit",
+    "argv": [
+      "bash",
+      "tools/java/gradle.sh",
+      "compileJava",
+      "compileTestJava",
+      "compileGametestJava",
+      "test"
+    ],
+    "platform": "linux-java21-native"
+  },
+  {
+    "name": "native-fresh-server",
+    "argv": [
+      "bash",
+      "tools/java/gradle.sh",
+      "runGameTest"
+    ],
+    "platform": "linux-java21-headless-server"
+  }
+]

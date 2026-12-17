@@ -20,6 +20,12 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   static final String RECEIPTS_ID = "living_villages:custody_receipts";
   static final AttachmentType<NbtCompound> RECEIPTS =
       AttachmentRegistry.createPersistent(Identifier.of(RECEIPTS_ID), NbtCompound.CODEC);
+  static final String MOAT_RECEIPTS_ID = "living_villages:moat_custody_receipts";
+  static final AttachmentType<NbtCompound> MOAT_RECEIPTS =
+      AttachmentRegistry.createPersistent(Identifier.of(MOAT_RECEIPTS_ID), NbtCompound.CODEC);
+  private final AttachmentType<NbtCompound> receiptType;
+  private final String receiptId;
+  private BlockPos moatRecoveryStore;
   static final AttachmentType<NbtCompound> IDENTITY =
       AttachmentRegistry.createPersistent(
           Identifier.of("living_villages:custody_store"), NbtCompound.CODEC);
@@ -34,6 +40,13 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   NativeStoreCustody(
       ServerWorld world, String id, CustodyJournal journal, CustodyJournal.IOHook hook) {
+    this(world, id, journal, hook, false);
+  }
+
+  NativeStoreCustody(ServerWorld world, String id, CustodyJournal journal,
+      CustodyJournal.IOHook hook, boolean moat) {
+    receiptType = moat ? MOAT_RECEIPTS : RECEIPTS;
+    receiptId = moat ? MOAT_RECEIPTS_ID : RECEIPTS_ID;
     this.hook = hook;
     this.world = world;
     this.id = id;
@@ -42,6 +55,12 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   public static void initialize() {
     /* Eager attachment registration before world deserialization. */
+  }
+
+  NativeStoreCustody moatRecoveryStore(BlockPos at) {
+    if (receiptType != MOAT_RECEIPTS) throw new IllegalStateException("Only moat escrow can redirect recovery");
+    moatRecoveryStore = at == null ? null : at.toImmutable();
+    return this;
   }
 
   record Slot(Inventory inventory, BlockEntity entity, int index) {}
@@ -73,7 +92,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   private void noOrphans(BlockPos at) {
-    var receipts = ((AttachmentTarget) world.getWorldChunk(at)).getAttached(RECEIPTS);
+    var receipts = ((AttachmentTarget) world.getWorldChunk(at)).getAttached(receiptType);
     if (receipts == null) return;
     if (receipts.getSize() > RECEIPT_LIMIT)
       throw new IllegalStateException("Custody chunk receipts exceed limit; preserve metadata");
@@ -143,7 +162,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   private NbtCompound receipts(BlockPos at) {
     if (!world.isChunkLoaded(at))
       throw new IllegalArgumentException("Load custody receipt chunk " + at.toShortString());
-    var r = ((AttachmentTarget) world.getWorldChunk(at)).getAttached(RECEIPTS);
+    var r = ((AttachmentTarget) world.getWorldChunk(at)).getAttached(receiptType);
     return r == null ? new NbtCompound() : r;
   }
 
@@ -163,7 +182,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     next.put(key(side), r.getCompound(side).copy());
     if (next.getSize() > RECEIPT_LIMIT)
       throw new IllegalStateException("Custody receipt limit reached");
-    chunk.setAttached(RECEIPTS, next);
+    chunk.setAttached(receiptType, next);
     slot.inventory().markDirty();
   }
 
@@ -256,11 +275,11 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     items.add(encoded);
     physical.put("Items", items);
     var attachments = snapshot.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).copy();
-    var credits = attachments.getCompound(RECEIPTS_ID).copy();
+    var credits = attachments.getCompound(receiptId).copy();
     credits.put(key(side), r.getCompound(side).copy());
     if (credits.getSize() > RECEIPT_LIMIT)
       throw new IOException("Custody receipt limit reached");
-    attachments.put(RECEIPTS_ID, credits);
+    attachments.put(receiptId, credits);
     snapshot.put(AttachmentTarget.NBT_ATTACHMENT_KEY, attachments);
     var saved = persistSnapshot(world, at, snapshot, hook);
     if (!saved.equals(snapshot))
@@ -272,7 +291,23 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   @Override
-  public NbtCompound admission(NbtCompound r, boolean returning) {
+  public NbtCompound admission(NbtCompound r, boolean returning) throws IOException {
+    if (moatRecoveryStore != null) {
+      // The caller checked-saves this explicit player destination before using
+      // it. This runs ONLY from owned, after any previous admission was reconciled
+      // against its original chunk receipt. It never replays a committed credit.
+      for (var candidate : slots(world, moatRecoveryStore)) {
+        var item = payload(world, r);
+        if (!FactionCustody.reserved(candidate.inventory(), candidate.index())
+            && candidate.inventory().getStack(candidate.index()).isEmpty()
+            && item.getCount() <= candidate.inventory().getMaxCount(item)) {
+          var target = address(candidate);
+          persist(world, candidate.entity().getPos()); // pin new physical incarnation
+          return target;
+        }
+      }
+      throw new IllegalArgumentException("Recovery store full; clear capacity for retained original vessels");
+    }
     var original = r.getCompound(returning ? "source" : "destination");
     var pinned = slot(original);
     var item = credit(r);
@@ -377,7 +412,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
           throw new IOException("Terminal receipt mismatch; preserve chunk and WAL");
         next.remove(key(side));
       }
-      ((AttachmentTarget) world.getWorldChunk(at)).setAttached(RECEIPTS, next);
+      ((AttachmentTarget) world.getWorldChunk(at)).setAttached(receiptType, next);
       var snapshot = net.minecraft.world.ChunkSerializer.serialize(world, world.getWorldChunk(at));
       var saved = persistSnapshot(world, at, snapshot, hook);
       if (!saved.equals(snapshot)) throw new IOException("Receipt cleanup readback differs");
@@ -393,7 +428,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
     var saved = persist(world, at, hook);
     if (!saved
         .getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY)
-        .getCompound(RECEIPTS_ID)
+        .getCompound(receiptId)
         .getCompound(key(side))
         .equals(address))
       throw new IOException("Saved physical custody receipt not confirmed; retain journal");
