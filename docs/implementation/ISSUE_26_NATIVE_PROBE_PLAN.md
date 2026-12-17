@@ -107,3 +107,15 @@ scope and missing primitive for root review; do not declare a platform cut.
 Minecraft graphical, physical Bedrock, Android and Xbox results are separate.
 Every case above is currently NOT_RUN; this document and the conditional mocks
 are not device acceptance.
+
+## Narrow harness review followup
+
+The 660e source review identified error-marker precedence and owned RSS denial
+suppression. Both are now guarded by focused regressions: mixed native errors
+with valid READY/case/END/namespace JSON, spoofed wrappers, malformed/duplicate
+JSON, owned-status EACCES/EIO vs benign ENOENT/ESRCH, and actual owned fake-process
+cleanup. All eight original offline tests remain, with four additional tests.
+API-smoke admission must qualify the explicitly pinned console grammar in the
+harness README; no output format is claimed observed yet. Stable2.9 preparation
+and execution still require separate manager grants. No GameTest module binding,
+native behavior, paid Bedrock implementation or physical-device pass is inferred.

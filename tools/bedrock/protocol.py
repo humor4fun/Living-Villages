@@ -3,10 +3,32 @@ import json
 import re
 
 PREFIX = "[LV26] "
+# Deliberately finite transport grammar. These wrappers are candidates for the
+# admitted smoke to qualify, not a claim of observed native output. Unknown
+# wrappers containing a marker fail rather than being stripped heuristically.
+TIMESTAMP = r"\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}:\d{3} INFO\] "
+SCRIPT_RECORD = re.compile(r"(?:" + TIMESTAMP + r")?\[Scripting\]\[warning\]-(\[LV26\] .*)")
+NATIVE_ERROR = re.compile(r"\[Scripting\]\[(?:error|fatal)\]|Unhandled (?:exception|rejection)|SyntaxError:|\[ERROR\]|\[[^\]\r\n]* (?:ERROR|FATAL)\]", re.I)
 
 
 class EvidenceError(RuntimeError):
     pass
+
+
+def structured_payload(text):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result: raise EvidenceError("duplicate JSON field")
+            result[key] = value
+        return result
+    def invalid_constant(value): raise EvidenceError("non-JSON constant")
+    try:
+        value = json.loads(text, object_pairs_hook=unique, parse_constant=invalid_constant)
+    except (ValueError, TypeError) as exc:
+        raise EvidenceError("malformed marker JSON") from exc
+    if not isinstance(value, dict): raise EvidenceError("marker payload must be an object")
+    return value
 
 
 class Protocol:
@@ -19,23 +41,30 @@ class Protocol:
         self.last_tick = -1
 
     def line(self, line):
-        if "[LV26-NET] " in line:
+        # Errors take priority even when the same line contains valid markers.
+        if NATIVE_ERROR.search(line):
+            raise EvidenceError("native loader/script error: " + line[:400])
+        if "[LV26-NET]" in line:
+            if not line.startswith("[LV26-NET] "):
+                raise EvidenceError("unqualified namespace marker wrapper")
             if self.isolated:
                 raise EvidenceError("duplicate namespace marker")
-            n = json.loads(line.split("[LV26-NET] ", 1)[1])
+            n = structured_payload(line[len("[LV26-NET] "):])
             if n.get("host_inode") == n.get("net_inode") or n.get("interfaces") != ["lo"] or not n.get("loopback_up"):
                 raise EvidenceError("network boundary not established")
             self.isolated = True
             return
-        if PREFIX not in line:
+        if "[LV26]" not in line:
             if re.search(r"\bVersion:\s*" + re.escape(self.version) + r"(?![\d.])", line):
                 self.version_seen = True
             elif re.search(r"\bVersion:\s*\d", line):
                 raise EvidenceError("wrong native version banner")
-            if re.search(r"\[Scripting\]\[(?:error|fatal)\]|Unhandled (?:exception|rejection)|SyntaxError:|\[ERROR\]", line, re.I):
-                raise EvidenceError("native loader/script error: " + line[:400])
             return
-        row = json.loads(line.split(PREFIX, 1)[1])
+        if not line.startswith(PREFIX):
+            wrapped = SCRIPT_RECORD.fullmatch(line)
+            if not wrapped: raise EvidenceError("unqualified script marker wrapper")
+            line = wrapped[1]
+        row = structured_payload(line[len(PREFIX):])
         if self.terminal:
             raise EvidenceError("record after overall END")
         if any(row.get(k) != v for k, v in self.identity.items()) or row.get("phase") != self.phase:

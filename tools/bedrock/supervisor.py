@@ -1,5 +1,6 @@
 """Bounded owned Popen supervision. No saved PID control, shell, retry or engine policy."""
 import os
+import errno
 import resource
 import selectors
 import signal
@@ -19,11 +20,22 @@ def process_rss_kib(pid):
             stat = (entry / "stat").read_text().rsplit(")", 1)[1].split()
             if int(stat[2]) != pid:  # pgrp, after pid/comm
                 continue
-            for line in (entry / "status").read_text().splitlines():
-                if line.startswith("VmRSS:"):
-                    total += int(line.split()[1])
-        except (FileNotFoundError, ProcessLookupError, PermissionError):
-            continue
+            readings = [line.split() for line in (entry / "status").read_text().splitlines() if line.startswith("VmRSS:")]
+            if not readings:
+                # Recheck state: a process can become a zero-RSS zombie between
+                # stat and status. Missing data on a live member is not zero.
+                state = (entry / "stat").read_text().rsplit(")", 1)[1].split()[0]
+                if state not in ("Z", "X"): raise EvidenceError("owned RSS missing for " + entry.name)
+            elif len(readings) != 1 or len(readings[0]) != 3 or readings[0][2] != "kB" or not readings[0][1].isdigit():
+                raise EvidenceError("invalid owned RSS for " + entry.name)
+            else:
+                total += int(readings[0][1])
+        except OSError as exc:
+            if exc.errno in (errno.ENOENT, errno.ESRCH):
+                continue  # Benign /proc disappearance, not an unreadable member.
+            raise EvidenceError("cannot read process RSS for " + entry.name + ": " + str(exc)) from exc
+        except (ValueError, IndexError) as exc:
+            raise EvidenceError("invalid process accounting for " + entry.name) from exc
     return total
 
 

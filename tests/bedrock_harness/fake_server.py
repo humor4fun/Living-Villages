@@ -7,7 +7,8 @@ import time
 mode = sys.argv[1]
 identity = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
 def row(kind, **kw):
-    print("[LV26] " + json.dumps({**identity, "phase": "initial", "tick": 1, "kind": kind, **kw}), flush=True)
+    wrapper = '[Scripting][error] ' if mode == 'mixederror' and kind == 'END' else 'spoof ' if mode == 'spoofwrapper' and kind == 'READY' else ''
+    print(wrapper + "[LV26] " + json.dumps({**identity, "phase": "initial", "tick": 1, "kind": kind, **kw}), flush=True)
 print('[LV26-NET] ' + json.dumps({"host_inode": 1, "net_inode": 2, "interfaces": ["eth0"] if mode == "network" else ["lo"], "loopback_up": True}), flush=True)
 print("Version: " + ("9.9.9.9" if mode == "version" else "1.26.71.1"), flush=True)
 if mode == "loader":

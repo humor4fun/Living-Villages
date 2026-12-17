@@ -1,5 +1,6 @@
 import argparse
 import copy
+import errno
 import json
 import os
 import signal
@@ -15,6 +16,7 @@ from tools.bedrock.ns_exec import validate_network
 from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
 from tools.bedrock.supervisor import supervise
+from tools.bedrock import supervisor
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
 FAKE = str(Path(__file__).with_name("fake_server.py").resolve())
@@ -40,11 +42,68 @@ class HarnessTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):validate_network(1,2,interfaces)
         with self.assertRaises(RuntimeError):validate_network(1,1,['lo'])
 
+    def test_native_errors_precede_even_valid_ready_case_end_and_namespace_markers(self):
+        def row(kind, **extra):
+            return '[LV26] '+json.dumps({**IDENTITY,'phase':'initial','tick':1,'kind':kind,**extra})
+        sequence=[row('READY'),row('CASE_START',case='x'),row('CASE_END',case='x',status='observed'),row('END',status='observed')]
+        for index,marker in enumerate(sequence):
+            for error in ['[Scripting][error] ', '[Scripting][fatal]-', '[ERROR] ',
+                          '[2026-12-17 01:02:03:004 ERROR] ', 'Unhandled rejection: ', 'SyntaxError: ']:
+                with self.subTest(marker=index,error=error):
+                    p=Protocol(IDENTITY,'1.26.71.1',['x'],'initial')
+                    for prior in sequence[:index]:p.line(prior)
+                    with self.assertRaisesRegex(EvidenceError,'native loader/script error'):p.line(error+marker)
+                    self.assertEqual(len(p.records),index)
+        p=Protocol(IDENTITY,'1.26.71.1',[],'initial')
+        with self.assertRaisesRegex(EvidenceError,'native loader/script error'):
+            p.line('[Scripting][error] [LV26-NET] {"host_inode":1,"net_inode":2,"interfaces":["lo"],"loopback_up":true}')
+        self.assertFalse(p.isolated)
+
+    def test_only_pinned_wrappers_and_single_json_objects_are_accepted(self):
+        row=json.dumps({**IDENTITY,'phase':'initial','tick':1,'kind':'READY'})
+        for wrapper in ['', '[Scripting][warning]-', '[2026-12-17 01:02:03:004 INFO] [Scripting][warning]-']:
+            p=Protocol(IDENTITY,'1.26.71.1',[],'initial');p.line(wrapper+'[LV26] '+row);self.assertTrue(p.ready)
+        for wrapper in ['spoof ', '[Scripting][warning] ', '[INFO] ', 'chat: ',
+                        '[2026-12-17 01:02:03 INFO] [Scripting][warning]-']:
+            with self.subTest(wrapper=wrapper),self.assertRaisesRegex(EvidenceError,'unqualified'):
+                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+row)
+        for payload in [row+' trailing',row+row,'[]','{"kind":"READY","kind":"END"}','{"tick":NaN}']:
+            with self.subTest(payload=payload),self.assertRaises(EvidenceError):
+                Protocol(IDENTITY,'1.26.71.1',[],'initial').line('[LV26] '+payload)
+        with self.assertRaisesRegex(EvidenceError,'unqualified namespace'):
+            Protocol(IDENTITY,'1.26.71.1',[],'initial').line('spoof [LV26-NET] {}')
+
+    def test_owned_rss_denial_errors_and_disappearance_are_distinct(self):
+        entry=Path('/proc/424242')
+        # Membership is established before each injected status read failure.
+        stat='424242 (owned worker) S 1 424242 0 0'
+        for failure in [PermissionError(errno.EACCES,'denied'),OSError(errno.EIO,'IO fault'),
+                        FileNotFoundError(errno.ENOENT,'gone'),ProcessLookupError(errno.ESRCH,'gone')]:
+            def read(path,*args,**kwargs):
+                if path.name=='stat':return stat
+                raise failure
+            with self.subTest(errno=failure.errno),patch.object(Path,'iterdir',return_value=iter([entry])),patch.object(Path,'read_text',read):
+                if failure.errno in (errno.ENOENT,errno.ESRCH):self.assertEqual(supervisor.process_rss_kib(424242),0)
+                else:
+                    with self.assertRaisesRegex(EvidenceError,'cannot read process RSS'):supervisor.process_rss_kib(424242)
+        for status in ['Name: owned\n','VmRSS: nonsense kB\n','VmRSS: 12 bytes\n','VmRSS: 12 kB\nVmRSS: 12 kB\n']:
+            def read(path,*args,**kwargs):return stat if path.name=='stat' else status
+            with self.subTest(status=status),patch.object(Path,'iterdir',return_value=iter([entry])),patch.object(Path,'read_text',read):
+                with self.assertRaises(EvidenceError):supervisor.process_rss_kib(424242)
+
+    def test_rss_accounting_failure_cleans_up_owned_popen(self):
+        with tempfile.TemporaryDirectory() as tmp,patch.object(supervisor,'process_rss_kib',side_effect=EvidenceError('confirmed owned RSS denied')):
+            r=supervise([sys.executable,FAKE,'sleep'],tmp,Path(tmp)/'denied.log',
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
+            self.assertIn('confirmed owned RSS denied',r['error']);self.assertIsNotNone(r['exit'])
+            self.assertFalse(r['clean_stop_waited'])
+
     def test_owned_fake_process_normal_stop_and_fail_closed_limits(self):
         # Every fixture is an explicitly started small Python Popen. Never calls
         # bwrap, BDS, a host socket, a saved PID, or any real world/cache.
         with tempfile.TemporaryDirectory() as tmp:
-            for mode in ['good','version','network','loader','missing','unsupported','truncated','flood','sleep','rss','exit']:
+            for mode in ['good','version','network','loader','mixederror','spoofwrapper','missing','unsupported','truncated','flood','sleep','rss','exit']:
                 with self.subTest(mode=mode):
                     limits={'wall_seconds':.6 if mode=='sleep' else 2,'rss_kib':24000 if mode=='rss' else 128*1024,
                             'log_bytes':1024 if mode=='flood' else 128*1024,'cpus':1,'stop_seconds':.1}
@@ -52,7 +111,10 @@ class HarnessTests(unittest.TestCase):
                     r=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/(mode+'.log'),p,'fixture_start',limits)
                     self.assertEqual(r['error'] is None,mode=='good',r)
                     if mode=='good':self.assertTrue(r['clean_stop_waited']);self.assertEqual(r['exit'],0)
-                    else:self.assertIsNotNone(r['exit'])  # child/group reaped, including SIGKILL fixture
+                    else:
+                        self.assertIsNotNone(r['exit'])  # child/group reaped, including SIGKILL fixture
+                        if mode=='mixederror':self.assertIn('native loader/script error',r['error'])
+                        if mode=='spoofwrapper':self.assertIn('unqualified script marker wrapper',r['error'])
 
     def fake_engine(self, root):
         engine=root/'engine';engine.mkdir();(engine/'behavior_packs').mkdir();(engine/'behavior_packs/vanilla').mkdir()

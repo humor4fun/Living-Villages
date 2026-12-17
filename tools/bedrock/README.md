@@ -130,3 +130,24 @@ Primary references: [official BDS distribution](https://www.minecraft.net/en-us/
 [SimulatedPlayer](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/simulatedplayer?view=minecraft-bedrock-experimental).
 Public rolling GameTest documentation does not pin a module for this engine;
 installed manager README/properties/inventory remain the exact runtime inputs.
+
+### Pinned console grammar and RSS failure policy
+
+Protocol transport accepts raw `[LV26] {JSON object}` records and exactly
+`[Scripting][warning]-[LV26] {JSON object}`, optionally preceded by
+`[YYYY-MM-DD HH:MM:SS:mmm INFO] ` (fixed-width numeric date/time fields).
+These finite wrapper patterns are **unqualified candidates** until the admitted
+API smoke records the actual engine format. An unexpected marker wrapper fails;
+never add substring stripping or silently broaden the grammar to obtain a pass.
+The namespace helper emits only raw `[LV26-NET] {JSON object}`. Each payload is
+one complete JSON object with unique fields and no NaN/Infinity or trailing text.
+Native/script/error signatures are rejected **before** either marker is parsed,
+including error lines carrying otherwise-valid READY, case, END or namespace JSON.
+
+RSS sampling is independent owned harness code (no implicit test-runner helper
+adoption). Only ENOENT/ESRCH while reading `/proc` is benign disappearance.
+Permission/IO errors, malformed counters and absent VmRSS for a live owned member
+fail execution and invoke owned cleanup. An explicitly rechecked zombie/dead
+member may have zero RSS. An unreadable stat also fails rather than declaring an
+unknown process foreign. Focused injections distinguish denied owned status from
+vanished members and verify Popen cleanup after accounting failure.
