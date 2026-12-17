@@ -1,9 +1,17 @@
 # Issue 30 source handoff
 
 Owned branch: `codex/issue30-hostile-sites`, PR237 only. Current rebase base:
-`cbd2219e9e8d3c585fb885114689c7ebd757084e`. Merged Route/pump/outfit assets and the
+`700b3a5fd8e9795672fdb25118d4416b7fc852eb`. Merged Route/pump/outfit assets and the
 canonical serial test inventory are retained. No pending implementation branch
 was adopted. Root owns conflict review, full test admission, readiness and merge.
+
+Depends on #247 at exact integration head
+`388784c36d47cf860a2ed6881bb59bde475dc1d0`. Pump is explicitly merged into this
+branch as source preparation while its own combined rerun remains active; it is
+not treated as merged main or as passing evidence for this new Hostile head.
+The captured-WAL hydration fix and rich/manual/eight-tier assertions are retained
+unchanged. No additional Pump behavior is implemented here. Current main was
+fetched again after the union and remained at the literal base above.
 
 The full source behavior and ownership protocol are described in
 [ISSUE_30_DURABILITY.md](ISSUE_30_DURABILITY.md). That document supersedes the old
