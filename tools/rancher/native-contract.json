@@ -21,7 +21,7 @@
         "entity: Entity",
         "items: Entity[]"
       ],
-      "purpose": "Exact native animal and actual dropped item identities; native shearing/laying event coverage still needs engine probe"
+      "purpose": "Published exact-source fields when this event emits; actual be99 native shearing produced fleece/wool/wear but NO source event, so coverage is NOT established and wool automation remains held"
     },
     {
       "api": "world.beforeEvents.entityItemPickup",
@@ -60,5 +60,13 @@
     "Native private carrier pickup and moveItem with metadata, full/dead recipients, reload",
     "Native autonomous cow milk and native species feeding/love/cooldown route; no complete route implemented or qualification claim"
   ],
-  "proof_status": "Official pinned declarations inspected; no new BDS execution; mocks test ports only"
+  "proof_status": "Official pinned declarations inspected; no new BDS execution; mocks test ports only",
+  "native_observations": {
+    "source": "be99b025f589ad3732faa14958abdf4d07814b7f",
+    "smoke_scope": "Generic metadata only; exact new source requires fresh smoke",
+    "metadata_restart_result_sha256": "81c015f7cff55756427a1b04bc27560b9da84826e969565c8f0d48becc1b2d0a",
+    "shear_failed_result_sha256": "27cb64ec7e0fb3efd9d1a633ca1e8c0faceef6338a300abf9d1790361a6f51c2",
+    "failure": "Native fleece=true/wool1/tool damage18/name+lore retained; source event proof absent. Workflow FAILED, no qualification.",
+    "scope_limit": "This excludes that tested event proof route only, not shearing or all native routes. Diagnostic hopper/census is NOT producer proof."
+  }
 }

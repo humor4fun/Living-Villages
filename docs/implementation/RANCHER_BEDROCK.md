@@ -174,3 +174,41 @@ historical evidence and are not the new launch route. Natural egg windows and
 the custom native entity data profiles still require reviewed harness extensions
 and separate admission. Production milk/native breeding remain incomplete;
 full issue50 acceptance and both-parent/reserve/population guards are unchanged.
+
+## be99 actual source-event failure and priority repair
+
+Root's same-source BDS1.26.71.1 metadata restart passed both clean phases; this
+proves its two declared native inventory items survived a clean same-world
+restart, not Rancher crash atomicity or a new source head. Native shear FAILED
+at tick44: fleece changed, one wool existed, shears damage17→18 and name/lore
+matched, but `entityItemDrop` supplied no source proofs. Native exit0/group
+empty and eight postguards do not convert failed workflow/EOF/clean-stop into
+a pass. Exact receipts are pinned in `tools/rancher/native-contract.json`; the
+failed attempt/world must never be retried or overwritten.
+
+Production now keeps an observed-but-unproven pulse on the original native
+owner across reload and fleece regrowth. It issues no second pulse, credit,
+pickup or refund. Loose items in the action cell refuse a new pulse. Even real
+fleece/tool changes or nearby wool cannot substitute for exact source proof.
+The original `native_shear` assertion remains unchanged.
+
+A separate `shear-diagnostic.json` proposes an empty-cell negative native pulse,
+one eligible fixture sheep, a sealed glass cell and real native hopper→barrel
+custody. It traces native item entity initialization causes, drop events and
+container transitions without constructing wool, copying native outputs or
+rebuilding stacks. Foreign cargo, loose/unsettled output, changed shell or
+extra occupants reject the fixture. A diagnostic observation always returns
+`HELD_UNPROVEN_DIAGNOSTIC_ONLY`, zero credit and `productionMayAdopt:false`,
+even when native action and cargo facts match. A causal test chamber or Spawned
+notification alone cannot establish a production animal producer identity.
+This is a bounded investigation of a possible acquisition route, not a weakened
+positive shear qualification or enabled autonomous delivery feature.
+
+Exact2.9 declarations inspected from the pinned official npm archive specify
+`entity`/`items` for the drop event and `entity`/`cause` for entity initialization;
+they do not promise that dispenser sheep loot emits the former. Pinned primary
+API references are in `tools/rancher/probe/research.json` and the archive/hash in
+`tools/rancher/native-contract.json`. Actual event coverage must be established
+on the actual engine. Native eggs, milk and species feeding/mating, original
+both-parent guards, reserves/caps and full custody/recovery remain open scope.
+No historical native pass transfers after this repair changes source identity.

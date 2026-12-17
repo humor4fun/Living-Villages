@@ -8,7 +8,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 async function moduleAt(name,exports){const context=vm.createContext({});const native=new vm.SyntheticModule(Object.keys(exports),function(){for(const [key,value] of Object.entries(exports))this.setExport(key,value);},{context});const fixture=new vm.SyntheticModule(['waitForBlocks'],function(){this.setExport('waitForBlocks',async()=>[]);},{context});const mod=new vm.SourceTextModule(read('tools/rancher/harness/'+name+'.js'),{context});await mod.link(spec=>spec==='@minecraft/server'?native:fixture);await mod.evaluate();return mod.namespace;}
 const actions=()=>moduleAt('actions',{world:{},system:{},ItemStack:class{},BlockPermutation:{},EntityInitializationCause:{}});
 test('Rancher harness manifests seal exact current closure and finite existing interface',()=>{
- for(const name of ['shear','milk','feed','custody']){const spec=JSON.parse(read('tools/rancher/harness/'+name+'.json'));assert.deepEqual(Object.keys(spec).sort(),['schema','stage','api','min_engine','entry','files','cases','restart_cases','max_ticks'].sort());assert.equal(spec.api,'2.9.0');assert.deepEqual(spec.min_engine,[1,26,40]);assert(spec.max_ticks<=1200);for(const file of spec.files)assert.equal(createHash('sha256').update(read(file.path)).digest('hex'),file.sha256);assert.equal(spec.stage==='restart',spec.restart_cases.length>0);}
+ for(const name of ['shear','milk','feed','custody','shear-diagnostic']){const spec=JSON.parse(read('tools/rancher/harness/'+name+'.json'));assert.deepEqual(Object.keys(spec).sort(),['schema','stage','api','min_engine','entry','files','cases','restart_cases','max_ticks'].sort());assert.equal(spec.api,'2.9.0');assert.deepEqual(spec.min_engine,[1,26,40]);assert(spec.max_ticks<=1200);for(const file of spec.files)assert.equal(createHash('sha256').update(read(file.path)).digest('hex'),file.sha256);assert.equal(spec.stage==='restart',spec.restart_cases.length>0);}
 });
 test('Rancher shear assertion requires real fleece, source items, durability and metadata together',async()=>{
  const {assertShear}=await actions(),good={sheared:true,wool:2,damage:18,metadata:true,proven:true};assertShear(good);
@@ -33,4 +33,10 @@ test('Rancher same-world reload settles original physical recipient without cons
 });
 for(const failure of ['duplicate','missing','corrupt','sentinel'])test('Rancher same-world reload holds '+failure+' without settling or recreation',async()=>{
  const f=reloadFixture({[failure]:true}),mod=await moduleAt('custody',f.exports);await assert.rejects(()=>mod.run({phase:'restart',identity:{probe_uuid:f.token},case:async(id,fn)=>fn()}));assert.equal(JSON.parse(f.properties.get('lv_probe:rancher_custody')).phase,'moving');assert.deepEqual(f.counts(),{constructions:0,moves:0});
+});
+
+test('Rancher diagnostic refuses contamination/incomplete custody and never upgrades causal facts to producer authority',async()=>{
+ const mod=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});const good={sourceOnlyTool:true,baselineItems:0,baselineCargo:0,baselineDamage:17,sheared:true,damage:18,metadata:true,interference:false,foreignItems:0,looseItems:0,hopperItems:0,receivedWool:2};
+ const result=mod.assessDiagnostic(good);assert.equal(result.productionMayAdopt,false);assert.equal(result.credited,0);assert.equal(result.status,'HELD_UNPROVEN_DIAGNOSTIC_ONLY');
+ for(const patch of [{sourceOnlyTool:false},{baselineItems:1},{baselineCargo:1},{baselineDamage:18},{sheared:false},{damage:17},{metadata:false},{interference:true},{foreignItems:1},{looseItems:1},{hopperItems:1},{receivedWool:0},{receivedWool:4},{receivedWool:NaN}])assert.throws(()=>mod.assessDiagnostic({...good,...patch}));
 });

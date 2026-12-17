@@ -83,6 +83,27 @@ test('Rancher native port: shearing invokes a real dispenser pulse, awaits exact
  s.animals[0].flags.add('minecraft:is_sheared');tool.damage++;const item=s.drop(s.animals[0].id,'minecraft:white_wool');s.rancher.step({id:s.actor.id},s.v,s.actor,20);assert(s.pickup(id,item));s.rancher.reconcile();
  assert.equal(s.read(s.options.shear.power).typeId,'minecraft:air');assert.equal(dispenser.inventory.getItem(0).opaque,opaque);assert.equal(dispenser.inventory.getItem(0).damage,18);assert.equal(s.cart.inventory.getItem(0).typeId,'minecraft:white_wool');assert.equal(s.rancher.records.get(id).remaining,0);
 });
+test('Rancher native port: real-looking fleece/tool/wool without native source event holds original pulse across reload/regrowth',()=>{
+ const s=fixture('sheep');s.options.shear={dispenser:{x:1,y:64,z:4},power:{x:0,y:64,z:4}};
+ const dispenser=s.block(s.options.shear.dispenser,'minecraft:dispenser',{facing_direction:5});s.blocks.set(s.key(s.options.shear.dispenser),dispenser);
+ for(const p of [{x:3,y:64,z:4},{x:2,y:64,z:3},{x:2,y:64,z:5}])s.blocks.set(s.key(p),s.block(p,'minecraft:oak_fence'));
+ const opaque=Symbol('unknown-tool-component'),tool={typeId:'minecraft:shears',amount:1,damage:17,opaque,getComponent(name){return name==='minecraft:durability'?{damage:this.damage}:undefined;}};dispenser.inventory.slots.set(0,tool);s.animals[0].location={x:2.5,y:64,z:4.5};s.animals[1].location={x:6,y:64,z:6};
+ const id=s.register();s.rancher.order(s.player,id,'wool',1);
+ s.rancher.step({id:s.actor.id},s.v,s.actor,0);const sequence=s.rancher.records.get(id).operation.sequence;
+ s.animals[0].flags.add('minecraft:is_sheared');tool.damage++;
+ const loose=s.dimension.spawnEntity('minecraft:item',{x:2.5,y:64,z:4.5});loose.stack={typeId:'minecraft:white_wool',amount:1,opaque:Symbol('original-native-candidate')};
+ assert.throws(()=>s.rancher.step({id:s.actor.id},s.v,s.actor,20),/source\/drop proof/);assert.equal(s.read(s.options.shear.power).typeId,'minecraft:air');assert.equal(s.rancher.records.get(id).operation.sequence,sequence);assert.equal(s.rancher.records.get(id).operation.nativeShearedObserved,true);assert.equal(loose.getDynamicProperty(RANCHER.proof),undefined);
+ s.reload();s.rancher.reconcile();assert.equal(s.owner(id).inventory.slots.size,0);assert.equal(s.cart.inventory.slots.size,0);assert.equal(s.rancher.records.get(id).remaining,1);assert.equal(tool.damage,18);assert.equal(dispenser.inventory.getItem(0).opaque,opaque);
+ s.animals[0].flags.delete('minecraft:is_sheared');assert.throws(()=>s.rancher.step({id:s.actor.id},s.v,s.actor,40),/regrowth never/);assert.equal(s.rancher.records.get(id).operation.sequence,sequence);assert.equal(s.read(s.options.shear.power).typeId,'minecraft:air');assert(loose.isValid);assert.throws(()=>s.rancher.order(s.player,id,'wool',1),/Settle original/);
+});
+test('Rancher native port: loose-cell contamination refuses before real pulse/tool mutation',()=>{
+ const s=fixture('sheep');s.options.shear={dispenser:{x:1,y:64,z:4},power:{x:0,y:64,z:4}};
+ const dispenser=s.block(s.options.shear.dispenser,'minecraft:dispenser',{facing_direction:5});s.blocks.set(s.key(s.options.shear.dispenser),dispenser);
+ for(const p of [{x:3,y:64,z:4},{x:2,y:64,z:3},{x:2,y:64,z:5}])s.blocks.set(s.key(p),s.block(p,'minecraft:oak_fence'));
+ const opaque=Symbol('unknown-tool-component'),tool={typeId:'minecraft:shears',amount:1,damage:17,opaque,getComponent(name){return name==='minecraft:durability'?{damage:this.damage}:undefined;}};dispenser.inventory.slots.set(0,tool);s.animals[0].location={x:2.5,y:64,z:4.5};s.animals[1].location={x:6,y:64,z:6};
+ const id=s.register();s.rancher.order(s.player,id,'wool',1);
+ const loose=s.dimension.spawnEntity('minecraft:item',{x:2.5,y:64,z:4.5});loose.stack={typeId:'minecraft:white_wool',amount:1};assert.throws(()=>s.rancher.step({id:s.actor.id},s.v,s.actor,0),/contamination/);assert.equal(s.rancher.records.get(id).operation,undefined);assert.equal(tool.damage,17);assert.equal(s.read(s.options.shear.power).typeId,'minecraft:air');assert(loose.isValid);
+});
 test('Rancher native port: home/station/death and changed native drop identities pause rather than create substitutes',()=>{
  const s=fixture(),id=s.register();s.rancher.order(s.player,id,'eggs',1);const item=s.drop(s.animals[0].id);s.rancher.step({id:s.actor.id},s.v,s.actor,0);
  s.blocks.set(s.key(s.station),s.block(s.station,'minecraft:air'));assert.equal(s.pickup(id,item),false);assert.equal(s.owner(id).inventory.slots.size,0);

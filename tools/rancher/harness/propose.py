@@ -9,7 +9,7 @@ def proposal():
     head,tree,base=git('rev-parse','HEAD'),git('rev-parse','HEAD^{tree}'),git('rev-parse','origin/main')
     if git('status','--porcelain'):raise ValueError('Commit clean source before binding proposal')
     rows=[]
-    for mode in ['smoke','metadata-restart','shear','milk','feed','custody']:
+    for mode in ['smoke','metadata-restart','shear','shear-diagnostic','milk','feed','custody']:
         path='tools/bedrock/'+('smoke.json' if mode=='smoke' else 'restart.json') if mode in ['smoke','metadata-restart'] else 'tools/rancher/harness/'+mode+'.json'
         spec=json.loads((ROOT/path).read_text())
         for row in spec['files']:
