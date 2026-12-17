@@ -19,7 +19,7 @@ class RequiredTests(unittest.TestCase):
         self.reg = self.root / 'java/src/gametest/resources/fabric.mod.json'; self.reg.parent.mkdir(parents=True)
         self.reg.write_text(json.dumps({'entrypoints': {'fabric-gametest': ['a.A']}}))
         self.src = self.root / 'java/src/gametest/java/a/A.java'; self.src.parent.mkdir(parents=True)
-        self.src.write_text('package a; public class A implements FabricGameTest { @GameTest(templateName="empty") public void first() {} @GameTest() public void second() {} }')
+        self.src.write_text('package a; import net.fabricmc.fabric.api.gametest.v1.FabricGameTest; public class A implements FabricGameTest { @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE) public void first() {} @GameTest(templateName="fabric-gametest-api-v1:empty") public void second() {} }')
         self.unit = self.root / 'Unit.java'; self.unit.write_text('package a; class Unit { @Test void one() {} }')
         self.manifest = v.inventory(self.root, ['Unit.java'])
         self.start = time.time() - 1
@@ -41,7 +41,7 @@ class RequiredTests(unittest.TestCase):
         self.manifest = v.inventory(self.root, ['Unit.java'])
         self.assertEqual(self.check()['required_cases'], 3)
         other = self.src.parent / 'B.java'
-        other.write_text('package b; class B implements FabricGameTest { @GameTest() public void first() {} }')
+        other.write_text('package b; class B implements FabricGameTest { @GameTest(templateName="fabric-gametest-api-v1:empty") public void first() {} }')
         self.reg.write_text('{"entrypoints":{"fabric-gametest":["a.A","b.B"]}}')
         self.manifest = v.inventory(self.root, ['Unit.java'])
         # Unqualified results cannot borrow a matching method from another class.
@@ -100,8 +100,8 @@ class FabricReportTests(unittest.TestCase):
         package, short = clazz.rsplit('.', 1)
         path = self.root / ('java/src/gametest/java/' + clazz.replace('.', '/') + '.java')
         path.parent.mkdir(parents=True, exist_ok=True)
-        annotation = 'GameTest()' if kind == 'server' else 'Test'
-        path.write_text('package ' + package + '; public class ' + short +
+        annotation = 'GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)' if kind == 'server' else 'Test'
+        path.write_text('package ' + package + '; ' + ('import net.fabricmc.fabric.api.gametest.v1.FabricGameTest; ' if kind == 'server' else '') + 'public class ' + short +
                         (' implements FabricGameTest' if kind == 'server' else '') + ' {' +
                         ''.join('@' + annotation + ' public void ' + name + '() {}' for name in methods) + '}')
         if kind == 'server':
@@ -254,6 +254,159 @@ class JunitSignatureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'changed'): v.verify(self.root, self.manifest, rows, self.start)
         os.utime(path, (1, 1))
         with self.assertRaisesRegex(ValueError, 'Stale'): self.check()
+
+
+class DeclaredTemplateTests(unittest.TestCase):
+    """Source-bound synthetic XML only; no native metadata/gameplay qualification."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.reg = self.root / 'java/src/gametest/resources/fabric.mod.json'
+        self.reg.parent.mkdir(parents=True)
+        self.reg.write_text(json.dumps({'entrypoints': {'fabric-gametest': ['example.NativeCases']}}))
+        self.src = self.root / 'java/src/gametest/java/example/NativeCases.java'
+        self.src.parent.mkdir(parents=True)
+        self.original = ('package example; import net.fabricmc.fabric.api.gametest.v1.FabricGameTest; '
+            'public class NativeCases implements FabricGameTest { '
+            '@GameTest(templateName="living_villages:clearing_support", batchId="focus,one", tickLimit=3000) public void first() {} '
+            '@GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE) public void second() {} '
+            '@GameTest(templateName="example:other/path") public void third() {} }')
+        self.src.write_text(self.original)
+        self.manifest = v.inventory(self.root)
+        self.start = time.time() - 1
+        self.report = self.root / 'report.xml'
+        self.valid = [('living_villages:clearing_support', 'nativecases.first'),
+                      ('fabric-gametest-api-v1:empty', 'nativecases.second'),
+                      ('example:other/path', 'nativecases.third')]
+        self.write(self.valid)
+
+    def write(self, rows):
+        suite = v.ET.Element('testsuite', tests=str(len(rows)), failures='0', errors='0', skipped='0')
+        for clazz, name in rows:
+            v.ET.SubElement(suite, 'testcase', classname=clazz, name=name)
+        v.ET.ElementTree(suite).write(self.report)
+
+    def check(self, manifest=None):
+        return v.verify(self.root, self.manifest if manifest is None else manifest,
+                        [{'kind': 'server', 'path': str(self.report), 'sha256': v.sha(self.report)}], self.start)
+
+    def other(self, package, short, template):
+        path = self.root / ('java/src/gametest/java/' + package.replace('.', '/') + '/' + short + '.java')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text('package ' + package + '; public class ' + short +
+                        ' implements FabricGameTest { @GameTest(templateName="' + template +
+                        '") public void first() {} }')
+        entries = json.loads(self.reg.read_text())
+        entries['entrypoints']['fabric-gametest'].append(package + '.' + short)
+        self.reg.write_text(json.dumps(entries))
+        self.manifest = v.inventory(self.root)
+
+    def test_each_method_binds_its_literal_or_imported_empty_template(self):
+        self.assertEqual(self.manifest['version'], 3)
+        self.assertEqual({c['name']: c['template_name'] for c in self.manifest['cases']},
+                         dict(first='living_villages:clearing_support', second='fabric-gametest-api-v1:empty', third='example:other/path'))
+        self.assertEqual(self.check()['required_cases'], 3)
+        self.write([(clazz, 'example.' + name + '()') for clazz, name in self.valid])
+        self.assertEqual(self.check()['required_cases'], 3)
+
+    def test_existing_java_class_and_absent_class_qualified_paths_remain_supported(self):
+        self.write([('example.NativeCases', 'first'), ('NativeCases', 'second()'), ('', 'example.NativeCases.third')])
+        self.assertEqual(self.check()['required_cases'], 3)
+
+    def test_wrong_template_method_borrowed_template_and_bare_names_refused(self):
+        for bad in [('unknown:clearing_support', 'nativecases.first'),
+                    ('fabric-gametest-api-v1:empty', 'nativecases.first'),
+                    ('example:other/path', 'nativecases.first'),
+                    ('LIVING_VILLAGES:clearing_support', 'nativecases.first'),
+                    ('living_villages:clearing_support', 'nativecases.second'),
+                    ('living_villages:clearing_support', 'first'), ('', 'first'),
+                    ('living_villages:clearing_support', 'wrong.NativeCases.first'),
+                    ('living_villages:clearing_support', 'nativecases.firstExtra')]:
+            self.write([bad, *self.valid[1:]])
+            with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+
+    def test_cross_class_template_borrowing_does_not_match_another_registered_method(self):
+        self.other('another', 'OtherCases', 'another:own_template')
+        rows = [*self.valid, ('another:own_template', 'othercases.first')]
+        self.write(rows); self.assertEqual(self.check()['required_cases'], 4)
+        self.write([*self.valid, ('living_villages:clearing_support', 'othercases.first')])
+        with self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+        self.write([('another:own_template', 'nativecases.first'), *rows[1:]])
+        with self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+
+    def test_shared_template_still_requires_unique_qualified_java_identity(self):
+        self.other('another', 'NativeCases', 'living_villages:clearing_support')
+        self.write([*self.valid, ('living_villages:clearing_support', 'another.nativecases.first')])
+        with self.assertRaisesRegex(ValueError, 'ambiguous'): self.check()
+        self.write([('living_villages:clearing_support', 'example.nativecases.first'),
+                    *self.valid[1:], ('living_villages:clearing_support', 'another.nativecases.first')])
+        self.assertEqual(self.check()['required_cases'], 4)
+
+    def test_different_templates_cannot_disambiguate_colliding_short_class_methods(self):
+        self.other('another', 'NativeCases', 'another:own_template')
+        self.write([*self.valid, ('another:own_template', 'another.nativecases.first')])
+        with self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+        self.write([('living_villages:clearing_support', 'example.nativecases.first'),
+                    *self.valid[1:], ('another:own_template', 'nativecases.first')])
+        with self.assertRaisesRegex(ValueError, 'unexpected'): self.check()
+        self.write([('living_villages:clearing_support', 'example.nativecases.first'),
+                    *self.valid[1:], ('another:own_template', 'another.nativecases.first')])
+        self.assertEqual(self.check()['required_cases'], 4)
+
+    def test_missing_duplicate_and_failed_cases_keep_strict_multiset_guards(self):
+        for rows in [self.valid[:2], [*self.valid, self.valid[0]], [self.valid[0], self.valid[0], self.valid[2]]]:
+            self.write(rows)
+            with self.subTest(rows=rows), self.assertRaisesRegex(ValueError, 'Missing/duplicate'): self.check()
+        self.write(self.valid); xml = v.ET.parse(self.report); v.ET.SubElement(xml.getroot()[0], 'failure'); xml.write(self.report)
+        with self.assertRaisesRegex(ValueError, 'Unsuccessful'): self.check()
+
+    def test_template_annotation_source_manifest_and_registration_drift_are_rejected(self):
+        for action in ('template-field', 'version', 'annotation', 'same-template-expression', 'source-comment', 'registration-bytes'):
+            self.src.write_text(self.original)
+            self.reg.write_text(json.dumps({'entrypoints': {'fabric-gametest': ['example.NativeCases']}}))
+            self.manifest = v.inventory(self.root); forged = copy.deepcopy(self.manifest)
+            if action == 'template-field': forged['cases'][0]['template_name'] = 'forged:value'
+            elif action == 'version': forged['version'] = 2
+            elif action == 'annotation': self.src.write_text(self.original.replace('living_villages:clearing_support', 'changed:template'))
+            elif action == 'same-template-expression': self.src.write_text(self.original.replace('FabricGameTest.EMPTY_STRUCTURE', '"fabric-gametest-api-v1:empty"'))
+            elif action == 'source-comment': self.src.write_text(self.original + '// changed source bytes')
+            else: self.reg.write_text(self.reg.read_text() + '\n')
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, 'manifest drift'): self.check(forged)
+
+    def test_comments_and_string_contents_do_not_supply_template_criteria(self):
+        source = self.original.replace('templateName="living_villages:clearing_support"',
+            '/* templateName="borrowed:comment" */ templateName="living_villages:clearing_support"')
+        source = source.replace('batchId="focus,one"', 'batchId="https://example.invalid/a,/*literal*/(text)"')
+        source = source.replace('public class NativeCases implements FabricGameTest {',
+            'public class NativeCases implements FabricGameTest { String fake="@GameTest() public void phantom() {}";')
+        self.src.write_text(source); self.manifest = v.inventory(self.root)
+        self.assertEqual(self.check()['required_cases'], 3)
+
+    def test_unsupported_template_expressions_annotations_and_class_shapes_fail_closed(self):
+        original_mark = '@GameTest(templateName="living_villages:clearing_support", batchId="focus,one", tickLimit=3000)'
+        marks = ['@GameTest()', '@GameTest', '@GameTest(templateName=TEMPLATE)',
+                 '@GameTest(templateName="living_villages:" + "clearing_support")',
+                 '@GameTest(templateName=chooseTemplate())',
+                 '@GameTest(templateName="""\nexample:other\n""")',
+                 '@GameTest(templateName="not_namespaced")', '@GameTest(templateName="example:path/../other")',
+                 '@GameTest(templateName="example:path//other")',
+                 '@GameTest(templateName="example:a", templateName="example:b")',
+                 '@GameTest(templateName="example:a", tickLimit=1_000)',
+                 '@GameTest(templateName="example:a", unreviewed={1,2})',
+                 '@net.minecraft.test.GameTest(templateName="example:a")']
+        for mark in marks:
+            self.src.write_text(self.original.replace(original_mark, mark))
+            with self.subTest(mark=mark), self.assertRaises(ValueError): v.inventory(self.root)
+        variants = [self.original.replace('import net.fabricmc.fabric.api.gametest.v1.FabricGameTest;', ''),
+                    self.original.replace('net.fabricmc.fabric.api.gametest.v1.FabricGameTest;', 'wrong.FabricGameTest;'),
+                    self.original.replace(' implements FabricGameTest {', ' implements FabricGameTest { Object FabricGameTest;'),
+                    self.original.replace('public class NativeCases', 'public class WrongClass'),
+                    self.original.replace('public class NativeCases', 'class Outer { public class NativeCases') + '}',
+                    self.original.replace(original_mark + ' public void first() {}', 'class Nested { ' + original_mark + ' public void first() {} }'),
+                    self.original.replace('living_villages:clearing_support', r'living_villages:\u0063learing_support')]
+        for source in variants:
+            self.src.write_text(source)
+            with self.subTest(source=source), self.assertRaises(ValueError): v.inventory(self.root)
 
 
 if __name__ == '__main__': unittest.main()

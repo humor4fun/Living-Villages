@@ -111,15 +111,18 @@ command/data in a fresh postrun verification freeze. Never derive it from a stal
 report. Require unchanged source/registration, bounded regular hash-matching fresh
 reports, nonempty well-formed XML, truthful suite counts, no failure/error/skip,
 and every required class/method identity exactly once across unit/server reports.
-Fabric's `classname="fabric-gametest-api-v1:empty"` describes the structure
-template, **not** the Java test class. That observed pinned template is accepted
-for server cases only when `name` exactly matches a qualified class-and-method
-identity from the source/registration inventory. Other template identifiers are
-unsupported until reviewed against runtime evidence. Java classname matching and
-absent classname support remain available. Short qualified names such as
+Fabric's `classname` describes the structure template, **not** the Java test
+class. Inventory version3 binds each server method's `template_name` from its own
+explicit authored `@GameTest` annotation. That method's exact template identifier
+(including `fabric-gametest-api-v1:empty` or a declared custom identifier) is
+accepted only with an exact qualified class-and-method report name. A template
+from another method/class cannot be borrowed. No namespace wildcard or XML-derived
+criteria are accepted. Java classname matching and absent-classname qualified
+name support remain available. Short qualified names such as
 `villagegametests.method` require exactly one class/method match across the entire
-inventory; method-only names, substrings and ambiguous short-class identities
-cannot use the template fallback. Missing,
+inventory; bare methods, substrings and ambiguous short-class identities cannot
+use the template fallback. Existing Java-class-plus-method report forms are
+unchanged; unit identity has no template fallback. Missing,
 extra, colliding or duplicate identities fail. Retain existing custody, quarry,
 Storekeeper and route verifiers as additional mechanic-specific gates; this helper
 supplies common complete accounting and does not copy their assertion frameworks.
@@ -224,8 +227,9 @@ verifier does not strip arbitrary parameters or infer a source type from XML.
 No-arg `method()` cannot stand in for `method(Path)`. Fabric qualified/template
 matching remains server-only. Existing duplicate/missing/unsuccessful-case,
 raw-report hash, freshness and unchanged-source checks continue to apply.
-Regenerate **new** version-2 manifests after review/merge; never rewrite an active
-or historical version-1 manifest or upgrade a failed run to passed.
+Regenerate **new** version-3 manifests after review/merge; unit parameter/display
+fields retain their version-2 meaning. Never rewrite active/historical version-1
+or version-2 manifests or upgrade a failed run to passed.
 
 For archived native compatibility proof, verify the manager's immutable input and
 archive inventories before/after, compare the entire relevant Java-source manifest
@@ -331,3 +335,48 @@ collection in tracked code using the existing exact required-case verifier.
 Preparation/static validation never launches native commands or grants admission.
 Adopt only after full own gates, independent review and confirmed merge. Keep
 ordinary own npm plans on merged canonical_plan.py and historical freezes intact.
+
+## Method-bound native templates (inventory version3)
+
+The conservative server grammar is a top-level `[public] [final] class Name
+implements FabricGameTest` in `Name.java`, with an unqualified `@GameTest(...)`
+directly preceding `[public] void method(...)`. Every method must explicitly
+provide exactly one `templateName`. Supported values are:
+
+- A plain, unescaped, canonical lowercase namespaced string literal, for example
+  `templateName="living_villages:clearing_support"` or `"example:path/name"`.
+  Namespace/path characters are `[a-z0-9_.-]` with single separating path slashes;
+  empty, `.` and `..` path segments are rejected.
+- Exactly `FabricGameTest.EMPTY_STRUCTURE`, with the explicit single-type import
+  `net.fabricmc.fabric.api.gametest.v1.FabricGameTest` and no shadowing declaration.
+  Its reviewed pinned value is `fabric-gametest-api-v1:empty`.
+
+The other reviewed annotation members are `batchId` (ordinary quoted Java string)
+and `tickLimit` (decimal digits); duplicate or other members fail closed. Commas,
+parentheses, URLs or comment-like text inside strings cannot supply annotation
+members. Comments are removed without changing source offsets; unrelated strings
+cannot register tests. Unicode escapes, escaped/text-block template literals,
+concatenations, aliases, method calls, omitted/default templates, qualified test
+annotations, nested test classes/methods and other unreviewed styles fail rather
+than guess their runtime meaning. This is not a Java compiler or constant evaluator.
+Extend the grammar only with owning tests and independent review of actual source
+and runtime behavior.
+
+Verification regenerates the entire inventory from the exact source before
+matching reports, including registration/source hashes and every method's template.
+Annotation changes (even changing a constant to an equal literal), source comments,
+manifest template tampering and registration drift therefore fail unchanged-source
+criteria. Template classname comparison is exact and case sensitive. Qualified
+server report names retain the existing Fabric case-folding/optional `()` contract,
+and must be exactly `Class.method` or `package.Class.method`; short-class ambiguity
+fails globally even if their declared templates differ; use the full package-class
+identity in that case. No bare method gains authority from a template classname.
+
+Source-derived metadata acceptance is **not** native engine metadata, template
+loading, callback composition, gameplay or harvest-conservation proof. Bind actual
+structure/resource/SDK bytes through existing source/runtime input guards, then
+run independently admitted native gates. A full inventory still requires every
+registered case: a partial report cannot silently satisfy it. Do not change a
+historical frozen inventory, copied helper or failed result; create a fresh bound
+version3 inventory/plan after review. Native/full test slots and guide/PDF/release
+artifact pauses are unchanged.
