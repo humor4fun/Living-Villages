@@ -74,7 +74,7 @@ export function createRancher(api){
   // registration stays preparing; it cannot infer that an unloaded owner is empty.
   save(draft);const c=dim().spawnEntity(RANCHER.carrier,{x:h.min.x+.5,y:h.min.y,z:h.min.z+.5});c.setDynamicProperty(RANCHER.owner,id);inventory(c);draft.carrier=c.id;draft.state='active';save(draft);return id;
  }
- function order(player,id,action,count){let r=current(id);authorized(player,r);ready(r);assertSettled(r);if(!['wool','eggs','milk','breed'].includes(action)||!Number.isSafeInteger(count)||count<1||count>4096)throw Error('Choose a native produce/breed order, quantity 1–4096');
+ function order(player,id,action,count){let r=current(id);authorized(player,r);if(r.state!=='active')throw Error('Only the current active herd may accept a new order');ready(r);assertSettled(r);if(!['wool','eggs','milk','breed'].includes(action)||!Number.isSafeInteger(count)||count<1||count>4096)throw Error('Choose a native produce/breed order, quantity 1–4096');
   if(action==='milk'||action==='breed')throw Error('Milk and breeding orders are not available yet; no supplies were consumed. Existing livestock keeps its natural behavior.');
   if(action==='wool'&&r.herd.species!=='sheep'||action==='eggs'&&r.herd.species!=='chicken')throw Error('Choose the registered species produce');r.action=action;r.remaining=count;r.reason='';save(r);
  }
