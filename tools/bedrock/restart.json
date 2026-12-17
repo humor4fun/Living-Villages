@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "restart.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/restart.js",
+      "target": "restart.js",
+      "sha256": "65b9952472f7c569defbdda21330ef092d287d42db4f3e7d12f156653893f0a6"
+    }
+  ],
+  "cases": [
+    "metadata_checkpoint"
+  ],
+  "restart_cases": [
+    "metadata_reload"
+  ],
+  "max_ticks": 1200
+}

@@ -1,0 +1,164 @@
+# Owned Bedrock probes (issue 267)
+
+This standard-library Linux launcher prepares a new private world, freezes a
+reviewable plan, and runs only a separately admitted BDS probe. It downloads
+nothing, accepts no arbitrary console commands or executable path, never resumes
+an old attempt, and never operates on a user world or a saved PID. Production
+pack UUIDs are untouched. This source is provisional until its pending gates pass.
+
+## Admission and freeze
+
+Code authoring and syntax checks do not grant preparation or execution. Request
+manager resource grants before offline subprocess suites, full npm/source gates,
+runtime inventory reads/preparation, or **any** BDS/Java/Gradle execution. N1,
+P/S/e05c/JDK and private Q providers remain protected; no discovery or copying.
+Retain configured model/medium effort and workspaceWrite/auto_review boundaries.
+
+1. Fetch/rebase main, commit clean source, and freeze applicable offline/npm/source
+   commands using `skills/living-villages-workflow/scripts/workflow.py freeze`.
+   Bind exact source/base/dependencies, tool closure and runtime fingerprints.
+   The helper's `run --slot-grant REF` records an externally authorized grant;
+   it never grants one. Do not run proposed test commands before admission.
+2. Request a preparation grant naming exact source head/tree, probe manifest hash,
+   absolute official engine root and official archive hash. No runtime is bundled.
+3. Prepare a unique attempt. This reads the full admitted runtime inventory and
+   archive; allow that I/O in the grant. Inspect the resulting ignored `plan.json`
+   and `plan.sha256` before requesting an execution slot for that exact plan.
+4. Execute once with the manager's plan-bound admission. A fresh source, base,
+   closure, engine, host tools, API, cases or probe requires a new freeze/grant.
+   Do not edit source while a plan is active. No retry overwrites evidence.
+
+Preparation admission JSON (a local binding, not authentication of authority):
+
+```json
+{"authority":"manager","grant":"EXACT_MANAGER_REFERENCE",
+ "source_head":"COMMITTED_HEAD","source_tree":"COMMITTED_TREE",
+ "probe_manifest_sha256":"SHA256_OF_TRACKED_PROBE_JSON",
+ "engine":"/absolute/admitted/engine","archive_sha256":"OFFICIAL_ARCHIVE_SHA256"}
+```
+
+```sh
+python3 tools/bedrock/runner.py prepare --attempt smoke-UNIQUE \
+  --probe tools/bedrock/smoke.json --preparation-admission /absolute/grant.json \
+  --engine /absolute/admitted/engine --version 1.26.71.1 \
+  --binary-sha BINARY_SHA256 --readme-sha README_SHA256 \
+  --inventory /absolute/admitted/inventory.json \
+  --archive /absolute/admitted/official.zip --archive-sha ARCHIVE_SHA256
+# Only after a separate exact-plan execution grant:
+python3 tools/bedrock/runner.py execute --attempt smoke-UNIQUE \
+  --plan-sha PLAN_SHA256 --admission /absolute/execution-grant.json
+```
+
+Execution admission is `{"authority":"manager","grant":"REFERENCE",
+"plan_sha256":"EXACT_SHA256"}`. The inventory supplies `archive_sha256` and
+`files` with relative path/bytes/sha256 rows; archive directory rows additionally
+use trailing `/`, zero bytes and octal `original_mode`. Full extracted file and
+directory inventories, binary, README and archive are checked before/after run.
+Use manager-provisioned approved inputs, never infer pins or scan for engines.
+
+## Native feature interface
+
+A tracked version-1 probe JSON has exactly these fields:
+`schema`, `stage` (`smoke`, `feature`, `restart`), `api` (explicit stable module
+version), `min_engine` (three integers; declaration only), `entry`, `files`,
+`cases`, `restart_cases`, `max_ticks` (1–1200). `files` is an explicit closed list
+of tracked `{path,target,sha256}` script/data inputs. Targets are relative to the
+private script directory, cannot traverse or replace reserved driver/config files,
+and are capped at 128 files/1MiB each. List all relative imports/data; closure
+completeness and script behavior require source review, not an inferred import
+scan. No external imports except the declared `@minecraft/server` API. Other
+modules/GameTest need a future separately reviewed adapter; declarations do not
+qualify methods. `run-config.js`, manifest and driver are generated and sealed.
+
+The entry exports `async function run(probe)`. `probe` exposes `phase`, immutable
+identity data, and `await probe.case('expected_id', async () => observation)`.
+Each case must assert its own feature outcomes and throw on failure. Observations
+alone do not prove a capability. The driver checks finite exact case lists and
+emits identity-bound READY/CASE_START/CASE_END/END or FATAL. The launcher sends
+only `scriptevent lv_probe:driver initial|restart` and `stop`, through owned pipes.
+It never interprets observations as commands. Script code is trusted reviewed
+probe code, not a sandbox for untrusted JavaScript.
+
+First qualify `smoke.json` on this exact source/runtime. It covers stable import
+and ItemStack clone metadata only. Then prepare `restart.json` in a **new** attempt
+with `--smoke-receipt /absolute/smoke/evidence/result.json`, and separately admit
+its two phases. The restart probe stores an actual native item in an entity
+inventory and compares its name/lore/dynamic property after a clean same-world
+restart. It does not reconstruct a passing native item from stored JSON.
+The entity/chunk setup is a proposed probe requiring native validation; failure
+must be repaired and resealed, never reported as engine acceptance.
+
+Feature owners provide their own reviewed manifest, case assertions and full
+closure, then obtain separate admission. Bakery/Rancher/food/payment/flow cases
+remain separate. No ItemInventoryComponent capability follows from a type
+signature, stable import, block/entity inventory, or these generic probes.
+
+## Isolation, cleanup and evidence
+
+The only launch path requires bwrap with private user/network/PID namespaces,
+read-only host and engine, private `/run`, `/tmp`, `/proc`, `/dev`. A fixed helper
+requires distinct network/PID namespace identities, exactly `lo`, already-UP
+private loopback (query only), and the pinned binary immediately before exec.
+There is no host-network fallback, interface mutation or arbitrary command mode.
+The inherited conservative BDS1.26.71.1 directory/output and loopback-port policy
+must itself be qualified; different engines may fail closed. The declared minimum
+1.26.40 is **not** runtime acceptance for that engine.
+
+Only fresh mode-0700 `.build-cache/bedrock/ATTEMPT` worlds are allowed. The world
+root's inode/device/owner and complete file inventory are bound; no world input,
+backup copying, crash mode or mixed snapshots exist. Optional restart is exactly
+one second phase in the same invocation, after positive clean-stop, zero-exit,
+EOF and no-live-owned-group receipts. It preserves world/probe/source/engine/API
+identity and rechecks immutable inputs and whole-world checkpoint before restart.
+
+Per phase: 90s wall, two CPUs, sampled owned-group RSS <=4GiB, 2MiB raw output,
+128MiB sampled private disk, <=1200 script ticks. Stop/TERM/KILL each wait <=10s;
+two phases plus cleanup have a 240s outer alarm. These sampled ceilings are not
+hard cgroup containment; admission may require a stricter external envelope.
+Output overflow retains the offending read (up to 16KiB), plus a bounded 16KiB
+cleanup tail; limits never turn truncation into success. Unknown wrappers, malformed
+JSON/duplicate fields, wrong phase/token/version, missing/duplicate/unexpected
+cases, native/script errors, invalid UTF-8, incomplete lines, stop failures and
+missing EOF fail closed. The one documented leading-NUL native WARN frame from
+Moat is preserved exactly; no general prefix/control stripping is accepted.
+
+Cleanup signals only the invocation's own process group. Linux WNOWAIT keeps the
+child unreaped until group cleanup, reserving its ID; reaped/saved PIDs never
+supply control authority. Positive receipts require no live group member, not
+merely zero RSS. Hard-killing the Python supervisor can interrupt receipts; keep
+STARTED evidence and request owner inspection rather than killing a saved PID.
+
+Raw phase logs, native typed outputs, failed world, immutable STARTED receipt and
+final result are retained; no cleanup deletes them. `evidence/result.json` records
+phase cases, identity, exact argv/console commands, exits, EOF/cleanup, measured
+limits, raw hashes, whole-world checkpoints, input postguards and grant reference.
+Review `plan.sha256`, hash each phase log, reparse exact expected cases and compare
+all postguards before accepting a result. CLI prints only a bounded summary.
+Workflow `verify`/`report` verifies the separate offline source preflight. A plan
+or STARTED receipt alone is never a pass.
+
+## Pending gates and Moat migration
+
+Offline test command, only after manager admission:
+`python3 -m unittest discover -s tests/bedrock_harness -p 'test_*.py'`.
+Full `npm test`, approved source-only checks and any applicable native checks
+also require exact-source grants. No guide/PDF/package/publication runs are needed
+under the artifact pause. Record commands, start/end, exits, log SHA256 and exact
+head/base/tree; preserve failures and keep mock, real headless BDS, hosted and
+device results separate. Both a newly admitted real smoke **and** same-world
+metadata restart must pass before this PR is ready. Fake tests alone cannot do so.
+
+Extraction provenance: PR236 commit
+`7d0251bd7751b13cd2f6aeee0a78068cb9b1cac1`, strict protocol, supervisor,
+namespace helper, directory/output guards and structure helper. No Moat gameplay
+module or real-run log is imported. The historical LV26 wire prefix and
+`Protocol(identity, version, cases, phase)` default tick bound remain, but the
+CLI/probe packaging and fixed driver are a deliberate migration. PR236's owner
+must rebase after integration, move Moat stages to explicit manifests/closures,
+use `probe.case`, remove its conflicting generic core and obtain fresh grants.
+Do not cherry-pick this tree into b273 or treat old plans as compatible. Existing
+Moat OBS records must name an active expected case. GameTest/lineage-specific
+CLI flags are not provided here; preserve those qualification requirements in
+an explicitly reviewed owner adapter rather than weaken generic admission.
+Run90919 on source4895/BDS1.26.71.1/API2.9 proves only its recorded capacity/private
+staging scope. It qualifies neither this extraction, restart nor minimum1.26.40.

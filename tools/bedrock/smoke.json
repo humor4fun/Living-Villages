@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "stage": "smoke",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "smoke.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/smoke.js",
+      "target": "smoke.js",
+      "sha256": "e8a52e67d4b51fc949f04bf292e232ccb60b2d3041a29fa4333b4818413366b3"
+    }
+  ],
+  "cases": [
+    "stable_import"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}
