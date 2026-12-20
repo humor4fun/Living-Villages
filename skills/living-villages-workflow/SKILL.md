@@ -115,3 +115,17 @@ source integration, runtime approval or release operation is provided. Adoption
 requires full exact-source gates, independent review and confirmed merge; retain
 all active/historical plans and use merged canonical_plan.py for ordinary own
 preflights. Synthetic fixtures are not full or native gates.
+
+## Completed-worker archive transport (issue 291)
+
+The separate tracked [manager skill](../living-villages-manager/SKILL.md) and
+[transport contract](../../docs/implementation/WORKER_CONTROL.md) describe the
+explicit `worker_control.py archive` action. It requires selected registry/socket/
+CWD/owner binding, human manager authorization, exclusive sender/executor control,
+fresh operation UUID and exact newest completed UUID/positive timestamp metadata.
+Only stable idle or positively completed not-loaded snapshots qualify. Its shared
+lock and durable write-ahead ambiguity receipt precede one selected-thread archive;
+only an empty ACK records `archived`. No automatic retry or filesystem cleanup is
+provided. Root separately owns post-ACK cleanup. This preflight skill grants no
+archive authority; live adoption remains held until own/combined gates, review
+and merge.
