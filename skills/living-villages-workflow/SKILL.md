@@ -129,3 +129,24 @@ only an empty ACK records `archived`. No automatic retry or filesystem cleanup i
 provided. Root separately owns post-ACK cleanup. This preflight skill grants no
 archive authority; live adoption remains held until own/combined gates, review
 and merge.
+
+## New complete ordinary plan preparation (issue 298)
+
+Read [ordinary preparation](../../tools/workflow/ORDINARY_PLAN.md) for the versioned
+`tools/workflow/ordinary_plan.py` adapter. After root admits static preparation,
+supply an exact committed source/base/dependency specification, approved pinned
+runtime/input/host references, explicit source/Python groups, finite limits and the
+selected worker's hash-bound live-admission selector. One prepare command delegates
+to canonical prepare, workflow freeze and actual-argv validation; it verifies
+original immutable runtime inputs but executes no tests or live host comparison.
+Large immutable bindings are streamed in place with workflow `--input`; parsed
+JSON control data has a separate 8 MiB ceiling. No runtime/cache copy is needed.
+The handoff retains source/canonical freezes and four distinct independently frozen
+runtime/qualified-host final guards, each with bounded observer capture and fresh
+output. The selected owner must attempt both guards for each actually-started phase
+through the existing independent finally route after every outcome, including
+revocation or earlier failure; do not use a fail-fast closing list. Static success
+is neither execution nor admission. Use merged helpers for this adapter's own real
+gates. Adoption needs full own/exact combined gates, review and confirmed merge;
+retain historical plans. Native scheduling/JVM policy, worker messaging/integration,
+artifacts and releases are outside this adapter.

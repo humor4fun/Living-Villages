@@ -331,3 +331,12 @@ collection in tracked code using the existing exact required-case verifier.
 Preparation/static validation never launches native commands or grants admission.
 Adopt only after full own gates, independent review and confirmed merge. Keep
 ordinary own npm plans on merged canonical_plan.py and historical freezes intact.
+
+For complete **new ordinary worker** bundles, the provisional
+[ordinary adapter](../workflow/ORDINARY_PLAN.md) composes this merged planner with
+source/Python observer data, workflow freezes, approved original input references
+and four independent final guards. It still validates the actual canonical argv
+with `canonical_plan.validate`; no hand-written npm substitute or old-plan rewrite
+is accepted. Preparation verifies immutable runtime inputs without executing tests.
+Use currently merged helpers, root grants and original approved inputs for that
+adapter's own qualification; candidate fixture success cannot self-qualify it.
