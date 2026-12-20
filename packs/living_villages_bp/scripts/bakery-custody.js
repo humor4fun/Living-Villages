@@ -44,41 +44,79 @@ function locate(o,from,to){
  });
 }
 function room(to,n){const slots=[];for(let s=0;s<to.size;s++)if(!to.getItem(s))slots.push(s);if(slots.length<n)throw Error(`Bakery output needs ${n} empty package slots; ingredients untouched or paid packages retained`);return slots.slice(0,n);}
-export function recoverBakery(o,{from,to,ItemStack,ready=()=>{}}){
- let found=locate(o,from,to);
- if(o.cancelRequested)return {state:'cancelled',reason:'Batch cancelled; retained native packages stay accessible. Spent ingredients are not refunded; no replay'};
- // Missing means unstarted or collected, never evidence authorizing another debit/credit.
- if(found.some(p=>!p))return {state:'cancelled',reason:'Batch package absent: unspent or collected. Inspect linked stores; no replacement food, milk or bucket'};
- if(found.some(p=>!['staged','paid'].includes(p.item.getDynamicProperty(PHASE))))throw Error('Unknown native batch phase; preserve packages');
- if(found.some(p=>p.output&&p.item.getDynamicProperty(PHASE)!=='paid'))throw Error('Staged package moved to output; restore it to input');
- ready();room(to,found.filter(p=>!p.output).length);
- // Staged before-images are NEVER authority to manufacture on recovery. An older source
- // snapshot can coexist with a collected paid package. Cancel incomplete conversion;
- // each already-paid milk bundle retains its exact one returned bucket, never a refund.
- if(found.some(p=>p.item.getDynamicProperty(PHASE)!=='paid'))return {state:'cancelled',reason:'Interrupted before complete conversion. Inspect accessible staged/paid bundles: unspent ingredients and any returned buckets remain; no further debit, refund or replacement food'};
- // The complete delivery loop is synchronous. The readiness gate above applies to
- // every move; a throwing move exits, and a later recovery rechecks the live site.
- // Re-scanning the whole oven area per package can exhaust the bounded world-read
- // budget and falsely report a missing home after a valid cake conversion.
- for(const p of found){if(p.output)continue;const slot=room(to,1)[0];p.inv.moveItem(p.n,slot,to);}
- return {state:'completed',reason:'Delivered paid native batch: '+bakeryDescription(o.service)};
+// This receipt records progress only, never native item contents or credit authority.
+// A staged item may be converted only under a durable converting receipt and only
+// while every participant is present. A paid receipt forbids replay of an older item.
+const allPaid=o=>(1<<parts(o).length)-1;
+function receipt(custody){return custody?.read();}
+function checkpoint(custody,value){
+ if(!custody?.write)throw Error('Durable bakery progress unavailable; supplies untouched');
+ custody.write(value);
 }
-export function prepareBakery({o,from,to,ItemStack,ready}){
+function legacy(o,found){
+ if(found.some(p=>!p||p.item.getDynamicProperty(PHASE)!=='paid'))throw Error('Legacy incomplete batch has no conversion receipt; preserve all native packages for inspection, no replay');
+ return allPaid(o);
+}
+export function recoverBakery(o,{from,to,ItemStack,ready=()=>{},custody}){
+ const found=locate(o,from,to);let journal=receipt(custody);
+ if(!journal){
+  // Pre-upgrade paid batches retain their original delivery route. Incomplete
+  // legacy operations cannot acquire new conversion authority retroactively.
+  legacy(o,found);
+  if(o.cancelRequested)return {state:'cancelled',reason:'Legacy paid cancellation: complete food and returns stay accessible; no debit or refund'};
+ }else{
+  if(journal.phase==='staging')return {state:'cancelled',reason:'Interrupted before conversion; all native ingredients remain unspent in accessible bundles'};
+  if(found.some(p=>p&&!['staged','paid'].includes(p.item.getDynamicProperty(PHASE))))throw Error('Unknown native batch phase; preserve packages');
+  for(const p of found.filter(Boolean)){
+   const paid=p.item.getDynamicProperty(PHASE)==='paid';
+   if((journal.paid&(1<<p.part))&&!paid)throw Error('Older staged package conflicts with durable paid receipt; restore coherent native packages, no replay');
+   if(p.output&&!paid)throw Error('Staged package moved to output; restore it to input');
+  }
+  if(journal.phase!=='paid'){
+   if(found.some(p=>!p))throw Error('Incomplete cake custody: return all marked native packages to linked stores; no replacement or cancellation of spent ingredients');
+   const spent=found.some(p=>p.item.getDynamicProperty(PHASE)==='paid')||journal.paid!==0;
+   if(o.cancelRequested&&!spent)return {state:'cancelled',reason:'Cancelled before conversion; native ingredients remain unspent'};
+   // Recovery of a started batch, including cancel requests, must complete its
+   // committed recipe. Staff/equipment/capacity shortages retain the pending intent.
+   ready();room(to,found.filter(p=>!p.output).length);
+   // Revalidate the entire remaining recipe on detached clones before any debit,
+   // including a reload that stopped after the converting receipt but before payment.
+   const prepared=new Map();
+   for(const p of found)if(p.item.getDynamicProperty(PHASE)!=='paid')prepared.set(p.part,paid(p.item,o,p.part,ItemStack));
+   for(const part of [...parts(o).slice(1),0]){
+    const p=found[part],bit=1<<part;
+    if(p.item.getDynamicProperty(PHASE)!=='paid'){
+     const transformed=prepared.get(part);
+     p.inv.setItem(p.n,transformed);p.item=transformed;
+    }
+    // A thrown write is resolved from the actual native paid marker next time.
+    // A thrown receipt write likewise never permits an acknowledged part to replay.
+    if(!(journal.paid&bit)){journal={phase:'converting',paid:journal.paid|bit};checkpoint(custody,journal);}
+   }
+   journal={phase:'paid',paid:allPaid(o)};checkpoint(custody,journal);
+  }
+ }
+ // Complete durable payment permits delivery of surviving packages. Missing paid
+ // packages may have been collected; neither a missing item nor JSON mints a copy.
+ ready();room(to,found.filter(p=>p&&!p.output).length);
+ for(const p of found){if(!p||p.output)continue;const slot=room(to,1)[0];p.inv.moveItem(p.n,slot,to);}
+ return {state:'completed',reason:'Delivered paid native batch: '+bakeryDescription(o.service)+(o.cancelRequested?'; cancellation arrived after payment began':'')};
+}
+export function prepareBakery({o,from,to,ItemStack,ready,custody}){
+ if(!custody?.write||!custody?.read)throw Error('Durable bakery progress unavailable; ingredients untouched');
  if(typeof from.moveItem!=='function')throw Error('Native whole-package delivery unavailable; ingredients untouched');
  const count=parts(o).length,slots=room(to,count);
  if(o.slot+count>from.size)throw Error('Cake needs main bundle plus three following input slots');
  for(const part of parts(o))paid(from.getItem(o.slot+part),o,part,ItemStack);
  return {reservation:{slot:slots[0],slots},attend:ready,commit(){
-  ready();room(to,count);const prepared=new Map();
-  for(const part of parts(o))prepared.set(part,paid(from.getItem(o.slot+part),o,part,ItemStack));
-  // Stage native identity without consuming anything. After interruption, missing participants
-  // cancel without replay. No JSON counter authorizes a replacement package.
+  ready();room(to,count);
+  for(const part of parts(o))paid(from.getItem(o.slot+part),o,part,ItemStack);
+  checkpoint(custody,{phase:'staging',paid:0});
   for(const part of parts(o)){
    const original=from.getItem(o.slot+part),copy=original.clone();inventory(copy);
    copy.setDynamicProperty(BAKER_BATCH,`${o.id}/${part}`);copy.setDynamicProperty(PHASE,'staged');from.setItem(o.slot+part,copy);
   }
-  // One synchronous attempt only. Prepared recovery never repeats a staged payment.
-  for(const part of [...parts(o).slice(1),0])from.setItem(o.slot+part,prepared.get(part));
-  return recoverBakery(o,{from,to,ItemStack,ready});
+  checkpoint(custody,{phase:'converting',paid:0});
+  return recoverBakery(o,{from,to,ItemStack,ready,custody});
  }};
 }

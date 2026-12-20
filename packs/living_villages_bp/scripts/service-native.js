@@ -16,7 +16,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    if(!accessible)throw Error("Store needs a clear standing space");
   }
  }
- function prepare(o){
+ function prepare(o,custody){
   sites(o);
   const from=stores.container(o.source),to=stores.container(o.destination);
   if(workerKey(o.source)===workerKey(o.destination)||from===to||
@@ -35,7 +35,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   if(slot<0)throw Error("Output storage is full; needs an empty slot");
   if(bakerOrder(o.service)){
    const attend=()=>{bakerReady(o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
-   return {...(bakeryBatch(o.service)?prepareBakery:prepareBread)({o,from,to,slot,ItemStack,ready:attend}),attend};
+   return {...(bakeryBatch(o.service)?prepareBakery:prepareBread)({o,from,to,slot,ItemStack,ready:attend,custody}),attend};
   }
   if(typeof from.moveItem!=="function")throw Error("Native whole-stack custody unsupported; original item remains in source");
   return {reservation:{slot},commit(){
@@ -45,9 +45,9 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    from.moveItem(o.slot,slot,to);
   }};
  }
- return {prepare,recover(o){
+ return {prepare,recover(o,custody){
   if(!bakerOrder(o.service)||o.bedrockCustody!==2)throw Error("Legacy handoff has no native bundle custody; preserve records and inspect stores");
   const from=stores.container(o.source),to=stores.container(o.destination);
-  return bakeryBatch(o.service)?recoverBakery(o,{from,to,ItemStack,ready:()=>{sites(o);bakerReady(o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error('Keep bakery stores within eight blocks of the Baker workstation');}}):recoverBread(o,{from,to,validate:()=>{sites(o);bakerReady(o);}});
+  return bakeryBatch(o.service)?recoverBakery(o,{from,to,ItemStack,custody,ready:()=>{sites(o);bakerReady(o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error('Keep bakery stores within eight blocks of the Baker workstation');}}):recoverBread(o,{from,to,validate:()=>{sites(o);bakerReady(o);}});
  }};
 }

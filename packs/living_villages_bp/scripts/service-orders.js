@@ -1,4 +1,4 @@
-import {BAKERY_SERVICES,bakerOrder} from './bakery-recipes.js';
+import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-recipes.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
  ...BAKERY_SERVICES,
@@ -14,6 +14,10 @@ const terminal=new Set(["completed","cancelled","paused"]);
 export function validateServiceOrder(o){
  const point=p=>p&&!p.entity&&[p.x,p.y,p.z].every(Number.isSafeInteger);
  if(!o||o.version!==1||typeof o.id!=="string"||!/^[-\w:]{1,100}$/.test(o.id)||typeof o.village!=="string"||typeof o.staff!=="string"||typeof o.role!=="string"||typeof o.service!=="string"||!Number.isSafeInteger(o.definition)||o.definition<1||typeof o.reason!=="string"||!point(o.source)||!point(o.destination)||!Number.isInteger(o.slot)||o.slot<0||o.slot>=54||!Number.isInteger(o.progress)||o.progress<0||o.progress>2||!["queued","waiting","working","prepared",...terminal].includes(o.state))throw Error("Unsupported service order; saved record preserved");
+ if(o.bakeryLedger!==undefined){
+  const j=o.bakeryLedger,count=1+(BAKERY_RECIPES[o.service]?.milk??0),mask=(1<<count)-1;
+  if(!bakeryBatch(o.service)||!j||Object.keys(j).sort().join(',')!=='paid,phase'||!['staging','converting','paid'].includes(j.phase)||!Number.isInteger(j.paid)||j.paid<0||j.paid>mask||j.phase==='staging'&&j.paid!==0||j.phase==='paid'&&j.paid!==mask)throw Error('Invalid bakery custody progress');
+ }
  if(o.gardenDemand!==undefined&&typeof o.gardenDemand!=='boolean')throw Error('Invalid garden demand marker');
  if(o.reservation&&(!Number.isInteger(o.reservation.slot)||o.reservation.slot<0||o.reservation.slot>=54))throw Error("Invalid service reservation");
  if(o.customer!==undefined&&(typeof o.customer!=="string"||o.customer.length>64))throw Error("Invalid service customer");
@@ -30,22 +34,31 @@ export function createServiceOrders({records,put,adapter,ready}){
   if([...records.values()].some(t=>t.staff===o.staff&&!terminal.has(t.state)))throw Error("Assigned staff already has a service order");
   if([...records.values()].filter(t=>t.village===o.village).length>=32)throw Error("Service order history is full (32); archive finished orders first");
   if(!SERVICE_DEFINITIONS[o.service]||o.definition!==1)throw Error("Service recipe is not registered");
-  return save({...o,...(bakerOrder(o.service)?{bedrockCustody:2}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
+  return save({...o,...(bakerOrder(o.service)?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
  }
  function step(id){
   let o=records.get(id);if(!o||terminal.has(o.state))return o;
+  const custody={read:()=>records.get(id)?.bakeryLedger,write:bakeryLedger=>{
+   try{o=save({...records.get(id),bakeryLedger});}
+   catch(error){
+    // Persistence may have reached disk before reporting failure. Never overwrite
+    // that newer receipt with a stale catch-path record; reopen it on recovery.
+    const fault=Error('Bakery progress persistence uncertain; retain native packages',{cause:error});fault.custodyCheckpoint=true;throw fault;
+   }
+  }};
   if(o.state==="prepared"){
    if(!bakerOrder(o.service)||o.bedrockCustody!==2)return save({...o,state:"paused",reason:SERVICE_RECOVERY});
    try{
     // Staff/site checks guard new delivery, but cancellation never needs to recreate or refund items.
     if(!o.cancelRequested)ready(o);
-    return save({...o,...adapter.recover(o)});
-   }catch(e){return save({...o,state:"prepared",reason:"Native bread bundle retained; "+String(e.message??e).slice(0,190)});}
+    const result=adapter.recover(o,custody);
+    return save({...o,...result});
+   }catch(e){if(e.custodyCheckpoint)return records.get(id);return save({...o,state:"prepared",reason:"Native baking custody retained; "+String(e.message??e).slice(0,190)});}
   }
   const d=SERVICE_DEFINITIONS[o.service];
   if(!d||d.version!==o.definition)return save({...o,state:"paused",reason:"Service definition unavailable; supplies untouched"});
   let plan;
-  try{ready(o);plan=adapter.prepare(o);}catch(e){const reason=String(e.message??e).slice(0,240);return o.state==="waiting"&&o.reason===reason?o:save({...o,state:"waiting",reason});}
+  try{ready(o);plan=adapter.prepare(o,custody);}catch(e){const reason=String(e.message??e).slice(0,240);return o.state==="waiting"&&o.reason===reason?o:save({...o,state:"waiting",reason});}
   if(plan.attend){
    o=save({...o,reservation:plan.reservation});
    try{plan.attend();}catch(e){return save({...o,state:"waiting",reason:String(e.message??e).slice(0,240)});}
@@ -54,14 +67,17 @@ export function createServiceOrders({records,put,adapter,ready}){
   // No yields between final validation and native handoff. Players remain free
   // to edit stores between ticks; each plan is fresh and capacity checked first.
   o=save({...o,state:"prepared",reservation:plan.reservation,reason:"Native handoff prepared"});
-  try{plan.commit();}catch(e){
+  let result;
+  try{result=plan.commit();}catch(e){
+   if(e.custodyCheckpoint)return records.get(id);
    if(bakerOrder(o.service)&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
    return save({...o,state:"paused",reason:SERVICE_RECOVERY});
   }
+  if(bakeryBatch(o.service)&&result)return save({...o,...result});
   return save({...o,state:"completed",reason:o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":bakerOrder(o.service)?"Food order completed: paid native food package delivered":"Delivered one whole native stack"});
  }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
-  if(bakerOrder(o.service)&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:"Cancel requested; retained native bundle will not be refunded or replayed"});
+  if(bakerOrder(o.service)&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
   return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
  function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
