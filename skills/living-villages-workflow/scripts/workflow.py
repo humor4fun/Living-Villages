@@ -5,6 +5,7 @@ import contextlib
 import datetime as dt
 import fcntl
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -153,6 +154,7 @@ def lock(state):
 
 def freeze(args):
     root = Path(git(args.root, 'rev-parse', '--show-toplevel')).resolve()
+    admission_check(args, {'root': str(root)})
     state = Path(args.state).resolve()
     stable_state(root, state)
     plan = read(args.plan)
@@ -160,6 +162,9 @@ def freeze(args):
         raise ValueError('plan must be a nonempty JSON array')
     names = set()
     tools = [str(Path(__file__).resolve())]
+    helper_root = Path(__file__).resolve().parents[3] / 'tools/workflow'
+    tools.extend(str(helper_root / name) for name in
+                 ('live_admission.py', 'worker_control.py', 'worktree_owners.py'))
     external = [str(Path(p).absolute()) for p in args.tool]
     runtime_names = set(args.runtime)
     external_binding = None
@@ -245,6 +250,7 @@ def freeze(args):
                       'closure_declaration': 'caller-supplied complete runtime dependency closure'}
             atomic(state / 'tool-bundle-manifest.json', bundle)
             tools.append(str(state / 'tool-bundle-manifest.json'))
+        admission_check(args, {'root': str(root)})
         frozen = {'schema_version': 1, 'kind': 'worker_preflight', 'root': str(root), 'created_at': now(),
                   'head_at_freeze': git(root, 'rev-parse', 'HEAD'), 'head_tree_at_freeze': git(root, 'rev-parse', 'HEAD^{tree}'),
                   'base_ref': args.base, 'dependency_refs': refs, 'tools_sha256': tool_hashes(tools), 'plan': plan,
@@ -282,9 +288,32 @@ def attempts(state):
     return [read(p) for p in sorted((state / 'attempts').glob('*.json'))]
 
 
+def admission_check(args, frozen):
+    selection = getattr(args, 'admission_selection', None)
+    sha = getattr(args, 'admission_selection_sha256', None)
+    if not selection and not sha:
+        return
+    if not selection or not sha:
+        raise ValueError('both admission selection path and SHA-256 are required')
+    directory = Path(__file__).resolve().parents[3] / 'tools/workflow'
+    # Reuse merged ownership validation without a daemon or any thread/history scan.
+    sys.path.insert(0, str(directory))
+    try:
+        spec = importlib.util.spec_from_file_location('live_admission', directory / 'live_admission.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        selected = module.load_selection(selection, sha)
+        if getattr(args, 'slot_grant', selected['grant']) != selected['grant']:
+            raise ValueError('live admission grant differs from recorded slot grant')
+        module.check(selected, frozen['root'])
+    finally:
+        sys.path.pop(0)
+
+
 def run(args):
     state = Path(args.state).resolve()
     frozen = read(state / 'freeze.json')
+    admission_check(args, frozen)
     with lock(state):
         # Taking the lock proves any previous runner no longer owns the state. Never signal its PID.
         previous = attempts(state)
@@ -298,6 +327,9 @@ def run(args):
         attempt = {'id': str(time.time_ns()) + '-' + uuid.uuid4().hex[:8], 'started_at': now(),
                    'manifest_sha256': frozen['manifest_sha256'], 'slot_grant': args.slot_grant,
                    'status': 'running', 'results': []}
+        if getattr(args, 'admission_selection', None):
+            attempt['live_admission'] = {'selection': args.admission_selection,
+                                         'sha256': args.admission_selection_sha256}
         record = state / 'attempts' / (attempt['id'] + '.json')
         atomic(record, attempt)
         child = None
@@ -314,10 +346,12 @@ def run(args):
 
         handlers = {sig: signal.signal(sig, cancel) for sig in (signal.SIGINT, signal.SIGTERM)}
         try:
+            admission_check(args, frozen)
             if not unchanged(frozen):
                 attempt.update(status='superseded', reason='source/base/dependency/tool drift')
             else:
                 for command in frozen['plan']:
+                    admission_check(args, frozen)
                     if canceled:
                         attempt['status'] = 'interrupted'
                         break
@@ -338,14 +372,17 @@ def run(args):
                     log_path = 'logs/' + attempt['id'] + '-' + str(len(attempt['results'])) + '.log'
                     result = dict(command, identity=identity, environment_sha256=env_hash, status='running', started_at=now(),
                                   completed_at=None, exit_code=None, log_path=log_path, log_sha256=None,
-                                  source_unchanged=None, reused=False)
+                                  source_unchanged=None, reused=False, child_started=False)
                     attempt['results'].append(result)
                     atomic(record, attempt)
                     (state / 'logs').mkdir(exist_ok=True)
                     with (state / log_path).open('wb') as log:
                         try:
+                            admission_check(args, frozen)
                             child = subprocess.Popen(command['argv'], cwd=frozen['root'], stdout=log,
                                                      stderr=subprocess.STDOUT, start_new_session=True, env=environment)
+                            result['child_started'] = True
+                            atomic(record, attempt)
                             deadline = None
                             while child.poll() is None:
                                 if canceled:
@@ -373,12 +410,18 @@ def run(args):
                         attempt['status'] = result['status']
                         break
                 else:
+                    admission_check(args, frozen)
                     attempt['status'] = 'interrupted' if canceled else 'passed' if unchanged(frozen) else 'superseded'
         except BaseException as error:
             if child is not None:
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(child.pid, signal.SIGKILL)
                 child.wait()
+            for result in attempt['results']:
+                if result['status'] == 'running':
+                    result.update(status='interrupted', completed_at=now())
+                    if (state / result['log_path']).is_file():
+                        result['log_sha256'] = file_hash(state / result['log_path'])
             attempt.update(status='interrupted', reason=type(error).__name__ + ': ' + str(error))
             raise
         finally:
@@ -693,11 +736,15 @@ def main():
     p.add_argument('--runtime', action='append', default=[], help='additional installed runtime executable name (node auto-bound for npm/node/env-node)')
     p.add_argument('--tool-binding', help='manager JSON with tools_sha256 mapping or bundle_path/tool_sha256 closure and archive/manifest hashes')
     p.add_argument('--dependency', action='append', default=[], metavar='LABEL=REF')
+    p.add_argument('--admission-selection', help='check current admission before preparation probes')
+    p.add_argument('--admission-selection-sha256')
     p.set_defaults(func=freeze)
     p = sub.add_parser('run', help='execute frozen tests; requires an existing manager grant')
     p.add_argument('--state', required=True)
     p.add_argument('--slot-grant', required=True)
     p.add_argument('--resume', action='store_true')
+    p.add_argument('--admission-selection', help='explicit immutable live-admission selector JSON')
+    p.add_argument('--admission-selection-sha256')
     p.set_defaults(func=run)
     for action in ('verify', 'report'):
         p = sub.add_parser(action, help='verify current bindings and recorded log hashes')
