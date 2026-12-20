@@ -25,6 +25,7 @@ final class BakerRecipe {
 
   static void validate(ServerWorld w, NbtCompound record) {
     if (!record.contains("recipe")) return;
+    if(TailorCustodyProtocol.present(record)){TailorRecipe.validate(w,record);return;}
     if (!record.getString("recipe").equals(ID) || record.getInt("recipeCustody") != 2)
       throw new IllegalStateException("Unsupported production recipe; preserve WAL");
     if (NativeCustody.terminal(record)) return;
@@ -56,6 +57,7 @@ final class BakerRecipe {
   }
 
   static ItemStack credit(ServerWorld w, NbtCompound record) {
+    if(TailorCustodyProtocol.present(record))return TailorRecipe.credit(w,record);
     validate(w, record);
     if (!record.contains("recipe")) return NativeStoreCustody.payload(w, record);
     if (!record.getBoolean("returning")) return decode(w, record.getCompound("creditPayload"));

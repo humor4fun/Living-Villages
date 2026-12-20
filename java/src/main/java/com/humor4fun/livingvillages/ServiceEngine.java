@@ -65,11 +65,14 @@ public final class ServiceEngine {
       String service,
       BlockPos source,
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
-  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);}
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission){
+    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID, TailorRecipe.ID).contains(service)
         || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
+        || service.equals(TailorRecipe.ID) && !staff.role().equals("tailor")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
+    if(service.equals(TailorRecipe.ID)){var check=new JsonObject();check.add("commission",commission);TailorRecipe.design(check);}
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -99,6 +102,7 @@ public final class ServiceEngine {
     o.addProperty("role", staff.role());
     o.addProperty("service", service);
     o.addProperty("definition", 1);
+    if(service.equals(TailorRecipe.ID))o.add("commission",commission.deepCopy());
     if(gardenDemand)o.addProperty("gardenDemand",true);
     o.addProperty("source", source == null ? staff.work.getLong("store") : source.asLong());
     o.addProperty(
@@ -184,9 +188,10 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
+    boolean tailor=o.get("service").getAsString().equals(TailorRecipe.ID);
     boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
-    var from = store(w, source, staff, !bakery);
-    var to = store(w, destination, staff, !bakery);
+    var from = store(w, source, staff, !(bakery||tailor));
+    var to = store(w, destination, staff, !(bakery||tailor));
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
     if (source.equals(destination)
         || from == to
@@ -212,6 +217,7 @@ public final class ServiceEngine {
     if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
       BakerRecipe.ingredient(from.getStack(input));
     }
+    if(tailor)TailorRecipe.transform(w,TailorRecipe.design(o),from.getStack(input));
     if (!o.get("service").getAsString().equals(BakerRecipe.ID) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
@@ -220,6 +226,7 @@ public final class ServiceEngine {
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
+      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);store(w,destination,staff);}
       if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
     });
   }

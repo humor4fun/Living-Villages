@@ -403,6 +403,17 @@ public final class VillageCommands {
                                                     serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          root.then(literal("tailororder")
+              .then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("slot",IntegerArgumentType.integer(1,54))
+              .then(argument("kind",StringArgumentType.word())
+              .then(argument("color",StringArgumentType.word())
+              .then(argument("pattern",StringArgumentType.word()).executes(c->run(c.getSource(),p->{
+                var t=town(p);var design=new JsonObject();
+                for(String key:List.of("kind","color","pattern"))design.addProperty(key,StringArgumentType.getString(c,key));
+                ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,null,false,design);
+                VillageWorkersUI.services(p,t);
+              })))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

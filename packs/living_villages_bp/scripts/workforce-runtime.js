@@ -1,3 +1,4 @@
+import {tailorContext} from './tailor.js';
 import {gardenReserves,gardenStation,gardenDelivery} from './gardener.js';
 import {farmerReserves,farmerHoused} from './farmer-plan.js';
 import {observeStock,nextStockMove,storekeeperStation} from "./storekeeper.js";
@@ -55,7 +56,7 @@ export function createWorkforce(options){
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
   world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
- },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
+ },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,loot:world.getLootTableManager?.(),tailorReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);tailorContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
   const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
   const job=records.get(o.staff);
   if(job?.role==='farmer'&&job.cropPlan||job?.role==='gardener'&&job.garden){

@@ -10,6 +10,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 
 public final class VillageBlocks {
+  public static final Item BANDAGE = Registry.register(Registries.ITEM, Identifier.of(LivingVillages.ID, "bandage"), new Item(new Item.Settings().maxCount(64)));
   public static final Item DRILL_BIT = Registry.register(Registries.ITEM, Identifier.of(LivingVillages.ID, "upgrade_drill_bit"), new Item(new Item.Settings().maxCount(64)));
   public static final Block LIGHT_PAVER =
       register(

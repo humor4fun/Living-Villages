@@ -48,6 +48,7 @@ public final class ServiceOrders {
   public static JsonObject validate(JsonObject o) {
     if (o == null) throw new IllegalArgumentException("Missing service order");
     integer(o, "version", 1, 2);
+    if(o.has("service")&&o.get("service").getAsString().equals(TailorRecipe.ID))TailorRecipe.design(o);
     if(o.has("gardenDemand")&&(!o.get("gardenDemand").isJsonPrimitive()||!o.getAsJsonPrimitive("gardenDemand").isBoolean()))throw new IllegalArgumentException("Invalid garden demand marker");
     integer(o, "slot", 0, 53);
     integer(o, "progress", 0, 2);
@@ -96,7 +97,7 @@ public final class ServiceOrders {
       if (state.equals("waiting") && o.get("reason").getAsString().equals(reason)) return o;
       return write(o, save, "waiting", reason);
     }
-    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
+    if (Set.of(BakerRecipe.ID,TailorRecipe.ID).contains(o.get("service").getAsString())) {
       var reserved = o.deepCopy();reserved.addProperty("outputSlot", plan.slot());save.accept(reserved);o=reserved;
       try { plan.attend().run(); } catch (IllegalArgumentException ex) { return write(o, save, "waiting", ex.getMessage()); }
     }

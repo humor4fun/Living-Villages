@@ -11,7 +11,7 @@ final class BakerCustodyProtocol {
       "recipe", "recipeCustody", "inputSnapshot", "creditPayload", "recipeStage", "remainder");
 
   static boolean present(NbtCompound r) {
-    return r != null && FIELDS.stream().anyMatch(r::contains);
+    return r != null && !TailorCustodyProtocol.present(r) && FIELDS.stream().anyMatch(r::contains);
   }
 
   static void require(NbtCompound r) {
