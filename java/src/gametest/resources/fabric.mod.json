@@ -28,7 +28,8 @@
       "com.humor4fun.livingvillages.ExplorerGameTests",
       "com.humor4fun.livingvillages.HouseholdPantryGameTests",
       "com.humor4fun.livingvillages.MillerGameTests",
-      "com.humor4fun.livingvillages.HerbalistGameTests"
+      "com.humor4fun.livingvillages.HerbalistGameTests",
+      "com.humor4fun.livingvillages.TailorGameTests"
     ]
   },
   "depends": {

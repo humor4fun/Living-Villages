@@ -27,7 +27,7 @@ function fixture(){
  return {records,persisted,request,item,slots,from,to,native,read,put,engine,reload,setFault:f=>{fault=f;},shortage:s=>{shortage=s;},get moves(){return moves;}};
 }
 test('Services register only implemented real input/output work; future recipes cannot run',()=>{
- assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['herbal_honey','herbal_stew','bakery_bread','bakery_cookies','bakery_pie','bakery_cake','miller_flour','baker_flour','household_pantry','baker_bread','storekeeper_sort','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.throws(()=>f.engine().enqueue({...f.request,service:'household_pantry'}),/pantry controls/);assert.equal(f.slots[0].get(0),f.item);
+ assert.deepEqual(Object.keys(SERVICE_DEFINITIONS),['tailor_commission','herbal_honey','herbal_stew','bakery_bread','bakery_cookies','bakery_pie','bakery_cake','miller_flour','baker_flour','household_pantry','baker_bread','storekeeper_sort','native_delivery']);const f=fixture();assert.throws(()=>f.engine().enqueue({...f.request,service:'baking'}),/not registered/);assert.throws(()=>f.engine().enqueue({...f.request,service:'household_pantry'}),/pantry controls/);assert.equal(f.slots[0].get(0),f.item);
 
 });
 test('Bedrock journal fixtures reject fractional/coerced numeric fields and preserve unsupported records',()=>{

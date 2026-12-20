@@ -209,7 +209,7 @@ public final class VillageWorkersUI {
         false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
+            "Tailor: /livingvillages tailororder <Tailor number> <bundle slot> <textile|bed|banner|bandage> <color> <plain|white_cross|black_border>. Supply real native inputs at an intact attended loom; bandages are materials without healing. Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"

@@ -1,5 +1,6 @@
 import {HERBAL_RECIPES,herbalService,clinicDestination} from './herbalist.js';
 import {EXPLORER_OBJECTIVES} from './explorer-evidence.js';
+import {TEXTILE_COLORS,TEXTILE_PATTERNS,textileRecipe} from './tailor.js';
 import {GARDEN_PLANTS} from './gardener.js';
 import {BAKERY_RECIPES,bakerOrder,bakeryDescription} from './bakery-recipes.js';
 import {PANTRY_FOOD,pantryHome} from './household-pantry.js';
@@ -103,18 +104,25 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  async function serviceMenu(player,v){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");
   const orders=[...workforce.services.records.values()].filter(o=>o.village===v.id);
-  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New delivery, milling or baking batch");
+  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New delivery, milling, baking or Tailor commission");
   if(!context(player,v)||choice===undefined)return;
   if(choice){
    const current=workforce.services.records.get(choice.id);if(!current)return;
    const finished=["completed","cancelled"].includes(current.state),inspect=current.service==='storekeeper_sort'&&current.state==='paused';
-   const result=await new ActionFormData().title(HERBAL_RECIPES[current.service]?.name??(current.service==='miller_flour'?"Milling order":bakerOrder(current.service)?"Bakery food order":current.service==='baker_flour'?"Flour bread":"Depot delivery")).body(`${current.id}\n${['miller_flour','baker_flour','baker_bread'].includes(current.service)?workforce.processingReport(current)+'\n':''}Customer: ${current.customer??"legacy order"}\n${bakerOrder(current.service)?bakeryDescription(current.service):"Whole native stack delivery"}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot(s) ${(current.reservation.slots??[current.reservation.slot]).map(n=>n+1).join(", ")}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
+   const result=await new ActionFormData().title(current.service==="tailor_commission"?"Tailor commission":HERBAL_RECIPES[current.service]?.name??(current.service==='miller_flour'?"Milling order":bakerOrder(current.service)?"Bakery food order":current.service==='baker_flour'?"Flour bread":"Depot delivery")).body(`${current.id}\n${['miller_flour','baker_flour','baker_bread'].includes(current.service)?workforce.processingReport(current)+'\n':''}Customer: ${current.customer??"legacy order"}\n${bakerOrder(current.service)?bakeryDescription(current.service):"Whole native stack delivery"}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot(s) ${(current.reservation.slots??[current.reservation.slot]).map(n=>n+1).join(", ")}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
    if(!result.canceled&&context(player,v)){if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
   }
-  const service=await select(player,"Choose service",["native_delivery","baker_bread","baker_flour","miller_flour",...Object.keys(BAKERY_RECIPES),...Object.keys(HERBAL_RECIPES)],s=>HERBAL_RECIPES[s]?.name??(s==='miller_flour'?"Mill: 3 wheat → 3 flour (native bundle)":s==='baker_flour'?"Bake: 3 flour → 1 bread (native bundle)":s==="native_delivery"?"Whole-stack depot delivery":bakeryDescription(s)));
+  const service=await select(player,"Choose service",["tailor_commission","native_delivery","baker_bread","baker_flour","miller_flour",...Object.keys(BAKERY_RECIPES),...Object.keys(HERBAL_RECIPES)],s=>s==='tailor_commission'?"Tailor: supplied textiles, beds, banners or bandages":HERBAL_RECIPES[s]?.name??(s==='miller_flour'?"Mill: 3 wheat → 3 flour (native bundle)":s==='baker_flour'?"Bake: 3 flour → 1 bread (native bundle)":s==="native_delivery"?"Whole-stack depot delivery":bakeryDescription(s)));
   if(!service||!context(player,v))return;
   if(herbalService(service))say(player,HERBAL_RECIPES[service].name+": "+Object.entries(HERBAL_RECIPES[service].inputs).map(([id,n])=>n+" "+id).join(", ")+". Supply one complete reusable recipe bundle with internal output capacity.");
-  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(!(bakerOrder(service)||service==='baker_flour')||r.role==="baker")&&(service!=='miller_flour'||r.role==='miller')&&(!herbalService(service)||r.role==='herbalist')),r=>r.name??r.id);if(!selected||!context(player,v))return;
+  let commission;
+  if(service==='tailor_commission'){
+   const kind=await select(player,'Commission',['textile','bed','banner','bandage'],x=>x);if(!kind||!context(player,v))return;
+   const color=kind==='bandage'?'white':await select(player,'Wool / finished color',TEXTILE_COLORS,x=>x);if(!color||!context(player,v))return;
+   const pattern=kind==='banner'?await select(player,'Native banner design',TEXTILE_PATTERNS,x=>x):'plain';if(!pattern||!context(player,v))return;
+   commission={kind,color,pattern};say(player,'Put these plain inputs in your supplied bundle: '+Object.entries(textileRecipe(commission).inputs).map(([id,n])=>n+' '+id.replace('minecraft:','').replaceAll('_',' ')).join(', ')+'. Bandages are material only; no healing.');
+  }
+  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(!(bakerOrder(service)||service==='baker_flour')||r.role==="baker")&&(service!=='miller_flour'||r.role==='miller')&&(!herbalService(service)||r.role==='herbalist')&&(service!=='tailor_commission'||r.role==='tailor')),r=>r.name??r.id);if(!selected||!context(player,v))return;
   const r=v.residents.find(r=>r.id===selected.id);if(!r)return;
   const job=workforce.getJob(v,r),source=job.store;
    const destinations=workforce.publicStores(v).filter(at=>{if(!herbalService(service))return true;try{clinicDestination(v,at,workforce.read,id=>world.getEntity(id));return true;}catch{return false;}});
@@ -123,7 +131,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    if(!context(player,v))return;
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
-  const slot=await select(player,herbalService(service)?"Complete Herbalist recipe bundle slot":["miller_flour","baker_flour"].includes(service)?"Ingredient bundle slot: three plain recipe ingredients":bakerOrder(service)?"Main ingredient bundle slot (cake: next 3 slots hold milk bundles)":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
+  const slot=await select(player,service==='tailor_commission'?"Supplied commission ingredient bundle":herbalService(service)?"Complete Herbalist recipe bundle slot":["miller_flour","baker_flour"].includes(service)?"Ingredient bundle slot: three plain recipe ingredients":bakerOrder(service)?"Main ingredient bundle slot (cake: next 3 slots hold milk bundles)":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
   if(slot===undefined||!context(player,v))return;
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error("Service identity counter is unavailable; original stores preserved");id="delivery:"+(++sequence);}while(world.getDynamicProperty("living_villages:service_"+id)!==undefined);
@@ -135,8 +143,8 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    const values=result.formValues.map(Number);if(values.some(n=>!Number.isInteger(n)||n<0||n>3456))throw Error('Use whole reserve/target counts 0–3456');
    policy={seedReserve:values[0],grainReserve:values[1],flourTarget:values[2]};
   }
-  workforce.services.enqueue({...policy,id,village:v.id,staff:r.id,role:r.role,customer:player.name,service,definition:1,source:{...source},destination:{...destination},slot});
-  say(player,(herbalService(service)?"Clinic demand queued. "+HERBAL_RECIPES[service].effect+" ":bakeryBatch(service)?bakeryDescription(service)+' queued. Food and returned buckets travel in reusable bundles. ':service==='miller_flour'?'Milling order queued: 3 wheat → 3 flour, with configured reserves and target. ':service==='baker_flour'?'Flour bread queued: 3 flour → 1 bread. ':service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
+  workforce.services.enqueue({...policy,id,village:v.id,staff:r.id,role:r.role,customer:player.name,service,...(commission?{commission}:{}),definition:1,source:{...source},destination:{...destination},slot});
+  say(player,(service==='tailor_commission'?"Tailor commission queued; native finished goods travel in the supplied bundle. ":herbalService(service)?"Clinic demand queued. "+HERBAL_RECIPES[service].effect+" ":bakeryBatch(service)?bakeryDescription(service)+' queued. Food and returned buckets travel in reusable bundles. ':service==='miller_flour'?'Milling order queued: 3 wheat → 3 flour, with configured reserves and target. ':service==='baker_flour'?'Flour bread queued: 3 flour → 1 bread. ':service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{

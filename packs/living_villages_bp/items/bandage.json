@@ -1,0 +1,22 @@
+{
+  "format_version": "1.21.90",
+  "minecraft:item": {
+    "description": {
+      "identifier": "living_villages:bandage",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Woven Bandage (material; no healing)"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "string"
+        }
+      },
+      "minecraft:max_stack_size": 64
+    }
+  }
+}

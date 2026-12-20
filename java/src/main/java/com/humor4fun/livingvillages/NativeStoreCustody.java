@@ -189,7 +189,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
-    if (HerbalRecipe.supports(r.getString("recipe"))) {
+    if (TailorCustodyProtocol.present(r) || HerbalRecipe.supports(r.getString("recipe"))) {
       BakerRecipe.validate(world, r); // Whole-kit recipes have no legacy stack remainder.
       return false;
     }

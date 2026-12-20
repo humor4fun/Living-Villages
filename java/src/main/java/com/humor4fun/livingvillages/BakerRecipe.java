@@ -35,6 +35,7 @@ final class BakerRecipe {
 
   static void validate(ServerWorld w, NbtCompound record) {
     if (!record.contains("recipe")) return;
+    if(TailorCustodyProtocol.present(record)){TailorRecipe.validate(w,record);return;}
     if (HerbalRecipe.supports(record.getString("recipe"))) { HerbalRecipe.validate(w, record); return; }
     if (BakeryBatchRecipe.supports(record.getString("recipe"))) {
       BakerCustodyProtocol.require(record);
@@ -87,6 +88,7 @@ final class BakerRecipe {
   }
 
   static ItemStack credit(ServerWorld w, NbtCompound record) {
+    if(TailorCustodyProtocol.present(record))return TailorRecipe.credit(w,record);
     validate(w, record);
     if(HerbalRecipe.supports(record.getString("recipe")))return HerbalRecipe.credit(w,record);
     if (!record.contains("recipe")) return NativeStoreCustody.payload(w, record);

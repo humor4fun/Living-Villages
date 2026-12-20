@@ -1,0 +1,119 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {commission,TEXTILE_COLORS,TEXTILE_PATTERNS,textileRecipe,textilePackage,tailorContext} from '../packs/living_villages_bp/scripts/tailor.js';
+import {createServiceOrders} from '../packs/living_villages_bp/scripts/service-orders.js';
+import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/service-native.js';
+import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
+import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
+import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
+
+// Mock engine contract only. Real native layer/auxiliary decoding needs BDS/Java server evidence.
+class Item extends SupplyItem {
+ constructor(id,n=1,data={}){
+  super(id,n);this.data=structuredClone(data);this.props={};this.maxAmount=id==='minecraft:bed'||id.endsWith('_bundle')||id==='minecraft:bundle'?1:id==='minecraft:banner'?16:64;
+  this.getDynamicProperty=k=>this.props[k];this.getDynamicPropertyIds=()=>Object.keys(this.props);this.setDynamicProperty=(k,v)=>{this.props[k]=v;};
+  this.isStackableWith=other=>other?.typeId===this.typeId&&this.maxAmount>1&&JSON.stringify(this.data)===JSON.stringify(other.data)&&!this.nameTag&&!other.nameTag&&!this.lore.length&&!other.lore.length&&!Object.keys(this.props).length&&!Object.keys(other.props).length;
+  this.clone=()=>{const c=new Item(id,this.amount,this.data);c.nameTag=this.nameTag;c.lore=[...this.lore];c.props={...this.props};return c;};
+ }
+}
+class Bundle extends Item {
+ constructor(items,props={}){
+  super('minecraft:bundle');this.items=items.map(x=>x?.clone());this.props={...props};
+  this.getComponent=id=>id==='minecraft:inventory'?{container:{size:64,getItem:n=>this.items[n]?.clone(),setItem:(n,item)=>{this.items[n]=item?.clone();},addItem:item=>{
+   const weight=this.items.filter(Boolean).reduce((n,i)=>n+i.amount/i.maxAmount,0)+item.amount/item.maxAmount;
+   if(weight>1)return item.clone();const n=Array.from({length:64},(_,n)=>n).find(n=>!this.items[n]);if(n===undefined)return item.clone();this.items[n]=item.clone();
+  }}}:undefined;
+  this.clone=()=>{const c=new Bundle(this.items,this.props);c.nameTag=this.nameTag;c.lore=[...this.lore];return c;};
+ }
+}
+const loot={getLootTable(path){return JSON.parse(fs.readFileSync('packs/living_villages_bp/loot_tables/'+path+'.json'));},generateLootFromTable(table){const e=table.pools[0].entries[0];return [new Item(e.name,1,e.functions[0])];}};
+function fixture(c={kind:'banner',color:'red',pattern:'white_cross'}){
+ const f=workerFixture(),source={x:0,y:64,z:0},destination={x:4,y:64,z:0},from=f.chest(source),to=f.chest(destination),r=textileRecipe(c);
+ const original=new Bundle(Object.entries(r.inputs).map(([id,n])=>new Item(id,n)),{'foreign:opaque':'retained'});original.nameTag='Commission bag';from.setItem(0,original);
+ for(const p of [source,destination]){f.read({...p,x:p.x+1}).setType('minecraft:air');f.read({...p,x:p.x+1,y:63}).setType('minecraft:stone');}
+ const records=new Map(),disk=new Map();let fault,reason='';
+ const put=o=>{if(fault?.(o,'before'))throw Error('restart');records.set(o.id,o);disk.set(o.id,structuredClone(o));if(fault?.(o,'after'))throw Error('restart');return o;};
+ const ready=()=>{if(reason)throw Error(reason);};
+ const adapter=createNativeServiceAdapter({stores:f.stores,read:f.read,entity:()=>f.actor,ItemStack:Item,loot,tailorReady:ready});
+ const engine=()=>createServiceOrders({records,put,adapter,ready});
+ const request={id:'tailor:1',village:'town',staff:f.actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination,slot:0,commission:c};
+ const reload=()=>{records.clear();for(const [id,o]of disk)records.set(id,structuredClone(o));return engine();};
+ const run=s=>{for(let n=0;n<6;n++)s.step(request.id);};
+ return {...f,from,to,records,request,adapter,engine,reload,run,setFault:v=>fault=v,block:v=>reason=v};
+}
+const inside=inv=>{const out=[];for(let n=0;n<inv.size;n++){const item=inv.getItem(n);if(item instanceof Bundle)out.push(...item.items.filter(Boolean));}return out;};
+for(const color of TEXTILE_COLORS)for(const kind of ['textile','bed','banner'])for(const pattern of kind==='banner'?TEXTILE_PATTERNS:['plain'])test(`Tailor production ${kind}/${color}/${pattern} pays exact recipe and preserves native output facets in mock`,()=>{
+ const f=fixture({kind,color,pattern}),s=f.engine();s.enqueue(f.request);f.run(s);
+ assert.equal(f.records.get('tailor:1').state,'completed');assert.equal(f.from.getItem(0),undefined);const out=inside(f.to);assert.equal(out.length,1);
+ const expected=textileRecipe(f.request.commission);assert.equal(out[0].typeId,expected.output);assert.equal(out[0].amount,1);
+ if(kind==='banner')assert.deepEqual(out[0].data,{function:'set_banner_details',type:0,base_color:color==='light_gray'?'silver':color,patterns:pattern==='plain'?[]:[{color:pattern==='white_cross'?'white':'black',pattern:pattern==='white_cross'?'cross':'border'}]});
+ if(kind==='bed')assert.equal(out[0].data.data,TEXTILE_COLORS.indexOf(color));
+ assert.equal(f.to.getItem(0).nameTag,'Commission bag');assert.equal(f.to.getItem(0).getDynamicProperty('foreign:opaque'),'retained');
+ f.run(f.reload());assert.equal(inside(f.to).length,1);
+});
+test('Bandages require documented real white wool and string and have no food/healing component',()=>{
+ const f=fixture({kind:'bandage',color:'white',pattern:'plain'}),s=f.engine();s.enqueue(f.request);f.run(s);assert.equal(inside(f.to)[0].typeId,'living_villages:bandage');assert.equal(inside(f.to)[0].amount,2);assert.match(f.records.get('tailor:1').reason,/no healing/);
+ const item=JSON.parse(fs.readFileSync('packs/living_villages_bp/items/bandage.json'))['minecraft:item'];assert.equal(item.description.identifier,'living_villages:bandage');assert.deepEqual(Object.keys(item.components).sort(),['minecraft:display_name','minecraft:icon','minecraft:max_stack_size']);
+});
+for(const bad of ['missing','named','opaque','wrong_color','wrong_wood','full'])test(`Tailor protects ${bad} supplies and output`,()=>{
+ const f=fixture({kind:'bed',color:'red',pattern:'plain'}),s=f.engine();s.enqueue(f.request);
+ if(bad==='full')for(let n=0;n<27;n++)f.to.setItem(n,new Item('minecraft:stone',64));
+ else {const items=[new Item('minecraft:red_wool',3),new Item('minecraft:oak_planks',3)];if(bad==='missing')items[0].amount=2;if(bad==='named')items[0].nameTag='Heirloom';if(bad==='opaque')items[0].data={'foreign:unreadable':'protected'};if(bad==='wrong_color')items[0]=new Item('minecraft:blue_wool',3);if(bad==='wrong_wood')items[1]=new Item('minecraft:birch_planks',3);f.from.setItem(0,new Bundle(items));}
+ const before=inside(f.from).map(i=>[i.typeId,i.amount,i.nameTag,i.data]);f.run(s);assert.equal(f.records.get('tailor:1').state,'waiting');assert.deepEqual(inside(f.from).map(i=>[i.typeId,i.amount,i.nameTag,i.data]),before);assert.equal(inside(f.to).length,0);
+});
+test('Bed refuses bundle overflow without destroying unrelated custom textiles',()=>{
+ const f=fixture({kind:'bed',color:'red',pattern:'plain'}),s=f.engine();const items=f.from.getItem(0).items;items.push(new Item('minecraft:banner',1,{layers:['opaque']}));f.from.setItem(0,new Bundle(items));s.enqueue(f.request);f.run(s);assert.match(f.records.get('tailor:1').reason,/capacity/);assert.equal(inside(f.from).at(-1).data.layers[0],'opaque');
+});
+for(const phase of ['queued','working','prepared','completed'])for(const edge of ['before','after'])test(`Tailor restart ${phase}/${edge} keeps one paid native owner`,()=>{
+ const f=fixture();let fired=false;f.setFault((o,e)=>{if(fired||o.state!==phase||e!==edge)return false;fired=true;return true;});try{const s=f.engine();s.enqueue(f.request);f.run(s);}catch{}assert(fired);f.setFault(null);f.run(f.reload());
+ const items=[...inside(f.from),...inside(f.to)],banners=items.filter(x=>x.typeId==='minecraft:banner');assert(banners.length===1||items.some(i=>i.typeId==='minecraft:red_wool'&&i.amount===6));const before=items.map(i=>[i.typeId,i.amount,i.data]);f.run(f.reload());assert.deepEqual([...inside(f.from),...inside(f.to)].map(i=>[i.typeId,i.amount,i.data]),before);
+});
+for(const after of [false,true])test(`Tailor outer replacement throws ${after?'after':'before'} write`,()=>{
+ const f=fixture(),s=f.engine();s.enqueue(f.request);const set=f.from.setItem.bind(f.from);f.from.setItem=(...a)=>{if(after)set(...a);throw Error('native replacement');};f.run(s);f.from.setItem=set;f.run(f.reload());assert.equal([...inside(f.from),...inside(f.to)].filter(x=>x.typeId==='minecraft:banner').length,after?1:0);
+});
+test('Paid textile survives full output, unload, cancellation and collection without duplication',()=>{
+ for(const collect of [false,true]){
+  const f=fixture(),s=f.engine();s.enqueue(f.request);const move=f.from.moveItem.bind(f.from);let collected;
+  f.from.moveItem=(...a)=>{if(collect){move(...a);collected=f.to.getItem(0);f.to.setItem(0,undefined);}throw Error('unloaded');};f.run(s);f.from.moveItem=move;
+  if(!collect){f.block('Tailor unloaded');f.run(f.reload());assert.equal(inside(f.from)[0].typeId,'minecraft:banner');f.block('');for(let n=0;n<27;n++)f.to.setItem(n,new Item('minecraft:stone',64));f.run(f.reload());assert.equal(inside(f.from)[0].typeId,'minecraft:banner');f.reload().cancel('tailor:1');}
+  f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'cancelled');assert.equal(collect?collected.items.filter(Boolean).length:inside(f.from).length,1);assert.equal(inside(f.to).length,0);
+ }
+});
+test('Fresh final recipe validation rejects edits and missing native generation before any debit',()=>{
+ const f=fixture(),plan=f.adapter.prepare({...f.request,version:1});f.from.setItem(0,new Bundle([new Item('minecraft:blue_wool',6)]));assert.throws(()=>plan.commit(),/red wool/);assert.equal(inside(f.to).length,0);
+ const g=fixture();assert.throws(()=>textilePackage(g.request,g.from.getItem(0),{ItemStack:Item,loot:{getLootTable:()=>undefined}}),/Native textile design unavailable/);assert.equal(inside(g.from)[0].amount,6);
+ assert.throws(()=>commission({kind:'banner',color:'red',pattern:'receipt_only'}));
+});
+test('Actual legacy Tailor site requires housed attendance and an intact loom, walking instead of teleporting output',()=>{
+ const f=workerFixture(),b={id:'tailor',variant:'workshop_home',origin:{x:30,y:64,z:30}},site=workplacesFor(b).find(s=>s.role==='tailor');assert(site);f.v.completed=[b];const home=housingSlots([b])[0];assert(home);
+ const r={role:'tailor',home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};
+ for(const z of [0,1])f.read({x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)+z}).setType('minecraft:bed');
+ const at={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z},stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z};f.read(at).setType('minecraft:loom');f.read(stand).setType('minecraft:air');f.read({...stand,y:stand.y+1}).setType('minecraft:air');f.read({...stand,y:stand.y-1}).setType('minecraft:stone');
+ const args={v:f.v,r,actor:f.actor,read:f.read,job:f.job,go:f.api.go,now:0};let destination;args.go=(j,a,p)=>{destination=p;};assert.throws(()=>tailorContext(args),/walking/);assert.deepEqual(destination,stand);assert.notDeepEqual(f.actor.location,stand);f.actor.location=stand;assert.deepEqual(tailorContext(args),at);f.read(at).setType('minecraft:air');assert.throws(()=>tailorContext(args),/assigned loom/);r.home=null;assert.throws(()=>tailorContext(args),/housed/);
+});
+
+test('Supply graph describes real commissions and keeps free clinic care independent',async()=>{
+ const {SUPPLY_GRAPH}=await import('../packs/living_villages_bp/scripts/supply-graph.js');
+ const tailor=SUPPLY_GRAPH.nodes.find(n=>n.id==='service:tailor_commission');assert(tailor&&!tailor.planned);assert.match(tailor.description,/no healing/);assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:tailor'));
+ assert(!SUPPLY_GRAPH.edges.some(e=>e.from==='resource:living_villages:bandage'&&e.to==='service:clinic'));
+});
+
+test('Registered workforce tick processes a housed Tailor commission through the production loom and native store adapters',async()=>{
+ const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
+ const f=workerFixture(),b={id:'tailor',variant:'workshop_home',origin:{x:20,y:64,z:20}},site=workplacesFor(b).find(s=>s.role==='tailor');f.v.completed=[b];
+ const stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z},at={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z};
+ const home=housingSlots([b])[0];for(const z of [0,1])f.read({x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)+z}).setType('minecraft:bed');
+ f.read(at).setType('minecraft:loom');f.read(stand).setType('minecraft:air');f.read({...stand,y:stand.y+1}).setType('minecraft:air');f.read({...stand,y:stand.y-1}).setType('minecraft:stone');
+ f.actor.location={x:stand.x+.5,y:stand.y,z:stand.z+.5};
+ const resident={id:f.actor.id,kind:'custom',role:'tailor',home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};f.v.residents=[resident];
+ const source={...stand,x:stand.x-2},destination={...stand,x:stand.x+2},c={kind:'banner',color:'blue',pattern:'black_border'};
+ f.chest(source).setItem(0,new Bundle(Object.entries(textileRecipe(c).inputs).map(([id,n])=>new Item(id,n))));f.chest(destination);
+ for(const p of [source,destination]){f.read({...p,z:p.z-1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y+1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y-1}).setType('minecraft:stone');}
+ const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
+ const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});const job=w.getJob(f.v,resident);w.api.put({...job,store:source});
+ w.services.enqueue({id:'runtime-tailor',village:f.v.id,staff:resident.id,role:'tailor',service:'tailor_commission',definition:1,source,destination,slot:0,commission:c});
+ for(let n=0;n<3;n++)w.tick();
+ assert.equal(w.services.records.get('runtime-tailor').state,'completed',JSON.stringify(w.services.records.get('runtime-tailor')));
+ assert.equal(inside(f.stores.container(destination))[0].data.base_color,'blue');assert.deepEqual(inside(f.stores.container(destination))[0].data.patterns,[{color:'black',pattern:'border'}]);assert.equal(inside(f.stores.container(source)).length,0);
+});

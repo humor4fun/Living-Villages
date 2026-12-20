@@ -131,6 +131,7 @@ public final class CustodyJournal {
       throw ex;
     }
     var previous = get(id);
+    TailorCustodyProtocol.transition(previous, operation);
     boolean bakerStep = BakerCustodyProtocol.transition(previous, operation);
     if (previous == null && (!reserved(id) || !operation.getString("phase").equals("extract")))
       throw new IOException("Unissued or retired custody ID; no debit permitted");

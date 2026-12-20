@@ -1,15 +1,16 @@
+import {prepareTextile,recoverTextile} from './tailor.js';
 import {prepareHerbal,recoverHerbal,herbalService} from './herbalist.js';
 import {bakeryBatch,bakerOrder} from './bakery-recipes.js';
 import {prepareBakery,recoverBakery} from './bakery-custody.js';
 import {PROCESSING,millingReady,processingStock} from './miller-plan.js';
 import {workerItem} from './worker-stores.js';
-const nativeRecipe=id=>!!PROCESSING[id]||bakerOrder(id)||herbalService(id);
+const nativeRecipe=id=>!!PROCESSING[id]||bakerOrder(id)||herbalService(id)||id==='tailor_commission';
 import {prepareBread,recoverBread} from "./baker-custody.js";
 import {nativeCapacity} from "./storekeeper.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
-export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,herbalReady=()=>{throw Error("Herbalist context unavailable");},millerReady=()=>{throw Error("Miller context unavailable");},bakerReady=()=>{throw Error("Baker context unavailable");}}){
+export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,loot,tailorReady=()=>{throw Error("Tailor context unavailable");},herbalReady=()=>{throw Error("Herbalist context unavailable");},millerReady=()=>{throw Error("Miller context unavailable");},bakerReady=()=>{throw Error("Baker context unavailable");}}){
  function sites(o){
   for(const at of [o.source,o.destination]){
    if(locked(at))throw Error("Store is recovering another operation");
@@ -37,6 +38,10 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   }
   let slot=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){slot=n;break;}
   if(slot<0)throw Error("Output storage is full; needs an empty slot");
+  if(o.service==="tailor_commission"){
+   const attend=()=>{tailorReady(o);if([o.source,o.destination].some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error("Keep Tailor stores within eight blocks of the loom");};
+   return {...prepareTextile({o,from,to,slot,ItemStack,loot,ready:attend}),attend};
+  }
   if(herbalService(o.service))return prepareHerbal({o,from,to,slot,ItemStack,ready:()=>{sites(o);herbalReady(o);}});
   if(nativeRecipe(o.service)){
    const attend=()=>{(o.service==='miller_flour'?millerReady:bakerReady)(o);if(o.service==='miller_flour')millingReady(processingStock([from,to],ItemStack,workerItem),o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
@@ -58,6 +63,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   if(herbalService(o.service)&&o.bedrockCustody===2)return recoverHerbal(o,{from:stores.container(o.source),to:stores.container(o.destination),validate:()=>{sites(o);herbalReady(o);}});
   if(!nativeRecipe(o.service)||o.bedrockCustody!==2)throw Error("Legacy handoff has no native bundle custody; preserve records and inspect stores");
   const from=stores.container(o.source),to=stores.container(o.destination);
+  if(o.service==="tailor_commission")return recoverTextile(o,{from,to,validate:()=>{sites(o);tailorReady(o);if([o.source,o.destination].some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error("Keep Tailor stores within eight blocks of the loom");}});
   return bakeryBatch(o.service)?recoverBakery(o,{from,to,ItemStack,custody,ready:()=>{sites(o);bakerReady(o);if([o.source,o.destination].some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error("Keep bakery stores within eight blocks of attended Baker");}}):recoverBread(o,{from,to,validate:()=>{sites(o);(o.service==='miller_flour'?millerReady:bakerReady)(o);if([o.source,o.destination].some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error('Keep stores within eight blocks of attended processing station');}});
  }};
 }
