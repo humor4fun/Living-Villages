@@ -207,6 +207,7 @@ public final class SettlementRuntime {
     button(buttons, "Choose a building", "/livingvillages catalog 1");
     button(buttons, "Deliver supplies", "/livingvillages deliver");
     button(buttons, "Survey plot / hide", "/livingvillages survey");
+    button(buttons, "Clearing order / status", "/livingvillages clearing");
     button(buttons, "Workers", "/livingvillages workers");
     button(buttons, "Population", "/livingvillages population");
     button(buttons, "Settlement controls", "/livingvillages controls");
@@ -526,6 +527,10 @@ public final class SettlementRuntime {
       return;
     }
     String phase = job.get("phase").getAsString();
+    if (phase.equals("funding") && (ClearingOrders.blocks(t) || job.has("clearingRequired") && job.get("clearingRequired").getAsBoolean())) {
+      job.addProperty("status", "Clearing review/approval pending; use Clearing order status or cancel clearing");
+      return;
+    }
     if (phase.equals("generating") || phase.equals("pricing")) {
       SeededConstruction.poll(w, t, job);
       return;
@@ -609,8 +614,11 @@ public final class SettlementRuntime {
                   + job.get("lastReject"));
           return;
         }
+        boolean replaceable = replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t);
+        boolean clearing = c.get(1).getAsInt() > 0 && !w.getBlockState(at).isAir()
+            && !w.getBlockState(at).isReplaceable() && ClearingOrders.surveyCandidate(w, t, at);
         if (c.get(1).getAsInt() == 0 && !w.getBlockState(at.down()).isSolidBlock(w, at.down())
-            || !replaceable(w, at, template, c.get(1).getAsInt(), c.get(2).getAsInt(), t)) {
+            || !replaceable && !clearing) {
           job.addProperty(
               "lastReject",
               w.getBlockState(at).toString()
@@ -621,6 +629,7 @@ public final class SettlementRuntime {
           reject(job);
           return;
         }
+        if (clearing) job.addProperty("clearingRequired", true);
         String old = NativeCatalog.encode(w.getBlockState(at));
         if (!names.containsKey(old)) {
           names.put(old, bp.size());
@@ -887,6 +896,7 @@ public final class SettlementRuntime {
   }
 
   private static void reject(JsonObject job) {
+    job.remove("clearingRequired");
     job.remove("palette");
     job.remove("x");
     job.remove("y");
@@ -1029,7 +1039,7 @@ public final class SettlementRuntime {
     return protectedAt(w, p, null);
   }
 
-  private static boolean protectedAt(ServerWorld w, BlockPos p, JsonObject ownJob) {
+  static boolean protectedAt(ServerWorld w, BlockPos p, JsonObject ownJob) {
     for (JsonElement e : SettlementState.get(w).towns) {
       JsonObject t = e.getAsJsonObject();
       for (JsonElement b : t.getAsJsonArray("completed")) {

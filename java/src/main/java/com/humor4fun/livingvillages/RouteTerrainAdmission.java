@@ -16,7 +16,7 @@ import net.minecraft.world.chunk.*;
 /** A terrain after-image is private until the complete native chunk+receipt is proved durable. */
 final class RouteTerrainAdmission {
   // Same exact codec construction as pinned ChunkSerializer.CODEC, without reflective access.
-  private static final Codec<PalettedContainer<BlockState>> STATES =
+  static final Codec<PalettedContainer<BlockState>> STATES =
       PalettedContainer.createPalettedContainerCodec(
           Block.STATE_IDS,
           BlockState.CODEC,

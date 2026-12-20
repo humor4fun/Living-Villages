@@ -52,12 +52,39 @@ sourceSets {
         runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
     }
 }
+// Explicit partial native mechanics admission. Canonical source registrations,
+// including other workers' tests, remain intact and are restored by the default
+// resource task on the next non-subset invocation. This is never a full gate.
+def clearingSupportOnly = providers.gradleProperty('clearingSupportOnly').getOrElse('false')
+if (!(clearingSupportOnly in ['true', 'false'])) throw new GradleException('clearingSupportOnly must be true or false')
+tasks.named('processGametestResources') {
+    inputs.property 'clearingSupportOnly', clearingSupportOnly
+    doLast {
+        if (clearingSupportOnly == 'true') {
+            def descriptor = new File(destinationDir, 'fabric.mod.json')
+            def metadata = new groovy.json.JsonSlurper().parse(descriptor)
+            def selected = 'com.humor4fun.livingvillages.ClearingSupportGameTests'
+            if (metadata.id != 'living_villages_test' || !metadata.entrypoints['fabric-gametest'].contains(selected))
+                throw new GradleException('Canonical clearing support registration missing')
+            metadata.entrypoints['fabric-gametest'] = [selected]
+            metadata.entrypoints.remove('server') // Cold restart entrypoint is a separate admission.
+            descriptor.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)) + '\n'
+        }
+    }
+}
 loom {
     mods {
         living_villages { sourceSet sourceSets.main }
         living_villages_test { sourceSet sourceSets.gametest }
     }
     runs {
+        clearingRestart {
+            server()
+            name 'Living Villages actual clearing restart fixture'
+            vmArg '-Xmx512m'
+            runDir project.findProperty('clearingRestartDir') ?: 'build/clearing-restart'
+            source sourceSets.gametest
+        }
         gameTest {
             server()
             name 'Living Villages native game tests'

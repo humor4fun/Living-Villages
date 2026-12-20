@@ -129,6 +129,11 @@ public final class VillageCommands {
           root.then(
               literal("survey")
                   .executes(c -> run(c.getSource(), p -> SurveyPreview.toggle(p, town(p)))));
+          root.then(literal("clearing").executes(c -> run(c.getSource(), p -> ClearingOrders.show(p, town(p)))));
+          root.then(literal("clearingreview").executes(c -> run(c.getSource(), p -> ClearingOrders.review(p, town(p)))));
+          root.then(literal("clearingcancel").executes(c -> run(c.getSource(), p -> ClearingOrders.cancel(p, town(p)))));
+          root.then(literal("clearingapprove").then(argument("worker", StringArgumentType.word())
+              .executes(c -> run(c.getSource(), p -> ClearingOrders.approve(p, town(p), UUID.fromString(StringArgumentType.getString(c, "worker")))))));
           root.then(
               literal("discover")
                   .executes(

@@ -1,0 +1,117 @@
+import {inspectTree,TREE_LOGS} from './trees.js';
+import {canonical,clearingBinding,newClearing,approveClearing,cancelClearing,clearingStep,validateClearing,CLEARING_LIMIT} from './construction-clearing.js';
+
+const terrain=new Set(['stone','granite','diorite','andesite','deepslate','tuff','calcite','dirt','coarse_dirt','rooted_dirt','grass_block','podzol','mycelium','mud','sand','red_sand','gravel','sandstone','red_sandstone','terracotta','moss_block'].map(s=>'minecraft:'+s));
+export function terrainTool(type){
+ if(!terrain.has(type)&&!/^minecraft:(?:deepslate_)?(?:coal|iron|copper|gold|redstone|emerald|lapis|diamond)_ore$/.test(type))return null;
+ return /(?:dirt|grass_block|podzol|mycelium|mud|sand|gravel|moss_block)$/.test(type)?'shovel':'pickaxe';
+}
+export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
+ const cells=new Map(),deferred=[];
+ const add=(at,b,kind,tool)=>{
+  const key=`${at.x},${at.y},${at.z}`;
+  if(cells.has(key))return;
+  if(protectedAt(at)||placedAt(at)||b.hasInventory||b.waterlogged||b.liquid||at.y<=-64)throw Error(`Protected, wet or unsafe work face at ${key}`);
+  cells.set(key,{at:{...at},before:canonical({typeId:b.typeId,states:b.states??{}}),kind,tool});
+ };
+ let count=0;
+ for(const cell of plan.blocks){
+  if(++count%32===0)yield;
+  if(cell.y<=0)continue; // Preserve the commissioned supporting floor.
+  const at={x:origin.x+cell.x,y:origin.y+cell.y,z:origin.z+cell.z},b=read(at);
+  if(!b)throw Error('Clearing survey crosses unloaded terrain');
+  if(b.typeId==='minecraft:air')continue;
+  if(protectedAt(at)||placedAt(at))throw Error(`Protected player/build face at ${at.x}, ${at.y}, ${at.z}`);
+  if(['minecraft:short_grass','minecraft:tall_grass','minecraft:fern','minecraft:snow_layer','minecraft:dandelion','minecraft:poppy'].includes(b.typeId))continue;
+  if(TREE_LOGS.has(b.typeId)){
+   if(cells.has(`${at.x},${at.y},${at.z}`))continue;
+   const tree=yield* inspectTree(read,at,{protectedAt,placedAt});
+   if(!tree)throw Error('Unrecognized/protected tree; preserve it and inspect the plot');
+   // Attachments and the complete recognized canopy are explicitly part of approval.
+   for(const group of [tree.attachments,tree.leaves,tree.logs])for(const entry of [...group].sort((a,b)=>b.location.y-a.location.y))add(entry.location,entry,'tree','axe');
+  }else{
+   const tool=terrainTool(b.typeId);
+   if(!tool){
+    if(b.typeId.endsWith('_leaves')||['minecraft:azalea_leaves_flowered','minecraft:cocoa','minecraft:vine','minecraft:mangrove_propagule','minecraft:mangrove_roots','minecraft:muddy_mangrove_roots'].includes(b.typeId)){
+     deferred.push({at,b});
+    }else throw Error(`Preserve unsupported block ${b.typeId} at ${at.x}, ${at.y}, ${at.z}`);
+   }else add(at,b,'terrain',tool);
+  }
+ }
+ for(const {at,b} of deferred){if(++count%32===0)yield;const c=cells.get(`${at.x},${at.y},${at.z}`);if(!c||c.before!==canonical({typeId:b.typeId,states:b.states??{}}))throw Error('Unrecognized or changed tree canopy/attachment; preserve it and review the full tree');}
+ return [...cells.values()];
+}
+
+// This UUID binds a scheduling order, never issuance or item ownership authority.
+const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
+export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear}){
+ const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
+ function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
+ function check(v,o,plan,site){
+  let task=finalChecks.get(o.id);
+  if(!task||task.invalid){task={checked:new Set(),invalid:false};const result=isClear(v,plan,site,p=>task.checked.add(key(p)));if(!result||typeof result.next!=='function')return result;task.iterator=result;finalChecks.set(o.id,task);}
+  const result=task.iterator.next();if(!result.done)return undefined;finalChecks.delete(o.id);return result.value;
+ }
+ function put(v,order){
+  validateClearing(order);const previous=v.clearing;v.clearing=order;
+  try{save();}catch(error){if(previous===undefined)delete v.clearing;else v.clearing=previous;throw error;}
+  if(['cancelled','clear'].includes(order.state))finalChecks.delete(order.id);
+  return order;
+ }
+ return {
+  invalidate,
+  review:function*(v,project,plan){
+   if(v.pending||!project?.site)throw Error('Finish a frozen plot survey before reviewing clearing');
+   if(v.clearing&&!['cancelled','clear'].includes(validateClearing(v.clearing).state))return v.clearing;
+   const cells=yield* surveyClearing({plan,origin:project.site,read,protectedAt:p=>protectedAt(p,v),placedAt});
+   const binding=clearingBinding(project,plan,project.site);
+   const order=newClearing({id:uuid(),village:v.id,binding,origin:project.site,cells});
+   return put(v,order);
+  },
+  approve(v,staff,role){return put(v,approveClearing(v.clearing,staff,role));},
+  cancel(v){return put(v,cancelClearing(v.clearing));},
+  step(v,project,plan){
+   if(!v.clearing)return;
+   return clearingStep(v.clearing,{binding:project?.site?clearingBinding(project,plan,project.site):'',
+    backend:{verified:false,reason:'Bedrock native break/tool/loot/reload capability verification pending; no destructive clearing has started'},
+    clear:o=>check(v,o,plan,project.site),put:o=>put(v,o),ready(o,cell){
+     const role=cell.kind==='tree'?'lumberjack':'miner',staff=o.crew?.[role]??(o.role===role?o.staff:null);
+     const r=v.residents.find(r=>r.id===staff),actor=entity(staff);
+     if(!r||r.role!==role||!actor?.isValid)throw Error(`Assign a living loaded ${role}; current staff is absent or reassigned`);
+     if(actor.dimension?.id!=='minecraft:overworld'||Math.hypot(actor.location.x-cell.at.x,actor.location.y-cell.at.y,actor.location.z-cell.at.z)>3.2)throw Error('Worker must reach the loaded clearing face by a safe walking route');
+     const feet={x:Math.floor(actor.location.x),y:Math.floor(actor.location.y),z:Math.floor(actor.location.z)};
+     if(!read({...feet,y:feet.y-1})?.isSolid||!read(feet)?.isAir||!read({...feet,y:feet.y+1})?.isAir)throw Error('Provide a supported standing space and two blocks of headroom');
+     const current=read(cell.at);
+     if(!current||canonical({typeId:current.typeId,states:current.states??{}})!==cell.before||protectedAt(cell.at,v)||placedAt(cell.at))throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits');
+     const pack=actor.getComponent('minecraft:inventory')?.container;
+     let tool=false;for(let slot=0;slot<(pack?.size??0);slot++){
+      const item=pack.getItem(slot),wear=item?.getComponent('minecraft:durability');
+      if(item?.typeId.endsWith('_'+cell.tool)&&(!wear||wear.damage<wear.maxDurability))tool=true;
+     }
+     if(!tool)throw Error(`Supply a real intact ${cell.tool} in the assigned worker pack`);
+     let capacity=false;
+     for(const at of getStores(v)){
+      const store=read(at)?.container;
+      if(store&&Math.hypot(actor.location.x-at.x,actor.location.y-at.y,actor.location.z-at.z)<=8)for(let slot=0;slot<store.size;slot++)if(!store.getItem(slot))capacity=true;
+     }
+     if(!capacity)throw Error('Link a loaded reachable real output store with empty capacity before harvesting');
+    }});
+  },
+  recordPlacement(at){
+   invalidate(at);
+   const name=`living_villages:clearing_placed_${Math.floor(at.x/16)}_${Math.floor(at.y/16)}_${Math.floor(at.z/16)}`;
+   const n=((at.y%16+16)%16)*256+((at.z%16+16)%16)*16+(at.x%16+16)%16,offset=Math.floor(n/4);
+   let raw=world.getDynamicProperty(name)??'';
+   if(typeof raw!=='string'||raw.length>1024||/[^0-9a-f]/.test(raw))throw Error('Invalid placement provenance; clearing must wait');
+   raw=raw.padEnd(offset+1,'0');const nibble=parseInt(raw[offset],16)|(1<<(n%4));
+   world.setDynamicProperty(name,raw.slice(0,offset)+nibble.toString(16)+raw.slice(offset+1));
+  },
+  placed(at){
+   const raw=world.getDynamicProperty(`living_villages:clearing_placed_${Math.floor(at.x/16)}_${Math.floor(at.y/16)}_${Math.floor(at.z/16)}`);
+   if(raw===undefined)return false;
+   if(typeof raw!=='string'||raw.length>1024||/[^0-9a-f]/.test(raw))return true;
+   const n=((at.y%16+16)%16)*256+((at.z%16+16)%16)*16+(at.x%16+16)%16;
+   return !!(parseInt(raw[Math.floor(n/4)]??'0',16)&(1<<(n%4)));
+  }
+ };
+}

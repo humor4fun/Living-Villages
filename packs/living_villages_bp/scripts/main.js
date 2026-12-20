@@ -1,5 +1,7 @@
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
+import {createClearingControls} from './construction-clearing-runtime.js';
+import {clearingBlocksConstruction} from './construction-clearing.js';
 import {createClinic} from './clinic.js';
 import {installLightPaver} from './light-paver.js';
 import {createCaravans} from "./caravans-runtime.js";
@@ -428,6 +430,7 @@ async function recoverConstruction(v) {
 
 async function build(v, player, initial=false, catchUp=false) {
   if(disabled || constructing || v.pending) {say(player,"Another building is being prepared. Try again shortly."); return;}
+  if(clearingBlocksConstruction(v.clearing)){say(player,"The approved clearing order is pending. Read Clearing order status, or cancel before resuming the commissioned design.");return;}
   if(catchUp && !autonomy.catchUpDue(v))return;
   prepareStyle(v);
   let project=nextProject(v);
@@ -644,12 +647,13 @@ async function menu(player,v) {
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
     form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Supply graph (read only)").button("Close");
-    if(project)form.button(previews.has(v.id)?"Hide survey frame":"Survey plot / dimensions");
+    if(project)form.button(previews.has(v.id)?"Hide survey frame":"Survey plot / dimensions").button("Clearing order / status");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
     if((nextProject(v) ? buildingKey(nextProject(v)) : "")!==expected || v.pending) {say(player,"The project changed or the builder is busy. Open the menu again."); return;}
-    if(project && result.selection===11)await previewPlot(player,v);
+    if(project && result.selection===12)await clearingMenu(player,v);
+    else if(project && result.selection===11)await previewPlot(player,v);
     else if(project && result.selection===0) contribute(player,v);
     else if(project && result.selection===1) {
       if(ready(v)) {v.blocked=false; void build(v,player);}
@@ -829,6 +833,37 @@ system.runInterval(scan,100);
 system.runInterval(()=>previews.step(),20);
 caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
+const clearingSets=new WeakMap();
+const clearingControls=createClearingControls({world,save,
+ isClear:(v,plan,origin,checked)=>inspectSite(p=>{checked(p);return blockAt(p);},origin,plan,v.groundTypes),
+ read:p=>{const b=blockAt(p);const container=b?.getComponent("minecraft:inventory")?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),waterlogged:b.isWaterlogged,liquid:b.isLiquid,isAir:b.isAir,isSolid:b.isSolid,hasInventory:!!container,container}:undefined;},
+ protectedAt:(p,own)=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)||state.villages.some(v=>{
+  if(v===own||!v.clearing||['clear','cancelled'].includes(v.clearing.state))return false;
+  let cells=clearingSets.get(v.clearing);if(!cells){cells=new Set(v.clearing.cells.map(c=>`${c.at.x},${c.at.y},${c.at.z}`));clearingSets.set(v.clearing,cells);}return cells.has(`${p.x},${p.y},${p.z}`);
+ }),placedAt:p=>workerTrees.placedAt(p)||clearingControls.placed(p),entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},getStores:v=>workforce?.publicStores(v)??[]});
+world.afterEvents.playerPlaceBlock.subscribe(e=>{if(e.block.dimension.id!=="minecraft:overworld")return;try{clearingControls.recordPlacement(e.block.location);}catch(error){console.warn('[Living Villages] Clearing placement provenance unavailable: '+error);}});
+world.afterEvents.playerBreakBlock?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
+world.afterEvents.blockExplode?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
+
+async function clearingMenu(player,v){
+ const project=nextProject(v);
+ if(!project?.site||v.pending){say(player,'Use Survey plot first. Existing pending construction keeps its original recovery journal.');return;}
+ const plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+ const order=await work(clearingControls.review(v,project,plan));
+ if(v.clearing!==order||!player.isValid)return;
+ if(order.state!=='review')clearingControls.step(v,project,plan);
+ const current=v.clearing;
+ const form=new ActionFormData().title(v.name+' — clearing review').body(
+  `${current.id}\n${current.cells.length} frozen cells (including complete recognized tree attachments).\nProgress ${current.cursor}/${current.cells.length} · ${current.state}\n${current.reason}\n\nApproval does not enable an unverified destructive backend. The commissioned design and supplies stay in place.`);
+ const candidates=v.residents.filter(r=>['miner','lumberjack'].includes(r.role)).slice(0,32);
+ const assignable=['review','pending','approved'].includes(current.state)&&!current.operation;
+ if(assignable)for(const r of candidates)form.button(`Approve: ${r.name??r.role} (${r.role})`);
+ form.button('Cancel clearing order').button('Close');
+ const result=await form.show(player);if(result.canceled||!player.isValid||v.clearing!==current)return;
+ const approvals=assignable?candidates.length:0;
+ if(result.selection<approvals){const r=candidates[result.selection];clearingControls.approve(v,r.id,r.role);clearingControls.step(v,project,plan);say(player,v.clearing.reason);}
+ else if(result.selection===approvals){clearingControls.cancel(v);say(player,v.clearing.reason);}
+}
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
