@@ -16,12 +16,14 @@ final class BakerCustodyProtocol {
 
   static void require(NbtCompound r) {
     if (!present(r)) return;
-    check(r.contains("recipe", 8) && r.getString("recipe").equals("baker_bread")
-        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == 2,
+    boolean herbal=Set.of("herbal_honey","herbal_stew").contains(r.getString("recipe"));
+    check(r.contains("recipe", 8) && (herbal||r.getString("recipe").equals("baker_bread"))
+        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == (herbal?1:2),
         "Unsupported Baker recipe authority");
     for (String key : Set.of("sortBase", "sortInput", "sortMerge", "sortBaseSkipped"))
       check(!r.contains(key), "Baker and sorting authority cannot be combined");
     String phase = r.getString("phase"), stage = r.getString("recipeStage");
+    check(!herbal||!r.contains("recipeStage")&&!r.contains("remainder"), "Herbal batch cannot carry remainder authority");
     check(!r.contains("recipeStage") || r.contains("recipeStage", 8)
         && Set.of("remainder_admit", "remainder_done").contains(stage), "Unknown Baker stage");
     check(r.contains("remainder") == !stage.isEmpty(), "Incomplete Baker remainder intent");
@@ -39,11 +41,16 @@ final class BakerCustodyProtocol {
       check(r.contains("inputSnapshot", 10) && r.contains("creditPayload", 10)
           && r.contains("payload", 10), "Missing Baker input/output authority");
       var input = r.getCompound("inputSnapshot");
-      plain(input, "minecraft:wheat", 3, 64);
-      plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+      if(herbal){
+        for(var payload:java.util.List.of(input,r.getCompound("creditPayload")))
+          check(payload.contains("id",8)&&(payload.getString("id").equals("minecraft:bundle")||payload.getString("id").equals("minecraft:shulker_box")||payload.getString("id").matches("minecraft:(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_shulker_box"))&&payload.contains("count",3)&&payload.getInt("count")==1&&payload.contains("components",10),"Herbal batch must retain one native bundle");
+      }else{
+        plain(input, "minecraft:wheat", 3, 64);
+        plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+      }
       check(input.equals(r.getCompound("payload")), "Baker original payload changed");
       check(stage.isEmpty() || input.getInt("count") > 3, "Three wheat needs no remainder");
-      if (phase.equals("admit"))
+      if (!herbal&&phase.equals("admit"))
         check(r.getBoolean("returning") || input.getInt("count") == 3
             || stage.equals("remainder_done"), "Bread requires proved remainder phase");
     }

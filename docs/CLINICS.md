@@ -2,7 +2,7 @@
 
 Doctor's clinics now provide **requested player healing** in Bedrock and the Java preview. A living resident **Healer** restores up to **eight health points / four hearts**, capped at the patient's current maximum. Care is free in this first version: it does not consume emeralds, supplies or inventory items.
 
-- **Bedrock:** sneak and interact with the Healer, then choose **Request treatment**.
+- **Bedrock:** sneak and interact with the Healer, then choose **Request free treatment**.
 - **Java:** sneak and interact with the Healer using an empty hand. Use `/livingvillages pack <number>` to open that Healer's carried pack instead. Holding a stack still gives supplies to the worker.
 - Interact without sneaking for ordinary trades.
 
@@ -23,3 +23,7 @@ Older internal room/family/layout identifiers are retained as compatibility keys
 ## Verification
 
 Automated Bedrock tests check healing amounts, custom maximum health, independent patients, shared cooldowns between Healers, invalid/full/dead patients, inventory preservation, live form revalidation, station/staff/range restrictions and new refreshment labels/supplies. Native Java GameTests exercise a real clinic station, automatic Healer assignment, actual player health, cooldown, maximum-health clamp and broken-station refusal. Graphical Minecraft, Android and Xbox interaction/playtesting remain separate acceptance work.
+
+## Herbalist supply requests
+
+[Herbalist clinic supplies](HERBALIST.md) defines the paid native honey and mushroom-meal recipes, patient restrictions and real clinic deliveries. Bedrock Healer forms include **Request Herbalist clinic supplies**. This does not charge for, delay or change free basic first aid. Java uses `herbalorder`; collect and consume real native outputs.

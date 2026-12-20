@@ -119,6 +119,10 @@ final class ServiceCustody {
         BakerService.ready(w, order, true);
         BakerRecipe.prepare(w, record);
       }
+      if(HerbalRecipe.supports(order.get("service").getAsString())){
+        ServiceEngine.ready(w,order);HerbalistService.ready(w,order,true);
+        HerbalRecipe.prepare(w,record,order.get("service").getAsString());
+      }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
@@ -165,7 +169,7 @@ final class ServiceCustody {
               && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
             if (order == null) throw new IllegalArgumentException("Bakery order missing; preserve custody and restore order or cancel");
             ServiceEngine.ready(w, order);
-            BakerService.ready(w, order, true);
+            if(HerbalRecipe.supports(r.getString("recipe")))HerbalistService.ready(w,order,true);else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,
@@ -201,7 +205,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : HerbalRecipe.supports(r.getString("recipe")) ? "Clinic demand fulfilled: paid native recipe bundle delivered; checked receipt" : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

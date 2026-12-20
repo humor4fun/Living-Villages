@@ -880,7 +880,7 @@ world.beforeEvents.explosion.subscribe(event=>{
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
 
-clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled,requestSupplies:(player,v)=>workforceUI.services(player,v)});
 
 // Stable interaction hook also guards placement/seed use into the one reserved
 // work face. Public chests and all unreserved field cells stay accessible.

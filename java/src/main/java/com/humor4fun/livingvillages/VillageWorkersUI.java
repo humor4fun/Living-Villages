@@ -362,7 +362,7 @@ public final class VillageWorkersUI {
       throw new IllegalArgumentException("Choose storage near this settlement");
     if (index != null) {
       var staff=worker(p,town,index);
-      if(staff.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
+      if(Set.of("gardener","herbalist").contains(staff.role())&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
       if(staff.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),staff)&&staff.work.getLong("store")!=at.asLong())throw new IllegalArgumentException("Configured Farmer fields retain their original store; restore that chest/barrel rather than replacing the link");
       staff.work.putLong("store",at.asLong());
     }
