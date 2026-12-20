@@ -340,3 +340,11 @@ with `canonical_plan.validate`; no hand-written npm substitute or old-plan rewri
 is accepted. Preparation verifies immutable runtime inputs without executing tests.
 Use currently merged helpers, root grants and original approved inputs for that
 adapter's own qualification; candidate fixture success cannot self-qualify it.
+
+The ordinary adapter's primary execution entries are non-runnable templates, not
+a reuse of its preparation authority. Source begins with runtime/host before
+checks; a distinct canonical-before state must succeed before the unchanged
+two-command canonical freeze. Own qualification uses the trusted merged fdbf
+workflow executor with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and
+manually frozen/reviewed actual argv. Candidate self-validation is static evidence
+only; it proves neither adoption nor own/combined full gates.

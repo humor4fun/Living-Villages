@@ -36,7 +36,7 @@ The version-1 specification has exactly these fields (no approval defaults):
 | `bindings` | Explicit absolute file → previously approved SHA-256 map, including runtimes and every supplied input reference |
 | `runtime` | `{ "path": ABS, "sha256": SHA }` for the approved complete version-1 verify_inputs manifest |
 | `host` | `manifest` and `policy`, each a path/hash reference, with the qualified original-eleven schema |
-| `selection` | Path/hash reference for the supplied ordinary live-admission selector |
+| `selection` | Path/hash reference for the root preparation selector; immutable provenance only, never execution authority |
 | `groups` | Explicit unique `{ "name", "argv", "platform": "linux-mock" }` source/Python groups |
 | `run_id`, `not_before` | Fresh manager identity and positive past Unix timestamp, as in canonical plans |
 | `limits` | Explicit finite positive `timeout`, `cleanup_timeout`, integer `per_stream_limit_bytes`, `total_limit_bytes` |
@@ -68,18 +68,24 @@ copied: their imports/`__file__` remain in the bound checkout. Data is deliberat
 referenced in place, so losing/changing an original input invalidates the bundle.
 
 `handoff.json` contains the owner selected by the live ownership/admission helpers,
-exact primary command set and six distinct freeze path/hash references:
+exact primary command set and seven distinct freeze path/hash references:
 
-- `source`: separate finite observer command for every explicit source/Python group.
+- `source`: runtime169 input verification, then the qualified-host before check,
+  then a separate finite observer command for every explicit source/Python group.
+- `canonical-before`: exactly runtime169 input verification then the qualified-host
+  before check; root must require success before continuing to canonical capture.
 - `canonical`: the canonical planner's unmodified zero-argument npm capture and
   strict verification argv, sharing the same configuration/hash/output.
 - `source-runtime-final`, `source-host-final`, `canonical-runtime-final`,
   `canonical-host-final`: four **independently frozen** finite read-only observers,
   each with a different fresh output directory and one original verifier command.
 
-The printed static handoff includes literal execution argv for the two primary
-workflow runs and each final observer, exact freeze/config/input hashes through
-the sealed documents, source identity, owner and limitations. To recheck before
+The printed static handoff includes **non-runnable** templates for `source`,
+`canonical-before` and `canonical`, plus literal argv for each independent final
+observer. Primary templates contain explicit `<ROOT_EXECUTION_GRANT>`,
+`<ROOT_EXECUTION_SELECTION>` and `<ROOT_EXECUTION_SELECTION_SHA256>` placeholders,
+not the preparation grant/selector. There is no execution renderer. The sealed
+documents bind exact freeze/config/input hashes, source identity, owner and limits. To recheck before
 launch (still not execution):
 
 ```text
@@ -90,17 +96,30 @@ launch (still not execution):
 The checker rejects missing/duplicate/changed stage data, stale outputs, wrong
 source/owner, changed original spec/inputs, omitted closure bindings, copied helpers,
 manual canonical substitutions, and actual outer/nested argv/configuration drift.
+All four before checks must be present, correctly ordered and bound to their
+original approved references. Every freeze binds all before/primary/final configs.
+Before/final outputs must be fresh and distinct; only canonical capture/verify
+intentionally share their one capture directory.
 Every output is exclusive. Interrupted/failed preparation may leave a partial
 bundle without a validated handoff; retain it and use a fresh output for a fresh
 attempt. Existing output contents are never overwritten or cleaned up.
 
 Root separately admits preparation and full execution; the adapter never provides
-a grant. A selector is checked against **current** canonical authority before
-preparation/freezing and validation. Primary execution must recheck it through the
-existing workflow at each stage/command boundary. Root owns any required initial
-runtime/qualified-host checks and phase admission. No read/check/exec sequence is
-atomic or a daemon lease. A changed phase/source/grant requires a new reviewed
-selector/bundle; never retarget the checkout to an old grant.
+a grant. Preparation checks its selector against **current** canonical authority
+before creating/freezing data. Static validation thereafter checks that immutable
+provenance and source/bindings, without reading current admissions. It remains
+valid after the preparation grant ends and makes **no execution-authority claim**.
+It rejects replacing templates with runnable commands carrying that old authority.
+Root must independently supply and check a fresh ordinary execution selection/grant,
+with exact worker/thread/worktree/slot/head/tree, `kind: ordinary`, `phase: ordinary`,
+state `reserved`/`admitted`/`running` and `new_execution_authorized: true`, through
+the existing trusted workflow. Preparation phases/grants cannot be reused for
+execution. Do not loosen the merged workflow's live checks. The before checks gate
+continuation, rather than acting as finally work: the source plan stops on a before
+failure, and canonical-before success is required before the separate capture plan.
+Root owns this ordering and rechecks execution admission at every primary boundary.
+No read/check/exec sequence is atomic or a daemon lease. Never retarget source to
+an old grant, mutate admissions or infer authority from static validation.
 
 The selected worker owns the existing independent **finally route**: after each
 actually-started source/canonical phase, attempt its runtime and host final argv
@@ -110,13 +129,21 @@ aggregate failures after both attempts. Closing observers have no primary-admiss
 condition. Do not call the ordinary primary workflow runner as a fail-fast closing
 list, or use the final commands to authorize any new primary work. No execution
 orchestration is added here. Hard kill may prevent a guard; record it missing.
-Root still supplies the independently approved guard route and initial checks.
+The source phase includes its before checks; the canonical phase starts with its
+separate canonical-before state. Once a phase actually starts (including its before
+checks), both final guards remain due after **any** outcome. Root supplies the
+independently approved finally route; before success never discharges that duty.
 
 Offline real-Git fixtures exercise only synthetic immutable inputs and temporary
 ownership/admission records. They prohibit non-Git preparation children, mock the
 workflow's platform description, and never execute fixture Node/npm, host targets
 or native tools. Focused fixtures are not npm/source/full-Python gates, real-host
 qualification, or Minecraft/Android/Xbox acceptance. Full own gates must use the
-**currently merged** canonical/workflow/guard helpers and separately approved
-original runtime references, not this candidate's self-qualification. Guide/PDF,
+**trusted merged fdbf1db4ed93ff7abb29130748ce0804bbb1eb69 workflow executor**
+with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and manually frozen/reviewed
+actual argv, plus merged canonical/guard helpers and separately approved original
+runtime references. Candidate-adapter self-validation proves neither adoption nor
+own/combined full gates. After adoption, using the candidate workflow helper in
+the adopted checkout is normal; its hardcoded checkout location is not an additional
+source defect or permission to qualify the candidate executor before adoption. Guide/PDF,
 packaging and releases remain paused; no Native source changes are needed.

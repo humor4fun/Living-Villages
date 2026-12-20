@@ -1,4 +1,5 @@
 """Offline real-Git ordinary preparation; only Git child processes are permitted."""
+import argparse
 import copy
 import json
 from pathlib import Path
@@ -50,11 +51,11 @@ class OrdinaryPlanTests(unittest.TestCase):
         self.selection = dict(version=1, repository='humor4fun/Living-Villages',
             admissions=str(self.authority), registry=str(registry), worktree=str(self.root),
             owner_thread_id=OWNER, worker='298', execution_owner='worker298', slot='R1',
-            grant='synthetic-only', head=source['head'], tree=source['tree'], phase='source',
+            grant='synthetic-only', head=source['head'], tree=source['tree'], phase='ordinary-preparation',
             state='reserved', kind='ordinary')
         self.save(self.authority, {'schema_version': 1, 'slots': {'R1': dict(state='reserved',
             worker='298', execution_owner='worker298', grant='synthetic-only', source_head=source['head'],
-            tree=source['tree'], phase='source', new_execution_authorized=True)}})
+            tree=source['tree'], phase='ordinary-preparation', new_execution_authorized=True)}})
         self.selector = self.home / 'selector.json'; self.save(self.selector, self.selection)
         self.node = self.home / 'node'; self.node.write_bytes(b'synthetic never launched')
         self.npm = self.home / 'npm.js'; self.npm.write_bytes(b'synthetic never launched')
@@ -140,6 +141,15 @@ class OrdinaryPlanTests(unittest.TestCase):
             self.assertIsNone(f['tool_bundle'])
             if stage.endswith('-final'):
                 self.assertEqual(len(f['plan']), 1)
+            elif stage == 'source':
+                self.assertEqual([row['name'] for row in f['plan'][:2]],
+                                 ['source-runtime-before', 'source-host-before'])
+                self.assertEqual(len(f['plan']), len(self.spec['groups']) + 2)
+            elif stage == 'canonical-before':
+                self.assertEqual([row['name'] for row in f['plan']],
+                                 ['canonical-runtime-before', 'canonical-host-before'])
+            else:
+                self.assertEqual([row['name'] for row in f['plan']], ['capture', 'verify'])
         self.assertFalse((self.output / 'npm/capture').exists())
         self.assertFalse(any(self.output.glob('*-result*')))
         self.assertEqual(self.git(self.root, 'status', '--porcelain'), '')
@@ -147,9 +157,12 @@ class OrdinaryPlanTests(unittest.TestCase):
     def test_reject_missing_duplicated_closers_and_wrong_owner(self):
         self.prepare(); path = self.output / 'handoff.json'
         good = json.loads(path.read_text())
-        for mutate in (lambda h: h['freezes'].pop('source-runtime-final'),
-                       lambda h: h['freezes'].__setitem__('source-runtime-final', h['freezes']['source-host-final']),
-                       lambda h: h['owner'].update(worker='other')):
+        mutations = [lambda h: h['owner'].update(worker='other')]
+        for stage in p.STAGES:
+            if stage.endswith('-final'):
+                mutations.extend((lambda h, key=stage: h['freezes'].pop(key),
+                    lambda h, key=stage: h['freezes'].__setitem__(key, h['freezes']['canonical-before'])))
+        for mutate in mutations:
             bad = copy.deepcopy(good); mutate(bad); self.save(path, bad)
             with self.assertRaises(ValueError): self.validate()
         self.save(path, good)
@@ -282,6 +295,143 @@ class OrdinaryPlanTests(unittest.TestCase):
         linked = self.home / 'linked'; linked.symlink_to(self.npm)
         with self.assertRaisesRegex(ValueError, 'canonical regular file'):
             p.freeze(self.spec, self.output, 'bad-reference', [p.command('x', [self.spec['python']])], [str(linked)])
+
+    def reseal_freeze(self, stage, mutate):
+        hpath = self.output / 'handoff.json'; h = json.loads(hpath.read_text())
+        path = Path(h['freezes'][stage]['path']); f = json.loads(path.read_text())
+        mutate(f)
+        w = p.canonical.workflow_module(); f['binding'] = w.snapshot(f)
+        f['manifest_sha256'] = w.digest(dict(binding=f['binding'], plan=f['plan'], environment=f['environment']))
+        self.save(path, f); h['freezes'][stage]['sha256'] = p.c.r.digest(path)
+        self.save(hpath, h)
+
+    def test_all_four_before_guards_reject_missing_wrong_alias_order_and_unbound(self):
+        self.prepare()
+        originals = {path: path.read_bytes() for path in self.output.rglob('*') if path.is_file()}
+        for stage in ('source', 'canonical-before'):
+            for index in (0, 1):
+                for mutation in ('missing', 'wrong', 'alias', 'order', 'unbound'):
+                    with self.subTest(stage=stage, index=index, mutation=mutation):
+                        def change(f):
+                            if mutation == 'missing':
+                                f['plan'].pop(index)
+                            elif mutation == 'wrong':
+                                f['plan'][index]['argv'][1] = '/wrong/observe.py'
+                            elif mutation == 'alias':
+                                f['plan'][index] = copy.deepcopy(f['plan'][1-index])
+                            elif mutation == 'order':
+                                f['plan'][0], f['plan'][1] = f['plan'][1], f['plan'][0]
+                            else:
+                                f['tools_sha256'].pop(f['plan'][index]['argv'][-1])
+                        self.reseal_freeze(stage, change)
+                        with self.assertRaises(ValueError): self.validate()
+                        for path, raw in originals.items(): path.write_bytes(raw)
+        self.assertEqual(self.validate()['status'], 'static_validated')
+
+    def test_before_and_final_nested_configs_cannot_share_or_change_outputs(self):
+        self.prepare()
+        for stage in ('source', 'canonical-before', 'source-runtime-final', 'source-host-final',
+                      'canonical-runtime-final', 'canonical-host-final'):
+            keys = [key for key, _ in p.observer_layout(self.spec)[stage]]
+            for key in keys:
+                if key.startswith('source-') and key[7:].isdigit(): continue
+                with self.subTest(key=key):
+                    path = self.output / (key + '.json'); raw = path.read_bytes()
+                    config = json.loads(raw)
+                    config['output'] = str(self.output / 'npm/capture')
+                    self.save(path, config)
+                    with self.assertRaisesRegex(ValueError, 'nested argv/configuration'): self.validate()
+                    path.write_bytes(raw)
+        dangling = self.output / 'source-runtime-before-result'
+        dangling.symlink_to(self.output / 'absent-result')
+        with self.assertRaisesRegex(ValueError, 'stale observer output'): self.validate()
+        dangling.unlink()
+        # Missing config/state is a blocker, including canonical-before.
+        path = self.output / 'canonical-host-before.json'; raw = path.read_bytes(); path.unlink()
+        with self.assertRaises((ValueError, OSError)): self.validate()
+        path.write_bytes(raw)
+        hpath = self.output / 'handoff.json'; raw = hpath.read_bytes(); h = json.loads(raw)
+        del h['freezes']['canonical-before']; self.save(hpath, h)
+        with self.assertRaisesRegex(ValueError, 'Missing/extra'): self.validate()
+        hpath.write_bytes(raw)
+        self.assertEqual(self.validate()['status'], 'static_validated')
+
+    def test_preparation_authority_is_provenance_and_templates_are_not_runnable(self):
+        result = self.prepare()
+        for stage in ('source', 'canonical-before', 'canonical'):
+            template = result['commands'][stage]
+            self.assertEqual(template['status'], 'not_runnable')
+            self.assertEqual(template['required_phase'], 'ordinary')
+            self.assertNotIn('argv', template)
+            self.assertIn('<ROOT_EXECUTION_GRANT>', template['argv_template'])
+            self.assertIn('<ROOT_EXECUTION_SELECTION>', template['argv_template'])
+            self.assertIn('<ROOT_EXECUTION_SELECTION_SHA256>', template['argv_template'])
+            self.assertNotIn(self.selection['grant'], json.dumps(template))
+            self.assertNotIn(str(self.selector), json.dumps(template))
+            f = json.loads(Path(result['freezes'][stage]['path']).read_text())
+            for row in f['plan']:
+                self.assertNotIn(self.selection['grant'], row['argv'])
+                self.assertNotIn(str(self.selector), row['argv'])
+        data = json.loads(self.authority.read_text())
+        data['slots']['R1'].update(new_execution_authorized=False, state='released', phase='ordinary', grant='different')
+        self.save(self.authority, data)
+        with patch.object(p.admission, 'check', side_effect=AssertionError('Static data is not live authority')):
+            self.assertEqual(self.validate()['status'], 'static_validated')
+        # Even re-hashing a handoff must not smuggle the old runnable grant back in.
+        hpath = self.output / 'handoff.json'; good = hpath.read_bytes(); h = json.loads(good)
+        h['commands']['source'] = [self.spec['python'], 'workflow.py', 'run', '--slot-grant',
+                                    self.selection['grant'], '--admission-selection', str(self.selector)]
+        self.save(hpath, h)
+        with self.assertRaisesRegex(ValueError, 'handoff commands'): self.validate()
+        hpath.write_bytes(good)
+        self.authority.unlink()
+        self.assertEqual(self.validate()['status'], 'static_validated')
+
+    def test_historical_default_freeze_without_input_and_ordinary_freeze_unchanged(self):
+        w = p.canonical.workflow_module()
+        plan = self.home / 'default-plan.json'
+        argv = [self.spec['python'], '-B', '-c', 'raise SystemExit("must never execute")']
+        self.save(plan, [p.command('historical-command', argv)])
+        args = argparse.Namespace(root=str(self.root), state=str(self.home / 'historical-freeze'),
+            plan=str(plan), base=self.spec['base']['ref'], dependency=[], tool=[], tool_root=None,
+            tool_binding=None, runtime=[])
+        self.assertFalse(hasattr(args, 'input'))
+        w.freeze(args)
+        first_path = Path(args.state) / 'freeze.json'; original = first_path.read_bytes()
+        first = json.loads(original)
+        self.assertEqual(first['plan'], [p.command('historical-command', argv)])
+        self.assertIsNone(first['tool_bundle'])
+        self.assertEqual(first['kind'], 'worker_preflight')
+        self.assertEqual(first['binding']['bundle_inventory'], [])
+        self.assertEqual(set(first['tools_sha256']), {str(Path(w.__file__).resolve()), self.spec['python'],
+            *[str(Path(w.__file__).resolve().parents[3] / 'tools/workflow' / name)
+              for name in ('live_admission.py', 'worker_control.py', 'worktree_owners.py')]})
+        self.assertTrue(w.unchanged(first))
+        args.state = str(self.home / 'ordinary-freeze'); args.input = []
+        w.freeze(args)
+        second = json.loads((Path(args.state) / 'freeze.json').read_text())
+        # Existing defaults, snapshot and command identity do not gain --input semantics.
+        self.assertEqual(first['binding'], second['binding'])
+        self.assertEqual(first['manifest_sha256'], second['manifest_sha256'])
+        self.assertEqual(first['environment'], second['environment'])
+        self.assertEqual(first['plan'], second['plan'])
+        self.assertEqual(first_path.read_bytes(), original)
+        with self.assertRaisesRegex(ValueError, 'freeze exists'): w.freeze(args)
+        self.assertEqual(first_path.read_bytes(), original)
+        self.assertTrue(w.unchanged(first))
+
+    def test_partial_frozen_source_state_is_preserved_after_interruption(self):
+        original_freeze = p.freeze
+        def stop_after_source(spec, output, name, plan, inputs):
+            if name == 'canonical-before': raise KeyboardInterrupt
+            return original_freeze(spec, output, name, plan, inputs)
+        with patch.object(p, 'freeze', side_effect=stop_after_source):
+            with self.assertRaises(KeyboardInterrupt): self.prepare()
+        self.assertTrue((self.output / 'source/freeze.json').exists())
+        self.assertFalse((self.output / 'handoff.json').exists())
+        before = {path: path.read_bytes() for path in self.output.rglob('*') if path.is_file()}
+        with self.assertRaises(FileExistsError): self.prepare()
+        self.assertEqual(before, {path: path.read_bytes() for path in self.output.rglob('*') if path.is_file()})
 
     def test_duplicate_json_symlinks_copied_helpers_and_nonignored_output(self):
         duplicate = self.home / 'duplicate.json'; duplicate.write_text('{"version":1,"version":1}')

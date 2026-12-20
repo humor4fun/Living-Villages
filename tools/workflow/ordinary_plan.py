@@ -28,7 +28,7 @@ LIMITATION = ('Static preparation and immutable input verification only; no test
               'admission or platform acceptance.')
 CLOSING_RULE = ('Owner independently attempts both frozen final guards for each actually-started phase '
                 'after every outcome; no fail-fast finally workflow.')
-STAGES = ('source', 'canonical', 'source-runtime-final', 'source-host-final',
+STAGES = ('source', 'canonical-before', 'canonical', 'source-runtime-final', 'source-host-final',
           'canonical-runtime-final', 'canonical-host-final')
 PYTHON_SUITES = {'tools/workflow/tests', 'skills/living-villages-workflow/tests',
                  'tools/test-runner/tests', 'tools/java/tests'}
@@ -128,7 +128,7 @@ def check(spec, live=True):
                 (key not in {'per_stream_limit_bytes', 'total_limit_bytes'} or type(value) is int),
                 'Finite positive limits required')
     require(type(spec['groups']) is list and spec['groups'], 'Explicit source/Python groups required')
-    names = set()
+    names = {'source-runtime-before', 'source-host-before'}
     for group in spec['groups']:
         c.inputs.keys(group, {'name', 'argv', 'platform'})
         require(type(group['name']) is str and group['name'] and group['name'] not in names,
@@ -178,8 +178,8 @@ def freeze(spec, output, name, plan, inputs):
     args = argparse.Namespace(root=spec['cwd'], state=str(output / name), plan=str(plan_path),
         base=spec['base']['ref'], dependency=[k + '=' + v['ref'] for k, v in spec['dependencies'].items()],
         tool=[], tool_root=None, tool_binding=None, runtime=[], input=sorted(set(inputs)),
-        admission_selection=spec['selection']['path'] if name in ('source', 'canonical') else None,
-        admission_selection_sha256=spec['selection']['sha256'] if name in ('source', 'canonical') else None)
+        admission_selection=spec['selection']['path'] if name in ('source', 'canonical-before', 'canonical') else None,
+        admission_selection_sha256=spec['selection']['sha256'] if name in ('source', 'canonical-before', 'canonical') else None)
     w.freeze(args)
     return output / name / 'freeze.json'
 
@@ -202,38 +202,27 @@ def prepare(spec_path, spec_sha, output):
     canonical_path = Path(result['plan'])
     common[str(canonical_path)] = result['plan_sha256']
     npm_plan = load(output / 'npm/workflow-plan.json', result['workflow_plan_sha256'])
-    # The full primary command set is sealed before any closing configuration.
+    layout = observer_layout(spec)
     primary = output / 'primary.json'
-    write(primary, {'source': spec['groups'], 'canonical': npm_plan})
+    write(primary, primary_data(layout, npm_plan))
     common[str(primary)] = c.r.digest(primary)
-    plans = {'canonical': npm_plan, 'source': []}
-    configs = []
-    for index, group in enumerate(spec['groups']):
-        path = output / ('source-' + str(index) + '.json')
-        write(path, observer(spec, group['argv'], output / ('source-result-' + str(index)), common))
-        configs.append(path)
-        plans['source'].append(command(group['name'], [spec['python'], str(root / 'tools/test-runner/observe.py'),
-                                                       '--plan', str(path)]))
-    runtime = [spec['python'], '-B', str(root / 'tools/workflow/verify_inputs.py'),
-               '--manifest', spec['runtime']['path'], '--manifest-sha256', spec['runtime']['sha256']]
-    host_argv = [spec['python'], '-B', str(root / 'tools/workflow/host_metadata.py'),
-                '--manifest', spec['host']['manifest']['path'], '--manifest-sha256', spec['host']['manifest']['sha256'],
-                '--policy', spec['host']['policy']['path'], '--policy-sha256', spec['host']['policy']['sha256']]
-    # Each of the four closers has its own observer output and its own freeze.
-    closing_bindings = {**common, **{str(path): c.r.digest(path) for path in configs}}
-    for phase in ('source', 'canonical'):
-        for kind, argv in (('runtime', runtime), ('host', host_argv)):
-            name = phase + '-' + kind + '-final'
-            path = output / (name + '.json')
-            write(path, observer(spec, argv, output / (name + '-result'), closing_bindings))
-            configs.append(path)
-            plans[name] = [command(name, [spec['python'], str(root / 'tools/test-runner/observe.py'), '--plan', str(path)])]
-    paths = [*common, *map(str, configs)]
+    # Before checks are continuation gates, in the actual primary order. Finals
+    # have separate states and are never chained to successful before/primary work.
+    for stage in ('source', 'canonical-before'):
+        for key, row in layout[stage]:
+            write(output / (key + '.json'), observer(spec, row['argv'], result_path(output, key), common))
+    closing_bindings = {**common, **{str(path): c.r.digest(path) for path in primary_configs(output, layout)}}
+    for stage in STAGES:
+        if stage.endswith('-final'):
+            key, row = layout[stage][0]
+            write(output / (key + '.json'), observer(spec, row['argv'], result_path(output, key), closing_bindings))
+    plans = outer_plans(spec, output, layout, npm_plan)
+    paths = [*common, *map(str, all_configs(output, layout))]
     freezes = {}
     for name in STAGES:
         path = freeze(spec, output, name, plans[name], paths)
         freezes[name] = {'path': str(path), 'sha256': c.r.digest(path)}
-    commands = handoff_commands(spec, output, selected, plans)
+    commands = handoff_commands(spec, output, plans)
     handoff = {'version': 1, 'spec': {'path': str(sealed_spec), 'sha256': c.r.digest(sealed_spec)},
                'original_spec': {'path': str(spec_path), 'sha256': spec_sha},
                'primary': {'path': str(primary), 'sha256': c.r.digest(primary)},
@@ -245,12 +234,65 @@ def prepare(spec_path, spec_sha, output):
     return validate(path, c.r.digest(path))
 
 
-def handoff_commands(spec, output, selected, plans):
+def guard_argv(spec, kind):
+    root = Path(spec['cwd'])
+    if kind == 'runtime':
+        return [spec['python'], '-B', str(root / 'tools/workflow/verify_inputs.py'),
+                '--manifest', spec['runtime']['path'], '--manifest-sha256', spec['runtime']['sha256']]
+    return [spec['python'], '-B', str(root / 'tools/workflow/host_metadata.py'),
+            '--manifest', spec['host']['manifest']['path'], '--manifest-sha256', spec['host']['manifest']['sha256'],
+            '--policy', spec['host']['policy']['path'], '--policy-sha256', spec['host']['policy']['sha256']]
+
+
+def observer_layout(spec):
+    layout = {}
+    for phase, stage in (('source', 'source'), ('canonical', 'canonical-before')):
+        layout[stage] = [(phase + '-' + kind + '-before',
+                          command(phase + '-' + kind + '-before', guard_argv(spec, kind)))
+                         for kind in ('runtime', 'host')]
+    layout['source'].extend(('source-' + str(i), row) for i, row in enumerate(spec['groups']))
+    for phase in ('source', 'canonical'):
+        for kind in ('runtime', 'host'):
+            name = phase + '-' + kind + '-final'
+            layout[name] = [(name, command(name, guard_argv(spec, kind)))]
+    return layout
+
+
+def primary_data(layout, npm_plan):
+    return {**{stage: [row for _, row in layout[stage]] for stage in ('source', 'canonical-before')},
+            'canonical': npm_plan}
+
+
+def primary_configs(output, layout):
+    return [output / (key + '.json') for stage in ('source', 'canonical-before') for key, _ in layout[stage]]
+
+
+def all_configs(output, layout):
+    return [output / (key + '.json') for entries in layout.values() for key, _ in entries]
+
+
+def result_path(output, key):
+    return output / ('source-result-' + key[7:] if key.startswith('source-') and key[7:].isdigit()
+                     else key + '-result')
+
+
+def outer_plans(spec, output, layout, npm_plan):
+    return {**{stage: [command(row['name'], [spec['python'],
+                       str(Path(spec['cwd']) / 'tools/test-runner/observe.py'),
+                       '--plan', str(output / (key + '.json'))]) for key, row in entries]
+               for stage, entries in layout.items()}, 'canonical': npm_plan}
+
+
+def handoff_commands(spec, output, plans):
     prefix = [spec['python'], '-B', str(Path(spec['cwd']) / WORKFLOW)]
-    return {**{name: prefix + ['run', '--state', str(output / name), '--slot-grant', selected['grant'],
-                               '--admission-selection', spec['selection']['path'],
-                               '--admission-selection-sha256', spec['selection']['sha256']]
-               for name in ('source', 'canonical')},
+    # These are data templates, never execution authority. The preparation
+    # selector/grant remain immutable provenance only; there is no renderer here.
+    return {**{name: {'status': 'not_runnable', 'required_phase': 'ordinary',
+                     'argv_template': prefix + ['run', '--state', str(output / name),
+                        '--slot-grant', '<ROOT_EXECUTION_GRANT>',
+                        '--admission-selection', '<ROOT_EXECUTION_SELECTION>',
+                        '--admission-selection-sha256', '<ROOT_EXECUTION_SELECTION_SHA256>']}
+               for name in ('source', 'canonical-before', 'canonical')},
             **{name: plans[name][0]['argv'] for name in STAGES if name.endswith('-final')}}
 
 
@@ -259,13 +301,12 @@ def validate(handoff_path, handoff_sha):
     c.inputs.keys(h, {'version', 'spec', 'original_spec', 'primary', 'freezes', 'owner', 'commands', 'limitations', 'closing_rule'})
     require(type(h['version']) is int and h['version'] == 1, 'Invalid handoff version')
     spec = load(*ref(h['spec']))
-    root, selected = check(spec)
+    root, selected = check(spec, live=False)
     require(h['owner'] == {key: selected[key] for key in ('worker', 'owner_thread_id', 'execution_owner', 'worktree')},
             'Wrong closing owner')
     require(load(*ref(h['original_spec'])) == spec, 'Original/sealed specification mismatch')
     primary = load(*ref(h['primary']))
-    c.inputs.keys(primary, {'source', 'canonical'})
-    require(primary['source'] == spec['groups'], 'Changed source primary plan')
+    c.inputs.keys(primary, {'source', 'canonical-before', 'canonical'})
     require(set(h['freezes']) == set(STAGES), 'Missing/extra independently frozen stage')
     output = Path(handoff_path).parent
     cp_path = output / 'npm/canonical.json'
@@ -274,12 +315,31 @@ def validate(handoff_path, handoff_sha):
     expected_plan['bindings'] = {**spec['bindings'], **{str(root / rel): c.r.digest(root / rel) for rel in canonical.HELPERS}}
     require(load(cp_path, c.r.digest(cp_path)) == expected_plan, 'Manual/changed canonical substitute')
     cp_commands = load(output / 'npm/workflow-plan.json', c.r.digest(output / 'npm/workflow-plan.json'))
-    require(primary['canonical'] == cp_commands, 'Changed canonical primary plan')
+    layout = observer_layout(spec)
+    require(primary == primary_data(layout, cp_commands), 'Changed before/primary plan')
+    require(len(cp_commands) == 2 and all(row['argv'][-1] == str(output / 'npm/capture')
+            for row in cp_commands), 'Wrong canonical capture output')
+    expected_plans = outer_plans(spec, output, layout, cp_commands)
     common = {**source_bindings(spec), h['spec']['path']: h['spec']['sha256'],
               str(cp_path): c.r.digest(cp_path), h['primary']['path']: h['primary']['sha256']}
     require(h['limitations'] == LIMITATION and h['closing_rule'] == CLOSING_RULE, 'Changed boundary contract')
+    # Validate all nested configurations and unique outputs before examining any
+    # outer freeze. Every freeze must bind every before/primary/final config.
+    config_hashes = {str(path): c.r.digest(canonical.regular(str(path))) for path in all_configs(output, layout)}
+    closing_bindings = {**common, **{str(path): config_hashes[str(path)] for path in primary_configs(output, layout)}}
+    outputs = {str(output / 'npm/capture')}
+    for stage, entries in layout.items():
+        for key, row in entries:
+            path = output / (key + '.json')
+            config = load(path, config_hashes[str(path)])
+            bound = closing_bindings if stage.endswith('-final') else common
+            result = result_path(output, key)
+            require(config == observer(spec, row['argv'], result, bound), 'Changed nested argv/configuration/bindings')
+            c.inputs.no_link_parents(result)
+            require(result == result.resolve() and not result.is_symlink() and
+                    str(result) not in outputs and not result.exists(), 'Duplicate/stale observer output')
+            outputs.add(str(result))
     actual_plans = {}
-    outputs = set()
     frozen_paths = set()
     for name in STAGES:
         path, sha = ref(h['freezes'][name])
@@ -292,40 +352,13 @@ def validate(handoff_path, handoff_sha):
                 f['head_tree_at_freeze'] == spec['source']['tree'] and f['base_ref'] == spec['base']['ref'] and
                 f['dependency_refs'] == {k: v['ref'] for k, v in spec['dependencies'].items()}, 'Wrong frozen source')
         actual_plans[name] = f['plan']
+        require(f['plan'] == expected_plans[name], 'Wrong actual before/primary/final observer argv/order')
         require(not f['tool_bundle'], 'Copied checkout/data closure unsupported')
-        for p, expected in common.items():
+        for p, expected in {**common, **config_hashes}.items():
             require(f['tools_sha256'].get(p) == expected, 'Incomplete immutable freeze closure: ' + p)
         if name == 'canonical':
-            require(f['plan'] == primary['canonical'], 'Wrong actual canonical commands')
             canonical.validate(path, sha)  # Actual merged capture/verify argv/config check.
-            continue
-        expected_groups = spec['groups'] if name == 'source' else [None]
-        require(len(f['plan']) == len(expected_groups), 'Missing/extra actual observer')
-        for index, (cmd, group) in enumerate(zip(f['plan'], expected_groups)):
-            config_path = output / ('source-' + str(index) + '.json' if group else name + '.json')
-            require(cmd == command(group['name'] if group else name,
-                    [spec['python'], str(root / 'tools/test-runner/observe.py'), '--plan', str(config_path)]),
-                    'Wrong actual observer argv')
-            require(f['tools_sha256'].get(str(config_path)) == c.r.digest(config_path), 'Unbound actual observer config')
-            config = load(config_path, f['tools_sha256'][str(config_path)])
-            if group:
-                argv = group['argv']
-                result_path = output / ('source-result-' + str(index))
-            elif '-runtime-' in name:
-                argv = [spec['python'], '-B', str(root / 'tools/workflow/verify_inputs.py'), '--manifest',
-                        spec['runtime']['path'], '--manifest-sha256', spec['runtime']['sha256']]
-                result_path = output / (name + '-result')
-            else:
-                argv = [spec['python'], '-B', str(root / 'tools/workflow/host_metadata.py'), '--manifest',
-                        spec['host']['manifest']['path'], '--manifest-sha256', spec['host']['manifest']['sha256'],
-                        '--policy', spec['host']['policy']['path'], '--policy-sha256', spec['host']['policy']['sha256']]
-                result_path = output / (name + '-result')
-            bound = common if group else {**common, **{str(output / ('source-' + str(i) + '.json')):
-                    c.r.digest(output / ('source-' + str(i) + '.json')) for i in range(len(spec['groups']))}}
-            require(config == observer(spec, argv, result_path, bound), 'Changed nested argv/configuration/bindings')
-            require(str(result_path) not in outputs and not result_path.exists(), 'Duplicate/stale observer output')
-            outputs.add(str(result_path))
-    require(h['commands'] == handoff_commands(spec, output, selected, actual_plans), 'Changed handoff commands')
+    require(h['commands'] == handoff_commands(spec, output, actual_plans), 'Changed handoff commands')
     return {'status': 'static_validated', 'head': spec['source']['head'], 'tree': spec['source']['tree'],
             'base': spec['base'], 'dependencies': spec['dependencies'], 'owner': h['owner'],
             'handoff': str(handoff_path), 'handoff_sha256': handoff_sha, 'freezes': h['freezes'], 'commands': h['commands'],
