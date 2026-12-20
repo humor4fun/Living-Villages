@@ -1,5 +1,7 @@
 # Issue 48: Tailor implementation and validation handoff
 
+**Current follow-up:** the root decision requires ordinary Java 1.21.1 availability. The craftable Tailor Carrier repair below supersedes the original bundle-availability question; earlier evidence and unrun gates remain historical, without a retry or reinterpretation of any prior launch receipt.
+
 Branch: `codex/issue48-tailor`. Fetched/rebased base: `fdbf1db4ed93ff7abb29130748ce0804bbb1eb69`. Dependencies #2/#5 are consumed from merged main; no pending worker source was imported. Model/settings were not changed. Runtime context exposes workspace-write and auto_review, with explicit per-operation escalation for Git metadata/network. No separate effective approval-policy setting was available to independently attest an `on-request` configuration value.
 
 Implemented source: [exact recipes and native limitations](../TAILOR.md), the shared Bedrock service registry/native-store/workforce/UI path, Java native whole-bundle recipe authority and checked custody, a distinct bandage material in both editions, informational supply links and authored illustrated player/command guidance. No geometry, old Java test source, stable pack UUID, version, appearance ID or construction/pending migration changed. Existing Baker/Storekeeper/clinic behavior remains separately tested by focused regressions or pending full gates.
@@ -41,3 +43,26 @@ Java compile/unit/server and any SDK/cache/data traversal require separate N1/da
 3. Goods are delivered as a real complete bundle into the local linked communal store; a player physically carries/unpacks it for housing or clinics. No installed bed, automatic clinic consumer or remote route is claimed. If acceptance requires an autonomous housing/clinic destination route, that remains a concrete additional scope decision, not an implemented claim.
 
 Keep the PR draft and the issue open. All acceptance remains in scope. Ordinary full gates, Java compile/unit/headless, BDS/native inspection, hosted checks and physical Minecraft/Android/Xbox evidence are separate and unrun. Guide/PDF rendering, packaging and publication remain paused. Stop source edits when submitting the final exact-head packet; new source requires a new packet/admission.
+
+
+## Follow-up: ordinary-world Tailor Carrier
+
+Starting source is PR296 head `3c5dca2c47b5cc2eb8fd8cb3af03cb43b95bd353`, on the same owned branch and worktree. Root explicitly authorized this coherent repair. No source retarget/rebase, full-gate launch, Native/Gradle/BDS job, cache mutation, alternate branch or PR readiness change is part of it. Previous packets, logs and ambiguous launch receipts are unchanged and not retried.
+
+The new `living_villages:tailor_carrier` costs two leather and two string at a normal crafting table, produces one empty reusable native carrier, and works without the vanilla bundle experiment. Java uses an independently registered native BundleItem with ordinary feature settings; Bedrock uses stable native storage-item and bundle-interaction components. Recipe, recipe-book unlock, all three Bedrock UI icons and the Java icon/model are authored source. The Java asset adapter consumes the shared authored recipe; no Java exporter or build job was run.
+
+Both existing vanilla bundles and the new carrier are accepted by the production Tailor paths. Whole native item identity, components and opaque/unspent inner stacks stay intact. No checked WAL transition/version or recovery rule changes; historical vanilla-bundle operations remain supported without conversion. Full issue scope, existing color/pattern/custody safeguards and free clinic care remain unchanged.
+
+Focused source/mock tests exercise the actual Java asset adapter, both paid crafting definitions, Bedrock native-store/service execution with the new carrier, exact input exclusion/retention, full output/delivery interruption, cancellation, native replacement boundaries and collection without replay. Added Java unit/server source tests assert ordinary feature enablement, the actual loaded crafting recipe and native click fill/unpack behavior, production actor/loom execution, checked cancellation/reload/collection and physical proof faults for the new carrier. Original native case identities remain; authored native tests are not execution evidence.
+
+Final repair head/tree and exact focused command/exit/log hashes are reported in the follow-up handoff. All new run logs are retained in a fresh `/tmp` evidence directory; prior `.build-cache` evidence is untouched. Native/Gradle/BDS and full npm/source/Python gates remain unrun, and guide/PDF/render/package/releases remain paused. The Bedrock native-pattern inspection and delivery scope decisions remain open as previously documented; the need to enable Java bundle experiments is removed by this source repair.
+
+Follow-up focused command (source/mock only):
+
+```sh
+/usr/bin/time -v timeout 120s node --max-old-space-size=128 --input-type=module -e "await import('./tests/tailor.test.js'); await import('./tests/baker.test.js'); await import('./tests/service-orders.test.js'); await import('./tests/supply-graph.test.js');"
+```
+
+Fresh `/tmp/lv-issue48-carrier-followup/` evidence retains all three attempts. Attempt 1: exit 0, 177 cases, stdout `dee25a3d37cbd0ec0a3d7c573d2d77d53cb25f50d74d2835d4362c245265db0b`, resource log `9958640fc37f7c2e9b14930920c61bab581b1c28dba085c388410ac9017847cf`. Attempt 2 after adding custom-carrier workforce/full-output coverage: exit 0, 178 cases, stdout `542ede68be6e2467b624c22825b803e160507d0b9db023fb1ccc651d023628d7`, resource log `e772548223f110c08863712e35f5d8dc27ecb7f7e0365a966db6b2e14de8d9dc`. Attempt 3 after binding the recipe/icon as native export task inputs: exit 0, **178 passed**, zero failures/skips; stdout `934fbd42c84090355f38251d4e98787a0471b6c6b29caf1d23a2f1a6d03da12a`, resource log `85b27f8c3b466276aec77e63887f10483b7693ac177526f51ebb0b3010223c59`. Observed maximum RSS 205432 KiB, elapsed 0.37 s; these are diagnostics, not runtime approval or hard whole-tree RSS enforcement. No failed command was retried, and no previous ambiguous launch was resumed.
+
+Static source inventory retains all **282** prior native identities and adds **5 server + 2 unit** cases, for **289** total. Manifest SHA-256 `01b9ef930781f953737aaca565ff1e1fcb8141d723726bfd87b280f3918ae836`; source-only inventory and comparison are in the same fresh `/tmp` evidence directory. No native test execution is implied. `git diff --check` passed; authored recipe, packing/unpacking, capacity and recovery instructions were manually reviewed.

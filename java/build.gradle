@@ -40,6 +40,7 @@ tasks.register('exportCatalog', Exec) {
     workingDir '..'
     commandLine 'node', 'tools/java/export.mjs'
     inputs.files fileTree('../packs/living_villages_bp/scripts'), fileTree('../tools/java'), file('../package.json'), fileTree('../packs/living_villages_rp/textures/entity/workers')
+    inputs.files file('../packs/living_villages_bp/recipes/tailor_carrier.json'), file('../packs/living_villages_rp/textures/items/tailor_carrier.png')
     outputs.dir 'src/generated/resources/data/living_villages/catalog'
 }
 processResources.dependsOn exportCatalog

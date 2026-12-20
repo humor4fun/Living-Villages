@@ -1,7 +1,7 @@
 import {commission,textileReceipt} from './tailor.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
- tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_bundle"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"minecraft:bundle",reusable:true}]}),
+ tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_carrier"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"ingredient_carrier",items:["living_villages:tailor_carrier","minecraft:bundle"],reusable:true}]}),
  baker_bread:Object.freeze({id:"baker_bread",version:1,name:"Bake bread",steps:2,inputs:[{item:"minecraft:wheat",count:3}],outputs:[{item:"minecraft:bread",count:1}],equipment:[{kind:"assigned_bakery_station",accessible:true},{kind:"minecraft:bundle",edition:"bedrock",reusable:true}],heat:false}),
  storekeeper_sort:Object.freeze({id:"storekeeper_sort",version:1,name:"Storekeeper sorting",steps:2,inputs:[{kind:"native_stack",whole:true}],outputs:[{kind:"same_native_stack",merge:true}],equipment:[{kind:"assigned_storekeeper_station"}]}),
  native_delivery:Object.freeze({id:"native_delivery",version:1,name:"Depot delivery",steps:2,

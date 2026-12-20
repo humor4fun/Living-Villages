@@ -18,19 +18,19 @@ class Item extends SupplyItem {
  }
 }
 class Bundle extends Item {
- constructor(items,props={}){
-  super('minecraft:bundle');this.items=items.map(x=>x?.clone());this.props={...props};
+ constructor(items,props={},typeId='minecraft:bundle'){
+  super(typeId);this.maxAmount=1;this.items=items.map(x=>x?.clone());this.props={...props};
   this.getComponent=id=>id==='minecraft:inventory'?{container:{size:64,getItem:n=>this.items[n]?.clone(),setItem:(n,item)=>{this.items[n]=item?.clone();},addItem:item=>{
    const weight=this.items.filter(Boolean).reduce((n,i)=>n+i.amount/i.maxAmount,0)+item.amount/item.maxAmount;
    if(weight>1)return item.clone();const n=Array.from({length:64},(_,n)=>n).find(n=>!this.items[n]);if(n===undefined)return item.clone();this.items[n]=item.clone();
   }}}:undefined;
-  this.clone=()=>{const c=new Bundle(this.items,this.props);c.nameTag=this.nameTag;c.lore=[...this.lore];return c;};
+  this.clone=()=>{const c=new Bundle(this.items,this.props,typeId);c.nameTag=this.nameTag;c.lore=[...this.lore];return c;};
  }
 }
 const loot={getLootTable(path){return JSON.parse(fs.readFileSync('packs/living_villages_bp/loot_tables/'+path+'.json'));},generateLootFromTable(table){const e=table.pools[0].entries[0];return [new Item(e.name,1,e.functions[0])];}};
-function fixture(c={kind:'banner',color:'red',pattern:'white_cross'}){
+function fixture(c={kind:'banner',color:'red',pattern:'white_cross'},typeId='minecraft:bundle'){
  const f=workerFixture(),source={x:0,y:64,z:0},destination={x:4,y:64,z:0},from=f.chest(source),to=f.chest(destination),r=textileRecipe(c);
- const original=new Bundle(Object.entries(r.inputs).map(([id,n])=>new Item(id,n)),{'foreign:opaque':'retained'});original.nameTag='Commission bag';from.setItem(0,original);
+ const original=new Bundle(Object.entries(r.inputs).map(([id,n])=>new Item(id,n)),{'foreign:opaque':'retained'},typeId);original.nameTag='Commission bag';from.setItem(0,original);
  for(const p of [source,destination]){f.read({...p,x:p.x+1}).setType('minecraft:air');f.read({...p,x:p.x+1,y:63}).setType('minecraft:stone');}
  const records=new Map(),disk=new Map();let fault,reason='';
  const put=o=>{if(fault?.(o,'before'))throw Error('restart');records.set(o.id,o);disk.set(o.id,structuredClone(o));if(fault?.(o,'after'))throw Error('restart');return o;};
@@ -101,6 +101,7 @@ test('Supply graph describes real commissions and keeps free clinic care indepen
 
 test('Registered workforce tick processes a housed Tailor commission through the production loom and native store adapters',async()=>{
  const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
+ for(const carrier of ['minecraft:bundle','living_villages:tailor_carrier']){
  const f=workerFixture(),b={id:'tailor',variant:'workshop_home',origin:{x:20,y:64,z:20}},site=workplacesFor(b).find(s=>s.role==='tailor');f.v.completed=[b];
  const stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z},at={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z};
  const home=housingSlots([b])[0];for(const z of [0,1])f.read({x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)+z}).setType('minecraft:bed');
@@ -108,12 +109,57 @@ test('Registered workforce tick processes a housed Tailor commission through the
  f.actor.location={x:stand.x+.5,y:stand.y,z:stand.z+.5};
  const resident={id:f.actor.id,kind:'custom',role:'tailor',home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};f.v.residents=[resident];
  const source={...stand,x:stand.x-2},destination={...stand,x:stand.x+2},c={kind:'banner',color:'blue',pattern:'black_border'};
- f.chest(source).setItem(0,new Bundle(Object.entries(textileRecipe(c).inputs).map(([id,n])=>new Item(id,n))));f.chest(destination);
+ f.chest(source).setItem(0,new Bundle(Object.entries(textileRecipe(c).inputs).map(([id,n])=>new Item(id,n)),{},carrier));f.chest(destination);
  for(const p of [source,destination]){f.read({...p,z:p.z-1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y+1}).setType('minecraft:air');f.read({...p,z:p.z-1,y:p.y-1}).setType('minecraft:stone');}
  const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
  const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});const job=w.getJob(f.v,resident);w.api.put({...job,store:source});
  w.services.enqueue({id:'runtime-tailor',village:f.v.id,staff:resident.id,role:'tailor',service:'tailor_commission',definition:1,source,destination,slot:0,commission:c});
  for(let n=0;n<3;n++)w.tick();
  assert.equal(w.services.records.get('runtime-tailor').state,'completed',JSON.stringify(w.services.records.get('runtime-tailor')));
- assert.equal(inside(f.stores.container(destination))[0].data.base_color,'blue');assert.deepEqual(inside(f.stores.container(destination))[0].data.patterns,[{color:'black',pattern:'border'}]);assert.equal(inside(f.stores.container(source)).length,0);
+ assert.equal(inside(f.stores.container(destination))[0].data.base_color,'blue');assert.deepEqual(inside(f.stores.container(destination))[0].data.patterns,[{color:'black',pattern:'border'}]);assert.equal(inside(f.stores.container(source)).length,0);assert.equal(f.stores.container(destination).getItem(0).typeId,carrier);
+ }
+});
+
+for(const kind of ['textile','bed','banner','bandage'])test(`Crafted carrier runs real Tailor service and recovery for ${kind} without changing its item identity`,()=>{
+ const c={kind,color:kind==='bandage'?'white':'blue',pattern:kind==='banner'?'black_border':'plain'},f=fixture(c,'living_villages:tailor_carrier'),s=f.engine();s.enqueue(f.request);
+ const move=f.from.moveItem.bind(f.from);f.from.moveItem=()=>{throw Error('delivery interrupted');};f.run(s);
+ const paid=f.from.getItem(0);assert.equal(paid.typeId,'living_villages:tailor_carrier');assert.equal(paid.getDynamicProperty('foreign:opaque'),'retained');assert.equal(paid.nameTag,'Commission bag');assert.equal(inside(f.from).length,1);
+ f.from.moveItem=move;f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'completed');assert.equal(f.to.getItem(0).typeId,'living_villages:tailor_carrier');assert.equal(inside(f.to)[0].typeId,textileRecipe(c).output);assert.equal(inside(f.to)[0].amount,kind==='bandage'?2:1);f.run(f.reload());assert.equal(inside(f.to).length,1);
+});
+test('Crafted carrier retains opaque unused native contents and refuses to spend special inputs',()=>{
+ const f=fixture({kind:'textile',color:'blue',pattern:'plain'},'living_villages:tailor_carrier');
+ const original=f.from.getItem(0),special=new Item('minecraft:string',7,{'foreign:opaque':['retain',73]});special.nameTag='Do not weave';original.items.push(special);f.from.setItem(0,original);
+ const s=f.engine();s.enqueue(f.request);f.run(s);const retained=inside(f.to).find(i=>i.nameTag==='Do not weave');assert.deepEqual(retained.data,{'foreign:opaque':['retain',73]});assert.equal(retained.amount,7);
+ const g=fixture({kind:'textile',color:'blue',pattern:'plain'},'living_villages:tailor_carrier'),input=g.from.getItem(0);input.items[0].data={unknown:true};g.from.setItem(0,input);const t=g.engine();t.enqueue(g.request);g.run(t);assert.equal(g.records.get('tailor:1').state,'waiting');assert.equal(inside(g.from)[0].amount,4);assert.equal(g.to.getItem(0),undefined);
+});
+for(const after of [false,true])test(`Crafted carrier replacement failure ${after?'after':'before'} preserves exact unpaid or paid batch`,()=>{
+ const f=fixture(undefined,'living_villages:tailor_carrier'),s=f.engine();s.enqueue(f.request);const set=f.from.setItem.bind(f.from);
+ f.from.setItem=(...a)=>{if(after)set(...a);throw Error('outer native write');};f.run(s);f.from.setItem=set;f.run(f.reload());const all=[...inside(f.from),...inside(f.to)];assert.equal(all.filter(i=>i.typeId==='minecraft:banner').length,after?1:0);assert.equal(all.filter(i=>i.typeId==='minecraft:red_wool').reduce((n,i)=>n+i.amount,0),after?0:6);
+});
+test('Crafted carrier paid cancellation and collected output never replay into a replacement carrier',()=>{
+ for(const collect of [false,true]){
+  const f=fixture(undefined,'living_villages:tailor_carrier'),s=f.engine();s.enqueue(f.request);const move=f.from.moveItem.bind(f.from);let owned;
+  f.from.moveItem=(...a)=>{if(collect){move(...a);owned=f.to.getItem(0);f.to.setItem(0,undefined);}throw Error('delivery failed');};f.run(s);f.from.moveItem=move;
+  if(!collect){owned=f.from.getItem(0);s.cancel('tailor:1');}else f.from.setItem(0,new Bundle([new Item('minecraft:diamond',1)],{},'living_villages:tailor_carrier'));
+  f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'cancelled');assert.equal(owned.typeId,'living_villages:tailor_carrier');assert.equal(owned.items.filter(i=>i?.typeId==='minecraft:banner').length,1);assert.equal(f.to.getItem(0),undefined);
+  if(collect)assert.equal(inside(f.from)[0].typeId,'minecraft:diamond');
+ }
+});
+test('Native carrier definition, UI textures and actual Java asset adapter share a paid survival recipe',async()=>{
+ const {tailorCarrierAssets}=await import('../tools/java/tailor-carrier-assets.mjs');
+ const recipe=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/tailor_carrier.json')),r=recipe['minecraft:recipe_shaped'];
+ assert.deepEqual(r.pattern,['S S','L L']);assert.deepEqual(r.key,{S:{item:'minecraft:string'},L:{item:'minecraft:leather'}});assert.deepEqual(r.result,{item:'living_villages:tailor_carrier',count:1});assert.deepEqual(r.tags,['crafting_table']);
+ const native=tailorCarrierAssets(recipe);assert.deepEqual(native['data/living_villages/recipe/tailor_carrier.json'],{type:'minecraft:crafting_shaped',category:'misc',pattern:r.pattern,key:r.key,result:{id:'living_villages:tailor_carrier',count:1}});assert.deepEqual(native['data/living_villages/advancement/recipes/tailor_carrier.json'].rewards,{recipes:['living_villages:tailor_carrier']});
+ assert.throws(()=>tailorCarrierAssets({'minecraft:recipe_shaped':{...r,result:{item:r.result.item,count:2}}}),/Unsupported/);
+ const item=JSON.parse(fs.readFileSync('packs/living_villages_bp/items/tailor_carrier.json'))['minecraft:item'];assert.equal(item.description.identifier,r.result.item);assert.equal(item.components['minecraft:max_stack_size'],1);assert.equal(item.components['minecraft:storage_item'].max_slots,64);assert.equal(item.components['minecraft:bundle_interaction'].num_viewable_slots,12);
+ const atlas=JSON.parse(fs.readFileSync('packs/living_villages_rp/textures/item_texture.json')),list=JSON.parse(fs.readFileSync('packs/living_villages_rp/textures/textures_list.json'));
+ for(const name of ['tailor_carrier','tailor_carrier_open_front','tailor_carrier_open_back']){const path=atlas.texture_data[name].textures+'.png';assert(list.includes(path));const png=fs.readFileSync('packs/living_villages_rp/'+path);assert.equal(png.readUInt32BE(16),16);assert.equal(png.readUInt32BE(20),16);}
+ const source=fs.readFileSync('tools/java/assets.mjs','utf8');assert.match(source,/Object.entries\(tailorCarrierAssets/);assert.match(source,/textures\/item\/tailor_carrier.png/);const build=fs.readFileSync('java/build.gradle','utf8');for(const input of ['packs/living_villages_bp/recipes/tailor_carrier.json','packs/living_villages_rp/textures/items/tailor_carrier.png'])assert(build.includes("file('../"+input+"')"),'Native asset task binds '+input);
+});
+
+test('Crafted carrier waits intact for full output and unloaded staff before paid cancellation',()=>{
+ const f=fixture(undefined,'living_villages:tailor_carrier'),s=f.engine();s.enqueue(f.request);const move=f.from.moveItem.bind(f.from);f.from.moveItem=()=>{throw Error('output unloaded');};f.run(s);f.from.moveItem=move;
+ const paid=f.from.getItem(0);assert.equal(paid.typeId,'living_villages:tailor_carrier');f.block('Tailor unloaded');f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'prepared');
+ f.block('');for(let n=0;n<27;n++)f.to.setItem(n,new Item('minecraft:stone',64));f.run(f.reload());assert.match(f.records.get('tailor:1').reason,/clear an output slot/);assert.equal(f.from.getItem(0).getDynamicProperty('foreign:opaque'),'retained');assert.deepEqual(inside(f.from)[0].data,paid.items.filter(Boolean)[0].data);
+ f.reload().cancel('tailor:1');f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'cancelled');assert.equal(inside(f.from)[0].typeId,'minecraft:banner');assert.equal(inside(f.to).length,0);
 });

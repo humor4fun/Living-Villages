@@ -91,20 +91,20 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    const kind=await select(player,'Commission',['textile','bed','banner','bandage'],x=>x);if(!kind||!context(player,v))return;
    const color=kind==='bandage'?'white':await select(player,'Wool / finished color',TEXTILE_COLORS,x=>x);if(!color||!context(player,v))return;
    const pattern=kind==='banner'?await select(player,'Native banner design',TEXTILE_PATTERNS,x=>x):'plain';if(!pattern||!context(player,v))return;
-   commission={kind,color,pattern};say(player,'Put these plain inputs in your supplied bundle: '+Object.entries(textileRecipe(commission).inputs).map(([id,n])=>n+' '+id.replace('minecraft:','').replaceAll('_',' ')).join(', ')+'. Bandages are material only; no healing.');
+   commission={kind,color,pattern};say(player,'Craft a reusable Tailor Carrier with 2 leather + 2 string, or use a vanilla bundle. Put these plain inputs inside: '+Object.entries(textileRecipe(commission).inputs).map(([id,n])=>n+' '+id.replace('minecraft:','').replaceAll('_',' ')).join(', ')+'. Bandages are material only; no healing.');
   }
   const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(service!=="baker_bread"||r.role==="baker")&&(service!=="tailor_commission"||r.role==="tailor")),r=>r.name??r.id);if(!selected||!context(player,v))return;
   const r=v.residents.find(r=>r.id===selected.id);if(!r)return;
   const job=workforce.getJob(v,r),source=job.store,destination=workforce.publicStores(v)[0];
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
-  const slot=await select(player,service==="tailor_commission"?"Supplied commission ingredient bundle":service==="baker_bread"?"Ingredient bundle slot: 3 plain wheat inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
+  const slot=await select(player,service==="tailor_commission"?"Tailor Carrier or vanilla bundle slot":service==="baker_bread"?"Ingredient bundle slot: 3 plain wheat inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
   if(slot===undefined||!context(player,v))return;
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error("Service identity counter is unavailable; original stores preserved");id="delivery:"+(++sequence);}while(world.getDynamicProperty("living_villages:service_"+id)!==undefined);
   world.setDynamicProperty(sequenceKey,sequence);
   workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service,...(commission?{commission}:{}),definition:1,source:{...source},destination:{...destination},slot});
-  say(player,(service==="tailor_commission"?"Tailor commission queued; native finished goods travel in the supplied bundle. ":service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
+  say(player,(service==="tailor_commission"?"Tailor commission queued; finished goods travel in your supplied carrier. ":service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{

@@ -2,6 +2,7 @@ import {workerItem} from './worker-stores.js';
 import {housingSlots} from './housing.js';
 import {workplacesFor} from './jobs.js';
 import {workerDistance} from './worker-catalog.js';
+export const TAILOR_CARRIER='living_villages:tailor_carrier';
 export const TAILOR_BATCH='living_villages:tailor_batch';
 export const TEXTILE_COLORS=Object.freeze('white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(' '));
 export const TEXTILE_PATTERNS=Object.freeze(['plain','white_cross','black_border']);
@@ -22,8 +23,8 @@ export function textileOutput(c,{ItemStack,loot}){
  return items[0]; // Native set_banner_details/set_data, never lore or JSON item reconstruction.
 }
 function inventory(item){
- if(!item||item.amount!==1||!(item.typeId==='minecraft:bundle'||item.typeId.endsWith('_bundle')))throw Error('Select one real supplied ingredient bundle');
- const inv=item.getComponent('minecraft:inventory')?.container;if(!inv)throw Error('Native ingredient bundle API unavailable; supplies untouched');return inv;
+ if(!item||item.amount!==1||!(item.typeId===TAILOR_CARRIER||item.typeId==='minecraft:bundle'||item.typeId.endsWith('_bundle')))throw Error('Select one supplied Tailor Carrier or vanilla ingredient bundle');
+ const inv=item.getComponent('minecraft:inventory')?.container;if(!inv)throw Error('Native ingredient carrier API unavailable; supplies untouched');return inv;
 }
 export function textilePackage(o,original,api){
  const c=commission(o.commission),r=textileRecipe(c),paid=original?.clone(),inv=inventory(paid);
@@ -41,11 +42,11 @@ export function textilePackage(o,original,api){
  paid.setDynamicProperty(TAILOR_BATCH,o.id);return paid;
 }
 const marked=(item,id)=>item?.getDynamicProperty?.(TAILOR_BATCH)===id;
-export const textileReceipt=o=>{const c=commission(o.commission);return `Tailor receipt: ${c.kind}, ${c.color}, ${c.pattern}; real inputs paid, native output in supplied bundle${c.kind==='bandage'?'; material only, no healing effect':''}`;};
+export const textileReceipt=o=>{const c=commission(o.commission);return `Tailor receipt: ${c.kind}, ${c.color}, ${c.pattern}; real inputs paid, native output in supplied carrier${c.kind==='bandage'?'; material only, no healing effect':''}`;};
 export function recoverTextile(o,{from,to,validate=()=>{}}){
  for(let n=0;n<to.size;n++)if(marked(to.getItem(n),o.id))return {state:'completed',reason:textileReceipt(o)};
  let input=-1;for(let n=0;n<from.size;n++)if(marked(from.getItem(n),o.id)){input=n;break;}
- if(input<0)return {state:'cancelled',reason:'Bundle unspent or collected; no second debit or replacement'};
+ if(input<0)return {state:'cancelled',reason:'Carrier unspent or collected; no second debit or replacement'};
  if(o.cancelRequested)return {state:'cancelled',reason:'Paid native textile retained in input bundle; no refund or replay'};
  validate();let slot=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){slot=n;break;}
  if(slot<0)throw Error('Paid textile bundle retained at input; clear an output slot');
