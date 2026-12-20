@@ -449,6 +449,187 @@ class NativePlanTests(unittest.TestCase):
         self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
         self.assertFalse(Path(self.spec['jobs'][0]['output']).exists())
 
+    def project_cache_fixture(self, path=None):
+        path = path or self.home / 'project-cache'
+        path.mkdir(parents=True, exist_ok=True)
+        self.spec['project_cache_dir'] = str(path)
+        baseline = json.loads(self.baseline.read_text())
+        baseline['roots'].append(str(path))
+        baseline['inventory'].append({'path': str(path), 'kind': 'directory'})
+        self.baseline.write_text(json.dumps(baseline))
+        h = p.c.r.digest(self.baseline)
+        self.spec['cache_baseline']['sha256'] = h
+        self.spec['bindings'][str(self.baseline)] = h
+        return path
+
+    def assert_project_cache_dual_view(self, reverse):
+        cache = self.project_cache_fixture()
+        self.assert_dual_view_roundtrip(reverse)
+        freeze = self.home / 'freeze/freeze.json'
+        frozen = json.loads(freeze.read_text())
+        for name in ('compile', 'unit', 'server'):
+            command = next(row for row in frozen['plan'] if row['name'] == name)
+            config = json.loads(Path(command['argv'][3]).read_text())
+            argv = config['argv']
+            self.assertEqual(argv.count('--project-cache-dir'), 1)
+            self.assertEqual(argv[argv.index('--project-cache-dir') + 1], str(cache))
+
+    def test_project_cache_with_raw_then_zip_guards(self):
+        self.assert_project_cache_dual_view(False)
+
+    def test_project_cache_with_zip_then_raw_guards(self):
+        self.assert_project_cache_dual_view(True)
+
+    def test_project_cache_exact_binding_and_before_only_baseline(self):
+        cache = self.project_cache_fixture()
+        (cache / 'state').write_text('existing serial cache')
+        baseline = json.loads(self.baseline.read_text())
+        baseline['inventory'].append({'path': str(cache / 'state'), 'kind': 'file',
+                                      'sha256': p.c.r.digest(cache / 'state')})
+        self.baseline.write_text(json.dumps(baseline))
+        h = p.c.r.digest(self.baseline)
+        self.spec['cache_baseline']['sha256'] = h
+        self.spec['bindings'][str(self.baseline)] = h
+        self.prepare()
+        freeze = self.freeze()
+        self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+        frozen = json.loads(freeze.read_text())
+        for job in ('compile', 'unit', 'server'):
+            command = next(x for x in frozen['plan'] if x['name'] == job)
+            config = json.loads(Path(command['argv'][3]).read_text())
+            argv = config['argv']
+            self.assertEqual(argv.count('--project-cache-dir'), 1)
+            self.assertEqual(argv[argv.index('--project-cache-dir') + 1], str(cache))
+        baseline_commands = [x for x in frozen['plan'] if '--manifest-sha256' in x['argv']
+                             and x['argv'][-1] == h]
+        self.assertEqual(len(baseline_commands), 1)
+        self.assertTrue(baseline_commands[0]['name'].startswith('before-'))
+        (cache / 'state').write_text('mutated cache')
+        with self.assertRaises(ValueError):
+            p.validate(freeze, p.c.r.digest(freeze))
+        # Runtime report validation retains immutable checks but permits cache changes.
+        plan = json.loads((self.output / 'native.json').read_text())
+        p.check(plan, prelaunch=False)
+
+    def test_project_cache_omitted_retains_plan_and_argv(self):
+        self.prepare()
+        self.assertNotIn('project_cache_dir', json.loads((self.output / 'native.json').read_text()))
+        for i in range(3):
+            argv = json.loads((self.output / ('observer-' + str(i) + '.json')).read_text())['argv']
+            self.assertNotIn('--project-cache-dir', argv)
+            self.assertEqual(argv[argv.index('--project-dir') + 1], str(self.root / 'java'))
+        freeze = self.freeze()
+        self.assertEqual(p.validate(freeze, p.c.r.digest(freeze))['status'], 'static_validated')
+
+    def test_project_cache_rejects_invalid_or_unbound_paths(self):
+        cache = self.project_cache_fixture()
+        link = self.home / 'cache-link'
+        link.symlink_to(cache, target_is_directory=True)
+        alias = self.home / 'parent-link'
+        alias.symlink_to(self.home, target_is_directory=True)
+        wrong = self.home / 'wrong-cache'
+        wrong.mkdir()
+        for value in (None, '', 'relative', str(self.home / 'missing'), str(link),
+                      str(alias / cache.name), str(cache) + '/.', str(wrong),
+                      str(cache / 'child'), str(self.root / 'java/.gradle')):
+            with self.subTest(value=value):
+                self.spec['project_cache_dir'] = value
+                with self.assertRaises(ValueError):
+                    self.prepare()
+                self.assertFalse(self.output.exists())
+        self.spec['project_cache_dir'] = str(cache)
+        self.prepare()
+        freeze = self.freeze()
+        cache.rmdir()
+        cache.symlink_to(wrong, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            p.validate(freeze, p.c.r.digest(freeze))
+
+    def test_project_cache_requires_exact_complete_baseline_root(self):
+        cache = self.project_cache_fixture()
+        child = cache / 'child'
+        child.mkdir()
+        self.spec['project_cache_dir'] = str(child)
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.spec['project_cache_dir'] = str(cache)
+        (cache / 'unlisted').write_text('not in complete baseline')
+        with self.assertRaises(ValueError):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
+    def test_project_cache_rejects_source_and_immutable_overlap(self):
+        # Each is an explicitly inventoried cache root; baseline membership alone
+        # cannot authorize sharing source or immutable runtime bytes.
+        for path in (self.root / '.build-cache/cache', self.home / 'bin/cache'):
+            with self.subTest(path=path):
+                self.project_cache_fixture(path)
+                if path.is_relative_to(self.home / 'bin'):
+                    manifest = json.loads(self.guard.read_text())
+                    manifest['inventory'].append({'path': str(path), 'kind': 'directory'})
+                    self.guard.write_text(json.dumps(manifest))
+                    h = p.c.r.digest(self.guard)
+                    self.spec['guards'][0]['sha256'] = h
+                    self.spec['bindings'][str(self.guard)] = h
+                with self.assertRaisesRegex(ValueError, 'Project cache overlaps'):
+                    self.prepare()
+                self.assertFalse(self.output.exists())
+                path.rmdir()
+                # Restore baseline for the next independent candidate.
+                self.baseline.write_text(json.dumps({'version': 1, 'roots': [str(self.cache)],
+                    'files': [], 'inventory': [{'path': str(self.cache), 'kind': 'directory'}]}))
+
+    def test_project_cache_rejects_mutable_and_preparation_overlaps(self):
+        cache = self.project_cache_fixture()
+        for key in ('HOME', 'TMPDIR', 'GRADLE_USER_HOME'):
+            with self.subTest(key=key):
+                old = self.spec['environment'][key]
+                self.spec['environment'][key] = str(cache)
+                with self.assertRaisesRegex(ValueError, 'Overlapping'):
+                    self.prepare()
+                self.spec['environment'][key] = old
+                self.assertFalse(self.output.exists())
+        for path in (cache / 'observer', self.home):
+            with self.subTest(output=path):
+                old = self.spec['jobs'][0]['output']
+                self.spec['jobs'][0]['output'] = str(path)
+                with self.assertRaises(ValueError):
+                    self.prepare()
+                self.spec['jobs'][0]['output'] = old
+        with self.assertRaisesRegex(ValueError, 'preparation output'):
+            p.prepare(self.spec, cache / 'prepared')
+        self.assertFalse((cache / 'prepared').exists())
+
+    def test_project_cache_tampered_nested_argv_is_rejected(self):
+        cache = self.project_cache_fixture()
+        self.prepare()
+        for i, mutation in enumerate(('wrong', 'omitted', 'duplicate')):
+            config = self.output / ('observer-' + str(i) + '.json')
+            raw = json.loads(config.read_text())
+            argv = raw['argv']
+            index = argv.index('--project-cache-dir')
+            if mutation == 'wrong':
+                argv[index + 1] = str(self.cache)
+            elif mutation == 'omitted':
+                del argv[index:index + 2]
+            else:
+                argv[index:index] = ['--project-cache-dir', str(cache)]
+            config.write_text(json.dumps(raw))
+        freeze = self.freeze()
+        # Check each actual frozen config independently, retaining valid peers.
+        bad = [(self.output / ('observer-' + str(i) + '.json')).read_bytes() for i in range(3)]
+        for i in range(3):
+            import shutil
+            shutil.rmtree(self.home / 'freeze')
+            for n in range(3):
+                config = self.output / ('observer-' + str(n) + '.json')
+                config.write_bytes(bad[n] if n == i else
+                    json.dumps(p.observer(json.loads((self.output / 'native.json').read_text()),
+                                         self.spec['jobs'][n])).encode())
+            freeze = self.freeze()
+            with self.assertRaisesRegex(ValueError, 'Actual observer config mismatch'):
+                p.validate(freeze, p.c.r.digest(freeze))
+
     def test_readable_nonexecutable_gradle_is_a_bash_input(self):
         script = Path(self.spec['executables']['gradle'])
         original = script.read_bytes()
