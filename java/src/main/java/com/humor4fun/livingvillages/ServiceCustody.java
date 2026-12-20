@@ -187,7 +187,10 @@ final class ServiceCustody {
               && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
             if (order == null) throw new IllegalArgumentException("Bakery order missing; preserve custody and restore order or cancel");
             ServiceEngine.ready(w, order);
-            if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,false); else BakerService.ready(w, order, true);
+            // A paid Miller can be displaced while its station/output is
+            // unavailable. Request approach again without starting a new debit;
+            // the same attendance check still gates publishing retained flour.
+            if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,

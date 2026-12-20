@@ -82,6 +82,10 @@ its current store; taking it cannot trigger replacement. On Java, checked
 receipts determine whether the original stack, a remainder or the paid output
 is still owed. Never refund from a count or replay a collected output.
 
+A displaced Java Miller also walks back during paid recovery. Retained flour
+stays private until the same home, station, access and attendance checks pass;
+walking back does not start another wheat debit.
+
 Supply tree resources count real grain, flour and seeds, including ingredients
 inside Bedrock processing bundles. Service observations show current attended
 availability and actionable shortages; they do not perform work. Communal
@@ -93,13 +97,13 @@ Trades remain separate. No new locks or penalties restrict player store access.
 
 Issue #43 preserves the reviewed Miller source and corrected Baker PR #229 at
 `e2511dc99ad20960d602441d9b7e6f2ed4b7aada`, including merged Farmer PR #231
-(`38353757ac7bb9d3e8d1da33013faf682c8de519`). Its current integration base is
-`700b3a5fd8e9795672fdb25118d4416b7fc852eb`.
+(`38353757ac7bb9d3e8d1da33013faf682c8de519`). These producer source commits are
+included in current main; their earlier pending status is historical. This does
+not change the acceptance status of issue #42.
 
-**Depends on #247**, exact Pump head
+The adopted Pump integration dependency is #247, exact source head
 `388784c36d47cf860a2ed6881bb59bde475dc1d0`, adopted as an explicit source
-integration dependency. Pump's own passing results were reported by the master;
-its separate combined rerun is active and Pump is not yet merged. Those results
+integration dependency, now included in main. Producer results
 are not Miller/union qualification. Common assets, native registration and guide
 sources preserve both features. The earlier Miller 149-case focused result and
 510 typed-WAL checks remain historical exact-head evidence; they do not transfer

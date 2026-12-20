@@ -279,11 +279,11 @@ public class MillerGameTests implements FabricGameTest {
   var grindingPos=origin.add(grindingCell.get(0).getAsInt(),grindingCell.get(1).getAsInt(),grindingCell.get(2).getAsInt());var grindingState=NativeCatalog.state(t.getAsJsonArray("palette").get(grindingCell.get(3).getAsInt()).getAsString());
   var recoveryStage=new AtomicInteger();var changedAt=new AtomicLong();
   var discoveryBoundary=new AtomicLong(Long.MAX_VALUE);var discoveryChecked=new AtomicBoolean();var observer=new AtomicReference<net.minecraft.server.network.ServerPlayerEntity>();
-  var finished=new AtomicBoolean();var setup=new AtomicBoolean();var spawned=new AtomicBoolean();var order=new AtomicReference<JsonObject>();var moved=new AtomicBoolean();
+  var finished=new AtomicBoolean();var setup=new AtomicBoolean();var spawned=new AtomicBoolean();var order=new AtomicReference<JsonObject>();var moved=new AtomicBoolean();var recoveryMoved=new AtomicBoolean();
   var diagnosticPositions=Map.of("origin",origin,"stand",stand,"station",station,"grindstone",grindingPos,"home",bed,"source",input,"output",output);
   java.util.function.Consumer<String> captureAttendance=label->{try{
    var progress=new JsonObject();progress.addProperty("setup",setup.get());progress.addProperty("spawned",spawned.get());progress.addProperty("recoveryStage",recoveryStage.get());progress.addProperty("changedAt",changedAt.get());progress.addProperty("discoveryBoundary",discoveryBoundary.get());progress.addProperty("discoveryChecked",discoveryChecked.get());progress.addProperty("moved",moved.get());if(order.get()!=null)progress.add("orderId",order.get().get("id"));
-   attendanceEvidence(c,town,staff,progress,diagnosticPositions,tickets,label);
+   progress.addProperty("recoveryMoved",recoveryMoved.get());attendanceEvidence(c,town,staff,progress,diagnosticPositions,tickets,label);
   }catch(Exception failure){throw new RuntimeException("Retaining native Miller attendance evidence failed",failure);}};
   Runnable cleanup=()->{if(!finished.compareAndSet(false,true))return;var state=SettlementState.get(w);cleanTown(c,town);if(observer.get()!=null)observer.get().discard();state.serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));staff.discard();tickets.forEach((p,old)->{if(!old)w.setChunkForced(p.x,p.z,false);});state.markDirty();};
   // Pre-register callbacks before ticking begins. Never add native scheduler entries inside a callback.
@@ -325,17 +325,21 @@ public class MillerGameTests implements FabricGameTest {
    if(recoveryStage.get()==1){
     c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),0,"Station loss retains paid native custody without public output");
     if(c.getTick()-changedAt.get()<40)return;
-    w.setBlockState(grindingPos,grindingState);for(int n=0;n<27;n++)NativeInventories.at(w,output).setStack(n,new ItemStack(Items.STONE,64));changedAt.set(c.getTick());recoveryStage.set(2);return;
+    w.setBlockState(grindingPos,grindingState);for(int n=0;n<27;n++)NativeInventories.at(w,output).setStack(n,new ItemStack(Items.STONE,64));
+    staff.refreshPositionAndAngles(stand.getX()-2.75,stand.getY(),stand.getZ()+.5,0,0);staff.getNavigation().stop();
+    c.assertTrue(!stand.isWithinDistance(staff.getPos(),3),"Paid Miller displaced outside attendance; retained flour still requires real return walking");
+    changedAt.set(c.getTick());recoveryStage.set(2);return;
    }
    if(recoveryStage.get()==2){
+    if(stand.isWithinDistance(staff.getPos(),3))recoveryMoved.set(true);
     c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),0,"Full output never overwrites player stock during paid recovery");
     if(c.getTick()-changedAt.get()<40)return;NativeInventories.at(w,output).clear();recoveryStage.set(3);return;
    }
-   if(stand.isWithinDistance(staff.getPos(),3))moved.set(true);
+   if(stand.isWithinDistance(staff.getPos(),3)){moved.set(true);if(recoveryStage.get()>=2)recoveryMoved.set(true);}
    var current=ServiceEngine.orders(w,town).stream().filter(o->o.get("id").equals(order.get().get("id"))).findFirst().orElseThrow();
    if(!current.get("state").getAsString().equals("completed"))return;
    if(!discoveryChecked.get())return;
-   c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
+   c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertTrue(recoveryMoved.get(),"Actual ticks return displaced paid Miller to attendance before retained output delivery");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
   }catch(Throwable ex){try{captureAttendance.accept("failure-before-cleanup");}catch(Throwable diagnosticFailure){ex.addSuppressed(diagnosticFailure);}cleanup.run();throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
   c.waitAndRun(460,cleanup);
  }
