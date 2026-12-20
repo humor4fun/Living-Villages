@@ -2,6 +2,7 @@ import {world,system,ItemStack} from '@minecraft/server';
 import {copyPackage,recoverCopy,CLERK_BATCH} from './production/clerk-copy.js';
 import {waitForBlocks} from './fixture-blocks.js';
 import {clerkProbeStages} from './clerk-probe-stage.js';
+import {clerkOwnedInventory} from './clerk-probe-owner.js';
 const require=(ok,message)=>{if(!ok)throw Error(message);};
 const metadata=item=>({type:item.typeId,amount:item.amount,name:item.nameTag,lore:item.getLore(),destroy:item.getCanDestroy(),place:item.getCanPlaceOn(),properties:item.getDynamicPropertyIds().sort().map(k=>[k,item.getDynamicProperty(k)])});
 const inventory=item=>{const c=item.getComponent('minecraft:inventory')?.container;require(c&&c.size>=4,'Actual native bundle inventory unavailable');return c;};
@@ -52,10 +53,15 @@ export async function run(probe){
   at('production completed recovery replay');for(let n=0;n<5;n++)require(recoverCopy(o,{from,to}).state==='completed','Duplicate recovery failed');
   require(JSON.stringify(metadata(to.getItem(0)))===JSON.stringify(delivered),'Recovery changed outer native metadata');
   at('reading delivered bundle inventory and remaining metadata');
-  const actual=inventory(to.getItem(0));require(JSON.stringify(metadata(actual.getItem(3)))===JSON.stringify(keepsakeBefore),'Moved native contents changed');
+  const deliveredBundle=to.getItem(0);
+  const held=clerkOwnedInventory(deliveredBundle),actual=held.container;
+  require(JSON.stringify(metadata(actual.getItem(3)))===JSON.stringify(keepsakeBefore),'Moved native contents changed');
   require(JSON.stringify(Array.from({length:actual.size},(_,n)=>{const item=actual.getItem(n);return item?metadata(item):null;}))===JSON.stringify(expectedInside),'Moved supplies or copy metadata changed');
   let copies=0;for(let n=0;n<actual.size;n++)if(actual.getItem(n)?.nameTag==='Town Clerk ledger copy')copies++;
   require(copies===1,'Duplicate recovery copied the book');
+  // Use the retained owner after the final borrowed-container read, keeping
+  // both parent objects live throughout keepsake, quantity and copy checks.
+  require(JSON.stringify(metadata(held.item))===JSON.stringify(delivered),'Retained native owner metadata changed');
   at('collection and production missing-package recovery');to.setItem(0,undefined);require(recoverCopy(o,{from,to}).state==='cancelled'&&!from.getItem(0)&&!to.getItem(0),'Collected bundle was replaced');
   return {book:metadata(book),outer:delivered,remainingBook:keepsakeBefore,scope:'actual production copyPackage/recoverCopy and native book/bundle/inventory; no restart or full Clerk qualification'};
  }));

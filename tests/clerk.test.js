@@ -1,3 +1,4 @@
+import {clerkOwnedInventory} from '../tools/bedrock/templates/clerk-probe-owner.js';
 import {clerkProbeStages} from '../tools/bedrock/templates/clerk-probe-stage.js';
 import {createEventCapture,bedrockEventStorage,prepareEvent,sealEvent,eventJournal,auditHash} from '../packs/living_villages_bp/scripts/clerk-events.js';
 import {createHash} from 'node:crypto';
@@ -137,4 +138,21 @@ test('Native Clerk diagnostic cannot turn failed metadata or capacity assertions
   await assert.rejects(clerkProbeStages(at=>{at(stage);throw failure;}),error=>error.cause===failure&&String(error).includes(stage)&&String(error).includes(failure.message));
  }
  const result={realChecksCompleted:true};assert.equal(await clerkProbeStages(at=>{at('all native assertions completed');return result;}),result);
+});
+
+test('Delivered bundle inspection retains the exact native owner and component through all borrowed reads',async()=>{
+ const original=supplies();original.nameTag='Family writing bag';original.setDynamicProperty('addon:unknown','keep');
+ const view=original.getComponent('minecraft:inventory').container;view.isValid=true;const component={container:view};let gets=0;
+ const nativeGet=original.getComponent;original.getComponent=id=>{if(id==='minecraft:inventory'){gets++;return component;}return nativeGet(id);};
+ const held=clerkOwnedInventory(original);assert.equal(held.item,original);assert.equal(held.component,component);assert.equal(held.container,view);assert.equal(gets,1);
+ await Promise.resolve();for(let n=0;n<3;n++)assert.equal(held.container.getItem(n).amount,2);
+ assert.equal(held.item.getDynamicProperty('addon:unknown'),'keep');assert.equal(held.item.nameTag,'Family writing bag');
+ // The retained graph owns the actual native objects, not JSON or reconstructed items.
+ assert.equal(held.component.container,held.container);assert.equal(held.item,original);
+});
+test('Delivered bundle inspection fails on invalid/bounded views and preserves native read errors',()=>{
+ for(const container of [{isValid:false,size:64},{isValid:true,size:3},{isValid:true,size:NaN}])assert.throws(()=>clerkOwnedInventory({getComponent:()=>({container})}),/unavailable or too small/);
+ const error=new Error("Failed to call function 'getItem'."),container={isValid:true,size:64,getItem(){throw error;}};
+ const held=clerkOwnedInventory({getComponent:()=>({container})});assert.throws(()=>held.container.getItem(3),actual=>actual===error);
+ const invalid=new Error('Invalid native component');assert.throws(()=>clerkOwnedInventory({getComponent(){throw invalid;}}),actual=>actual===invalid);
 });

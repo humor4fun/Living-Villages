@@ -12,7 +12,12 @@
     {
       "path": "tools/bedrock/templates/clerk-copy.js",
       "target": "clerk-copy.js",
-      "sha256": "3a50c54ad1b8b404f4a98651dee9189a7faa2763abdbe95686a0e250585bcd7e"
+      "sha256": "009358baa86e122c93bab5f50ff8a230cfb09631f649052fc5ad58d5eeadc8bb"
+    },
+    {
+      "path": "tools/bedrock/templates/clerk-probe-owner.js",
+      "target": "clerk-probe-owner.js",
+      "sha256": "e6ee246e5f655090f8e233a8e4c7c35b76a2da3b4f951efb97b79adef10d7495"
     },
     {
       "path": "tools/bedrock/templates/clerk-probe-stage.js",
