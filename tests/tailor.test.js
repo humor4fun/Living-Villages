@@ -163,3 +163,12 @@ test('Crafted carrier waits intact for full output and unloaded staff before pai
  f.block('');for(let n=0;n<27;n++)f.to.setItem(n,new Item('minecraft:stone',64));f.run(f.reload());assert.match(f.records.get('tailor:1').reason,/clear an output slot/);assert.equal(f.from.getItem(0).getDynamicProperty('foreign:opaque'),'retained');assert.deepEqual(inside(f.from)[0].data,paid.items.filter(Boolean)[0].data);
  f.reload().cancel('tailor:1');f.run(f.reload());assert.equal(f.records.get('tailor:1').state,'cancelled');assert.equal(inside(f.from)[0].typeId,'minecraft:banner');assert.equal(inside(f.to).length,0);
 });
+
+test('Authored Tailor module, carrier recipe and profession references declare their real reader-facing coverage',async()=>{
+ const {TOPIC_SOURCES,RECIPE_TOPICS}=await import('../guidebook/coverage.mjs');
+ const {BUILDING_NOTES,PROFESSION_NOTES}=await import('../guidebook/reference.mjs');
+ assert.deepEqual(Object.entries(TOPIC_SOURCES).filter(([,modules])=>modules.includes('tailor')).map(([topic])=>topic),['people']);assert.equal(RECIPE_TOPICS.tailor_carrier,'people');
+ const authored=fs.readFileSync('guidebook/content.mjs','utf8'),start=authored.indexOf("{id:'tailor-commissions'"),end=authored.indexOf("{id:'clinic-treatment'",start),page=authored.slice(start,end);
+ assert(page.includes('data-recipe="living_villages:tailor_carrier"'));assert(page.includes('string / empty / string'));assert(page.includes('leather / empty / leather'));assert(page.includes('one empty reusable Tailor Carrier'));
+ assert.match(BUILDING_NOTES.tailor.rule,/Tailor Carrier/);assert.match(PROFESSION_NOTES.tailor.machines,/tailororder/);assert(!PROFESSION_NOTES.tailor.machines.includes('textile processing remain player tasks'));
+});

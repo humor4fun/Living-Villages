@@ -5,7 +5,7 @@ export const TOPIC_SOURCES={
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
- people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','tailor','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style','hostile-sites','hostile-markers'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
@@ -20,7 +20,7 @@ export const TOPIC_SOURCES={
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',hostile_marker:'factions',grave_inventory:'gravestones',pump_packet:'machinery',quarry_arm:'machinery',quarry_beam:'machinery',quarry_drill:'machinery',quarry_load:'machinery',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people',farmer_custody:'forestry'};
 export const BLOCK_TOPICS={construction_site:'villages',light_paver:'villages',gravestone:'gravestones',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',...Object.fromEntries(Array.from({length:7},(_,i)=>['item_pump_tier'+(i+2),'machinery'])),pillager_standard:'factions',hostile_spawn_site:'factions',victory_monument:'factions',...Object.fromEntries(['oak','spruce','birch','jungle','acacia','dark_oak','mangrove','cherry','pale_oak'].map(w=>[w+'_stump','forestry']))};
-export const RECIPE_TOPICS={light_paver:'villages',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',...Object.fromEntries(Array.from({length:7},(_,i)=>['item_pump_tier'+(i+2),'machinery'])),upgrade_drill_bit:'machinery',pillager_standard:'factions'};
+export const RECIPE_TOPICS={tailor_carrier:'people',light_paver:'villages',quarry:'machinery',quarry_frame:'machinery',item_pipe:'machinery',item_pump:'machinery',...Object.fromEntries(Array.from({length:7},(_,i)=>['item_pump_tier'+(i+2),'machinery'])),upgrade_drill_bit:'machinery',pillager_standard:'factions'};
 export const ENTITY_ART={builder:'person--builder.png',merchant:'person--trader.png',resident:'person--citizen.png',pillager_builder:'person--foreman.png',pillager_resident:'person--settler.png',hostile_marker:'hostile-sites.svg',grave_inventory:null,pump_packet:null,quarry_arm:null,quarry_beam:null,quarry_drill:null,quarry_load:null,caravan_crew:'person--trader.png',caravan_llama:'scene--caravan.png',caravan_guide:null,worker_guide:null,farmer_custody:null};
 
 // Native issue-10 modules use the same reader topics and illustrated Java command page.
