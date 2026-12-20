@@ -49,6 +49,20 @@ public final class ExplorerReport {
     r.add("pending",s.has("pending")?position(BlockPos.fromLong(s.get("pending").getAsLong())):JsonNull.INSTANCE);r.add("returnTarget",WorkerRoutes.text(s,"stage").equals("returning")?s.get("cursor").deepCopy():JsonNull.INSTANCE);r.addProperty("unknownBeyond",true);r.addProperty("limited",s.has("incompleteSurvey")&&s.get("incompleteSurvey").getAsBoolean());String note=s.has("reason")?s.get("reason").getAsString():"";r.addProperty("note",note.substring(0,Math.min(240,note.length())));return validate(r);
   }
   public static String itemPayload(ItemStack book){require(book.isOf(Items.WRITABLE_BOOK));var data=book.getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT).copyNbt();String raw=data.getString(PAYLOAD);var r=decode(raw);require(data.getString(ID).equals(string(r.getAsJsonObject("provenance"),"trail")));return raw;}
+  static boolean unassigned(ItemStack item){
+    var data=item.getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT);
+    return item.isOf(Items.WRITABLE_BOOK)&&item.getCount()==1&&!data.contains(ID)&&!data.contains(PAYLOAD)&&!data.contains(PAGE_START);
+  }
+  /** Checked planner claims the supplied original on a native copy, never a newly constructed item. */
+  static ItemStack claimedBook(ItemStack original,String reportId,String raw){
+    require(unassigned(original));var marked=original.copy();var data=marked.getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT).copyNbt();data.putString(ID,reportId);marked.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(data));return updatedBook(marked,raw);
+  }
+  /** Depot projection permits only an unchanged native stack or this original report's exact update. */
+  static ItemStack deliveryProjection(ItemStack original,ItemStack projected){
+    if(ItemStack.areEqual(original,projected))return original.copy();
+    require(original.isOf(Items.WRITABLE_BOOK)&&projected.isOf(Items.WRITABLE_BOOK));
+    var exact=updatedBook(original,itemPayload(projected));require(ItemStack.areEqual(exact,projected));return exact;
+  }
   static ItemStack updatedBook(ItemStack original,String raw){
     var report=decode(raw);require(original.isOf(Items.WRITABLE_BOOK)&&original.getCount()==1);var data=original.getOrDefault(DataComponentTypes.CUSTOM_DATA,NbtComponent.DEFAULT).copyNbt();require(data.getString(ID).equals(string(report.getAsJsonObject("provenance"),"trail")));
     if(data.contains(PAYLOAD)){String prior=data.getString(PAYLOAD);var old=decode(prior);int before=number(old.get("sequence"),1000000),after=number(report.get("sequence"),1000000);require(old.get("provenance").getAsJsonObject().get("trail").equals(report.getAsJsonObject("provenance").get("trail"))&&before<=after&&(before!=after||prior.equals(raw)));}

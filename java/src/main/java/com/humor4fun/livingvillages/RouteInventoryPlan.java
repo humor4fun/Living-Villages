@@ -30,6 +30,16 @@ final class RouteInventoryPlan {
     return nbt;
   }
 
+  static ItemStack deliveryStack(ServerWorld w,Change output,ItemStack original){
+    var before=RouteNativeCustody.decode(w,output.before());var after=RouteNativeCustody.decode(w,output.after());
+    if(before.size()!=after.size())throw new IllegalArgumentException("Depot inventory size changed in native projection");
+    ItemStack projected=ItemStack.EMPTY;
+    for(int i=0;i<before.size();i++)if(!ItemStack.areEqual(before.getStack(i),after.getStack(i))){
+      if(!projected.isEmpty()||!before.getStack(i).isEmpty()||after.getStack(i).isEmpty())throw new IllegalArgumentException("Unsupported mixed native depot projection");projected=after.getStack(i);
+    }
+    if(projected.isEmpty())throw new IllegalArgumentException("Native depot projection has no output");return ExplorerReport.deliveryProjection(original,projected);
+  }
+
   static List<Change> plan(
       ServerWorld w,
       WorkerEntity worker,
@@ -38,11 +48,11 @@ final class RouteInventoryPlan {
       Inventory output,
       BlockPos outputAt,
       int slot) {
-    return plan(w,worker,cost,wear,output,outputAt,slot,null,null);
+    return plan(w,worker,cost,wear,output,outputAt,slot,null,null,false);
   }
 
   static List<Change> plan(ServerWorld w,WorkerEntity worker,Map<String,Integer> cost,boolean wear,
-      Inventory output,BlockPos outputAt,int slot,String reportId,String reportPayload) {
+      Inventory output,BlockPos outputAt,int slot,String reportId,String reportPayload,boolean initialReport) {
     FactionCustody.requireIdle(worker);
     if (!RouteNativeCustody.packAvailable(worker))
       throw new IllegalArgumentException("Original route pack is privately held; finish recovery first");
@@ -63,7 +73,13 @@ final class RouteInventoryPlan {
             break;
           }
     }
-    if(reportPayload!=null){var books=ExplorerExpeditions.books(pack,reportId);if(books.size()!=1)throw new IllegalArgumentException("Restore exactly one original native report book before writing");int reportSlot=books.get(0);pack.setStack(reportSlot,ExplorerReport.updatedBook(pack.getStack(reportSlot),reportPayload));}
+    if(reportPayload!=null){
+      var books=ExplorerExpeditions.books(pack,reportId);int reportSlot=-1;
+      if(books.size()==1)reportSlot=books.get(0);
+      else if(books.isEmpty()&&initialReport)for(int i=0;i<pack.size();i++)if(ExplorerReport.unassigned(pack.getStack(i))){reportSlot=i;break;}
+      if(reportSlot<0)throw new IllegalArgumentException("Restore exactly one original native report book before writing");
+      var original=pack.getStack(reportSlot);pack.setStack(reportSlot,books.isEmpty()?ExplorerReport.claimedBook(original,reportId,reportPayload):ExplorerReport.updatedBook(original,reportPayload));
+    }
     var changes = new ArrayList<Change>();
     if (output != null) {
       var target = copy(output);

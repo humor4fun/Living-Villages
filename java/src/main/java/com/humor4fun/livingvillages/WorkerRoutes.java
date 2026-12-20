@@ -191,6 +191,7 @@ public final class WorkerRoutes {
     }
     var state = SettlementState.get(w);
     var before = RoutePersistence.capture(state);
+    boolean initialReport=order.has("survey")&&text(order.getAsJsonObject("survey"),"stage").equals("preparing");
     JsonObject after;
     int reportRevision=order.has("survey")?(order.getAsJsonObject("survey").has("reportRevision")?number(order.getAsJsonObject("survey"),"reportRevision"):0)+1:0;
     try {
@@ -202,7 +203,7 @@ public final class WorkerRoutes {
     }
     String reportPayload=null;
     if(order.has("survey"))reportPayload=ExplorerReport.encode(ExplorerReport.build(after.getAsJsonObject("routes").getAsJsonObject("trails").getAsJsonObject(text(order,"id")),w.getRegistryKey().getValue().toString()));
-    var changes=RouteInventoryPlan.plan(w,a,cost,!edits.isEmpty(),output,outputAt,slot,order.has("survey")?text(order,"id"):null,reportPayload);
+    var changes=RouteInventoryPlan.plan(w,a,cost,!edits.isEmpty(),output,outputAt,slot,order.has("survey")?text(order,"id"):null,reportPayload,initialReport);
     try {
       var record =
           RouteJournal.prepare(RoutePersistence.disk(w), edits, before, after, text(order, "id"));

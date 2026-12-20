@@ -13,10 +13,13 @@ public final class ExplorerExpeditions {
     var result=new ArrayList<Integer>();for(int i=0;i<inv.size();i++){var stack=inv.getStack(i);var data=stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();if(stack.isOf(Items.WRITABLE_BOOK)&&data.getString("living_villages:explorer_report").equals(id))result.add(i);}return result;
   }
   static void book(ServerWorld w,WorkerEntity a,JsonObject t,JsonObject s){
-    String id=WorkerRoutes.text(t,"id");if(books(a.pack(),id).isEmpty()&&WorkerRoutes.text(s,"stage").equals("preparing")){
-      for(int i=0;i<a.pack().size();i++){var stack=a.pack().getStack(i);if(!stack.isOf(Items.WRITABLE_BOOK))continue;var data=stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();if(data.contains("living_villages:explorer_report"))continue;var marked=stack.copy();data.putString("living_villages:explorer_report",id);marked.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(data));a.pack().setStack(i,ExplorerReport.updatedBook(marked,ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString()))));break;}
-    }if(books(a.pack(),id).size()==1){int slot=books(a.pack(),id).get(0);var original=a.pack().getStack(slot);if(!original.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).contains(ExplorerReport.PAYLOAD))a.pack().setStack(slot,ExplorerReport.updatedBook(original,ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString()))));}
-    if(books(a.pack(),id).size()!=1)throw new IllegalArgumentException("Restore exactly one original native report book in the carried pack");var original=a.pack().getStack(books(a.pack(),id).get(0));ExplorerReport.updatedBook(original,ExplorerReport.itemPayload(original));
+    // Preflight only. WorkerRoutes.action -> RouteInventoryPlan assigns the projected original
+    // into the checked native after-image; no live pack write or early identity claim occurs here.
+    String id=WorkerRoutes.text(t,"id");var slots=books(a.pack(),id);
+    if(slots.size()==1){var original=a.pack().getStack(slots.get(0));var data=original.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT);
+      String raw=data.contains(ExplorerReport.PAYLOAD)?ExplorerReport.itemPayload(original):ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString()));ExplorerReport.updatedBook(original,raw);return;}
+    if(slots.isEmpty()&&WorkerRoutes.text(s,"stage").equals("preparing"))for(int i=0;i<a.pack().size();i++)if(ExplorerReport.unassigned(a.pack().getStack(i))){ExplorerReport.claimedBook(a.pack().getStack(i),id,ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString())));return;}
+    throw new IllegalArgumentException("Restore exactly one original native report book in the carried pack");
   }
   static JsonObject active(ServerWorld w,WorkerEntity a){
     for(var raw:WorkerRoutes.rows(w,"trails")){var t=raw.getAsJsonObject();if(t.has("survey")&&!WorkerRoutes.text(t.getAsJsonObject("survey"),"stage").equals("delivered")&&WorkerRoutes.text(t.getAsJsonObject("survey"),"staff").equals(a.getUuidAsString()))return t;}return null;
