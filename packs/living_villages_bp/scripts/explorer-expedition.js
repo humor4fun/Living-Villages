@@ -1,4 +1,4 @@
-import {EXPLORER_BOOK_ID,EXPLORER_PAYLOAD,physicalReport,encodePhysicalReport,writeItemReport,itemReport} from './explorer-report.js';
+import {EXPLORER_BOOK_ID,EXPLORER_PAYLOAD,physicalReport,encodePhysicalReport,writeItemReport,itemReport,prepareItemReport} from './explorer-report.js';
 import {EXPLORER_OBJECTIVES,EXPLORER_LIMITS,observeExplorer,retainExplorerEvidence,explorerReports} from './explorer-evidence.js';
 import {workerDistance} from './worker-catalog.js';
 import {farmerHoused} from './farmer-plan.js';
@@ -50,7 +50,7 @@ export function createExplorerExpeditions(api){
   return put({...job,surveyUpdate:null});
  }
  function spend(job,t,cost,next){
-  encodePhysicalReport(physicalReport({...t,survey:{...next,reportRevision:(t.survey.reportRevision??0)+1}}));
+  const raw=encodePhysicalReport(physicalReport({...t,survey:{...next,reportRevision:(t.survey.reportRevision??0)+1}})),inventory=stores.container({entity:job.id}),slots=books(inventory,t.id);if(slots.length!==1)throw Error('Restore original report before supply debit');prepareItemReport(inventory.getItem(slots[0]),raw);
   const plan=stores.plan([{entity:job.id}],cost);
   return stores.commit(job,{...plan,blocks:[],conservative:true,next:{surveyUpdate:{trail:t.id,survey:{...next,revision:t.survey.revision+1}}}});
  }
@@ -66,11 +66,11 @@ export function createExplorerExpeditions(api){
   if(!counts['minecraft:compass'])throw Error('Carry a real compass for mapping');
   const inv=stores.container(bag);let carried=books(inv,t.id);
   if(s.stage==='preparing'&&!carried.length){let slot=-1;for(let i=0;i<inv.size;i++){const book=inv.getItem(i);if(book?.typeId==='minecraft:writable_book'&&book.getDynamicProperty?.(BOOK_KEY)===undefined&&book.getDynamicProperty?.(EXPLORER_PAYLOAD)===undefined){slot=i;break;}}
-   if(slot<0)throw Error('Carry an unassigned native writable book for the report');const book=inv.getItem(slot);if(typeof book.setDynamicProperty!=='function')throw Error('Native book identity API unavailable; book retained');book.setDynamicProperty(BOOK_KEY,t.id);inv.setItem(slot,book);carried=books(inv,t.id);
+   if(slot<0)throw Error('Carry an unassigned native writable book for the report');writeItemReport(inv,slot,encodePhysicalReport(physicalReport(t)),true);carried=books(inv,t.id);
   }
   if(carried.length!==1)throw Error('Restore the original native report book in the carried pack');
   if(inv.getItem(carried[0]).getDynamicProperty(EXPLORER_PAYLOAD)===undefined)writeItemReport(inv,carried[0],encodePhysicalReport(physicalReport(t)));
-  itemReport(inv.getItem(carried[0]));
+  prepareItemReport(inv.getItem(carried[0]),itemReport(inv.getItem(carried[0])));
   if(s.stage==='preparing'){
    for(const [id,n] of Object.entries({bread:1+2*Math.floor((s.budget??64)/16),torch:1+Math.floor((s.budget??64)/16),paper:1,ink_sac:1}))if((counts['minecraft:'+id]??0)<n)throw Error('Expedition departure needs '+n+' '+id+' in the carried pack');
    spend(job,t,{paper:1,ink_sac:1},{...s,stage:'outbound'});return;
@@ -87,7 +87,7 @@ export function createExplorerExpeditions(api){
    const index=path.length-1;
    if(s.sampled!==index){
     const sample=observeExplorer(read,current,s.objective);
-    let observations;try{observations=retainExplorerEvidence(s.observations,sample.observations,index);encodePhysicalReport(physicalReport({...t,survey:{...s,observations}}));}catch{publish(job,t,{...s,stage:'returning',cursor:index,reason:'Observation budget reached; retained evidence is full'});return;}
+    let observations;try{observations=retainExplorerEvidence(s.observations,sample.observations,index);prepareItemReport(inv.getItem(carried[0]),encodePhysicalReport(physicalReport({...t,survey:{...s,observations,reportRevision:(s.reportRevision??0)+1}})));}catch{publish(job,t,{...s,stage:'returning',cursor:index,reason:'Observation budget reached; retained evidence is full'});return;}
     const next={...s,sampled:index,observations,...(sample.unknown?{incompleteSurvey:true}:{})};
     if(index%16===0){spend(job,t,{bread:1,torch:1},next);return;}
     publish(job,t,next);return;

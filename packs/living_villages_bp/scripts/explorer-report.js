@@ -37,14 +37,33 @@ export function reportPages(raw){
  const pages=[];let page='';for(const line of lines){if(page.length+line.length+1>1500){pages.push(page);page='';}page+=line+'\n';}if(page)pages.push(page);return pages;
 }
 export function itemReport(item){if(item?.typeId!=='minecraft:writable_book')throw Error('Hold the original Explorer report book');const raw=item.getDynamicProperty(EXPLORER_PAYLOAD),r=decodePhysicalReport(raw);if(item.getDynamicProperty(EXPLORER_BOOK_ID)!==r.provenance.trail)fail();return raw;}
+// Native text is lossless and compact: runs describe every actual adjacent move.
+export const EXPLORER_PAGE_START='living_villages:explorer_page_start';
+export function nativeReportPages(raw){
+ const r=decodePhysicalReport(raw),p=r.provenance,runs=[];
+ for(let i=0;i<r.walked.steps.length;){const code=r.walked.steps[i],n=alphabet.indexOf(code);let end=i+1;while(r.walked.steps[end]===code)end++;runs.push(['N','E','S','W'][Math.floor(n/3)]+String(heights[n%3])+'x'+(end-i));i=end;}
+ const lines=['EXPLORER REPORT',`Expedition: ${p.trail}`,`Settlement: ${p.settlement}`,`Explorer: ${p.staff}`,`Dimension: ${p.dimension}`,`${r.objective}; ${r.phase}; snapshot ${r.sequence}`,'Historical exposed blocks; six rays, radius2. Not mining stock or buried reserves.',`WALKED start sample0: ${r.walked.start.join(',')}`,`Moves (${r.walked.steps.length}): ${runs.join(' ')||'none'}`,'Move key: N/E/S/W, then height change, x repeat count. Each move adds one walked sample. Targets excluded.',...r.observed.map(o=>`${o.type} at ${o.at.join(',')}; samples ${o.samples.join(',')}`),'BLOCKED/UNKNOWN HISTORY',...r.segments.map(o=>`${o.state}: ${o.from.join(',')} -> ${o.to.join(',')}`),`Planned only: ${r.pending?.join(',')??'none'}`,`Return target sample only: ${r.returnTarget??'none'}`,'Beyond walked endpoint: UNKNOWN. No unwalked connection certified.',r.limited?'Some rays unknown. No absence claim.':'Observed facts only; no natural-origin claim.',r.note];
+ const text=lines.join('\n'),pages=[];for(let i=0;i<text.length;i+=256)pages.push(text.slice(i,i+256));if(pages.length>50)throw Error('Native report page capacity exceeded; original book retained');return pages;
+}
+function bookComponent(item){const book=item.getComponent?.('minecraft:book');if(!book||book.isSigned||!integer(book.pageCount,50))throw Error('Original writable book page API unavailable or invalid; item retained');return book;}
+function pageSnapshot(item){const book=bookComponent(item);return Array.from({length:book.pageCount},(_,i)=>{const text=book.getPageContent(i);if(text!==undefined)return text;const raw=book.getRawPageContent(i);if(raw===undefined)throw Error('Unsupported original native page; preserve it');return raw;});}
+export function prepareItemReport(original,raw,unassigned=false){
+ const report=decodePhysicalReport(raw),id=original?.getDynamicProperty?.(EXPLORER_BOOK_ID);
+ if(original?.typeId!=='minecraft:writable_book'||original.amount!==1||original.maxAmount!==1||id!==report.provenance.trail&&!(unassigned&&id===undefined))fail();
+ const previous=original.getDynamicProperty(EXPLORER_PAYLOAD),contents=pageSnapshot(original),pages=nativeReportPages(raw);let start=original.getDynamicProperty(EXPLORER_PAGE_START);
+ if(previous!==undefined){const old=decodePhysicalReport(previous);if(old.provenance.trail!==report.provenance.trail||old.sequence>report.sequence||old.sequence===report.sequence&&previous!==raw)throw Error('Original report content is ahead or changed; preserve it without overwriting');}
+ if(start!==undefined){if(previous===undefined||!integer(start,50))fail();const oldPages=nativeReportPages(previous);if(contents.length!==start+oldPages.length||oldPages.some((text,i)=>contents[start+i]!==text))throw Error('Report pages changed; preserve player text and reconcile original book');}else start=contents.length;
+ if(start+pages.length+(['preparing','outbound'].includes(report.phase)?2:0)>50)throw Error('Insufficient native report page capacity; preserve player pages and all supplies');
+ const next=original.clone(),book=bookComponent(next);while(book.pageCount>start)book.removePage(book.pageCount-1);pages.forEach((text,i)=>book.setPageContent(start+i,text));
+ next.setDynamicProperty(EXPLORER_BOOK_ID,report.provenance.trail);next.setDynamicProperty(EXPLORER_PAYLOAD,raw);next.setDynamicProperty(EXPLORER_PAGE_START,start);
+ if(JSON.stringify(pageSnapshot(next))!==JSON.stringify([...contents.slice(0,start),...pages]))throw Error('Native report page setter did not commit on clone; original retained');return next;
+}
 // Only the complete native original is cloned; no item constructor or metadata codec.
-export function writeItemReport(container,slot,raw){
- const report=decodePhysicalReport(raw),original=container.getItem(slot);if(original?.typeId!=='minecraft:writable_book'||original.amount!==1||original.maxAmount!==1||original.getDynamicProperty(EXPLORER_BOOK_ID)!==report.provenance.trail)fail();
- const previous=original.getDynamicProperty(EXPLORER_PAYLOAD);
- if(previous!==undefined){const old=decodePhysicalReport(previous);if(old.provenance.trail!==report.provenance.trail||old.sequence>report.sequence||old.sequence===report.sequence&&previous!==raw)throw Error('Original report content is ahead or changed; preserve it without overwriting');if(previous===raw)return;}
- const next=original.clone();next.setDynamicProperty(EXPLORER_PAYLOAD,raw);
- try{container.setItem(slot,next);}catch(error){if(container.getItem(slot)?.getDynamicProperty(EXPLORER_PAYLOAD)!==raw)throw error;}
- if(container.getItem(slot)?.getDynamicProperty(EXPLORER_PAYLOAD)!==raw)throw Error('Native report write did not commit; original item retained');
+export function writeItemReport(container,slot,raw,unassigned=false){
+ const original=container.getItem(slot),next=prepareItemReport(original,raw,unassigned),matches=item=>item?.typeId==='minecraft:writable_book'&&item.amount===1&&item.getDynamicProperty(EXPLORER_BOOK_ID)===next.getDynamicProperty(EXPLORER_BOOK_ID)&&item.getDynamicProperty(EXPLORER_PAYLOAD)===raw&&item.getDynamicProperty(EXPLORER_PAGE_START)===next.getDynamicProperty(EXPLORER_PAGE_START)&&JSON.stringify(pageSnapshot(item))===JSON.stringify(pageSnapshot(next));
+ if(matches(original))return;
+ try{container.setItem(slot,next);}catch(error){if(!matches(container.getItem(slot)))throw error;}
+ if(!matches(container.getItem(slot)))throw Error('Native report write did not commit; original item retained');
 }
 export function installExplorerReportReader({world,system,ActionFormData,InputButton,ButtonState}){
  const open=new Set();
