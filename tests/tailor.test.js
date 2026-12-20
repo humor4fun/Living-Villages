@@ -172,3 +172,14 @@ test('Authored Tailor module, carrier recipe and profession references declare t
  assert(page.includes('data-recipe="living_villages:tailor_carrier"'));assert(page.includes('string / empty / string'));assert(page.includes('leather / empty / leather'));assert(page.includes('one empty reusable Tailor Carrier'));
  assert.match(BUILDING_NOTES.tailor.rule,/Tailor Carrier/);assert.match(PROFESSION_NOTES.tailor.machines,/tailororder/);assert(!PROFESSION_NOTES.tailor.machines.includes('textile processing remain player tasks'));
 });
+
+test('Reading Tailor role and building profiles preserves one real paid commission and native cargo',async()=>{
+ const {supplyProfile}=await import('../guidebook/supply.mjs');const {SERVICE_DEFINITIONS}=await import('../packs/living_villages_bp/scripts/service-orders.js');const {SUPPLY_GRAPH}=await import('../packs/living_villages_bp/scripts/supply-graph.js');
+ assert.deepEqual(Object.keys(SERVICE_DEFINITIONS).filter(id=>id.startsWith('tailor')),['tailor_commission']);assert.equal(SUPPLY_GRAPH.nodes.filter(n=>n.kind==='service'&&n.runtime==='tailor').length,1);
+ const f=fixture(undefined,'living_villages:tailor_carrier'),s=f.engine();
+ for(const kind of ['profession','building'])assert(supplyProfile(kind,'tailor',{}).includes('data-supply-service="service:tailor_commission"'));
+ assert.equal(f.records.size,0);assert.equal(inside(f.from)[0].amount,6);assert.equal(f.to.getItem(0),undefined);
+ s.enqueue(f.request);f.run(s);assert.equal(f.records.get('tailor:1').state,'completed');const paid=f.to.getItem(0);
+ for(let n=0;n<4;n++)for(const kind of ['profession','building'])supplyProfile(kind,'tailor',{});
+ f.run(f.reload());assert.equal(inside(f.from).length,0);assert.equal(inside(f.to).length,1);assert.equal(inside(f.to)[0].typeId,'minecraft:banner');assert.deepEqual(inside(f.to)[0].data,paid.items.filter(Boolean)[0].data);assert.equal(f.to.getItem(0).getDynamicProperty('foreign:opaque'),'retained');assert.equal(f.records.size,1);
+});
