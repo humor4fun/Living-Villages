@@ -61,6 +61,7 @@ public class ClearingSupportGameTests implements FabricGameTest {
     c.assertTrue(w.getBlockState(bed).get(BedBlock.PART)==BedPart.FOOT&&w.getBlockState(bed.east()).get(BedBlock.PART)==BedPart.HEAD,"Real housed native crew has an intact bed and registered home");
     var job=new JsonObject();job.addProperty("phase","funding");job.addProperty("x",origin.getX());job.addProperty("y",origin.getY()-1);job.addProperty("z",origin.getZ());job.addProperty("layoutSeed",240);job.addProperty("clearingRequired",true);job.add("palette",new JsonObject());var template=new JsonObject();var blocks=new JsonArray();var before=new JsonArray();var palette=new JsonArray();var frozen=new JsonArray();
     for(var p:positions){var b=new JsonArray();b.add(p.getX()-origin.getX());b.add(p.getY()-origin.getY()+1);b.add(p.getZ()-origin.getZ());b.add(0);blocks.add(b);before.add(palette.size());palette.add(NativeCatalog.encode(w.getBlockState(p)));var cell=new JsonObject();cell.add("at",at(p));cell.addProperty("before",NativeCatalog.encode(w.getBlockState(p)));cell.addProperty("kind","terrain");cell.addProperty("tool","pickaxe");frozen.add(cell);NativeStoreCustody.persist(w,p);}
+    for(String dimension:List.of("width","height","depth"))template.add(dimension,designLayout.get(dimension).deepCopy());
     template.add("blocks",blocks);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);var design=template.deepCopy();var o=new JsonObject();var order=UUID.randomUUID();o.addProperty("schema",1);o.addProperty("id",order.toString());o.addProperty("binding",ClearingOrders.binding(town));o.addProperty("reviewComplete",true);o.addProperty("surveyCursor",positions.size());o.addProperty("cursor",0);o.addProperty("state","approved");o.addProperty("reason","Actual native dispatch support fixture");o.addProperty("cancel",false);o.add("operation",JsonNull.INSTANCE);if(scenario.equals("sole")||blocked){var first=new JsonArray();first.add(frozen.get(0));var later=new JsonArray();later.add(frozen.get(1));var batches=new JsonArray();batches.add(later);o.add("cells",first);o.add("batches",batches);}else{o.add("cells",frozen);o.add("batches",new JsonArray());}o.add("origin",at(origin.down()));var crew=new JsonObject();crew.addProperty("miner",worker.getUuidAsString());o.add("crew",crew);town.add("clearing",o);SettlementState.get(w).towns.add(town);NativeStoreCustody.persist(w,output);
     // A real ordinary serializer/forced-region round trip must retain Fabric's
     // pre-existing native provenance attachment before any tool/source debit.
@@ -69,6 +70,7 @@ public class ClearingSupportGameTests implements FabricGameTest {
     var ordinary=NativeStoreCustody.persist(w,output);
     c.assertTrue(ordinary.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated").equals(provenance),"Ordinary serialization retains the actual Fabric attachment before dispatch");
     c.assertTrue(GraveDisk.chunk(w,new ChunkPos(output),false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated").equals(provenance),"Forced native region retains the same independently read Fabric attachment");
+    c.assertTrue(template.get("width").getAsInt()>7&&template.get("height").getAsInt()>1&&template.get("depth").getAsInt()>0,"Real commissioned template includes the dimensions required by shared plot protection");
     boolean[] done={false},baseline={false},deferredBridge={false};int[] ticks={0};long[] firstProposal={Long.MIN_VALUE},firstIssued={Long.MIN_VALUE};double[] maxZ={worker.getZ()};var sourceProofs=new NbtCompound();var creditProofs=new NbtCompound();var toolProofs=new NbtCompound();var trace=new NbtList();var sourceIds=new HashMap<String,Long>();
     c.runAtEveryTick(()->{if(done[0])return;try {
       c.assertTrue(++ticks[0]<2800,"Bounded actual support-dispatch fixture");maxZ[0]=Math.max(maxZ[0],worker.getZ());
@@ -81,7 +83,10 @@ public class ClearingSupportGameTests implements FabricGameTest {
           if(r.getBoolean("toolReturned")){var physical=ClearingToolIssue.participant(ClearingToolIssue.saved(w,worker.getChunkPos()),worker.getUuid());c.assertTrue(physical.getCompound(ClearingToolIssue.KEY).getCompound(id+"/return").equals(r.getCompound("returnTool")),"Real independent native entity-region return receipt");toolProofs.put(id,physical);}
         }
       }
-      ClearingOrders.stepNative(w,town,o,true);var proposal=ClearingAccess.proposal(w,worker.getUuid());
+      ClearingOrders.stepNative(w,town,o,true);
+      var docks=j.plan(order).getCompound("returnStands");
+      if(docks.contains(Long.toString(output.asLong()),4))c.assertEquals(docks.getLong(Long.toString(output.asLong())),start.asLong(),"Native store previsit remains the same walking return anchor even when another isolated support has a mining-range ray to output");
+      var proposal=ClearingAccess.proposal(w,worker.getUuid());
       if(proposal!=null){if(firstProposal[0]==Long.MIN_VALUE)firstProposal[0]=proposal.source().asLong();if(proposal.source().equals(bridge)&&proposal.status()==ClearingAccess.Status.DEFERRED)deferredBridge[0]=true;
         var event=new NbtCompound();event.putInt("tick",ticks[0]);event.putLong("proposed",proposal.source().asLong());event.putString("status",proposal.status().name());event.putLong("worker",worker.getBlockPos().asLong());event.putInt("cursor",o.get("cursor").getAsInt());if(trace.size()<2800)trace.add(event);
       }
@@ -97,8 +102,12 @@ public class ClearingSupportGameTests implements FabricGameTest {
       }
       var proof=new NbtCompound();proof.putString("case",scenario);proof.put("trace",trace);proof.put("sources",sourceProofs);proof.put("credits",creditProofs);proof.put("tools",toolProofs);proof.put("output",ClearingRecovery.disk(w,output));proof.putLong("firstProposal",firstProposal[0]);proof.putLong("firstIssued",firstIssued[0]);var file=w.getServer().getSavePath(WorldSavePath.ROOT).resolve("living_villages/access-fixtures/"+order+".nbt");CustodyJournal.write(file,proof);
       LivingVillages.LOGGER.info("LV_CLEARING_SUPPORT_NATIVE case={} proposal={} firstIssued={} proof={}",scenario,firstProposal[0],firstIssued[0],file);done[0]=true;worker.discard();SettlementState.get(w).towns.remove(town);SettlementState.get(w).checkpoint(w);for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}c.complete();
-    }catch(ClearingHarvest.Wait pendingAccess){}catch(Exception ex){
+    }catch(ClearingHarvest.Wait pendingAccess){}catch(Exception|Error ex){
       LivingVillages.LOGGER.error("LV_CLEARING_SUPPORT_FAILURE case={} worker={} order={} proposal={} sourceProofs={} creditProofs={} toolProofs={}",scenario,worker.getPos(),o,ClearingAccess.proposal(w,worker.getUuid()),sourceProofs.getKeys(),creditProofs.getKeys(),toolProofs.getKeys(),ex);
+      // A failed async case must retain its raw files/receipts but cannot leave
+      // a live settlement/worker to contaminate later unrelated server cases.
+      done[0]=true;worker.discard();SettlementState.get(w).towns.remove(town);SettlementState.get(w).checkpoint(w);
+      for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}
       throw new RuntimeException(ex);
     }});
   }

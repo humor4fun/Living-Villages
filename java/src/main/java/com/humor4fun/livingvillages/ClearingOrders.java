@@ -370,6 +370,10 @@ final class ClearingOrders {
             exhausted=false;if(ClearingFrontier.exhausted(worker)){o.addProperty(key,(selected+1)%outputs.size());ClearingFrontier.reset(worker);}
             shortage=new ClearingHarvest.Wait("Walking/searching a loaded supported route to registered output before accepting any tool or terrain debit");continue;
           }
+          // Preserve the first actual store approach, not a later disconnected
+          // mining-range island which merely still has a ray to the barrel.
+          var docks=j.plan(uuid).getCompound("returnStands");String dockKey=Long.toString(output.asLong());
+          if(!docks.contains(dockKey,4))j.bindReturnStand(uuid,output.asLong(),worker.getBlockPos().asLong());
           WORK_STORES.put(worker,output);ClearingFrontier.reset(worker);
         }
         String token=uuid+":"+batch+":"+cursor+":"+p.getCompound("completed").getSize();

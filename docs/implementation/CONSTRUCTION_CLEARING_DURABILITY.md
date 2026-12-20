@@ -621,3 +621,42 @@ preserved. It is not SDK-compiled or engine-qualified by the offline guards.
 canonical clearing native-plan wrapper; no test inventory row/ordering/weight changes.
 Full compile/unit/server/restart and equivalent Bedrock proof remain pending;
 `VERIFIED=false` and the full original issue scope remain unchanged.
+
+
+### Actual ef5fbf2e server failure and return access repair
+
+The admitted Linux native run compiled and passed 150 unit cases, then failed the
+178-case server stage (exit 1; no complete server report). Six failure marks were
+visible, but only the named traces and terminal crash can be classified. This is
+not a 328-case pass. The floor fixture timed out with five retained physical
+source/output/tool proofs and remaining floor cells; its diagnostic selected a
+support whose removal had no checked walking return. The old return search could
+accept another isolated support within container ray distance as its destination.
+A container ray does not prove a walking return to the place the worker previsited.
+
+Orders now retain the actual first previsited store stance in their checked native
+order authority, across operations, batch changes and reload. The afterimage
+search must reach that exact stance and revalidate its native output face before
+any tool/source debit. A different mining-range island cannot replace it. The
+existing four native dispatch fixtures retain their full floor, alternate-route,
+no-debit and physical receipt assertions; they also check the retained stance.
+A new unit fixture authors cold retries at every checked stance-publication
+boundary. Offline graph fixtures demonstrate the stated route model only; they
+are not engine walking, SDK compilation, or process-restart evidence.
+
+The failed Clearing fixture also lacked the width/height/depth required by the
+shared construction-protection reader, and left its own live town after its
+asynchronous assertion failed. Its custom template now includes the actual
+commissioned dimensions. On failure it logs first, removes only its own live
+worker/town/forced-chunk ownership, and retains checked journals and physical
+files. That omitted shape is the concrete source of the subsequent Gardener
+`JsonNull` traces in `PublicSpaces.within`. The Route isolation failure was near
+the retained Clearing floor fixture; causation still needs fresh native evidence.
+No unrelated production guard or test assertion was removed.
+
+This repair is unqualified until fresh admitted compilation/unit/server gates.
+The full both-edition clearing feature remains pending, including original cold
+restart/conservation coverage and validation of return-anchor changes when the
+original dock itself is commissioned or externally changed. It does not declare
+such configurations unsupported or complete. Destructive controls remain gated
+by `VERIFIED=false`. Guide/PDF/release generation remains paused.

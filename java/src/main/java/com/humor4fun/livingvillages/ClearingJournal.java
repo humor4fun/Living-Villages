@@ -83,6 +83,12 @@ final class ClearingJournal {
       var plan = root.getCompound("orders").getCompound(order);
       if (!plan.contains("cells", 10) || !plan.contains("used", 10) || plan.getCompound("cells").isEmpty()
           || plan.getCompound("cells").getSize() > ClearingOrders.LIMIT) throw new IOException("Invalid frozen plan authority");
+      if(plan.contains("returnStands")&&!plan.contains("returnStands",10))throw new IOException("Unsupported retained store approach");
+      for(String key:plan.getCompound("returnStands").getKeys()) {
+        try{if(!Long.toString(Long.parseLong(key)).equals(key))throw new NumberFormatException();}
+        catch(NumberFormatException ex){throw new IOException("Invalid retained store identity",ex);}
+        if(!plan.getCompound("returnStands").contains(key,4))throw new IOException("Invalid retained store stance");
+      }
       if(plan.contains("surveyRoot")) {
         if(!plan.contains("surveyRoot",8)||!plan.getString("surveyRoot").matches("[0-9a-f]{64}")||!plan.contains("surveyCount",3)||plan.getInt("surveyCount")<1||!plan.contains("surveyFrozen",3)||plan.getInt("surveyFrozen")<1||plan.getInt("surveyFrozen")>plan.getInt("surveyCount")||plan.getInt("batch")>=plan.getInt("surveyFrozen"))throw new IOException("Invalid paged native survey authority");
       }
@@ -269,6 +275,16 @@ final class ClearingJournal {
 
   boolean activeOrder(UUID order){return root.getCompound("orders").contains(order.toString());}
   NbtCompound plan(UUID order) { return root.getCompound("orders").getCompound(order.toString()).copy(); }
+  /** Retain the actual previsited store stance across operations, batches and reload.
+   * A mining-range ray alone is not a walking route back to that stance. */
+  void bindReturnStand(UUID order,long output,long stand)throws IOException {
+    var p=plan(order);if(p.isEmpty())throw new IOException("Missing clearing authority for store approach");
+    String key=Long.toString(output);var docks=p.getCompound("returnStands");
+    if(docks.contains(key,4)){if(docks.getLong(key)!=stand)throw new IOException("Retained store approach differs");return;}
+    var next=root.copy();var target=next.getCompound("orders").getCompound(order.toString());
+    var updated=docks.copy();updated.putLong(key,stand);target.put("returnStands",updated);commit(next);
+  }
+
   static NbtCompound requirements(NbtList cells)throws IOException {
     var result=new NbtCompound();for(var raw:cells){var c=(NbtCompound)raw;if(c.contains("tree")){if(!c.contains("tree",4)||!c.contains("rank",3)||c.getInt("rank")<0||!c.getString("kind").equals("tree"))throw new IOException("Malformed frozen tree dependency");var need=new NbtCompound();need.putLong("tree",c.getLong("tree"));need.putInt("rank",c.getInt("rank"));result.put(Long.toString(c.getLong("pos")),need);}}return result;
   }
@@ -340,7 +356,7 @@ final class ClearingJournal {
     if (old.isEmpty() && plans.getSize() >= LIMIT) throw new IOException("Native order capacity exhausted");
     var p = new NbtCompound(); p.put("cells", cells); p.put("used", new NbtCompound()); p.putString("binding", binding);
     if (old.contains("survey", 9)) p.put("survey", old.getList("survey", 9).copy());
-    for(String key:List.of("surveyRoot","surveyCount","surveyFrozen","treeProgress"))if(old.contains(key))p.put(key,old.get(key).copy());
+    for(String key:List.of("surveyRoot","surveyCount","surveyFrozen","treeProgress","returnStands"))if(old.contains(key))p.put(key,old.get(key).copy());
     p.putInt("batch", batch); p.putInt("progress", 0); p.putLongArray("sequence", frozenCells.keySet().stream().mapToLong(Long::longValue).toArray());
     if(old.contains("survey",9))p.put("requires",requirements((NbtList)old.getList("survey",9).get(batch)));
     plans.put(order.toString(), p); commit(next);

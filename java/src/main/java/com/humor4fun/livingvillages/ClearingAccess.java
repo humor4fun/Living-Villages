@@ -33,8 +33,14 @@ final class ClearingAccess {
   }
   static Proposal proposal(ServerWorld w,UUID worker){return PROPOSALS.getOrDefault(w,Map.of()).get(worker);}
   static Status prepare(ServerWorld w,WorkerEntity worker,UUID order,ClearingJournal j,BlockPos source,BlockPos output)throws IOException {
+    var docks=j.plan(order).getCompound("returnStands");String dockKey=Long.toString(output.asLong());
+    if(!docks.contains(dockKey,4)) {
+      if(!ClearingApproach.visibleNow(w,worker,output))throw new ClearingHarvest.Wait("Previsit the real output store before qualifying its retained walking return");
+      j.bindReturnStand(order,output.asLong(),worker.getBlockPos().asLong());docks=j.plan(order).getCompound("returnStands");
+    }
+    var dock=BlockPos.fromLong(docks.getLong(dockKey));
     var tasks=TASKS.computeIfAbsent(w,key->new HashMap<>());var task=tasks.get(worker.getUuid());String version=stamp(j,order);
-    if(task==null||task.invalid||!task.matches(order,version,source,output,worker.getBlockPos())){task=new Task(w,order,version,source,output,worker.getBlockPos());tasks.put(worker.getUuid(),task);}
+    if(task==null||task.invalid||!task.matches(order,version,source,output,worker.getBlockPos())){task=new Task(w,order,version,source,output,worker.getBlockPos(),dock);tasks.put(worker.getUuid(),task);}
     task.step(worker,j);
     PROPOSALS.computeIfAbsent(w,key->new HashMap<>()).put(worker.getUuid(),new Proposal(source.toImmutable(),task.status,task.reason));
     if(task.status==Status.DEFERRED){excluded(w,order,j);var d=DEFERRED.get(w).get(order);d.positions.add(source.asLong());d.reads.addAll(task.reads);d.chunks.addAll(task.chunks);}
@@ -58,12 +64,12 @@ final class ClearingAccess {
     ServerWorldEvents.UNLOAD.register((server,w)->{TASKS.remove(w);DEFERRED.remove(w);PROPOSALS.remove(w);});
   }
   private static final class Task {
-    final ServerWorld world;final UUID order;final String version;final BlockPos source,output,stand;
+    final ServerWorld world;final UUID order;final String version;final BlockPos source,output,stand,dock;
     final Set<Long> reads=new HashSet<>(),chunks=new HashSet<>(),pending=new HashSet<>(),witnesses=new HashSet<>();
     final Scene actual,future;final ArrayDeque<BlockPos> queue=new ArrayDeque<>();final Set<Long> visited=new HashSet<>();
     Status status=Status.CHECKING;String reason="Checking safe return and remaining frozen work in bounded turns";boolean invalid;
     int stage,batch,cell,offset;NbtList segment;NbtCompound work;BlockPos node,returnStand;
-    Task(ServerWorld w,UUID order,String version,BlockPos source,BlockPos output,BlockPos stand){this.world=w;this.order=order;this.version=version;this.source=source.toImmutable();this.output=output.toImmutable();this.stand=stand.toImmutable();actual=new Scene(this,false,null);future=new Scene(this,true,null);queue.add(this.stand);visited.add(this.stand.asLong());}
+    Task(ServerWorld w,UUID order,String version,BlockPos source,BlockPos output,BlockPos stand,BlockPos dock){this.dock=dock.toImmutable();this.world=w;this.order=order;this.version=version;this.source=source.toImmutable();this.output=output.toImmutable();this.stand=stand.toImmutable();actual=new Scene(this,false,null);future=new Scene(this,true,null);queue.add(this.stand);visited.add(this.stand.asLong());}
     boolean matches(UUID order,String version,BlockPos source,BlockPos output,BlockPos stand){return this.order.equals(order)&&this.version.equals(version)&&this.source.equals(source)&&this.output.equals(output)&&this.stand.equals(stand);}
     void observe(BlockPos p){reads.add(p.asLong());chunks.add(ChunkPos.toLong(p.getX()>>4,p.getZ()>>4));}
     void seed(BlockPos root){queue.clear();visited.clear();node=null;offset=0;queue.add(root);visited.add(root.asLong());}
@@ -77,7 +83,7 @@ final class ClearingAccess {
         // toward the carrier's return; no future clearing is used as an escape.
         while(budget-->0){var p=queue.poll();if(p==null){defer("Keep this support: no loaded safe return to the registered store after its removal");return;}
           if(!ClearingApproach.stand(actual,world,p,actual::support))continue;
-          if(actual.visible(worker,p,output)){returnStand=p;
+          if(p.equals(dock)&&actual.visible(worker,p,output)){returnStand=p;
             observe(source);observe(source.up());observe(source.up(2));
             if(!ClearingApproach.stand(world,source.up())){status=Status.READY;reason="Current walking space retained and real return route checked";return;}
             stage=1;break;

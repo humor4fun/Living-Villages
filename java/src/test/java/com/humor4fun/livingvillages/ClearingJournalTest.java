@@ -20,6 +20,21 @@ class ClearingJournalTest {
     var a = new NbtCompound(); a.putLong("pos", 0); a.putInt("slot", 0); a.putUuid("store", new UUID(0, 1)); return a;
   }
 
+  @Test void previsitedStoreStanceSurvivesColdRetryAndEveryPublicationBoundary() throws Exception {
+    for(String stage:List.of("pending-write","pending-read","file-force","rename","directory-force","committed-read"))
+      for(boolean after:List.of(false,true)) {
+        var file=directory.resolve("return-"+stage+after+".nbt");var order=UUID.randomUUID();
+        var initial=new ClearingJournal(file,(a,b)->{});initial.authorize(order,Map.of(24L,"minecraft:stone"));
+        var interrupted=new ClearingJournal(file,(point,done)->{if(point.equals(stage)&&done==after)throw new java.io.IOException("return stance fault");});
+        assertThrows(java.io.IOException.class,()->interrupted.bindReturnStand(order,99L,7L));
+        var cold=new ClearingJournal(file,(a,b)->{});cold.bindReturnStand(order,99L,7L);
+        assertEquals(7L,cold.plan(order).getCompound("returnStands").getLong("99"));
+        assertThrows(java.io.IOException.class,()->cold.bindReturnStand(order,99L,8L));
+        assertEquals(7L,new ClearingJournal(file,(a,b)->{}).plan(order).getCompound("returnStands").getLong("99"));
+        assertEquals(0,cold.plan(order).getInt("progress"));assertTrue(cold.ids().isEmpty());
+      }
+  }
+
   @Test void oldPendingConstructionNbtRoundTripDoesNotCreateOrRewriteClearing() {
     var state = new SettlementState();
     var town = com.google.gson.JsonParser.parseString("{\"id\":\"legacy-town\",\"residents\":[],\"job\":{\"phase\":\"building\",\"cursor\":37,\"layoutSeed\":917,\"beforePalette\":[\"minecraft:stone\"],\"before\":[0,0],\"foreignJournalField\":{\"retained\":true}},\"credit\":{\"stone\":53}}").getAsJsonObject();
