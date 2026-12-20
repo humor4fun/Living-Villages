@@ -4,7 +4,7 @@ import {nativeInventory} from './native-inventory-fixture.mjs';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {createWorkerExploration} from '../packs/living_villages_bp/scripts/worker-exploration.js';
 export function expedition(){
- const s=workerFixture();nativeInventory(s.r,s.actor.inventory,'pack');
+ const s=workerFixture();s.actor.isOnGround=true;nativeInventory(s.r,s.actor.inventory,'pack');
  const spawn=s.r.dimension.spawnEntity.bind(s.r.dimension);s.r.dimension.spawnEntity=(type,at)=>{const e=spawn(type,at);if(type==='living_villages:farmer_custody')nativeInventory(s.r,e.inventory,'custody');return e;};
  const home={id:'house_garden',variant:'low',origin:{x:20,y:63,z:20}};s.v.completed=[home];const h=housingSlots([home])[0],bed={x:Math.floor(h.location.x),y:h.location.y,z:Math.floor(h.location.z)};
  s.read(bed).setType('minecraft:bed');s.read({...bed,z:bed.z+1}).setType('minecraft:bed');s.v.residents=[{id:s.job.id,kind:'custom',role:'explorer',home:{building:h.building,bed:h.bed}}];

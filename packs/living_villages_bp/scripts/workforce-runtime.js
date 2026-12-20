@@ -47,8 +47,8 @@ export function createWorkforce(options){
  const stores=createWorkerStores({world,read,entity,ItemStack,BlockPermutation,put,getJob:id=>records.get(id),locked:at=>[...records.values()].some(j=>j.pending?.slots?.some(c=>workerKey(c.at)===workerKey(at)))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&!at.entity&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))});
  // Journal replay owns its already-reserved slots; preparation by other jobs
  // waits. All writes remain idempotent and retain native special items.
- const navigation=createWorkerNavigation({world,put,read});
- const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
+ const navigation=createWorkerNavigation({world,put,read,protectedAt});
+ const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,stopTravel:navigation.release,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
  const production=createWorkerProduction(api),exploration=createWorkerExploration({...api,production}),quarries=createWorkerQuarries({...api,production}),upgrades=createWorkerUpgrades(api);
  const serviceRecords=new Map(),serviceErrors=[];
  const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{

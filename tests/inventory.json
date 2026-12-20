@@ -282,5 +282,9 @@
   {
     "path": "tests/explorer-report.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/explorer-motion.test.js",
+    "weight": 1
   }
 ]

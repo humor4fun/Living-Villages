@@ -1,24 +1,22 @@
+import {explorerArrived,explorerFeet,explorerTraversal,explorerOccupies} from './explorer-motion.js';
 import {EXPLORER_BOOK_ID,EXPLORER_PAYLOAD,physicalReport,encodePhysicalReport,writeItemReport,itemReport,prepareItemReport} from './explorer-report.js';
 import {EXPLORER_OBJECTIVES,EXPLORER_LIMITS,observeExplorer,retainExplorerEvidence,explorerReports} from './explorer-evidence.js';
 import {workerDistance} from './worker-catalog.js';
 import {farmerHoused} from './farmer-plan.js';
 const BOOK_KEY=EXPLORER_BOOK_ID;
 const directions=[[0,-1],[1,0],[0,1],[-1,0]],point=a=>({x:a[0],y:a[1],z:a[2]}),coords=p=>[p.x,p.y,p.z];
-const floor=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
-const arrived=(actor,p)=>workerDistance(actor.location,{x:p.x+.5,y:p.y,z:p.z+.5})<.7;
+
 export function createExplorerExpeditions(api){
  const {read,stores,put,go,getJob}=api;
- function safe(p,job){const foot=read(p),head=read({...p,y:p.y+1}),below=read({...p,y:p.y-1});
-  if(!foot||!head||!below)return 'unknown';
-  if(api.protectedAt?.(p,job.id)||!['minecraft:air','minecraft:short_grass','minecraft:tall_grass','minecraft:fern','minecraft:snow_layer'].includes(foot.typeId)||!head.isAir||!below.isSolid||below.isWaterlogged||below.getComponent?.('minecraft:inventory')||/lava|magma|cactus|campfire|powder_snow/.test(below.typeId))return 'blocked';return 'walkable';
- }
+ const halt=(job,actor)=>{api.stopTravel?.(job.id);actor?.triggerEvent?.('living_villages:worker_stop');};
+ const safe=(p,job)=>explorerTraversal(read,p,api.protectedAt,job.id),arrived=(actor,p)=>explorerArrived(actor,p,read,api.protectedAt,actor.id);
  function configure(job,v,actor,objective,direction,budget=64){
   if(job.role!=='explorer'||job.pending||job.surveyUpdate||job.task)throw Error('Choose an idle Explorer; finish its retained expedition first');
   if(![64,256,1000].includes(budget)||!EXPLORER_OBJECTIVES.includes(objective)||!Number.isInteger(direction)||direction<0||direction>3)throw Error('Choose a survey objective and cardinal direction');
   if(!actor?.isValid)throw Error('Explorer is absent or unloaded');
   if(!job.store||workerDistance(actor.location,job.store)>8)throw Error('Link an accessible archive chest/barrel and bring the Explorer within eight blocks before departure');
-  stores.container(job.store);const start=floor(actor.location);
-  if(safe(start,job)!=='walkable')throw Error('Explorer needs a safe loaded departure point');
+  stores.container(job.store);const start=explorerFeet(actor,read);
+  if(!explorerOccupies(actor,start,read,api.protectedAt,job.id))throw Error('Explorer needs a safe loaded departure point');
   const retained=api.trailsFor(v.id).find(t=>t.survey?.staff===job.id&&t.survey.stage!=='delivered');if(retained)return put({...job,surveyActive:true,task:{kind:'explore',trail:retained.id}});
   const n=job.expeditions??0,id=job.id+'_'+n;if(api.getTrail(id))throw Error('Explorer identity already exists; preserve retained evidence');
   const [dx,dz]=directions[direction];
@@ -64,6 +62,7 @@ export function createExplorerExpeditions(api){
   // Check ordinary equipment without committing the speculative wear plan.
   stores.plan([bag],{},[],i=>i.typeId.endsWith('_shovel'));
   if(!counts['minecraft:compass'])throw Error('Carry a real compass for mapping');
+  if(s.stage==='preparing'&&!arrived(actor,point(t.points[0]))){if(!explorerOccupies(actor,point(t.points[0]),read,api.protectedAt,job.id))throw Error('Explorer displaced from safe departure cell');go(job,actor,point(t.points[0]),now);return;}
   const inv=stores.container(bag);let carried=books(inv,t.id);
   if(s.stage==='preparing'&&!carried.length){let slot=-1;for(let i=0;i<inv.size;i++){const book=inv.getItem(i);if(book?.typeId==='minecraft:writable_book'&&book.getDynamicProperty?.(BOOK_KEY)===undefined&&book.getDynamicProperty?.(EXPLORER_PAYLOAD)===undefined){slot=i;break;}}
    if(slot<0)throw Error('Carry an unassigned native writable book for the report');writeItemReport(inv,slot,encodePhysicalReport(physicalReport(t)),true);carried=books(inv,t.id);
@@ -78,12 +77,13 @@ export function createExplorerExpeditions(api){
   const path=t.points,current=point(path.at(-1));
   if(s.stage==='outbound'){
    if(s.pending){const target=point(s.pending),state=safe(target,job);
-    if(state!=='walkable'){publish(job,t,{...s,pending:null,stage:'returning',cursor:path.length-1,segments:[...s.segments,{from:path.at(-1),to:s.pending,state}]});return;}
+    if(state!=='walkable'){halt(job,actor);publish(job,t,{...s,pending:null,stage:'returning',cursor:path.length-1,segments:[...s.segments,{from:path.at(-1),to:s.pending,state}]});return;}
     if(!arrived(actor,target)){go(job,actor,target,now);return;}
+    halt(job,actor);
     // Appending requires an actual adjacent arrival, never navigation acceptance.
     publish(job,t,{...s,pending:null},[...path,s.pending]);return;
    }
-   if(!arrived(actor,current))throw Error('Explorer displaced from recorded trail; bring it back to the last walked point');
+   if(!arrived(actor,current)){if(explorerOccupies(actor,current,read,api.protectedAt,job.id)){go(job,actor,current,now);return;}halt(job,actor);throw Error('Explorer displaced from recorded trail; bring it back to the last walked point');}
    const index=path.length-1;
    if(s.sampled!==index){
     const sample=observeExplorer(read,current,s.objective);
@@ -102,8 +102,9 @@ export function createExplorerExpeditions(api){
    publish(job,t,{...s,pending:coords(target)});return;
   }
   if(s.stage==='returning'){
-   const target=point(path[s.cursor]),state=safe(target,job);if(state!=='walkable'){const seg={from:path[Math.min(path.length-1,s.cursor+1)],to:path[s.cursor],state};if(!s.segments.some(e=>JSON.stringify(e)===JSON.stringify(seg)))publish(job,t,{...s,segments:[...s.segments,seg]});throw Error('Return segment '+s.cursor+' '+state+'; repair/load the original walking route; pack and findings retained');}
+   const target=point(path[s.cursor]),state=safe(target,job);if(state!=='walkable'){halt(job,actor);const seg={from:path[Math.min(path.length-1,s.cursor+1)],to:path[s.cursor],state};if(!s.segments.some(e=>JSON.stringify(e)===JSON.stringify(seg)))publish(job,t,{...s,segments:[...s.segments,seg]});throw Error('Return segment '+s.cursor+' '+state+'; repair/load the original walking route; pack and findings retained');}
    if(!arrived(actor,target)){go(job,actor,target,now);return;}
+   halt(job,actor);
    if(s.cursor>0){const next={...s,cursor:s.cursor-1};if(s.cursor%16===0)spend(job,t,{bread:1},next);else publish(job,t,next);return;}
    publish(job,t,{...s,stage:'delivery'});return;
   }
