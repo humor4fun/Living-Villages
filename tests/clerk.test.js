@@ -1,3 +1,4 @@
+import {clerkProbeStages} from '../tools/bedrock/templates/clerk-probe-stage.js';
 import {createEventCapture,bedrockEventStorage,prepareEvent,sealEvent,eventJournal,auditHash} from '../packs/living_villages_bp/scripts/clerk-events.js';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
@@ -119,4 +120,21 @@ test('Unacknowledged terminal rows cannot retire, and source shortages refresh w
 test('Audit archive hash uses standard SHA-256 and legacy identities migrate without fabricated outcomes',()=>{
  for(const text of ['', 'abc', '0'.repeat(64)+'\n1\ndelivery:1\ndelivery:1:committed\nnative_delivery\ncompleted'])assert.equal(auditHash(text),createHash('sha256').update(text).digest('hex'));
  const legacy={version:1,entries:[{id:'legacy:1',service:'native_delivery',state:'completed',reason:'Delivered',event:'legacy:1:committed'},{id:'legacy:2',service:'native_delivery',state:'prepared',reason:'Inspect stores',event:'legacy:2:pending'}]};const journal=eventJournal(legacy);assert.deepEqual(journal.legacy,legacy.entries);assert.equal(journal.archive.count,0);assert.equal(journal.entries.length,0);
+});
+
+test('Native Clerk diagnostic retains the original getItem failure after the async fixture boundary',async()=>{
+ const original=new Error("Failed to call function 'getItem'.");let calls=0,continued=false;
+ await assert.rejects(clerkProbeStages(async at=>{
+  at('production copyPackage on detached native bundle');await Promise.resolve();
+  at('production recoverCopy native handoff');calls++;throw original;
+ }).then(()=>{continued=true;}),error=>{
+  assert.equal(error.cause,original);assert(String(error).includes('production recoverCopy native handoff'));assert(String(error).includes(String(original)));assert(String(error).includes(original.stack));return true;
+ });assert.equal(calls,1);assert.equal(continued,false);
+});
+test('Native Clerk diagnostic cannot turn failed metadata or capacity assertions into observations',async()=>{
+ for(const stage of ['checking unpaid and paid native contents','reading delivered bundle inventory and remaining metadata']){
+  const failure=new assert.AssertionError({message:'Real input cost or metadata mismatch'});
+  await assert.rejects(clerkProbeStages(at=>{at(stage);throw failure;}),error=>error.cause===failure&&String(error).includes(stage)&&String(error).includes(failure.message));
+ }
+ const result={realChecksCompleted:true};assert.equal(await clerkProbeStages(at=>{at('all native assertions completed');return result;}),result);
 });
