@@ -54,7 +54,7 @@ public class RancherGameTests implements FabricGameTest {
     if(exact.minX!=min.getX()||exact.minY!=min.getY()||exact.minZ!=min.getZ()||exact.maxX!=max.getX()+1||exact.maxY!=max.getY()+2||exact.maxZ!=max.getZ()+1)throw new AssertionError("Supported Box form widened exact registered enclosure bounds");
     var cart=EntityType.CHEST_MINECART.create(w);cart.refreshPositionAndAngles(min.getX()+2.5,min.getY(),min.getZ()+2.5,0,0);cart.setNoGravity(true);w.spawnEntity(cart);
     var worker=VillageEntities.WORKER.create(w);worker.role("rancher");worker.refreshPositionAndAngles(min.getX()+3.5,min.getY(),min.getZ()+3.5,0,0);worker.setAiDisabled(true);w.spawnEntity(worker);
-    var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());var residents=new JsonArray();var resident=new JsonObject();resident.addProperty("uuid",worker.getUuidAsString());var bed=min.add(0,0,10);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());residents.add(resident);town.add("residents",residents);worker.membership(town);
+    var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());var residents=new JsonArray();var resident=new JsonObject();resident.addProperty("uuid",worker.getUuidAsString());var bed=min.add(0,0,10);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());residents.add(resident);town.add("residents",residents);worker.membership(town);SettlementState.get(w).towns.add(town);
     var station=min.add(1,0,10);w.setBlockState(station,Blocks.HAY_BLOCK.getDefaultState());worker.work.putLong("station",station.asLong());worker.work.putString("stationType","minecraft:hay_block");
     var animals=new ArrayList<AnimalEntity>();var ids=new NbtCompound();
     for(int i=0;i<number;i++){
@@ -425,6 +425,20 @@ public class RancherGameTests implements FabricGameTest {
       try{refuses(f::step,"station");}finally{RancherService.actionHook=(phase,animal,after)->{};}
       RancherService.recover(c.getWorld(),holder);RancherService.recover(c.getWorld(),holder);
       if(f.count(Items.WHEAT)!=4||f.animals.stream().anyMatch(AnimalEntity::isInLove)||!holder.cargoEmpty()||holder.journal.contains("operation"))throw new AssertionError("Post-debit station loss fed stock, lost actual input or replayed recovery");f.complete();
+    });
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-pair-guards",tickLimit=400)
+  public void rancherPaidParentsCannotMateAfterStaffSiteOrRecipientLoss(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,4));f.order("breed",1);f.step();var holder=f.authority();var first=f.animals.get(0);var second=f.animals.get(1);
+      var station=BlockPos.fromLong(f.worker.work.getLong("station"));c.getWorld().setBlockState(station,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"lost station after native payment");c.getWorld().setBlockState(station,Blocks.HAY_BLOCK.getDefaultState());
+      var resident=f.town.getAsJsonArray("residents").get(0).getAsJsonObject();var bed=BlockPos.fromLong(resident.get("bed").getAsLong());c.getWorld().setBlockState(bed,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"lost home after native payment");c.getWorld().setBlockState(bed,Blocks.RED_BED.getDefaultState());
+      var wall=f.min.add(-1,0,2);c.getWorld().setBlockState(wall,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"open enclosure after native payment");c.getWorld().setBlockState(wall,Blocks.OAK_FENCE.getDefaultState());
+      f.worker.role("farmer");assertRefusedBothOrders(first,second,holder,"staff reassignment after native payment");f.worker.role("rancher");
+      f.cart.discard();assertRefusedBothOrders(first,second,holder,"missing recipient after native payment");
+      if(holder.journal.contains("nativeBirth")||f.animals.stream().anyMatch(a->!a.isInLove())||privateCount(holder,Items.WHEAT)!=0)throw new AssertionError("Mating refusal replayed native inputs or changed love state");f.complete();
     });
   }
 

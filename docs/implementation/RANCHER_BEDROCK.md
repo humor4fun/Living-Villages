@@ -246,9 +246,11 @@ native `interactMob`. Breeding also rechecks native unpaid-parent eligibility,
 paid-parent love, local headroom, adult stock and actual combined feed reserves.
 The original remainder in the private native transit slot counts as physical
 reserve; the hand input does not count twice. Refusal leaves that actual item
-with its original private owner for checked recovery. Two additional authored
+with its original private owner for checked recovery. Three additional authored
 GameTests cover newly protected stock with a metadata-bearing bucket and station
-loss with an already-debited feed item, including repeated recovery. **28 Rancher
+loss with an already-debited feed item, including repeated recovery, and both caller orders after paid parents lose their
+original staff/site/recipient. Native AI birth now rechecks the original living
+housed staff, station, closed paddock, recipient and adult stock reserve. **29 Rancher
 server cases are authored, uncompiled and unrun on this source.** No Java native
 or both-edition completion follows from these source changes.
 

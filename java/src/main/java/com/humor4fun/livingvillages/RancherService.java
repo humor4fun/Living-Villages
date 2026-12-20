@@ -499,13 +499,22 @@ public final class RancherService {
     var index=RancherIndex.open(w);var firstOwner=index.owner(first.getUuid());var secondOwner=index.owner(second.getUuid());
     return RancherPolicy.paidPair(first.getUuidAsString(),second.getUuidAsString(),firstOwner==null?null:firstOwner.toString(),secondOwner==null?null:secondOwner.toString(),c.getUuidAsString(),pair.getUuid("first").toString(),pair.getUuid("second").toString(),pair.getBoolean("partial"));
   }
+  private static void birthSite(ServerWorld w,RancherCustodyEntity c,NbtCompound n){
+    if(n.getBoolean("staffDead")||!(w.getEntity(n.getUuid("staff")) instanceof WorkerEntity worker))throw new IllegalArgumentException("Load the original living housed Rancher before native mating");
+    JsonObject town=null;
+    for(var raw:SettlementState.get(w).towns){var candidate=raw.getAsJsonObject();if(candidate.has("id")&&candidate.get("id").getAsString().equals(n.getString("village"))){if(town!=null)throw new IllegalArgumentException("Original settlement identity is ambiguous");town=candidate;}}
+    if(town==null)throw new IllegalArgumentException("Load the original Rancher settlement before native mating");
+    staff(w,town,worker);var cart=recipient(w,c,n);if(cart==null)throw new IllegalArgumentException("Restore the original native recipient before mating");paddock(w,cart,n);
+    var h=policy(c,n);long stock=population(w,n).stream().filter(a->h.animals().contains(a.getUuidAsString())&&!facts(w,a).protectedAnimal()&&!a.isBaby()).count();
+    if(stock<h.breedingReserve())throw new IllegalArgumentException("Restore the configured living adult breeding stock before native mating");
+  }
   public static boolean permitBirth(AnimalEntity first,AnimalEntity second){
     if(!(first.getWorld() instanceof ServerWorld w))return true;
     try{
       var c=birthCustody(w,first,second);if(c==null)return true;
       var n=record(c);var pair=n.getCompound("births").getCompound("pair");
       if(n.contains("operation")||n.contains("nativeBirth")||n.getString("state").equals("retired")||!matchesPaidPair(w,c,first,second,pair))return false;
-      var h=policy(c,n);RancherPolicy.authorized(h,facts(w,first));RancherPolicy.authorized(h,facts(w,second));
+      birthSite(w,c,n);var h=policy(c,n);RancherPolicy.authorized(h,facts(w,first));RancherPolicy.authorized(h,facts(w,second));
       if(first.isBaby()||second.isBaby()||first.getBreedingAge()!=0||second.getBreedingAge()!=0||!first.canBreedWith(second)||!second.canBreedWith(first))return false;
       if(!new ChunkPos(first.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||!new ChunkPos(second.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||population(w,n).size()+1>h.limit()||!first.getBlockPos().isWithinDistance(second.getBlockPos(),3))return false;
       begin(w,c,n);var birth=new NbtCompound();birth.putUuid("first",first.getUuid());birth.putUuid("second",second.getUuid());birth.putString("stage","entered");n.put("nativeBirth",birth);checkpoint(w,c,n);return true;
