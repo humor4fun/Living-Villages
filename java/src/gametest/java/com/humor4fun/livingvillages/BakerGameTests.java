@@ -359,7 +359,21 @@ public class BakerGameTests implements FabricGameTest {
           try{BakerService.ready(w,second,true);throw new AssertionError("Unhoused Baker accepted");}catch(IllegalArgumentException expected){}
           resident.addProperty("bed",a.add(-1,0,0).asLong());staff.role("farmer");
           try{ServiceEngine.ready(w,second);throw new AssertionError("Wrong staff accepted");}catch(IllegalArgumentException expected){}
-          staff.role("baker");NativeInventories.at(w,b).clear();
+          staff.role("baker");
+          // A real profession change intentionally discards the former workplace.
+          // Returning to the same role does not silently resurrect that assignment.
+          phase.set("re-employ Baker after profession guard");
+          c.assertTrue(!staff.work.contains("station")&&!staff.work.contains("stationType"),
+              "Profession round trip clears the old workstation");
+          c.assertEquals(staff.work.getLong("store"),a.asLong(),"Profession round trip retains linked player storage");
+          try{BakerService.ready(w,second,true);throw new AssertionError("Unassigned returning Baker accepted");}catch(IllegalArgumentException expected){}
+          resident.remove("slot");
+          SettlementRuntime.employ(w,town);
+          c.assertEquals(staff.work.getLong("station"),station.asLong(),"Production employment restores the actual bakery station");
+          c.assertEquals(staff.work.getString("stationType"),"minecraft:composter","Production employment restores equipment identity");
+          c.assertEquals(resident.get("slot").getAsString(),"bakery--bakers_home:0","Production employment binds the resident workplace");
+          BakerService.ready(w,second,true);
+          NativeInventories.at(w,b).clear();
           phase.set("input interference guard");
           var j=journal();String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var record=recipe(c,a,b,id,j);
           NativeInventories.at(w,a).setStack(0,new ItemStack(Items.CARROT,9));
@@ -370,10 +384,10 @@ public class BakerGameTests implements FabricGameTest {
           NativeCustody.begin(cancel,recipe(c,a,b,cancel,j),j::put,returning);reload(c,a,b);finish(c,a,b,j,cancel,true);
           c.assertEquals(NativeInventories.count(NativeInventories.at(w,a),Items.WHEAT),12,"Cancellation before remainder proof returns whole original twelve");
           c.assertTrue(NativeInventories.at(w,b).isEmpty(),"Unproved cancellation creates no bread");
-          ServiceOrders.cancel(second,o->ServiceEngine.save(w,o));
+          trace.add(ServiceOrders.cancel(second,o->ServiceEngine.save(w,o)).deepCopy());
           for(String product:List.of("bread","cookies","pie","cake")) {
-            String service="bakery_"+product;var original=batchBox(service);NativeInventories.at(w,a).setStack(0,original);NativeInventories.at(w,b).clear();
-            var batch=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,service));
+            String service="bakery_"+product;phase.set(service+" readiness");var original=batchBox(service);NativeInventories.at(w,a).setStack(0,original);NativeInventories.at(w,b).clear();
+            var batch=new AtomicReference<>(ServiceEngine.enqueue(w,town,staff,0,service));trace.add(batch.get().deepCopy());
             var oven=station.south();w.setBlockState(oven,Blocks.AIR.getDefaultState());
             try{BakerService.ready(w,batch.get(),true);throw new AssertionError("Missing smoker accepted");}catch(IllegalArgumentException expected){}
             w.setBlockState(oven,Blocks.SMOKER.getDefaultState());
@@ -381,8 +395,19 @@ public class BakerGameTests implements FabricGameTest {
             try{ServiceEngine.prepare(w,batch.get());throw new AssertionError("Full output accepted");}catch(IllegalArgumentException expected){}
             c.assertTrue(ItemStack.areEqual(original,NativeInventories.at(w,a).getStack(0)),"Full output does not consume any native ingredient");
             NativeInventories.at(w,b).clear();
-            for(int n=0;n<3;n++)ServiceOrders.step(batch.get(),()->ServiceEngine.ready(w,batch.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);batch.set(o);});
+            for(int n=0;n<3;n++) {
+              phase.set(service+" order step "+n);
+              ServiceOrders.step(batch.get(),()->ServiceEngine.ready(w,batch.get()),o->ServiceEngine.prepare(w,o),o->{ServiceEngine.save(w,o);batch.set(o);});
+              trace.add(batch.get().deepCopy());
+              c.assertEquals(batch.get().get("progress").getAsInt(),Math.min(n+1,2),"Fueled batch advances actual production: "+batch.get());
+              c.assertEquals(batch.get().get("state").getAsString(),n<2?"working":"prepared","Fueled batch readiness/state: "+batch.get());
+            }
+            phase.set(service+" checked package delivery");
             for(int n=0;n<12;n++)ServiceCustody.reconcile(w);
+            var completed=ServiceEngine.orders(w,town).stream()
+                .filter(o->o.get("id").equals(batch.get().get("id"))).findFirst().orElseThrow();
+            trace.add(completed.deepCopy());
+            c.assertEquals(completed.get("state").getAsString(),"completed","This exact batch has a checked receipt: "+completed);
             c.assertTrue(NativeInventories.at(w,a).getStack(0).isEmpty(),"Whole real supplied package delivered");
             var delivered=NativeInventories.at(w,b).getStack(0);
             c.assertTrue(delivered.isOf(Items.RED_SHULKER_BOX),"Same native packaging kind delivered");
