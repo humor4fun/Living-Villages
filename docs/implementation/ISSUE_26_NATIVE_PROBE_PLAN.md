@@ -1,3 +1,10 @@
+> Current-source note (2026-12-20): below are preserved historical worker
+> plans/repair notes. For NEW source use the merged generic runner with tracked
+> moat-capacity/custody-reload/authority probe manifests and
+> ISSUE_26_AUTHORITY_PROBE_REQUEST.md. Preparation requires a fresh exact-source
+> manager grant and current runtime/cache approval before any input reads.
+> No old plan or native before-only inventory is reused.
+
 # Issue 26 native admission plan
 
 Status: **prepared, NOT_RUN**. Root admission is required for physical/disposable

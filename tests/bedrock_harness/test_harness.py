@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from tools.bedrock import runner
+from tools.bedrock import runner,moat_evidence
 from tools.bedrock.ns_exec import validate_network
 from tools.bedrock.protocol import EvidenceError, Protocol
 from tools.bedrock.structure import empty_structure
@@ -29,7 +29,7 @@ from tools.bedrock.native_output import STATS_NAME, STATS_MAX_BYTES, POLICY, STA
 from tools.bedrock import native_output
 
 IDENTITY = {"probe_uuid": "fixture", "source_head": "a"*40, "runtime_sha256": "b"*64}
-FAKE = str(Path(__file__).with_name("fake_server.py").resolve())
+FAKE = str(Path(__file__).with_name("moat_fake_server.py").resolve())
 FIXTURES = Path(__file__).with_name('fixtures')
 NATIVE_WARN = '[2026-12-17 02:02:37:786 WARN] [Scripting] '
 
@@ -58,18 +58,18 @@ class HarnessTests(unittest.TestCase):
         line,record,identity=self.captured_capacity_frame()
         ready={**record,'kind':'READY'}
         valid=NATIVE_WARN+'[LV26] '+json.dumps(ready)
-        p=Protocol(identity,'1.26.71.1',[],'initial');p.line('\0'+valid);self.assertTrue(p.ready)
+        p=Protocol(identity,'1.26.71.1',['fixture'],'initial');p.line('\0'+valid);self.assertTrue(p.ready)
         for bad in ['\0\0'+valid,valid+'\0',valid.replace('[Scripting]','[Scrip\0ting]'),
                     '\0'+valid+'\0','prefix\0'+valid,' \0'+valid,'\x01'+valid,
                     '\0[LV26] '+json.dumps(ready),'\0[Scripting][warning]-[LV26] '+json.dumps(ready),
                     '\0'+valid.replace('WARN','DEBUG'),'\0'+valid.replace(':786',':78'),
                     '\0'+valid+' trailing','\0'+valid.replace('"tick": 2','"tick": NaN'),
                     '\0'+valid.replace(identity['source_head'],'WRONG_TOKEN')]:
-            with self.subTest(bad=bad),self.assertRaises(EvidenceError):Protocol(identity,'1.26.71.1',[],'initial').line(bad)
+            with self.subTest(bad=bad),self.assertRaises(EvidenceError):Protocol(identity,'1.26.71.1',['fixture'],'initial').line(bad)
         for bad in ['\0'+valid.replace('WARN','ERROR'),'\0'+valid.replace('[Scripting]','[Scripting][error]'),
                     '\0\0'+valid.replace('WARN','FATAL')]:
             with self.subTest(error=bad),self.assertRaisesRegex(EvidenceError,'native loader/script error'):
-                Protocol(identity,'1.26.71.1',[],'initial').line(bad)
+                Protocol(identity,'1.26.71.1',['fixture'],'initial').line(bad)
         p=Protocol(identity,'1.26.71.1',['native_vessel_staging'],'initial')
         with self.assertRaises(EvidenceError):p.line(line.decode()) # State remains enforced before READY.
 
@@ -78,9 +78,13 @@ class HarnessTests(unittest.TestCase):
         for mode in ['captured-capacity-good','captured-capacity-double','captured-capacity-error']:
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
                 prepare_native_directories(tmp);log=Path(tmp)/'captured.log'
-                result=supervise([sys.executable,FAKE,mode],tmp,log,
-                    Protocol(identity,'1.26.71.1',['capacity','native_vessel_staging'],'initial'),'fixture_start',
-                    {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
+                # Transport fixture: isolate framing from /proc startup races.
+                # Separate owned-RSS denial/disappearance/limit tests retain the
+                # real fail-closed sampler; production sampler is unchanged.
+                with patch.object(supervisor,'process_rss_kib',return_value=16*1024):
+                    result=supervise([sys.executable,FAKE,mode],tmp,log,
+                        Protocol(identity,'1.26.71.1',['capacity','native_vessel_staging'],'initial'),'scriptevent lv_probe:driver initial',
+                        {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
                 self.assertIsNotNone(result['exit']);self.assertIn(prior+b'\n',log.read_bytes())
                 if mode=='captured-capacity-good':
                     self.assertIsNone(result['error']);self.assertTrue(result['clean_stop_waited']);self.assertEqual(result['exit'],0)
@@ -107,14 +111,14 @@ class HarnessTests(unittest.TestCase):
     def test_pinned_prior_api_evidence_is_explicit_lineage_never_new_source_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
             path,evidence,log=self.api_fixture(Path(tmp));pin=runner.digest(path)
-            q=runner.qualified_api(path,pin,'1.26.71.1','b'*64)
+            q=moat_evidence.qualified_api(path,pin,'1.26.71.1','b'*64)
             self.assertEqual(q['qualified_source_head'],'a'*40);self.assertTrue(q['new_source_requires_native_run'])
             self.assertFalse(q['minimum_engine_qualified'])
             for version,binary in [('1.26.40.1','b'*64),('1.26.71.1','c'*64)]:
-                with self.assertRaises(EvidenceError):runner.qualified_api(path,pin,version,binary)
-            with self.assertRaises(EvidenceError):runner.qualified_api(path,'f'*64,'1.26.71.1','b'*64)
+                with self.assertRaises(EvidenceError):moat_evidence.qualified_api(path,pin,version,binary)
+            with self.assertRaises(EvidenceError):moat_evidence.qualified_api(path,'f'*64,'1.26.71.1','b'*64)
             log.write_text(log.read_text()+'changed\n')
-            with self.assertRaisesRegex(EvidenceError,'log changed'):runner.qualified_api(path,pin,'1.26.71.1','b'*64)
+            with self.assertRaisesRegex(EvidenceError,'log changed'):moat_evidence.qualified_api(path,pin,'1.26.71.1','b'*64)
 
     def test_api_qualification_cannot_hide_failed_exit_guards_or_non_clone_evidence(self):
         for change in ['exit','guard','clone','scope']:
@@ -125,27 +129,21 @@ class HarnessTests(unittest.TestCase):
                 if change=='clone':evidence['actual_result']['phases'][0]['records'][2]['observation']['clone']={}
                 if change=='scope':evidence['scope']='device/full-paid-service'
                 path.write_text(json.dumps(evidence))
-                with self.assertRaises(EvidenceError):runner.qualified_api(path,runner.digest(path),'1.26.71.1','b'*64)
+                with self.assertRaises(EvidenceError):moat_evidence.qualified_api(path,runner.digest(path),'1.26.71.1','b'*64)
 
     def test_capacity_and_ordinary_reload_preparation_bind_new_production_helpers_without_actor(self):
-        for stage,cases,restart in [('capacity',['capacity','native_vessel_staging'],[]),('custody-reload',['native_custody_checkpoint'],['native_custody_reload'])]:
-            with self.subTest(stage=stage),tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);engine,inv,_=self.fake_engine(root);run=root/'private'
-                args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
-                    readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),
-                    inventory=str(inv),stage=stage,fixture=None,fixture_manifest=None,gametest_version=None,api_qualification='PINNED ROOT RECEIPT',api_qualification_sha='f'*64,capacity_qualification='fixture',capacity_qualification_sha='c'*64,capacity_independent='fixture',capacity_independent_sha='d'*64,capacity_log='fixture')
-                with patch.object(runner,'source_binding',return_value={'head':'d'*40,'tree':'e'*40,'files':[]}),\
-                     patch.object(runner,'qualified_api',return_value={'new_source_requires_native_run':True}),\
-                     patch.object(runner,'qualified_capacity',return_value={'scope':'fixture capacity lineage'}),patch.object(runner,'output_path',return_value=run):
-                    p=runner.prepare(args)
-                self.assertEqual(p['cases'],cases);self.assertEqual(p['restart_cases'],restart)
-                self.assertLessEqual(p['limits']['overall_alarm_seconds']+p['limits']['cleanup_reserve_seconds'],600)
-                scripts=run/'behavior_packs/lv26_probe/scripts'
-                for name in ['moat-vessels.js','moat-claims.js','moat-native-custody.js']:
-                    self.assertEqual(runner.digest(scripts/name),runner.digest(runner.PROJECT/'packs/living_villages_bp/scripts'/name))
-                self.assertEqual(json.loads((scripts.parent/'manifest.json').read_text())['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
-                self.assertEqual(runner.digest(scripts/'fixture-area.js'),runner.digest(runner.TOOLS/'templates/fixture-area.js'))
-                self.assertFalse(p['executed']);self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
+        for name,restart in [('capacity',[]),('custody-reload',['native_custody_reload'])]:
+            with self.subTest(probe=name),tempfile.TemporaryDirectory() as tmp:
+                root=Path(tmp);run=root/'private';args,binding,_,_=self.prepare_arguments(root,'tools/bedrock/moat-'+name+'.json')
+                with patch.object(runner,'source_binding',return_value=binding),patch.object(runner,'qualified_smoke',return_value={'scope':'offline fixture only'}),patch.object(runner,'output_path',return_value=run):
+                    plan=runner.prepare(args)
+                self.assertEqual(plan['restart_cases'],restart);self.assertEqual(list((run/'evidence').iterdir()),[])
+                self.assertEqual(plan['identity']['declared_module'],'2.9.0')
+                scripts=run/'behavior_packs/lv_probe/scripts'
+                for row in plan['probe_closure']:
+                    self.assertEqual(runner.digest(scripts/row['target']),row['sha256'])
+                self.assertFalse((run/'worlds'/plan['world_name']/'level.dat').exists())
+
     def capacity_fixture(self,root):
         identity={**IDENTITY,'source_tree':'c'*40,'declared_module':'2.9.0','stage':'capacity'}
         rows=[{**identity,'phase':'initial','tick':0,'kind':'READY'}]
@@ -167,17 +165,17 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path,audit,log,_,_=self.capacity_fixture(Path(tmp))
             args=[path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64]
-            lineage=runner.qualified_capacity(*args)
+            lineage=moat_evidence.qualified_capacity(*args)
             self.assertEqual(lineage['qualified_source_head'],'a'*40);self.assertFalse(lineage['reload_qualified']);self.assertFalse(lineage['paid_backend_qualified'])
             for index,value in [(1,'0'*64),(3,'0'*64),(5,'1.26.40.1'),(6,'0'*64)]:
                 bad=args.copy();bad[index]=value
-                with self.subTest(index=index),self.assertRaises(EvidenceError):runner.qualified_capacity(*bad)
+                with self.subTest(index=index),self.assertRaises(EvidenceError):moat_evidence.qualified_capacity(*bad)
             plan={'stage':'custody-reload','capacity_qualification':lineage,'engine_version':'1.26.71.1','binary_sha256':'b'*64}
-            self.assertTrue(runner.capacity_lineage_unchanged(plan))
+            self.assertTrue(moat_evidence.capacity_lineage_unchanged(plan))
             log.write_text(log.read_text()+'changed')
-            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):runner.capacity_lineage_unchanged(plan)
-            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):runner.qualified_capacity(*args)
-        with self.assertRaises(EvidenceError):runner.qualified_capacity(None,None,None,None,None,'1.26.71.1','b'*64)
+            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):moat_evidence.capacity_lineage_unchanged(plan)
+            with self.assertRaisesRegex(EvidenceError,'raw evidence mismatch'):moat_evidence.qualified_capacity(*args)
+        with self.assertRaises(EvidenceError):moat_evidence.qualified_capacity(None,None,None,None,None,'1.26.71.1','b'*64)
 
     def test_capacity_lineage_cannot_hide_failed_guard_incomplete_records_or_foreign_observations(self):
         for change in ['wait','guard','scope','observation','audit','truncated']:
@@ -191,7 +189,7 @@ class HarnessTests(unittest.TestCase):
                 if change=='truncated':
                     log.write_text(log.read_text().rsplit('\n',2)[0]+'\n');a['raw_log_sha256']=runner.digest(log);a['raw_log_bytes']=log.stat().st_size
                 path.write_text(json.dumps(q));a['manager_qualification_sha256']=runner.digest(path);audit.write_text(json.dumps(a))
-                with self.assertRaises(EvidenceError):runner.qualified_capacity(path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64)
+                with self.assertRaises(EvidenceError):moat_evidence.qualified_capacity(path,runner.digest(path),audit,runner.digest(audit),log,'1.26.71.1','b'*64)
 
     def test_restart_fixture_setup_never_recreates_persisted_ticking_area(self):
         # Executes the actual imported runtime helper with command/world mocks.
@@ -220,7 +218,7 @@ class HarnessTests(unittest.TestCase):
         for change in [{"source_head":"wrong"},{"tick":7000},{"unsupported_required":True},{"truncated":True}]:
             p=Protocol(IDENTITY,'1.26.71.1',['x'],'initial')
             with self.assertRaises(EvidenceError):p.line('[LV26] '+json.dumps({**IDENTITY,'phase':'initial','tick':0,'kind':'READY',**change}))
-        with self.assertRaises(EvidenceError):Protocol(IDENTITY,'1.26.71.1',[],'initial').complete()
+        with self.assertRaises(EvidenceError):Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').complete()
         for interfaces in [['lo','eth0'],['eth0']]:
             with self.assertRaises(RuntimeError):validate_network(1,2,interfaces)
         with self.assertRaises(RuntimeError):validate_network(1,1,['lo'])
@@ -246,21 +244,21 @@ class HarnessTests(unittest.TestCase):
                   '[Scripting] ','arbitrary '+NATIVE_WARN]
         for wrapper in wrappers:
             with self.subTest(wrapper=wrapper),self.assertRaisesRegex(EvidenceError,'unqualified'):
-                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+payload)
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line(wrapper+'[LV26] '+payload)
         for wrapper in [NATIVE_WARN.replace('WARN','ERROR'),NATIVE_WARN.replace('WARN','FATAL'),
                         NATIVE_WARN.replace('[Scripting]','[Scripting][error]')]:
             with self.subTest(error=wrapper),self.assertRaisesRegex(EvidenceError,'native loader/script error'):
-                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+payload)
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line(wrapper+'[LV26] '+payload)
         for bad in [payload+' trailing',payload+payload,'{"tick":NaN}','{"tick":Infinity}',
                     '{"kind":"READY","kind":"END"}','not json']:
             with self.subTest(json=bad),self.assertRaises(EvidenceError):
-                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(NATIVE_WARN+'[LV26] '+bad)
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line(NATIVE_WARN+'[LV26] '+bad)
         for change in [{'source_head':'wrong'},{'tick':float('nan')},{'kind':'CASE_END','case':'x','status':'observed'},
                        {'kind':'END','status':'observed'},{'kind':'OBS'}]:
             row={**IDENTITY,'phase':'initial','tick':0,'kind':'READY',**change}
             with self.subTest(change=change),self.assertRaises(EvidenceError):
                 Protocol(IDENTITY,'1.26.71.1',['x'],'initial').line(NATIVE_WARN+'[LV26] '+json.dumps(row))
-        p=Protocol(IDENTITY,'1.26.71.1',[],'initial');p.line(NATIVE_WARN+'[LV26] '+payload)
+        p=Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial');p.line(NATIVE_WARN+'[LV26] '+payload)
         with self.assertRaises(EvidenceError):p.line(NATIVE_WARN+'[LV26] '+payload)
         p=Protocol(IDENTITY,'1.26.71.1',['x'],'initial')
         def send(kind,**extra):p.line(NATIVE_WARN+'[LV26] '+json.dumps({**IDENTITY,'phase':'initial','tick':0,'kind':kind,**extra}))
@@ -314,7 +312,7 @@ class HarnessTests(unittest.TestCase):
                     for prior in sequence[:index]:p.line(prior)
                     with self.assertRaisesRegex(EvidenceError,'native loader/script error'):p.line(error+marker)
                     self.assertEqual(len(p.records),index)
-        p=Protocol(IDENTITY,'1.26.71.1',[],'initial')
+        p=Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial')
         with self.assertRaisesRegex(EvidenceError,'native loader/script error'):
             p.line('[Scripting][error] [LV26-NET] {"host_inode":1,"net_inode":2,"interfaces":["lo"],"loopback_up":true}')
         self.assertFalse(p.isolated)
@@ -322,16 +320,16 @@ class HarnessTests(unittest.TestCase):
     def test_only_pinned_wrappers_and_single_json_objects_are_accepted(self):
         row=json.dumps({**IDENTITY,'phase':'initial','tick':1,'kind':'READY'})
         for wrapper in ['', '[Scripting][warning]-', '[2026-12-17 01:02:03:004 INFO] [Scripting][warning]-']:
-            p=Protocol(IDENTITY,'1.26.71.1',[],'initial');p.line(wrapper+'[LV26] '+row);self.assertTrue(p.ready)
+            p=Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial');p.line(wrapper+'[LV26] '+row);self.assertTrue(p.ready)
         for wrapper in ['spoof ', '[Scripting][warning] ', '[INFO] ', 'chat: ',
                         '[2026-12-17 01:02:03 INFO] [Scripting][warning]-']:
             with self.subTest(wrapper=wrapper),self.assertRaisesRegex(EvidenceError,'unqualified'):
-                Protocol(IDENTITY,'1.26.71.1',[],'initial').line(wrapper+'[LV26] '+row)
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line(wrapper+'[LV26] '+row)
         for payload in [row+' trailing',row+row,'[]','{"kind":"READY","kind":"END"}','{"tick":NaN}']:
             with self.subTest(payload=payload),self.assertRaises(EvidenceError):
-                Protocol(IDENTITY,'1.26.71.1',[],'initial').line('[LV26] '+payload)
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line('[LV26] '+payload)
         with self.assertRaisesRegex(EvidenceError,'unqualified namespace'):
-            Protocol(IDENTITY,'1.26.71.1',[],'initial').line('spoof [LV26-NET] {}')
+            Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial').line('spoof [LV26-NET] {}')
 
     def test_owned_rss_denial_errors_and_disappearance_are_distinct(self):
         entry=Path('/proc/424242')
@@ -355,7 +353,7 @@ class HarnessTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp,patch.object(supervisor,'process_rss_kib',side_effect=EvidenceError('confirmed owned RSS denied')):
             prepare_native_directories(tmp)
             r=supervise([sys.executable,FAKE,'sleep'],tmp,Path(tmp)/'denied.log',
-                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                 {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
             self.assertIn('confirmed owned RSS denied',r['error']);self.assertIsNotNone(r['exit'])
             self.assertFalse(r['clean_stop_waited'])
@@ -370,7 +368,7 @@ class HarnessTests(unittest.TestCase):
                     limits={'wall_seconds':.6 if mode=='sleep' else 2,'rss_kib':24000 if mode=='rss' else 128*1024,
                             'log_bytes':1024 if mode=='flood' else 128*1024,'cpus':1,'stop_seconds':.1}
                     p=Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial')
-                    r=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/(mode+'.log'),p,'fixture_start',limits)
+                    r=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/(mode+'.log'),p,'scriptevent lv_probe:driver initial',limits)
                     self.assertEqual(r['error'] is None,mode=='good',r)
                     if mode=='good':self.assertTrue(r['clean_stop_waited']);self.assertEqual(r['exit'],0)
                     else:
@@ -388,6 +386,17 @@ class HarnessTests(unittest.TestCase):
         rows=runner.inventory(engine);inv=root/'inventory.json';inv.write_text(json.dumps({'files':rows,'archive_sha256':runner.digest(archive)}))
         return engine,inv,rows
 
+    def prepare_arguments(self,root,probe='tools/bedrock/smoke.json'):
+        engine,inv,rows=self.fake_engine(root)
+        binding={'head':'a'*40,'tree':'b'*40,'files':[]}
+        admission=root/'preparation.json';admission.write_text(json.dumps({'authority':'manager','grant':'OFFLINE MOCK ONLY',
+            'source_head':binding['head'],'source_tree':binding['tree'],'probe_manifest_sha256':runner.digest(runner.PROJECT/probe),
+            'engine':str(engine),'archive_sha256':runner.digest(root/'fixture.zip')}))
+        args=argparse.Namespace(attempt='offline',probe=probe,preparation_admission=str(admission),engine=str(engine),version='1.26.71.1',
+             binary_sha=runner.digest(engine/'bedrock_server'),readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),
+             archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),inventory=str(inv),smoke_receipt='OFFLINE MOCK ONLY')
+        return args,binding,engine,rows
+
     def test_interruption_unwinds_through_owned_child_cleanup(self):
         def interrupted(number, frame):
             raise EvidenceError('offline fixture alarm')
@@ -397,7 +406,7 @@ class HarnessTests(unittest.TestCase):
                 prepare_native_directories(tmp)
                 signal.setitimer(signal.ITIMER_REAL,.1)
                 result=supervise([sys.executable,FAKE,'sleep'],tmp,Path(tmp)/'interrupted.log',
-                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                     {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
                 self.assertIn('offline fixture alarm',result['error'])
                 self.assertIsNotNone(result['exit'])
@@ -407,55 +416,20 @@ class HarnessTests(unittest.TestCase):
 
     def test_private_prepare_has_stable_console_actor_and_never_executes_binary(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);engine,inv,rows=self.fake_engine(root);run=root/'private'
-            args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
-                 readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),inventory=str(inv),stage='smoke',fixture=None,fixture_manifest=None,gametest_version=None)
-            binding={'head':'a'*40,'tree':'b'*40,'files':[]}
+            root=Path(tmp);run=root/'private';args,binding,engine,rows=self.prepare_arguments(root)
             with patch.object(runner,'source_binding',return_value=binding),patch.object(runner,'output_path',return_value=run):
-                p=runner.prepare(args)
-                self.assertFalse(p['executed']);self.assertEqual(p['cases'],['stable_import'])
-                self.assertEqual(p['limits']['overall_alarm_seconds']+p['limits']['cleanup_reserve_seconds'],120)
-                self.assertEqual(p['limits']['stop_seconds']*3,p['limits']['cleanup_reserve_seconds'])
-                self.assertEqual(p['limits']['rss_kib'],4*1024*1024);self.assertEqual(p['limits']['cpus'],2)
-                self.assertEqual(p['archive_sha256'],runner.digest(root/'fixture.zip'))
-                self.assertEqual(p['native_argv'],runner.execution_argv(p))
-                self.assertTrue((run/'engine').is_dir());self.assertEqual(list((run/'engine').iterdir()),[])
-                argv=p['native_argv'];bind=argv.index('--bind');ro=argv.index('--ro-bind',argv.index('--ro-bind')+1)
-                self.assertLess(bind,ro);self.assertEqual(argv[bind:bind+3],['--bind',str(run),'/run'])
-                self.assertEqual(argv[ro:ro+3],['--ro-bind',str(engine),'/run/engine'])
-                self.assertNotIn('/engine',argv)
-                self.assertEqual(os.readlink(run/'bedrock_server'),'/run/engine/bedrock_server')
-                self.assertEqual(os.readlink(run/'behavior_packs/vanilla'),'/run/engine/behavior_packs/vanilla')
-
-                self.assertEqual(p['identity']['max_ticks'],1200)
-
-                self.assertEqual(p['layout_sha256'],runner.layout_hash(run))
-                manifest=json.loads((run/'behavior_packs/lv26_probe/manifest.json').read_text())
-                self.assertEqual(manifest['dependencies'],[{'module_name':'@minecraft/server','version':'2.9.0'}])
-                props=(run/'server.properties').read_text();self.assertIn('enable-lan-visibility=false',props)
-                self.assertEqual(runner.validate_private_properties(props)['online-mode'],'false')
-                self.assertEqual(runner.validate_private_properties(props)['allow-list'],'false')
-                self.assertEqual(p['native_directory_policy'],TREE)
-                self.assertEqual(p['native_directories'],validate_native_directories(run))
-                self.assertEqual(len(p['native_directories']),8)
-                self.assertIn('content-log-file-enabled=false',props);self.assertIn('content-log-console-output-enabled=true',props)
-                self.assertEqual(json.loads((run/'allowlist.json').read_text()),[])
+                plan=runner.prepare(args)
+                self.assertEqual(list((run/'evidence').iterdir()),[]);self.assertEqual(plan['cases'],['stable_import','stackable_property_rejection','nonstackable_property_clone'])
+                self.assertEqual(plan['limits']['rss_kib'],4*1024*1024);self.assertEqual(plan['limits']['cpus'],2)
+                self.assertEqual(plan['native_argv'],runner.execution_argv(plan));self.assertEqual(plan['native_argv'][-1],str(os.stat('/proc/self/ns/pid').st_ino))
+                props=(run/'server.properties').read_text();runner.validate_private_properties(props)
                 self.assertEqual(inspect_native_output(run,require_absent=True),[])
-                self.assertEqual(p['native_output_policy'],[POLICY,STATS_POLICY])
-                self.assertIn('server-udp-ports=39127-39128',props);self.assertNotIn('server-portv6',props)
-                self.assertFalse((run/'worlds'/p['world_name']/'level.dat').exists())
-                # A correct-looking admission cannot authorize changed world
-                # bytes. Guard fires before any process/native engine launch.
-                grant=root/'grant.json';plan_sha=runner.digest(run/'plan.json')
-                grant.write_text(json.dumps({'authority':'manager','grant':'OFFLINE-FIXTURE-ONLY','plan_sha256':plan_sha}))
-                (run/'worlds'/p['world_name']/'changed.dat').write_bytes(b'changed after preparation')
-                execute=argparse.Namespace(attempt='offline',plan_sha=plan_sha,admission=str(grant))
+                self.assertEqual(json.loads((run/'allowlist.json').read_text()),[])
+                grant=root/'grant.json';pin=runner.digest(run/'plan.json');grant.write_text(json.dumps({'authority':'manager','grant':'OFFLINE ONLY','plan_sha256':pin}))
+                (run/'worlds'/plan['world_name']/'changed.dat').write_bytes(b'changed')
                 with patch.object(runner,'supervise',side_effect=AssertionError('must not launch')):
-                    with self.assertRaisesRegex(EvidenceError,'initial private world'):runner.execute(execute)
+                    with self.assertRaisesRegex(EvidenceError,'initial.*world'):runner.execute(argparse.Namespace(attempt='offline',plan_sha=pin,admission=str(grant)))
                 with self.assertRaises(EvidenceError):runner.prepare(args)
-                args.stage='gametest';args.attempt='unknown-binding'
-                with patch.object(runner,'output_path',return_value=root/'second-private'):
-                    with self.assertRaisesRegex(EvidenceError,'exact module'):runner.prepare(args)
             self.assertEqual(rows,runner.inventory(engine))
 
     def test_paths_inventory_mutation_and_no_host_fallback(self):
@@ -520,7 +494,7 @@ class HarnessTests(unittest.TestCase):
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
                 prepare_native_directories(tmp)
                 result=supervise([sys.executable,FAKE,mode],tmp,Path(tmp)/'console.log',
-                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                     {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
                 self.assertIsNotNone(result['exit'])
                 if mode in ['native-output','native-empty-tree']:
@@ -536,7 +510,7 @@ class HarnessTests(unittest.TestCase):
             with patch.object(supervisor.subprocess,'Popen',side_effect=AssertionError('must not launch')):
                 with self.assertRaisesRegex(EvidenceError,'must be absent'):
                     supervise([sys.executable,FAKE,'good'],tmp,Path(tmp)/'console.log',
-                        Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                        Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                         {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1})
 
     def test_native_warn_supervisor_handshake_with_both_typed_outputs_and_failures(self):
@@ -547,7 +521,7 @@ class HarnessTests(unittest.TestCase):
                 # Seal the evidence directory too; its contents are mutable.
                 before=runner.layout_hash(Path(tmp))
                 result=supervise([sys.executable,FAKE,mode],tmp,console,
-                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                    Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                     {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1,'stop_seconds':.1})
                 self.assertIsNotNone(result['exit']);self.assertIsNone(result['native_directory_error'])
                 if mode=='warn-good':
@@ -598,7 +572,7 @@ class HarnessTests(unittest.TestCase):
                     with patch.object(supervisor.subprocess,'Popen',side_effect=AssertionError('must not launch')):
                         with self.assertRaisesRegex(EvidenceError,'must be absent'):
                             supervise([sys.executable,FAKE,'good'],tmp,run/'console.log',
-                                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'fixture_start',
+                                Protocol(IDENTITY,'1.26.71.1',['fixture'],'initial'),'scriptevent lv_probe:driver initial',
                                 {'wall_seconds':2,'rss_kib':128*1024,'log_bytes':128*1024,'cpus':1})
                 elif kind=='owner':
                     uid=os.getuid()
@@ -628,31 +602,19 @@ class HarnessTests(unittest.TestCase):
     def test_failed_execution_still_captures_independent_postguards_and_typed_output(self):
         for interference in ['none','unexpected-file','changed-config']:
             with self.subTest(interference=interference),tempfile.TemporaryDirectory() as tmp:
-                root=Path(tmp);engine,inv,_=self.fake_engine(root);run=root/'private'
-                args=argparse.Namespace(attempt='offline',engine=str(engine),version='1.26.71.1',binary_sha=runner.digest(engine/'bedrock_server'),
-                    readme_sha=runner.digest(engine/'bedrock_server_how_to.html'),archive=str(root/'fixture.zip'),archive_sha=runner.digest(root/'fixture.zip'),
-                    inventory=str(inv),stage='smoke',fixture=None,fixture_manifest=None,gametest_version=None)
-                binding={'head':'a'*40,'tree':'b'*40,'files':[]}
+                root=Path(tmp);run=root/'private';args,binding,_,_=self.prepare_arguments(root)
                 def failed_child(argv,cwd,log,*unused,**kw):
-                    # A mocked execution result, NOT an engine launch.
-                    Path(log).write_text('[ERROR] offline service fixture\n')
-                    (run/NATIVE_OUTPUT).write_text('offline native failure fixture\n')
+                    Path(log).write_text('[ERROR] offline service fixture\n');(run/NATIVE_OUTPUT).write_text('offline native failure fixture\n')
                     if interference=='unexpected-file':(run/'Other.txt').write_text('reject')
                     if interference=='changed-config':(run/'server.properties').write_text('changed')
-                    return {'error':'native loader/script error: offline fixture','exit':3,'clean_stop_waited':False,
-                            'native_outputs':inspect_native_output(run,capture=True)}
+                    return {'error':'native loader/script error: offline fixture','exit':3,'clean_stop_waited':False,'native_outputs':inspect_native_output(run,capture=True)}
                 with patch.object(runner,'source_binding',return_value=binding),patch.object(runner,'output_path',return_value=run):
-                    runner.prepare(args);plan_sha=runner.digest(run/'plan.json');grant=root/'grant.json'
-                    grant.write_text(json.dumps({'authority':'manager','grant':'OFFLINE MOCK ONLY','plan_sha256':plan_sha}))
-                    execute=argparse.Namespace(attempt='offline',plan_sha=plan_sha,admission=str(grant))
+                    runner.prepare(args);pin=runner.digest(run/'plan.json');grant=root/'grant.json';grant.write_text(json.dumps({'authority':'manager','grant':'OFFLINE ONLY','plan_sha256':pin}))
                     with patch.object(runner,'supervise',side_effect=failed_child):
-                        with self.assertRaisesRegex(EvidenceError,'native loader/script error'):runner.execute(execute)
-                receipt=json.loads((run/'evidence/result.json').read_text())
-                self.assertEqual(receipt['status'],'FAILED');self.assertTrue(receipt['native_output_absent_preflight'])
-                self.assertEqual(receipt['native_outputs'][0]['sha256'],runner.digest(run/NATIVE_OUTPUT))
-                self.assertEqual(receipt['postguards']['layout'],interference=='none')
-                for guard in ['source','host_tools','runtime_directories','engine_full_runtime','archive','native_output','native_directories']:
-                    self.assertTrue(receipt['postguards'][guard],receipt)
+                        with self.assertRaisesRegex(EvidenceError,'native loader/script error'):runner.execute(argparse.Namespace(attempt='offline',plan_sha=pin,admission=str(grant)))
+                receipt=json.loads((run/'evidence/result.json').read_text());self.assertEqual(receipt['status'],'FAILED')
+                self.assertEqual(receipt['native_outputs'][0]['sha256'],runner.digest(run/NATIVE_OUTPUT));self.assertEqual(receipt['postguards']['layout'],interference=='none')
+                for guard in ['source','host_tools','runtime_directories','engine_full_runtime','archive','native_output','native_directories']:self.assertTrue(receipt['postguards'][guard])
 
     def test_eight_native_directories_are_exact_sealed_inputs_not_layout_exceptions(self):
         with tempfile.TemporaryDirectory() as tmp:

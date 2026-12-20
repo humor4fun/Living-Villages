@@ -10,7 +10,7 @@ export function buildingMoatClaim(building){
  const p=blueprint(building.id,building.variant,building.palette?.theme==='pillager_v1'?{theme:'pillager_v1'}:null,
   building.layoutSeed??0,building.decorVersion??0);
  const o=building.origin;
- return createMoatClaim(`moat:${building.id}:${building.variant}:${o.x}:${o.y}:${o.z}`,o,p);
+ return createMoatClaim(`moat:${building.id}:${building.variant}:${o.x}:${o.y}:${o.z}`,o,p,building.moatControlsVersion===1?'commissioned-dry':'legacy-uncredited');
 }
 export async function showMoatPreview({player,building,read,save,ActionFormData}){
  const claim=buildingMoatClaim(building);if(!claim)return;

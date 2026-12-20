@@ -286,5 +286,13 @@
   {
     "path": "tests/moat-vessels.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-commission.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-native-probe.test.js",
+    "weight": 1
   }
 ]

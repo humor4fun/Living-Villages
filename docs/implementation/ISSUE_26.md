@@ -1,11 +1,14 @@
 # Issue 26 — native moat controls candidate
 
-PR236 remains **draft, incomplete and not merge ready**. This followup rebases on
-`391fc4b7bdf865ef190f43beb921ab6159cb0526`. The authoring hold is released; full
-npm, Gradle and server checks still need an explicit manager slot. Full Bedrock
-behavior still requires native capability validation. The declaration matrix
-and conditional models below are not a platform impossibility proof. Java code
-is authored; native compilation/server acceptance is **not passed**.
+PR236 remains **draft, incomplete and not merge ready**. Current source was rebased
+onto `0d4b635c290d0ebd1183617a96a9a5670e4d0c69`. Main's merged shared BDS
+runner/protocol/supervisor and native plan tooling are retained. Historical
+plans, failures and limited native qualifications remain historical and are not
+invalidated merely by older bases; they cannot qualify changed source. No fresh
+runtime/cache before-only validity, preparation or execution is asserted.
+Focused offline checks are permitted; full source/npm/native/Gradle/BDS need
+fresh manager admission. Full Bedrock checked payment/world authority is still
+missing; the new API observations below are proposals, not impossibility proof.
 
 ## Java candidate implementation
 
@@ -263,3 +266,47 @@ no partial layout edits on invalid input. Unit MoatCommissionTest and server
 moatDryCommissionPreservesNativeOrnamentalWaterAndBridge are authored, NOT_RUN
 until Java native admission. Existing paid/flow/ABA/recovery native cases remain
 required. No rendered guide/PDF/release artifacts generated.
+
+
+## Current Bedrock construction and native authority work
+
+New Bedrock jobs freeze moatControlsVersion1 and commission only the final
+canonical basin cells dry. The shared blueprint generator is unchanged. Both
+builder and initial/catch-up paths save that version before editing blocks.
+Recovery treats absent old pending versions as0, regenerates the original wet
+plan for terrain rollback and carries explicit0 through project projection on
+retry. Completed new buildings retain a versioned commissioned-dry claim. The
+three fortress designs have focused geometry/fixture preservation regressions.
+This is independent source work, NOT a dry-only completion of issue26.
+
+Private original-vessel movement/staging remain implemented but are not payment
+or refund authority. Native metadata is never reconstructed from observations.
+The original filling/refunding/native source-flow-world barriers still need an
+actual supported implementation; do not replace them with simple live equality,
+unchecked save calls, global platform cuts, a carrier receipt alone or locks.
+
+The new `tools/bedrock/moat-capacity.json`, `moat-custody-reload.json` and
+`moat-authority.json` use the MERGED generic runner and explicit hashed source
+closure. Current native preparation now requires an exact-source manager
+preparation admission BEFORE reading native inputs. Feature/restart additionally
+require a qualified SAME-source smoke. They do not reuse f984/1f920/7484/1df
+bindings or historical before-only cache inventories. Original source fixtures
+and binary captured lines remain unchanged. `moat_evidence.py` only inspects old
+hash-bound qualifications; it grants no new execution/preparation authority.
+
+The custody observer keeps14 exact original vessels in physical per-vessel
+shells, refuses wrong-world/extra/foreign/missing originals and performs the full
+same-world ordinary restart/extraction assertions using shared closing guards.
+The authority observer proposes ACTUAL stable2.9 observations for query-only
+`save query` access, subscribed player/block/explosion/piston event coverage under
+script/command ABA, and raw native water/lava flow after liner breaks in separate
+1/20/21/40 basins. It neither sets save-hold nor represents query successCount as
+a checked inventory/chunk/collector write barrier. A real supported player/GT
+actor remains necessary for actual player actions; no guessed Beta/module API.
+
+A grant is needed to resolve these native contracts before claiming a production
+paid Bedrock backend. This is a specific evidence request, not an API impossibility
+claim. Main's existing native item/carrier service patterns preserve items but
+alone do not establish the independent source/world/collector barriers required
+here. Java source is retained and still needs admitted native compile/unit/server
+gates. Both editions' full issue scope remains open.

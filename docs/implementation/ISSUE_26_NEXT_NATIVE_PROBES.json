@@ -192,5 +192,18 @@
     "independent_sha256": "53d0c4d3edc7f47a4e9044cc3b868d2f6f94435988203eec216fa26dc41d1747",
     "raw_log_sha256": "2343fe0c80533694bcc35e0e0e6677d1a00a5dd0e534171cf5cb0504a8965b39",
     "scope": "capacity and private staging only; no reload/payment/refund/flow/ABA acceptance"
+  },
+  "current_source_policy": {
+    "base": "0d4b635c290d0ebd1183617a96a9a5670e4d0c69",
+    "runner": "tools/bedrock/runner.py merged main unchanged",
+    "current_manifests": [
+      "tools/bedrock/smoke.json",
+      "tools/bedrock/moat-capacity.json",
+      "tools/bedrock/moat-custody-reload.json",
+      "tools/bedrock/moat-authority.json"
+    ],
+    "preparation": "NOT_GRANTED; do not inspect/lease native caches or reuse before-only data. Fresh exact-source manager preparation admission required.",
+    "execution": "NOT_GRANTED; same-source smoke then separately admitted observations; all historical plans preserved",
+    "request": "docs/implementation/ISSUE_26_AUTHORITY_PROBE_REQUEST.md"
   }
 }
