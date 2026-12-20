@@ -30,6 +30,23 @@ Review the candidate path/head and intended ownership before using its real UUID
 
 For explicit-path symlink-closure capture, hash-bound raw inventories, individually named ZIP-entry inventories and read-only retirement audits, read [input-verification.md](references/input-verification.md). The tracked verifier is adopted only after tests and normal merge; retain existing immutable guards for active runs. It never grants slots, launches builds or deletes files.
 
+## Current admission for new grants (issue 288)
+
+Read [live admission](../../tools/workflow/LIVE_ADMISSION.md). Before any checkout
+change, preparation or new launch, compare the current explicitly named canonical
+admissions file and selected worker/slot/grant/head/tree/phase/state. Never retarget
+source to fit a delayed old grant. For new plans after normal adoption, use the
+standalone read-only checker and workflow run's paired `--admission-selection` /
+`--admission-selection-sha256` flags. They recheck each primary command; a stored
+grant string alone is not admission. Existing/historical freezes remain unchanged.
+Keep each stage separate and preserve the observer's bounded owned cleanup.
+Execute every independently approved closing guard after actually-started work,
+regardless of revocation, primary failure or a prior closing failure; no arbitrary
+new primary work qualifies as cleanup. Native preparation additionally requires its
+finite explicit window and quiet N1/project-context records before mutable S/P
+traversal. The last-check/exec race is non-atomic, not a daemon lease or authority
+for runtimes, slots, baselines, source mutations or model/settings changes.
+
 ## Freeze and verify source evidence
 
 Prepare a JSON plan (an array of `{ "name": "npm", "argv": ["npm", "test"], "platform": "linux-mock" }` commands). Include the approved source checker and applicable native checks explicitly. The helper executes argv directly in the frozen worktree, so only use authorized test commands; it is not a command sandbox. Artifact generation remains governed by current policy. Bind external checker files with repeated `--tool /absolute/path`, or `--tool-binding` pointing to the manager's `tools_sha256` JSON or archived `bundle_path`/`tool_sha256` binding (archive and manifest hashes verified), plus `--tool-root /absolute/common/root`. Declare the complete runtime file closure, including relative imports/data; no automatic import scan claims completeness. Freeze copies that closure into the ignored evidence directory, preserving relative layout, rewrites matching absolute argv entries, and verifies the bundle inventory before/after execution. Invoke the copied checker via its original absolute argv entry in the plan, never embed its path inside shell strings. Closure validation compares every path/hash row in deterministic path-string order; stored inventory order remains unchanged for historical frozen bindings. Later changes to the owner's live files do not change the bundle. This binds the checker, not approval of a provisional checker. Declare dependency refs with `--dependency label=ref`. Python and npm/Node runtime bytes are fingerprinted separately; use `--runtime NAME` for additional interpreters.
