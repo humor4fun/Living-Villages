@@ -72,7 +72,7 @@ def check(s, root=None):
     for field, key in [('execution_owner', 'execution_owner'), ('grant', 'grant'),
                        ('source_head', 'head'), ('tree', 'tree'), ('phase', 'phase'), ('state', 'state')]:
         require(row.get(field) == s[key], 'selected slot ' + field + ' mismatch')
-    require(row.get('new_execution_authorized', True) is True, 'new execution revoked')
+    require(row.get('new_execution_authorized') is True, 'explicit new execution authorization required')
     # Registry worker and executor are distinct names in the existing manager format.
     require(row.get('worker', str(row.get('issue', ''))) == s['worker'], 'selected worker mismatch')
     if s['kind'] == 'native-preparation':

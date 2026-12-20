@@ -50,7 +50,8 @@ class AdmissionTest(unittest.TestCase):
                               phase='source', state='reserved', kind='ordinary')
         self.data = {'schema_version': 1, 'slots': {'R1': dict(
             state='reserved', issue=288, execution_owner='worker288', grant=self.selection['grant'],
-            source_head=self.selection['head'], tree=self.selection['tree'], phase='source'),
+            source_head=self.selection['head'], tree=self.selection['tree'], phase='source',
+            new_execution_authorized=True),
             'N1': {'state': 'released'}}, 'native_project_context_hold': {'state': 'released'}}
         self.save()
         self.local = self.worker / '.build-cache'
@@ -117,6 +118,24 @@ class AdmissionTest(unittest.TestCase):
                 self.assertNotEqual(self.launch().returncode, 0)
                 self.assertFalse((self.local / 'started').exists())
         self.assertFalse((self.state / 'attempts').exists())
+
+    def test_explicit_boolean_authorization_required_before_any_child(self):
+        self.freeze([self.marker('forbidden')])
+        # Every other selected field still matches. Omission and JSON truthy
+        # values must never substitute for the authority's literal boolean true.
+        for omitted, value in [(True, None)] + [(False, v) for v in
+                                               (False, None, 0, 1, 'true', 'false', [], {}, [True])]:
+            with self.subTest(omitted=omitted, value=value):
+                if omitted:
+                    self.data['slots']['R1'].pop('new_execution_authorized')
+                else:
+                    self.data['slots']['R1']['new_execution_authorized'] = value
+                self.save()
+                result = self.launch()
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('explicit new execution authorization required', result.stderr)
+                self.assertFalse((self.local / 'forbidden').exists())
+                self.assertFalse((self.state / 'attempts').exists())
 
     def test_malformed_missing_foreign_and_duplicate_authority(self):
         for value in [None, [], {}, {'schema_version': True, 'slots': {}},

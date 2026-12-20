@@ -46,8 +46,10 @@ The existing version-1 admissions format need not acquire new global fields:
 `slots[SLOT]` must match `execution_owner`, `grant`, `source_head`, `tree`, `phase`
 and `state` exactly. Worker must equal an explicit slot `worker` string or the
 slot's existing issue number converted to text. An optional repository field must
-match; an explicit `new_execution_authorized` must be true. Missing phase or other
-required selected fields fails; root must supply a new explicit grant, not workers
+match. `new_execution_authorized` is required and must be the JSON boolean `true`;
+omission, `false`, null, numbers, strings and containers all reject new execution.
+Missing phase or other required selected fields fails; root must supply a new
+explicit grant, not workers
 filling defaults. Allowed primary states are `reserved`, `admitted`, `running`.
 A differently named state is rejected, even if it sounds active. Unknown state,
 revocation, malformed/missing/duplicate-key JSON, wrong worker/head/tree/owner or
