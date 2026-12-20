@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    71
+  ],
+  "entry": "clerk-copy.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/clerk-copy.js",
+      "target": "clerk-copy.js",
+      "sha256": "99723d974cfeff8a4bd6c5e372f7c8256fec896dc309a8617c8a9015cdd5bce0"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/clerk-copy.js",
+      "target": "production/clerk-copy.js",
+      "sha256": "2a6218bbb899af8156d95a4fbc3b7d9a6733399a418743b19f38af7dc26bf175"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/farmer-custody.js",
+      "target": "production/farmer-custody.js",
+      "sha256": "0e6da8a6432f6ef31cd7f6ade5426c0238f90d7d6a568aa7b5765303684c321e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-catalog.js",
+      "target": "production/worker-catalog.js",
+      "sha256": "159905574fb8ed25a41b72f8fd8fecb500c5cb8e928a49b4be099014a314e185"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-stores.js",
+      "target": "production/worker-stores.js",
+      "sha256": "34df4073d5db0ac8dcb64779bf4fd51ca991a4326e46699a4abb638e58bbaffa"
+    }
+  ],
+  "cases": [
+    "clerk_native_book_bundle_recovery"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}

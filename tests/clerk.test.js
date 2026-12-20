@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validateLedger,ledgerPage} from '../packs/living_villages_bp/scripts/clerk-ledger.js';
-import {copyPackage,prepareCopy,recoverCopy,clerkContext} from '../packs/living_villages_bp/scripts/clerk.js';
+import {copyPackage,prepareCopy,recoverCopy,clerkContext,CLERK_BATCH} from '../packs/living_villages_bp/scripts/clerk.js';
 import {createClerk} from '../packs/living_villages_bp/scripts/clerk-runtime.js';
 import {createServiceOrders} from '../packs/living_villages_bp/scripts/service-orders.js';
 import {IngredientBundle} from './baker-bundle-fixtures.mjs';
@@ -11,7 +11,7 @@ import {SupplyItem,workerFixture} from './worker-fixtures.mjs';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 class RecordItem extends SupplyItem {
- constructor(type,amount=1){super(type,amount);this.props={};this.setLore=lines=>this.lore=[...lines];this.setDynamicProperty=(k,v)=>this.props[k]=v;this.getDynamicProperty=k=>this.props[k];this.getDynamicPropertyIds=()=>Object.keys(this.props);this.clone=()=>{const s=new RecordItem(type,this.amount);s.props={...this.props};s.nameTag=this.nameTag;s.lore=[...this.lore];return s;};}
+ constructor(type,amount=1){super(type,amount);this.props={};this.setLore=lines=>this.lore=[...lines];this.setDynamicProperty=(k,v)=>{throw Error("Dynamic properties unavailable on this writing item");};this.getDynamicProperty=k=>this.props[k];this.getDynamicPropertyIds=()=>Object.keys(this.props);this.clone=()=>{const s=new RecordItem(type,this.amount);s.props={...this.props};s.nameTag=this.nameTag;s.lore=[...this.lore];return s;};}
 }
 const order=(id='delivery:1',state='waiting')=>({id,village:'town',staff:'clerk',role:'clerk',service:'clerk_copy',definition:1,source:{x:0,y:64,z:0},destination:{x:4,y:64,z:0},slot:0,state,reason:'Supply paper',clerkText:'Ledger page\ndelivery:15:committed\nnative_delivery: Committed delivery'});
 const blank=()=>({version:1,entries:[]});
@@ -28,6 +28,23 @@ test('Paid native clone preserves outer metadata, untouched contents and origina
  const original=supplies();original.nameTag='Family writing bag';original.setDynamicProperty('addon:unknown','keep');const before=counts({size:1,getItem:()=>original});const paid=copyPackage(order(),original,RecordItem);
  assert.deepEqual(counts({size:1,getItem:()=>original}),before);assert.equal(paid.nameTag,original.nameTag);assert.equal(paid.getDynamicProperty('addon:unknown'),'keep');assert.deepEqual(counts({size:1,getItem:()=>paid}),{'minecraft:paper':1,'minecraft:book':1,'minecraft:ink_sac':1,copy:1});
  const copy=paid.slots.find(s=>s?.nameTag==='Town Clerk ledger copy');assert(copy.getLore().join('\n').includes('delivery:15:committed'));
+});
+test('Named lore book needs no item tag; outer native bundle alone authorizes exactly-once recovery',()=>{
+ const original=supplies(),o=order();original.nameTag='Family writing bag';original.lore=['Keep this bag'];original.setDynamicProperty('addon:unknown','keep');
+ const keepsake=new RecordItem('minecraft:book',1);keepsake.nameTag='Family history';keepsake.setLore(['Never consume']);original.slots.push(keepsake);
+ const from=store(),to=store();from.setItem(0,original);
+ const prepared=prepareCopy({o,from,to,slot:0,ItemStack:RecordItem,ready(){}});prepared.commit();
+ const paid=to.getItem(0),copy=paid.slots.find(s=>s?.nameTag==='Town Clerk ledger copy');
+ assert.equal(copy.typeId,'minecraft:book');assert.equal(copy.amount,1);assert.equal(copy.getLore()[0],o.id);assert(copy.getLore().join('\n').includes('delivery:15:committed'));assert.deepEqual(copy.getDynamicPropertyIds(),[]);
+ assert.equal(paid.getDynamicProperty(CLERK_BATCH),o.id);assert.equal(paid.getDynamicProperty('addon:unknown'),'keep');assert.equal(paid.nameTag,original.nameTag);assert.deepEqual(paid.getLore(),original.getLore());
+ assert.deepEqual(paid.slots.find(s=>s?.nameTag==='Family history').getLore(),['Never consume']);
+ const before=counts(from,to);for(let n=0;n<5;n++)assert.equal(recoverCopy(o,{from,to}).state,'completed');assert.deepEqual(counts(from,to),before);
+ assert.equal(before['minecraft:paper'],1);assert.equal(before['minecraft:ink_sac'],1);assert.equal(before['minecraft:book'],2);assert.equal(before.copy,1);
+ to.setItem(0,undefined);assert.equal(recoverCopy(o,{from,to}).state,'cancelled');assert.deepEqual(counts(from,to),{});
+});
+test('Outer authority write errors fail before publishing or debiting the original supplies',()=>{
+ const original=supplies(),clone=original.clone;original.clone=()=>{const item=clone();item.setDynamicProperty=()=>{throw Error('Native outer token rejected');};return item;};
+ const before=counts({size:1,getItem:()=>original});assert.throws(()=>copyPackage(order(),original,RecordItem),/Native outer token rejected/);assert.deepEqual(counts({size:1,getItem:()=>original}),before);assert.equal(original.getDynamicProperty(CLERK_BATCH),undefined);
 });
 test('Missing, named writing supplies or no room leave original native package unchanged',()=>{
  for(const type of ['paper','book','ink_sac']){const native=supplies();const i=native.slots.findIndex(s=>s.typeId==='minecraft:'+type);native.slots[i].nameTag='Keep me';const before=native.clone();assert.throws(()=>copyPackage(order(),native,RecordItem),/Supply/);assert.deepEqual(native.slots.map(s=>[s.typeId,s.amount,s.nameTag]),before.slots.map(s=>[s.typeId,s.amount,s.nameTag]));}
