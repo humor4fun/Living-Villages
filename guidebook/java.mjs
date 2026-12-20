@@ -128,7 +128,7 @@ export const JAVA_COMMAND_SECTIONS={
  victory:['claimvictory'],
  build:['livingvillages','discover','deliver','pause','retry','catalog','choose','population','survey'],
  workers:['workers','workpause','roles','assign','pack','storage','rolecatalog','supply','storekeeperstation'],
- settlement:['controls','roster','resurvey','resident','routes','road','found','routeupgrade'],
+ settlement:['controls','roster','resurvey','resident','routes','road','found','routeupgrade','explore','readreport'],
  orders:['crop','gardenerstation','gardenplot','farmfield','farmorder','pattern','clear'],
  publicspaces:['publicspaces','reinforce','lightaudit','pavers'],
  furnishings:['furnish','fixtureupgrade','publiccancel','publicarchive'],
