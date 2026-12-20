@@ -68,5 +68,17 @@
     "shear_failed_result_sha256": "27cb64ec7e0fb3efd9d1a633ca1e8c0faceef6338a300abf9d1790361a6f51c2",
     "failure": "Native fleece=true/wool1/tool damage18/name+lore retained; source event proof absent. Workflow FAILED, no qualification.",
     "scope_limit": "This excludes that tested event proof route only, not shearing or all native routes. Diagnostic hopper/census is NOT producer proof."
+  },
+  "continued_route_research": {
+    "pinned_cow_source_sha256": "df6fbc9859fb810a7a534251bf05b09f6624629b2a8da56eaaca4bef859290cd",
+    "pinned_cow_reference": "https://github.com/Mojang/bedrock-samples/blob/v1.26.40.05/behavior_pack/entities/cow.json",
+    "native_milk_definition": "adult interact: other family player + hand bucket:0; use_item; native bucket:1 transform",
+    "native_breeding_definition": "adult breedable wheat, native breed AI; no proven autonomous actor invocation added",
+    "official_primary_references": [
+      "https://learn.microsoft.com/en-us/minecraft/creator/reference/source/vanillabehaviorpack_snippets/entities/cow?view=minecraft-bedrock-stable",
+      "https://learn.microsoft.com/en-us/minecraft/creator/documents/entitybehaviorcomponents",
+      "https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitygoals/minecraftbehavior_drink_milk?view=minecraft-bedrock-stable"
+    ],
+    "limits": "JSON describes native interaction requirements, not proof of script/AI invocability or impossibility. No consume-milk goal is substituted for harvest."
   }
 }

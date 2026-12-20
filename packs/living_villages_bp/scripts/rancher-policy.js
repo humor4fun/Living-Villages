@@ -103,3 +103,13 @@ export function selectFeed(species,counts,reserve=0){
 export function matchesPaidPair(first,second,firstCustody,secondCustody,custody,paidFirst,paidSecond,partial){
  return partial===false&&text(first)&&text(second)&&first!==second&&text(custody)&&custody===firstCustody&&custody===secondCustody&&text(paidFirst)&&text(paidSecond)&&paidFirst!==paidSecond&&((first===paidFirst&&second===paidSecond)||(first===paidSecond&&second===paidFirst));
 }
+
+// Data-only unpaid demand. Mixed vanilla species foods share one physical reserve.
+// Native adapters must recheck this immediately before each exact slot debit.
+export function planSpeciesFeed(species,counts,reserve=0,unpaid=2){
+ if(!Object.hasOwn(RANCH_SPECIES,species)||!integer(reserve,0,64)||!integer(unpaid,1,2)||!counts||typeof counts!=='object'||Array.isArray(counts)||Object.entries(counts).some(([id,n])=>!text(id)||!integer(n,0,0x7fffffff)))fail('Resolve real ordinary species feed');
+ const foods=RANCH_SPECIES[species].feed,available=id=>Object.hasOwn(counts,id)?counts[id]:0;
+ if(foods.reduce((n,id)=>n+available(id),0)<reserve+unpaid)fail('Supply species feed above the configured feed reserve for every unpaid parent');
+ const result=[];for(const id of foods)for(let n=0;n<Math.min(available(id),unpaid)&&result.length<unpaid;n++)result.push(id);
+ return result;
+}

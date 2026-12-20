@@ -370,4 +370,38 @@ public class RancherGameTests implements FabricGameTest {
     });
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-birth",tickLimit=800)
+  public void rancherMixedNativeFoodsKeepCombinedReserveAndRealAiBirth(TestContext c){
+    var f=fixture(c,"pig",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.CARROT));f.cart.setStack(1,new ItemStack(Items.POTATO,3));f.order("breed",1);f.step();
+      if(f.count(Items.CARROT)!=0||f.count(Items.POTATO)!=2||f.animals.stream().anyMatch(a->!a.isInLove()))throw new AssertionError("Mixed actual species foods were not consumed once above the combined reserve");
+      f.eachTick(()->{var n=RancherService.record(f.cart);if(!n.getCompound("births").isEmpty())return;
+        var receipt=n.getCompound("lastAction");if(!receipt.getString("action").equals("birth")||!(c.getWorld().getEntity(receipt.getUuid("child")) instanceof PigEntity child)||!child.isBaby()||f.count(Items.POTATO)!=2||f.animals.stream().anyMatch(a->a.getBreedingAge()<=0))throw new AssertionError("Mixed feed lost real offspring, native cooldowns or reserved supplies");f.complete();});
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native",tickLimit=400)
+  public void rancherReserveInterferenceBeforeSecondFeedSettlesOnlyPaidParent(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,6));f.order("breed",1);var holder=f.authority();int[] inputs={0};ItemStack[] removed={ItemStack.EMPTY};
+      RancherService.actionHook=(phase,animal,after)->{if(phase.equals("input")&&!after&&++inputs[0]==2)removed[0]=f.cart.removeStack(NativeInventories.slot(f.cart,Items.WHEAT),3);};
+      try{refuses(f::step,"feed reserve");}finally{RancherService.actionHook=(phase,animal,after)->{};}
+      RancherService.recover(c.getWorld(),holder);var n=RancherService.record(holder);
+      if(removed[0].getCount()!=3||f.count(Items.WHEAT)!=2||f.animals.stream().filter(AnimalEntity::isInLove).count()!=1||!n.getCompound("births").getCompound("pair").getBoolean("partial")||n.getInt("remaining")!=0)throw new AssertionError("Changed reserve paid the second input or repeated/refunded the first");
+      assertRefusedBothOrders(f.animals.get(0),f.animals.get(1),holder,"partial reserve cancellation");f.complete();
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native",tickLimit=400)
+  public void rancherNewlyNamedCowRefusesBeforeBucketDebitAndNativeMilk(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.BUCKET));f.order("milk",1);var holder=f.authority();
+      RancherService.actionHook=(phase,animal,after)->{if(phase.equals("input")&&!after)animal.setCustomName(Text.literal("Player protected cow"));};
+      try{refuses(f::step,"Named");}finally{RancherService.actionHook=(phase,animal,after)->{};}
+      RancherService.recover(c.getWorld(),holder);
+      if(f.count(Items.BUCKET)!=1||f.count(Items.MILK_BUCKET)!=0||privateCount(holder,Items.MILK_BUCKET)!=0||f.animals.stream().noneMatch(Entity::hasCustomName))throw new AssertionError("New animal protection consumed bucket or performed native milk action");f.complete();
+    });
+  }
+
 }

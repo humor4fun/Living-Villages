@@ -123,6 +123,16 @@ final class RancherPolicy {
     throw new IllegalArgumentException("Supply two species feed items above the configured feed reserve");
   }
 
+  /** Physical stock plan only; mixed accepted foods retain one total reserve. */
+  static List<String> feedPlan(String species,Map<String,Integer> counts,int reserve,int unpaid){
+    if(!text(species)||!FEED.containsKey(species)||reserve<0||reserve>64||unpaid<1||unpaid>2||counts==null||counts.entrySet().stream().anyMatch(e->!text(e.getKey())||e.getValue()==null||e.getValue()<0))
+      throw new IllegalArgumentException("Resolve real ordinary species feed");
+    long total=0;for(var id:FEED.get(species))total+=counts.getOrDefault(id,0);
+    if(total<reserve+unpaid)throw new IllegalArgumentException("Supply species feed above the configured feed reserve for every unpaid parent");
+    var selected=new ArrayList<String>();for(var id:FEED.get(species))for(int n=0;n<Math.min(counts.getOrDefault(id,0),unpaid)&&selected.size()<unpaid;n++)selected.add(id);
+    return List.copyOf(selected);
+  }
+
   record Block(boolean loaded, Boolean solid, Boolean fluid, Boolean passable, Boolean closedAnimalBarrier) {}
   interface Reader { Block read(Point p); }
   private static Block loaded(Reader reader, Point point) {

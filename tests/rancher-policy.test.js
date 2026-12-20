@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {RANCH_SPECIES,validateHerd,insidePaddock,protectedAnimal,requireAuthorizedAnimal,proposeHerd,inspectPaddock,selectBreedingPair,selectFeed,matchesPaidPair} from '../packs/living_villages_bp/scripts/rancher-policy.js';
+import {RANCH_SPECIES,validateHerd,insidePaddock,protectedAnimal,requireAuthorizedAnimal,proposeHerd,inspectPaddock,selectBreedingPair,selectFeed,planSpeciesFeed,matchesPaidPair} from '../packs/living_villages_bp/scripts/rancher-policy.js';
 
 const herd=patch=>({version:1,id:'herd-a',world:'save-a',dimension:'minecraft:overworld',village:'village-a',staff:'staff-a',authorizedBy:'player-a',species:'cow',min:{x:2,y:64,z:2},max:{x:6,y:64,z:6},animals:['cow-a','cow-b'],limit:12,breedingReserve:2,feedReserve:0,...patch});
 const animal=(id,patch={})=>({id,world:'save-a',dimension:'minecraft:overworld',species:'cow',position:{x:3,y:64,z:3},alive:true,loaded:true,name:'',ownershipKnown:true,tamed:false,owned:false,leashed:false,adult:true,nativeCanBreed:true,inLove:false,...patch});
@@ -83,4 +83,21 @@ test('Rancher policy: explicit native shear-cell barriers must actually be close
  const h=herd(),base=enclosure(h),at={x:3,y:64,z:3},closed=p=>p.y>=64&&p.x===3&&p.z===3?{loaded:true,solid:false,passable:false,closedAnimalBarrier:true,fluid:false}:base(p);
  assert.throws(()=>inspectPaddock(h,closed),/clear dry/);assert.doesNotThrow(()=>inspectPaddock(h,closed,{interiorBarriers:[at]}));
  for(const lower of [{closedAnimalBarrier:false,solid:false,fluid:false},{closedAnimalBarrier:true,solid:false,fluid:true}])assert.throws(()=>inspectPaddock(h,p=>p.y>=64&&p.x===3&&p.z===3?{loaded:true,passable:false,...lower}:base(p),{interiorBarriers:[at]}),/closed shearing-cell/);
+});
+
+test('Rancher feed demand: mixed native species foods share one real reserve without debit',()=>{
+ const counts={carrot:1,potato:3,stone:64};assert.deepEqual(planSpeciesFeed('pig',counts,2),['carrot','potato']);assert.deepEqual(counts,{carrot:1,potato:3,stone:64});assert.throws(()=>planSpeciesFeed('pig',{carrot:1,potato:2,stone:64},2),/feed reserve/);
+});
+test('Rancher feed demand: recheck only unpaid participants and exclude foreign feed',()=>{
+ assert.deepEqual(planSpeciesFeed('pig',{potato:3},2,1),['potato']);assert.throws(()=>planSpeciesFeed('pig',{potato:2,stone:64},2,1),/feed reserve/);assert.throws(()=>planSpeciesFeed('cow',{carrot:64},0,1),/feed reserve/);
+ for(const unpaid of [0,3,NaN])assert.throws(()=>planSpeciesFeed('cow',{wheat:64},2,unpaid),/real ordinary/);
+});
+test('Rancher feed demand: shared feed constants and bounded selection for all existing species',()=>{
+ for(const [species,{feed}] of Object.entries(RANCH_SPECIES)){const counts=Object.fromEntries(feed.map(id=>[id,1]));if(feed.length===1)counts[feed[0]]=4;const plan=planSpeciesFeed(species,counts,0,2);assert.equal(plan.length,2);assert(plan.every(id=>feed.includes(id)));}
+ assert.throws(()=>planSpeciesFeed('pig',{carrot:-1},0),/real ordinary/);
+});
+
+test('Rancher feed demand: inherited counts cannot become physical supplies',()=>{
+ assert.throws(()=>planSpeciesFeed('cow',Object.create({wheat:64}),0,2),/feed reserve/);for(const counts of [[],()=>{}])assert.throws(()=>planSpeciesFeed('cow',counts,0,1),/real ordinary/);
+ const owned=Object.create(null);owned.wheat=4;assert.deepEqual(planSpeciesFeed('cow',owned,2,2),['wheat','wheat']);
 });

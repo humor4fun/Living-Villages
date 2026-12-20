@@ -212,3 +212,27 @@ API references are in `tools/rancher/probe/research.json` and the archive/hash i
 on the actual engine. Native eggs, milk and species feeding/mating, original
 both-parent guards, reserves/caps and full custody/recovery remain open scope.
 No historical native pass transfers after this repair changes source identity.
+
+## Continued route research while native admission waits
+
+Pinned vanilla cow source `bedrock-samples` v1.26.40.05, SHA256
+`df6fbc9859fb810a7a534251bf05b09f6624629b2a8da56eaaca4bef859290cd`,
+defines native adult milk as a `minecraft:interact` operation with an actor in
+the player family holding bucket:0, native item use and bucket:1 transformation.
+Adult breeding uses native wheat/breedable and breed AI. The AI component
+documentation places goals in entity behavior JSON; this does not prove a
+stable script method can initiate that interaction. `drink_milk` documents
+consuming milk, not harvesting a cow, and is not adopted as a production route.
+No global vanilla override, forced love/birth event, fake milk stack or
+player-only assistance is introduced. This specific action-context/AI question
+needs admitted real native probes; neither signatures nor the existing shear
+event failure establish universal impossibility.
+
+The pure shared feed planner now handles mixed accepted species food and
+rechecks unpaid demand above one combined reserve. Bedrock still does not call
+a native feed action from this plan: the production order refuses before debit.
+Native producer identity, private pickup and before-birth original both-parent
+authority remain open. Java advances independently through its actual native
+interaction context and saved native cargo. Old60e0 probes are historical on
+the rebased/changed head. No runtime/cache copying or unmerged PR278 helper is
+adopted; all native/Java/full-suite jobs still require new master admission.

@@ -73,4 +73,14 @@ class RancherPolicyTest {
     assertFalse(RancherPolicy.paidPair("cow-a","cow-a","custody","custody","custody","cow-a","cow-a",false));
   }
 
+  @Test void mixedNativeSpeciesFeedPreservesTotalStockAndRechecksUnpaidDemand(){
+    var stock=new HashMap<>(Map.of("carrot",1,"potato",3,"stone",64));
+    assertEquals(List.of("carrot","potato"),RancherPolicy.feedPlan("pig",stock,2,2));
+    assertEquals(Map.of("carrot",1,"potato",3,"stone",64),stock);
+    assertEquals(List.of("potato"),RancherPolicy.feedPlan("pig",Map.of("potato",3),2,1));
+    assertThrows(IllegalArgumentException.class,()->RancherPolicy.feedPlan("pig",Map.of("potato",2,"stone",64),2,1));
+    assertThrows(IllegalArgumentException.class,()->RancherPolicy.feedPlan("cow",Map.of("carrot",64),0,2));
+    for(int unpaid:List.of(0,3))assertThrows(IllegalArgumentException.class,()->RancherPolicy.feedPlan("pig",stock,2,unpaid));
+  }
+
 }

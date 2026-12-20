@@ -216,3 +216,37 @@ is adopted as a livestock feeding route. `breedable` documents species feed,
 love filters and native cooldown/offspring definitions, but signature/definition
 inspection alone establishes no autonomous invocable action. A player interaction
 observer is documented but has not been substituted for autonomous Rancher work.
+
+## Continued native feeding and action eligibility (source, unrun)
+
+After adopting main `fa5d10cb9713140ae21f1c7d9be908480c86a692`, the Java
+production path plans two actual species foods across accepted types rather
+than demanding two identical items. For example, one carrot and three potatoes
+can feed the two original pigs while leaving a combined reserve of two
+potatoes. Foreign food does not count. Each participant still receives exactly
+one actual native input, bound to its original source slot, opaque stack and
+existing interrupted-input journal. The native `interactMob` call consumes it;
+no hand/output or native love state is synthesized.
+
+Immediately before each debit the worker rechecks living housed Rancher and
+station, original safe paddock, both original adults/protection/reach, local
+population headroom and living adult stock. It recalculates physical reserve
+for unpaid parents. A reserve change after the first native feed therefore
+settles a partial attempt without feeding the second, refunding the first or
+inventing offspring. Cow protection is rechecked before bucket debit, retaining
+real milk transformation/whole-stack custody. There is still no milk timer.
+
+Before native birth, both parents must satisfy the pinned vanilla bidirectional
+`AnimalEntity.canBreedWith` and breeding-age-zero checks in addition to the
+existing caller-order-independent original paid-pair/custody/cap guards. The
+read-only method body retained at `.build-cache/issue50/continuation/AnimalEntity.javap.txt`
+checks distinct parents, matching native classes and both love states; this is
+research evidence, not current compiler/native execution. The original
+method-inspection binding remains historical and unchanged.
+
+New JUnit feed-plan and native GameTest sources cover mixed supplies with real
+AI offspring/cooldowns, reserve interference before second input, and newly
+named cows before bucket debit. They are authored but unrun. Bounded JavaScript
+policy/regression checks do not establish Java compilation or a server pass.
+Bedrock uses the same pure mixed-feed demand plan for future native binding;
+its milk/feed/breeding orders remain unavailable and no parity claim is made.

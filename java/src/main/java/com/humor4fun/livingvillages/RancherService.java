@@ -257,14 +257,16 @@ public final class RancherService {
     if(n.getString("action").equals("breed")){
       if(!n.getCompound("births").isEmpty())throw new IllegalArgumentException("Waiting for original native love/birth state; feed was already paid");
       var pair=RancherPolicy.pair(h,all.stream().map(a->facts(w,a)).toList(),0);var a=(AnimalEntity)w.getEntity(UUID.fromString(pair.get(0)));var b=(AnimalEntity)w.getEntity(UUID.fromString(pair.get(1)));
-      var counts=new LinkedHashMap<String,Integer>();for(var id:RancherPolicy.FEED.get(h.species()))counts.put(id,NativeInventories.count(cart,Registries.ITEM.get(Identifier.ofVanilla(id))));var feed=RancherPolicy.feed(h.species(),counts,h.feedReserve());var item=Registries.ITEM.get(Identifier.ofVanilla(feed));
-      if(!a.isBreedingItem(new ItemStack(item))||!b.isBreedingItem(new ItemStack(item)))throw new IllegalArgumentException("Native species rejects selected feed");interact(w,c,cart,n,List.of(a,b),item,"breed",worker);return;
+      var plan=RancherPolicy.feedPlan(h.species(),feedCounts(cart,h.species()),h.feedReserve(),2);
+      var supplied=plan.stream().map(id->Registries.ITEM.get(Identifier.ofVanilla(id))).toList();
+      if(!a.isBreedingItem(new ItemStack(supplied.get(0)))||!b.isBreedingItem(new ItemStack(supplied.get(1))))throw new IllegalArgumentException("Native species rejects selected feed");
+      interact(w,c,cart,n,List.of(a,b),supplied,"breed",worker,town);return;
     }
     for(var animal:eligible){RancherPolicy.authorized(h,facts(w,animal));if(animal.isBaby())continue;
       if(n.getString("action").equals("wool")&&animal instanceof SheepEntity sheep&&sheep.isShearable()){
-        var wool=Registries.ITEM.get(Identifier.ofVanilla(sheep.getColor().getName()+"_wool"));if(!NativeInventories.fits(cart,List.of(new ItemStack(wool,3))))throw new IllegalArgumentException("Make room for native wool and returning shears");interact(w,c,cart,n,List.of(sheep),Items.SHEARS,"wool",worker);return;
+        var wool=Registries.ITEM.get(Identifier.ofVanilla(sheep.getColor().getName()+"_wool"));if(!NativeInventories.fits(cart,List.of(new ItemStack(wool,3))))throw new IllegalArgumentException("Make room for native wool and returning shears");interact(w,c,cart,n,List.of(sheep),Items.SHEARS,"wool",worker,town);return;
       }
-      if(n.getString("action").equals("milk")&&animal.getType()==EntityType.COW){if(!NativeInventories.fits(cart,List.of(new ItemStack(Items.MILK_BUCKET))))throw new IllegalArgumentException("Make one native milk-container slot available");interact(w,c,cart,n,List.of(animal),Items.BUCKET,"milk",worker);return;}
+      if(n.getString("action").equals("milk")&&animal.getType()==EntityType.COW){if(!NativeInventories.fits(cart,List.of(new ItemStack(Items.MILK_BUCKET))))throw new IllegalArgumentException("Make one native milk-container slot available");interact(w,c,cart,n,List.of(animal),Items.BUCKET,"milk",worker,town);return;}
     }
     throw new IllegalArgumentException("Load eligible authorized adults, reauthorize existing replacement stock after known deaths, or let sheep regrow fleece naturally");
   }
@@ -334,17 +336,38 @@ public final class RancherService {
     }
     return "ambiguous";
   }
-  private static void interact(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,Item supplied,String kind,WorkerEntity worker){
+  private static Map<String,Integer> feedCounts(Inventory inventory,String species){
+    var counts=new LinkedHashMap<String,Integer>();for(var id:RancherPolicy.FEED.get(species))counts.put(id,NativeInventories.count(inventory,Registries.ITEM.get(Identifier.ofVanilla(id))));return counts;
+  }
+  private static void beforeNativeInput(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,int unpaidIndex,Item supplied,String action,WorkerEntity worker,JsonObject town){
+    staff(w,town,worker);
+    var h=policy(c,n);paddock(w,cart,n);
+    for(var original:animals){RancherPolicy.authorized(h,facts(w,original));if(original.isBaby()||!new ChunkPos(original.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||worker.squaredDistanceTo(original)>10.24)throw new IllegalArgumentException("Restore both original eligible adult participants within native working reach");}
+    var animal=animals.get(unpaidIndex);
+    if(action.equals("breed")){
+      var local=population(w,n);if(local.size()+1>h.limit())throw new IllegalArgumentException("Local population limit changed before native feed debit");
+      long stock=local.stream().filter(a->h.animals().contains(a.getUuidAsString())&&!facts(w,a).protectedAnimal()&&!a.isBaby()).count();if(stock<h.breedingReserve())throw new IllegalArgumentException("Restore the configured living adult breeding stock");
+      RancherPolicy.feedPlan(h.species(),feedCounts(cart,h.species()),h.feedReserve(),animals.size()-unpaidIndex);
+      if(animal.getBreedingAge()!=0||!animal.canEat()||animal.isInLove()||!animal.isBreedingItem(new ItemStack(supplied)))throw new IllegalArgumentException("Original unpaid parent no longer accepts native species food or is on native cooldown");
+      for(int i=0;i<unpaidIndex;i++)if(!animals.get(i).isInLove()||animals.get(i).getBreedingAge()!=0)throw new IllegalArgumentException("Already paid parent lost its original native love state; do not feed the second parent");
+    }else if(action.equals("milk")&&animal.getType()!=EntityType.COW)throw new IllegalArgumentException("Original animal is not eligible for native cow milk");
+    else if(action.equals("wool")&&(!(animal instanceof SheepEntity sheep)||!sheep.isShearable()))throw new IllegalArgumentException("Original sheep no longer has eligible native fleece");
+  }
+  private static void interact(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,Item supplied,String kind,WorkerEntity worker,JsonObject town){
+    interact(w,c,cart,n,animals,Collections.nCopies(animals.size(),supplied),kind,worker,town);
+  }
+  private static void interact(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,List<Item> supplied,String kind,WorkerEntity worker,JsonObject town){
+    if(supplied.size()!=animals.size())throw new IllegalArgumentException("Bind one actual input for each original participant");
     var at=animals.getFirst().getBlockPos();if(animals.size()==2)at=BlockPos.ofFloored(animals.stream().mapToDouble(Entity::getX).average().orElseThrow(),animals.getFirst().getY(),animals.stream().mapToDouble(Entity::getZ).average().orElseThrow());
     if(!WorkerEngine.go(worker,at))return;if(animals.stream().anyMatch(a->worker.squaredDistanceTo(a)>10.24))throw new IllegalArgumentException("Bring both original animals within safe working reach");
-    if(NativeInventories.count(cart,supplied)<animals.size())throw new IllegalArgumentException("Supply actual usable ordinary "+supplied.getName().getString()+" in the original recipient");
-    var stack=cart.getStack(NativeInventories.slot(cart,supplied));if(kind.equals("wool")&&(!stack.isDamageable()||stack.getDamage()>=stack.getMaxDamage()))throw new IllegalArgumentException("Supply intact native shears");
+    for(var item:new HashSet<>(supplied))if(NativeInventories.count(cart,item)<Collections.frequency(supplied,item))throw new IllegalArgumentException("Supply actual usable ordinary "+item.getName().getString()+" in the original recipient");
+    var stack=cart.getStack(NativeInventories.slot(cart,supplied.getFirst()));if(kind.equals("wool")&&(!stack.isDamageable()||stack.getDamage()>=stack.getMaxDamage()))throw new IllegalArgumentException("Supply intact native shears");
     begin(w,c,n);var operation=new NbtCompound();operation.putString("action",kind);operation.putLong("sequence",n.getLong("sequence")+1);var parts=new NbtList();for(var animal:animals){var part=new NbtCompound();part.putUuid("animal",animal.getUuid());part.putString("stage","unprepared");part.putInt("ageBefore",animal.getBreedingAge());part.putBoolean("loveBefore",animal.isInLove());part.putBoolean("shearedBefore",animal instanceof SheepEntity sheep&&sheep.isSheared());parts.add(part);}operation.put("participants",parts);var oldDrops=new NbtCompound();for(var drop:items(w,c))oldDrops.putBoolean(drop.getUuidAsString(),true);operation.put("beforeDrops",oldDrops);n.put("operation",operation);n.putBoolean("actionComplete",false);checkpoint(w,c,n);
     inside(()->{
       try{
         c.actor().refreshPositionAndAngles(worker.getX(),worker.getY(),worker.getZ(),worker.getYaw(),0);
         for(int i=0;i<animals.size();i++){
-          var animal=animals.get(i);var part=parts.getCompound(i);actionHook.at("input",animal,false);takeInput(w,c,cart,n,part,supplied);actionHook.at("input",animal,true);
+          var animal=animals.get(i);var part=parts.getCompound(i);actionHook.at("input",animal,false);beforeNativeInput(w,c,cart,n,animals,i,supplied.get(i),kind,worker,town);takeInput(w,c,cart,n,part,supplied.get(i));actionHook.at("input",animal,true);
           part.putString("stage","entered");c.journal=n.copy();checkpoint(w,c,n);actionHook.at("native",animal,false);
           ACTIVE_ACTION.set(c);try{animal.interactMob(c.actor(),Hand.MAIN_HAND);}finally{ACTIVE_ACTION.remove();}actionHook.at("native",animal,true);
           part.putString("stage",classify(w,c,operation,part));checkpoint(w,c,n);returnActor(w,c,n);checkpoint(w,c,n);
@@ -459,6 +482,7 @@ public final class RancherService {
       var n=record(c);var pair=n.getCompound("births").getCompound("pair");
       if(n.contains("operation")||n.contains("nativeBirth")||n.getString("state").equals("retired")||!matchesPaidPair(w,c,first,second,pair))return false;
       var h=policy(c,n);RancherPolicy.authorized(h,facts(w,first));RancherPolicy.authorized(h,facts(w,second));
+      if(first.isBaby()||second.isBaby()||first.getBreedingAge()!=0||second.getBreedingAge()!=0||!first.canBreedWith(second)||!second.canBreedWith(first))return false;
       if(!new ChunkPos(first.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||!new ChunkPos(second.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||population(w,n).size()+1>h.limit()||!first.getBlockPos().isWithinDistance(second.getBlockPos(),3))return false;
       begin(w,c,n);var birth=new NbtCompound();birth.putUuid("first",first.getUuid());birth.putUuid("second",second.getUuid());birth.putString("stage","entered");n.put("nativeBirth",birth);checkpoint(w,c,n);return true;
     }catch(IllegalArgumentException ex){return false;}
