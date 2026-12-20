@@ -73,7 +73,7 @@ final class RouteEntityIO {
   private static NbtCompound persist(ServerWorld world, WorkerEntity worker,
       CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     validate(world, worker);
-    return persistEntity(world,worker,hook,detached);
+    return persistEntity(world,worker,hook,detached,physical);
   }
 
   /** Same checked fully loaded entity-region path, for a typed private native item candidate. */
@@ -83,14 +83,15 @@ final class RouteEntityIO {
         ||!world.getServer().isOnThread()||!after.getString("id").equals("minecraft:item")
         ||!after.containsUuid("UUID")||!after.getUuid("UUID").equals(item.getUuid()))
       throw new IOException("Unsupported native item candidate identity");
+    // Publication checks its typed forced-disk receipt after this ordinary checked write.
     return persistEntity(world,item,hook,nbt->{
       for(var key:new java.util.ArrayList<>(nbt.getKeys()))nbt.remove(key);
       nbt.copyFrom(after);
-    });
+    }, false);
   }
 
   private static NbtCompound persistEntity(ServerWorld world,Entity worker,CustodyJournal.IOHook hook,
-      java.util.function.Consumer<NbtCompound> detached) throws IOException {
+      java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     var pos = new ChunkPos(worker.getBlockPos());
     if (!manager.isLoaded(pos.toLong())

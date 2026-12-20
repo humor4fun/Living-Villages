@@ -428,4 +428,32 @@ public class ClearingSourceGameTests implements FabricGameTest {
     }catch(ClearingHarvest.Wait expectedCapacityInterference){}catch(Exception ex){throw new RuntimeException(ex);}});
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-entity-dispatch",tickLimit=400)
+  public void entityPersistenceDispatchRetainsOrdinaryWritesAndRequiresPhysicalWorkerProof(TestContext c) {
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));w.setBlockState(at.down(),Blocks.STONE.getDefaultState());
+    var worker=VillageEntities.WORKER.create(w);worker.setAiDisabled(true);worker.refreshPositionAndAngles(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");
+    var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(17);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Entity dispatch exact tool"));worker.pack().setStack(0,exact.copy());
+    c.assertTrue(w.spawnEntity(worker),"Worker actually registered for native persistence");
+    var item=new net.minecraft.entity.ItemEntity(w,at.getX()+1.5,at.getY(),at.getZ()+.5,exact.copy(),0,0,0);c.assertTrue(w.spawnEntity(item),"Native item actually registered");
+    c.runAtTick(2,()->{try {
+      var ordinary=new ArrayList<String>();var normal=RouteEntityIO.persist(w,worker,(name,after)->ordinary.add(name+":"+after));
+      c.assertTrue(normal.containsUuid("UUID")&&normal.getUuid("UUID").equals(worker.getUuid()),"Ordinary worker checked receipt retains actual identity");
+      c.assertTrue(ordinary.contains("entity-write:true")&&ordinary.contains("entity-sync:true")&&ordinary.contains("entity-directory-force:true")&&ordinary.contains("entity-read:true"),"Ordinary writes retain every original durability boundary");
+      c.assertFalse(ordinary.stream().anyMatch(x->x.startsWith("entity-region-force-read:")),"Ordinary worker does not silently opt into the physical path");
+      boolean[] injected={false};
+      try {RouteEntityIO.persistPhysical(w,worker,(name,after)->{if(name.equals("entity-region-force-read")&&!after){injected[0]=true;throw new java.io.IOException("physical dispatch proof fault");}},null);throw new AssertionError("Physical proof boundary bypassed");}
+      catch(java.io.IOException expected){c.assertTrue(injected[0],"Actual physical proof failure propagates before a successful receipt");}
+      var physical=new ArrayList<String>();var saved=RouteEntityIO.persistPhysical(w,worker,(name,after)->physical.add(name+":"+after),nbt->nbt.putString("living_villages:dispatch_test","physical"));
+      c.assertEquals(physical.stream().filter(x->x.equals("entity-region-force-read:false")).count(),1L,"Physical guard entered exactly once");
+      c.assertEquals(physical.stream().filter(x->x.equals("entity-region-force-read:true")).count(),1L,"Physical guard completed exactly once");
+      c.assertTrue(ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid()).equals(saved)&&saved.getString("living_villages:dispatch_test").equals("physical"),"Returned detached worker image equals independently forced native bytes");
+      var image=new NbtCompound();c.assertTrue(item.saveNbt(image),"Actual native item serializes");image.putString("living_villages:dispatch_test","item");var itemEvents=new ArrayList<String>();
+      var itemReceipt=RouteEntityIO.admitItem(w,item,image,(name,after)->itemEvents.add(name+":"+after));
+      c.assertTrue(itemEvents.contains("entity-read:true")&&itemEvents.contains("entity-directory-force:true")&&!itemEvents.stream().anyMatch(x->x.startsWith("entity-region-force-read:")),"Item admission retains ordinary checked IO; typed physical publication remains its caller obligation");
+      c.assertTrue(itemReceipt.equals(image)&&ClearingToolIssue.participant(GraveDisk.chunk(w,item.getChunkPos(),true),item.getUuid()).equals(itemReceipt),"Exact typed item image retained in real physical entity region");
+      c.assertTrue(ItemStack.areEqual(ItemStack.fromNbt(w.getRegistryManager(),itemReceipt.getCompound("Item")).orElseThrow(),exact)&&ItemStack.areEqual(worker.pack().getStack(0),exact),"Native item metadata and live worker tool are unchanged");
+      c.complete();
+    }catch(Exception ex){throw new RuntimeException(ex);}finally{worker.discard();item.discard();}});
+  }
+
 }

@@ -594,3 +594,30 @@ freezes must rerun all four original outcomes, with persistence checks intact, a
 investigate any remaining receipt/walking/mining failure. Full source/npm, original
 both-edition feature scope, true cold baselines12starts and later96/192 remain
 pending. `VERIFIED=false`, draft/open issue status and the artifact pause remain.
+
+
+## Physical entity dispatch compile repair (native qualification pending)
+
+The real-host prepared5 attempt at8529722 reached SDK compilation and failed in
+`RouteEntityIO.persistEntity`: `physical` was out of scope. No unit or server case
+ran. The terminal evidence and all seven successful closing guards remain retained;
+the earlier sandbox namespace failure is separate infrastructure evidence.
+
+The worker dispatcher now passes its explicit boolean into the shared entity
+writer. `persistPhysical` requires the additional whole-entity-region forced disk
+comparison and propagates its failure; ordinary worker persistence and typed item
+admission retain checked write/sync/directory-force/readback without silently
+changing policy. Item publication still independently requires its typed physical
+receipt in `PublicDropPublication`; this repair does not remove that proof.
+
+Three focused source guards cover parameter scope, every forwarding edge, explicit
+ordinary/physical/item policy and the retained physical comparison before receipt
+return. The authored native case
+`ClearingSourceGameTests.entityPersistenceDispatchRetainsOrdinaryWritesAndRequiresPhysicalWorkerProof`
+exercises ordinary worker IO, an injected physical-proof failure, successful forced
+worker readback, and exact native item persistence/physical bytes with tool metadata
+preserved. It is not SDK-compiled or engine-qualified by the offline guards.
+`tools/java/tests/test_clearing_entity_dispatch.py` is included through the existing
+canonical clearing native-plan wrapper; no test inventory row/ordering/weight changes.
+Full compile/unit/server/restart and equivalent Bedrock proof remain pending;
+`VERIFIED=false` and the full original issue scope remain unchanged.
