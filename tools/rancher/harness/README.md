@@ -18,7 +18,7 @@ network fallback, old wrapper, retired worktree or copied dependencies.
 | Manifest | Actual required observation | Limits of evidence |
 | --- | --- | --- |
 | `shear.json` | Real supplied native shears17→18, original name/lore, adult sheep fleece state,1–3 native wool and exact sheep/item event attribution | One dispenser fixture, not production interruption safety |
-| `milk.json` | Real bucket through actual dispenser, exactly1 native milk and no surviving original bucket | Hypothesis; ejection fails, no synthetic milk fallback |
+| `milk.json` | Real bucket through actual dispenser, exactly1 native milk retained in the intended dispenser container, zero loose/ejected milk and no surviving original bucket | Hypothesis; ejection fails, no synthetic milk fallback |
 | `feed.json` | Two supplied wheat, actual dispenser actions, zero unspent wheat, exactly1 native Born cow | Hypothesis; no forced love/baby, no parent/cooldown/eligibility proof |
 | `custody.json` | Original metadata-bearing shears move between original native inventories, unsettled intent before clean stop, exact source absence and actual recipient after same-world restart | Native move/reload primitive only; no private pickup/crash-atomicity claim |
 
@@ -83,3 +83,13 @@ transitions, bounded to100 samples/64 event rows per stream. Shell/interference
 controls are private fixture diagnostics, not a qualified public-world custody
 guarantee. Root must admit a fresh generic smoke on the repaired source before
 the harness can prepare this same-source feature plan. Old passes stay historical.
+
+
+The milk candidate scans every slot of its original dispenser container and all
+loaded native item entities in the private dimension. It accepts exactly one
+retained milk bucket, zero loose milk and zero input buckets across both owners.
+A milk item ejected outside the old spatial radius cannot qualify. Neither a
+script-created milk stack nor a player action substitutes for the native pulse.
+Offline ports exercise retained/secondary-slot output, loose and duplicate milk,
+hidden input, ejected input and absent output; they do not prove native milking.
+The original adult-cow/native-bucket action and finite harness limits remain.

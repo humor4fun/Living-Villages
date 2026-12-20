@@ -15,7 +15,7 @@ test('Rancher shear assertion requires real fleece, source items, durability and
  for(const patch of [{sheared:false},{wool:0},{wool:4},{wool:NaN},{wool:undefined},{damage:17},{metadata:false},{proven:false}])assert.throws(()=>assertShear({...good,...patch}),/proof failed/);
 });
 test('Rancher milk assertion refuses ejected bucket, no milk or duplicated native output',async()=>{
- const {assertCow}=await actions(),good={milk:1,unspent:0,children:[]};assertCow(good,false);for(const patch of [{milk:0},{milk:2},{unspent:1}])assert.throws(()=>assertCow({...good,...patch},false),/hypothesis failed/);
+ const {assertCow}=await actions(),good={milk:1,looseMilk:0,unspent:0,children:[]};assertCow(good,false);for(const patch of [{milk:0,looseMilk:1},{milk:2},{unspent:1},{looseMilk:1},{looseMilk:undefined},{looseMilk:NaN},{looseMilk:-1}])assert.throws(()=>assertCow({...good,...patch},false),/hypothesis failed/);
 });
 test('Rancher feed assertion requires exactly one observed native child and consumed real input',async()=>{
  const {assertCow}=await actions(),good={children:['native-child'],unspent:0,milk:0};assertCow(good,true);for(const patch of [{children:[]},{children:['one','two']},{children:['']},{children:['parent'],parents:['parent']},{unspent:1},{unspent:NaN}])assert.throws(()=>assertCow({...good,...patch},true),/hypothesis failed/);
@@ -39,4 +39,30 @@ test('Rancher diagnostic refuses contamination/incomplete custody and never upgr
  const mod=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});const good={sourceOnlyTool:true,baselineItems:0,baselineCargo:0,baselineDamage:17,sheared:true,damage:18,metadata:true,interference:false,foreignItems:0,looseItems:0,hopperItems:0,receivedWool:2};
  const result=mod.assessDiagnostic(good);assert.equal(result.productionMayAdopt,false);assert.equal(result.credited,0);assert.equal(result.status,'HELD_UNPROVEN_DIAGNOSTIC_ONLY');
  for(const patch of [{sourceOnlyTool:false},{baselineItems:1},{baselineCargo:1},{baselineDamage:18},{sheared:false},{damage:17},{metadata:false},{interference:true},{foreignItems:1},{looseItems:1},{hopperItems:1},{receivedWool:0},{receivedWool:4},{receivedWool:NaN}])assert.throws(()=>mod.assessDiagnostic({...good,...patch}));
+});
+
+// These ports emulate candidate native outcomes solely to test observation and
+// rejection. They do not establish whether a real dispenser can milk a cow.
+async function milkFixture(outcome){
+ const slots=new Map(),drops=[],constructed=[],subscriptions=new Set();let pulsed=0,scanned=0;
+ const container={size:9,setItem:(slot,item)=>slots.set(slot,item),getItem:slot=>slots.get(slot)};
+ const signal={subscribe:fn=>subscriptions.add(fn),unsubscribe:fn=>subscriptions.delete(fn)};
+ const blocks=new Map();
+ const dimension={runCommand:()=>{},getBlock(p){const key=JSON.stringify(p);if(!blocks.has(key))blocks.set(key,{setPermutation(){},getComponent:()=>({container}),setType(type){if(type!=='minecraft:redstone_block')return;pulsed++;slots.clear();
+   const nativeMilk={typeId:'minecraft:milk_bucket',amount:1},bucket={typeId:'minecraft:bucket',amount:1};
+   if(outcome==='retained')slots.set(0,nativeMilk);
+   if(outcome==='secondary')slots.set(7,nativeMilk);
+   if(outcome==='loose')drops.push(nativeMilk);
+   if(outcome==='duplicate'){slots.set(0,nativeMilk);drops.push(nativeMilk);}
+   if(outcome==='hidden-bucket'){slots.set(0,nativeMilk);slots.set(7,bucket);}
+   if(outcome==='ejected-bucket')drops.push(bucket);
+  }});return blocks.get(key);},spawnEntity(type){assert.equal(type,'minecraft:cow');return {id:'native-adult-cow',triggerEvent:event=>assert.equal(event,'minecraft:spawn_adult'),hasComponent:()=>false};},getEntities(query){assert.equal(query.type,'minecraft:item');assert.equal(query.location,undefined,'loose milk outside the former radius must be inspected');scanned++;return drops.map((stack,i)=>({id:'native-drop-'+i,getComponent:()=>({itemStack:stack})}));}};
+ const mod=await moduleAt('actions',{world:{getDimension:()=>dimension,afterEvents:{entityItemDrop:signal,entitySpawn:signal}},system:{runTimeout:resolve=>resolve()},ItemStack:class{constructor(type){constructed.push(type);assert.equal(type,'minecraft:bucket','candidate must never construct harvested output');this.typeId=type;this.amount=1;}},BlockPermutation:{resolve:()=>({})},EntityInitializationCause:{Born:'Born'}});
+ const run=()=>mod.action({identity:{probe_uuid:'mock-owned'},case:async(name,fn)=>{assert.equal(name,'native_dispenser_milk');return fn();}},'milk');
+ return {run,check(){assert.equal(pulsed,1);assert.equal(scanned,1);assert.deepEqual(constructed,['minecraft:bucket']);assert.equal(subscriptions.size,0);}};
+}
+for(const outcome of ['retained','secondary','loose','duplicate','hidden-bucket','ejected-bucket','missing'])test('Rancher milk candidate observes all native container slots and refuses loose/input output: '+outcome,async()=>{
+ const fixture=await milkFixture(outcome);
+ if(['retained','secondary'].includes(outcome))await fixture.run();else await assert.rejects(fixture.run,/milk\/bucket conservation/);
+ fixture.check();
 });

@@ -17,7 +17,7 @@
     {
       "path": "tools/rancher/harness/actions.js",
       "target": "actions.js",
-      "sha256": "1015d255d80157143941830484343b3559181fbecbcc4fb6761604ccdf54992b"
+      "sha256": "9c5873a9f3f5b084c1a5286d76047bed68a36290efc4fd509ccf666eac70572b"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",

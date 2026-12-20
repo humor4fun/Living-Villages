@@ -8,7 +8,7 @@ export function assertShear(facts) {
  return facts;
 }
 export function assertCow(facts,feed) {
- if(!Number.isSafeInteger(facts.unspent)||facts.unspent!==0||(feed?(!Array.isArray(facts.children)||facts.children.length!==1||typeof facts.children[0]!=='string'||!facts.children[0]||facts.parents?.includes(facts.children[0])):facts.milk!==1))throw Error('native '+(feed?'feeding/birth':'milk/bucket conservation')+' hypothesis failed: '+JSON.stringify(facts));
+ if(!Number.isSafeInteger(facts.unspent)||facts.unspent!==0||(feed?(!Array.isArray(facts.children)||facts.children.length!==1||typeof facts.children[0]!=='string'||!facts.children[0]||facts.parents?.includes(facts.children[0])):(facts.milk!==1||facts.looseMilk!==0)))throw Error('native '+(feed?'feeding/birth':'milk/bucket conservation')+' hypothesis failed: '+JSON.stringify(facts));
  return facts;
 }
 export async function action(probe,mode) {
@@ -39,13 +39,16 @@ export async function action(probe,mode) {
    await wait(20);for(const p of power)d.getBlock(p).setType('minecraft:air');
    // Preserve native mating window, bounded below the harness 1200 tick ceiling.
    if(mode==='feed')await wait(700);
-   const drops=d.getEntities({type:'minecraft:item',location:at,maxDistance:8}).map(e=>({id:e.id,stack:e.getComponent('minecraft:item')?.itemStack})).filter(x=>x.stack);
+   // Milk ejection anywhere in the loaded private dimension must fail; a
+   // distance cutoff cannot hide loose output from this candidate.
+   const drops=d.getEntities(mode==='milk'?{type:'minecraft:item'}:{type:'minecraft:item',location:at,maxDistance:8}).map(e=>({id:e.id,stack:e.getComponent('minecraft:item')?.itemStack})).filter(x=>x.stack);
    if(mode==='shear'){
     const wool=drops.filter(x=>x.stack.typeId.endsWith('_wool')),tool=sources[0].getItem(0);
     return assertShear({animal:parents[0].id,sheared:parents[0].hasComponent('minecraft:is_sheared'),wool:wool.reduce((n,x)=>n+x.stack.amount,0),damage:tool?.getComponent('minecraft:durability')?.damage,metadata:tool?.typeId==='minecraft:shears'&&tool.nameTag===supplied[0].nameTag&&JSON.stringify(tool.getLore())===JSON.stringify(supplied[0].getLore()),proven:wool.length>0&&wool.every(x=>{const p=proofs.get(x.id);return p?.source===parents[0].id&&p.type===x.stack.typeId&&p.amount===x.stack.amount;}),proofs:[...proofs]});
    }
-   const stacks=[...sources.map(c=>c.getItem(0)).filter(Boolean),...drops.map(x=>x.stack)];
-   return assertCow({parents:parents.map(e=>e.id),children,milk:stacks.filter(s=>s.typeId==='minecraft:milk_bucket').reduce((n,s)=>n+s.amount,0),unspent:stacks.filter(s=>s.typeId===(mode==='feed'?'minecraft:wheat':'minecraft:bucket')).reduce((n,s)=>n+s.amount,0),scope:'Exact dispenser hypothesis only; no eligibility/cooldown/custody/both-parent authority qualification'},mode==='feed');
+   const retained=[];for(const c of sources)for(let slot=0;slot<c.size;slot++){const stack=c.getItem(slot);if(stack)retained.push(stack);}
+   const loose=drops.map(x=>x.stack),stacks=[...retained,...loose];
+   return assertCow({parents:parents.map(e=>e.id),children,milk:retained.filter(s=>s.typeId==='minecraft:milk_bucket').reduce((n,s)=>n+s.amount,0),looseMilk:loose.filter(s=>s.typeId==='minecraft:milk_bucket').reduce((n,s)=>n+s.amount,0),unspent:stacks.filter(s=>s.typeId===(mode==='feed'?'minecraft:wheat':'minecraft:bucket')).reduce((n,s)=>n+s.amount,0),scope:'Exact dispenser hypothesis only; no eligibility/cooldown/custody/both-parent authority qualification'},mode==='feed');
   } finally {world.afterEvents.entityItemDrop.unsubscribe(drop);world.afterEvents.entitySpawn.unsubscribe(born);}
  });
 }
