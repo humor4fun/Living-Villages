@@ -83,3 +83,18 @@ closure without launching npm. See CANONICAL.md for fields and the complete
 sequence. Keep checkout helpers out of `--tool`/`--tool-binding`; config/guard data
 can be copied. This is static prelaunch evidence only, never slot admission, full
 gate success or approval to alter existing freezes.
+
+## New native plans (issue 273)
+
+Read [native plan preparation](../../tools/java/NATIVE_PLAN.md) for the provisional
+tracked native_plan.py adapter and exact specification/freeze sequence. It consumes
+approved hash-bound typed manifests and literal pinned runtime/environment inputs,
+produces fresh compile/unit/server observer configs, and checks the actual frozen
+argv and nested configs without launching native commands. An unused correct
+bundle config cannot satisfy a wrong observer --plan; manifest tokens must match
+the referenced file. Fresh report orchestration remains tracked and delegates
+exact case identity to verify-required-cases.py. No slot, scheduling, cache repair,
+source integration, runtime approval or release operation is provided. Adoption
+requires full exact-source gates, independent review and confirmed merge; retain
+all active/historical plans and use merged canonical_plan.py for ordinary own
+preflights. Synthetic fixtures are not full or native gates.

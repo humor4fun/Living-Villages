@@ -321,3 +321,13 @@ committed head, independent source review, then distinct exact combined gates.
 Generated guide/PDF/release work remains paused under current manager artifact
 policy. Synthetic adapter fixtures are not full gates or Minecraft/Android/Xbox
 acceptance. Full tests require a slot; never self-admit from this static result.
+
+## Native preparation and actual-argv validation (issue 273)
+
+The provisional [native plan adapter](../java/NATIVE_PLAN.md) prepares the narrow
+offline compile/unit/server template with explicit approved typed manifests and
+validates every actual frozen argv/config binding. It also retains fresh report
+collection in tracked code using the existing exact required-case verifier.
+Preparation/static validation never launches native commands or grants admission.
+Adopt only after full own gates, independent review and confirmed merge. Keep
+ordinary own npm plans on merged canonical_plan.py and historical freezes intact.
