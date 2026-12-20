@@ -54,6 +54,8 @@ public final class VillageCommands {
                                       SettlementRuntime.nearest(
                                           p.getServerWorld(), p.getBlockPos(), 128))));
           PublicSpaceCommands.attach(root);
+          root.then(literal("readreport").executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,1)))
+              .then(argument("page",IntegerArgumentType.integer(1,256)).executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,IntegerArgumentType.getInteger(c,"page"))))));
           root.then(literal("claimvictory").then(argument("settlement", StringArgumentType.word())
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(

@@ -38,6 +38,11 @@ final class RouteInventoryPlan {
       Inventory output,
       BlockPos outputAt,
       int slot) {
+    return plan(w,worker,cost,wear,output,outputAt,slot,null,null);
+  }
+
+  static List<Change> plan(ServerWorld w,WorkerEntity worker,Map<String,Integer> cost,boolean wear,
+      Inventory output,BlockPos outputAt,int slot,String reportId,String reportPayload) {
     FactionCustody.requireIdle(worker);
     if (!RouteNativeCustody.packAvailable(worker))
       throw new IllegalArgumentException("Original route pack is privately held; finish recovery first");
@@ -58,6 +63,7 @@ final class RouteInventoryPlan {
             break;
           }
     }
+    if(reportPayload!=null){var books=ExplorerExpeditions.books(pack,reportId);if(books.size()!=1)throw new IllegalArgumentException("Restore exactly one original native report book before writing");int reportSlot=books.get(0);pack.setStack(reportSlot,ExplorerReport.updatedBook(pack.getStack(reportSlot),reportPayload));}
     var changes = new ArrayList<Change>();
     if (output != null) {
       var target = copy(output);

@@ -1,26 +1,10 @@
+import {expedition,drive} from './explorer-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {workerFixture,SupplyItem,world} from './worker-fixtures.mjs';
-import {nativeInventory} from './native-inventory-fixture.mjs';
-import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {createWorkerExploration} from '../packs/living_villages_bp/scripts/worker-exploration.js';
 import {observeExplorer,retainExplorerEvidence,explorerReports,validateExplorerSurvey} from '../packs/living_villages_bp/scripts/explorer-evidence.js';
 const air={isAir:true,typeId:'minecraft:air'};
-function expedition(){
- const s=workerFixture();nativeInventory(s.r,s.actor.inventory,'pack');
- const spawn=s.r.dimension.spawnEntity.bind(s.r.dimension);s.r.dimension.spawnEntity=(type,at)=>{const e=spawn(type,at);if(type==='living_villages:farmer_custody')nativeInventory(s.r,e.inventory,'custody');return e;};
- const home={id:'house_garden',variant:'low',origin:{x:20,y:63,z:20}};s.v.completed=[home];const h=housingSlots([home])[0],bed={x:Math.floor(h.location.x),y:h.location.y,z:Math.floor(h.location.z)};
- s.read(bed).setType('minecraft:bed');s.read({...bed,z:bed.z+1}).setType('minecraft:bed');s.v.residents=[{id:s.job.id,kind:'custom',role:'explorer',home:{building:h.building,bed:h.bed}}];
- s.depot={x:-2,y:64,z:2};nativeInventory(s.r,s.chest(s.depot),'archive');
- const copyBook=(book)=>{const clone=book.clone.bind(book);book.properties={};book.getDynamicProperty=k=>book.properties[k];book.setDynamicProperty=(k,v)=>{book.properties[k]=v;};book.getDynamicPropertyIds=()=>Object.keys(book.properties);book.clone=()=>{const next=copyBook(clone());next.properties={...book.properties};next.nativePages=book.nativePages;return next;};return book;};
- const set=s.actor.inventory.setItem.bind(s.actor.inventory);s.actor.inventory.setItem=(slot,item)=>set(slot,item?.typeId==='minecraft:writable_book'&&!item.setDynamicProperty?copyBook(item):item);
- for(const [id,n] of Object.entries({iron_shovel:1,compass:1,writable_book:1,bread:9,torch:5,paper:1,ink_sac:1}))s.give(id,n);
- s.put({...s.job,role:'explorer',store:s.depot});s.exploration=createWorkerExploration({...s.api,roads:{all:()=>[]}});
- s.configure=()=>s.exploration.expeditions.configure(s.records.get(s.job.id),s.v,s.actor,'all',1);
- s.step=()=>s.exploration.expeditions.step(s.records.get(s.job.id),s.v,s.actor,100);
- s.trail=()=>s.exploration.getTrail(s.records.get(s.job.id).task.trail);s.configure();return s;
-}
-function drive(s,predicate,limit=600){for(let n=0;n<limit&&!predicate();n++)s.step();assert(predicate(),'bounded fixture failed to reach expected stage');}
 const count=(s,id)=>{let n=0;for(let i=0;i<s.actor.inventory.size;i++){const item=s.actor.inventory.getItem(i);if(item?.typeId==='minecraft:'+id)n+=item.amount;}return n;};
 test('Explorer rays inspect at most two exposed cells, stop at walls and never report buried or unloaded resources',()=>{
  const reads=[],read=p=>{reads.push({...p});if(p.x===1)return {isAir:false,typeId:'minecraft:stone'};if(p.x===2)return {isAir:false,typeId:'minecraft:diamond_ore'};if(p.z===1)return undefined;if(p.y===-1)return {isAir:false,typeId:'minecraft:deepslate_iron_ore'};return air;};

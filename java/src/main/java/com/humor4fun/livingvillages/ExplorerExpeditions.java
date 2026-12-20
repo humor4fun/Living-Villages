@@ -12,10 +12,11 @@ public final class ExplorerExpeditions {
   static java.util.List<Integer> books(net.minecraft.inventory.Inventory inv,String id){
     var result=new ArrayList<Integer>();for(int i=0;i<inv.size();i++){var stack=inv.getStack(i);var data=stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();if(stack.isOf(Items.WRITABLE_BOOK)&&data.getString("living_villages:explorer_report").equals(id))result.add(i);}return result;
   }
-  static void book(WorkerEntity a,JsonObject t,JsonObject s){
+  static void book(ServerWorld w,WorkerEntity a,JsonObject t,JsonObject s){
     String id=WorkerRoutes.text(t,"id");if(books(a.pack(),id).isEmpty()&&WorkerRoutes.text(s,"stage").equals("preparing")){
-      for(int i=0;i<a.pack().size();i++){var stack=a.pack().getStack(i);if(!stack.isOf(Items.WRITABLE_BOOK))continue;var data=stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();if(data.contains("living_villages:explorer_report"))continue;var marked=stack.copy();data.putString("living_villages:explorer_report",id);marked.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(data));a.pack().setStack(i,marked);break;}
-    }if(books(a.pack(),id).size()!=1)throw new IllegalArgumentException("Restore exactly one original native report book in the carried pack");
+      for(int i=0;i<a.pack().size();i++){var stack=a.pack().getStack(i);if(!stack.isOf(Items.WRITABLE_BOOK))continue;var data=stack.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).copyNbt();if(data.contains("living_villages:explorer_report"))continue;var marked=stack.copy();data.putString("living_villages:explorer_report",id);marked.set(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(data));a.pack().setStack(i,ExplorerReport.updatedBook(marked,ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString()))));break;}
+    }if(books(a.pack(),id).size()==1){int slot=books(a.pack(),id).get(0);var original=a.pack().getStack(slot);if(!original.getOrDefault(net.minecraft.component.DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.DEFAULT).contains(ExplorerReport.PAYLOAD))a.pack().setStack(slot,ExplorerReport.updatedBook(original,ExplorerReport.encode(ExplorerReport.build(t,w.getRegistryKey().getValue().toString()))));}
+    if(books(a.pack(),id).size()!=1)throw new IllegalArgumentException("Restore exactly one original native report book in the carried pack");
   }
   static JsonObject active(ServerWorld w,WorkerEntity a){
     for(var raw:WorkerRoutes.rows(w,"trails")){var t=raw.getAsJsonObject();if(t.has("survey")&&!WorkerRoutes.text(t.getAsJsonObject("survey"),"stage").equals("delivered")&&WorkerRoutes.text(t.getAsJsonObject("survey"),"staff").equals(a.getUuidAsString()))return t;}return null;
@@ -48,7 +49,7 @@ public final class ExplorerExpeditions {
       if(kind!=null&&(objective.equals("all")||objective.equals(kind))){var row=new JsonObject();row.addProperty("key",p.getX()+","+p.getY()+","+p.getZ()+":"+type);row.addProperty("at",p.asLong());row.addProperty("type",type);row.addProperty("kind",kind);rows.add(row);}break;
     }return rows;
   }
-  static void change(ServerWorld w,JsonObject t,JsonObject next){t.add("survey",next);WorkerRoutes.save(w);}
+  static void change(ServerWorld w,JsonObject t,JsonObject next){var a=WorkerRoutes.worker(w,WorkerRoutes.text(t,"staff"));WorkerRoutes.action(w,t,a,Map.of(),new JsonArray(),()->t.add("survey",next));}
   static void spend(ServerWorld w,JsonObject t,WorkerEntity a,Map<String,Integer> cost,JsonObject next){WorkerRoutes.action(w,t,a,cost,new JsonArray(),()->t.add("survey",next));}
   public static void step(ServerWorld w,JsonObject town,WorkerEntity a){
     var t=active(w,a);if(t==null)throw new IllegalArgumentException("Choose an expedition with /livingvillages explore <worker> <objective> <bearing>");
@@ -56,13 +57,13 @@ public final class ExplorerExpeditions {
     var s=t.getAsJsonObject("survey");WorkerEngine.status(a,"Explorer "+WorkerRoutes.text(s,"stage"));String stage=WorkerRoutes.text(s,"stage");
     if(stage.equals("delivered"))throw new IllegalArgumentException("Explorer report delivered; read archive findings in Routes and supply orders");
     if(!FarmerOrders.housed(w,town,a))throw new IllegalArgumentException("Explorer needs an intact assigned home bed");
-    WorkerRoutes.tool(a,ShovelItem.class);WorkerRoutes.supplies(a.pack(),Map.of("compass",1));book(a,t,s);
+    WorkerRoutes.tool(a,ShovelItem.class);WorkerRoutes.supplies(a.pack(),Map.of("compass",1));book(w,a,t,s);
     if(stage.equals("preparing")){WorkerRoutes.supplies(a.pack(),Map.of("bread",1+2*(WorkerRoutes.number(s,"budget")/16),"torch",1+WorkerRoutes.number(s,"budget")/16,"paper",1,"ink_sac",1));var next=s.deepCopy();next.addProperty("stage","outbound");spend(w,t,a,Map.of("paper",1,"ink_sac",1),next);return;}
     var points=t.getAsJsonArray("points");var current=BlockPos.fromLong(points.get(points.size()-1).getAsLong());
     if(stage.equals("outbound")){
       if(s.has("pending")){var target=WorkerRoutes.point(s,"pending");String state=safe(w,target,a);
         if(!state.equals("walkable")){var next=s.deepCopy();next.remove("pending");next.addProperty("stage","returning");next.addProperty("cursor",points.size()-1);segment(next,current,target,state);change(w,t,next);return;}
-        if(!arrived(a,target)){walk(a,target);return;}points.add(target.asLong());s.remove("pending");WorkerRoutes.save(w);return;
+        if(!arrived(a,target)){walk(a,target);return;}WorkerRoutes.action(w,t,a,Map.of(),new JsonArray(),()->{points.add(target.asLong());s.remove("pending");});return;
       }
       if(!arrived(a,current))throw new IllegalArgumentException("Explorer displaced; bring it back to the last walked point");
       int index=points.size()-1;

@@ -1,7 +1,8 @@
+import {EXPLORER_BOOK_ID,EXPLORER_PAYLOAD,physicalReport,encodePhysicalReport,writeItemReport,itemReport} from './explorer-report.js';
 import {EXPLORER_OBJECTIVES,EXPLORER_LIMITS,observeExplorer,retainExplorerEvidence,explorerReports} from './explorer-evidence.js';
 import {workerDistance} from './worker-catalog.js';
 import {farmerHoused} from './farmer-plan.js';
-const BOOK_KEY='living_villages:explorer_report';
+const BOOK_KEY=EXPLORER_BOOK_ID;
 const directions=[[0,-1],[1,0],[0,1],[-1,0]],point=a=>({x:a[0],y:a[1],z:a[2]}),coords=p=>[p.x,p.y,p.z];
 const floor=p=>({x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)});
 const arrived=(actor,p)=>workerDistance(actor.location,{x:p.x+.5,y:p.y,z:p.z+.5})<.7;
@@ -24,7 +25,13 @@ export function createExplorerExpeditions(api){
   api.saveTrail({version:1,id,from:v.id,to:null,direction,goal:[start.x+dx*budget,start.y,start.z+dz*budget],points:[coords(start)],complete:false,road:null,survey:{version:1,staff:job.id,objective,budget,archive:{...job.store},revision:0,stage:'preparing',cursor:0,sampled:-1,observations:[],segments:[],pending:null}});
   return put({...job,surveyActive:true,task:{kind:'explore',trail:id},expeditions:n+1});
  }
- function publish(job,t,s){return api.saveTrail({...t,survey:s});}
+ function publish(job,t,s,points=t.points){
+  const next={...t,points,survey:{...s,reportRevision:(t.survey.reportRevision??0)+1}},raw=encodePhysicalReport(physicalReport(next));
+  let inventory=stores.container({entity:job.id}),slots=books(inventory,t.id);
+  if(!slots.length&&s.stage==='delivered'&&job.surveyDelivery){inventory=stores.container(s.archive);slots=books(inventory,t.id);}
+  if(slots.length!==1)throw Error('Restore exactly one original report book to its native owner before writing');
+  writeItemReport(inventory,slots[0],raw);return api.saveTrail(next);
+ }
  function books(inv,id){const found=[];for(let i=0;i<inv.size;i++){const item=inv.getItem(i);if(item?.typeId==='minecraft:writable_book'&&item.getDynamicProperty?.(BOOK_KEY)===id)found.push(i);}return found;}
  function finishDelivery(job,t){
   const s=t.survey,from=stores.container({entity:job.id}),to=stores.container(s.archive),carried=books(from,t.id),delivered=books(to,t.id);
@@ -43,6 +50,7 @@ export function createExplorerExpeditions(api){
   return put({...job,surveyUpdate:null});
  }
  function spend(job,t,cost,next){
+  encodePhysicalReport(physicalReport({...t,survey:{...next,reportRevision:(t.survey.reportRevision??0)+1}}));
   const plan=stores.plan([{entity:job.id}],cost);
   return stores.commit(job,{...plan,blocks:[],conservative:true,next:{surveyUpdate:{trail:t.id,survey:{...next,revision:t.survey.revision+1}}}});
  }
@@ -57,10 +65,12 @@ export function createExplorerExpeditions(api){
   stores.plan([bag],{},[],i=>i.typeId.endsWith('_shovel'));
   if(!counts['minecraft:compass'])throw Error('Carry a real compass for mapping');
   const inv=stores.container(bag);let carried=books(inv,t.id);
-  if(s.stage==='preparing'&&!carried.length){let slot=-1;for(let i=0;i<inv.size;i++){const book=inv.getItem(i);if(book?.typeId==='minecraft:writable_book'&&book.getDynamicProperty?.(BOOK_KEY)===undefined){slot=i;break;}}
+  if(s.stage==='preparing'&&!carried.length){let slot=-1;for(let i=0;i<inv.size;i++){const book=inv.getItem(i);if(book?.typeId==='minecraft:writable_book'&&book.getDynamicProperty?.(BOOK_KEY)===undefined&&book.getDynamicProperty?.(EXPLORER_PAYLOAD)===undefined){slot=i;break;}}
    if(slot<0)throw Error('Carry an unassigned native writable book for the report');const book=inv.getItem(slot);if(typeof book.setDynamicProperty!=='function')throw Error('Native book identity API unavailable; book retained');book.setDynamicProperty(BOOK_KEY,t.id);inv.setItem(slot,book);carried=books(inv,t.id);
   }
   if(carried.length!==1)throw Error('Restore the original native report book in the carried pack');
+  if(inv.getItem(carried[0]).getDynamicProperty(EXPLORER_PAYLOAD)===undefined)writeItemReport(inv,carried[0],encodePhysicalReport(physicalReport(t)));
+  itemReport(inv.getItem(carried[0]));
   if(s.stage==='preparing'){
    for(const [id,n] of Object.entries({bread:1+2*Math.floor((s.budget??64)/16),torch:1+Math.floor((s.budget??64)/16),paper:1,ink_sac:1}))if((counts['minecraft:'+id]??0)<n)throw Error('Expedition departure needs '+n+' '+id+' in the carried pack');
    spend(job,t,{paper:1,ink_sac:1},{...s,stage:'outbound'});return;
@@ -71,19 +81,19 @@ export function createExplorerExpeditions(api){
     if(state!=='walkable'){publish(job,t,{...s,pending:null,stage:'returning',cursor:path.length-1,segments:[...s.segments,{from:path.at(-1),to:s.pending,state}]});return;}
     if(!arrived(actor,target)){go(job,actor,target,now);return;}
     // Appending requires an actual adjacent arrival, never navigation acceptance.
-    api.saveTrail({...t,points:[...path,s.pending],survey:{...s,pending:null}});return;
+    publish(job,t,{...s,pending:null},[...path,s.pending]);return;
    }
    if(!arrived(actor,current))throw Error('Explorer displaced from recorded trail; bring it back to the last walked point');
    const index=path.length-1;
    if(s.sampled!==index){
     const sample=observeExplorer(read,current,s.objective);
-    let observations;try{observations=retainExplorerEvidence(s.observations,sample.observations,index);}catch{publish(job,t,{...s,stage:'returning',cursor:index,reason:'Observation budget reached; retained evidence is full'});return;}
+    let observations;try{observations=retainExplorerEvidence(s.observations,sample.observations,index);encodePhysicalReport(physicalReport({...t,survey:{...s,observations}}));}catch{publish(job,t,{...s,stage:'returning',cursor:index,reason:'Observation budget reached; retained evidence is full'});return;}
     const next={...s,sampled:index,observations,...(sample.unknown?{incompleteSurvey:true}:{})};
     if(index%16===0){spend(job,t,{bread:1,torch:1},next);return;}
     publish(job,t,next);return;
    }
    const destination=api.getVillages().find(other=>other.id!==v.id&&workerDistance(other.center,current)<24)??api.discover?.(current,v);
-   if(destination&&destination.id!==v.id){api.saveTrail({...t,to:destination.id,complete:true,survey:{...s,stage:'returning',cursor:index,reason:'Physically reached a loaded settlement connection'}});return;}
+   if(destination&&destination.id!==v.id){publish(job,{...t,to:destination.id,complete:true},{...s,stage:'returning',cursor:index,reason:'Physically reached a loaded settlement connection'});return;}
    if(index&&index%48===0)api.considerSite?.(job,v,current,t.id);
    if(index>=(s.budget??64)){publish(job,t,{...s,stage:'returning',cursor:index,reason:'Bounded objective completed; terrain beyond endpoint unknown'});return;}
    const [dx,dz]=directions[t.direction];let target=null,unknown=false;

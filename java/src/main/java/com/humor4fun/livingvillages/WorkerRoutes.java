@@ -189,16 +189,20 @@ public final class WorkerRoutes {
         throw new IllegalArgumentException(
             "Route changed or protected; preserve original blocks and stores");
     }
-    var changes = RouteInventoryPlan.plan(w, a, cost, !edits.isEmpty(), output, outputAt, slot);
     var state = SettlementState.get(w);
     var before = RoutePersistence.capture(state);
     JsonObject after;
+    int reportRevision=order.has("survey")?(order.getAsJsonObject("survey").has("reportRevision")?number(order.getAsJsonObject("survey"),"reportRevision"):0)+1:0;
     try {
       finish.run();
+      if(order.has("survey"))order.getAsJsonObject("survey").addProperty("reportRevision",reportRevision);
       after = RoutePersistence.capture(state);
     } finally {
       RoutePersistence.restore(state, before);
     }
+    String reportPayload=null;
+    if(order.has("survey"))reportPayload=ExplorerReport.encode(ExplorerReport.build(after.getAsJsonObject("routes").getAsJsonObject("trails").getAsJsonObject(text(order,"id")),w.getRegistryKey().getValue().toString()));
+    var changes=RouteInventoryPlan.plan(w,a,cost,!edits.isEmpty(),output,outputAt,slot,order.has("survey")?text(order,"id"):null,reportPayload);
     try {
       var record =
           RouteJournal.prepare(RoutePersistence.disk(w), edits, before, after, text(order, "id"));
