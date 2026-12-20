@@ -59,6 +59,14 @@ public final class VillageCommands {
           root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+          var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
+          expeditionBearing.executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
+          }));
+          expeditionBearing.then(argument("budget",IntegerArgumentType.integer(64,1000)).executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"),IntegerArgumentType.getInteger(c,"budget"));
+          })));
+          root.then(literal("explore").then(argument("worker",IntegerArgumentType.integer(1,128)).then(argument("objective",StringArgumentType.word()).then(expeditionBearing))));
           for (String command : List.of("road", "found"))
             root.then(
                 literal(command)

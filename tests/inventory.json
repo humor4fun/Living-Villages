@@ -274,5 +274,9 @@
   {
     "path": "tests/gardener.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/explorer.test.js",
+    "weight": 1
   }
 ]

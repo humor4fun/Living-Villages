@@ -1,4 +1,5 @@
 import {validateGarden} from './gardener.js';
+import {validateExplorerSurvey} from './explorer-evidence.js';
 import {validateCropPlan} from './farmer-plan.js';
 import {validateStockRules} from "./storekeeper.js";
 import {JOBS} from "./jobs.js";
@@ -15,6 +16,9 @@ const address=p=>p&&((text(p.entity)&&Object.keys(p).length===1)||workerPosition
 const item=i=>i===null||i&&text(i.typeId)&&integer(i.amount,64)&&i.amount>0&&(i.damage===undefined||integer(i.damage,65535));
 const block=b=>b&&text(b.type)&&b.states&&typeof b.states==="object"&&!Array.isArray(b.states)&&Object.values(b.states).every(s=>typeof s==="string"||typeof s==="boolean"||Number.isInteger(s));
 export function validateWorker(r){
+ if(r?.surveyDelivery&&!text(r.surveyDelivery.trail))fail();
+ if(r?.surveyActive!==undefined&&typeof r.surveyActive!=='boolean')fail();
+ if(r?.surveyUpdate){if(!text(r.surveyUpdate.trail))fail();validateExplorerSurvey(r.surveyUpdate.survey);}
  if(r?.garden)validateGarden(r.garden);
  if(r?.cropPlan)validateCropPlan(r.cropPlan);
  if(r?.farmOwner!==undefined&&!text(r.farmOwner)||r?.farmReceipt!==undefined&&!integer(r.farmReceipt))fail();
@@ -40,5 +44,5 @@ export function validateWorker(r){
  validateInfrastructure(r);return r;
 }
 export function validateWorkforce(s){if(s?.stockRules)validateStockRules(s.stockRules);if(s?.upgrades!==undefined&&typeof s.upgrades!=="boolean")fail();if(!s||s.version!==1||!text(s.village)||typeof s.enabled!=="boolean"||typeof s.automatic!=="boolean"||typeof s.quarryLicense!=="boolean"||!Array.isArray(s.public)||s.public.length>8||s.public.some(p=>!workerPosition(p))||s.nextAssignment!==undefined&&!integer(s.nextAssignment))fail();return s;}
-export function validateTrail(t){if(!t||t.version!==1||!text(t.id)||!text(t.from)||t.to!==null&&!text(t.to)||!integer(t.direction,3)||!coords(t.goal)||typeof t.complete!=="boolean"||!Array.isArray(t.points)||!t.points.length||t.points.length>WORKER.trailLength||t.points.some(p=>!coords(p))||t.road!==null&&!text(t.road))fail();for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i];if(Math.abs(a[0]-b[0])+Math.abs(a[2]-b[2])!==1||Math.abs(a[1]-b[1])>1)fail();}return t;}
+export function validateTrail(t){if(!t||t.version!==1||!text(t.id)||!text(t.from)||t.to!==null&&!text(t.to)||!integer(t.direction,3)||!coords(t.goal)||typeof t.complete!=="boolean"||!Array.isArray(t.points)||!t.points.length||t.points.length>WORKER.trailLength||t.points.some(p=>!coords(p))||t.road!==null&&!text(t.road))fail();for(let i=1;i<t.points.length;i++){const a=t.points[i-1],b=t.points[i];if(Math.abs(a[0]-b[0])+Math.abs(a[2]-b[2])!==1||Math.abs(a[1]-b[1])>1)fail();}if(t.survey)validateExplorerSurvey(t.survey,t.points);return t;}
 export function validateFoundingSite(s){if(!s||s.version!==1||!text(s.id)||!text(s.from)||!coords(s.at)||!text(s.trail)||typeof s.marked!=="boolean"||s.claimed!==null&&!text(s.claimed)||s.marker&&!workerPosition(s.marker))fail();validatePalette(s.palette);return s;}

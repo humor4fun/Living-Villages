@@ -152,7 +152,7 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
-        if (w.getTimeOfDay() % 24000 >= 12000) {
+        if (w.getTimeOfDay() % 24000 >= 12000 && !(worker.role().equals("explorer") && ExplorerExpeditions.active(w,worker)!=null)) {
           if (worker.getBrain().getOptionalRegisteredMemory(MemoryModuleType.HOME).isPresent())
             go(
                 worker,

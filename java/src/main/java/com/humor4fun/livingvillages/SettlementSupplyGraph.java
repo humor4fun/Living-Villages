@@ -200,6 +200,7 @@ public final class SettlementSupplyGraph {
       // Reuse the same read-only supported-order predicate as WorkerEngine.
       boolean reserved=ServiceEngine.assigned(world,worker);
       boolean ready=!reserved&&observed&&site&&tool&&(!needsOutput||space)&&!flag(town,"workersPaused")&&world.getTimeOfDay()%24000<12000;
+      if(role.equals("explorer")){String why=ExplorerExpeditions.readiness(world,town,worker);service(s,"service:explorer_surveys",!reserved&&why==null&&status.startsWith("Explorer "),why==null?status:why,uuid,null);}
       service(s,"service:work:"+role,ready,reserved?"Assigned to a depot delivery; see Service orders.":!tool?"Supply a usable "+requiredTool(role)+(role.equals("ranger")?" and arrows":"")+" in this worker’s pack.":needsOutput&&!space?"Free output capacity in the worker pack.":status.isBlank()?"Awaiting a verified current field duty.":status,uuid,null);
     }
     for (JsonElement e:array(town,"stores"))stores.add(BlockPos.fromLong(e.getAsLong()));

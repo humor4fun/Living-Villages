@@ -54,6 +54,7 @@ public final class RouteRules {
         var r = e.getAsJsonObject();
         if (!ids.add(r.get("id").getAsString()))
           throw new IllegalArgumentException("Duplicate route identity");
+        if(r.has("survey"))ExplorerEvidence.validate(r.getAsJsonObject("survey"),r.getAsJsonArray("points").size());
         if (r.has("points")
             && (r.getAsJsonArray("points").isEmpty()
                 || r.getAsJsonArray("points").size()
