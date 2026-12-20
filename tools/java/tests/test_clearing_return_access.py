@@ -59,8 +59,13 @@ class ReturnAccessTests(unittest.TestCase):
         fixture = FIXTURE.read_text()
         self.assertIn('for(String dimension:List.of("width","height","depth"))', fixture)
         failure = fixture.split('LV_CLEARING_SUPPORT_FAILURE', 1)[1]
-        for operation in ['worker.discard()', 'towns.remove(town)', 'checkpoint(w)', 'setChunkForced(cp.x,cp.z,false)', 'throw new RuntimeException(ex)']:
+        for operation in ['done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker)', 'setChunkForced(cp.x,cp.z,false)', 'throw failure;']:
             self.assertIn(operation, failure)
+        helper = (ROOT/'java/src/gametest/java/com/humor4fun/livingvillages/ClearingFixtureJobs.java').read_text()
+        for operation in ['worker.discard()', 'if(towns.get(n)==town)towns.remove(n)', 'towns.get(n)!=foreign.get(n)', 'checkpoint(w)']:
+            self.assertIn(operation, helper)
+        self.assertIn('done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);',fixture)
+        self.assertNotIn('towns.remove(town)',fixture)
         self.assertNotIn('towns.clear()', fixture)
         self.assertIn('Every commissioned cell has retained raw physical source proof', fixture)
 

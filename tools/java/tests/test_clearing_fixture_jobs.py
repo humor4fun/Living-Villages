@@ -39,6 +39,8 @@ def audit(sources):
         code, _ = v.java_views(source)
         if re.search(r'\btowns\s*\.\s*add\s*\(', code):
             raise AssertionError('Unguarded live publication in ' + file)
+        if re.search(r'\btowns\s*\.\s*(?:remove|clear)\s*\(', code):
+            raise AssertionError('Unchecked live cleanup in ' + file)
         count = len(re.findall(r'ClearingFixtureJobs\s*\.\s*publish\s*\(', code))
         sites = [site for site in SITES if site[0] == file]
         if count != len(sites): raise AssertionError('Unaccounted fixture publisher in ' + file)
@@ -75,6 +77,9 @@ class FixtureJobsTests(unittest.TestCase):
         changed = dict(self.sources)
         changed['ClearingSourceGameTests.java'] = changed['ClearingSourceGameTests.java'].replace('template.addProperty("width",130)', 'template.addProperty("width",129)', 1)
         with self.assertRaisesRegex(AssertionError, 'Wrong declared'): audit(changed)
+        changed = dict(self.sources)
+        changed['ClearingSupportGameTests.java'] = changed['ClearingSupportGameTests.java'].replace('ClearingFixtureJobs.cleanup(w,town,worker)', 'SettlementState.get(w).towns.remove(town)', 1)
+        with self.assertRaisesRegex(AssertionError, 'Unchecked live cleanup'): audit(changed)
 
     def test_authored_extents_cover_cells_without_changing_world_harvest_positions(self):
         underground = [(x,y+1,0) for x in range(15,21) for y in range(2)]
@@ -100,11 +105,17 @@ class FixtureJobsTests(unittest.TestCase):
         for text in ['if(towns.get(n)==town)towns.remove(n)', 'towns.get(n)!=foreign.get(n)', 'worker.discard()', 'failure.addSuppressed(cleanup)', 'return new RuntimeException(failure)']:
             self.assertIn(text, helper)
         self.assertNotIn('towns.clear()', helper)
-        for file,method in list(SITES)[:4]:
+        for file,method in SITES:
             text=body(self.sources[file],method)
             if method in ['nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore','frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign']:
                 self.assertIn('catch(Exception|Error ex)', text)
                 self.assertIn('done[0]=true;throw ClearingFixtureJobs.failed(', text)
+            elif method == 'run':
+                self.assertIn('done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);',text)
+                self.assertIn('done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker);',text)
+                self.assertEqual(text.count('w.setChunkForced(cp.x,cp.z,false)'),4)
+                self.assertNotIn('worker.discard()',text)
+                self.assertNotIn('towns.remove',text)
             else:self.assertIn('try(var fixture=ClearingFixtureJobs.publish(c,town))',text)
         self.assertIn('@Override public void close(){cleanup(world,town,workers);}',helper)
         self.assertIn('++ticks[0]<(blocked?1100:2800)',self.sources['ClearingSupportGameTests.java'])

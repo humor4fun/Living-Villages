@@ -101,14 +101,14 @@ public class ClearingSupportGameTests implements FabricGameTest {
         var physical=inventory(w,output,ClearingRecovery.disk(w,output));int count=0;for(int slot=0;slot<physical.size();slot++)if(physical.getStack(slot).isOf(Items.COBBLESTONE)||physical.getStack(slot).isOf(Items.DIAMOND))count+=physical.getStack(slot).getCount();c.assertEquals(count,positions.size(),"Actual physical output in addition to native receipts");c.assertFalse(job.has("clearingRequired"),"Only full clearance releases construction");
       }
       var proof=new NbtCompound();proof.putString("case",scenario);proof.put("trace",trace);proof.put("sources",sourceProofs);proof.put("credits",creditProofs);proof.put("tools",toolProofs);proof.put("output",ClearingRecovery.disk(w,output));proof.putLong("firstProposal",firstProposal[0]);proof.putLong("firstIssued",firstIssued[0]);var file=w.getServer().getSavePath(WorldSavePath.ROOT).resolve("living_villages/access-fixtures/"+order+".nbt");CustodyJournal.write(file,proof);
-      LivingVillages.LOGGER.info("LV_CLEARING_SUPPORT_NATIVE case={} proposal={} firstIssued={} proof={}",scenario,firstProposal[0],firstIssued[0],file);done[0]=true;worker.discard();SettlementState.get(w).towns.remove(town);SettlementState.get(w).checkpoint(w);for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}c.complete();
+      LivingVillages.LOGGER.info("LV_CLEARING_SUPPORT_NATIVE case={} proposal={} firstIssued={} proof={}",scenario,firstProposal[0],firstIssued[0],file);done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}c.complete();
     }catch(ClearingHarvest.Wait pendingAccess){}catch(Exception|Error ex){
       LivingVillages.LOGGER.error("LV_CLEARING_SUPPORT_FAILURE case={} worker={} order={} proposal={} sourceProofs={} creditProofs={} toolProofs={}",scenario,worker.getPos(),o,ClearingAccess.proposal(w,worker.getUuid()),sourceProofs.getKeys(),creditProofs.getKeys(),toolProofs.getKeys(),ex);
       // A failed async case must retain its raw files/receipts but cannot leave
       // a live settlement/worker to contaminate later unrelated server cases.
-      done[0]=true;worker.discard();SettlementState.get(w).towns.remove(town);SettlementState.get(w).checkpoint(w);
+      done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker);
       for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}
-      throw new RuntimeException(ex);
+      throw failure;
     }});
     }catch(Exception|Error setupFailure){
       var failure=ClearingFixtureJobs.failed(w,town,setupFailure,worker);
