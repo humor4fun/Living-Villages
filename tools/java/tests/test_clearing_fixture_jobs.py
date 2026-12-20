@@ -1,0 +1,113 @@
+"""Exhaustive owned live-job admission audit; static/model checks, not native proof."""
+import importlib.util
+import json
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[3]
+FIXTURES = ROOT / 'java/src/gametest/java/com/humor4fun/livingvillages'
+spec = importlib.util.spec_from_file_location('fixture_job_views', ROOT/'tools/java/verify-required-cases.py')
+v = importlib.util.module_from_spec(spec); spec.loader.exec_module(v)
+
+
+def body(source, name):
+    code, _ = v.java_views(source)
+    m = re.search(r'\b' + re.escape(name) + r'\s*\([^)]*\)\s*(?:throws[^{}]+)?\{', code)
+    if not m: raise AssertionError('Missing authored method ' + name)
+    depth = 1
+    for end in range(m.end(), len(code)):
+        depth += (code[end] == '{') - (code[end] == '}')
+        if depth == 0: return source[m.end():end]
+    raise AssertionError('Unclosed authored method')
+
+
+# Every site that publishes an active job into a real shared ServerWorld town
+# registry. Detached JUnit NBT migration models never publish to such a world.
+SITES = {
+    ('ClearingApproachGameTests.java', 'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore'): (21, 3, 1),
+    ('ClearingApproachGameTests.java', 'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders'): (1, 2, 1),
+    ('ClearingSourceGameTests.java', 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign'): (3, 4, 6),
+    ('ClearingSourceGameTests.java', 'largeFinalPlotScanRestartsAfterAnAlreadyInspectedNativeCellChanges'): (130, 2, 1),
+    ('ClearingSupportGameTests.java', 'run'): None,  # Declared real cottage-parlor bounds, independently checked by its layout guard.
+}
+
+
+def audit(sources):
+    found = set()
+    for file, source in sources.items():
+        code, _ = v.java_views(source)
+        if re.search(r'\btowns\s*\.\s*add\s*\(', code):
+            raise AssertionError('Unguarded live publication in ' + file)
+        count = len(re.findall(r'ClearingFixtureJobs\s*\.\s*publish\s*\(', code))
+        sites = [site for site in SITES if site[0] == file]
+        if count != len(sites): raise AssertionError('Unaccounted fixture publisher in ' + file)
+        for site in sites:
+            text = body(source, site[1]); dims = SITES[site]
+            if 'ClearingFixtureJobs.publish(c,town' not in text: raise AssertionError('Missing admission ' + str(site))
+            if dims is not None:
+                actual = tuple(int(re.search(r'template\.addProperty\("'+key+r'",(\d+)\)', text).group(1)) for key in ('width','height','depth')) if site[1] != 'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders' else tuple(int(re.search(r'\\"'+key+r'\\":(\d+)', text).group(1)) for key in ('width','height','depth'))
+                if actual != dims: raise AssertionError('Wrong declared dimensions ' + str(site))
+            found.add(site)
+    if found != set(SITES): raise AssertionError('Missing owned publication sites')
+    return found
+
+
+class FixtureJobsTests(unittest.TestCase):
+    def setUp(self):
+        self.sources = {p.name:p.read_text() for p in FIXTURES.glob('Clearing*GameTests.java')}
+
+    def test_all_owned_synthetic_live_job_publishers_are_accounted_and_admitted(self):
+        self.assertEqual(audit(self.sources), set(SITES))
+        helper = (FIXTURES/'ClearingFixtureJobs.java').read_text()
+        self.assertLess(helper.index('Fixture dimensions must be positive'), helper.index('towns.add(town)'))
+        self.assertLess(helper.index('Fixture cell escapes declared dimensions'), helper.index('towns.add(town)'))
+        for assertion in ['PublicSpaces.within(bounds,at,0)', 'PublicSpaces.reserved(w,origin,null)', 'job.add("project",project)', 'intValueExact()', 'isNumber()']:
+            self.assertIn(assertion, helper)
+
+    def test_schema_drift_or_new_unchecked_publisher_cannot_hide_in_the_audit(self):
+        changed = dict(self.sources)
+        changed['ClearingApproachGameTests.java'] = changed['ClearingApproachGameTests.java'].replace('template.addProperty("width",21);', '', 1)
+        with self.assertRaises((AssertionError, AttributeError)): audit(changed)
+        changed = dict(self.sources)
+        changed['ClearingApproachGameTests.java'] += '\nclass Extra { void f() { SettlementState.get(w).towns.add(town); } }'
+        with self.assertRaisesRegex(AssertionError, 'Unguarded'): audit(changed)
+        changed = dict(self.sources)
+        changed['ClearingSourceGameTests.java'] = changed['ClearingSourceGameTests.java'].replace('template.addProperty("width",130)', 'template.addProperty("width",129)', 1)
+        with self.assertRaisesRegex(AssertionError, 'Wrong declared'): audit(changed)
+
+    def test_authored_extents_cover_cells_without_changing_world_harvest_positions(self):
+        underground = [(x,y+1,0) for x in range(15,21) for y in range(2)]
+        large = [(x,1,0) for x in range(130)]
+        # Explicit fixture tree geometry: trunk/canopy/cocoa and ore, with the
+        # original world coordinates retained when only design origin is shifted.
+        tree = [(0,0,0), (1,0,-4)] + [(0,y,-4) for y in range(3)] + [(dx,2,-4+dz) for dx,dz in [(1,0),(-1,0),(0,1),(0,-1)]]
+        origin = (-1,-1,-5)
+        shifted = [tuple(p-o for p,o in zip(at,origin)) for at in tree]
+        for cells,dims in [(underground,(21,3,1)),(large,(130,2,1)),(shifted,(3,4,6)),([(0,1,0)],(1,2,1))]:
+            self.assertTrue(all(all(0 <= n < d for n,d in zip(at,dims)) for at in cells))
+        self.assertEqual([tuple(n+o for n,o in zip(at,origin)) for at in shifted], tree)
+        source = body(self.sources['ClearingSourceGameTests.java'], 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
+        self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
+        for axis in ('X','Y','Z'):
+            self.assertIn('at.get'+axis+'()-designOrigin.get'+axis+'()', source)
+            self.assertIn('origin.addProperty("'+axis.lower()+'",designOrigin.get'+axis+'())', source)
+
+    def test_owned_failure_cleanup_and_required_settlement_defaults_cannot_clear_foreign_towns(self):
+        helper = (FIXTURES/'ClearingFixtureJobs.java').read_text()
+        for key in ['last','bank','age','layoutSeed','builder','paused','project','completed','residents','stores','credit']:
+            self.assertIn('"'+key+'"', helper)
+        for text in ['if(towns.get(n)==town)towns.remove(n)', 'towns.get(n)!=foreign.get(n)', 'worker.discard()', 'failure.addSuppressed(cleanup)', 'return new RuntimeException(failure)']:
+            self.assertIn(text, helper)
+        self.assertNotIn('towns.clear()', helper)
+        for file,method in list(SITES)[:4]:
+            text=body(self.sources[file],method)
+            if method in ['nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore','frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign']:
+                self.assertIn('catch(Exception|Error ex)', text)
+                self.assertIn('done[0]=true;throw ClearingFixtureJobs.failed(', text)
+            else:self.assertIn('try(var fixture=ClearingFixtureJobs.publish(c,town))',text)
+        self.assertIn('@Override public void close(){cleanup(world,town,workers);}',helper)
+        self.assertIn('++ticks[0]<(blocked?1100:2800)',self.sources['ClearingSupportGameTests.java'])
+
+
+if __name__ == '__main__': unittest.main()

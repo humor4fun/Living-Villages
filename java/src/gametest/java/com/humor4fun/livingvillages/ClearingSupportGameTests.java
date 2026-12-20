@@ -62,7 +62,7 @@ public class ClearingSupportGameTests implements FabricGameTest {
     var job=new JsonObject();job.addProperty("phase","funding");job.addProperty("x",origin.getX());job.addProperty("y",origin.getY()-1);job.addProperty("z",origin.getZ());job.addProperty("layoutSeed",240);job.addProperty("clearingRequired",true);job.add("palette",new JsonObject());var template=new JsonObject();var blocks=new JsonArray();var before=new JsonArray();var palette=new JsonArray();var frozen=new JsonArray();
     for(var p:positions){var b=new JsonArray();b.add(p.getX()-origin.getX());b.add(p.getY()-origin.getY()+1);b.add(p.getZ()-origin.getZ());b.add(0);blocks.add(b);before.add(palette.size());palette.add(NativeCatalog.encode(w.getBlockState(p)));var cell=new JsonObject();cell.add("at",at(p));cell.addProperty("before",NativeCatalog.encode(w.getBlockState(p)));cell.addProperty("kind","terrain");cell.addProperty("tool","pickaxe");frozen.add(cell);NativeStoreCustody.persist(w,p);}
     for(String dimension:List.of("width","height","depth"))template.add(dimension,designLayout.get(dimension).deepCopy());
-    template.add("blocks",blocks);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);var design=template.deepCopy();var o=new JsonObject();var order=UUID.randomUUID();o.addProperty("schema",1);o.addProperty("id",order.toString());o.addProperty("binding",ClearingOrders.binding(town));o.addProperty("reviewComplete",true);o.addProperty("surveyCursor",positions.size());o.addProperty("cursor",0);o.addProperty("state","approved");o.addProperty("reason","Actual native dispatch support fixture");o.addProperty("cancel",false);o.add("operation",JsonNull.INSTANCE);if(scenario.equals("sole")||blocked){var first=new JsonArray();first.add(frozen.get(0));var later=new JsonArray();later.add(frozen.get(1));var batches=new JsonArray();batches.add(later);o.add("cells",first);o.add("batches",batches);}else{o.add("cells",frozen);o.add("batches",new JsonArray());}o.add("origin",at(origin.down()));var crew=new JsonObject();crew.addProperty("miner",worker.getUuidAsString());o.add("crew",crew);town.add("clearing",o);SettlementState.get(w).towns.add(town);NativeStoreCustody.persist(w,output);
+    template.add("blocks",blocks);job.add("template",template);job.add("before",before);job.add("beforePalette",palette);town.add("job",job);var design=template.deepCopy();var o=new JsonObject();var order=UUID.randomUUID();o.addProperty("schema",1);o.addProperty("id",order.toString());o.addProperty("binding",ClearingOrders.binding(town));o.addProperty("reviewComplete",true);o.addProperty("surveyCursor",positions.size());o.addProperty("cursor",0);o.addProperty("state","approved");o.addProperty("reason","Actual native dispatch support fixture");o.addProperty("cancel",false);o.add("operation",JsonNull.INSTANCE);if(scenario.equals("sole")||blocked){var first=new JsonArray();first.add(frozen.get(0));var later=new JsonArray();later.add(frozen.get(1));var batches=new JsonArray();batches.add(later);o.add("cells",first);o.add("batches",batches);}else{o.add("cells",frozen);o.add("batches",new JsonArray());}o.add("origin",at(origin.down()));var crew=new JsonObject();crew.addProperty("miner",worker.getUuidAsString());o.add("crew",crew);town.add("clearing",o);try{ClearingFixtureJobs.publish(c,town,worker);}catch(RuntimeException|Error failure){for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}throw failure;}try{NativeStoreCustody.persist(w,output);
     // A real ordinary serializer/forced-region round trip must retain Fabric's
     // pre-existing native provenance attachment before any tool/source debit.
     // This detects an early-return callback which bypasses Fabric serialization.
@@ -73,7 +73,7 @@ public class ClearingSupportGameTests implements FabricGameTest {
     c.assertTrue(template.get("width").getAsInt()>7&&template.get("height").getAsInt()>1&&template.get("depth").getAsInt()>0,"Real commissioned template includes the dimensions required by shared plot protection");
     boolean[] done={false},baseline={false},deferredBridge={false};int[] ticks={0};long[] firstProposal={Long.MIN_VALUE},firstIssued={Long.MIN_VALUE};double[] maxZ={worker.getZ()};var sourceProofs=new NbtCompound();var creditProofs=new NbtCompound();var toolProofs=new NbtCompound();var trace=new NbtList();var sourceIds=new HashMap<String,Long>();
     c.runAtEveryTick(()->{if(done[0])return;try {
-      c.assertTrue(++ticks[0]<2800,"Bounded actual support-dispatch fixture");maxZ[0]=Math.max(maxZ[0],worker.getZ());
+      c.assertTrue(++ticks[0]<(blocked?1100:2800),"Bounded actual support-dispatch fixture");maxZ[0]=Math.max(maxZ[0],worker.getZ());
       if(!baseline[0]){try{RouteEntityIO.persistPhysical(w,worker,(a,b)->{},null);}catch(java.io.IOException loading){return;}baseline[0]=true;}
       var j=ClearingOrders.journal(w);
       for(String id:j.ids()) {
@@ -110,5 +110,10 @@ public class ClearingSupportGameTests implements FabricGameTest {
       for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}
       throw new RuntimeException(ex);
     }});
+    }catch(Exception|Error setupFailure){
+      var failure=ClearingFixtureJobs.failed(w,town,setupFailure,worker);
+      for(long packed:forced){var cp=new ChunkPos(packed);w.setChunkForced(cp.x,cp.z,false);}
+      throw failure;
+    }
   }
 }

@@ -660,3 +660,45 @@ restart/conservation coverage and validation of return-anchor changes when the
 original dock itself is commissioned or externally changed. It does not declare
 such configurations unsupported or complete. Destructive controls remain gated
 by `VERIFIED=false`. Guide/PDF/release generation remains paused.
+
+
+### Complete owned live-job fixture admission after the 0a83 Native failure
+
+The admitted 0a83 run passed compilation and all 151 unit cases, then the server
+crashed without a complete 178-case report. The retained root review
+`d089dfdfcd436f8a4bb84a4b0e59b067e652d1cef419c1b48ea457fe7ac0e0a2`
+identifies the still-active **Native underground frontier** town, whose synthetic
+template omitted dimensions. Gardener's global public-space reservation scan
+encountered that exact fixture. The log also reports its missing settlement clock.
+The prior 2,997 npm / 94 Python / source passes and seven Native closing guards
+are retained as historical evidence for 0a83, not success on this repair.
+
+All five owned live-job publication sites now use the test-only
+`ClearingFixtureJobs` admission helper. It rejects absent, nonnumeric, fractional,
+nonpositive dimensions and any cell outside the declared box before publishing;
+it supplies required paused settlement clocks/containers and exposes the same
+custom extent through the job project metadata. Existing native cases now assert
+that every commissioned cell is inside its reservation and that the unchanged
+global production reservation scan accepts the live fixture. Production
+`PublicSpaces`, construction protection, native custody and harvest code are
+unchanged. This helper is neither a production save migration nor a permissive
+fallback for malformed saved jobs.
+
+| Synthetic live job | Declared width × height × depth | Ownership / cleanup |
+| --- | --- | --- |
+| Underground frontier | 21 × 3 × 1, covering x15–20 and y1–2 from its original origin | Native callback logs/rethrows failures, stops its own worker and removes only its exact town |
+| Ore plus recognized tree/cocoa, both crews | 3 × 4 × 6 | Initial design origin moves by (-1,-1,-5); relative cells move oppositely, preserving every original world source, order/rank and preimage. Both owned workers/town close on success or failure |
+| Bounded final scan | 130 × 2 × 1 | Synchronous owned scope closes even if an assertion fails |
+| Explicit manual resurvey / old pending recovery | 1 × 2 × 1 | Synchronous owned scope preserves failure/suppression semantics and all original recovery assertions |
+| Four support-dispatch cases | Original commissioned cottage-parlor dimensions | Existing exact forced-chunk ownership and receipt assertions retained; setup failures also close owned participants. Blocked-case internal deadline precedes its engine tick limit |
+
+Cleanup compares object identity and preserves every foreign registration in its
+original order. It retains physical files and checked journals; it never clears
+all towns or discards unrelated workers. The owning Python fixture audit accounts
+for every publication site, rejects missing/wrong bounds or an unchecked new
+publisher, checks the original world-coordinate projection, and retains failure
+cleanup/default guards. These bounded source/model checks do not compile Java,
+prove Minecraft scheduling/isolation or replace fresh native execution. Geometry,
+whole-plot access/dock relocation, all original restart objectives and both-edition
+acceptance remain pending. `VERIFIED=false`; no player behavior or release
+qualification is claimed by this fixture repair.
