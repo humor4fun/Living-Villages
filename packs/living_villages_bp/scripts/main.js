@@ -1,6 +1,7 @@
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
+import {createBathhouse} from './bathhouse.js';
 import {installLightPaver} from './light-paver.js';
 import {createCaravans} from "./caravans-runtime.js";
 import {createRoads} from "./roads-runtime.js";
@@ -46,7 +47,7 @@ let state;
 let disabled = false;
 let constructing = false;
 let constructingVillage=null;
-let workforce,workforceUI,clinic;
+let workforce,workforceUI,clinic,bathhouse;
 const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
@@ -616,7 +617,7 @@ async function reinforcementsMenu(player,v) {
   }
 }
 
-const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.find(v=>v.id===id),observe:v=>observeBedrockSupply(v,{world,read:blockAt,workforce,caravans,ItemStack}),valid:(p,v)=>p.dimension.id==="minecraft:overworld"&&distance2(p.location,v.center)<=128**2});
+const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.find(v=>v.id===id),observe:v=>observeBedrockSupply(v,{world,read:blockAt,workforce,caravans,ItemStack,bathhouse}),valid:(p,v)=>p.dimension.id==="minecraft:overworld"&&distance2(p.location,v.center)<=128**2});
 
 async function menu(player,v) {
   if(hostile(v)) {
@@ -787,6 +788,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
+  if(bathhouse?.entityInteraction(event))return;
   if(clinic?.entityInteraction(event))return;
   if(workforceUI?.entityInteraction(event))return;
   if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT,PILLAGER_BUILDER,PILLAGER_RESIDENT].includes(event.target.typeId))) return;
@@ -881,6 +883,10 @@ world.beforeEvents.explosion.subscribe(event=>{
 });
 
 clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+bathhouse=createBathhouse({world,system,ActionFormData,ItemStack,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+system.runInterval(()=>bathhouse.tick(),1);
+world.afterEvents.entityDie.subscribe(({deadEntity})=>bathhouse.stop(deadEntity.id));
+world.afterEvents.playerLeave.subscribe(({playerId})=>bathhouse.stop(playerId));
 
 // Stable interaction hook also guards placement/seed use into the one reserved
 // work face. Public chests and all unreserved field cells stay accessible.

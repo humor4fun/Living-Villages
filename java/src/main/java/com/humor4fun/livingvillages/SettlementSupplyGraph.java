@@ -178,6 +178,12 @@ public final class SettlementSupplyGraph {
         service(s,"service:storekeeping",operational,reason,uuid,null);
         if(operational)for(int i=0;i<3;i++)equipmentMembers.computeIfAbsent("equipment:profession:storekeeper:"+i,k->new HashSet<>()).add(uuid);
       }
+      if(worker.role().equals("bath_attendant")) {
+        boolean ready=BathhouseService.operational(world,worker);
+        String building=null;
+        if(r!=null&&r.has("slot"))for(var e:array(town,"completed")){var b=e.getAsJsonObject();if(b.get("file").getAsString().startsWith("bathhouse--")&&r.get("slot").getAsString().startsWith(b.get("file").getAsString()+":"))building=b.get("file").getAsString()+":"+b.get("x")+","+b.get("y")+","+b.get("z");}
+        service(s,"service:bath_recovery",ready,ready?null:"Request a supplied bath with plain water bucket and white-wool towel beside an attended safe changing fixture",uuid,building);
+      }
       if(role.equals("healer")){
         var clinics=clinic(world,town,worker);
         if(clinics.isEmpty())service(s,"service:clinic",false,"Healer must attend an intact completed clinic. Basic care stays free.",uuid,null);

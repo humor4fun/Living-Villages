@@ -90,9 +90,17 @@ public final class ClinicService {
   }
 
   static void attend(ServerWorld world, JsonObject town, WorkerEntity healer) {
+    attend(world,town,healer,"doctor","healer");
+  }
+
+  static void attendBathhouse(ServerWorld world, JsonObject town, WorkerEntity attendant) {
+    attend(world,town,attendant,"bathhouse","bath_attendant");
+  }
+
+  private static void attend(ServerWorld world, JsonObject town, WorkerEntity healer, String buildingType, String role) {
     for (JsonElement e : town.getAsJsonArray("completed")) {
       var b = e.getAsJsonObject();
-      if (!b.get("file").getAsString().startsWith("doctor--")) continue;
+      if (!b.get("file").getAsString().startsWith(buildingType+"--")) continue;
       JsonArray slots =
           b.has("workplaces")
               ? b.getAsJsonArray("workplaces")
@@ -105,7 +113,7 @@ public final class ClinicService {
                   .getAsJsonArray("workplaces");
       for (JsonElement value : slots) {
         var slot = value.getAsJsonObject();
-        if (!slot.get("role").getAsString().equals("healer")) continue;
+        if (!slot.get("role").getAsString().equals(role)) continue;
         var local = slot.getAsJsonObject("station");
         var at =
             new BlockPos(
@@ -120,11 +128,11 @@ public final class ClinicService {
         healer.work.putString("stationType", slot.get("stationType").getAsString());
         if (WorkerEngine.go(healer, at))
           WorkerEngine.status(
-              healer, "Attending the clinic; sneak with an empty hand for treatment");
+              healer, role.equals("healer") ? "Attending the clinic; sneak with an empty hand for treatment" : "Attending baths; sneak with water bucket and carry white wool towel");
         return;
       }
     }
-    WorkerEngine.status(healer, "Waiting for an intact clinic treatment station");
+    WorkerEngine.status(healer, role.equals("healer") ? "Waiting for an intact clinic treatment station" : "Waiting for an intact bathhouse changing fixture");
   }
 
   private ClinicService() {}
