@@ -4,7 +4,8 @@ import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-re
 import {PROCESSING,millerPolicy} from './miller-plan.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
- tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_bundle"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"minecraft:bundle",reusable:true}]}),
+ tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_carrier"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"ingredient_carrier",items:["living_villages:tailor_carrier","minecraft:bundle"],reusable:true}]}),
+
 
  ...Object.fromEntries(Object.entries(HERBAL_RECIPES).map(([id,r])=>[id,Object.freeze({id,version:1,name:r.name,steps:2,inputs:Object.entries(r.inputs).map(([item,count])=>({item:"minecraft:"+item,count})),outputs:[{item:"minecraft:"+r.output,count:r.amount}],equipment:[{kind:"assigned_herb_station"},{kind:"native_recipe_kit",bedrock:"minecraft:bundle",java:["minecraft:shulker_box","minecraft:bundle"],reusable:true}],effect:r.effect})])),
 

@@ -13,7 +13,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.DyeColor;
 import net.minecraft.util.Identifier;
 
-/** One supplied native bundle is the entire checked input/credit unit. */
+/** One supplied native carrier is the entire checked input/credit unit. */
 final class TailorRecipe {
   static final String ID="tailor_commission";
   static final List<String> COLORS=List.of("white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black");
@@ -53,7 +53,7 @@ final class TailorRecipe {
   }
   static ItemStack transform(ServerWorld w,Design c,ItemStack original){
     var contents=original.get(DataComponentTypes.BUNDLE_CONTENTS);
-    if(!original.isOf(Items.BUNDLE)||original.getCount()!=1||contents==null)throw new IllegalArgumentException("Select one supplied native ingredient bundle");
+    if(!(original.isOf(Items.BUNDLE)||original.isOf(VillageBlocks.TAILOR_CARRIER))||original.getCount()!=1||contents==null)throw new IllegalArgumentException("Select one supplied Tailor Carrier or vanilla ingredient bundle");
     var items=new ArrayList<ItemStack>();for(var stack:contents.iterateCopy())items.add(stack);
     for(var e:inputs(c).entrySet()){
       int left=e.getValue();var expected=new ItemStack(item(e.getKey()));

@@ -30,4 +30,25 @@ class TailorRecipeTest {
     assertEquals(TailorRecipe.inputs(new TailorRecipe.Design("bandage","white","plain")),java.util.Map.of("minecraft:white_wool",1,"minecraft:string",2));
     assertTrue(new TailorRecipe.Design("bandage","white","plain").receipt().contains("no healing"));
   }
+
+  @Test void craftedCarrierIsNativeInteractiveAndEnabledWithOnlyVanillaFeatures(){
+    var item=VillageBlocks.TAILOR_CARRIER;
+    assertInstanceOf(BundleItem.class,item);
+    assertTrue(item.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
+    assertFalse(Items.BUNDLE.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
+    var empty=new ItemStack(item);assertEquals(empty.getMaxCount(),1);assertNotNull(empty.get(DataComponentTypes.BUNDLE_CONTENTS));assertTrue(empty.get(DataComponentTypes.BUNDLE_CONTENTS).isEmpty());
+  }
+  @Test void craftedCarrierTransformsWithoutConversionAndRetainsUnknownNativeComponents(){
+    var b=new ItemStack(VillageBlocks.TAILOR_CARRIER);
+    var opaque=new net.minecraft.nbt.NbtCompound();opaque.putString("foreign:opaque","original owner");
+    b.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));b.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Made at home"));
+    var keepsake=new ItemStack(Items.WHITE_WOOL,2);keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Do not spend"));
+    b.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.STRING,8),keepsake)));
+    var original=b.copy();var paid=TailorRecipe.transform(null,new TailorRecipe.Design("textile","white","plain"),b);
+    assertTrue(ItemStack.areEqual(original,b));assertTrue(paid.isOf(VillageBlocks.TAILOR_CARRIER));assertEquals(paid.get(DataComponentTypes.CUSTOM_DATA),b.get(DataComponentTypes.CUSTOM_DATA));
+    assertTrue(paid.get(DataComponentTypes.BUNDLE_CONTENTS).stream().anyMatch(i->ItemStack.areEqual(i,keepsake)));
+    assertEquals(paid.get(DataComponentTypes.BUNDLE_CONTENTS).stream().filter(i->i.isOf(Items.STRING)).mapToInt(ItemStack::getCount).sum(),4);
+    var fake=new ItemStack(Items.PAPER);fake.set(DataComponentTypes.BUNDLE_CONTENTS,b.get(DataComponentTypes.BUNDLE_CONTENTS));
+    assertThrows(IllegalArgumentException.class,()->TailorRecipe.transform(null,new TailorRecipe.Design("textile","white","plain"),fake));
+  }
 }
