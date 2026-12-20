@@ -457,6 +457,17 @@ public final class VillageCommands {
           root.then(literal("millreserves").then(argument("seeds",IntegerArgumentType.integer(0,3456)).then(argument("grain",IntegerArgumentType.integer(0,3456)).then(argument("target",IntegerArgumentType.integer(0,3456)).executes(c->run(c.getSource(),p->{
             var t=town(p);t.addProperty("millSeedReserve",IntegerArgumentType.getInteger(c,"seeds"));t.addProperty("millGrainReserve",IntegerArgumentType.getInteger(c,"grain"));t.addProperty("millFlourTarget",IntegerArgumentType.getInteger(c,"target"));SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());VillageWorkersUI.services(p,t);
           }))))));
+          root.then(literal("herbalorder").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("recipe",StringArgumentType.word()).then(argument("slot",IntegerArgumentType.integer(1,54))
+              .then(argument("clinicStore",IntegerArgumentType.integer(1,8)).executes(c -> run(c.getSource(),p -> {
+                var t=town(p);var w=p.getServerWorld();var staff=VillageWorkersUI.worker(p,t,number(c));
+                String recipe=StringArgumentType.getString(c,"recipe");if(!HerbalRecipe.supports(recipe))throw new IllegalArgumentException("Choose herbal_honey or herbal_stew; see HERBALIST.md for complete recipes and patient restrictions");
+                var stores=StorekeeperService.publicStores(t);int index=IntegerArgumentType.getInteger(c,"clinicStore")-1;
+                if(index>=stores.size())throw new IllegalArgumentException("Link the real clinic output public store first");
+                HerbalistService.clinic(w,t,stores.get(index));
+                ServiceEngine.enqueue(w,t,staff,IntegerArgumentType.getInteger(c,"slot")-1,recipe,null,stores.get(index));
+                VillageWorkersUI.services(p,t);
+              }))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)
@@ -483,7 +494,7 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
-                                        if(worker.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
+                                        if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();

@@ -189,7 +189,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
-    return r.contains("recipe") && BakerStoreCustody.advance(world, operation, r, cancel, writer, this);
+    return r.getString("recipe").equals(BakerRecipe.ID) && BakerStoreCustody.advance(world, operation, r, cancel, writer, this);
   }
 
   @Override

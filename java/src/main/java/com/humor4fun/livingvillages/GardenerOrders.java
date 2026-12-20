@@ -20,10 +20,11 @@ public final class GardenerOrders {
   static boolean soil(String plant,BlockState state){return plant.equals("wheat")?state.isOf(Blocks.FARMLAND):state.isOf(Blocks.DIRT)||state.isOf(Blocks.GRASS_BLOCK);}
   static boolean mature(String name,BlockState s){return switch(name){case "berries"->s.get(SweetBerryBushBlock.AGE)==3;case "wheat"->((CropBlock)Blocks.WHEAT).isMature(s);case "oak"->false;default->true;};}
   static BlockPos station(ServerWorld w,JsonObject town,WorkerEntity staff){
+    if(staff.role().equals("herbalist"))return HerbalistService.site(w,town,staff).at();
     if(!staff.isAlive()||!FarmerOrders.housed(w,town,staff))throw new IllegalArgumentException("Gardener needs a loaded intact assigned home bed");
     var resident=town.getAsJsonArray("residents").asList().stream().map(JsonElement::getAsJsonObject).filter(r->r.get("uuid").getAsString().equals(staff.getUuidAsString())).findFirst().orElseThrow();
     for(var raw:town.getAsJsonArray("completed")){var b=raw.getAsJsonObject();String file=b.get("file").getAsString();var row=NativeCatalog.byFile(file);
-      if(!Set.of("house_garden","greenhouse").contains(row.get("id").getAsString()))continue;
+      if(!(staff.role().equals("herbalist")?Set.of("doctor","greenhouse"):Set.of("house_garden","greenhouse")).contains(row.get("id").getAsString()))continue;
       var slots=b.has("workplaces")?b.getAsJsonArray("workplaces"):NativeCatalog.template(row).getAsJsonArray("workplaces");
       for(var value:slots){var s=value.getAsJsonObject();if(!s.get("role").getAsString().equals("gardener")||!resident.has("slot")||!resident.get("slot").getAsString().equals(file+":"+s.get("slot").getAsString()))continue;
         var a=s.getAsJsonObject("station");var at=new BlockPos(b.get("x").getAsInt()+a.get("x").getAsInt(),b.get("y").getAsInt()+a.get("y").getAsInt(),b.get("z").getAsInt()+a.get("z").getAsInt());
@@ -34,7 +35,7 @@ public final class GardenerOrders {
   }
   static BlockPos approach(ServerWorld w,BlockPos at){for(var d:List.of(Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST)){var p=at.offset(d);if(w.isChunkLoaded(p)&&w.getBlockState(p).isAir()&&w.getBlockState(p.up()).isAir()&&w.getBlockState(p.down()).isSolidBlock(w,p.down()))return p;}return null;}
   public static boolean assigned(ServerWorld w,WorkerEntity staff){
-    if(!staff.role().equals("gardener"))return false;
+    if(!Set.of("gardener","herbalist").contains(staff.role()))return false;
     var site=FarmerFieldIndex.open(w).site(staff.getUuidAsString());if(site==null)return false;
     staff.work.putLong("site",site);staff.work.putBoolean("gardenOrders",true);
     if(w.isChunkLoaded(BlockPos.fromLong(site))){var e=FarmerFieldCustody.get(w,BlockPos.fromLong(site),staff.getUuidAsString());if(!e.isEmpty())staff.work.putLong("store",e.getLong("store"));}
@@ -42,7 +43,8 @@ public final class GardenerOrders {
   }
   public static void register(ServerWorld w,JsonObject town,WorkerEntity staff,BlockPos site,String name,int reserve){
     NativeFactions.requireFriendly(town);FactionCustody.requireIdle(staff);
-    if(!staff.role().equals("gardener")||assigned(w,staff)||ServiceEngine.assigned(w,staff))throw new IllegalArgumentException("Choose an idle Gardener with no registered plot");
+    if(!Set.of("gardener","herbalist").contains(staff.role())||assigned(w,staff)||ServiceEngine.assigned(w,staff))throw new IllegalArgumentException("Choose an idle Gardener with no registered plot");
+    if(staff.role().equals("herbalist")&&!Set.of("poppy","dandelion").contains(name))throw new IllegalArgumentException("Herbalist cultivates poppy/dandelion; supply real mushrooms and honey separately");
     if(!GardenPlan.PLANTS.contains(name)||reserve<1||reserve>64)throw new IllegalArgumentException("Choose supported stock and reserve 1–64");
     if(!site.isWithinDistance(station(w,town,staff),16))throw new IllegalArgumentException("Choose a garden within sixteen blocks of assigned station");
     if(!staff.work.contains("store"))throw new IllegalArgumentException("Link a single garden chest/barrel first");
@@ -60,10 +62,10 @@ public final class GardenerOrders {
   }
   public static void assignStation(ServerWorld w,JsonObject town,WorkerEntity staff,BlockPos at){
     NativeFactions.requireFriendly(town);FactionCustody.requireIdle(staff);
-    if(!staff.role().equals("gardener")||assigned(w,staff)||ServiceEngine.assigned(w,staff))throw new IllegalArgumentException("Choose an idle unconfigured Gardener");
-    for(var raw:town.getAsJsonArray("completed")){var b=raw.getAsJsonObject();String file=b.get("file").getAsString();var row=NativeCatalog.byFile(file);if(!Set.of("house_garden","greenhouse").contains(row.get("id").getAsString()))continue;
+    if(!Set.of("gardener","herbalist").contains(staff.role())||assigned(w,staff)||ServiceEngine.assigned(w,staff))throw new IllegalArgumentException("Choose an idle unconfigured Gardener");
+    for(var raw:town.getAsJsonArray("completed")){var b=raw.getAsJsonObject();String file=b.get("file").getAsString();var row=NativeCatalog.byFile(file);if(!(staff.role().equals("herbalist")?Set.of("doctor","greenhouse"):Set.of("house_garden","greenhouse")).contains(row.get("id").getAsString()))continue;
       var slots=b.has("workplaces")?b.getAsJsonArray("workplaces"):NativeCatalog.template(row).getAsJsonArray("workplaces");
-      for(var value:slots){var s=value.getAsJsonObject();if(!s.get("role").getAsString().equals("gardener"))continue;var a=s.getAsJsonObject("station");var expected=new BlockPos(b.get("x").getAsInt()+a.get("x").getAsInt(),b.get("y").getAsInt()+a.get("y").getAsInt(),b.get("z").getAsInt()+a.get("z").getAsInt());
+      for(var value:slots){var s=value.getAsJsonObject();if(!s.get("role").getAsString().equals(staff.role()))continue;var a=s.getAsJsonObject("station");var expected=new BlockPos(b.get("x").getAsInt()+a.get("x").getAsInt(),b.get("y").getAsInt()+a.get("y").getAsInt(),b.get("z").getAsInt()+a.get("z").getAsInt());
         if(!at.equals(expected)||!w.isChunkLoaded(at)||!Registries.BLOCK.getId(w.getBlockState(at).getBlock()).toString().equals(s.get("stationType").getAsString()))continue;
         String slot=file+":"+s.get("slot").getAsString();var residents=town.getAsJsonArray("residents").asList().stream().map(JsonElement::getAsJsonObject).toList();
         if(residents.stream().anyMatch(r->r.has("slot")&&r.get("slot").getAsString().equals(slot)&&!r.get("uuid").getAsString().equals(staff.getUuidAsString())))throw new IllegalArgumentException("That Gardener station already has staff");

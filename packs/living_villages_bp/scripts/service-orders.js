@@ -1,7 +1,10 @@
+import {HERBAL_RECIPES,herbalService} from './herbalist.js';
 import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-recipes.js';
 import {PROCESSING,millerPolicy} from './miller-plan.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
+ ...Object.fromEntries(Object.entries(HERBAL_RECIPES).map(([id,r])=>[id,Object.freeze({id,version:1,name:r.name,steps:2,inputs:Object.entries(r.inputs).map(([item,count])=>({item:"minecraft:"+item,count})),outputs:[{item:"minecraft:"+r.output,count:r.amount}],equipment:[{kind:"assigned_herb_station"},{kind:"native_recipe_kit",bedrock:"minecraft:bundle",java:["minecraft:shulker_box","minecraft:bundle"],reusable:true}],effect:r.effect})])),
+
  ...BAKERY_SERVICES,
  miller_flour:Object.freeze({id:'miller_flour',version:1,name:'Mill flour',steps:2,inputs:[{item:'minecraft:wheat',count:3}],outputs:[{item:'living_villages:flour',count:3}],equipment:[{kind:'assigned_intact_windmill'},{kind:'minecraft:grindstone'},{kind:'minecraft:bundle',edition:'bedrock',reusable:true}]}),
  baker_flour:Object.freeze({id:'baker_flour',version:1,name:'Bake flour bread',steps:2,inputs:[{item:'living_villages:flour',count:3}],outputs:[{item:'minecraft:bread',count:1}],equipment:[{kind:'assigned_bakery_station'},{kind:'minecraft:bundle',edition:'bedrock',reusable:true}],heat:false}),
@@ -51,7 +54,7 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   if([...records.values()].filter(t=>t.village===o.village).length>=32)throw Error("Service order history is full (32); archive finished orders first");
   if(PROCESSING[o.service]&&PROCESSING[o.service].role!==o.role)throw Error('Choose assigned staff for the selected processing recipe');
   if(!SERVICE_DEFINITIONS[o.service]||o.definition!==1)throw Error("Service recipe is not registered");
-  return save({...o,...((bakerOrder(o.service)||!!PROCESSING[o.service])?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
+  return save({...o,...((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
  }
  function step(id){
   let o=records.get(id);if(!o||terminal.has(o.state))return o;
@@ -64,13 +67,13 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
    }
   }};
   if(o.state==="prepared"){
-   if(!(bakerOrder(o.service)||!!PROCESSING[o.service])||o.bedrockCustody!==2)return save({...o,state:"paused",reason:SERVICE_RECOVERY});
+   if(!(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))||o.bedrockCustody!==2)return save({...o,state:"paused",reason:SERVICE_RECOVERY});
    try{
     // Staff/site checks guard new delivery, but cancellation never needs to recreate or refund items.
     if(!o.cancelRequested)ready(o);
     const result=adapter.recover(o,custody);
     return save({...o,...result});
-   }catch(e){if(e.custodyCheckpoint)return records.get(id);return save({...o,state:"prepared",reason:"Native baking custody retained; "+String(e.message??e).slice(0,190)});}
+   }catch(e){if(e.custodyCheckpoint)return records.get(id);return save({...o,state:"prepared",reason:"Native recipe custody retained; "+String(e.message??e).slice(0,190)});}
   }
   const d=SERVICE_DEFINITIONS[o.service];
   if(!d||d.version!==o.definition)return save({...o,state:"paused",reason:"Service definition unavailable; supplies untouched"});
@@ -87,14 +90,14 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   let result;
   try{outputAvailable(o);result=plan.commit();}catch(e){
    if(e.custodyCheckpoint)return records.get(id);
-   if((bakerOrder(o.service)||!!PROCESSING[o.service])&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
+   if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
    return save({...o,state:"paused",reason:SERVICE_RECOVERY});
   }
-  if(bakeryBatch(o.service)&&result)return save({...o,...result});
-  return save({...o,state:"completed",reason:o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":(bakerOrder(o.service)||!!PROCESSING[o.service])?"Processing completed: paid native recipe output delivered":"Delivered one whole native stack"});
+  if((bakeryBatch(o.service)||herbalService(o.service))&&result)return save({...o,...result});
+  return save({...o,state:"completed",reason:o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))?"Processing completed: paid native recipe output delivered":"Delivered one whole native stack"});
  }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
-  if((bakerOrder(o.service)||!!PROCESSING[o.service])&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
+  if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:herbalService(o.service)?"Cancel requested; retained paid remedy stays accessible without refund or replay":"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
   return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
  function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}

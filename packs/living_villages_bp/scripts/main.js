@@ -884,7 +884,7 @@ world.beforeEvents.explosion.subscribe(event=>{
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
 
-clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled,requestSupplies:(player,v)=>workforceUI.services(player,v)});
 bathhouse=createBathhouse({world,system,ActionFormData,ItemStack,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
 system.runInterval(()=>bathhouse.tick(),1);
 world.afterEvents.entityDie.subscribe(({deadEntity})=>bathhouse.stop(deadEntity.id));
