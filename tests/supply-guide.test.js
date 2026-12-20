@@ -40,7 +40,12 @@ test('Native trades and free clinic care do not relabel planned expanded profile
 test('Actual profile source covers every building, profession and special economic owner with explicit classification',()=>{
  const owners=SUPPLY_GRAPH.nodes.filter(n=>['building','profession','special'].includes(n.kind));assert.equal(owners.length,134);
  for(const owner of owners){
-  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');assert.equal(services.length,1,owner.id);
+  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');
+  if(owner.id==='building:tailor'){
+   assert.equal(services.length,0,'Tailor profession retains the only physical service ownership');
+   const hosted=supplyNode('service:tailor_commission');assert.equal(hosted.owner,'role:tailor');assert(owner.services.includes(hosted.id));assert(SUPPLY_GRAPH.edges.some(e=>e.from===owner.id&&e.to===hosted.id&&e.kind==='hosts'&&e.status==='implemented'));services.push(hosted);
+  }
+  assert.equal(services.length,1,owner.id);
   const service=services[0],html=supplyProfile(owner.kind,owner.key,{});
   assert(html.includes('data-supply-profile="'+owner.id+'"'),owner.id);assert(html.includes('data-economic-group="'+owner.group+'"'),owner.id);assert(html.includes('href="#economy-'+owner.group+'"'),owner.id);
   assert(html.includes('data-supply-service="'+service.id+'"'),owner.id);assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),owner.id);
@@ -54,10 +59,10 @@ test('Actual profile source covers every building, profession and special econom
 // duplicated renderer masks missing required data.
 const profileSource=fs.readFileSync(new URL('../guidebook/supply.mjs',import.meta.url),'utf8');
 const profileBody=profileSource.slice(profileSource.indexOf('export function supplyProfile('),profileSource.indexOf('export function supplyPages(')).replace('export function','function');
-function invalidProfile(mutate){
+function invalidProfile(mutate,kind='profession',id='farmer'){
  const graph=structuredClone(SUPPLY_GRAPH);mutate(graph);
  const render=vm.runInNewContext(profileBody+'\nsupplyProfile',{SUPPLY_GRAPH:graph,SUPPLY_GROUPS:graph.groups,supplyNode:id=>graph.nodes.find(n=>n.id===id),supplyNeighbours,supplyAnchor});
- return ()=>render('profession','farmer',{});
+ return ()=>render(kind,id,{});
 }
 test('Economic profiles reject missing or ambiguous required owned services',()=>{
  assert.throws(invalidProfile(g=>g.nodes=g.nodes.filter(n=>n.id!=='service:farmer_orders')),/Expected exactly one owned economic service/);
@@ -94,7 +99,7 @@ test('Actual guide profile callers cover every economic owner with required serv
  const owners=SUPPLY_GRAPH.nodes.filter(n=>['building','profession','special'].includes(n.kind));
  assert.equal(owners.length,134);
  for(const node of owners){
-  const html=supplyProfile(node.kind==='building'?'building':'role',node.key,{}),service=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service');
+  const html=supplyProfile(node.kind==='building'?'building':'role',node.key,{}),service=node.id==='building:tailor'?supplyNode('service:tailor_commission'):SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service');
   assert(html.includes('data-supply-profile="'+node.id+'"'),node.id);assert(html.includes('href="#economy-'+node.group+'"'),node.id);
   assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),node.id);
  }
@@ -109,4 +114,27 @@ test('Integrated Storekeeper Farmer and Baker profiles name only their implement
  for(const text of ['3 plain wheat','reusable native bundle','unused ingredients','no fuel or tools','Flour, cakes and other baking recipes remain planned','shop stock is separate'])assert(html.includes(text),text);
  assert(bakery.includes('data-supply-service="service:bakery_bread"'));assert(bakery.includes('<strong>Implemented:</strong>'));
  assert.equal(supplyNode('service:planned:profession:miller').planned,true);assert(!supplyNode('service:planned:profession:baker'));
+});
+
+test('Tailor profession ownership and explicit workshop hosting render the same real commission service',()=>{
+ const canonical=supplyNode('service:tailor_commission'),building=supplyNode('building:tailor');
+ assert.equal(canonical.owner,'role:tailor');assert.equal(SUPPLY_GRAPH.nodes.filter(n=>n.owner==='role:tailor'&&n.kind==='service').length,1);assert.equal(SUPPLY_GRAPH.nodes.filter(n=>n.owner==='building:tailor'&&n.kind==='service').length,0);
+ assert(building.services.includes(canonical.id));
+ for(const kind of ['profession','building']){
+  const html=supplyProfile(kind,'tailor',{});assert(html.includes('data-supply-service="service:tailor_commission"'));assert(html.includes('data-supply-status="implemented"'));assert(html.includes('href="#economy-textiles"'));
+  for(const text of ['Native banner','Bandages','no healing','no automatic fitting'])assert(html.includes(text),text);
+ }
+});
+test('Tailor building profile rejects missing or ambiguous host evidence and changed profession ownership',()=>{
+ const broken=[
+  g=>g.edges=g.edges.filter(e=>!(e.from==='building:tailor'&&e.to==='service:tailor_commission'&&e.kind==='hosts')),
+  g=>g.nodes.find(n=>n.id==='building:tailor').services=[],
+  g=>g.nodes.find(n=>n.id==='service:tailor_commission').building='bakery',
+  g=>g.nodes.find(n=>n.id==='service:tailor_commission').owner='building:market',
+  g=>g.nodes.find(n=>n.id==='service:tailor_commission').staff=[],
+  g=>{const service=g.nodes.find(n=>n.id==='service:tailor_commission');service.owner='role:farmer';service.staff=['role:farmer'];},
+  g=>{g.edges.find(e=>e.from==='building:tailor'&&e.to==='service:tailor_commission'&&e.kind==='hosts').status='planned';},
+  g=>{const other={...g.nodes.find(n=>n.id==='service:tailor_commission'),id:'service:ambiguous_tailor'};g.nodes.push(other);g.nodes.find(n=>n.id==='building:tailor').services.push(other.id);g.edges.push({from:'building:tailor',to:other.id,kind:'hosts',status:'implemented'});}
+ ];
+ for(const mutate of broken)assert.throws(invalidProfile(mutate,'building','tailor'),/Expected exactly one owned economic service or explicit building-host reference/);
 });

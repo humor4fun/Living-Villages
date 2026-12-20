@@ -24,6 +24,8 @@ Bandages are a defined woven **material only**. They have a string icon, their o
 
 Bedrock: Mayor → Service orders → New delivery, bread or Tailor commission → Tailor. Choose kind, color, native banner design, Tailor and outer ingredient-carrier slot. Read exact ingredients, progress, actionable shortage and finished design receipt there. Java: `/livingvillages tailororder <worker> <carrier-slot 1–54> <textile|bed|banner|bandage> <color> <plain|white_cross|black_border>`, for example `/livingvillages tailororder 1 1 banner red white_cross`. Use `/livingvillages workers` for the Tailor number and `/livingvillages services` for status. Bandage color must be white; nonbanner pattern must be plain. Archive finished orders when history fills.
 
+The building and profession supply profiles describe the same Tailor commission service. The workshop is its host and the Tailor is its assigned staff; reading either profile places no order and consumes no supplies.
+
 Both stores remain freely accessible. Reservations express intent, not ownership of player contents. Each attempt rereads real ingredients, worker/site and available capacity, then validates again at the actual payment boundary. Missing or changed ingredients, a broken/unloaded loom/home/store, dead staff and full output pause work. Restore the site or clear capacity; do not delete pending records.
 
 ## Native output and recovery contract
