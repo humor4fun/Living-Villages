@@ -20,7 +20,7 @@ or a file's presence in a bundle is not approval or evidence of its actual use.
 
 Supply an ignored JSON object and its approved SHA-256. Unknown/duplicate JSON
 fields, noncanonical/symlink paths, unknown templates, unbound/changed inputs,
-nonliteral commits and reused output paths fail closed. All fields are required:
+nonliteral commits and reused output paths fail closed. All fields are required except `project_cache_dir`:
 
 | Field | Exact meaning |
 | --- | --- |
@@ -29,7 +29,8 @@ nonliteral commits and reused output paths fail closed. All fields are required:
 | dependencies | Label to the same literal ref/commit schema; no reserved base label |
 | bindings | Absolute immutable file path to approved SHA-256; manifests and all executable files included |
 | guards | Nonempty list of manifest/sha256 objects for complete approved immutable typed runtime/support inputs |
-| cache_baseline | Separate manifest/sha256 object; exact mutable Gradle cache baseline, verified before only |
+| cache_baseline | Separate manifest/sha256 object; complete exact mutable Gradle cache baseline, verified before only; explicit roots for GRADLE_USER_HOME and, when selected, project_cache_dir |
+| project_cache_dir | Optional absolute existing canonical directory; exact separately selected project cache root in cache_baseline |
 | executables | Exact python, env, bash, java, gradle, node absolute hash-bound regular paths; direct launchers need execute permission, gradle is a readable Bash script; python must be this interpreter |
 | environment | Exactly PATH, JAVA_HOME, GRADLE_USER_HOME, HOME, TMPDIR string values |
 | path_directories | Ordered PATH directory rows: path, real_path and target (null for a real directory, exact readlink text for a one-hop directory alias) |
@@ -98,6 +99,31 @@ executable coverage but cannot infer whether an approver omitted a dynamic runti
 dependency. Additional bindings must belong to those inventories or name the
 manifests. Checkout helper bindings and the exact source-derived native inventory
 are added automatically; conflicting supplied helper hashes are rejected.
+
+Separate immutable guards may assert both a raw `file` SHA-256 and a `zip`
+entry map for the same regular path, in either order. Both manifests are retained
+and independently verified, including exact ZIP entry coverage. Repeated claims
+of the same kind must be identical; other distinct kinds are incompatible.
+PATH command validation still requires the raw file or explicit symlink claim.
+
+New feature plans selecting an existing qualified serial project cache must supply
+`project_cache_dir` explicitly with the root-approved exact path. Every observer
+then receives exactly `--project-cache-dir <project_cache_dir>`, independently of
+`--project-dir <cwd>/java` and GRADLE_USER_HOME. Actual frozen nested configs and
+report receipts must match this selection. Omitting the field preserves existing
+version-1 plan/config behavior and Gradle's default project cache selection; it
+cannot express reuse of a distinct approved cache. There is no host-specific default.
+
+The selected directory must exist, be absolute and canonical with no symlink or
+linked ancestor, and be an explicit root of the hash-bound `cache_baseline`.
+A covered descendant alone is insufficient. The complete baseline is verified
+before execution only; project-cache mutation during execution is permitted.
+The project cache must be disjoint from source, every immutable input, observer
+outputs/reports, preparation data, HOME, TMPDIR and GRADLE_USER_HOME, in both
+ancestor and descendant directions. Preparation never creates, stages, copies,
+links or repairs caches. A static result grants neither serial scheduling nor
+runtime approval; unchanged immutable file/ZIP guards and source-derived required
+cases remain mandatory. Historical freezes must stay unchanged.
 
 GRADLE_USER_HOME must be an explicit cache-baseline root. Cache changes during the
 run are allowed; that policy is not a dependency download grant. Gradle uses

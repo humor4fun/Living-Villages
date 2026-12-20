@@ -22,6 +22,7 @@ HELPERS = ('tools/java/native_plan.py', 'tools/java/verify-required-cases.py',
 FIELDS = {'cwd', 'base', 'dependencies', 'bindings', 'guards', 'cache_baseline',
           'executables', 'environment', 'path_directories', 'path_commands',
           'units', 'jobs', 'run_id', 'not_before'}
+OPTIONAL_FIELDS = {'project_cache_dir'}
 # Reviewed Linux Bash route for the regular Gradle 8.12.1 launcher. xargs uses
 # external echo when no command is supplied. This is a supported-template
 # contract, not a shell parser or automatic discovery of executable closure.
@@ -45,6 +46,18 @@ def fresh(value, root):
     require(p.is_absolute() and p == p.resolve() and not p.exists(), 'Reused/unsafe output: ' + value)
     cp.workflow_module().stable_state(root, p)
     return p
+
+
+def add_immutable_claim(claims, item):
+    """Keep both byte and ZIP views; no other distinct claims are compatible."""
+    kinds = claims.setdefault(item['path'], {})
+    kind = item['kind']
+    require(kind not in kinds or kinds[kind] == item,
+            'Inconsistent immutable inventory overlap')
+    combined = set(kinds) | {kind}
+    require(len(combined) == 1 or combined <= {'file', 'zip'},
+            'Inconsistent immutable inventory overlap')
+    kinds[kind] = item
 
 
 def path_contract(plan, rows):
@@ -119,7 +132,7 @@ def path_contract(plan, rows):
 
 
 def check(plan, prelaunch=True):
-    c.inputs.keys(plan, FIELDS | {'source', 'inventory'})
+    c.inputs.keys(plan, FIELDS | {'source', 'inventory'} | (set(plan) & OPTIONAL_FIELDS))
     root = c.inputs.path_name(plan['cwd'])
     require(root.is_absolute() and root == root.resolve(), 'Noncanonical checkout')
     require(c.r.source_identity(root) == plan['source'], 'Source changed')
@@ -160,7 +173,7 @@ def check(plan, prelaunch=True):
     require(plan['executables']['python'] == str(Path(sys.executable).resolve()), 'Python mismatch')
     guards = plan['guards']
     require(isinstance(guards, list) and guards, 'Explicit immutable guards required')
-    seen, covered, immutable_roots, immutable_rows = set(), set(), set(), {}
+    seen, covered, immutable_roots, immutable_claims = set(), set(), set(), {}
     for row in [*guards, plan['cache_baseline']]:
         c.inputs.keys(row, ['manifest', 'sha256'])
         require(row['manifest'] not in seen, 'Duplicate guard')
@@ -173,9 +186,11 @@ def check(plan, prelaunch=True):
             immutable_roots.update(manifest['roots'])
             covered.update(x['path'] for x in manifest['inventory'] if x['kind'] in ('file', 'zip', 'symlink'))
             for item in manifest['inventory']:
-                require(item['path'] not in immutable_rows or immutable_rows[item['path']] == item,
-                        'Inconsistent immutable inventory overlap')
-                immutable_rows[item['path']] = item
+                add_immutable_claim(immutable_claims, item)
+    # PATH needs a raw file claim, never a ZIP entry map in its place. Every
+    # original manifest/claim remains independently verified above and in argv.
+    immutable_rows = {path: kinds.get('file', next(iter(kinds.values())))
+                      for path, kinds in immutable_claims.items()}
     require(set(plan['executables'].values()) <= covered, 'Executable closure not declared in immutable guards')
     allowed = covered | seen | {str(root / x) for x in HELPERS}
     require(set(plan['bindings']) <= allowed, 'Undeclared immutable support input')
@@ -199,6 +214,17 @@ def check(plan, prelaunch=True):
             require(not list(p.iterdir()), 'Private temporary directory reused')
     baseline = c.inputs.load_bound(plan['cache_baseline']['manifest'], plan['cache_baseline']['sha256'])
     require(env['GRADLE_USER_HOME'] in baseline['roots'], 'Cache baseline must declare Gradle home')
+    project_cache = []
+    if 'project_cache_dir' in plan:
+        p = c.inputs.path_name(plan['project_cache_dir'])
+        c.inputs.no_link_parents(p)
+        require(p.is_absolute() and p.is_dir() and not p.is_symlink() and p == p.resolve(),
+                'Invalid project cache directory')
+        require(str(p) in baseline['roots'], 'Cache baseline must declare project cache root')
+        require(disjoint(p, root), 'Project cache overlaps source')
+        require(all(disjoint(p, Path(x)) for x in immutable_rows.keys() | immutable_roots |
+                    set(plan['bindings'])), 'Project cache overlaps immutable inputs')
+        project_cache.append(p)
     require(isinstance(plan['run_id'], str) and plan['run_id'], 'Missing run identity')
     value = plan['not_before']
     require(type(value) in (int, float) and math.isfinite(value) and 0 < value <= time.time(), 'Invalid fresh-start bound')
@@ -235,7 +261,7 @@ def check(plan, prelaunch=True):
     require([j['name'] for j in plan['jobs']] == ['compile', 'unit', 'server'], 'Unsupported job names/order')
     if prelaunch:
         fresh(str(root / 'java/build/resources/gametest/fabric.mod.json'), root)
-    paths = outputs + [Path(env[x]) for x in ('HOME', 'TMPDIR', 'GRADLE_USER_HOME')] + [Path(x) for x in reports]
+    paths = outputs + project_cache + [Path(env[x]) for x in ('HOME', 'TMPDIR', 'GRADLE_USER_HOME')] + [Path(x) for x in reports]
     require(all(not Path(v).is_relative_to(Path(r)) and not Path(r).is_relative_to(Path(v))
                 for v in (env['HOME'], env['TMPDIR'], env['GRADLE_USER_HOME']) for r in immutable_roots),
             'Mutable/private path overlaps immutable closure')
@@ -244,13 +270,25 @@ def check(plan, prelaunch=True):
     return plan
 
 
+def disjoint(a, b):
+    return not a.is_relative_to(b) and not b.is_relative_to(a)
+
+
+def preparation_isolation(plan, output):
+    if 'project_cache_dir' in plan:
+        require(disjoint(Path(plan['project_cache_dir']), output),
+                'Project cache overlaps preparation output')
+
+
 def observer(plan, job):
     e = plan['executables']
     return dict(argv=[e['env'], '-i', *[k + '=' + v for k, v in sorted(plan['environment'].items())],
                       e['bash'], e['gradle'], '--offline', '--no-daemon', '--max-workers=1',
                       '-Djava.io.tmpdir=' + plan['environment']['TMPDIR'],
                       '-Dorg.gradle.java.home=' + plan['environment']['JAVA_HOME'],
-                      '--project-dir', plan['cwd'] + '/java', *job['tasks']],
+                      '--project-dir', plan['cwd'] + '/java',
+                      *(['--project-cache-dir', plan['project_cache_dir']] if 'project_cache_dir' in plan else []),
+                      *job['tasks']],
                 cwd=plan['cwd'], output=job['output'], bindings=plan['bindings'], node=e['node'],
                 measure_rss=False, rss_limit_mib=None,
                 **{k: job[k] for k in ('timeout', 'cleanup_timeout', 'per_stream_limit_bytes', 'total_limit_bytes')})
@@ -273,7 +311,7 @@ def commands(plan, config, config_sha, observers, remap=lambda x: x):
 
 
 def prepare(spec, output):
-    c.inputs.keys(spec, FIELDS)
+    c.inputs.keys(spec, FIELDS | (set(spec) & OPTIONAL_FIELDS))
     plan = dict(spec)
     root = Path(plan['cwd'])
     plan['source'] = c.r.source_identity(root)
@@ -286,6 +324,7 @@ def prepare(spec, output):
         plan['bindings'][p] = h
     check(plan)
     output = fresh(str(output), root)
+    preparation_isolation(plan, output)
     output.mkdir()
     config = output / 'native.json'
     c.r.write_json(config, plan)
@@ -334,6 +373,7 @@ def validate(path, sha):
     original = [p for p, actual in copied.items() if actual == config]
     require(len(original) <= 1, 'Ambiguous config copy')
     parent = Path(original[0] if original else config).parent
+    preparation_isolation(plan, parent)
     observers = [parent / ('observer-' + str(i) + '.json') for i in range(len(plan['jobs']))]
     remap = lambda p: copied.get(p, p)
     expected = commands(plan, str(parent / 'native.json'), config_sha, observers, remap)
