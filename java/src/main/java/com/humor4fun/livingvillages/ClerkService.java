@@ -40,10 +40,12 @@ final class ClerkService {
   }
   static JsonObject load(JsonObject town){return ClerkLedger.validate(town.has("clerkLedger")?town.getAsJsonObject("clerkLedger"):ClerkLedger.empty());}
   static JsonObject sync(ServerWorld w,JsonObject town) {
+    ClerkSources.construction(w,town);ClerkSources.savedOrders(w,town);ClerkSources.absent(w,town);
     for(var o:ServiceEngine.orders(w,town))ClerkEvents.capture(w,o);
     var before=load(town);var next=before.deepCopy();
     var shortages=new JsonArray();for(var o:ServiceEngine.orders(w,town)){if(Set.of("completed","cancelled").contains(o.get("state").getAsString()))continue;try{diagnose(w,o);}catch(IllegalArgumentException ex){var shortage=new JsonObject();shortage.add("id",o.get("id"));String reason=ex.getMessage();shortage.addProperty("message",reason.substring(0,Math.min(240,reason.length())));shortages.add(shortage);}}next.add("shortages",shortages);ClerkLedger.validate(next);
-    if(!next.equals(before)){town.add("clerkLedger",next);SettlementState.get(w).markDirty();}if(SettlementState.get(w).isDirty())SettlementState.get(w).checkpoint(w);return next;
+    if(!next.equals(before)){town.add("clerkLedger",next);SettlementState.get(w).markDirty();}if(SettlementState.get(w).isDirty())SettlementState.get(w).checkpoint(w);
+    var view=next.deepCopy();var work=new JsonArray();for(String key:List.of(town.get("id").getAsString(),ClerkSources.UNATTRIBUTED)){try{var history=ClerkSources.reports(SettlementState.get(w),key);for(var row:history.getAsJsonArray("rows")){var copy=row.getAsJsonObject().deepCopy();if(key.equals(ClerkSources.UNATTRIBUTED))copy.addProperty("label","Unattributed "+copy.get("label").getAsString());work.add(copy);}view.addProperty(key.equals(ClerkSources.UNATTRIBUTED)?"unattributedArchive":"workArchive",history.getAsJsonObject("archive").get("count").getAsLong()+" older "+(key.equals(ClerkSources.UNATTRIBUTED)?"unattributed ":"")+"work observations archived. Archive identity: "+history.getAsJsonObject("archive").get("digest").getAsString());if(!history.get("gap").getAsString().isEmpty())view.addProperty("workGap",history.get("gap").getAsString());}catch(RuntimeException ex){view.addProperty("workGap","Work history unavailable; original sources still govern.");}}view.add("workEntries",work);return view;
   }
   static void tick(ServerWorld w){for(var e:SettlementState.get(w).towns)try{sync(w,e.getAsJsonObject());}catch(RuntimeException ex){/* Audit has no authority over orders, construction or custody. */}}
   static void show(ServerPlayerEntity player,JsonObject town,int page) {
@@ -52,11 +54,15 @@ final class ClerkService {
     int size=ledger.getAsJsonArray("entries").size();player.sendMessage(Text.literal(size+"/64 detailed receipts; older acknowledged outcomes compact explicitly."),false);
     if(ledger.has("archive")){var a=ledger.getAsJsonObject("archive");player.sendMessage(Text.literal(a.get("count").getAsLong()+" older outcomes archived ("+a.get("committed").getAsLong()+" committed, "+a.get("cancelled").getAsLong()+" cancelled). Archive identity: "+a.get("digest").getAsString()),false);}
     player.sendMessage(Text.literal(ClerkLedger.page(ledger,page)),false);
-    for(var o:ServiceEngine.orders(w,town)) {
-      if(Set.of("completed","cancelled").contains(o.get("state").getAsString()))continue;
-      try{diagnose(w,o);}catch(IllegalArgumentException ex){player.sendMessage(Text.literal(o.get("id").getAsString()+": "+ex.getMessage()),false);}
-    }
-    player.sendMessage(Text.literal("Read /livingvillages ledger <page>. Request /livingvillages clerkcopy <Clerk number> <writing bundle slot> <page>. One paper, one book and one ink sac inside a reusable bundle; separate linked output needs an empty slot. Requests are never received goods or paid rewards."),false);
+    var attention=new ArrayList<JsonObject>();for(var row:ClerkLedger.rows(ledger)){var r=row.getAsJsonObject();if(r.has("label")&&!Set.of("committed","cancelled").contains(r.get("state").getAsString()))attention.add(r.deepCopy());}
+    for(var o:ServiceEngine.orders(w,town)){if(Set.of("completed","cancelled").contains(o.get("state").getAsString()))continue;try{diagnose(w,o);}catch(IllegalArgumentException ex){var r=ClerkLedger.rows(ledger).asList().stream().map(JsonElement::getAsJsonObject).filter(e->e.get("id").equals(o.get("id"))).findFirst().orElse(o).deepCopy();r.addProperty("label","Service order");r.addProperty("reason",ex.getMessage());attention.add(r);}}
+    attention.sort(ClerkReports.ORDER);for(var r:attention)player.sendMessage(Text.literal(ClerkReports.label(r)+" · "+r.get("id").getAsString()+" · "+r.get("label").getAsString()+": "+r.get("reason").getAsString()),false);
+    for(String key:List.of("workGap","workArchive","unattributedArchive"))if(ledger.has(key))player.sendMessage(Text.literal(ledger.get(key).getAsString()),false);
+    var reportGaps=SettlementState.get(w).workReportGaps;for(String key:List.of(town.get("id").getAsString(),ClerkSources.UNATTRIBUTED))if(reportGaps.has(key))player.sendMessage(Text.literal(reportGaps.get(key).getAsString()),false);
+    player.sendMessage(Text.literal("Report priorities order reports/copy choices only, not worker dispatch. Set /livingvillages clerkpriority <normal|attention|first> <record-id>. Read /livingvillages ledger <page>. Request /livingvillages clerkcopy <Clerk number> <writing bundle slot> <page>. One paper, one book and one ink sac inside a reusable bundle; separate linked output needs an empty slot. Requests are never received goods or paid rewards."),false);
+  }
+  static void priority(ServerPlayerEntity player,JsonObject town,String id,String priority){var w=player.getServerWorld();clerk(w,town);if(!ClerkReports.PRIORITIES.contains(priority))throw new IllegalArgumentException("Choose normal, attention or first (reports only)");var ledger=load(town).deepCopy();for(String key:List.of("entries","legacy"))if(ledger.has(key))for(var value:ledger.getAsJsonArray(key)){var r=value.getAsJsonObject();if(r.get("id").getAsString().equals(id)){r.addProperty("priority",priority);ClerkLedger.validate(ledger);town.add("clerkLedger",ledger);SettlementState.get(w).checkpoint(w);return;}}
+    var state=SettlementState.get(w);for(String key:List.of(town.get("id").getAsString(),ClerkSources.UNATTRIBUTED)){var reports=ClerkSources.reports(state,key);if(reports.getAsJsonArray("rows").asList().stream().anyMatch(r->r.getAsJsonObject().get("id").getAsString().equals(id))){state.workReports.add(key,ClerkReports.prioritize(reports,id,priority));state.checkpoint(w);return;}}throw new IllegalArgumentException("Choose a retained report record; archived details keep their final priority");
   }
   static void diagnose(ServerWorld w,JsonObject o) {
     boolean pending=Set.of("prepared","paused").contains(o.get("state").getAsString());

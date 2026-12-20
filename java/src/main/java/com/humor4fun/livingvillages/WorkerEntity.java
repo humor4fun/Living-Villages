@@ -92,8 +92,10 @@ public class WorkerEntity extends VillagerEntity {
     if (role.equals("builder"))
       getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE)
           .setBaseValue(96);
+    ClerkSources.worker(this);
     var old = work;
     work = new NbtCompound();
+    for(String key:new String[]{"clerkOrdinal","clerkKey"})if(old.contains(key))work.put(key,old.get(key).copy());
     if (old.contains("store")) work.putLong("store", old.getLong("store"));
     setOffers(new TradeOfferList());
     fillRecipes();

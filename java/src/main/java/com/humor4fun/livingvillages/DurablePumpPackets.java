@@ -482,6 +482,7 @@ final class DurablePumpPackets {
         } else {
           // Uncommitted extraction leaves the original source owner. Admission is retired ONLY
           // after a saved loaded receipt, or this flush's checked proof and live publication.
+          ClerkSources.packet(w,r,r.getBoolean("returning")?"cancelled":"committed");
           state.pumpPackets.remove(r);
           PacketJournal.checkpoint(w);
           if (w.getEntity(r.getUuid("carrier")) instanceof PumpPacketEntity p) p.discard();

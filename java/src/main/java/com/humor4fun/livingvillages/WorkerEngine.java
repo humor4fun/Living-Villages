@@ -218,6 +218,7 @@ public final class WorkerEngine {
 
   public static void status(WorkerEntity worker, String message) {
     worker.work.putString("status", message);
+    ClerkSources.worker(worker);
   }
 
   public static boolean go(WorkerEntity worker, BlockPos at) {

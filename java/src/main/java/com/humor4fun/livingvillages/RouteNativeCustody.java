@@ -37,7 +37,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       throw new IOException(
           "Route native custody WAL missing; restore coherent journal/entity/chunk backup");
     var all = journals.computeIfAbsent(w, k -> new HashMap<>());
-    if (!all.containsKey(id)) all.put(id, new CustodyJournal(file));
+    if (!all.containsKey(id)){var journal=new CustodyJournal(file);journal.observe((token,r)->ClerkSources.custody(w,"route-pack",id,r.contains("clerkTown")?r.getString("clerkTown"):ClerkSources.UNATTRIBUTED,token,r));all.put(id,journal);}
     return all.get(id);
   }
 
@@ -163,6 +163,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       // Capacity/incarnation checks and pinning do not create an empty ambiguous authority file.
       var journal = journal(w, id, true);
       var record = NativeCustody.prepared(source, destination, payload);
+      record.putString("clerkTown",worker.settlement());
       RouteCustodyIdentity.begin(
           journal, id, record, new Adapter(w, id, journal, (name, after) -> {}));
       if (!committed(w, id))

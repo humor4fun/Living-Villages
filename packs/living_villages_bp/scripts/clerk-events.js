@@ -34,7 +34,7 @@ export function prepareEvent(value,order){
   if(next.entries.length===EVENT_LIMIT){
    const candidates=next.entries.filter(e=>e.sealed&&terminal(e)).sort((a,b)=>a.sequence-b.sequence);const old=candidates[0];if(!old)throw Error('Audit recovery pending; keep finished orders until their receipts are saved');
    const a=next.archive;if(a.count>=Number.MAX_SAFE_INTEGER)throw Error('Audit archive counter exhausted; preserve ledger');
-   a.digest=auditHash(a.digest+'\n'+old.sequence+'\n'+old.id+'\n'+old.event+'\n'+old.service+'\n'+old.state);a.count++;a[old.state==='completed'?'committed':'cancelled']++;next.through=Math.max(next.through,old.sequence);next.entries.splice(next.entries.indexOf(old),1);
+   a.digest=auditHash(a.digest+'\n'+old.sequence+'\n'+old.id+'\n'+old.event+'\n'+old.service+'\n'+old.state+((old.priority??'normal')==='normal'?'':'\npriority:'+old.priority));a.count++;a[old.state==='completed'?'committed':'cancelled']++;next.through=Math.max(next.through,old.sequence);next.entries.splice(next.entries.indexOf(old),1);
   }
   if(next.next>=Number.MAX_SAFE_INTEGER)throw Error('Audit identity counter exhausted; preserve orders');
   row={id:order.id,sequence:next.next++};next.entries.push(row);next.legacy=next.legacy.filter(e=>e.id!==order.id);

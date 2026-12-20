@@ -1,3 +1,4 @@
+import {REPORT_PRIORITIES,reportPriorityLabel} from './clerk-reports.js';
 import {GARDEN_PLANTS} from './gardener.js';
 import {ledgerPage,ledgerRows} from './clerk-ledger.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
@@ -57,7 +58,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
    if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
-  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null,clerkCancelWork:"task"});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
  async function stockMenu(player,v){
@@ -76,9 +77,10 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  async function clerkMenu(player,v){
   workforce.refreshBudget();const report=workforce.clerk.report(v);say(player,report.text);
   const pages=Array.from({length:Math.max(1,ledgerRows(report.ledger).length)},(_,n)=>n);
-  const page=await select(player,"Town Clerk ledger pages",pages,n=>"Ledger page "+(n+1));if(page===undefined||!context(player,v))return;
-  const text=ledgerPage(report.ledger,page),result=await new ActionFormData().title("Town Clerk ledger").body(text+"\n\nOne copy costs 1 paper, 1 book and 1 ink sac inside a reusable bundle. Leave an empty output slot. No supplies are needed just to read status.").button("Request a supplied physical copy").button("Close").show(player);
+  const page=await select(player,"Town Clerk records — report priority order",pages,n=>{const row=ledgerRows(report.ledger)[n];return (row?reportPriorityLabel(row.priority)+" · "+row.id:"Empty ledger");});if(page===undefined||!context(player,v))return;
+  const text=ledgerPage(report.ledger,page),result=await new ActionFormData().title("Town Clerk ledger").body(text+"\n\nOne copy costs 1 paper, 1 book and 1 ink sac inside a reusable bundle. Leave an empty output slot. No supplies are needed just to read status.").button("Request a supplied physical copy").button("Set report priority (reports only)").button("Close").show(player);
   if(!result.canceled&&result.selection===0&&context(player,v))await serviceMenu(player,v,"clerk_copy",text);
+  else if(!result.canceled&&result.selection===1&&context(player,v)){const row=ledgerRows(report.ledger)[page];if(!row)throw Error("Choose a retained record");const priority=await select(player,"Clerk report priority — never worker dispatch",REPORT_PRIORITIES,reportPriorityLabel);if(priority&&context(player,v)){workforce.clerk.priority(v,row.id,priority);say(player,"Report priority saved. Town reports and copy choices use it; worker dispatch and supplies are unchanged.");}}
  }
  async function serviceMenu(player,v,chosenService,clerkText){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");

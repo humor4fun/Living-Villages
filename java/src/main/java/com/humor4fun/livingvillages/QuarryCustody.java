@@ -27,6 +27,7 @@ final class QuarryCustody {
   static void initialize() {}
   QuarryCustody(ServerWorld w,CustodyJournal journal,CustodyJournal.IOHook hook) {
     this.world=w;this.journal=journal;this.hook=hook;
+    journal.observe((id,r)->ClerkSources.quarry(w,id,r));
     for(String id:journal.ids()){var r=journal.get(id);require(r);if(!NativeCustody.terminal(r))payload(r);}
     // This private journal has no external order JSON. A reservation without an
     // extract record cannot have debited anything under NativeCustody.begin.
@@ -178,6 +179,7 @@ final class QuarryCustody {
     var q=new NbtCompound();q.putInt("version",2);q.put("outputs",outputs);q.putLong("controller",m.getPos().asLong());q.putUuid("identity",identity(m));q.put("beforeBlock",NbtHelper.fromBlockState(block));q.putInt("cursor",m.cursor);q.putInt("energyBefore",m.energy);q.putInt("energyAfter",afterEnergy);q.put("fuelBefore",fuel(m,world.getRegistryManager()));q.put("fuelAfter",fuelAfter.copy());
     var payload=new NbtCompound();var stacks=new NbtList();for(var item:drops)stacks.add(item.encode(world.getRegistryManager()));payload.put("stacks",stacks);
     var r=NativeCustody.prepared(address(target,identity(m)),((NbtCompound)outputs.get(0)).getCompound("address"),payload);r.put("quarry",q);require(r);payload(r);
+    try{for(var entity:world.iterateEntities())if(entity instanceof WorkerEntity worker&&worker.role().equals("quarry_operator")&&worker.work.contains("site")&&worker.work.getLong("site")==m.getPos().asLong()){r.putString("clerkTown",worker.settlement());break;}}catch(RuntimeException ignored){}
     // Persist identities without debiting fuel/terrain. All future intent is issued, never guessed.
     NativeStoreCustody.persist(world,m.getPos());for(var part:parts(r))NativeStoreCustody.persist(world,BlockPos.fromLong(part.getCompound("address").getLong("pos")));NativeStoreCustody.persist(world,target);
     String id=journal.issue();NativeCustody.begin(id,r,journal::put,new Adapter(id));

@@ -6,7 +6,7 @@ export const TOPIC_SOURCES={
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
  // Town Clerk source capture, ledger/status and supplied copies: #town-clerk-ledger.
- people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','clerk-events','clerk-ledger','clerk-runtime','clerk','clerk-copy','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','clerk-events','clerk-reports','clerk-sources','clerk-ledger','clerk-runtime','clerk','clerk-copy','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style','hostile-sites','hostile-markers'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],

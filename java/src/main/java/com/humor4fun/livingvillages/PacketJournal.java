@@ -10,6 +10,7 @@ import net.minecraft.util.WorldSavePath;
 
 /** Packet WAL only. PersistentState.save catches IOExceptions, so it is not a commit barrier. */
 final class PacketJournal {
+  private static final Map<ServerWorld,Long> reportNext=new WeakHashMap<>();
   private static final Set<ServerWorld> loaded = Collections.newSetFromMap(new WeakHashMap<>());
   private static final Set<ServerWorld> failed = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -35,14 +36,14 @@ final class PacketJournal {
         if (root.getInt("version") != 1 || !(root.get("packets") instanceof NbtList list))
           throw new IOException("Unknown packet WAL; preserve file");
         if (state.unsupportedPacketRegistry()) throw new IOException("Unsupported legacy registry");
-        state.pumpPackets = list.copy();
+        state.pumpPackets = list.copy();reportNext.put(w,root.contains("clerkNext")?root.getLong("clerkNext"):1L);
         state.markDirty();
       } else {
         if (state.unsupportedPacketRegistry()) throw new IOException("Unsupported legacy registry");
         validate(w);
         write(file, snapshot(state.pumpPackets));
       }
-      loaded.add(w);
+      loaded.add(w);for(var raw:state.pumpPackets)ClerkSources.packet(w,(NbtCompound)raw,DurablePumpPackets.v2((NbtCompound)raw)?"pending":"unknown");
     } catch (IOException ex) {
       failed.add(w);
       throw new IllegalStateException("Packet journal IO failure; custody paused", ex);
@@ -83,11 +84,13 @@ final class PacketJournal {
     load(w);
     validate(w); // Unsupported raw data is never rewritten, even by an unrelated packet.
     try {
-      write(path(w), snapshot(SettlementState.get(w).pumpPackets));
+      var state=SettlementState.get(w);long serial=reportNext.getOrDefault(w,1L);for(var raw:state.pumpPackets){var r=(NbtCompound)raw;if(!r.contains("clerkOrdinal")&&serial>0&&serial<9_007_199_254_740_990L)r.putLong("clerkOrdinal",serial++);}var image=snapshot(state.pumpPackets);image.putLong("clerkNext",serial);
+      write(path(w), image);reportNext.put(w,serial);
     } catch (IOException | RuntimeException ex) {
       failed.add(w);
       throw new IllegalStateException("Packet journal commit failed; no handoff replay", ex);
     }
+    for(var raw:SettlementState.get(w).pumpPackets)ClerkSources.packet(w,(NbtCompound)raw,DurablePumpPackets.v2((NbtCompound)raw)?"pending":"unknown");
     SettlementState.get(w).markDirty();
   }
 

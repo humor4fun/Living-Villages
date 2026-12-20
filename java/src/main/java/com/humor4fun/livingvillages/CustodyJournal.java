@@ -17,6 +17,9 @@ public final class CustodyJournal {
   private final IOHook hook;
   private final Path file;
   private NbtCompound root;
+  private java.util.function.BiConsumer<String,NbtCompound> observer=(id,r)->{};
+  void observe(java.util.function.BiConsumer<String,NbtCompound> callback){observer=callback;var sorted=new java.util.ArrayList<>(ids());sorted.sort(java.util.Comparator.comparingLong(id->{try{return id.startsWith("issued:")?Long.parseLong(id.substring(7)):0L;}catch(RuntimeException ex){return 0L;}}));for(String id:sorted)notifyObserver(id,get(id));}
+  private void notifyObserver(String id,NbtCompound r){try{observer.accept(id,r.copy());}catch(RuntimeException ignored){}}
   private boolean failed;
 
   public CustodyJournal(Path file) throws IOException {
@@ -177,6 +180,7 @@ public final class CustodyJournal {
     next.getCompound("reservations").remove(id);
     next.getCompound("operations").put(id, operation.copy());
     commit(next);
+    notifyObserver(id,operation);
   }
 
   public boolean reserved(String id) {
@@ -210,6 +214,7 @@ public final class CustodyJournal {
     var r = get(id);
     if (r != null && !NativeCustody.terminal(r))
       throw new IOException("Cannot retire active custody");
+    if(r!=null)notifyObserver(id,r);
     var next = root.copy();
     next.getCompound("operations").remove(id);
     next.getCompound("reservations").remove(id);

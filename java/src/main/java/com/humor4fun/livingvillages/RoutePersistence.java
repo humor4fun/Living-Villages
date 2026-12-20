@@ -20,24 +20,26 @@ final class RoutePersistence {
     void commit(ServerWorld world, String token, java.util.List<RouteInventoryPlan.Change> changes);
   }
 
+  static final Set<String> REPORT_FIELDS=Set.of("clerkLedger","clerkConstruction","clerkConstructionNext","clerkConstructionLast","clerkReportGap");
   static Physical physical;
   private static final Map<ServerWorld, RouteJournal.Disk> disks = new WeakHashMap<>();
 
   static RouteJournal.Disk disk(ServerWorld world) {
-    return disks.computeIfAbsent(
-        world,
-        w ->
-            new RouteJournal.Files(
-                w.getServer()
-                    .getSavePath(WorldSavePath.ROOT)
-                    .resolve("living-villages-route-wal")
-                    .resolve(w.getRegistryKey().getValue().toString().replace(':', '_'))));
+    return disks.computeIfAbsent(world,w->{
+      var files=new RouteJournal.Files(w.getServer().getSavePath(WorldSavePath.ROOT).resolve("living-villages-route-wal").resolve(w.getRegistryKey().getValue().toString().replace(':','_')));
+      return new RouteJournal.Disk(){
+        public java.util.List<JsonObject> read() throws IOException {var rows=files.read();rows.stream().sorted(java.util.Comparator.comparingLong(r->r.get("sequence").getAsLong())).forEach(r->ClerkSources.route(w,r));return rows;}
+        public void write(JsonObject r)throws IOException{files.write(r);ClerkSources.route(w,r);}
+        public int count()throws IOException{return files.count();}
+        public long nextSequence()throws IOException{return files.nextSequence();}
+      };
+    });
   }
 
   static JsonObject capture(SettlementState state) {
     var root = new JsonObject();
     var towns = new JsonObject();
-    for (var e : state.towns) towns.add(e.getAsJsonObject().get("id").getAsString(), e.deepCopy());
+    for (var e : state.towns){var town=e.getAsJsonObject().deepCopy();for(String key:new ArrayList<>(town.keySet()))if(REPORT_FIELDS.contains(key))town.remove(key);towns.add(town.get("id").getAsString(),town);}
     root.add("towns", towns);
     var routes = new JsonObject();
     routes.add("version", state.routes.get("version").deepCopy());
@@ -53,7 +55,7 @@ final class RoutePersistence {
 
   static void restore(SettlementState state, JsonObject root) {
     var towns = new JsonArray();
-    root.getAsJsonObject("towns").entrySet().forEach(e -> towns.add(e.getValue().deepCopy()));
+    root.getAsJsonObject("towns").entrySet().forEach(e -> {var town=e.getValue().getAsJsonObject().deepCopy();var old=state.towns.asList().stream().map(JsonElement::getAsJsonObject).filter(t->t.get("id").getAsString().equals(e.getKey())).findFirst().orElse(null);if(old!=null){for(String key:new ArrayList<>(town.keySet()))if(REPORT_FIELDS.contains(key))town.remove(key);for(var field:old.entrySet())if(REPORT_FIELDS.contains(field.getKey()))town.add(field.getKey(),field.getValue().deepCopy());}towns.add(town);});
     syncArray(state.towns, towns);
     var routes = RouteRules.empty();
     for (String key : List.of("trails", "sites", "roads", "teams")) {
@@ -107,12 +109,16 @@ final class RoutePersistence {
     next.forEach(live::add);
   }
 
+  /** Legacy WALs may contain a complete town image. Drop only owned report
+   * fields from the comparison copy; all core fields retain the original checks. */
+  static JsonArray reportIndependentPatches(JsonArray patches){var result=new JsonArray();for(var value:patches){var p=value.getAsJsonObject().deepCopy();var path=p.getAsJsonArray("path");if(path.size()>1&&path.get(0).getAsString().equals("towns")){if(path.size()>2&&REPORT_FIELDS.contains(path.get(2).getAsString()))continue;if(path.size()==2)for(String side:List.of("before","after"))if(p.get(side).isJsonObject())for(String field:REPORT_FIELDS)p.getAsJsonObject(side).remove(field);}result.add(p);}return result;}
+
   static void applyState(ServerWorld w, JsonObject record) {
     var state = SettlementState.get(w);
     var token = record.get("id").getAsString();
     if (state.routeReceipts.has(token)) return;
     var root = capture(state);
-    RouteJournal.apply(root, record.getAsJsonArray("patches"));
+    RouteJournal.apply(root, reportIndependentPatches(record.getAsJsonArray("patches")));
     // Validate the complete candidate before publishing any source/camp membership changes.
     var changedTowns = new java.util.HashSet<String>();
     for (var e : record.getAsJsonArray("patches")) {

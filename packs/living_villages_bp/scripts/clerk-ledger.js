@@ -1,3 +1,4 @@
+import {REPORT_PRIORITIES,reportOrder,reportPriorityLabel} from './clerk-reports.js';
 // Audit identity is retained, never an inventory or an authority to replay work.
 export const CLERK_LIMIT=64;
 export function validateLedger(value){
@@ -10,12 +11,15 @@ export function validateLedger(value){
   const sequences=new Set();for(const e of value.entries){if(!Number.isSafeInteger(e.sequence)||e.sequence<1||e.sequence>=value.next||sequences.has(e.sequence)||typeof e.sealed!=='boolean'||e.sealed&&!['completed','cancelled'].includes(e.state))throw Error('Invalid retained audit receipt');sequences.add(e.sequence);}
  }
  const seen=new Set();
- for(const e of value.entries){if(!e||typeof e.id!=='string'||!/^[-\w:]{1,100}$/.test(e.id)||seen.has(e.id)||typeof e.service!=='string'||!['queued','waiting','working','prepared','paused','completed','cancelled'].includes(e.state)||typeof e.reason!=='string'||e.reason.length>240||e.event!==e.id+':'+(e.state==='completed'?'committed':e.state==='cancelled'?'cancelled':'pending'))throw Error('Invalid Town Clerk audit identity; preserve ledger');seen.add(e.id);}
+ for(const e of value.entries){if(e.priority!==undefined&&!REPORT_PRIORITIES.includes(e.priority))throw Error('Invalid saved report priority; preserve record');if(!e||typeof e.id!=='string'||!/^[-\w:]{1,100}$/.test(e.id)||seen.has(e.id)||typeof e.service!=='string'||!['queued','waiting','working','prepared','paused','completed','cancelled'].includes(e.state)||typeof e.reason!=='string'||e.reason.length>240||e.event!==e.id+':'+(e.state==='completed'?'committed':e.state==='cancelled'?'cancelled':'pending'))throw Error('Invalid Town Clerk audit identity; preserve ledger');seen.add(e.id);}
  return value;
 }
-export const ledgerRows=ledger=>[...ledger.entries,...(ledger.legacy??[])];
+export const ledgerRows=ledger=>{const rows=new Map();for(const r of [...ledger.entries,...(ledger.legacy??[]),...(ledger.workEntries??[])]){const old=rows.get(r.id);if(!old||!['completed','committed','cancelled'].includes(old.state)&&['completed','committed','cancelled'].includes(r.state))rows.set(r.id,r);}return [...rows.values()].sort(reportOrder);};
 export function ledgerPage(ledger,page=0){
  const rows=ledgerRows(ledger);
  validateLedger(ledger);if(!Number.isInteger(page)||page<0||page>=Math.max(1,rows.length))throw Error('Choose an existing ledger page');
- return ['Town Clerk · page '+(page+1),'A copy of recorded status; no payment promise.',...rows.slice(page,page+1).flatMap(e=>[e.event,({native_delivery:'Depot delivery',baker_bread:'Bread order',storekeeper_sort:'Store sorting',clerk_copy:'Ledger copy'}[e.service]??'Service order')+': '+(e.state==='completed'?'Committed delivery':e.state==='cancelled'?'Cancelled, no delivery promised':'Not a committed delivery: '+({queued:'Requested',waiting:'Waiting for supplies or staff',working:'In progress',prepared:'Awaiting delivery confirmation',paused:'Needs inspection'}[e.state]??e.state)),...(ledger.shortages??[]).filter(s=>s.id===e.id).map(s=>'Needs attention: '+s.message),...((ledger.legacy??[]).some(old=>old.id===e.id)?ledger.legacyShortages??[]:[]).filter(s=>s.id===e.id).map(s=>'Previous shortage observation: '+s.message)])].join('\n');
+ return ['Town Clerk · page '+(page+1),'A copy of recorded status; no payment promise.',...rows.slice(page,page+1).flatMap(e=>[
+  e.event,'Report priority: '+reportPriorityLabel(e.priority)+' (reports only)',
+  (e.label??({native_delivery:'Depot delivery',baker_bread:'Bread order',storekeeper_sort:'Store sorting',clerk_copy:'Ledger copy'}[e.service]??'Service order'))+': '+(['completed','committed'].includes(e.state)?(e.label?'Committed work; no goods or reward balance':'Committed delivery'):e.state==='cancelled'?'Cancelled, no delivery promised':'Not a committed delivery: '+({queued:'Requested',requested:'Requested',waiting:'Waiting for supplies or staff',working:'In progress',pending:'Pending source confirmation',prepared:'Awaiting delivery confirmation',paused:'Needs inspection',blocked:'Blocked',unknown:'Unknown outcome'}[e.state]??e.state)),
+  ...(e.label?[e.reason]:[]),...(ledger.shortages??[]).filter(s=>s.id===e.id).map(s=>'Needs attention: '+s.message),...((ledger.legacy??[]).some(old=>old.id===e.id)?ledger.legacyShortages??[]:[]).filter(s=>s.id===e.id).map(s=>'Previous shortage observation: '+s.message)])].join('\n');
 }

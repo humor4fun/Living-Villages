@@ -51,7 +51,7 @@ const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
 const saveCache=new Map();
-const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
+const save = () => {saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);try{workforce.observeConstruction();}catch{/* Original source save already succeeded; reporting is advisory. */}};
 let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
@@ -74,7 +74,7 @@ const roads=createRoads({world,BlockPermutation,
   surveyGoal:r=>workforce?.exploration.goal(r)??r.goal,
   reserved:p=>settlementReserved(p)||!!workforce?.protectedAt(p)
 });
-const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,
+const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,observeWork:r=>{try{workforce.observeCaravan(r);}catch{}},
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}})});
 network=createNetworks({world,getVillages:()=>state?.villages,roads,transport:caravans});
 function prepareStyle(v) {
@@ -487,6 +487,7 @@ async function build(v, player, initial=false, catchUp=false) {
       arrivals=spawnArrivals(v,plan,origin);
       release?.();
       const building={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,reinforcement:newReinforcement()};
+      if(v.clerkConstruction){building.clerkConstruction={...v.clerkConstruction};v.clerkConstruction.closed=true;}
       v.completed.push(building);
       ensureBuildingNames(state.villages);
       const home=buildingKey(building);
@@ -832,7 +833,7 @@ const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,ge
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
-const workerMachines=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,inventoryLocked:p=>workforce?.inventoryLocked(p)??false,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p,null,{machinery:true}) || !!workforce?.exploration.trailAt(p)});
+const workerMachines=installMachinery({observeWork:(m,events)=>{try{workforce.observeMachine(m,events);}catch{}},world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,inventoryLocked:p=>workforce?.inventoryLocked(p)??false,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p,null,{machinery:true}) || !!workforce?.exploration.trailAt(p)});
 function workerDiscovery(at,source){
   if(!state||disabled)return;const known=closestVillage(state.villages,at,64);if(known)return known.id===source?.id?undefined:known;
   const villagers=dim().getEntities({type:"minecraft:villager_v2",location:at,maxDistance:40});

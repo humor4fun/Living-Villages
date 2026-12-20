@@ -1,3 +1,7 @@
+import {createWorkforce} from '../packs/living_villages_bp/scripts/workforce-runtime.js';
+import {reportStorage} from '../packs/living_villages_bp/scripts/clerk-reports.js';
+import {sourceEvent} from '../packs/living_villages_bp/scripts/clerk-sources.js';
+import {ledgerRows} from '../packs/living_villages_bp/scripts/clerk-ledger.js';
 import {clerkOwnedInventory} from '../tools/bedrock/templates/clerk-probe-owner.js';
 import {clerkProbeStages} from '../tools/bedrock/templates/clerk-probe-stage.js';
 import {createEventCapture,bedrockEventStorage,prepareEvent,sealEvent,eventJournal,auditHash} from '../packs/living_villages_bp/scripts/clerk-events.js';
@@ -155,4 +159,24 @@ test('Delivered bundle inspection fails on invalid/bounded views and preserves n
  const error=new Error("Failed to call function 'getItem'."),container={isValid:true,size:64,getItem(){throw error;}};
  const held=clerkOwnedInventory({getComponent:()=>({container})});assert.throws(()=>held.container.getItem(3),actual=>actual===error);
  const invalid=new Error('Invalid native component');assert.throws(()=>clerkOwnedInventory({getComponent(){throw invalid;}}),actual=>actual===invalid);
+});
+
+test('Civic report controls persist priorities and reorder live shortages and copy choices without changing orders or supplies',()=>{
+ const f=civic(),records=new Map(),auditStorage=bedrockEventStorage(f.api.world,records),audit=createEventCapture({...auditStorage,readOrder:id=>records.get(id),writeOrder:o=>records.set(o.id,o)}),workStorage=reportStorage(f.api.world);
+ const clerk=createClerk({...f.api,records,audit,auditStorage,workStorage,enabled:()=>true,diagnose(){throw Error('Supply a writing bundle');}});
+ records.set('delivery:1',order());clerk.sync(f.v);const e=sourceEvent('worker','crew','crew:1',1,'blocked','Field work','Supply real seeds in the field store');workStorage.capture(f.v.id,e);
+ const original=structuredClone([...records.values()]);clerk.priority(f.v,e.id,'first');clerk.priority(f.v,'delivery:1','attention');const report=clerk.report(f.v);
+ assert(report.text.indexOf('Supply real seeds')<report.text.indexOf('Supply a writing bundle'));assert.equal(ledgerRows(report.ledger)[0].id,e.id);assert(clerk.page(f.v,0).includes(e.id));assert.deepEqual([...records.values()],original);
+ workStorage.capture(f.v.id,{...e,state:'committed',reason:'Real source completion'});assert.equal(ledgerRows(clerk.sync(f.v))[0].priority,'first');f.read(f.at).setType('minecraft:air');assert.throws(()=>clerk.priority(f.v,e.id,'normal'),/lectern/);workStorage.capture(f.v.id,sourceEvent('worker','crew','crew:2',2,'pending','Field work','Original field work pending'));assert.equal(clerk.report(f.v).available,false);assert.equal(workStorage.load(f.v.id).rows.length,2);
+});
+test('Actual worker save/recovery journals retain a committed handoff while reporting fails, and later capture without a Clerk',()=>{
+ const f=workerFixture(),w=createWorkforce({...f.api,roads:{all:()=>[]},save(){}});w.init();f.v.residents=[];f.give('cobblestone',3);let job=w.api.put({...f.job,role:'miner'});const workStorage=reportStorage(f.api.world),original=f.api.world.setDynamicProperty;let failed=false;
+ f.api.world.setDynamicProperty=(key,value)=>{if(key.startsWith('living_villages:work_report_')){failed=true;throw Error('Report storage unavailable');}return original(key,value);};
+ try{const plan=w.stores.plan([f.bag],{'cobblestone':1},[{typeId:'minecraft:stone',amount:1}]);w.stores.commit(job,{slots:plan.slots,blocks:[],next:{}});}finally{f.api.world.setDynamicProperty=original;}
+ assert(failed);job=w.records.get(job.id);assert.equal(job.pending,null);const receipt=job.clerkSource.receipts.pending;assert.equal(receipt.state,'committed');const quantities=w.stores.counts([f.bag]);assert.equal(quantities['minecraft:cobblestone'],2);assert.equal(quantities['minecraft:stone'],1);
+ w.clerk.sync(f.v);w.clerk.sync(f.v);assert.equal(workStorage.load(f.v.id).rows.filter(r=>r.id===receipt.id).length,1);assert.equal(workStorage.load(f.v.id).rows.find(r=>r.id===receipt.id).state,'committed');assert.deepEqual(w.stores.counts([f.bag]),quantities);assert.equal(w.clerk.report(f.v).available,false);
+});
+
+test('Report projection cannot make a fitting worker journal exceed its original source budget',()=>{
+ const f=workerFixture(),w=createWorkforce({...f.api,roads:{all:()=>[]},save(){}});w.init();let j=w.api.put({...f.job,task:{kind:'mine',site:{x:12,y:64,z:0},cursor:0,path:[],lit:-1}});const base={...j};delete base.clerkSource;delete base.clerkGeneration;const coreBytes=JSON.stringify(base).length;const next={...j,filler:'x'.repeat(29900-coreBytes),pending:{slots:[],blocks:[],next:{}}};assert(JSON.stringify(next).length>30000);const saved=w.api.put(next);assert(saved.pending);assert(JSON.stringify(saved).length<=30000);assert.equal(saved.filler,next.filler);assert(w.clerk.report(f.v).text.includes('unknown'));
 });
