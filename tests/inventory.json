@@ -306,5 +306,9 @@
   {
     "path": "tests/herbalist.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/herbalist-guide.test.js",
+    "weight": 1
   }
 ]
