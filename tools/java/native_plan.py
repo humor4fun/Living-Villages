@@ -47,6 +47,18 @@ def fresh(value, root):
     return p
 
 
+def add_immutable_claim(claims, item):
+    """Keep both byte and ZIP views; no other distinct claims are compatible."""
+    kinds = claims.setdefault(item['path'], {})
+    kind = item['kind']
+    require(kind not in kinds or kinds[kind] == item,
+            'Inconsistent immutable inventory overlap')
+    combined = set(kinds) | {kind}
+    require(len(combined) == 1 or combined <= {'file', 'zip'},
+            'Inconsistent immutable inventory overlap')
+    kinds[kind] = item
+
+
 def path_contract(plan, rows):
     """Probe only declared command names; never inventory or approve PATH contents."""
     declared = plan['path_directories']
@@ -160,7 +172,7 @@ def check(plan, prelaunch=True):
     require(plan['executables']['python'] == str(Path(sys.executable).resolve()), 'Python mismatch')
     guards = plan['guards']
     require(isinstance(guards, list) and guards, 'Explicit immutable guards required')
-    seen, covered, immutable_roots, immutable_rows = set(), set(), set(), {}
+    seen, covered, immutable_roots, immutable_claims = set(), set(), set(), {}
     for row in [*guards, plan['cache_baseline']]:
         c.inputs.keys(row, ['manifest', 'sha256'])
         require(row['manifest'] not in seen, 'Duplicate guard')
@@ -173,9 +185,11 @@ def check(plan, prelaunch=True):
             immutable_roots.update(manifest['roots'])
             covered.update(x['path'] for x in manifest['inventory'] if x['kind'] in ('file', 'zip', 'symlink'))
             for item in manifest['inventory']:
-                require(item['path'] not in immutable_rows or immutable_rows[item['path']] == item,
-                        'Inconsistent immutable inventory overlap')
-                immutable_rows[item['path']] = item
+                add_immutable_claim(immutable_claims, item)
+    # PATH needs a raw file claim, never a ZIP entry map in its place. Every
+    # original manifest/claim remains independently verified above and in argv.
+    immutable_rows = {path: kinds.get('file', next(iter(kinds.values())))
+                      for path, kinds in immutable_claims.items()}
     require(set(plan['executables'].values()) <= covered, 'Executable closure not declared in immutable guards')
     allowed = covered | seen | {str(root / x) for x in HELPERS}
     require(set(plan['bindings']) <= allowed, 'Undeclared immutable support input')

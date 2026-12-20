@@ -99,6 +99,12 @@ dependency. Additional bindings must belong to those inventories or name the
 manifests. Checkout helper bindings and the exact source-derived native inventory
 are added automatically; conflicting supplied helper hashes are rejected.
 
+Separate immutable guards may assert both a raw `file` SHA-256 and a `zip`
+entry map for the same regular path, in either order. Both manifests are retained
+and independently verified, including exact ZIP entry coverage. Repeated claims
+of the same kind must be identical; other distinct kinds are incompatible.
+PATH command validation still requires the raw file or explicit symlink claim.
+
 GRADLE_USER_HOME must be an explicit cache-baseline root. Cache changes during the
 run are allowed; that policy is not a dependency download grant. Gradle uses
 --offline --no-daemon --max-workers=1. Its launcher runs through pinned bash with
