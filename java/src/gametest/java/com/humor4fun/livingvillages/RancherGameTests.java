@@ -404,4 +404,28 @@ public class RancherGameTests implements FabricGameTest {
     });
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native",tickLimit=400)
+  public void rancherProtectionAfterPrivateBucketDebitRetainsActualInputWithoutMilk(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      var bucket=new ItemStack(Items.BUCKET);var opaque=new NbtCompound();opaque.putString("foreign:input","original bucket");bucket.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(opaque));f.cart.setStack(0,bucket.copy());f.order("milk",1);var holder=f.authority();
+      RancherService.actionHook=(phase,animal,after)->{if(phase.equals("native")&&!after)animal.setCustomName(Text.literal("Protected after debit"));};
+      try{refuses(f::step,"Named");}finally{RancherService.actionHook=(phase,animal,after)->{};}
+      RancherService.recover(c.getWorld(),holder);RancherService.recover(c.getWorld(),holder);
+      int slot=NativeInventories.slot(f.cart,Items.BUCKET);
+      if(slot<0||!ItemStack.areEqual(bucket,f.cart.getStack(slot))||f.count(Items.MILK_BUCKET)!=0||!holder.cargoEmpty()||holder.journal.contains("operation"))throw new AssertionError("Post-debit protection lost metadata/input, milked, or repeated recovery");f.complete();
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native",tickLimit=400)
+  public void rancherStationLossAfterPrivateFeedDebitDoesNotApplyNativeLove(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.WHEAT,4));f.order("breed",1);var holder=f.authority();
+      RancherService.actionHook=(phase,animal,after)->{if(phase.equals("native")&&!after)c.getWorld().setBlockState(BlockPos.fromLong(f.worker.work.getLong("station")),Blocks.AIR.getDefaultState());};
+      try{refuses(f::step,"station");}finally{RancherService.actionHook=(phase,animal,after)->{};}
+      RancherService.recover(c.getWorld(),holder);RancherService.recover(c.getWorld(),holder);
+      if(f.count(Items.WHEAT)!=4||f.animals.stream().anyMatch(AnimalEntity::isInLove)||!holder.cargoEmpty()||holder.journal.contains("operation"))throw new AssertionError("Post-debit station loss fed stock, lost actual input or replayed recovery");f.complete();
+    });
+  }
+
 }

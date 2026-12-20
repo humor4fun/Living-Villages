@@ -353,6 +353,29 @@ public final class RancherService {
     }else if(action.equals("milk")&&animal.getType()!=EntityType.COW)throw new IllegalArgumentException("Original animal is not eligible for native cow milk");
     else if(action.equals("wool")&&(!(animal instanceof SheepEntity sheep)||!sheep.isShearable()))throw new IllegalArgumentException("Original sheep no longer has eligible native fleece");
   }
+  /** Input is already privately owned here. Refusal preserves it; no new debit,
+   * refund, native state edit or second interaction is allowed by this guard. */
+  private static void beforeNativeAction(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,int participant,Item supplied,String action,WorkerEntity worker,JsonObject town){
+    staff(w,town,worker);paddock(w,cart,n);var h=policy(c,n);
+    for(var original:animals){RancherPolicy.authorized(h,facts(w,original));if(original.isBaby()||!new ChunkPos(original.getBlockPos()).equals(new ChunkPos(c.getBlockPos()))||worker.squaredDistanceTo(original)>10.24)throw new IllegalArgumentException("Restore both original eligible adult participants within native working reach");}
+    var animal=animals.get(participant);
+    if(action.equals("breed")){
+      var local=population(w,n);if(local.size()+1>h.limit())throw new IllegalArgumentException("Local population limit changed before native interaction");
+      long stock=local.stream().filter(a->h.animals().contains(a.getUuidAsString())&&!facts(w,a).protectedAnimal()&&!a.isBaby()).count();if(stock<h.breedingReserve())throw new IllegalArgumentException("Restore the configured living adult breeding stock");
+      // The current one-item input is already in the saved actor hand. Only
+      // later parents remain unpaid; do not count/debit this input a second time.
+      var reserved=feedCounts(cart,h.species());
+      // takeInput holds the original stack remainder in transit until the
+      // native call returns. It is real reserved supply, not consumed hand feed.
+      if(!c.transit.isEmpty()){String id=Registries.ITEM.getId(c.transit.getItem()).getPath();if(reserved.containsKey(id))reserved.put(id,reserved.get(id)+c.transit.getCount());}
+      if(animals.size()-participant-1>0)RancherPolicy.feedPlan(h.species(),reserved,h.feedReserve(),animals.size()-participant-1);
+      else if(reserved.values().stream().mapToInt(Integer::intValue).sum()<h.feedReserve())throw new IllegalArgumentException("Restore the physical feed reserve before native interaction");
+      if(animal.getBreedingAge()!=0||!animal.canEat()||animal.isInLove()||!animal.isBreedingItem(c.actor().getMainHandStack()))throw new IllegalArgumentException("Original unpaid parent no longer accepts native species food or is on native cooldown");
+      for(int i=0;i<participant;i++)if(!animals.get(i).isInLove()||animals.get(i).getBreedingAge()!=0)throw new IllegalArgumentException("Already paid parent lost its original native love state");
+    }else if(action.equals("milk")&&animal.getType()!=EntityType.COW)throw new IllegalArgumentException("Original animal is not eligible for native cow milk");
+    else if(action.equals("wool")&&(!(animal instanceof SheepEntity sheep)||!sheep.isShearable()))throw new IllegalArgumentException("Original sheep no longer has eligible native fleece");
+    if(!c.actor().getMainHandStack().isOf(supplied))throw new IllegalArgumentException("Original private native input changed; preserve custody without interaction");
+  }
   private static void interact(ServerWorld w,RancherCustodyEntity c,ChestMinecartEntity cart,NbtCompound n,List<AnimalEntity> animals,Item supplied,String kind,WorkerEntity worker,JsonObject town){
     interact(w,c,cart,n,animals,Collections.nCopies(animals.size(),supplied),kind,worker,town);
   }
@@ -369,6 +392,7 @@ public final class RancherService {
         for(int i=0;i<animals.size();i++){
           var animal=animals.get(i);var part=parts.getCompound(i);actionHook.at("input",animal,false);beforeNativeInput(w,c,cart,n,animals,i,supplied.get(i),kind,worker,town);takeInput(w,c,cart,n,part,supplied.get(i));actionHook.at("input",animal,true);
           part.putString("stage","entered");c.journal=n.copy();checkpoint(w,c,n);actionHook.at("native",animal,false);
+          beforeNativeAction(w,c,cart,n,animals,i,supplied.get(i),kind,worker,town);
           ACTIVE_ACTION.set(c);try{animal.interactMob(c.actor(),Hand.MAIN_HAND);}finally{ACTIVE_ACTION.remove();}actionHook.at("native",animal,true);
           part.putString("stage",classify(w,c,operation,part));checkpoint(w,c,n);returnActor(w,c,n);checkpoint(w,c,n);
           if(!part.getString("stage").equals("applied"))throw new IllegalArgumentException("Native action did not complete; settle original physical inputs without replay");

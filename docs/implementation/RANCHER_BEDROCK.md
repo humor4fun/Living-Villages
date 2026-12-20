@@ -236,3 +236,49 @@ authority remain open. Java advances independently through its actual native
 interaction context and saved native cargo. Old60e0 probes are historical on
 the rebased/changed head. No runtime/cache copying or unmerged PR278 helper is
 adopted; all native/Java/full-suite jobs still require new master admission.
+
+
+## Current continuation: action-boundary and capability hold
+
+The Java source checks staff/home/station, enclosure, original animal protection
+and reach again after actual input custody has moved, immediately before calling
+native `interactMob`. Breeding also rechecks native unpaid-parent eligibility,
+paid-parent love, local headroom, adult stock and actual combined feed reserves.
+The original remainder in the private native transit slot counts as physical
+reserve; the hand input does not count twice. Refusal leaves that actual item
+with its original private owner for checked recovery. Two additional authored
+GameTests cover newly protected stock with a metadata-bearing bucket and station
+loss with an already-debited feed item, including repeated recovery. **28 Rancher
+server cases are authored, uncompiled and unrun on this source.** No Java native
+or both-edition completion follows from these source changes.
+
+The exact2.9 declaration file still hashes to
+`21abb5fe1b5d8a74e83c50267aa5eae4574699458c63114ca8be7a6c396ab9d2`.
+The official [Entity API](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/entity?view=minecraft-bedrock-stable)
+and [cow definition](https://learn.microsoft.com/en-us/minecraft/creator/reference/source/vanillabehaviorpack_snippets/entities/cow?view=minecraft-bedrock-stable)
+were re-read. The cow's native player/bucket interaction and native wheat/breed
+components are concrete requirements; no invocation with a nonplayer worker has
+been evidenced. The declaration inspection does not prove universal inability.
+There is no proposed fake player, forced love event, production vanilla override,
+synthetic milk or forced offspring fallback.
+
+The next bounded capability decision requested from root is the existing
+`tools/rancher/harness/milk.json` **native_dispenser_milk** candidate, through the
+merged harness on a fresh exact-source attempt after fresh same-source smoke.
+It supplies one real bucket, pulses the actual dispenser beside an adult cow,
+and requires one real native milk container with zero original buckets. Ejection,
+missing milk or duplicate milk fails; a negative result excludes only this
+candidate. This is a primitive route probe, not production source attribution,
+metadata/recovery, native species-feed or before-birth safety acceptance. Root
+must supply preparation and execution admission separately, current approved
+runtime/support bindings and a qualified same-source smoke receipt. No stale
+60e0 plan is reusable and no engine preparation or launch occurred here.
+
+The merged Java plan helper now supports complementary raw/ZIP guards and an
+explicit project cache. The prior c0da static failure remains historical. Future
+full plans must select root's qualified P root explicitly and await a fresh
+mutable SharedS/P baseline after Clearing24 releases its writer. Before-only115
+is stale; no cache verification, copy, repair or execution is requested under an
+inferred read lease. All immutable references remain preserved. Full Bedrock
+milk/feed/birth and source custody gaps above remain open for root's capability
+decision; this continuation does not relabel them as complete.
