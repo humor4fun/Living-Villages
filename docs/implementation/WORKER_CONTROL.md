@@ -121,6 +121,60 @@ Generated schema SHA-256 review bindings (generated files remain outside Git):
 | `v2/ThreadTurnsListParams.ts` | `ff03522c5cd95e5dd0b03a6d918bf7c2453b491fb47b8109420d52fe9df619b3` |
 | `v2/Turn.ts` | `6ca94cbd4890035e943056cac6d6d910285a412e34545697780d85993819a28f` |
 
+## Explicit completed-worker archive (issue #291)
+
+`archive` is a separate opt-in action. Its human-authored `--authorization`
+reference attests the exact selected worker, CWD, owner UUID and completed turn;
+the helper binds those values in the private durable receipt. Supply the newest
+completed turn UUID and exact positive integer `completedAt` from existing
+selected-task evidence, plus exclusive control of **senders and executors**.
+Unknown private CLI activity requires stopping. A finished PR or old idle status
+cannot establish inactivity, task success or authorization.
+
+```bash
+python3 tools/workflow/worker_control.py archive \
+  --registry /absolute/repo-local/worker-chats.json \
+  --worker 291 --socket /absolute/verified/existing.sock \
+  --authorized-manager --authorization 'human request for this exact completed worker archive' \
+  --exclusive-control --operation FRESH_OPERATION_UUID \
+  --expected-terminal-turn EXACT_NEWEST_COMPLETED_TURN_UUID \
+  --expected-completed-at EXACT_POSITIVE_COMPLETION_TIMESTAMP
+```
+
+No message file is accepted. The initial and both locked runtime snapshots must
+agree and have exactly `{type: idle}` or `{type: notLoaded}`. Not-loaded alone
+never establishes inactivity. Two locked newest-turn reads request only the
+selected thread, `limit: 1`, descending order and `itemsView: notLoaded`; both
+must match the supplied UUID, `status: completed`, positive completion timestamp
+and empty unloaded items. Failed/interrupted/in-progress turns, unavailable or
+ambiguous metadata, active/waiting/unknown states and any observed selected-thread
+notification during validation refuse delivery. No older pages, item content,
+global lists, histories, databases or fallback discovery are used. Registry,
+Git ownership/CWD and socket identity are rechecked under the shared worker lock,
+including after the final terminal read. The daemon has no atomic archive-if-idle
+operation; the manager must exclude external competitors throughout delivery.
+
+A fresh create-exclusive operation UUID reserves the existing private ledger.
+The fsynced write-ahead receipt records `ambiguous`, stage `archive`, and the
+exact selected binding/terminal metadata **before** one literal `thread/archive`
+request with exactly `{threadId: SELECTED_UUID}`. Only an empty object `{}`
+acknowledges success, recorded as `archived` with `archive_acknowledged: true`.
+Timeout, disconnect, error or malformed/nonempty ACK remains ambiguous, with no
+automatic retry, including under another operation UUID. Existing/empty receipts
+are never overwritten. Pre-delivery failure retains `not-sent` where a receipt
+was reserved; inability to durably write intent prevents sending.
+
+The [official archive protocol](https://learn.chatgpt.com/docs/app-server#archive-a-thread)
+also attempts to archive spawned descendant threads on the server. The helper
+sends only the selected UUID and does not discover descendants or claim their
+outcomes. An ACK proves the server acknowledged archiving, not completed issue
+work, safe Git cleanup or platform acceptance. Root/manager separately verifies
+the ACK and owns any subsequently authorized worktree/branch cleanup. This action
+never resumes, starts, interrupts, deletes, unarchives, changes model/policy/config
+or removes filesystem content. Default status and existing delivery restrictions
+remain unchanged. Keep live adoption held until independent review, required own
+and combined exact-source gates and confirmed merge.
+
 ## Receipts and uncertain delivery
 
 Mutation receipts live only in the primary checkout's ignored `.build-cache/management/worker-control/`. This canonical shared location makes locks effective across linked worktrees. The leaf directory must be owned by the current UID with mode 0700; files use 0600. Request scoped approval when writing this protected management location; never relocate the ledger per worker to evade coordination. Operation IDs are create-exclusive and never overwritten by a later invocation. A nonsecret authorization reference and SHA-256 of the message bind the receipt without storing the message. Atomic replacement and file/directory fsync make outcomes durable.
@@ -131,6 +185,7 @@ Mutation receipts live only in the primary checkout's ignored `.build-cache/mana
 | `ambiguous` | Written and fsynced before any potentially delivered mutation. Timeout, rejection, disconnect, malformed acknowledgement, process kill or nonzero CLI exit can leave this state. Never automatically retry, even under a new ID. |
 | `queued` | CLI reported successful queue submission; no completion/start claim. |
 | `resumed` | Resume acknowledged; follow-up start withheld or not yet attempted. Inspect stage/evidence; do not infer completed work or automatically resend. |
+| `archived` | Empty archive ACK received; root separately owns any authorized worktree cleanup. |
 | `started` | Daemon acknowledged an `inProgress` turn ID; no completion claim. |
 
 A crash before a receipt is complete may leave an empty file; treat it as uncertain and never delete it to enable a resend. A stale lock file is harmless because live `flock` ownership, not a recorded PID, controls exclusion. Do not delete active locks or kill other clients. Reconcile uncertain delivery through this selected worker's status plus exact branch/PR/test evidence, then have the authorized manager explicitly decide the next action. Completed source, a pushed PR and exact frozen passing receipts establish progress; transport acknowledgements do not. Preserve failed/uncertain receipts. No automatic mutation retry exists, including overload retries.

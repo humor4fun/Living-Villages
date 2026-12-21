@@ -161,7 +161,16 @@ def freeze(args):
     if not isinstance(plan, list) or not plan:
         raise ValueError('plan must be a nonempty JSON array')
     names = set()
-    tools = [str(Path(__file__).resolve())]
+    # Explicit immutable references are hashed in place; never copied or discovered.
+    references = getattr(args, 'input', [])
+    if len(set(references)) != len(references):
+        raise ValueError('duplicate immutable input')
+    for reference in references:
+        path = Path(reference)
+        if not path.is_absolute() or str(path) != reference or path.is_symlink() or not path.is_file() or path.resolve() != path or any(
+                parent.is_symlink() for parent in path.parents):
+            raise ValueError('immutable input must be a canonical regular file')
+    tools = [str(Path(__file__).resolve()), *references]
     helper_root = Path(__file__).resolve().parents[3] / 'tools/workflow'
     tools.extend(str(helper_root / name) for name in
                  ('live_admission.py', 'worker_control.py', 'worktree_owners.py'))
@@ -731,6 +740,7 @@ def main():
     p.add_argument('--state', required=True)
     p.add_argument('--base', required=True)
     p.add_argument('--plan', required=True)
+    p.add_argument('--input', action='append', default=[], help='explicit immutable regular file hashed in place, never copied')
     p.add_argument('--tool', action='append', default=[], help='one file in the complete external-tool closure; copied into evidence')
     p.add_argument('--tool-root', help='common root of the complete external-tool closure, preserving relative layout')
     p.add_argument('--runtime', action='append', default=[], help='additional installed runtime executable name (node auto-bound for npm/node/env-node)')
