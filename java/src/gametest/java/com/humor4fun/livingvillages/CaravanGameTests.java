@@ -71,10 +71,22 @@ public class CaravanGameTests implements FabricGameTest {
     final BlockPos source, destination;
     final CaravanCustody custody;
 
-    Fixture(TestContext c) throws Exception {
+    Fixture(TestContext c) throws Exception { this(c, false); }
+
+    Fixture(TestContext c, boolean generated) throws Exception {
       this.c = c;
       w = c.getWorld();
       var root = initial();
+      if (generated) {
+        var issue = new NbtCompound(); var m = root.getCompound("manifest");
+        issue.putInt("version", 1); issue.putUuid("id", root.getUuid("id"));
+        issue.putString("funding", "merchant");
+        issue.putLong("seed", CaravanEconomy.seed(root.getUuid("id").toString()));
+        var palette = com.google.gson.JsonParser.parseString("{\"wood\":\"oak\",\"base\":\"minecraft:cobblestone\"}").getAsJsonObject();
+        issue.putString("palette", NativeCatalog.JSON.toJson(palette));
+        issue.putString("pool", NativeCatalog.JSON.toJson(CaravanEconomy.pool(palette)));
+        m.put("issuance", issue); m.putInt("chests", CaravanEconomy.bags(issue.getLong("seed")));
+      }
       file = Caravans.directory(w).resolve("fixtures").resolve(root.getUuid("id") + ".nbt");
       journal = CaravanJournal.open(file, root);
       custody = new CaravanCustody(w, journal);
@@ -87,6 +99,11 @@ public class CaravanGameTests implements FabricGameTest {
       pack.convoy = root.getUuid("id").toString();
       pack.refreshPositionAndAngles(source.getX() + .5, source.getY(), source.getZ() + 2.5, 0, 0);
       w.spawnEntity(pack);
+      if (generated) {
+        var m = Caravans.manifest(journal);
+        m.getList("members", 10).getCompound(8).putUuid("uuid", pack.getUuid());
+        Caravans.manifest(journal, m);
+      }
     }
 
     NativeStoreCustody.Slot sourceSlot() {
@@ -746,7 +763,9 @@ public class CaravanGameTests implements FabricGameTest {
       c.assertTrue(remaining.isEmpty(), message + ": unexpected physical stacks " + remaining);
     }
 
-    void begin() throws Exception {
+    void begin() throws Exception { begin(false); }
+
+    void begin(boolean generated) throws Exception {
       var production = CaravanProduction.read(w);
       var sources = production.getCompound("sources");
       c.assertTrue(
@@ -766,8 +785,26 @@ public class CaravanGameTests implements FabricGameTest {
               .getCompound(a.get("id").getAsString())
               .contains("next"),
           "Production discovery starts without an A.next link");
-      CaravanProduction.tick(
-          w); // Real allowance -> discovery -> dispatch -> ten native births -> first load.
+      if (!generated) {
+        // Preserve the existing 27 opaque physical-stack journeys as version0 pending-shipment
+        // migration regressions. Discover the fresh route with the production algorithm, then
+        // restore an already-reserved legacy outbox; no people/phases/cursors are manufactured.
+        var route = CaravanProduction.discover(SettlementState.get(w).towns,
+            WorkerRoutes.rows(w, "roads"), a);
+        c.assertTrue(route != null, "Fresh verified relay discovery succeeds without next links");
+        var pendingLegacy = new NbtCompound();
+        pendingLegacy.putUuid("id", UUID.randomUUID());
+        pendingLegacy.putInt("amount", CaravanProduction.MIN_SHIPMENT);
+        var legs = new NbtList();
+        route.legs().forEach(id -> legs.add(NbtString.of(id)));
+        pendingLegacy.put("legs", legs);
+        var restored = CaravanProduction.read(w);
+        var donor = restored.getCompound("sources").getCompound(a.get("id").getAsString());
+        donor.putLong("bank", 0);
+        donor.put("pending", pendingLegacy); // No issuanceVersion: real-store v0 ownership.
+        CaravanProduction.write(w, restored);
+      }
+      CaravanProduction.tick(w); // Real dispatch -> ten native births -> first checked load.
       var saved = FactionCustody.decode(Files.readAllBytes(CaravanProduction.path(w)));
       var origin = saved.getCompound("sources").getCompound(a.get("id").getAsString());
       c.assertTrue(
@@ -788,8 +825,8 @@ public class CaravanGameTests implements FabricGameTest {
       var m = Caravans.manifest(journal);
       c.assertTrue(
           m.getString("phase").equals("forming")
-              && m.getInt("chests") == 1
-              && m.getList("sources", 10).size() == 27,
+              && (generated ? m.contains("issuance", 10)
+                  : m.getInt("chests") == 1 && m.getList("sources", 10).size() == 27),
           "Real dispatch forms one 27-slot shipment, not a preseeded travelling manifest");
       c.assertTrue(
           m.getString("target").equals(target.get("id").getAsString()),
@@ -1066,4 +1103,181 @@ public class CaravanGameTests implements FabricGameTest {
                   }
                 }));
   }
+  @GameTest(templateName = "living_villages_test:caravan_journey",
+      batchId = "caravan_lifecycle", tickLimit = 4000)
+  public void declaredSupportProductionWithoutDepotWalksFullRelayAndCreditsOnlyConsumedCargo(TestContext c) {
+    Journey[] holder = {null};
+    boolean[] loaded = {false};
+    long firstTick = c.getTick() + 10;
+    // Register at test start, never from another scheduled callback.
+    c.runAtEveryTick(() -> checked(() -> {
+      if (c.getTick() < firstTick) return;
+      if (holder[0] == null) {
+        var f = new Journey(c, false);
+        // The native source barrel still contains all27 opaque originals, but no depot is linked.
+        // New production may neither require nor debit it.
+        f.a.remove("stores"); f.target.remove("stores");
+        holder[0] = f;
+        f.begin(true);
+      }
+      var f = holder[0]; var m = Caravans.manifest(f.journal);
+      if (!m.getBoolean("cleaned")) {
+        f.fullRoster(m);
+        for (var uuid : f.roster) {
+          var actor = f.w.getEntity(uuid);
+          if (actor.getX() > f.start.getX() + 3 && actor.getX() < f.start.getX() + 21)
+            f.intermediate.add(uuid);
+          if (actor.getX() > f.start.getX() + 10.5 && actor.getX() < f.start.getX() + 14.5)
+            f.crossedRelay.add(uuid);
+        }
+      }
+      if (!loaded[0] && m.getString("phase").equals("travelling")) {
+        int count = 0;
+        for (int i = 8; i < 10; i++) count += f.nativePack((CaravanPackEntity) f.w.getEntity(f.roster.get(i))).size();
+        c.assertTrue(count == m.getInt("chests") * 27, "Every recipe slot is an actual saved animal stack");
+        c.assertTrue(m.getInt("chests") == CaravanEconomy.bags(m.getCompound("issuance").getLong("seed")),
+            "Bag count follows original seeded1..5 rule, independent of source slots");
+        f.same(f.nativeStore(f.source), f.originalStacks, "Company production never debits player depot");
+        loaded[0] = true;
+      }
+      if (m.getBoolean("cleaned")) {
+        c.assertTrue(loaded[0] && f.intermediate.containsAll(f.roster) && f.crossedRelay.containsAll(f.roster),
+            "Full roster really walked A through full B to growing C");
+        var expected = new com.google.gson.JsonObject();
+        var ops = f.disk().getCompound("operations");
+        for (String id : ops.getKeys()) if (id.startsWith("unload-")) {
+          var op = ops.getCompound(id);
+          c.assertTrue(op.getString("phase").equals("done") && op.contains("sourceProof",10)
+              && op.contains("creditProof",10) && op.getCompound("admission").getString("kind").equals("builder"),
+              "Physical native consumption and checked builder receipt retained after carrier retirement");
+          var item = CaravanCustody.decode(f.w, op.getCompound("payload"));
+          var key = op.getCompound("admission").getString("resource");
+          expected.addProperty(key, (expected.has(key) ? expected.get(key).getAsInt() : 0) + item.getCount());
+        }
+        c.assertTrue(expected.equals(f.target.getAsJsonObject("credit")), "Builder receives exactly consumed physical goods");
+        f.same(f.nativeStore(f.source), f.originalStacks, "Unlinked original cargo remains opaque and untouched");
+        f.same(f.nativeStore(f.destination), List.of(), "No second public goods copy accompanies builder credit");
+        Caravans.deliver(f.w, f.journal);
+        c.assertTrue(expected.equals(f.target.getAsJsonObject("credit")), "Repeated arrival cannot credit twice");
+        CaravanProduction.tick(f.w);
+        c.assertTrue(!CaravanProduction.read(f.w).getCompound("sources")
+            .getCompound(f.a.get("id").getAsString()).contains("pending"), "Earned allowance retires once");
+        f.cleanup(); c.complete();
+      }
+    }));
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 200)
+  public void initialProductionRetriesNativePublicationWithoutReissuingCollectedCargo(TestContext c) {
+    c.waitAndRun(10, () -> checked(() -> {
+      try (var f = new Fixture(c, true)) {
+        f.custody.issue("load-0", 0, CaravanCustody.packAddress(f.pack, 0));
+        var payload = f.custody.op("load-0").getCompound("payload").copy();
+        var injected = new CaravanCustody(f.w, f.journal, (name, after) -> {
+          if (name.equals("read") && after) throw new IOException("issuance native-readback prefix");
+        });
+        try { injected.recover("load-0"); throw new AssertionError("Native prefix must execute"); }
+        catch (IOException expected) { }
+        c.assertTrue(f.pack.cargo.isEmpty(), "No unproved initial production becomes public");
+        var reopened = new CaravanCustody(f.w, CaravanJournal.open(f.file, null));
+        finish(reopened, "load-0");
+        c.assertTrue(f.pack.cargo.getStack(0).encode(f.w.getRegistryManager()).equals(payload),
+            "Checked retry publishes the exact once-owned native production stack");
+        f.pack.cargo.removeStack(0);
+        reopened.issue("load-0", 0, CaravanCustody.packAddress(f.pack, 0));
+        finish(reopened, "load-0");
+        c.assertTrue(f.pack.cargo.isEmpty(), "Original issuance receipt prevents refilling removed cargo");
+        c.complete();
+      }
+    }));
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 200)
+  public void changedPhysicalProductionBecomesBuilderCreditOnceAfterCarrierRemoval(TestContext c) {
+    c.waitAndRun(10, () -> checked(() -> {
+      try (var f = new Fixture(c, true)) {
+        var town = new com.google.gson.JsonObject();
+        town.addProperty("id", UUID.randomUUID().toString()); town.addProperty("faction", "friendly");
+        town.addProperty("paused", false); town.addProperty("workersPaused", true);
+        town.addProperty("x", f.source.getX()); town.addProperty("y", f.source.getY()); town.addProperty("z", f.source.getZ());
+        town.add("residents", new com.google.gson.JsonArray()); town.add("completed", new com.google.gson.JsonArray());
+        town.add("credit", new com.google.gson.JsonObject());
+        SettlementState.get(f.w).towns.add(town);
+        var m = Caravans.manifest(f.journal); m.putString("target", town.get("id").getAsString());
+        Caravans.manifest(f.journal, m);
+        f.custody.issue("load-0", 0, CaravanCustody.packAddress(f.pack, 0)); finish(f.custody, "load-0");
+        m = Caravans.manifest(f.journal); m.putString("owner", "delivery"); Caravans.manifest(f.journal,m);
+        // Actual native modification is authoritative, not the nominal declared type/count.
+        var changed = new ItemStack(Items.DIAMOND, 3);
+        changed.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Changed physical payload"));
+        f.pack.cargo.setStack(0, changed);
+        f.custody.begin("unload-0", CaravanCustody.packAddress(f.pack,0), CaravanCustody.terminal());
+        c.assertTrue(f.pack.cargo.isEmpty(), "Native consumption removes physical goods before credit");
+        var proof = f.custody.op("unload-0").getCompound("sourceProof").copy();
+        f.pack.discard();
+        var injected = new CaravanCustody(f.w, f.journal, (name, after) -> {
+          if (name.equals("builder-write") && after) throw new IOException("checked builder saved prefix");
+        });
+        try { injected.recover("unload-0"); throw new AssertionError("Saved settlement prefix must execute"); }
+        catch (IOException expected) { }
+        c.assertTrue(town.getAsJsonObject("credit").size()==0,
+            "Failed detached builder write never exposes pending credit to native construction");
+        var reopened = new CaravanCustody(f.w, CaravanJournal.open(f.file, null));
+        finish(reopened, "unload-0"); finish(reopened, "unload-0");
+        c.assertTrue(town.getAsJsonObject("credit").size()==1 && town.getAsJsonObject("credit").get("minecraft:diamond").getAsInt()==3,
+            "Exactly actual consumed count credited once; nominal missing recipe goods never refunded");
+        c.assertTrue(reopened.op("unload-0").getCompound("payload").equals(changed.encode(f.w.getRegistryManager()))
+            && reopened.op("unload-0").getCompound("sourceProof").equals(proof)
+            && reopened.op("unload-0").contains("creditProof",10), "Opaque consumed payload and both native proofs outlive carrier");
+        c.assertTrue(f.outputSlot().inventory().isEmpty(), "Builder credit has no public item copy");
+        var saved = NbtIo.readCompressed(CaravanEconomy.stateFile(f.w), NbtSizeTracker.ofUnlimitedBytes());
+        c.assertTrue(saved.equals(CaravanEconomy.persistCredit(f.w)), "Actual native settlement readback contains receipt and credit");
+        SettlementState.get(f.w).towns.remove(town); SettlementState.get(f.w).markDirty(); c.complete();
+      }
+    }));
+  }
+
+  @GameTest(templateName = "living_villages_test:caravan_journey",
+      batchId = "caravan_lifecycle", tickLimit = 1000)
+  public void cancelledInitialSupportIssuanceRecoversOriginalDeclarationWithoutRefundingBank(TestContext c) {
+    Journey[] holder = {null}; long firstTick = c.getTick() + 10;
+    c.runAtEveryTick(() -> checked(() -> {
+      if (c.getTick() < firstTick) return;
+      if (holder[0] == null) {
+        var f = new Journey(c,false); f.a.remove("stores"); f.target.remove("stores");
+        holder[0]=f; f.begin(true);
+        c.assertTrue(Caravans.manifest(f.journal).getString("phase").equals("forming"),
+            "Cancellation really interrupts partially issued native assembly");
+        Caravans.cancel(f.w,f.id);
+      }
+      var f=holder[0]; var m=Caravans.manifest(f.journal);
+      if (!m.getBoolean("cleaned")) return;
+      c.assertTrue(m.getString("phase").equals("lost") && m.getString("owner").equals("recovery"),
+          "One recovery owner prevents all builder credit");
+      var expected=new ArrayList<NbtCompound>(); var actual=new ArrayList<NbtCompound>();
+      var ops=f.disk().getCompound("operations");
+      for(int i=0;i<m.getInt("chests")*27;i++) {
+        var op=ops.getCompound("load-"+i);
+        c.assertTrue(op.getString("phase").equals("done") && op.contains("creditProof",10),
+            "Every original declaration slot is issued exactly once through checked native custody");
+        expected.add(op.getCompound("payload"));
+      }
+      for(long n:m.getLongArray("recoveryStores")) {
+        var at=BlockPos.fromLong(n); actual.addAll(f.nativeStore(at));
+        c.assertTrue(((net.minecraft.util.Nameable)f.inventory(at)).getName().getString().equals("Fallen caravan"),
+            "Actual recovery stores carry original roadside labels");
+      }
+      f.same(actual,expected,"Partial initial assembly recovers its entire declared physical recipe once");
+      f.same(f.nativeStore(f.source),f.originalStacks,"Cancellation never debits unrelated opaque player goods");
+      c.assertTrue(f.target.getAsJsonObject("credit").size()==0,"Recovery produces no builder-credit copy");
+      CaravanProduction.tick(f.w);
+      var donor=CaravanProduction.read(f.w).getCompound("sources").getCompound(f.a.get("id").getAsString());
+      c.assertTrue(!donor.contains("pending") && donor.getUuid("lastRetired").toString().equals(f.id)
+          && donor.getLong("bank") < CaravanProduction.MIN_SHIPMENT,
+          "Original earned allowance retires, never refunded as a second production shipment");
+      c.assertTrue(ops.equals(f.disk().getCompound("operations")),"Archival retains original native ownership proof");
+      f.cleanup();c.complete();
+    }));
+  }
+
 }

@@ -8,8 +8,8 @@ import net.minecraft.nbt.*;
 import net.minecraft.server.world.ServerWorld;
 
 /**
- * Existing full-town support allowance. Reservation precedes physical convoy creation. Allowance is
- * permission to export real native goods, never an item factory or a service order.
+ * Existing full-town support allowance. Reservation precedes physical convoy creation. Allowance
+ * funds the existing versioned support production rule, never a new service order.
  */
 final class CaravanProduction {
   static final int MAX_BANK = 576000, MIN_SHIPMENT = 6000, MAX_SHIPMENT = 24000;
@@ -62,6 +62,8 @@ final class CaravanProduction {
           || s.getInt("fraction") > 1) throw new IOException("Invalid saved production counter");
       if (s.contains("pending", 10)) {
         var pending = s.getCompound("pending");
+        if (pending.contains("issuanceVersion") && pending.getInt("issuanceVersion") != 1)
+          throw new IOException("Unknown support issuance version; preserve original pending cargo");
         if (!pending.containsUuid("id")
             || pending.getInt("amount") < MIN_SHIPMENT
             || pending.getInt("amount") > MAX_SHIPMENT
@@ -249,7 +251,7 @@ final class CaravanProduction {
               pending.getList("legs", 8).stream().map(NbtElement::asString).toList(),
               pending.getUuid("id"),
               true,
-              pending.getInt("amount"));
+              pending.getInt("amount"), pending.getInt("issuanceVersion") == 1);
         }
         continue;
       }
@@ -263,6 +265,7 @@ final class CaravanProduction {
       if (itinerary == null) continue;
       var pending = new NbtCompound();
       pending.putUuid("id", UUID.randomUUID());
+      pending.putInt("issuanceVersion", 1);
       int amount = (int) Math.min(MAX_SHIPMENT, s.getLong("bank"));
       pending.putInt("amount", amount);
       var legs = new NbtList();
@@ -273,7 +276,7 @@ final class CaravanProduction {
       s.put("pending", pending);
       write(w, r);
       // Reserve once, including the complete discovered itinerary, before any physical dispatch.
-      Caravans.dispatch(w, source, itinerary.legs(), pending.getUuid("id"), true, amount);
+      Caravans.dispatch(w, source, itinerary.legs(), pending.getUuid("id"), true, amount, true);
     }
   }
 

@@ -142,6 +142,12 @@ final class CaravanCustody {
   }
 
   boolean receipt(String id, NbtCompound a, boolean debit) throws IOException {
+    if (a.getString("kind").equals("builder")) {
+      String receipt = builderReceipt(id, a);
+      if (receipt.isEmpty()) return false;
+      if (!receipt.equals(builderToken(id, a))) throw new IOException("Builder receipt changed");
+      return true;
+    }
     var all = receipts(a);
     String key = key(id, debit);
     if (!all.contains(key)) return false;
@@ -164,6 +170,16 @@ final class CaravanCustody {
     if (!receipt(id, a, debit)) throw new IOException("Original physical receipt is absent");
     NbtCompound saved;
     NbtCompound all;
+    if (a.getString("kind").equals("builder")) {
+      saved = persistBuilder();
+      var text = new String(saved.getCompound("data").getByteArray("townsData"), java.nio.charset.StandardCharsets.UTF_8);
+      var towns = com.google.gson.JsonParser.parseString(text).getAsJsonObject().getAsJsonArray("towns");
+      var target = WorkerRoutes.find(towns, a.getString("town"));
+      if (target == null || !target.getAsJsonObject("caravanConsumed").get(key(id, false)).getAsString().equals(builderToken(id, a)))
+        throw new IOException("Saved builder consumption receipt missing");
+      var proof = new NbtCompound(); proof.put("address", a.copy()); proof.putString("sha256", hash(saved));
+      return proof;
+    }
     if (a.getString("kind").equals("pack")) {
       saved = RouteEntityIO.persist(w, pack(a), hook, null);
       all = saved.getCompound(CaravanPackEntity.RECEIPTS);
@@ -195,6 +211,127 @@ final class CaravanCustody {
     var root = journal.read();
     root.getCompound("operations").put(id, op.copy());
     journal.write(root);
+  }
+
+  /** Initial issuance is owned once by the immutable declared production, not a guessed refund. */
+  void issue(String id, int index, NbtCompound destination) throws IOException {
+    if (journal.read().getCompound("operations").contains(id)) return;
+    var m = Caravans.manifest(journal);
+    var declaration = m.getCompound("issuance");
+    if (declaration.getInt("version") != 1 || index < 0 || index >= m.getInt("chests") * 27
+        || !id.equals("load-" + index))
+      throw new IOException("Unsupported or duplicate production slot identity; no cargo issued");
+    if (destination.getString("kind").equals("terminal")) {
+      if (!m.getString("owner").equals("recovery"))
+        throw new IOException("Unissued initial cargo may only go directly to recovery");
+    } else {
+      var member = m.getList("members", 10).getCompound(8 + (index / 27) % 2);
+      if (!m.getString("phase").equals("forming") || !m.getString("owner").isEmpty()
+          || !destination.getString("kind").equals("pack")
+          || !destination.getUuid("store").equals(member.getUuid("uuid"))
+          || destination.getInt("slot") != (index / 54) * 27 + index % 27)
+        throw new IOException("Initial production requires its original forming animal slot");
+    }
+    var pool = com.google.gson.JsonParser.parseString(declaration.getString("pool")).getAsJsonArray();
+    var spec = CaravanEconomy.slot(declaration.getLong("seed"), pool, index / 27, index % 27);
+    var type = net.minecraft.registry.Registries.ITEM.get(Identifier.of(spec.get("type").getAsString()));
+    var item = new ItemStack(type, spec.get("amount").getAsInt());
+    var payload = (NbtCompound) item.encode(w.getRegistryManager());
+    decode(w, payload);
+    var source = declaration.copy();
+    source.putString("kind", "production");
+    source.putInt("slot", index);
+    var proof = new NbtCompound();
+    proof.put("address", source.copy());
+    proof.putString("sha256", hash(source));
+    var op = new NbtCompound();
+    op.putString("phase", "owned");
+    op.put("source", source);
+    op.put("sourceProof", proof);
+    op.put("destination", destination.copy());
+    op.put("payload", payload);
+    put(id, op); // Checked private intent before any creation; existing admit is the ONLY publisher.
+  }
+
+  static String hash(NbtCompound value) throws IOException {
+    try {
+      var digest = MessageDigest.getInstance("SHA-256");
+      hashValue(digest, value);
+      return HexFormat.of().formatHex(digest.digest());
+    } catch (NoSuchAlgorithmException ex) { throw new IOException(ex); }
+  }
+
+  static void hashValue(MessageDigest digest, NbtElement value) {
+    digest.update(value.getType());
+    if (value instanceof NbtCompound compound) {
+      hashText(digest, Integer.toString(compound.getSize()));
+      for (String key : new TreeSet<>(compound.getKeys())) {
+        hashText(digest, key); hashValue(digest, compound.get(key));
+      }
+    } else if (value instanceof NbtList list) {
+      hashText(digest, Integer.toString(list.size()));
+      for (var entry : list) hashValue(digest, entry);
+    } else hashText(digest, value.asString());
+  }
+
+  static void hashText(MessageDigest digest, String text) {
+    var bytes = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    digest.update(java.nio.ByteBuffer.allocate(4).putInt(bytes.length).array());
+    digest.update(bytes);
+  }
+
+  com.google.gson.JsonObject builder(NbtCompound a) throws IOException {
+    var town = Caravans.town(w, a.getString("town"));
+    if (town == null || !CaravanProduction.active(town))
+      throw new IOException("Original active recipient required for builder delivery");
+    if (!town.has("caravanConsumed")) town.add("caravanConsumed", new com.google.gson.JsonObject());
+    return town;
+  }
+
+  String builderReceipt(String id, NbtCompound a) throws IOException {
+    var receipts = builder(a).getAsJsonObject("caravanConsumed");
+    return receipts.has(key(id, false)) ? receipts.get(key(id, false)).getAsString() : "";
+  }
+
+  String builderToken(String id, NbtCompound a) throws IOException {
+    var token = a.copy(); token.put("payload", op(id).getCompound("payload"));
+    return hash(token);
+  }
+
+  NbtCompound persistBuilder() throws IOException {
+    hook.boundary("builder-write", false);
+    var saved = CaravanEconomy.persistCredit(w);
+    hook.boundary("builder-write", true);
+    return saved;
+  }
+
+  void consume(String id, NbtCompound a) throws IOException {
+    var town = builder(a);
+    if (!builderReceipt(id, a).isEmpty()) return;
+    var op = op(id);
+    if (!op.contains("sourceProof", 10)
+        || !op.getCompound("source").getString("kind").equals("pack")
+        || !Caravans.manifest(journal).getString("owner").equals("delivery"))
+      throw new IOException("Original physical consumption and delivery ownership required");
+    var item = decode(w, op.getCompound("payload"));
+    String resource = a.getString("resource");
+    var credit = town.getAsJsonObject("credit");
+    long before = credit.has(resource) ? credit.get(resource).getAsLong() : 0;
+    if (before < 0 || before + item.getCount() > Integer.MAX_VALUE)
+      throw new IOException("Builder resource credit full; original consumed cargo retained privately");
+    var nextCredit = credit.deepCopy();
+    var nextReceipts = town.getAsJsonObject("caravanConsumed").deepCopy();
+    nextCredit.addProperty(resource, before + item.getCount());
+    nextReceipts.addProperty(key(id, false), builderToken(id, a));
+    // Do not expose pending value after a failed write. Native credit and receipt are in one
+    // detached image, checked by the SAME settlement writer before either becomes live. A crash
+    // after that write loads both; a failed in-process attempt leaves the original WAL owned.
+    hook.boundary("builder-write", false);
+    CaravanEconomy.creditImage(w, a.getString("town"), nextCredit, nextReceipts);
+    hook.boundary("builder-write", true);
+    town.add("credit", nextCredit);
+    town.add("caravanConsumed", nextReceipts);
+    SettlementState.get(w).markDirty();
   }
 
   void begin(String id, NbtCompound source, NbtCompound destination) throws IOException {
@@ -276,6 +413,7 @@ final class CaravanCustody {
       throw new IOException("Convoy publication requires server-thread ownership");
     var a = op.getCompound("admission");
     if (receipt(id, a, false)) return;
+    if (a.getString("kind").equals("builder")) { consume(id, a); return; }
     var item = decode(w, op.getCompound("payload"));
     if (!stack(a).isEmpty())
       throw new IOException("Cargo output changed/full; original stack retained in WAL");

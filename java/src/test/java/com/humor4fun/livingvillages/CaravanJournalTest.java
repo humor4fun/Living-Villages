@@ -92,4 +92,33 @@ class CaravanJournalTest {
     assertThrows(
         java.io.IOException.class, () -> CaravanJournal.open(temporary.resolve("bad.nbt"), r));
   }
+  static NbtCompound produced() {
+    var r = initial(); var issue = new NbtCompound(); var m = r.getCompound("manifest");
+    issue.putInt("version",1); issue.putUuid("id",r.getUuid("id"));
+    issue.putString("funding","merchant");
+    issue.putLong("seed",CaravanEconomy.seed(r.getUuid("id").toString()));
+    var palette = com.google.gson.JsonParser.parseString("{\"wood\":\"oak\",\"base\":\"minecraft:cobblestone\"}").getAsJsonObject();
+    issue.putString("palette",NativeCatalog.JSON.toJson(palette));
+    issue.putString("pool",NativeCatalog.JSON.toJson(CaravanEconomy.pool(palette)));
+    m.put("issuance",issue); m.putInt("chests",CaravanEconomy.bags(issue.getLong("seed")));
+    return r;
+  }
+
+  @Test void productionDeclarationCannotChangeAcrossActualFileReload() throws Exception {
+    var file = temporary.resolve("production.nbt"); var original = produced();
+    var j = CaravanJournal.open(file,original);
+    var reopened = CaravanJournal.open(file,null); var changed = reopened.read();
+    changed.getCompound("manifest").getCompound("issuance").putString("unknown-funding","replace");
+    assertThrows(java.io.IOException.class,()->reopened.write(changed));
+    assertEquals(original,FactionCustody.decode(Files.readAllBytes(file)));
+    assertEquals(original,j.read());
+  }
+
+  @Test void supportCannotIssueWithoutOriginalBankReservationProof() throws Exception {
+    var r=produced(); var issue=r.getCompound("manifest").getCompound("issuance");
+    issue.putString("funding","support"); issue.putInt("allowance",6000);
+    assertThrows(java.io.IOException.class,()->CaravanJournal.open(temporary.resolve("unfunded.nbt"),r));
+    assertFalse(Files.exists(temporary.resolve("unfunded.nbt")));
+  }
+
 }

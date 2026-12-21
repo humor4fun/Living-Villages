@@ -42,6 +42,7 @@ final class CaravanJournal {
         || r.getCompound("operations").getSize() > 512)
       throw new IOException("Unsupported convoy WAL; preserve all raw native data");
     var m = r.getCompound("manifest");
+    CaravanEconomy.validateIssuance(m, r.getUuid("id"));
     if (!Set.of("forming", "travelling", "delivering", "wreck", "delivered", "lost")
             .contains(m.getString("phase"))
         || !Set.of("", "delivery", "recovery").contains(m.getString("owner"))
@@ -60,6 +61,16 @@ final class CaravanJournal {
           || !op.contains("destination", 10)
           || !op.contains("payload", 10))
         throw new IOException("Invalid convoy physical operation");
+      if (op.getCompound("source").getString("kind").equals("production")) {
+        var declaration = m.getCompound("issuance").copy();
+        int slot = op.getCompound("source").getInt("slot");
+        declaration.putString("kind", "production"); declaration.putInt("slot", slot);
+        if (m.getCompound("issuance").getInt("version") != 1 || slot < 0 || slot >= m.getInt("chests") * 27
+            || !id.equals("load-" + slot)
+            || !declaration.equals(op.getCompound("source"))
+            || !CaravanCustody.hash(declaration).equals(op.getCompound("sourceProof").getString("sha256")))
+          throw new IOException("Initial production ownership differs from immutable declaration");
+      }
       if (op.getString("phase").equals("done")
           && (!op.contains("creditProof", 10)
               || !op.getCompound("creditProof")
@@ -93,6 +104,9 @@ final class CaravanJournal {
       validate(next);
       if (!next.getUuid("id").equals(root.getUuid("id")))
         throw new IOException("Convoy identity changed");
+      if (!Objects.equals(root.getCompound("manifest").get("issuance"),
+          next.getCompound("manifest").get("issuance")))
+        throw new IOException("Original production declaration changed");
       var before = root.getCompound("manifest").getString("owner");
       var after = next.getCompound("manifest").getString("owner");
       if (!before.isEmpty() && !before.equals(after))

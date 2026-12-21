@@ -195,15 +195,22 @@ public final class Caravans {
     }
   }
 
-  /** Explicit charter consumes real stacks in linked source chests; it never debits players. */
+  /** Explicit charter uses the existing versioned company production rule. */
   public static String dispatch(ServerWorld w, String origin, List<String> legs)
       throws IOException {
-    return dispatch(w, origin, legs, UUID.randomUUID(), false, 0);
+    return dispatch(w, origin, legs, UUID.randomUUID(), false, 0, true);
   }
 
   static String dispatch(
       ServerWorld w, String origin, List<String> legs, UUID uuid, boolean supply, int allowance)
       throws IOException {
+    return dispatch(w, origin, legs, uuid, supply, allowance, false);
+  }
+
+  static String dispatch(
+      ServerWorld w, String origin, List<String> legs, UUID uuid, boolean supply, int allowance,
+      boolean production) throws IOException {
+    if (fleet(w).containsKey(uuid.toString())) return uuid.toString();
     var f = fleet(w);
     if (f.values().stream()
             .filter(
@@ -225,8 +232,9 @@ public final class Caravans {
     var path = CaravanItinerary.connect(WorkerRoutes.rows(w, "roads"), legs, origin);
     var from = town(w, origin);
     var to = town(w, path.target());
-    if (!CaravanRules.eligible(from)
-        || (supply ? !CaravanProduction.active(to) : !CaravanRules.eligible(to)))
+    if (!CaravanRules.eligible(from) || !CaravanProduction.active(from)
+        || !CaravanProduction.active(to)
+        || !supply && !CaravanRules.eligible(to))
       throw new IOException(
           "Both charter towns need four completed additions and an active recipient");
     for (var j : f.values()) {
@@ -237,12 +245,26 @@ public final class Caravans {
               || w.getTime() - old.getLong("started") < CaravanRules.INTERVAL))
         throw new IOException("Route is occupied or waiting ten running-world minutes");
     }
+    NbtCompound reservedProductionProof = null;
+    if (production && supply) {
+      var authority = CaravanProduction.read(w);
+      if (!FactionCustody.decode(Files.readAllBytes(CaravanProduction.path(w))).equals(authority))
+        throw new IOException("Original support authority externally changed; preserve reservation");
+      var pending = authority.getCompound("sources").getCompound(origin).getCompound("pending");
+      if (!pending.containsUuid("id") || !pending.getUuid("id").equals(uuid)
+          || pending.getInt("issuanceVersion") != 1 || pending.getInt("amount") != allowance
+          || allowance < CaravanProduction.MIN_SHIPMENT
+          || !pending.getList("legs", 8).stream().map(NbtElement::asString).toList().equals(legs))
+        throw new IOException("Support issuance requires its original checked production reservation");
+      reservedProductionProof = pending.copy();
+      reservedProductionProof.putString("sha256", CaravanCustody.hash(authority));
+    }
     var start = path.points().getFirst();
     if (!walkable(w, start))
       throw new IOException("Load/clear supported origin road cells before chartering");
     var sources = new NbtList();
     var stacks = new ArrayList<NativeStoreCustody.Slot>();
-    if (from.has("stores"))
+    if (!production && from.has("stores"))
       for (var e : from.getAsJsonArray("stores")) {
         var at = BlockPos.fromLong(e.getAsLong());
         if (!w.isChunkLoaded(at)) continue;
@@ -253,7 +275,9 @@ public final class Caravans {
                   .noneMatch(old -> old.entity() == s.entity() && old.index() == s.index()))
             stacks.add(s);
       }
-    int chests = Math.min(5, stacks.size() / 27);
+    long recipeSeed = CaravanEconomy.seed(uuid.toString());
+    var palette = production ? CaravanEconomy.palette(w, from) : null;
+    int chests = production ? CaravanEconomy.bags(recipeSeed) : Math.min(5, stacks.size() / 27);
     if (chests == 0)
       throw new IOException(
           "Linked source stores need at least 27 real occupied cargo slots; source remains freely"
@@ -263,6 +287,18 @@ public final class Caravans {
     root.putUuid("id", uuid);
     root.put("operations", new NbtCompound());
     var m = new NbtCompound();
+    if (production) {
+      var issue = new NbtCompound();
+      issue.putInt("version", 1);
+      issue.putString("funding", supply ? "support" : "merchant");
+      issue.putUuid("id", uuid);
+      issue.putLong("seed", recipeSeed);
+      issue.putInt("allowance", allowance);
+      if (reservedProductionProof != null) issue.put("reservationProof", reservedProductionProof);
+      issue.putString("palette", NativeCatalog.JSON.toJson(palette));
+      issue.putString("pool", NativeCatalog.JSON.toJson(CaravanEconomy.pool(palette)));
+      m.put("issuance", issue);
+    }
     m.putString("origin", origin);
     m.putString("target", path.target());
     m.putString("phase", "forming");
@@ -291,7 +327,8 @@ public final class Caravans {
     var j = CaravanJournal.open(directory(w).resolve(uuid + ".nbt"), root);
     f.put(uuid.toString(), j);
     var custody = new CaravanCustody(w, j);
-    for (int i = 0; i < chests * 27; i++) sources.add(custody.blockAddress(stacks.get(i)));
+    if (!production)
+      for (int i = 0; i < chests * 27; i++) sources.add(custody.blockAddress(stacks.get(i)));
     // Source identity pinning precedes publication of the manifest selection; no cargo moved yet.
     m.put("sources", sources);
     manifest(j, m);
@@ -339,16 +376,17 @@ public final class Caravans {
     }
     var custody = new CaravanCustody(w, j);
     var sources = m.getList("sources", 10);
-    if (sources.size() != m.getInt("chests") * 27)
+    if (!m.contains("issuance", 10) && sources.size() != m.getInt("chests") * 27)
       throw new IOException("Original source selection incomplete; cancel to recover assembly");
     int advanced = 0;
-    for (int i = 0; i < sources.size(); i++) {
+    for (int i = 0; i < m.getInt("chests") * 27; i++) {
       int bag = i / 27, slot = (bag / 2) * 27 + i % 27;
       var pack = (CaravanPackEntity) w.getEntity(members.getCompound(8 + bag % 2).getUuid("uuid"));
       String op = "load-" + i;
       if (!j.read().getCompound("operations").contains(op)) {
         if (advanced++ >= 1) return;
-        custody.begin(op, sources.getCompound(i), CaravanCustody.packAddress(pack, slot));
+        if (m.contains("issuance", 10)) custody.issue(op, i, CaravanCustody.packAddress(pack, slot));
+        else custody.begin(op, sources.getCompound(i), CaravanCustody.packAddress(pack, slot));
       }
       settle(custody, op, false);
       if (!custody.op(op).getString("phase").equals("done"))
@@ -551,12 +589,27 @@ public final class Caravans {
 
   static void deliver(ServerWorld w, CaravanJournal j) throws IOException {
     var m = manifest(j);
+    if (m.getString("phase").equals("delivered") && m.getBoolean("cleaned")) return;
     stop(w, m);
     var members = m.getList("members", 10);
+    if (m.contains("issuance", 10) && m.getString("owner").equals("recovery")) {
+      // A declaration funds the entire original recipe even when assembly is interrupted. Initial
+      // slots never issued to an animal can be published once to recovery through the SAME checked
+      // publisher. Existing load receipts are never replaced, including missing/looted cargo.
+      var custody = new CaravanCustody(w, j);
+      for (int i = 0; i < m.getInt("chests") * 27; i++) {
+        String id = "load-" + i;
+        if (!j.read().getCompound("operations").contains(id))
+          custody.issue(id, i, CaravanCustody.terminal());
+        if (custody.op(id).getCompound("destination").getString("kind").equals("terminal"))
+          settle(custody, id, false);
+      }
+    }
     for (int i = 8; i < 10; i++) {
       var member = members.getCompound(i);
       if (member.getBoolean("dead")) continue;
       var entity = w.getEntity(member.getUuid("uuid"));
+      if (entity == null && m.contains("issuance", 10) && !member.getBoolean("spawned")) continue;
       if (!(entity instanceof CaravanPackEntity pack))
         throw new IOException("Load original cargo animal before unloading");
       extractPack(w, j, pack, false);
@@ -572,7 +625,9 @@ public final class Caravans {
     var accounting = new NbtCompound();
     for (String id : j.read().getCompound("operations").getKeys()) {
       var op = custody.op(id);
-      if (id.startsWith("unload-") && op.getString("phase").equals("done")) {
+      if ((id.startsWith("unload-") || id.startsWith("load-")
+              && op.getCompound("destination").getString("kind").equals("terminal"))
+          && op.getString("phase").equals("done")) {
         var item = CaravanCustody.decode(w, op.getCompound("payload"));
         String key = net.minecraft.registry.Registries.ITEM.getId(item.getItem()).toString();
         accounting.putLong(key, Math.addExact(accounting.getLong(key), item.getCount()));
@@ -588,6 +643,15 @@ public final class Caravans {
       throws IOException {
     var m = manifest(j);
     var stores = new ArrayList<BlockPos>();
+    if (m.getString("owner").equals("delivery") && m.contains("issuance", 10)) {
+      var a = new NbtCompound();
+      a.putString("kind", "builder");
+      a.putString("town", m.getString("target"));
+      var palette = JsonParser.parseString(m.getCompound("issuance").getString("palette")).getAsJsonObject();
+      a.putString("resource", CaravanEconomy.resource(palette,
+          net.minecraft.registry.Registries.ITEM.getId(item.getItem()).toString()));
+      return a;
+    }
     if (m.getString("owner").equals("delivery")) {
       var target = town(w, m.getString("target"));
       if (target == null || !target.has("stores"))
@@ -725,7 +789,8 @@ public final class Caravans {
       var member = (NbtCompound) e;
       if (member.getBoolean("dead") || member.getBoolean("retired")) continue;
       var actor = w.getEntity(member.getUuid("uuid"));
-      if (actor == null && member.getBoolean("retiring")) {
+      if (actor == null && (member.getBoolean("retiring")
+          || m.contains("issuance", 10) && !member.getBoolean("spawned"))) {
         member.putBoolean("retired", true);
         manifest(j, m);
         continue;
@@ -836,7 +901,7 @@ public final class Caravans {
       if (busy || latest != null && w.getTime() - latest.getLong("started") < CaravanRules.INTERVAL)
         continue;
       String origin = latest != null && latest.getString("origin").equals(from) ? to : from;
-      // Automatic export only uses a settlement's explicitly linked real supply stores.
+      // Ordinary company exports use the same declared production rule as explicit charters.
       try {
         dispatch(w, origin, List.of(id));
       } catch (IOException | IllegalArgumentException shortage) {
