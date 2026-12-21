@@ -241,3 +241,106 @@ CLI flags are not provided here; preserve those qualification requirements in
 an explicitly reviewed owner adapter rather than weaken generic admission.
 Run90919 on source4895/BDS1.26.71.1/API2.9 proves only its recorded capacity/private
 staging scope. It qualifies neither this extraction, restart nor minimum1.26.40.
+
+## Tailor schema-2 acceptance source (#48)
+
+The tracked `tailor-delivery.json`, `tailor-restart.json` and
+`tailor-components.json` are portable **source configurations**, not preparation
+or engine receipts. `tailor_manifests.py verify` checks their exact source bytes;
+`write` is an explicit authoring action when those sources change. Each declares
+all 93 production scripts plus four native entries/helpers and 342 production
+behavior/resource files. Relative production imports retain their original paths.
+Native carrier definitions, actor/guide AI, native loot and resources are copied
+from those exact authored sources into a fresh private probe pack only during a
+separately granted preparation. No production pack UUID or source manifest is
+changed. The helper registers the real Light Paver component needed by the full
+production data closure, without importing the public add-on main/UI entry.
+
+Schema 1 and its old limits/fields remain unchanged. Schema 2 adds only explicit
+`pack_files` and `native_inspection`. Script closure limits are 128 files, 8 MiB
+per script and 16 MiB total (the real production design index is 4.17 MB); pack
+data are limited to 512 files, 4 MiB each and 32 MiB total. Targets must correspond
+to their tracked behavior/resource source paths; no scripts or manifests can be
+injected as pack data. Script/data hashes, safe paths, duplicates and the native
+inspector policy fail closed. Long existing Tailor case identities are retained
+within a 96-character schema-2 bound; schema 1 keeps its 64-character bound.
+The existing 1,200-tick limit and owned engine/runtime/resource guards remain.
+
+The route manifest retains all four original arrival, endpoint reinitialization/
+replacement, full-target and cancellation-return cases. The restart manifest uses
+the harness's actual initial-process stop and new-process restart: the initial
+case checkpoints a real paid native carrier inside the original moving worker;
+the restarted case loads that same UUID/inventory, requires endpoint reapproval,
+delivers once and verifies collection cannot replay. JSON holds addresses and
+expectations only, never item payloads. A separate real death case kills a worker
+in transit and requires recovery of the unchanged native batch in actual native
+hopper inventory, no surviving original actor, no extra drop and no source refund
+or phantom destination output. It does not spawn replacement staff/items. Missing
+native inventory/drop behavior fails, rather than assuming items were preserved.
+
+The component manifest produces all sixteen bed colors and forty-eight banner
+designs through the actual attended production service, then uses whole native
+moves to retain those exact output carriers in three fixture barrels. It calls
+[`StructureManager.createFromWorld`](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structuremanager?view=minecraft-bedrock-stable)
+with `includeBlocks: true`, `includeEntities: false` and
+[`StructureSaveMode.World`](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structuresavemode?view=minecraft-bedrock-stable)
+as documented by the stable [creation options](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structurecreateoptions?view=minecraft-bedrock-stable).
+This persists an actual native world structure, not a script-described pattern.
+The BDS result explicitly leaves `native_components_qualified` false and records
+the mandatory independent inspection policy. A native observation is not pattern
+proof.
+
+`tailor_nbt.py` is the separately admitted, independent stopped-world reader. It
+replays the original hashed native protocol log, requires positive owned stop,
+EOF/empty-group and all postguards, pins the original world directory/inventory,
+and verifies a **root-approved** reader runtime closure using the existing input
+verifier. It never installs or discovers a provider. The optional established
+Amulet `leveldb.LevelDB(path)` backend is imported only after its module origin
+and complete declared support closure verify; it opens only a fresh bounded
+private database copy under the run's evidence directory. The original is never
+opened by that backend. Reader close, exact source/head/tree, approved-runtime and original-world closing
+guards run independently even after failure. Copies, raw structure bytes, hashes,
+parser failures and closing outcomes remain retained.
+
+The restart manifest also requires independent inspection of four actual native
+world structures: `tailor_transit_before`, `tailor_transit_after`,
+`tailor_death_before` and `tailor_death_after` in the `living_villages` namespace.
+The initial snapshot contains the real carried entity inventory; later snapshots
+contain the real target/hopper block inventories. The typed reader compares the
+complete carrier NBT before/after each lifecycle, normalizing only the outer
+physical `Slot` address. All nested/unknown native fields and native list order
+must remain equal, and the actual blue/black-border banner must still have the
+correct native damage and layer. Missing/changed metadata fails; it is never
+reconstructed from checkpoint JSON. Both lifecycle and component policies leave
+BDS-only observations unqualified until their separate reader result succeeds.
+
+The raw `structuretemplate_living_villages:tailor_native_components` value is
+parsed as bounded typed little-endian NBT. The inspector requires exactly 64
+nonce-named actual native carriers, exactly one matching native output in each,
+correct native `Count` and `Damage`, and exact native banner `Patterns`/`Color`
+values, including distinct `cr` white diagonal cross and `bo` black border. It
+never derives proof from labels, lore, loot JSON or mock API facets; unknown
+formats, missing/duplicate outputs and unexpected layers fail. No nested native
+item is reconstructed or rewritten. Serialization references are the primary
+[Geyser item mapping](https://github.com/GeyserMC/mappings/blob/master/items.json),
+[banner native conversion](https://github.com/GeyserMC/Geyser/blob/master/core/src/main/java/org/geysermc/geyser/item/type/BannerItem.java),
+[pattern identifiers](https://github.com/GeyserMC/Geyser/blob/master/core/src/main/java/org/geysermc/geyser/inventory/item/BannerPattern.java)
+and the independent [native structure extraction implementation](https://github.com/destruc7i0n/extract-mcstructure/blob/master/run.py).
+Synthetic NBT unit fixtures validate this parser only; they are never BDS evidence.
+
+A future exact-source N1/data grant must bind the engine, API, three probe plans,
+reader/provider runtime, closed world and all actual argv before either preparation
+or execution. The following is an **unrun interface**, not permission:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tools/bedrock/tailor_nbt.py \
+  --plan ABS_NATIVE_PLAN --plan-sha256 ROOT_BOUND_PLAN_SHA \
+  --result ABS_ACTUAL_BDS_RESULT --result-sha256 ACTUAL_RESULT_SHA \
+  --reader-manifest ABS_ROOT_APPROVED_RUNTIME --reader-manifest-sha256 ROOT_RUNTIME_SHA \
+  --output ABS_RUN/evidence/FRESH_INSPECTION
+```
+
+No provider import, DB copy, engine/native job or runtime/cache traversal is part
+of the focused source/schema/parser tests. Full own/combined, Java, BDS, native
+component and graphical/device acceptance remain separate. Guides/releases stay
+paused; no artifact/version generation is required for these source manifests.

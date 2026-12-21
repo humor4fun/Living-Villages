@@ -1,14 +1,7 @@
-// Authored BDS acceptance entry. NOT wired/admitted/executed by source/mock tests.
-// A future reviewed private probe must copy the exact production script closure
-// beside this entry and load both real packs. No mocked ItemStack/Container/AI.
-import {world,system,ItemStack,BlockPermutation} from '@minecraft/server';
-import {createWorkforce} from '../../packs/living_villages_bp/scripts/workforce-runtime.js';
-import {tailorDestinations,sealTailorDestination} from '../../packs/living_villages_bp/scripts/tailor-delivery.js';
-import {workplacesFor} from '../../packs/living_villages_bp/scripts/jobs.js';
-import {housingSlots} from '../../packs/living_villages_bp/scripts/housing.js';
-const check=(value,text)=>{if(!value)throw Error(text);};
-const tick=()=>new Promise(resolve=>system.runTimeout(resolve,1));
-const inventory=item=>item.getComponent('minecraft:inventory')?.container;
+// Source-wired BDS acceptance entry; preparation/execution require separate admission.
+// Schema-2 manifests pin the exact production scripts/data/resources beside this
+// entry. No mocked ItemStack, Container, navigation or success receipts.
+import {createFixture,check,tick,inventory} from './tailor-bedrock-fixture.js';
 export async function run(probe){
  await route(probe,'arrival','tailor_native_pickup_walk_sealed_arrival_and_collection_no_replay',0);
  await route(probe,'reload','tailor_native_reinit_and_replacement_require_explicit_endpoint_reapproval',100);
@@ -17,26 +10,7 @@ export async function run(probe){
 }
 async function route(probe,mode,name,offset){
  await probe.case(name,async()=>{
-  const dimension=world.getDimension('overworld'),origin={x:offset,y:100,z:0};
-  const at=(p,x=0,y=0,z=0)=>({x:p.x+x,y:p.y+y,z:p.z+z});
-  const set=(p,id)=>dimension.getBlock(p).setPermutation(BlockPermutation.resolve(id));
-  // Private, separately admitted disposable world only. Never a player world.
-  const buildings=[{id:'tailor',variant:'workshop_home',origin,decorVersion:0},{id:'doctor',variant:'clinic',origin:at(origin,30),decorVersion:3}];
-  const v={id:'tailor-native-delivery-'+mode,name:'Native route fixture',palette:{wood:'oak'},center:origin,completed:buildings,residents:[]};
-  const site=workplacesFor(buildings[0]).find(s=>s.role==='tailor'),stand=at(origin,site.x,site.y,site.z),loom=at(origin,site.station.x,site.station.y,site.station.z);
-  const target=tailorDestinations(v).find(d=>d.kind==='clinic');check(target,'Real clinic catalog container required');
-  const source=at(origin,0,site.y,2);
-  for(let x=-2;x<=60;x++)for(let z=-5;z<=30;z++){set(at(origin,x,site.y-1,z),'minecraft:stone');set(at(origin,x,site.y,z),'minecraft:air');set(at(origin,x,site.y+1,z),'minecraft:air');}
-  set(loom,'minecraft:loom');const home=housingSlots(buildings)[0];const bed={x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};set(bed,'minecraft:bed');set(at(bed,0,0,1),'minecraft:bed');
-  for(const p of [source,target.at]){set(p,'minecraft:barrel');for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){set(at(p,x,-1,z),'minecraft:stone');set(at(p,x,0,z),'minecraft:air');set(at(p,x,1,z),'minecraft:air');}}
-  const actor=dimension.spawnEntity('living_villages:resident',{x:stand.x+.5,y:stand.y,z:stand.z+.5});actor.triggerEvent('living_villages:job_tailor');
-  v.residents.push({id:actor.id,kind:'custom',role:'tailor',home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
-  const make=()=>createWorkforce({world,system,ItemStack,BlockPermutation,getVillages:()=>[v],save:()=>{},roads:{all:()=>[]},protectedAt:()=>false});let workforce=make();workforce.init();workforce.configure(v,{enabled:true,automatic:false});const job=workforce.getJob(v,v.residents[0]);workforce.api.put({...job,store:source});
-  const from=workforce.stores.container(source);let to=workforce.stores.container(target.at);
-  const carrier=new ItemStack('living_villages:tailor_carrier');carrier.nameTag='Native route owner';carrier.setDynamicProperty('foreign:opaque','retained');
-  const cargo=inventory(carrier);check(cargo,'Real native carrier inventory API required');check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);
-  to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
-  const id='tailor:'+mode+':'+probe.identity.probe_uuid;workforce.services.enqueue({id,village:v.id,staff:actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:{kind:'banner',color:'blue',pattern:'black_border'},delivery:{...target,seal}});workforce.services.approveDelivery(id);
+  const f=await createFixture(probe,mode,offset);let {workforce,to}=f;const {dimension,origin,at,set,v,source,target,actor,make,from,id}=f;
   let picked=false,walked=false,challenged=false,fullObserved=false,finished=false;const initial={...actor.location};
   try{
    for(let n=0;n<1600;n++){
