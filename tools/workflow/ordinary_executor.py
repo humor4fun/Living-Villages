@@ -145,11 +145,37 @@ def outer_limits(ctx, name):
                 per_stream_limit_bytes=limits['per_stream_limit_bytes'], total_limit_bytes=limits['total_limit_bytes'])
 
 
+def capture_bindings(ctx, row):
+    """Pin executable helpers/inputs before Popen, without a final readiness gate.
+
+    Ordinary freezes additionally contain every production source file as a
+    snapshot. Finals retain the complete *tool/input* closure, not an implicit
+    requirement that production is still ready for primary work. Explicit spec
+    bindings remain immutable even when a path is also tracked production source.
+    """
+    spec = ctx['spec']
+    frozen = ctx['freezes'][row['name']]
+    source = {str(Path(spec['cwd']) / rel) for rel in spec['source']['files']}
+    helpers = {str(Path(spec['cwd']) / rel) for rel in
+               (*p.HELPERS, 'tools/workflow/ordinary_executor.py')}
+    final = row['name'].endswith('-final')
+    bindings = {path: sha for path, sha in frozen['tools_sha256'].items()
+                if not final or path not in source or path in helpers or path in spec['bindings']}
+    bindings[row['freeze']['path']] = row['freeze']['sha256']
+    # The strict handoff pins the actual script and interpreter, not just argv[0].
+    script = row['argv'][2 if row['argv'][1] == '-B' else 1]
+    for path in (row['argv'][0], script, spec['python'], spec['node']):
+        require(path in bindings, 'Missing executable/helper capture binding: ' + path)
+    for path, sha in spec['bindings'].items():
+        require(bindings.get(path) == sha, 'Missing explicit input capture binding: ' + path)
+    for path in bindings:
+        p.canonical.regular(path)  # Reject replaced symlinks/nonregular helper inputs too.
+    return bindings
+
+
 def capture(ctx, row, output):
     spec = ctx['spec']
-    # Inner workflow/observer checks its full immutable closure. Minimal outer
-    # runtime bindings permit *attempting* finals even after source/contract drift.
-    bindings = {spec[k]: spec['bindings'][spec[k]] for k in ('python', 'node')}
+    bindings = capture_bindings(ctx, row)
     return p.c.observe.observe(row['argv'], ctx['contract']['cwd'], output, bindings=bindings,
         node=spec['node'], rss_limit_mib=None, measure_rss=False, **outer_limits(ctx, row['name']))
 
@@ -189,6 +215,7 @@ def run_context(ctx, output):
             # just-revoked workflow rejects authority without starting its payload.
             if primary:
                 started = True
+            record['capture_bindings_sha256'] = sha_json(capture_bindings(ctx, row))
             receipt = capture(ctx, row, output / row['name'])
             record['capture'] = reference(output / row['name'] / 'receipt.json')
             record['status'] = receipt['status']

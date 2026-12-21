@@ -58,7 +58,8 @@ class ExecutionTests(unittest.TestCase):
             script = self.home / (name + '.py')
             script.write_text('print("fixture ' + name + '")\n')
             freeze = self.home / (name + '-freeze.json')
-            frozen = {'plan': [{'argv': ['fixture']}], 'tools_sha256': {str(script): e.p.c.r.digest(script)}}
+            frozen = {'plan': [{'argv': ['fixture']}],
+                      'tools_sha256': {**self.spec['bindings'], str(script): e.p.c.r.digest(script)}}
             row = dict(name=name, argv=[self.spec['python'], '-B', str(script)], freeze=self.save(freeze, frozen))
             (finals if name.endswith('-final') else primary).append(row)
             freezes[name] = frozen
@@ -175,6 +176,53 @@ class ExecutionTests(unittest.TestCase):
         self.assertTrue(receipt['cleanup_complete']); self.assertEqual(receipt['residual_witnessed_descendants'], [])
         self.assertEqual(result['status'], 'failed')
         self.assertEqual(self.names(result)[-2:], ['source-runtime-final', 'source-host-final'])
+
+    def test_changed_final_helper_never_executes_and_second_final_is_attempted(self):
+        marker = self.home / 'unsafe-helper-ran'
+        safe = self.home / 'safe-final-ran'
+        self.program('source-host-final', 'from pathlib import Path\nPath(' + repr(str(safe)) + ').touch()')
+        helper = self.home / 'source-runtime-final.py'
+        altered = 'from pathlib import Path\nPath(' + repr(str(marker)) + ').touch()'
+        self.program('source', 'from pathlib import Path\nPath(' + repr(str(helper)) + ').write_text(' + repr(altered) + ')')
+        result = self.run_fixture()
+        self.assertFalse(marker.exists(), 'Changed helper was executed')
+        self.assertTrue(safe.exists(), 'Independent second final was not executed')
+        self.assertEqual(self.names(result), ['source', 'source-runtime-final', 'source-host-final'])
+        self.assertIn('Input binding mismatch', result['phases'][1]['error'])
+        self.assertIsNone(result['phases'][1]['capture'])
+        self.assertEqual(result['status'], 'failed')
+
+    def test_changed_final_manifest_blocks_helper_before_popen_but_not_second_attempt(self):
+        marker = self.home / 'manifest-helper-ran'
+        safe = self.home / 'safe-final-ran'
+        self.program('source-runtime-final', 'from pathlib import Path\nPath(' + repr(str(marker)) + ').touch()')
+        self.program('source-host-final', 'from pathlib import Path\nPath(' + repr(str(safe)) + ').touch()')
+        manifest = self.home / 'runtime-manifest.json'; manifest.write_text('{"version":1}')
+        row = self.ctx['contract']['finally'][0]
+        frozen = self.ctx['freezes'][row['name']]
+        frozen['tools_sha256'][str(manifest)] = e.p.c.r.digest(manifest)
+        row['freeze'] = self.save(Path(row['freeze']['path']), frozen)
+        self.program('source', 'from pathlib import Path\nPath(' + repr(str(manifest)) + ').write_text("changed")')
+        result = self.run_fixture()
+        self.assertFalse(marker.exists(), 'Helper launched after its manifest changed')
+        self.assertIn('Input binding mismatch', result['phases'][1]['error'])
+        self.assertIsNone(result['phases'][1]['capture'])
+        self.assertTrue(safe.exists())
+        self.assertEqual(self.names(result)[-2:], ['source-runtime-final', 'source-host-final'])
+        self.assertEqual(result['status'], 'failed')
+
+    def test_production_snapshot_drift_alone_does_not_block_safe_final_launch(self):
+        safe = self.home / 'safe-final-ran'
+        self.program('source-runtime-final', 'from pathlib import Path\nPath(' + repr(str(safe)) + ').touch()')
+        for row in self.ctx['contract']['finally']:
+            frozen = self.ctx['freezes'][row['name']]
+            frozen['tools_sha256'][str(self.root / 'tracked')] = self.source['files']['tracked']
+            row['freeze'] = self.save(Path(row['freeze']['path']), frozen)
+        self.program('source', 'from pathlib import Path\nPath("tracked").write_text("changed")')
+        result = self.run_fixture()
+        self.assertTrue(safe.exists())
+        self.assertFalse(result['source_unchanged'])
+        self.assertEqual([r['status'] for r in result['phases'][-2:]], ['passed', 'passed'])
 
     def test_final_capture_exception_does_not_skip_second(self):
         real = e.capture
@@ -348,6 +396,22 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.validate()
         target.write_bytes(raw)
         self.validate()
+
+    def test_real_final_capture_closure_contains_helper_config_and_all_explicit_inputs(self):
+        ctx = self.validate()
+        for row in ctx['contract']['finally']:
+            bound = e.capture_bindings(ctx, row)
+            frozen = ctx['freezes'][row['name']]
+            self.assertIn(str(self.fixture.root / 'tools/test-runner/observe.py'), bound)
+            self.assertIn(str(self.fixture.root / 'tools/workflow/verify_inputs.py'), bound)
+            self.assertIn(str(self.fixture.root / 'tools/workflow/host_metadata.py'), bound)
+            self.assertIn(row['argv'][-1], bound)
+            self.assertEqual(bound[row['freeze']['path']], row['freeze']['sha256'])
+            for path, sha in ctx['spec']['bindings'].items(): self.assertEqual(bound[path], sha)
+            for path, sha in frozen['tools_sha256'].items():
+                if path not in {str(self.fixture.root / rel) for rel in ctx['spec']['source']['files']}:
+                    self.assertEqual(bound[path], sha)
+            self.assertNotIn(str(self.fixture.root / 'tests/a.test.js'), bound)
 
     def test_frozen_limits_are_used_without_prose_or_new_defaults(self):
         ctx = self.validate()

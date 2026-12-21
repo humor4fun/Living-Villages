@@ -174,8 +174,11 @@ capture/strict verification. A durable exclusive phase claim rejects reuse.
 Every actually attempted primary owes both independently attempted final guards
 after owned cleanup, including failure/revocation/cancellation; no admission or
 primary memory floor skips cleanup. Actual uid/namespaces/environment assertions
-are checked, never overridden. Bounded outer capture retains raw log hashes and
-terminal/reap/EOF/cleanup/source evidence; no saved-PID signalling or RSS claim.
+are checked, never overridden. Bounded outer capture pins the actual helper/import, explicit immutable input and
+frozen configuration closure before Popen; changed helpers cannot run during
+cleanup. Finals exclude implicit production snapshot readiness, retain explicit
+input bindings, and remain independently attempted. Capture retains raw log hashes
+and terminal/reap/EOF/cleanup/source evidence; no saved-PID signalling or RSS claim.
 Root must qualify this executor through already trusted own/combined controls and
 normal merge before adoption; candidate self-execution is not qualification.
 Guide/PDF/release work remains paused. Preserve interrupted claims and evidence;

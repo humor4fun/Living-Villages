@@ -120,7 +120,14 @@ are not passed through a fail-fast workflow list and do not consult admission or
 the primary memory floor. Captured approved final arrays remain unchanged if the
 contract file changes. Runtime/host assertion or capture failure is recorded for
 that final and cannot skip the other. An unsafe context is never repaired to force
-a launch. Immutable inner bindings can legitimately reject a changed input.
+a launch. Before each outer Popen, the observer checks the actual interpreter/script,
+all frozen helper/import and explicit immutable input/configuration bindings,
+plus the selected freeze file. A changed helper or manifest cannot run merely
+because primary admission is no longer checked. Implicit production snapshot
+files are excluded from final *outer* capture bindings; helpers and explicit
+input bindings are retained even when tracked. This is not a production-readiness
+gate. Original inner observer configurations stay unchanged and can themselves
+reject a changed declared input. Both final attempts are still recorded.
 
 `terminal.json` records contract/source/owner identities, phase order, each exact
 argv/freeze, capture receipt references, exits, child reap/EOF/cleanup observations,
