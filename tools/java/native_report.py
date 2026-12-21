@@ -16,6 +16,8 @@ import time
 
 sys.dont_write_bytecode = True
 import jvm_contract
+import native_absence
+import native_guards
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'workflow'))
 import verify_inputs as inputs
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'test-runner'))
@@ -117,6 +119,13 @@ def numeric_proof(c, text, role):
     return numeric_evidence(c, (text,), role)
 
 
+def child_paths(c, argv, role):
+    # Never accept last-value wins: even identical duplicate properties are ambiguous.
+    for key, expected in (('user.home', c['home']), ('java.io.tmpdir', c['tmpdir'])):
+        values = [a.split('=', 1)[1] for a in argv if a.startswith('-D' + key + '=')]
+        require(values == [expected], 'Wrong/missing/duplicate actual ' + role + ' ' + key)
+
+
 def driver_proof(c, stdout, receipt):
     matches = re.findall(r"^Starting process 'Gradle build daemon'\. Working directory: (.+?) Command: (.+)$", stdout, re.M)
     require(len(matches) == 1, 'Expected one actual driver launch')
@@ -175,6 +184,151 @@ def receipt_proof(row, c):
     return cfg, receipt, raw
 
 
+def inner_command(cfg):
+    """Only the reviewed direct/env-i routes, never Python/shell code strings."""
+    argv = cfg['argv']
+    env = {}
+    if Path(argv[0]).name == 'env':
+        require(len(argv) > 2 and argv[1] == '-i', 'Expected sanitized native environment')
+        pos = 2
+        while pos < len(argv) and '=' in argv[pos] and not argv[pos].startswith('-'):
+            key, value = argv[pos].split('=', 1)
+            require(key not in env, 'Duplicate native environment')
+            env[key] = value
+            pos += 1
+        argv = argv[pos:]
+    require(argv and '-c' not in argv, 'Unsupported opaque native controller')
+    return argv, env
+
+
+def bound_role(cfg, path, relative):
+    local = Path(__file__).resolve().parents[2] / relative
+    require(path == str(Path(cfg['cwd']) / relative) and cfg['bindings'].get(path) == bound_digest(local) == bound_digest(path),
+            'Wrong/unbound actual role helper: ' + relative)
+
+
+def expected_absence(c):
+    build = Path(c['root']) / 'java/build'
+    absent = [str(build / 'lv-generated.json'), str(build / 'resources/gametest/fabric.mod.json'),
+              str(Path(c['root']) / 'java/src/generated/resources')]
+    absent += [r['path'] for job in c['jobs'] for r in job['reports']]
+    return dict(version=1, root=c['root'], run_id=c['run_id'], absent=sorted(absent),
+                empty_unit_directory=c['unit_report_dir'], private_empty=[c['home'], c['tmpdir']])
+
+
+def prefix_role(c, row, cfg, raw):
+    require(cfg['cwd'] == c['root'], 'Wrong prefix working root')
+    argv, env = inner_command(cfg)
+    if row['name'] == 'fresh-absence':
+        require(len(argv) == 7 and argv[1] == '-B' and argv[3] == '--contract' and
+                argv[5] == '--contract-sha256', 'Wrong actual absence controller argv')
+        bound_role(cfg, argv[2], 'tools/java/native_absence.py')
+        require(cfg['bindings'].get(argv[4]) == argv[6] == digest(argv[4], CONTROL_LIMIT), 'Unbound absence semantics')
+        data = load(argv[4])
+        native_absence.validate(data)
+        require(data == expected_absence(c), 'Absence/source-asset contract semantics mismatch')
+        proof = json.loads(raw['stdout'], object_pairs_hook=inputs.unique_object)
+        require(proof == native_absence.evidence(data, argv[6]), 'Missing actual absence evidence')
+        require(c['absence_receipt'] == str(Path(row['output']) / 'receipt.json'), 'Wrong actual absence receipt')
+    elif row['name'] == 'source-assets':
+        require(len(argv) == 2 and argv[0] == cfg['node'], 'Wrong actual source-assets command')
+        bound_role(cfg, argv[1], 'tools/java/export.mjs')
+    else:
+        require(row['name'].startswith('before-') and len(argv) in (6, 7, 10, 11), 'Unknown/incomplete frozen prefix role')
+        start = 2 if argv[1] == '-B' else 1
+        relative = 'tools/workflow/' + Path(argv[start]).name
+        require(relative in ('tools/workflow/verify_inputs.py', 'tools/workflow/host_metadata.py'), 'Wrong actual guard helper')
+        bound_role(cfg, argv[start], relative)
+        tail = argv[start + 1:]
+        require(tail[:1] == ['--manifest'] and tail[2:3] == ['--manifest-sha256'], 'Wrong guard binding argv')
+        require(cfg['bindings'].get(tail[1]) == tail[3], 'Unbound prefix guard manifest')
+        guard = dict(manifest=tail[1], sha256=tail[3])
+        if relative.endswith('host_metadata.py'):
+            require(len(tail) == 8 and tail[4] == '--policy' and tail[6] == '--policy-sha256', 'Incomplete host guard policy')
+            guard.update(kind='host_metadata', policy=tail[5], policy_sha256=tail[7])
+            require(cfg['bindings'].get(tail[5]) == tail[7], 'Unbound prefix host policy')
+        else:
+            require(len(tail) == 4, 'Unexpected raw guard argv')
+        native_guards.validate(guard)  # Schema/dispatch only; no live SDK/host walk.
+
+
+def native_job_role(c, row, cfg):
+    require(cfg['cwd'] == c['root'], 'Wrong native working root')
+    argv, env = inner_command(cfg)
+    require(all(env.get(k) == c[v] for k, v in (('HOME', 'home'), ('TMPDIR', 'tmpdir'), ('JAVA_HOME', 'jdk'))),
+            'Native environment/root mismatch')
+    require(env.get('GRADLE_USER_HOME') and c['daemon_directory'] ==
+            str(Path(env['GRADLE_USER_HOME']) / 'daemon/8.12.1'), 'Wrong Gradle/daemon root')
+    require(len(argv) >= 3 and Path(argv[0]).name == 'bash' and Path(argv[1]).name == 'gradle' and
+            Path(argv[1]).parent.name == 'bin', 'Wrong native Gradle route')
+    require(all(path in cfg['bindings'] for path in argv[:2]), 'Unbound native launcher/script')
+    tasks = {'compile': ['compileJava', 'compileTestJava'], 'unit': ['test'], 'server': ['runGameTest']}[row['name']]
+    require(argv[-len(tasks):] == tasks, 'Frozen native job/task substitution')
+    tokens = argv[2:-len(tasks)]
+    required = {'--offline', '--no-daemon', '--max-workers=1', '-Djava.io.tmpdir=' + c['tmpdir'],
+                '-Dorg.gradle.java.home=' + c['jdk']}
+    require(required <= set(tokens), 'Missing fixed native output/runtime options')
+    seen = set()
+    pos = 0
+    while pos < len(tokens):
+        token = tokens[pos]
+        require(token not in seen, 'Duplicate native option')
+        seen.add(token)
+        if token in ('--project-dir', '--project-cache-dir', '-I', '--init-script'):
+            require(pos + 1 < len(tokens), 'Missing native option argument')
+            value = tokens[pos + 1]
+            if token == '--project-dir':
+                require(value == c['root'] + '/java', 'Wrong actual Gradle project')
+            elif token in ('-I', '--init-script'):
+                require(value == c['init_script'] and cfg['bindings'].get(value) == c['init_script_sha256'], 'Wrong actual init script')
+            else:
+                require(Path(value).is_absolute(), 'Invalid actual project cache')
+            pos += 2
+            continue
+        allowed = token in required or token in ('--info', '--rerun-tasks', '-Duser.home=' + c['home'])
+        allowed |= token.startswith('-Dorg.gradle.jvmargs=')  # Exact frozen value; actual driver proof remains mandatory.
+        allowed |= token in ('-PlvTempDir=' + c['tmpdir'], '-PlvHomeDir=' + c['home'],
+                             '-Dorg.gradle.java.installations.paths=' + c['jdk'],
+                             '-Dorg.gradle.java.installations.auto-download=false',
+                             '-Dorg.gradle.java.installations.auto-detect=false')
+        allowed |= token in ('-PlvUnitMaxHeapMiB=' + str(c['caps']['unit']['heap'] // 1048576),
+                             '-PlvServerMaxHeapMiB=' + str(c['caps']['server']['heap'] // 1048576))
+        require(allowed, 'Unsupported/redirected native output option')
+        pos += 1
+    require('--project-dir' in seen and len(seen & {'-I', '--init-script'}) == 1, 'Missing/duplicate actual project/init roles')
+
+
+def primary_proof(c, frozen):
+    require(frozen['root'] == c['root'], 'Primary frozen root mismatch')
+    rows = [*c['prefix_observers'], *c['jobs']]
+    require(len(c['prefix_observers']) >= 3 and [r['name'] for r in c['prefix_observers'][-2:]] ==
+            ['fresh-absence', 'source-assets'], 'Complete ordered guard/absence/source-assets prefix required')
+    require([r['name'] for r in rows] == [r['name'] for r in frozen['plan']] and
+            len({r['name'] for r in rows}) == len(rows), 'Incomplete/swapped/extra frozen primary plan')
+    source_rows = {r['path']: r for r in frozen['binding']['source']}
+    require(len(source_rows) == len(frozen['binding']['source']), 'Duplicate frozen source path')
+    require(frozen['binding']['base_sha'] == c['base'] and source_rows, 'Missing frozen source provenance')
+    for relative, row in source_rows.items():
+        path = Path(c['root']) / inputs.path_name(relative)
+        require(not Path(relative).is_absolute(), 'Absolute frozen source path')
+        if row.get('kind') == 'deleted':
+            require(not os.path.lexists(path), 'Deleted frozen source reappeared')
+        else:
+            require(bound_digest(path) == row['sha256'] and bool(path.stat().st_mode & 0o111) == row['executable'], 'Frozen source file mismatch')
+    for row, command in zip(rows, frozen['plan']):
+        argv = command['argv']
+        require(len(argv) in (4, 5), 'Wrong actual frozen observer command')
+        pos = 2 if len(argv) == 5 and argv[1] == '-B' else 1
+        require(argv[pos + 1:] == ['--plan', row['config']], 'Frozen observer/config substitution')
+        require(frozen['tools_sha256'].get(row['config']) == row['config_sha256'] == digest(row['config'], CONTROL_LIMIT),
+                'Config not bound to exact primary freeze')
+        for path in (argv[0], argv[pos]):
+            require(frozen['tools_sha256'].get(path) == bound_digest(path), 'Unbound actual frozen executable/helper')
+        require(bound_digest(argv[pos]) == bound_digest(observe.__file__), 'Wrong actual frozen observer helper')
+    return rows
+
+
+
 def validate(c):
     inputs.keys(c, FIELDS)
     require(type(c['version']) is int and c['version'] == 1, 'Unsupported native report contract version')
@@ -202,7 +356,20 @@ def validate(c):
         inputs.keys(row, {'name', 'config', 'config_sha256', 'output'} | ({'reports'} if row in c['jobs'] else set()))
         require(row['output'] not in outputs, 'Duplicate observer output')
         outputs.add(row['output'])
-    require(Path(c['unit_report_dir']).is_relative_to(c['report_root']), 'Unit report directory outside report root')
+    build = Path(c['root']) / 'java/build'
+    require(c['build_root'] == c['report_root'] == str(build) and
+            c['unit_report_dir'] == str(build / 'test-results/test'), 'Wrong actual project build/report roots')
+    for job in c['jobs']:
+        require(type(job['reports']) is list and bool(job['reports']) == (job['name'] != 'compile'), 'Report/task mismatch')
+        for report in job['reports']:
+            inputs.keys(report, {'kind', 'path'})
+            path = Path(report['path'])
+            if job['name'] == 'unit':
+                require(report['kind'] == 'unit' and path.parent == Path(c['unit_report_dir']) and
+                        path.name.startswith('TEST-') and path.suffix == '.xml', 'Wrong actual unit report path')
+            else:
+                require(report['kind'] == 'server' and path == build / 'reports/gametest.xml' and
+                        len(job['reports']) == 1, 'Wrong actual GameTest report path')
     return c
 
 
@@ -210,13 +377,15 @@ def verify(c):
     validate(c)
     for helper in (Path(__file__), Path(jvm_contract.__file__), Path(observe.__file__),
                    Path(observe.__file__).with_name('runner.py'), Path(inputs.__file__),
-                   Path(__file__).with_name('verify-required-cases.py')):
+                   Path(__file__).with_name('verify-required-cases.py'), Path(native_absence.__file__),
+                   Path(native_guards.__file__), Path(native_guards.host.__file__)):
         require(c['bindings'].get(str(helper)) == bound_digest(helper), 'Unbound/changed tracked report helper')
     bindings(c['bindings'])
     require(digest(c['primary_freeze']) == c['primary_freeze_sha256'], 'Changed primary freeze')
     frozen = load(c['primary_freeze'])
     require((frozen['head_at_freeze'], frozen['head_tree_at_freeze'], frozen['base_ref']) ==
             (c['head'], c['tree'], c['base']), 'Primary source/base mismatch')
+    primary_proof(c, frozen)
     require(c['bindings'].get(c['init_script']) == c['init_script_sha256'] == bound_digest(c['init_script']), 'Changed/unbound init script')
     required_path = Path(__file__).with_name('verify-required-cases.py')
     spec = importlib.util.spec_from_file_location('tracked_native_cases', required_path)
@@ -238,11 +407,14 @@ def verify(c):
     ends, reports, receipts, proofs = [], [], [], {}
     prefixes = []
     for row in c['prefix_observers']:
-        _, rec, _ = receipt_proof(row, c)
+        cfg, rec, raw = receipt_proof(row, c)
+        prefix_role(c, row, cfg, raw)
+        require(not prefixes or prefixes[-1]['ended_unix'] <= rec['started_unix'], 'Out-of-order frozen prefix')
         prefixes.append(rec)
     require(str(Path(c['absence_receipt'])) in {str(Path(x['output']) / 'receipt.json') for x in c['prefix_observers']}, 'Absence receipt is not an audited prefix')
     for job in c['jobs']:
         cfg, rec, raw = receipt_proof(job, c)
+        native_job_role(c, job, cfg)
         require(cfg['measure_rss'] is True and cfg['rss_limit_mib'] == c['observer_rss_mib'], 'Wrong native RSS contract')
         require(not ends or ends[-1] <= rec['started_unix'], 'Out-of-order native jobs')
         require(all(p['ended_unix'] <= rec['started_unix'] for p in prefixes), 'Prefix after native start')
@@ -270,10 +442,13 @@ def verify(c):
                 for command in fork:
                     args = shlex.split(command)
                     require(args[0] == c['java'] and jvm_contract.parsed_flags(args)['heap'] == [c['caps']['unit']['heap']], 'Wrong/overridden unit Java/heap')
+                    child_paths(c, args, 'unit')
             else:
                 commands = [line.split('Command: ', 1)[1] for line in raw['stdout'].splitlines()
                             if 'Command: ' in line and 'net.fabricmc.devlaunchinjector.Main' in line]
                 require(commands and all(shlex.split(line)[0] == c['java'] for line in commands), 'Missing/wrong actual pinned server launch')
+                for command in commands:
+                    child_paths(c, shlex.split(command), 'server')
             def proof_inputs():
                 yield raw['stdout']
                 yield raw['stderr']

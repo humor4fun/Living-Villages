@@ -303,7 +303,13 @@ cap tuples (`heap`, `metaspace`, `code`, `direct`, `processors`); three ordered
 compile/unit/server job rows; prefix observers and absence receipt; explicit
 build/report/unit-XML roots, init-script binding, run ID/start and RSS contract.
 Job rows contain `name/config/config_sha256/output/reports`; prefix rows omit
-`reports`. Paths and hashes are data, never repository-local defaults.
+`reports`. The version-1 output contract is fixed to the selected frozen root's
+`java/build`: unit XML is exactly `test-results/test/TEST-*.xml`, GameTest XML is
+exactly `reports/gametest.xml`, and the descriptor is exactly
+`resources/gametest/fabric.mod.json`. Relocated build/report roots need a separate
+reviewed contract extension. Actual Gradle argv must select that root's `java`
+project, fixed offline tasks and pinned init script; unsupported output overrides
+fail closed.
 
 The audit retains exact source-derived identities, the complete explicit XML
 file set (no hard-coded 35/37 shortcut), secure fresh XML checks, generated
@@ -320,3 +326,42 @@ raw logs/daemon context to 64 MiB (and actual observer stream/total bounds), XML
 to 16 MiB. No unbounded general input reader is introduced. Fresh full source and
 native qualification on the changed helper head still requires manager admission;
 existing successful or failed frozen runs are never rewritten.
+
+
+### Primary provenance and first-writer prefix
+
+The report contract root must equal the workflow freeze root. The complete
+ordered prefix and compile/unit/server rows must equal the primary frozen plan's
+names and actual observer `--plan` argv, with each config hash bound by that freeze.
+All frozen source bytes and executable modes are checked. Extra, omitted, swapped
+or cross-run config rows fail, even if their individual receipts passed.
+
+The prefix consists of one or more `before-*` typed raw/host guard observers,
+then `fresh-absence`, then `source-assets`. Guard argv must select the tracked
+verifier with hash-bound manifest/policy data. The actual source-assets argv is
+the pinned Node plus the selected source's tracked `tools/java/export.mjs`.
+An opaque shell/Python code string or a receipt with a convenient name cannot
+stand in for either role. Their captured windows must follow that order before
+compile. Every independently approved final guard remains separately mandatory.
+
+Use the tracked `native_absence.py --contract PATH --contract-sha256 SHA` for
+`fresh-absence`. Its strict version-1 fields are `root`, `run_id`, `absent`,
+`empty_unit_directory`, and `private_empty`, plus `version: 1`. The report auditor
+derives the exact expected values: all selected XMLs, generated descriptor,
+`java/build/lv-generated.json`, and `java/src/generated/resources` must be absent;
+the unit directory must contain no old TEST XML; the two distinct HOME/TMPDIR
+leaves must already exist as owned, private 0700 empty directories. The helper
+rejects links and linked parents, performs only finite read-only checks, and emits
+a bound JSON assertion. The auditor requires that exact assertion and contract,
+not just receipt membership. It never reruns first-writer absence after builds.
+
+Actual unit and server JVM launch argv must each contain exactly one
+`-Duser.home=HOME` and one `-Djava.io.tmpdir=TMPDIR` for this run. Missing, old,
+conflicting, and even identical duplicate properties fail; last-value-wins is not
+isolation evidence. This includes stale V9 properties appended after current
+ones. Frozen native-plan typed `lvHomeDir`/`lvTempDir` properties derive once from
+the selected environment; do not append historical private paths in run-specific
+init data. This repository's adapter does not generate arbitrary init scripts.
+The audit proves the recorded explicit child launch arguments only; effective
+driver `user.home` remains UNPROVEN. Runtime write/endpoint/concurrency evidence
+still needs separate qualification and admission.
