@@ -160,3 +160,23 @@ manually frozen/reviewed actual argv, not candidate-adapter self-validation. Aft
 adoption the candidate helper's checkout location is normal, not another defect. Adoption needs full own/exact combined gates, review and confirmed merge;
 retain historical plans. Native scheduling/JVM policy, worker messaging/integration,
 artifacts and releases are outside this adapter.
+
+
+## One admitted ordinary execution (issue 309)
+
+Read [ordinary execution](../../tools/workflow/ORDINARY_EXECUTOR.md) for the
+versioned `ordinary_executor.py` CLI and strict v1 root contract. It consumes an
+existing handoff and a fresh hash-bound live ordinary execution selector; it never
+allocates slots or supplies authority. Primary arrays must equal the handoff's
+literal templates with only the three execution tokens substituted. Frozen inner
+limits remain unchanged. Source runs once, or canonical-before gates full npm
+capture/strict verification. A durable exclusive phase claim rejects reuse.
+Every actually attempted primary owes both independently attempted final guards
+after owned cleanup, including failure/revocation/cancellation; no admission or
+primary memory floor skips cleanup. Actual uid/namespaces/environment assertions
+are checked, never overridden. Bounded outer capture retains raw log hashes and
+terminal/reap/EOF/cleanup/source evidence; no saved-PID signalling or RSS claim.
+Root must qualify this executor through already trusted own/combined controls and
+normal merge before adoption; candidate self-execution is not qualification.
+Guide/PDF/release work remains paused. Preserve interrupted claims and evidence;
+never silently retry or infer missing final work passed.

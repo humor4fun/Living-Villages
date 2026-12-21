@@ -127,8 +127,10 @@ separately after every outcome, including revocation, primary failure, interrupt
 or an earlier guard failure. Preserve every exit, raw stdout/stderr hash and receipt;
 aggregate failures after both attempts. Closing observers have no primary-admission
 condition. Do not call the ordinary primary workflow runner as a fail-fast closing
-list, or use the final commands to authorize any new primary work. No execution
-orchestration is added here. Hard kill may prevent a guard; record it missing.
+list, or use the final commands to authorize any new primary work. This adapter
+adds no execution orchestration; the separately opted-in [ordinary executor](ORDINARY_EXECUTOR.md)
+consumes a fresh root execution contract after preparation. Hard kill may prevent a
+guard; record it missing.
 The source phase includes its before checks; the canonical phase starts with its
 separate canonical-before state. Once a phase actually starts (including its before
 checks), both final guards remain due after **any** outcome. Root supplies the
