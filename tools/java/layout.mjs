@@ -1,3 +1,4 @@
+import {herbalSiteFacts} from '../../packs/living_villages_bp/scripts/herbalist-sites.js';
 import crypto from 'node:crypto';
 import {blueprint,constructionOrder} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {projectFor} from '../../packs/living_villages_bp/scripts/domain.js';
@@ -17,7 +18,7 @@ export function exportLayout(id,variant){
   if(historical&&b.type==='living_villages:light_paver'&&Object.keys(b.states??{}).length===0)type=b.type;
   types.add(type);if(!lookup.has(type)){lookup.set(type,palette.length);palette.push(type);}return [b.x,b.y,b.z,lookup.get(type)];});
  const needs=Object.fromEntries(Object.entries(project.needs).map(([k,v])=>[k==='logs'?'minecraft:oak_log':k==='wool'?'minecraft:white_wool':k,v]));
- const entry={id,variant,name:project.name,design:project.designName??variant,width:p.width,depth:p.depth,height:p.height,entry:p.entry,beds:p.beds,workplaces:workplacesFor({id,variant,decorVersion:3,layoutSeed:0}),containers:(p.containers??[]).map(c=>({...c,supplies:Object.fromEntries(Object.entries(PALETTES).filter(([id])=>id!=='pale').map(([key,palette])=>[key,roomLoot({id,variant,palette,layoutSeed:0},c,'java:'+id+':'+variant).map(i=>({...i,typeId:javaItem(i.typeId)}))]))})),terrain:p.terrainMode??'flat',needs,palette,blocks};
+ const entry={id,variant,...(["doctor","greenhouse"].includes(id)?{herbalSites:herbalSiteFacts({id,variant,layoutSeed:0,decorVersion:3})}:{}),name:project.name,design:project.designName??variant,width:p.width,depth:p.depth,height:p.height,entry:p.entry,beds:p.beds,workplaces:workplacesFor({id,variant,decorVersion:3,layoutSeed:0}),containers:(p.containers??[]).map(c=>({...c,supplies:Object.fromEntries(Object.entries(PALETTES).filter(([id])=>id!=='pale').map(([key,palette])=>[key,roomLoot({id,variant,palette,layoutSeed:0},c,'java:'+id+':'+variant).map(i=>({...i,typeId:javaItem(i.typeId)}))]))})),terrain:p.terrainMode??'flat',needs,palette,blocks};
  const bytes=Buffer.from(JSON.stringify(entry)),file=id+'--'+variant+'.json.gz';
  const row={id,variant,name:project.name,design:entry.design,width:p.width,depth:p.depth,height:p.height,needs,special:project.special??false,file,hash:crypto.createHash('sha256').update(bytes).digest('hex')};
  return {entry,bytes,file,row,types:[...types]};

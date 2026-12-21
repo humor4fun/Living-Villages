@@ -114,7 +114,7 @@ test('Gardener automatic demand pauses when the requested target changes before 
  w.configure(s.v,{stockRules:[]});w.services.step(o.id);assert.match(w.services.records.get(o.id).reason,/target or surplus changed/);assert.equal(w.stores.container(s.depot).getItem(1).amount,3);assert.equal(w.stores.container(destination).getItem(0),undefined);
 });
 
-test('Gardener supply hosts include an actual usable assigned garden-house station without claiming Herbalist medicine',()=>{
+test('Gardener supply hosts retain usable garden-house stations separately from implemented Herbalist clinic recipes',()=>{
  const s=garden(),house=s.v.completed.find(b=>b.id==='house_garden'),slot=workplacesFor(house).find(w=>w.role==='gardener');
  assert(slot?.station&&slot.stationType,'Garden-house Gardener needs a real station and standing slot');
  const at={x:house.origin.x+slot.station.x,y:house.origin.y+slot.station.y,z:house.origin.z+slot.station.z};
@@ -122,5 +122,6 @@ test('Gardener supply hosts include an actual usable assigned garden-house stati
  assert.deepEqual(gardenStation(s.v,s.records.get(s.job.id),s.read),at,'Runtime accepts this exact assigned intact station');
  assert(SUPPLY_HOSTS.house_garden.includes('gardener'),'Supply graph must expose the implemented garden-house workplace');
  assert(SUPPLY_HOSTS.greenhouse.includes('gardener'),'Retain existing greenhouse Gardener host');
- assert(SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:herbalist'&&n.planned),'Medicine recipes stay planned');
+ assert(SUPPLY_GRAPH.nodes.some(n=>n.id==='service:herbalist_orders'&&n.owner==='role:herbalist'&&!n.planned),'Herbalist profile describes its implemented clinic recipe scope');
+ assert(SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:healer'&&n.planned),'Expanded Healer care stays planned; Gardener does not provide treatment');
 });

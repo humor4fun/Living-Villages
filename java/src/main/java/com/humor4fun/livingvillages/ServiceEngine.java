@@ -66,7 +66,8 @@ public final class ServiceEngine {
       BlockPos source,
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)
+    if (!(Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID).contains(service)||HerbalRecipe.supports(service))
+        || HerbalRecipe.supports(service)&&!staff.role().equals("herbalist")
         || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
@@ -131,6 +132,7 @@ public final class ServiceEngine {
     if (FactionCustody.busy(staff))
       throw new IllegalArgumentException(
           "Staff has a pending faction transfer; repair/restart before this duty");
+    if(staff.role().equals("herbalist"))HerbalistService.site(w,town,staff);
     if(staff.role().equals("gardener"))GardenerOrders.station(w,town,staff);
     if(o.has("gardenDemand")&&o.get("gardenDemand").getAsBoolean()){
       ServiceCustody.requireGardenDestinationIdle(w, BlockPos.fromLong(o.get("destination").getAsLong()));
@@ -184,7 +186,8 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
-    boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
+    boolean herbal=HerbalRecipe.supports(o.get("service").getAsString());
+    boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID)||herbal;
     var from = store(w, source, staff, !bakery);
     var to = store(w, destination, staff, !bakery);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
@@ -209,6 +212,7 @@ public final class ServiceEngine {
       }
     if (output < 0)
       throw new IllegalArgumentException("Output storage is full; needs an empty slot");
+    if(herbal)HerbalRecipe.paid(o.get("service").getAsString(),from.getStack(input));
     if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
       BakerRecipe.ingredient(from.getStack(input));
     }
@@ -220,7 +224,7 @@ public final class ServiceEngine {
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
-      if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+      if (bakery) { if(herbal)HerbalistService.ready(w,o,false);else BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
     });
   }
 

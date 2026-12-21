@@ -96,7 +96,7 @@ public final class ServiceOrders {
       if (state.equals("waiting") && o.get("reason").getAsString().equals(reason)) return o;
       return write(o, save, "waiting", reason);
     }
-    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
+    if (o.get("service").getAsString().equals(BakerRecipe.ID)||HerbalRecipe.supports(o.get("service").getAsString())) {
       var reserved = o.deepCopy();reserved.addProperty("outputSlot", plan.slot());save.accept(reserved);o=reserved;
       try { plan.attend().run(); } catch (IllegalArgumentException ex) { return write(o, save, "waiting", ex.getMessage()); }
     }
