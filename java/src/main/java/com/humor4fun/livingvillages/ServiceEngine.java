@@ -67,6 +67,9 @@ public final class ServiceEngine {
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);}
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission){
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,null);
+  }
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery){
     if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID, TailorRecipe.ID).contains(service)
         || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
         || service.equals(TailorRecipe.ID) && !staff.role().equals("tailor")
@@ -102,7 +105,7 @@ public final class ServiceEngine {
     o.addProperty("role", staff.role());
     o.addProperty("service", service);
     o.addProperty("definition", 1);
-    if(service.equals(TailorRecipe.ID))o.add("commission",commission.deepCopy());
+    if(service.equals(TailorRecipe.ID)){o.add("commission",commission.deepCopy());if(delivery!=null)o.add("delivery",delivery.deepCopy());}
     if(gardenDemand)o.addProperty("gardenDemand",true);
     o.addProperty("source", source == null ? staff.work.getLong("store") : source.asLong());
     o.addProperty(
@@ -110,6 +113,7 @@ public final class ServiceEngine {
         destination == null
             ? town.getAsJsonArray("stores").get(0).getAsLong()
             : destination.asLong());
+    if(delivery!=null)TailorDelivery.resolve(w,o);
     o.addProperty("slot", slot);
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
@@ -226,7 +230,7 @@ public final class ServiceEngine {
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
-      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);store(w,destination,staff);}
+      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
       if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
     });
   }

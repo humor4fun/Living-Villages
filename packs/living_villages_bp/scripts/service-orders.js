@@ -1,3 +1,4 @@
+import {validateTailorDelivery} from './tailor-delivery.js';
 import {commission,textileReceipt} from './tailor.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
@@ -14,7 +15,7 @@ const terminal=new Set(["completed","cancelled","paused"]);
 export function validateServiceOrder(o){
  const point=p=>p&&!p.entity&&[p.x,p.y,p.z].every(Number.isSafeInteger);
  if(!o||o.version!==1||typeof o.id!=="string"||!/^[-\w:]{1,100}$/.test(o.id)||typeof o.village!=="string"||typeof o.staff!=="string"||typeof o.role!=="string"||typeof o.service!=="string"||!Number.isSafeInteger(o.definition)||o.definition<1||typeof o.reason!=="string"||!point(o.source)||!point(o.destination)||!Number.isInteger(o.slot)||o.slot<0||o.slot>=54||!Number.isInteger(o.progress)||o.progress<0||o.progress>2||!["queued","waiting","working","prepared",...terminal].includes(o.state))throw Error("Unsupported service order; saved record preserved");
- if(o.service==='tailor_commission')commission(o.commission);
+ if(o.service==='tailor_commission'){commission(o.commission);if(o.delivery)validateTailorDelivery(o.delivery);}
  if(o.gardenDemand!==undefined&&typeof o.gardenDemand!=='boolean')throw Error('Invalid garden demand marker');
  if(o.reservation&&(!Number.isInteger(o.reservation.slot)||o.reservation.slot<0||o.reservation.slot>=54))throw Error("Invalid service reservation");
  return o;
@@ -53,7 +54,7 @@ export function createServiceOrders({records,put,adapter,ready}){
   // No yields between final validation and native handoff. Players remain free
   // to edit stores between ticks; each plan is fresh and capacity checked first.
   o=save({...o,state:"prepared",reservation:plan.reservation,reason:"Native handoff prepared"});
-  try{plan.commit();}catch(e){
+  try{const result=plan.commit();if(o.delivery&&result)return save({...o,...result});}catch(e){
    if(["baker_bread","tailor_commission"].includes(o.service)&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
    return save({...o,state:"paused",reason:SERVICE_RECOVERY});
   }
@@ -62,7 +63,8 @@ export function createServiceOrders({records,put,adapter,ready}){
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
   if(["baker_bread","tailor_commission"].includes(o.service)&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:"Cancel requested; retained native bundle will not be refunded or replayed"});
   return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
- function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
+ function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state)){put(null,id);adapter.release?.(id);}else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
- return {enqueue,step,cancel,archive,acknowledge,records};
+ function approveDelivery(id){const o=records.get(id);if(!o||terminal.has(o.state))throw Error('Only a pending destination order can be reapproved');adapter.approve(o);return o;}
+ return {enqueue,step,cancel,archive,acknowledge,approveDelivery,records};
 }

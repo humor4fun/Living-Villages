@@ -166,7 +166,7 @@ final class ServiceCustody {
               && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
             if (order == null) throw new IllegalArgumentException("Production order missing; preserve custody and restore order or cancel");
             ServiceEngine.ready(w, order);
-            if(TailorCustodyProtocol.present(r))TailorService.ready(w,order,true);else BakerService.ready(w, order, true);
+            if(TailorCustodyProtocol.present(r)){if(!r.contains("tailorDelivery"))TailorService.ready(w,order,true);}else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,
@@ -202,7 +202,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : TailorCustodyProtocol.present(r) ? TailorRecipe.design(r).receipt()+"; checked native receipt" : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : TailorCustodyProtocol.present(r) ? TailorRecipe.design(r).receipt()+(r.contains("tailorDelivery")?"; delivered to selected "+r.getCompound("tailorDelivery").getString("kind")+" at "+BlockPos.fromLong(r.getCompound("tailorDelivery").getLong("at")).toShortString():"; legacy local output")+"; checked native receipt" : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

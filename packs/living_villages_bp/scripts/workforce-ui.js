@@ -1,3 +1,4 @@
+import {tailorDestinations,sealTailorDestination} from './tailor-delivery.js';
 import {TEXTILE_COLORS,TEXTILE_PATTERNS,textileRecipe} from './tailor.js';
 import {GARDEN_PLANTS} from './gardener.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
@@ -81,8 +82,10 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   if(choice){
    const current=workforce.services.records.get(choice.id);if(!current)return;
    const finished=["completed","cancelled"].includes(current.state),inspect=current.service==='storekeeper_sort'&&current.state==='paused';
-   const result=await new ActionFormData().title(current.service==="tailor_commission"?"Tailor commission":current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
-   if(!result.canceled&&context(player,v)){if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
+   const form=new ActionFormData().title(current.service==="tailor_commission"?"Tailor commission":current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.delivery?` — ${current.delivery.kind}: ${current.delivery.building}`:""}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":current.delivery&&current.state==="prepared"?"Cancel delivery and return retained carrier":"Cancel before handoff");
+   if(current.delivery&&!finished)form.button("I inspected the selected destination and seal — reapprove endpoint");
+   const result=await form.show(player);
+   if(!result.canceled&&context(player,v)){if(result.selection===1&&current.delivery&&!finished)workforce.services.approveDelivery(current.id);else if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
   }
   const service=await select(player,"Choose service",["native_delivery","baker_bread","tailor_commission"],s=>s==="tailor_commission"?"Tailor: supplied textiles, beds, banners or bandages":s==="baker_bread"?"Food order: 3 wheat in a reusable bundle → 1 bread":"Whole-stack depot delivery");
   if(!service||!context(player,v))return;
@@ -95,7 +98,12 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   }
   const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(service!=="baker_bread"||r.role==="baker")&&(service!=="tailor_commission"||r.role==="tailor")),r=>r.name??r.id);if(!selected||!context(player,v))return;
   const r=v.residents.find(r=>r.id===selected.id);if(!r)return;
-  const job=workforce.getJob(v,r),source=job.store,destination=workforce.publicStores(v)[0];
+  const job=workforce.getJob(v,r),source=job.store;let destination=workforce.publicStores(v)[0],delivery,sealSlot;
+  if(service==='tailor_commission'){
+   delivery=await select(player,'Deliver to housing, clinic or commission container',tailorDestinations(v,workforce.publicStores(v)),t=>`${t.kind}: ${t.building}, container ${t.index+1}`);if(!delivery||!context(player,v))return;
+   destination=delivery.at;workforce.refreshBudget();const target=workforce.stores.container(destination);
+   sealSlot=await select(player,'Destination seal: separate empty crafted Tailor Carrier',Array.from({length:target.size},(_,n)=>n).filter(n=>target.getItem(n)?.typeId==='living_villages:tailor_carrier'),n=>`Seal slot ${n+1}`);if(sealSlot===undefined||!context(player,v))return;
+  }
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
   const slot=await select(player,service==="tailor_commission"?"Tailor Carrier or vanilla bundle slot":service==="baker_bread"?"Ingredient bundle slot: 3 plain wheat inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
@@ -103,8 +111,10 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error("Service identity counter is unavailable; original stores preserved");id="delivery:"+(++sequence);}while(world.getDynamicProperty("living_villages:service_"+id)!==undefined);
   world.setDynamicProperty(sequenceKey,sequence);
-  workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service,...(commission?{commission}:{}),definition:1,source:{...source},destination:{...destination},slot});
-  say(player,(service==="tailor_commission"?"Tailor commission queued; finished goods travel in your supplied carrier. ":service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
+  if(delivery){workforce.refreshBudget();delivery={...delivery,seal:sealTailorDestination(workforce.stores.container(destination),sealSlot,'seal:'+id)};}
+  workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service,...(commission?{commission,delivery}:{}),definition:1,source:{...source},destination:{...destination},slot});
+  if(delivery)workforce.services.approveDelivery(id);
+  say(player,(service==="tailor_commission"?"Tailor commission queued; Tailor picks up your paid native carrier and walks to the selected sealed destination. Clear a walking route; bandages remain material only. ":service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+(service==="tailor_commission"?" Keep the ingredient store within eight blocks of the loom, and the selected destination loaded with a clear walking route and output slot.":" Keep staff within eight blocks of both accessible stores.")+" The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{

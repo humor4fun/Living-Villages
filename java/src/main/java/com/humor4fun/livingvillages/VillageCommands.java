@@ -403,17 +403,24 @@ public final class VillageCommands {
                                                     serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          root.then(literal("tailordestinations").executes(c->run(c.getSource(),p->{
+            var targets=TailorDelivery.destinations(town(p));
+            for(int n=0;n<targets.size();n++){var d=targets.get(n);p.sendMessage(Text.literal((n+1)+": "+d.get("kind").getAsString()+" "+d.get("building").getAsString()+" container "+(d.get("index").getAsInt()+1)+" at "+net.minecraft.util.math.BlockPos.fromLong(d.get("at").getAsLong()).toShortString()),false);}
+          })));
           root.then(literal("tailororder")
               .then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
               .then(argument("slot",IntegerArgumentType.integer(1,54))
               .then(argument("kind",StringArgumentType.word())
               .then(argument("color",StringArgumentType.word())
-              .then(argument("pattern",StringArgumentType.word()).executes(c->run(c.getSource(),p->{
+              .then(argument("pattern",StringArgumentType.word()).then(argument("destination",IntegerArgumentType.integer(1,4096)).executes(c->run(c.getSource(),p->{
                 var t=town(p);var design=new JsonObject();
                 for(String key:List.of("kind","color","pattern"))design.addProperty(key,StringArgumentType.getString(c,key));
-                ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,null,false,design);
+                var targets=TailorDelivery.destinations(t);int target=IntegerArgumentType.getInteger(c,"destination")-1;
+                if(target>=targets.size())throw new IllegalArgumentException("List current destinations with /livingvillages tailordestinations");
+                var delivery=targets.get(target);
+                ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,net.minecraft.util.math.BlockPos.fromLong(delivery.get("at").getAsLong()),false,design,delivery);
                 VillageWorkersUI.services(p,t);
-              })))))));
+              })))))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

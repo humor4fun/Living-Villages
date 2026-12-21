@@ -48,7 +48,7 @@ public final class ServiceOrders {
   public static JsonObject validate(JsonObject o) {
     if (o == null) throw new IllegalArgumentException("Missing service order");
     integer(o, "version", 1, 2);
-    if(o.has("service")&&o.get("service").getAsString().equals(TailorRecipe.ID))TailorRecipe.design(o);
+    if(o.has("service")&&o.get("service").getAsString().equals(TailorRecipe.ID)){TailorRecipe.design(o);if(o.has("delivery"))TailorDelivery.require(o.getAsJsonObject("delivery"));}
     if(o.has("gardenDemand")&&(!o.get("gardenDemand").isJsonPrimitive()||!o.getAsJsonPrimitive("gardenDemand").isBoolean()))throw new IllegalArgumentException("Invalid garden demand marker");
     integer(o, "slot", 0, 53);
     integer(o, "progress", 0, 2);

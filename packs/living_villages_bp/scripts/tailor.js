@@ -1,3 +1,4 @@
+import {TAILOR_ROUTE,routeAuthority,requireTailorSeal} from './tailor-delivery.js';
 import {workerItem} from './worker-stores.js';
 import {housingSlots} from './housing.js';
 import {workplacesFor} from './jobs.js';
@@ -39,7 +40,7 @@ export function textilePackage(o,original,api){
   if(left)throw Error('Tailor needs '+count+' plain '+id.replace('minecraft:','').replaceAll('_',' ')+' in the bundle');
  }
  if(inv.addItem(textileOutput(c,api)))throw Error('Ingredient bundle needs capacity for the finished textile; remove extra contents');
- paid.setDynamicProperty(TAILOR_BATCH,o.id);return paid;
+ paid.setDynamicProperty(TAILOR_BATCH,o.id);if(o.delivery)paid.setDynamicProperty(TAILOR_ROUTE,routeAuthority(o));return paid;
 }
 const marked=(item,id)=>item?.getDynamicProperty?.(TAILOR_BATCH)===id;
 export const textileReceipt=o=>{const c=commission(o.commission);return `Tailor receipt: ${c.kind}, ${c.color}, ${c.pattern}; real inputs paid, native output in supplied carrier${c.kind==='bandage'?'; material only, no healing effect':''}`;};
@@ -52,10 +53,28 @@ export function recoverTextile(o,{from,to,validate=()=>{}}){
  if(slot<0)throw Error('Paid textile bundle retained at input; clear an output slot');
  from.moveItem(input,slot,to);return {state:'completed',reason:textileReceipt(o)};
 }
+// Route orders keep the only paid native carrier in source, staff inventory or target.
+// A failed native move is discovered by its retained marker, never repeated from JSON.
+export function recoverTextileDelivery(o,{from,to,carry,travel,validate}){
+ const authority=routeAuthority(o),find=inv=>{let slot=-1;for(let n=0;n<inv.size;n++)if(marked(inv.getItem(n),o.id)){if(slot>=0)throw Error('Ambiguous native batch; preserve inventories');slot=n;}return slot;};
+ const slots=[from,carry,to].map(find);if(slots.filter(n=>n>=0).length>1)throw Error('Ambiguous native batch; preserve inventories');
+ for(let n=0;n<3;n++)if(slots[n]>=0&&[from,carry,to][n].getItem(slots[n]).getDynamicProperty(TAILOR_ROUTE)!==authority)throw Error('Native delivery authority changed; carrier retained');
+ if(slots[2]>=0)return {state:'completed',reason:textileReceipt(o)+'; selected '+o.delivery.kind+' destination admitted'};
+ if(slots.every(n=>n<0))return {state:'cancelled',reason:'Native carrier collected or moved; no second debit or replacement'};
+ const move=(a,slot,b)=>{let free=-1;for(let n=0;n<b.size;n++)if(!b.getItem(n)){free=n;break;}if(free<0)throw Error('Delivery inventory full; original native carrier retained');a.moveItem(slot,free,b);};
+ if(o.cancelRequested){
+  if(slots[0]>=0)return {state:'cancelled',reason:'Paid carrier retained in original input; no refund or replay'};
+  travel(o.source);move(carry,slots[1],from);return {state:'cancelled',reason:'Paid carrier physically returned to input; no refund or replay'};
+ }
+ validate();requireTailorSeal(to,o.delivery);
+ if(slots[0]>=0){travel(o.source);move(from,slots[0],carry);return {state:'prepared',reason:'Paid native carrier picked up; travelling to selected destination'};}
+ travel(o.destination);validate();requireTailorSeal(to,o.delivery);move(carry,slots[1],to);
+ return {state:'completed',reason:textileReceipt(o)+'; selected '+o.delivery.kind+' destination admitted'};
+}
 export function prepareTextile({o,from,to,slot,ready,...api}){
  textilePackage(o,from.getItem(o.slot),api);
  if(typeof from.moveItem!=='function')throw Error('Native bundle movement unavailable; supplies untouched');
- return {reservation:{slot},commit(){ready();if(to.getItem(slot))throw Error('Output slot changed; supplies untouched');const paid=textilePackage(o,from.getItem(o.slot),api);from.setItem(o.slot,paid);return recoverTextile(o,{from,to,validate:ready});}};
+ return {reservation:{slot},commit(){ready();if(to.getItem(slot))throw Error('Output slot changed; supplies untouched');const paid=textilePackage(o,from.getItem(o.slot),api);from.setItem(o.slot,paid);if(o.delivery)return {state:'prepared',reason:'Paid native carrier awaits pickup'};return recoverTextile(o,{from,to,validate:ready});}};
 }
 export function tailorContext({v,r,actor,read,job,go,now}){
  if(r?.role!=='tailor'||!r.home||!r.work)throw Error('Assign a living housed Tailor to a loom');

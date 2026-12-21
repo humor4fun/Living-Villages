@@ -189,6 +189,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,cancel);
     return r.getString("recipe").equals(BakerRecipe.ID) && BakerStoreCustody.advance(world, operation, r, cancel, writer, this);
   }
 
@@ -214,6 +215,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   @Override
   public void admit(NbtCompound r) throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,r.getBoolean("returning"));
     admitStack(r, "admission", credit(r));
   }
 
