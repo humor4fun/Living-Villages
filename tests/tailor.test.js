@@ -183,3 +183,108 @@ test('Reading Tailor role and building profiles preserves one real paid commissi
  for(let n=0;n<4;n++)for(const kind of ['profession','building'])supplyProfile(kind,'tailor',{});
  f.run(f.reload());assert.equal(inside(f.from).length,0);assert.equal(inside(f.to).length,1);assert.equal(inside(f.to)[0].typeId,'minecraft:banner');assert.deepEqual(inside(f.to)[0].data,paid.items.filter(Boolean)[0].data);assert.equal(f.to.getItem(0).getDynamicProperty('foreign:opaque'),'retained');assert.equal(f.records.size,1);
 });
+
+// Physical movement is observed separately from service ticks: production route
+// callbacks request walking and cannot move the actor or remotely admit its cargo.
+const mockNativeCargo=b=>b.items.filter(Boolean).map(i=>({typeId:i.typeId,amount:i.amount,data:i.data,props:i.props,nameTag:i.nameTag,lore:i.lore,damage:i.damage,maxAmount:i.maxAmount}));
+function deliveryFixture(kind='commission'){
+ const f=fixture({kind:'banner',color:'blue',pattern:'black_border'},'living_villages:tailor_carrier');
+ f.v.completed=[{id:kind==='clinic'?'doctor':'tailor',variant:kind==='clinic'?'clinic':'workshop_home',origin:{x:40,y:64,z:0},decorVersion:3}];
+ const target=tailorDestinations(f.v).find(d=>d.kind===kind);assert(target,'real catalog destination');
+ const to=f.chest(target.at);to.isValid=true;for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){f.read({...target.at,x:target.at.x+x,z:target.at.z+z}).setType('minecraft:air');f.read({...target.at,x:target.at.x+x,z:target.at.z+z,y:target.at.y-1}).setType('minecraft:stone');f.read({...target.at,x:target.at.x+x,z:target.at.z+z,y:target.at.y+1}).setType('minecraft:air');}
+ to.setItem(26,new Bundle([],{'foreign:seal':'kept'},'living_villages:tailor_carrier'));
+ const seal=sealTailorDestination(to,26,'seal:route');f.request.destination=target.at;f.request.delivery={...target,seal};
+ const bag=f.actor.inventory;bag.moveItem=(from,slot,destination)=>{const item=bag.getItem(from);if(!item||destination.getItem(slot))throw Error('Native move refused');destination.setItem(slot,item);bag.setItem(from,undefined);};
+ let walking,loom=true;const disk=new Map();
+ const adapter=()=>createNativeServiceAdapter({stores:f.stores,read:f.read,entity:()=>f.actor,ItemStack:Item,loot,tailorReady:()=>{if(!loom)throw Error('Loom broken');},tailorTarget:o=>resolveTailorDelivery(f.v,o),tailorTravel:(o,at)=>tailorTravel({actor:f.actor,at,read:f.read,go:p=>{walking=p;}})});
+ const engine=()=>createServiceOrders({records:f.records,put:o=>{f.records.set(o.id,o);disk.set(o.id,structuredClone(o));return o;},adapter:adapter(),ready:()=>{if(!f.actor.isValid)throw Error('Tailor unloaded');}});
+ let service=engine();service.enqueue(f.request);service.approveDelivery(f.request.id);
+ const step=(n=1)=>{for(let i=0;i<n;i++)service.step(f.request.id);};
+ const reload=()=>{f.records.clear();for(const [id,o]of disk)f.records.set(id,structuredClone(o));service=engine();};
+ return {...f,to,bag,step,reload,order:()=>f.records.get(f.request.id),approve:()=>service.approveDelivery(f.request.id),cancel:()=>service.cancel(f.request.id),walking:()=>walking,arrive:()=>{assert(walking);f.actor.location={x:walking.x+.5,y:walking.y,z:walking.z+.5};},breakLoom:()=>{loom=false;}};
+}
+import {tailorDestinations,sealTailorDestination,resolveTailorDelivery,tailorTravel,TAILOR_SEAL} from '../packs/living_villages_bp/scripts/tailor-delivery.js';
+for(const kind of ['housing','clinic','commission'])test(`Selected ${kind} destination requires actual pickup, walking and sealed native admission`,()=>{
+ const f=deliveryFixture(kind);f.step(7);assert.equal(f.order().state,'prepared');assert.equal(f.from.getItem(0),undefined);assert(f.bag.getItem(0));assert.equal(f.to.getItem(0),undefined);assert(f.walking());
+ const original=f.bag.getItem(0);assert.equal(original.getDynamicProperty('foreign:opaque'),'retained');assert.equal(original.nameTag,'Commission bag');f.breakLoom();f.step(3);assert.equal(f.to.getItem(0),undefined,'ticks alone cannot teleport cargo');
+ f.arrive();f.step();assert.equal(f.order().state,'completed');assert.equal(f.bag.getItem(0),undefined);assert.deepEqual(mockNativeCargo(f.to.getItem(0)),mockNativeCargo(original));assert.deepEqual(inside(f.to)[0].data,{function:'set_banner_details',type:0,base_color:'blue',patterns:[{color:'black',pattern:'border'}]});
+ assert.equal(f.to.getItem(26).getDynamicProperty('foreign:seal'),'kept');assert.equal(f.to.getItem(26).getDynamicProperty(TAILOR_SEAL),'seal:route');
+ const collected=f.to.getItem(0);f.to.setItem(0,undefined);f.reload();f.step(5);assert.equal(f.to.getItem(0),undefined);assert.equal(collected.getDynamicProperty('foreign:opaque'),'retained');
+});
+test('Transit reload needs explicit endpoint reapproval; full, replaced, changed and unsealed endpoints preserve the paid batch',()=>{
+ const f=deliveryFixture();f.step(7);const paid=f.bag.getItem(0);f.reload();f.step();assert.match(f.order().reason,/Reapprove/);f.approve();
+ const seal=f.to.getItem(26);f.to.setItem(26,undefined);f.step();assert.match(f.order().reason,/seal/);assert.deepEqual(mockNativeCargo(f.bag.getItem(0)),mockNativeCargo(paid));f.to.setItem(26,seal);
+ f.v.completed[0].origin.x++;f.step();assert.match(f.order().reason,/destination changed/);f.v.completed[0].origin.x--;
+ f.to.isValid=false;f.step();assert.match(f.order().reason,/Reapprove/);f.to.isValid=true;f.approve();f.step();f.arrive();
+ for(let n=0;n<26;n++)f.to.setItem(n,new Item('minecraft:stone',64));f.step();assert.match(f.order().reason,/full/);assert.deepEqual(mockNativeCargo(f.bag.getItem(0)),mockNativeCargo(paid));
+ f.to.setItem(0,undefined);f.step();assert.equal(f.order().state,'completed');
+});
+test('Cancellation during native transit walks the paid unchanged carrier back, waits for capacity and never refunds ingredients',()=>{
+ const f=deliveryFixture();f.step(7);f.step();f.arrive();f.cancel();f.step();assert.equal(f.order().state,'prepared');assert.equal(f.from.getItem(0),undefined);f.arrive();
+ for(let n=0;n<27;n++)f.from.setItem(n,new Item('minecraft:stone',64));f.step();assert.match(f.order().reason,/full/);assert(f.bag.getItem(0));
+ f.from.setItem(0,undefined);f.step();assert.equal(f.order().state,'cancelled');assert.equal(f.bag.getItem(0),undefined);assert.equal(inside(f.from)[0].typeId,'minecraft:banner');assert.equal(inside(f.from)[0].amount,1);f.reload();f.step(5);assert.equal(inside(f.from).length,1);
+});
+test('Native route authority rejects redirection and detects interrupted pickup/admission without replay',()=>{
+ for(const stage of ['pickup','admission']){
+  const f=deliveryFixture();const inv=stage==='pickup'?f.from:f.bag,move=inv.moveItem.bind(inv);let failed=false;
+  inv.moveItem=(...args)=>{move(...args);if(!failed){failed=true;throw Error('Interrupted after native '+stage);}};
+  f.step(7);if(stage==='admission'){f.arrive();f.step();}assert(failed);inv.moveItem=move;
+  f.reload();f.approve();f.step();if(f.order().state!=='completed'){f.arrive();f.step();}assert.equal(f.order().state,'completed');assert.equal(inside(f.to).length,1);assert.equal(inside(f.from).length,0);
+ }
+ const f=deliveryFixture();f.step(7);f.records.get(f.request.id).delivery.kind='housing';f.approve();f.step();assert.match(f.order().reason,/authority changed/);assert(f.bag.getItem(0));assert.equal(f.to.getItem(0),undefined);
+});
+test('Destination seal setup spends no phantom stock and refuses nonempty/paid carriers while preserving original metadata',()=>{
+ const f=deliveryFixture();const existing=f.to.getItem(26);assert.equal(sealTailorDestination(f.to,26,'different'),existing.getDynamicProperty(TAILOR_SEAL));
+ f.to.setItem(25,new Bundle([new Item('minecraft:diamond',1)],{'foreign:opaque':'keep'},'living_villages:tailor_carrier'));assert.throws(()=>sealTailorDestination(f.to,25,'new'),/empty crafted/);assert.equal(f.to.getItem(25).items[0].typeId,'minecraft:diamond');
+});
+test('Linked native bins inside legacy building footprints qualify without adding containers or changing layouts',()=>{
+ const v={completed:[{id:'tailor',variant:'workshop_home',origin:{x:20,y:64,z:20}}]},bin={x:22,y:64,z:22};
+ assert.equal(tailorDestinations(v).length,0);const targets=tailorDestinations(v,[bin]);assert(targets.some(t=>t.kind==='housing'));assert(targets.some(t=>t.kind==='commission'));
+ const d={...targets[0],seal:'seal:old'};resolveTailorDelivery(v,{delivery:d,destination:bin},[bin]);assert.throws(()=>resolveTailorDelivery(v,{delivery:d,destination:bin},[]),/destination changed/);assert.equal(v.completed[0].decorVersion,undefined);
+});
+test('Moving the portable seal into a replacement container never silently renews its approval, and absent staff retain native custody',()=>{
+ const f=deliveryFixture();f.step(7);const original=f.bag.getItem(0),seal=f.to.getItem(26),at=f.request.destination;
+ f.to.isValid=false;f.read(at).setType('minecraft:air');const replacement=f.chest(at);replacement.isValid=true;replacement.setItem(26,seal);f.step();assert.match(f.order().reason,/Reapprove/);assert.equal(replacement.getItem(0),undefined);
+ f.approve();f.actor.isValid=false;f.step();assert.match(f.order().reason,/unloaded/);assert.deepEqual(mockNativeCargo(f.bag.getItem(0)),mockNativeCargo(original));
+ f.actor.isValid=true;f.step();f.arrive();f.step();assert.equal(f.order().state,'completed');assert.equal(replacement.getItem(0).getDynamicProperty('foreign:opaque'),'retained');
+});
+test('Actual workforce service scheduling retains its native walking guide until the next interval and admits only after incremental movement',async()=>{
+ const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
+ const f=workerFixture(),b={id:'tailor',variant:'workshop_home',origin:{x:20,y:64,z:20}},clinic={id:'doctor',variant:'clinic',decorVersion:3,origin:{x:45,y:64,z:20}};f.v.completed=[b,clinic];
+ const site=workplacesFor(b).find(s=>s.role==='tailor'),stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z},loom={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z};
+ const home=housingSlots([b])[0];for(let z=0;z<2;z++)f.read({x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)+z}).setType('minecraft:bed');
+ f.read(loom).setType('minecraft:loom');for(const dy of [0,1])f.read({...stand,y:stand.y+dy}).setType('minecraft:air');f.read({...stand,y:stand.y-1}).setType('minecraft:stone');f.actor.location={x:stand.x+.5,y:stand.y,z:stand.z+.5};
+ const source={...stand,x:stand.x-2},target=tailorDestinations(f.v).find(d=>d.kind==='clinic'),c={kind:'banner',color:'blue',pattern:'black_border'};
+ const from=f.chest(source),to=f.chest(target.at);to.isValid=true;from.setItem(0,new Bundle(Object.entries(textileRecipe(c).inputs).map(([id,n])=>new Item(id,n)),{'foreign:opaque':'runtime'},'living_villages:tailor_carrier'));to.setItem(26,new Bundle([],{},'living_villages:tailor_carrier'));
+ for(const p of [source,target.at])for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){f.read({...p,x:p.x+x,z:p.z+z}).setType('minecraft:air');f.read({...p,x:p.x+x,z:p.z+z,y:p.y+1}).setType('minecraft:air');f.read({...p,x:p.x+x,z:p.z+z,y:p.y-1}).setType('minecraft:stone');}
+ const resident={id:f.actor.id,kind:'custom',role:'tailor',home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};f.v.residents=[resident];
+ const bag=f.actor.inventory;bag.moveItem=(n,slot,dest)=>{const item=bag.getItem(n);assert(!dest.getItem(slot));dest.setItem(slot,item);bag.setItem(n,undefined);};
+ const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
+ const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false});w.api.put({...w.getJob(f.v,resident),store:source});
+ const seal=sealTailorDestination(to,26,'seal:runtime-route');w.services.enqueue({id:'runtime-route',village:f.v.id,staff:resident.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:c,delivery:{...target,seal}});w.services.approveDelivery('runtime-route');
+ let steps=0,observedGuide=false;
+ for(let n=0;n<80;n++){
+  const before={...f.actor.location};w.tick();assert.deepEqual(f.actor.location,before,'Production service must never teleport actor');
+  if(w.services.records.get('runtime-route').state==='completed')break;
+  const guide=f.r.entities.find(e=>e.isValid&&e.typeId==='living_villages:worker_guide');if(!guide)continue;observedGuide=true;assert(f.actor.events.some(e=>e.startsWith('living_villages:worker_nav_')));
+  // Mock engine integrates a small AI walking step AFTER the real runtime tick.
+  const dx=guide.location.x-before.x,dz=guide.location.z-before.z,distance=Math.hypot(dx,dz),delta=Math.min(1.5,distance);if(distance){f.actor.location={x:before.x+dx/distance*delta,y:guide.location.y,z:before.z+dz/distance*delta};steps++;}
+ }
+ assert(observedGuide,'A retained live native guide must exist after service scheduling');assert(steps>5,'No instant hop to remote endpoint');assert.equal(w.services.records.get('runtime-route').state,'completed');assert.equal(from.getItem(0),undefined);assert.equal(to.getItem(0).getDynamicProperty('foreign:opaque'),'runtime');assert.deepEqual(inside(to)[0].data.patterns,[{color:'black',pattern:'border'}]);
+});
+test('A full or edited Tailor inventory after payment retains its source batch until real native pickup can fit',()=>{
+ const f=deliveryFixture();f.step(3);assert(f.from.getItem(0).getDynamicProperty('living_villages:tailor_batch'));
+ for(let n=0;n<f.bag.size;n++)f.bag.setItem(n,new Item('minecraft:diamond',64));f.step();assert.match(f.order().reason,/full/);assert.equal(f.from.getItem(0).getDynamicProperty('foreign:opaque'),'retained');assert.equal(f.to.getItem(0),undefined);
+ f.bag.setItem(0,undefined);f.step(2);assert.equal(f.from.getItem(0),undefined);assert.equal(f.bag.getItem(1).typeId,'minecraft:diamond');f.arrive();f.step();assert.equal(f.order().state,'completed');assert.equal(inside(f.to).length,1);
+});
+test('Script restart cancellation can reconcile loaded native participants and return without renewing target publication authority',()=>{
+ const f=deliveryFixture();f.step(7);f.step();f.arrive();f.reload();f.cancel();f.step();assert.equal(f.order().state,'prepared');f.arrive();f.step();assert.equal(f.order().state,'cancelled');assert.equal(inside(f.from).length,1);assert.equal(f.to.getItem(0),undefined);
+});
+test('Routed native batch preserves unused special matching wool and opaque inner metadata through pickup, reload and destination admission',()=>{
+ const f=deliveryFixture(),carrier=f.from.getItem(0),keepsake=new Item('minecraft:blue_wool',2);keepsake.nameTag='Personal wool';keepsake.setDynamicProperty('foreign:inner','untouched');carrier.items.push(keepsake);f.from.setItem(0,carrier);
+ f.step(7);f.reload();f.approve();f.step();f.arrive();f.step();assert.equal(f.order().state,'completed');const goods=inside(f.to);assert.equal(goods.find(i=>i.typeId==='minecraft:banner').amount,1);const retained=goods.find(i=>i.nameTag==='Personal wool');assert.equal(retained.amount,2);assert.equal(retained.getDynamicProperty('foreign:inner'),'untouched');assert.equal(f.to.getItem(0).getDynamicProperty('foreign:opaque'),'retained');
+});
+test('Unavailable native endpoint identity and changed container topology cannot certify delivery',()=>{
+ const f=deliveryFixture();f.to.isValid=undefined;assert.throws(()=>f.approve(),/identity unavailable/);f.step();assert.match(f.order().reason,/Reapprove/);assert.equal(f.from.getItem(0).getDynamicProperty('living_villages:tailor_batch'),undefined);
+ f.to.isValid=true;f.approve();const size=f.to.size;f.to.size=size+1;f.step();assert.match(f.order().reason,/Reapprove/);f.to.size=size;f.approve();f.step(7);f.arrive();f.step();assert.equal(f.order().state,'completed');
+});

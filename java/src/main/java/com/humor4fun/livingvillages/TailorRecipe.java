@@ -71,6 +71,7 @@ final class TailorRecipe {
     var c=design(order);var original=NativeStoreCustody.payload(w,r);var paid=transform(w,c,original);
     r.putString("recipe",ID);r.putInt("recipeCustody",1);
     r.putString("textileKind",c.kind());r.putString("textileColor",c.color());r.putString("textilePattern",c.pattern());
+    TailorDelivery.bind(w,r,order);
     r.put("inputSnapshot",original.encode(w.getRegistryManager()));r.put("creditPayload",paid.encode(w.getRegistryManager()));validate(w,r);return r;
   }
   static void validate(ServerWorld w,NbtCompound r){

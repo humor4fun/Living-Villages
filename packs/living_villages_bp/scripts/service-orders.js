@@ -1,3 +1,4 @@
+import {validateTailorDelivery} from './tailor-delivery.js';
 import {commission,textileReceipt} from './tailor.js';
 import {HERBAL_RECIPES,herbalService} from './herbalist.js';
 import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-recipes.js';
@@ -30,7 +31,7 @@ export function validateServiceOrder(o){
   const j=o.bakeryLedger,count=1+(BAKERY_RECIPES[o.service]?.milk??0),mask=(1<<count)-1;
   if(!bakeryBatch(o.service)||!j||Object.keys(j).sort().join(',')!=='paid,phase'||!['staging','converting','paid'].includes(j.phase)||!Number.isInteger(j.paid)||j.paid<0||j.paid>mask||j.phase==='staging'&&j.paid!==0||j.phase==='paid'&&j.paid!==mask)throw Error('Invalid bakery custody progress');
  }
- if(o.service==='tailor_commission')commission(o.commission);
+ if(o.service==='tailor_commission'){commission(o.commission);if(o.delivery)validateTailorDelivery(o.delivery);}
  if(o.gardenDemand!==undefined&&typeof o.gardenDemand!=='boolean')throw Error('Invalid garden demand marker');
  if(o.reservation&&(!Number.isInteger(o.reservation.slot)||o.reservation.slot<0||o.reservation.slot>=54))throw Error("Invalid service reservation");
  if(o.customer!==undefined&&(typeof o.customer!=="string"||o.customer.length>64))throw Error("Invalid service customer");
@@ -94,7 +95,7 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   // to edit stores between ticks; each plan is fresh and capacity checked first.
   o=save({...o,state:"prepared",reservation:plan.reservation,reason:"Native handoff prepared"});
   let result;
-  try{outputAvailable(o);result=plan.commit();}catch(e){
+  try{outputAvailable(o);result=plan.commit();if(o.delivery&&result)return save({...o,...result});}catch(e){
    if(e.custodyCheckpoint)return records.get(id);
    if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
    return save({...o,state:"paused",reason:SERVICE_RECOVERY});
@@ -105,7 +106,8 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
   if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:herbalService(o.service)?"Cancel requested; retained paid remedy stays accessible without refund or replay":"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
   return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
- function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
+ function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state)){put(null,id);adapter.release?.(id);}else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
- return {enqueue,step,cancel,archive,acknowledge,outputAvailable,records};
+ function approveDelivery(id){const o=records.get(id);if(!o||terminal.has(o.state))throw Error('Only a pending destination order can be reapproved');adapter.approve(o);return o;}
+ return {enqueue,step,cancel,archive,acknowledge,approveDelivery,outputAvailable,records};
 }

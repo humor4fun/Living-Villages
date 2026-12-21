@@ -9,7 +9,7 @@ final class TailorCustodyProtocol {
   static boolean present(NbtCompound r){return r!=null&&r.getString("recipe").equals(TailorRecipe.ID);}
   static void require(NbtCompound r){
     if(!present(r))return;
-    check(r.contains("recipeCustody",3)&&r.getInt("recipeCustody")==1,"Unsupported Tailor authority");TailorRecipe.design(r);
+    check(r.contains("recipeCustody",3)&&r.getInt("recipeCustody")==1,"Unsupported Tailor authority");TailorRecipe.design(r);TailorDelivery.require(r);
     for(String key:Set.of("recipeStage","remainder","sortBase","sortInput","sortMerge","sortBaseSkipped"))check(!r.contains(key),"Mixed Tailor custody authority");
     if(NativeCustody.terminal(r)){for(String key:Set.of("payload","inputSnapshot","creditPayload"))check(!r.contains(key),"Terminal Tailor payload retained");}
     else check(r.contains("inputSnapshot",10)&&r.contains("creditPayload",10)&&r.getCompound("payload").equals(r.getCompound("inputSnapshot")),"Missing original Tailor authority");

@@ -189,6 +189,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,cancel);
     if (TailorCustodyProtocol.present(r) || HerbalRecipe.supports(r.getString("recipe"))) {
       BakerRecipe.validate(world, r); // Whole-kit recipes have no legacy stack remainder.
       return false;
@@ -218,6 +219,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   @Override
   public void admit(NbtCompound r) throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,r.getBoolean("returning"));
     admitStack(r, "admission", credit(r));
   }
 
