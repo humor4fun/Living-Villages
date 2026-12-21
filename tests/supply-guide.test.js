@@ -40,7 +40,8 @@ test('Native trades and free clinic care do not relabel planned expanded profile
 test('Actual profile source covers every building, profession and special economic owner with explicit classification',()=>{
  const owners=SUPPLY_GRAPH.nodes.filter(n=>['building','profession','special'].includes(n.kind));assert.equal(owners.length,134);
  for(const owner of owners){
-  const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');assert.equal(services.length,1,owner.id);
+  const owned=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');assert.equal(owned.length,owner.id==='building:bathhouse'?0:1,owner.id);
+  const services=owner.id==='building:bathhouse'?[supplyNode('service:bath_recovery')]:owned;assert.equal(services.length,1,owner.id);
   const service=services[0],html=supplyProfile(owner.kind,owner.key,{});
   assert(html.includes('data-supply-profile="'+owner.id+'"'),owner.id);assert(html.includes('data-economic-group="'+owner.group+'"'),owner.id);assert(html.includes('href="#economy-'+owner.group+'"'),owner.id);
   assert(html.includes('data-supply-service="'+service.id+'"'),owner.id);assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),owner.id);
@@ -94,7 +95,8 @@ test('Actual guide profile callers cover every economic owner with required serv
  const owners=SUPPLY_GRAPH.nodes.filter(n=>['building','profession','special'].includes(n.kind));
  assert.equal(owners.length,134);
  for(const node of owners){
-  const html=supplyProfile(node.kind==='building'?'building':'role',node.key,{}),service=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service');
+  const html=supplyProfile(node.kind==='building'?'building':'role',node.key,{}),service=SUPPLY_GRAPH.nodes.find(n=>n.owner===node.id&&n.kind==='service')??(node.id==='building:bathhouse'?supplyNode('service:bath_recovery'):undefined);
+  assert(service,'Missing expected owned service or Bathhouse canonical hosted recovery for '+node.id);
   assert(html.includes('data-supply-profile="'+node.id+'"'),node.id);assert(html.includes('href="#economy-'+node.group+'"'),node.id);
   assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),node.id);
  }

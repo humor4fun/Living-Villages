@@ -2,7 +2,11 @@
 
 Both adapters implement requested player recovery, separate from free basic clinic
 treatment. No role/appearance IDs, pack UUIDs, building cells or old layout versions
-change. The broader bathhouse building expansion (#135) remains separate.
+change. The broader bathhouse building expansion (#135) remains planned and unverified;
+only the requested recovery described here is implemented. Both the Bathhouse and
+Bath Attendant guide profiles refer to the same canonical role-owned recovery
+service. The building hosts it without creating a duplicate service or changing
+staff ownership.
 
 ## Player contract
 
@@ -95,3 +99,17 @@ device acceptance. Bedrock native server interruption/autosave tests, Java nativ
 compile/unit/GameTests and real restart/unload tests, Minecraft, Android and Xbox
 playtests remain separately pending. Full npm/source checks need an ordinary root
 slot. No guide rendering/PDF/package/release/version bump is run during the pause.
+
+## Shared guide mapper provenance
+
+Root explicitly approved porting only `guidebook/supply.mjs` from Tailor PR #296,
+commit `72a985b7d49fd4d5219ea6c86ed5d63a98add017`. Its SHA-256 remains exactly
+`74f97a951218fe75a24971a79fa0b9b753250dd75e400615a5a7e5b1a12aee6c`. No Tailor
+feature, runtime or test source is imported. This is a pending shared dependency;
+root coordinates serial integration of #296 before #297 and must bind exact
+source/dependency heads in renewed preflights. The Bath graph skips its obsolete
+generic planned recovery placeholder, retains the tracked #135 expansion plan,
+and links the existing role-owned recovery service through an explicit building
+host edge and catalog reference. Separate laundry processing and automatic water
+refill remain unavailable. Old failed runs and old-head seals are historical
+evidence and must not be reused as approval for this repair.

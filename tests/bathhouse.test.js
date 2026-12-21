@@ -1,12 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
 import {resetRuntime,world,system,ActionFormData,ItemStack,permutation} from './fixtures.mjs';
 import {createBathhouse,BATH} from '../packs/living_villages_bp/scripts/bathhouse.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {nativeInventory} from './native-inventory-fixture.mjs';
 import {observeBedrockSupply} from '../packs/living_villages_bp/scripts/supply-bedrock.js';
-import {SUPPLY_GRAPH} from '../packs/living_villages_bp/scripts/supply-graph.js';
+import {SUPPLY_GRAPH,supplyNode,supplyNeighbours} from '../packs/living_villages_bp/scripts/supply-graph.js';
+import {SUPPLY_PLANS} from '../packs/living_villages_bp/scripts/supply-plans.js';
+import {supplyProfile,supplyAnchor} from '../guidebook/supply.mjs';
 import {settlementSupply} from '../packs/living_villages_bp/scripts/supply-status.js';
 import {BUILDING_NOTES} from '../guidebook/reference.mjs';
 
@@ -113,4 +117,41 @@ test('Bathhouse: real supply observation requires a currently supplied safe sess
  assert.equal(report().states[node.id].operational,0);f.service.request(p,f.staff.id);assert.equal(report().states[node.id].operational,1);
  f.r.dimension.getBlock(f.bath).setType('minecraft:lava');assert.equal(report().states[node.id].operational,0);
  assert.match(BUILDING_NOTES.bathhouse.rule,/two hearts/);
+});
+test('Bathhouse: production building and attendant guide profiles show one real hosted recovery, retaining future expansion limits',()=>{
+ const before=JSON.stringify(SUPPLY_GRAPH),service=supplyNode('service:bath_recovery'),building=supplyNode('building:bathhouse'),role=supplyNode('role:bath_attendant');
+ assert.equal(service.owner,role.id);assert.deepEqual(service.staff,[role.id]);assert.equal(service.building,'bathhouse');assert.equal(service.planned,false);
+ assert.equal(SUPPLY_GRAPH.nodes.filter(n=>n.id===service.id).length,1);
+ assert.equal(SUPPLY_GRAPH.nodes.filter(n=>n.kind==='service'&&n.owner===building.id).length,0,'Building hosts the canonical service without an ownership clone');
+ assert.deepEqual(building.services,[service.id]);assert(role.services.includes(service.id));
+ assert(SUPPLY_GRAPH.edges.some(e=>e.from===building.id&&e.to===service.id&&e.kind==='hosts'&&e.status==='implemented'));
+ assert(SUPPLY_GRAPH.edges.some(e=>e.from===role.id&&e.to===service.id&&e.kind==='staff'&&e.status==='implemented'));
+ assert(SUPPLY_GRAPH.edges.some(e=>e.from===building.id&&e.to===role.id&&e.kind==='layout-dependent workplace'));
+ assert(!supplyNode('service:planned:building:bathhouse'));assert(!supplyNode('service:planned:profession:bath_attendant'));
+ assert(SUPPLY_PLANS.some(p=>p.key==='building:bathhouse'&&p.issue===135),'Broader building issue remains tracked');
+ for(const html of [supplyProfile('building','bathhouse',{}),supplyProfile('role','bath_attendant',{}),supplyProfile('profession','bath_attendant',{})]){
+  assert(html.includes('data-supply-service="service:bath_recovery"'));assert(html.includes('data-supply-status="implemented"'));assert(html.includes('Requested attended recovery'));
+  for(const text of ['10 seconds','water bucket','reusable towel','free basic clinic care remains available','Broader Bathhouse site expansion (#135) remains planned and unverified'])assert(html.includes(text),text);
+  assert(!html.includes('data-supply-service="service:planned:building:bathhouse"'));
+ }
+ assert.match(BUILDING_NOTES.bathhouse.rule,/#135.*remains planned/);assert.match(BUILDING_NOTES.bathhouse.rule,/automatic water refilling and separate laundry processing are not provided/);
+ for(const id of ['service:planned:profession:miller','service:planned:profession:tailor','service:planned:profession:healer'])assert.equal(supplyNode(id).planned,true,id);
+ assert.equal(JSON.stringify(SUPPLY_GRAPH),before,'Guide rendering does not mutate graph ownership or planned services');
+});
+test('Bathhouse: actual guide mapper rejects missing and ambiguous physical service host authority',()=>{
+ const source=fs.readFileSync(new URL('../guidebook/supply.mjs',import.meta.url),'utf8');
+ const body=source.slice(source.indexOf('export function supplyProfile('),source.indexOf('export function supplyPages(')).replace('export function','function');
+ for(const mutate of [
+  g=>g.nodes.find(n=>n.id==='building:bathhouse').services=[],
+  g=>g.edges=g.edges.filter(e=>!(e.from==='building:bathhouse'&&e.to==='service:bath_recovery'&&e.kind==='hosts')),
+  g=>g.edges.find(e=>e.from==='building:bathhouse'&&e.to==='service:bath_recovery'&&e.kind==='hosts').status='planned',
+  g=>g.nodes.find(n=>n.id==='service:bath_recovery').staff=[],
+  g=>g.nodes.find(n=>n.id==='service:bath_recovery').building='doctor',
+  g=>g.nodes.find(n=>n.id==='service:bath_recovery').owner='role:miller',
+  g=>{g.nodes.push({...g.nodes.find(n=>n.id==='service:bath_recovery'),id:'service:duplicate_bath'});g.nodes.find(n=>n.id==='building:bathhouse').services.push('service:duplicate_bath');g.edges.push({from:'building:bathhouse',to:'service:duplicate_bath',kind:'hosts',status:'implemented'});}
+ ]){
+  const graph=structuredClone(SUPPLY_GRAPH);mutate(graph);
+  const render=vm.runInNewContext(body+'\nsupplyProfile',{SUPPLY_GRAPH:graph,SUPPLY_GROUPS:graph.groups,supplyNode:id=>graph.nodes.find(n=>n.id===id),supplyNeighbours,supplyAnchor});
+  assert.throws(()=>render('building','bathhouse',{}),/Expected exactly one owned economic service or explicit building-host reference/);
+ }
 });
