@@ -102,6 +102,7 @@ public final class StorekeeperService {
     addresses.addAll(links);
     var result = new ArrayList<Stock>();
     for (var at : addresses) {
+      if(HouseholdPantries.isPantry(w,at))continue;
       if (result.stream().anyMatch(s -> aliases(w, s.at(), at))) continue;
       var inv = NativeInventories.at(w, at);
       var counts = new TreeMap<String, Integer>();
@@ -147,7 +148,7 @@ public final class StorekeeperService {
         for (var source : report)
           if (source.error() == null && !aliases(w, source.at(), dest.at()))
             for (int n = 0; n < source.inventory().size(); n++) {
-              if(FactionCustody.reserved(source.inventory(),n))continue;
+              if(FactionCustody.reserved(source.inventory(),n)||HouseholdPantries.reserved(w,source.at(),n))continue;
               var item = source.inventory().getStack(n);
               if (item.isEmpty()) continue;
               String id = Registries.ITEM.getId(item.getItem()).toString(),
@@ -172,7 +173,11 @@ public final class StorekeeperService {
     return null;
   }
 
-  static void ready(ServerWorld w, JsonObject town, WorkerEntity staff) {
+  static void ready(ServerWorld w, JsonObject town, WorkerEntity staff) { ready(w,town,staff,true); }
+
+  static void credentials(ServerWorld w,JsonObject town,WorkerEntity staff) { ready(w,town,staff,false); }
+
+  private static void ready(ServerWorld w, JsonObject town, WorkerEntity staff, boolean onsite) {
     if (!staff.isAlive() || !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Living Storekeeper required");
     var resident =
@@ -222,9 +227,9 @@ public final class StorekeeperService {
     }
     if (!assigned)
       throw new IllegalArgumentException("Restore/load the assigned Storekeeper station");
-    if (!at.isWithinDistance(staff.getPos(), 8))
+    if (onsite && !at.isWithinDistance(staff.getPos(), 8))
       throw new IllegalArgumentException("Storekeeper must attend station within eight blocks");
-    for (var row : observe(w, town, staff)) ServiceEngine.store(w, row.at(), staff);
+    if(onsite) for (var row : observe(w, town, staff)) ServiceEngine.store(w, row.at(), staff);
     if (publicStores(town).isEmpty())
       throw new IllegalArgumentException("Link public stores with /livingvillages storage");
   }

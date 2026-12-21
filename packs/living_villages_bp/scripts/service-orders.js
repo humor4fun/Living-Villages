@@ -1,5 +1,6 @@
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
+ household_pantry:Object.freeze({id:"household_pantry",version:1,name:"Household pantry food delivery",steps:2,inputs:[{kind:"native_food_stack",whole:true}],outputs:[{kind:"same_native_stack",carried:true}],equipment:[{kind:"player_assigned_household_pantry"},{kind:"assigned_storekeeper_station"}]}),
  baker_bread:Object.freeze({id:"baker_bread",version:1,name:"Bake bread",steps:2,inputs:[{item:"minecraft:wheat",count:3}],outputs:[{item:"minecraft:bread",count:1}],equipment:[{kind:"assigned_bakery_station",accessible:true},{kind:"minecraft:bundle",edition:"bedrock",reusable:true}],heat:false}),
  storekeeper_sort:Object.freeze({id:"storekeeper_sort",version:1,name:"Storekeeper sorting",steps:2,inputs:[{kind:"native_stack",whole:true}],outputs:[{kind:"same_native_stack",merge:true}],equipment:[{kind:"assigned_storekeeper_station"}]}),
  native_delivery:Object.freeze({id:"native_delivery",version:1,name:"Depot delivery",steps:2,
@@ -18,9 +19,11 @@ export function validateServiceOrder(o){
 }
 // put must persist before publishing the replacement record. A prepared record
 // is a non-replayable intent, never an item before-image or virtual inventory.
-export function createServiceOrders({records,put,adapter,ready}){
+export function createServiceOrders({records,put,adapter,ready,canAssign=()=>true}){
  const save=o=>put(validateServiceOrder(o));
  function enqueue(o){
+  if(!canAssign(o.staff))throw Error("Assigned staff has a retained household pantry delivery; finish it first");
+  if(o.service==="household_pantry")throw Error("Use household pantry controls; native lifecycle owns these requests");
   if(records.has(o.id))throw Error("Service order ID already exists");
   if(records.size>=256)throw Error("World service history is full (256); archive finished orders first");
   if([...records.values()].some(t=>t.staff===o.staff&&!terminal.has(t.state)))throw Error("Assigned staff already has a service order");

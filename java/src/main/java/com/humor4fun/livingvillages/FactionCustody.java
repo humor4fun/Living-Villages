@@ -483,6 +483,7 @@ public final class FactionCustody {
   }
 
   private static void begin(ServerWorld w, WorkerEntity worker, NbtList actions) {
+    if (PantryCustody.busy(w,worker))throw new IllegalArgumentException("Worker pack has pending native pantry custody; finish recovery first");
     if (!RouteNativeCustody.packAvailable(worker))
       throw new IllegalArgumentException("Worker pack is privately held by route recovery; finish it first");
     load(w);

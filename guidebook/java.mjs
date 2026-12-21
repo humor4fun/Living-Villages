@@ -44,6 +44,13 @@ export const JAVA_COMMANDS=[
  {id:'resident',syntax:'/livingvillages resident <uuid> <action>',example:'/livingvillages roster',effect:'Use the roster’s saved-identity links: roles <page>, assign <role>, pack, or automatic. Automatic releases a manual role override without replacing the resident or carried inventory.'},
  {id:'survey',syntax:'/livingvillages survey',example:'/livingvillages survey',effect:'Show or hide the shared two-minute particle frame for a completed local survey awaiting materials. The Builder also shows exact saved dimensions, origin and buried depth. Wait for generation, pricing and survey to finish; no frame is shown during construction. Clear obstacles manually, preserving belongings; worker-clearing orders are not implemented. Reloading hides particles but keeps the frozen project and survey.'}
 ];
+JAVA_COMMANDS.push(
+ {id:'pantries',syntax:'/livingvillages pantries',example:'/livingvillages pantries',effect:'Read approved household pantry IDs, real food counts/targets, shortages, carried reservations and waiting reasons. No purchase, meal or hidden food tax is performed.'},
+ {id:'pantryassign',syntax:'/livingvillages pantryassign <resident>',example:'/livingvillages pantryassign 1',effect:'Explicitly authorize a separate single chest/barrel within six-block sight and 32 blocks of the housed resident’s bed as that household’s pantry. Existing household, communal and work-store links cannot be silently claimed.'},
+ {id:'pantrytarget',syntax:'/livingvillages pantrytarget <pantry-id> "<food>" <count>',example:'/livingvillages pantrytarget pantry:00000000-0000-4000-8000-000000000001 "minecraft:bread" 16',effect:'Set one of sixteen food targets sharing 27 native stack slots; increases must fit the combined budget. Zero removes; larger saved targets can be reduced. Housed Storekeepers reserve real communal food, carry it physically and walk to accessible endpoints. Whole native stacks must fit the target and an empty output slot.'},
+ {id:'pantryretire',syntax:'/livingvillages pantryretire <pantry-id>',example:'/livingvillages pantryretire pantry:00000000-0000-4000-8000-000000000001',effect:'Clear obsolete food requests and return actual surplus and paid carried food to linked communal storage. Does not delete, consume or refund food. Moving occupants retires the old pantry automatically.'},
+ {id:'pantryrelease',syntax:'/livingvillages pantryrelease <pantry-id>',example:'/livingvillages pantryrelease pantry:00000000-0000-4000-8000-000000000001',effect:'Release a retired drained/destroyed assignment only after native pending custody finishes and the original chunk is loaded. Existing contents and dropped food remain real. Assign a replacement explicitly.'}
+);
 JAVA_COMMANDS.push({id:'bakeorder',syntax:'/livingvillages bakeorder <worker> <slot>',example:'/livingvillages bakeorder 1 1',effect:'Order 1 bread from exactly 3 plain wheat in the selected personal-store slot. Requires a housed Baker at an intact assigned bakery workstation, separate linked communal output storage within eight blocks and an empty output slot. No fuel or tool is consumed. Progress and ingredient shortages appear under services; trades stay separate.'});
 JAVA_COMMANDS.push({id:'supply',syntax:'/livingvillages supply [settlement node-or-group direction page]',example:'/livingvillages supply',effect:'Read this settlement’s supply graph. Click economic groups, nodes, upstream/downstream and page links; links stay bound to the selected settlement. Counts distinguish recorded, loaded and operational capacity; planned services stay planned. Browsing never locks construction or spends items.'});
 JAVA_COMMANDS.push(
@@ -130,7 +137,7 @@ export const JAVA_COMMAND_SECTIONS={
  orders:['crop','gardenerstation','gardenplot','farmfield','farmorder','pattern','clear'],
  publicspaces:['publicspaces','reinforce','lightaudit','pavers'],
  furnishings:['furnish','fixtureupgrade','publiccancel','publicarchive'],
- services:['services','serviceorder','bakeorder','servicecancel','servicearchive','stock','storecategory','storetarget']
+ services:['services','serviceorder','bakeorder','servicecancel','servicearchive','stock','storecategory','storetarget','pantries','pantryassign','pantrytarget','pantryretire','pantryrelease']
 };
 export function commandPages(F,U){
  const {h,callout,fig}=U;
