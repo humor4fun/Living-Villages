@@ -22,6 +22,7 @@ public final class WorkerEngine {
       Set.of(
           "storekeeper",
           "healer",
+          "gardener",
           "farmer",
           "miner",
           "lumberjack",
@@ -132,6 +133,7 @@ public final class WorkerEngine {
         if (pauseForFactionCustody(worker)) continue;
         WorkerRoutes.reconcileMembership(w, t, worker);
         if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
+        if(worker.role().equals("gardener"))GardenerOrders.assigned(w,worker);
         if (pauseForServiceOrder(w, worker)) continue;
         if (worker.hostile()) {
           if (NativeFactions.defeated(t)) continue;
@@ -177,9 +179,10 @@ public final class WorkerEngine {
           continue;
         }
         if (PublicSpaces.step(w, t, worker)) continue;
-        if (!(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
+        if (!worker.role().equals("gardener") && !(worker.role().equals("farmer") && worker.work.getBoolean("cropOrders")) && logistics(w, t, worker)) continue;
         switch (worker.role()) {
           case "explorer", "road_builder", "pioneer" -> WorkerRoutes.step(w, t, worker);
+          case "gardener" -> GardenerOrders.step(w,t,worker);
           case "farmer" -> WorkerFarming.crop(w, t, worker);
           case "rancher" -> WorkerFarming.animals(w, t, worker);
           case "miner" -> WorkerMining.step(w, t, worker);

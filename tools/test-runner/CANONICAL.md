@@ -322,6 +322,33 @@ Generated guide/PDF/release work remains paused under current manager artifact
 policy. Synthetic adapter fixtures are not full gates or Minecraft/Android/Xbox
 acceptance. Full tests require a slot; never self-admit from this static result.
 
+## Native preparation and actual-argv validation (issue 273)
+
+The provisional [native plan adapter](../java/NATIVE_PLAN.md) prepares the narrow
+offline compile/unit/server template with explicit approved typed manifests and
+validates every actual frozen argv/config binding. It also retains fresh report
+collection in tracked code using the existing exact required-case verifier.
+Preparation/static validation never launches native commands or grants admission.
+Adopt only after full own gates, independent review and confirmed merge. Keep
+ordinary own npm plans on merged canonical_plan.py and historical freezes intact.
+
+For complete **new ordinary worker** bundles, the provisional
+[ordinary adapter](../workflow/ORDINARY_PLAN.md) composes this merged planner with
+source/Python observer data, workflow freezes, approved original input references
+and four independent final guards. It still validates the actual canonical argv
+with `canonical_plan.validate`; no hand-written npm substitute or old-plan rewrite
+is accepted. Preparation verifies immutable runtime inputs without executing tests.
+Use currently merged helpers, root grants and original approved inputs for that
+adapter's own qualification; candidate fixture success cannot self-qualify it.
+
+The ordinary adapter's primary execution entries are non-runnable templates, not
+a reuse of its preparation authority. Source begins with runtime/host before
+checks; a distinct canonical-before state must succeed before the unchanged
+two-command canonical freeze. Own qualification uses the trusted merged fdbf
+workflow executor with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and
+manually frozen/reviewed actual argv. Candidate self-validation is static evidence
+only; it proves neither adoption nor own/combined full gates.
+
 ## Independent native profile preparation (issue 257)
 
 For new, separately reviewed/admitted attempts, see

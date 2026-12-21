@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "stage": "smoke",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "smoke.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/smoke.js",
+      "target": "smoke.js",
+      "sha256": "f5bdbf386a4611932f93ac0fb7cf47a7b8e9545d8f0283a9d9e33555739f2899"
+    },
+    {
+      "path": "tools/bedrock/templates/item-metadata.js",
+      "target": "item-metadata.js",
+      "sha256": "4d8a9ac25851b643611d27043a8beeb2c25cd7f97aee5b34f3cb7d33c31ca9b6"
+    }
+  ],
+  "cases": [
+    "stable_import",
+    "stackable_property_rejection",
+    "nonstackable_property_clone"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}

@@ -17,7 +17,7 @@ Each offer has 16 uses before restocking. Buying an item row pays one emerald; s
 | Baker | Bakery | 20 wheat | 6 bread (1 emeralds); 12 cookie (1 emeralds); 2 pumpkin pie (1 emeralds); 1 cake (4 emeralds) |
 | Miller | Windmill | 20 wheat; 32 wheat seeds | 6 bread (1 emeralds); 2 hay block (1 emeralds); 6 pumpkin seeds (1 emeralds) |
 | Carpenter | Sawmill | 32 stick | 1 chest (2 emeralds); 1 barrel (2 emeralds); 1 crafting table (1 emeralds); 1 wooden axe (1 emeralds) |
-| Gardener | Greenhouse | 24 wheat seeds | 6 bone meal (1 emeralds); 3 flower pot (1 emeralds); 6 melon seeds (1 emeralds); 1 composter (2 emeralds) |
+| Gardener | Greenhouse, Garden house | 24 wheat seeds | 6 bone meal (1 emeralds); 3 flower pot (1 emeralds); 6 melon seeds (1 emeralds); 1 composter (2 emeralds) |
 | Herbalist | Greenhouse, Doctor's clinic | 12 brown mushroom; 12 red mushroom | 2 honey bottle (3 emeralds); 8 sugar (1 emeralds); 6 glass bottle (1 emeralds) |
 | Healer | Doctor's clinic | 4 honey bottle | 1 golden apple (8 emeralds); 1 honey bottle (2 emeralds); 4 bread (1 emeralds); 3 white wool (1 emeralds) |
 | Cook | Village inn, Juice house, Restaurant | 26 potato; 22 carrot | 3 cooked beef (2 emeralds); 4 cooked chicken (2 emeralds); 6 baked potato (1 emeralds) |
