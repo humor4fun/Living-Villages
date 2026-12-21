@@ -77,17 +77,29 @@ test('Source fixture retains only registered authored illustration inputs in the
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-authored-fixture-'));
  try{
   const {authored,assetInventory}=copySourceFixture(root);
+  // A future CLOSED registry entry must join the real source closure without a
+  // second hardcoded path edit. Mutate only this disposable source fixture.
+  const registry=path.join(root,'tools/guidebook/illustrations.mjs'),registered='guidebook/assets/fixture-registered.svg';
+  const registryText=fs.readFileSync(registry,'utf8'),opening='export const authoredIllustrations=Object.freeze([';
+  assert(registryText.includes(opening));
+  fs.writeFileSync(registry,registryText.replace(opening,opening+"\n Object.freeze({key:'fixture-registered',file:'fixture-registered.svg',source:'"+registered+"',kind:'schematic'}),"));
+  fs.writeFileSync(path.join(root,registered),'<svg xmlns="http://www.w3.org/2000/svg"><title>Source fixture</title></svg>');
+  const expected=[...authored,registered].sort();
   // Read the actual fixture's source closure. No cwd/argv mutation can leak into
   // the canonical serial runner while its next test module is importing.
   const {renderSourcePaths,renderSourceBytes}=await import(pathToFileURL(path.join(root,'tools/guidebook/data.mjs')).href);
-  assert.deepEqual(renderSourcePaths().filter(p=>p.startsWith('guidebook/assets/')),authored,'Render provenance includes precisely the registered authored assets');
-  assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),authored);
+  assert.deepEqual(renderSourcePaths().filter(p=>p.startsWith('guidebook/assets/')),expected,'Render provenance includes precisely registered authored assets');
+  assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),expected);
+  const unregistered='guidebook/assets/fixture-unregistered.svg';fs.writeFileSync(path.join(root,unregistered),'<svg/>');
+  try{assert(!renderSourcePaths().includes(unregistered),'Unregistered SVGs are not source inputs');}
+  finally{fs.unlinkSync(path.join(root,unregistered));}
   for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf'])assert(!fs.existsSync(path.join(root,'guidebook',file)),file);
   // A registered authored input is required source, never deferred generated art.
-  for(const source of authored){
+  for(const source of expected){
    const input=path.join(root,source),bytes=fs.readFileSync(input);fs.unlinkSync(input);
-   try{assert.throws(()=>renderSourceBytes(),/ENOENT/,source);}finally{fs.writeFileSync(input,bytes);}
+   try{assert.throws(()=>renderSourceBytes(),error=>error.code==='ENOENT'&&error.path===input,'Missing registered source must fail: '+source);}
+   finally{fs.writeFileSync(input,bytes);}
   }
-  assert.deepEqual(assetInventory(),authored);
+  assert.deepEqual(assetInventory(),expected);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });

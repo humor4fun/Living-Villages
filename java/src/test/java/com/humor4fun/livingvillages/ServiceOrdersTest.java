@@ -3,6 +3,7 @@ package com.humor4fun.livingvillages;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.google.gson.*;
+import java.util.Set;
 import java.util.concurrent.atomic.*;
 import net.minecraft.Bootstrap;
 import net.minecraft.SharedConstants;
@@ -39,6 +40,17 @@ class ServiceOrdersTest {
     data.putString("unknown-addon", "preserved");
     s.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(data));
     return s;
+  }
+
+  @Test
+  void configuredFarmerKeepsDutyFenceThroughPausedDeliveryUntilResolved() {
+    var o = order();o.addProperty("role", "farmer");
+    for (String state : new String[]{"queued", "waiting", "working", "prepared", "paused", "completed", "cancelled"}) {
+      o.addProperty("state", state);var frozen = o.deepCopy();
+      assertEquals(!Set.of("completed", "cancelled").contains(state), ServiceOrders.blocksDuty(o, true), state);
+      assertEquals(!ServiceOrders.TERMINAL.contains(state), ServiceOrders.blocksDuty(o, false), "Unconfigured/other role: " + state);
+      assertEquals(frozen, o, "Duty observation never rewrites saved service state");
+    }
   }
 
   private static void assertMalformedPreserved(JsonObject malformed) {

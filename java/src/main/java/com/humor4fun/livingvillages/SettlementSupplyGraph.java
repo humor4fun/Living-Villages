@@ -184,6 +184,16 @@ public final class SettlementSupplyGraph {
         else for(String building:clinics)service(s,"service:clinic",true,null,uuid,building);
       }
       if(role.equals("gardener")){String reason=GardenerOrders.readiness(world,town,worker);service(s,"service:gardener_orders",reason==null,reason,uuid,null);}
+      if(role.equals("miller")||role.equals("baker"))for(String recipe:role.equals("miller")?List.of(BakerRecipe.MILL):List.of(BakerRecipe.ID,BakerRecipe.FLOUR_BREAD)){
+        boolean operational=false;String reason="Queue a "+recipe+" order; physical stock remains in linked stores";
+        var order=ServiceEngine.orders(world,town).stream().filter(o->o.get("staff").getAsString().equals(uuid)&&o.get("service").getAsString().equals(recipe)&&!ServiceOrders.TERMINAL.contains(o.get("state").getAsString())).findFirst().orElse(null);
+        if(order!=null)try{ServiceEngine.observeProcessing(world,order);operational=true;}catch(RuntimeException ex){reason=ex.getMessage();}
+        String workBuilding=null;
+        if(r.has("slot")){String file=r.get("slot").getAsString();int split=file.lastIndexOf(':');if(split>=0)file=file.substring(0,split);for(var value:array(town,"completed")){var building=value.getAsJsonObject();if(building.get("file").getAsString().equals(file))workBuilding=file+":"+building.get("x")+","+building.get("y")+","+building.get("z");}}
+        service(s,"service:"+recipe,operational,reason,uuid,workBuilding);
+        if(recipe.equals(BakerRecipe.MILL))service(s,"service:windmill_flour",operational,reason,uuid,workBuilding);
+        if(recipe.equals(BakerRecipe.ID))service(s,"service:bakery_bread",operational,reason,uuid,workBuilding);
+      }
       if(role.equals("farmer")){String reason=FarmerOrders.readiness(world,town,worker);service(s,"service:farmer_orders",reason==null,reason,uuid,null);}
       boolean tool=requiredTool(role).isEmpty(),space=false;
       for(int slot=0;slot<worker.pack().size();slot++){

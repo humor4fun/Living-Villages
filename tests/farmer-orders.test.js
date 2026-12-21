@@ -64,6 +64,23 @@ test('Farmer orders: active delivery and changed public seed counts revalidate a
  assert.match(w.services.records.get(o.id).reason,/Keep 24 planting items/);assert.equal(s.stores.container(source).getItem(0).amount,24);
 });
 
+test('Farmer orders: paused service tail fences actual workforce harvest until resolved',()=>{
+ for(const resolved of ['completed','cancelled']){
+  const s=field();s.grow();s.actor.location={x:10.5,y:64,z:10.5};
+  const w=createWorkforce({...s.api,roads:{all:()=>[]},save:()=>{}});w.init();w.api.put(s.records.get(s.job.id));w.configure(s.v,{enabled:true,automatic:false,upgrades:false});
+  const o={version:1,id:'farmer-tail',village:s.v.id,staff:s.job.id,role:'farmer',service:'native_delivery',definition:1,source:s.records.get(s.job.id).store,destination:{x:8,y:64,z:8},slot:0,progress:0,state:'paused',reason:'Retained uncertain native handoff'};
+  w.services.records.set(o.id,o);
+  const before=JSON.stringify(w.records.get(s.job.id));
+  for(let n=0;n<8;n++)w.tick();
+  assert.equal(JSON.stringify(w.records.get(s.job.id)),before);assert.equal(s.read({x:10,y:64,z:10}).typeId,'minecraft:wheat');assert.equal(count(s,'wheat'),0);assert.match(w.statuses.get(s.job.id),/Assigned to a service order/);
+  assert.equal(s.v.residents[0].role,'farmer','Automatic mayor election also respects paused field-service fence');
+  s.v.residents[0].manualRole=true;
+  w.services.records.set(o.id,{...o,state:resolved});
+  for(let n=0;n<8;n++)w.tick();
+  assert.notEqual(JSON.stringify(w.records.get(s.job.id)),before,'Resolved service releases field production');assert.equal(count(s,'wheat'),2);
+ }
+});
+
 test('Farmer controls: Mayor wizard configures an existing field without clearing crops',async()=>{
  const {createWorkforceUI}=await import('../packs/living_villages_bp/scripts/workforce-ui.js');
  const s=field();s.grow();s.v.residents[0].name='Rowan';

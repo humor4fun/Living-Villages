@@ -5,7 +5,8 @@ const generic=key=>/^(?:person--|llama(?:--|$)|block--|paver--|ingredient--|room
 // this registry closed: adding SVG support must not exempt arbitrary diagrams.
 export const authoredIllustrations=Object.freeze([
  Object.freeze({key:'hostile-sites',file:'hostile-sites.svg',source:'guidebook/assets/hostile-sites.svg',kind:'schematic'}),
- Object.freeze({key:'gardener-plot',file:'gardener-plot.svg',source:'guidebook/assets/gardener-plot.svg',kind:'schematic'})
+ Object.freeze({key:'gardener-plot',file:'gardener-plot.svg',source:'guidebook/assets/gardener-plot.svg',kind:'schematic'}),
+ Object.freeze({key:'miller-flow',file:'miller-flow.svg',source:'guidebook/assets/miller-flow.svg',kind:'schematic'})
 ]);
 const diagrams=new Map(authoredIllustrations.map(s=>[s.key,s]));
 const keyOf=file=>file.replace(/^assets\//,'').replace(/\.(?:png|svg)$/,'');

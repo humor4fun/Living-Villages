@@ -75,28 +75,35 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  async function serviceMenu(player,v){
   if(workforce.services.errors.length)say(player,"Unsupported saved service records are paused and preserved. No original items will be recreated or moved.");
   const orders=[...workforce.services.records.values()].filter(o=>o.village===v.id);
-  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New depot delivery or bread food order");
+  const choice=await select(player,"Service orders",[null,...orders],o=>o?`${o.id}: ${o.state} — ${o.reason}`:"New delivery, milling or bread order");
   if(!context(player,v)||choice===undefined)return;
   if(choice){
    const current=workforce.services.records.get(choice.id);if(!current)return;
    const finished=["completed","cancelled"].includes(current.state),inspect=current.service==='storekeeper_sort'&&current.state==='paused';
-   const result=await new ActionFormData().title(current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
+   const result=await new ActionFormData().title(current.service==='miller_flour'?'Milling order':current.service==='baker_flour'?'Flour bread':current.service==="baker_bread"?"Bread food order":"Depot delivery").body(`${current.id}\n${['miller_flour','baker_flour','baker_bread'].includes(current.service)?workforce.processingReport(current)+'\n':''}${current.state}: ${current.reason}\nProgress ${current.progress}/2\nSource ${workerKey(current.source)}, slot ${current.slot+1}\nOutput ${workerKey(current.destination)}${current.reservation?`, reserved slot ${current.reservation.slot+1}`:""}\n\nUncertain handoffs never replay. Inspect both native stores; no replacement items are created.`).button(inspect?"I inspected both stores — acknowledge without replay":finished?"Archive finished order":"Cancel before handoff").show(player);
    if(!result.canceled&&context(player,v)){if(inspect)workforce.services.acknowledge(current.id);else if(finished)workforce.services.archive(current.id);else workforce.services.cancel(current.id);}return;
   }
-  const service=await select(player,"Choose service",["native_delivery","baker_bread"],s=>s==="baker_bread"?"Food order: 3 wheat in a reusable bundle → 1 bread":"Whole-stack depot delivery");
+  const service=await select(player,"Choose service",["native_delivery","baker_bread","baker_flour","miller_flour"],s=>s==='miller_flour'?"Mill: 3 wheat → 3 flour (native bundle)":s==='baker_flour'?"Bake: 3 flour → 1 bread (native bundle)":s==="baker_bread"?"Food order: 3 wheat in a reusable bundle → 1 bread":"Whole-stack depot delivery");
   if(!service||!context(player,v))return;
-  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(service!=="baker_bread"||r.role==="baker")),r=>r.name??r.id);if(!selected||!context(player,v))return;
+  const selected=await select(player,"Assigned staff",v.residents.filter(r=>r.kind==="custom"&&r.role!=="citizen"&&(!['baker_bread','baker_flour'].includes(service)||r.role==='baker')&&(service!=='miller_flour'||r.role==='miller')),r=>r.name??r.id);if(!selected||!context(player,v))return;
   const r=v.residents.find(r=>r.id===selected.id);if(!r)return;
   const job=workforce.getJob(v,r),source=job.store,destination=workforce.publicStores(v)[0];
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
-  const slot=await select(player,service==="baker_bread"?"Ingredient bundle slot: 3 plain wheat inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
+  const slot=await select(player,service==='miller_flour'||service==='baker_bread'?"Ingredient bundle slot: 3 plain wheat inside":service==='baker_flour'?"Ingredient bundle slot: 3 plain flour inside":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
   if(slot===undefined||!context(player,v))return;
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error("Service identity counter is unavailable; original stores preserved");id="delivery:"+(++sequence);}while(world.getDynamicProperty("living_villages:service_"+id)!==undefined);
   world.setDynamicProperty(sequenceKey,sequence);
-  workforce.services.enqueue({id,village:v.id,staff:r.id,role:r.role,service,definition:1,source:{...source},destination:{...destination},slot});
-  say(player,(service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
+  let policy={};
+  if(service==='miller_flour'){
+   const result=await new ModalFormData().title('Miller reserves and flour target').textField('Retain wheat seeds in grain store (0–3456)','16',{defaultValue:'16'}).textField('Emergency wheat after milling (0–3456)','16',{defaultValue:'16'}).textField('Flour stock target across linked stores (0–3456)','64',{defaultValue:'64'}).show(player);
+   if(result.canceled||!context(player,v))return;
+   const values=result.formValues.map(Number);if(values.some(n=>!Number.isInteger(n)||n<0||n>3456))throw Error('Use whole reserve/target counts 0–3456');
+   policy={seedReserve:values[0],grainReserve:values[1],flourTarget:values[2]};
+  }
+  workforce.services.enqueue({...policy,id,village:v.id,staff:r.id,role:r.role,service,definition:1,source:{...source},destination:{...destination},slot});
+  say(player,(service==='miller_flour'?'Milling order queued: 3 wheat → 3 flour, with configured reserves and target. ':service==='baker_flour'?'Flour bread queued: 3 flour → 1 bread. ':service==="baker_bread"?"Bread order queued: 3 real wheat → 1 bread in your reusable bundle. Unused ingredients stay inside; the whole bundle goes to output. ":"Depot delivery queued. ")+" Keep staff within eight blocks of both accessible stores. The selected service uses slot contents at handoff. Trades and free clinic care stay separate.");
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{

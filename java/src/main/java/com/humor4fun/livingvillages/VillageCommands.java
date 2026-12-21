@@ -383,7 +383,7 @@ public final class VillageCommands {
           root.then(
               literal("services")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
-          for (String serviceCommand : List.of("serviceorder", "bakeorder")) root.then(
+          for (String serviceCommand : List.of("serviceorder", "bakeorder", "flourbreadorder", "millorder")) root.then(
               literal(serviceCommand)
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
@@ -400,9 +400,12 @@ public final class VillageCommands {
                                                     t,
                                                     VillageWorkersUI.worker(p, t, number(c)),
                                                     IntegerArgumentType.getInteger(c, "slot") - 1,
-                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
+                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : serviceCommand.equals("flourbreadorder") ? BakerRecipe.FLOUR_BREAD : serviceCommand.equals("millorder") ? BakerRecipe.MILL : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          root.then(literal("millreserves").then(argument("seeds",IntegerArgumentType.integer(0,3456)).then(argument("grain",IntegerArgumentType.integer(0,3456)).then(argument("target",IntegerArgumentType.integer(0,3456)).executes(c->run(c.getSource(),p->{
+            var t=town(p);t.addProperty("millSeedReserve",IntegerArgumentType.getInteger(c,"seeds"));t.addProperty("millGrainReserve",IntegerArgumentType.getInteger(c,"grain"));t.addProperty("millFlourTarget",IntegerArgumentType.getInteger(c,"target"));SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());VillageWorkersUI.services(p,t);
+          }))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

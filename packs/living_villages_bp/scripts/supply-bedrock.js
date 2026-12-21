@@ -1,4 +1,5 @@
 import {gardenStation,GARDEN_PLANTS} from './gardener.js';
+import {processingStock} from './miller-plan.js';
 import {farmerHoused} from './farmer-plan.js';
 import {CROP} from './worker-catalog.js';
 import {workplacesFor} from './jobs.js';
@@ -45,6 +46,7 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    }catch(e){reason=e.message;}
    service('service:gardener_orders',!reason,reason,r.id);
   }
+  if(r.role==='miller'||r.role==='baker')for(const recipe of r.role==='miller'?['miller_flour']:['baker_bread','baker_flour']){const observed=workforce.processingObservation?.(v,r,recipe)??{ready:false,reason:'No processing observation'};const site=v.completed.find(b=>key(b)===r.work?.building),building=site?key(site)+':'+site.origin.x+','+site.origin.y+','+site.origin.z:undefined;service('service:'+recipe,observed.ready,observed.reason,r.id,building);if(recipe==='miller_flour')service('service:windmill_flour',observed.ready,observed.reason,r.id,building);if(recipe==='baker_bread')service('service:bakery_bread',observed.ready,observed.reason,r.id,building);}
   if(r.role==='storekeeper'){
    let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}
@@ -74,5 +76,6 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
  const builder=entity(v.builderId),builderRole=hostile(v)?'foreman':'builder',liveBuilder=living(builder)&&builder.typeId===(hostile(v)?'living_villages:pillager_builder':'living_villages:builder');if(v.builderId){snapshot.roster.push({id:v.builderId,role:builderRole,settlement:v.id,loaded:!!liveBuilder});service('service:construction:'+builderRole,liveBuilder&&v.initialized&&!v.defeated,'Builder/foreman is unloaded, defeated or awaiting settlement survey.',v.builderId);}
  for(const c of caravans?.records?.()??[])if(c.origin===v.id&&!c.cleaned)for(const m of c.members??[])if(m.role!=='pack'&&m.entity&&!m.dead){const e=entity(m.entity);snapshot.roster.push({id:m.entity,role:'caravan_crew',settlement:v.id,loaded:!!living(e)&&e.typeId==='living_villages:caravan_crew'});}
  let reads=0;for(const inv of inventories)for(let i=0;i<inv.size;i++){if(++reads>4096){snapshot.resourceSurveyLimited=true;break;}try{const raw=inv.getItem(i);if(!raw)continue;const d=raw.getComponent?.('minecraft:durability');if(d&&d.damage>=d.maxDurability)continue;const p=workerItem(raw,ItemStack);snapshot.resources[p.typeId]=(snapshot.resources[p.typeId]??0)+p.amount;}catch{/* Personal and enchanted keepsakes are not usable service inputs. */}}
+ try{snapshot.resources=processingStock(inventories,ItemStack,workerItem);}catch{snapshot.resourceSurveyLimited=true;}
  return snapshot;
 }

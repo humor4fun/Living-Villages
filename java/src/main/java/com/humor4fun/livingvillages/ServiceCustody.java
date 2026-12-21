@@ -92,6 +92,27 @@ final class ServiceCustody {
     }
   }
 
+  // Supply observation must not open/create/migrate a WAL or issue authority.
+  static boolean observedIssued(ServerWorld w, JsonObject order) {
+    var journal=JOURNALS.get(w);return journal!=null&&!FAILED.containsKey(w)&&issued(journal,order);
+  }
+
+  /** Checked WAL authority serializes new milling debits while output remains unresolved.
+   * Include horizontal neighbours conservatively: a split/unloaded double chest can
+   * be restored before paid delivery. This reserves no public inventory slots. */
+  static void millingOutputAvailable(ServerWorld w, JsonObject order) {
+    var target=BlockPos.fromLong(order.get("destination").getAsLong());
+    var journal=journal(w);
+    for(String id:journal.ids()){
+      if(id.equals(order.get("id").getAsString()))continue;
+      var r=journal.get(id);NativeCustody.require(r);
+      if(!r.getString("recipe").equals(BakerRecipe.MILL)||NativeCustody.terminal(r))continue;
+      var owed=BlockPos.fromLong(r.getCompound("destination").getLong("pos"));
+      if(owed.getY()==target.getY()&&owed.getManhattanDistance(target)<=1)
+        throw new IllegalArgumentException("Shared flour output has unresolved checked milling custody; restore/finish that batch before another debit");
+    }
+  }
+
   static void begin(ServerWorld w, JsonObject order, int output) {
     var journal = journal(w);
     String id = order.get("id").getAsString();
@@ -106,6 +127,7 @@ final class ServiceCustody {
     // before another Gardener acquired checked WAL authority. No yield follows.
     if (order.has("gardenDemand") && order.get("gardenDemand").getAsBoolean())
       ServiceEngine.ready(w, order);
+    if(order.get("service").getAsString().equals(BakerRecipe.MILL))millingOutputAvailable(w,order);
     var adapter = new NativeStoreCustody(w, id, journal);
     try {
       var record =
@@ -114,10 +136,10 @@ final class ServiceCustody {
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
               output, order.get("service").getAsString().equals("storekeeper_sort"));
-      if (order.get("service").getAsString().equals(BakerRecipe.ID)) {
+      if (BakerRecipe.processing(order.get("service").getAsString())) {
         ServiceEngine.ready(w, order);
-        BakerService.ready(w, order, true);
-        BakerRecipe.prepare(w, record);
+        if(order.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,true); else BakerService.ready(w, order, true);
+        BakerRecipe.prepare(w, record, order.get("service").getAsString());
       }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
@@ -165,7 +187,10 @@ final class ServiceCustody {
               && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
             if (order == null) throw new IllegalArgumentException("Bakery order missing; preserve custody and restore order or cancel");
             ServiceEngine.ready(w, order);
-            BakerService.ready(w, order, true);
+            // A paid Miller can be displaced while its station/output is
+            // unavailable. Request approach again without starting a new debit;
+            // the same attendance check still gates publishing retained flour.
+            if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,
@@ -201,7 +226,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,
