@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "purpose": "Private native hypothesis only, not a production cow override; preserves pinned breedable/cooldown/native mating definitions",
+  "pinned_vanilla_sha256": "df6fbc9859fb810a7a534251bf05b09f6624629b2a8da56eaaca4bef859290cd",
+  "add_components": {
+    "minecraft:inventory": {
+      "inventory_size": 4,
+      "container_type": "inventory",
+      "private": true,
+      "can_be_siphoned_from": false
+    },
+    "minecraft:behavior.pickup_items": {
+      "priority": 0,
+      "max_dist": 2,
+      "can_pickup_any_item": true,
+      "can_pickup_to_hand_or_equipment": false,
+      "pickup_based_on_chance": false
+    },
+    "minecraft:behavior.eat_carried_item": {
+      "priority": 1,
+      "delay_before_eating": 0
+    }
+  }
+}

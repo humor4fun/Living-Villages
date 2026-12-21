@@ -4,8 +4,8 @@ import com.humor4fun.livingvillages.mixin.*;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
-import net.minecraft.nbt.*;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.*;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
@@ -14,7 +14,7 @@ import net.minecraft.world.storage.*;
 
 /** Checked entity-region IO; serializes ALL native entities in the fully loaded chunk. */
 final class RouteEntityIO {
-  static void validate(ServerWorld world, WorkerEntity worker) throws IOException {
+  static void validate(ServerWorld world, Entity worker) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     if (!world.getServer().isOnThread()
         || !world.isChunkLoaded(worker.getBlockPos())
@@ -32,6 +32,14 @@ final class RouteEntityIO {
   static NbtCompound persist(ServerWorld world, WorkerEntity worker, CustodyJournal.IOHook hook)
       throws IOException {
     return persist(world, worker, hook, null);
+  }
+
+  // Rancher actions bind a native storage cart, animals and their receipts in
+  // this same complete entity-region image. Existing route callers keep their
+  // original overload and detached worker-pack projection.
+  static NbtCompound persist(ServerWorld world, Entity anchor, CustodyJournal.IOHook hook)
+      throws IOException {
+    return persist(world, anchor, hook, null);
   }
 
   static NbtCompound admit(
@@ -58,7 +66,7 @@ final class RouteEntityIO {
 
   private static NbtCompound persist(
       ServerWorld world,
-      WorkerEntity worker,
+      Entity worker,
       CustodyJournal.IOHook hook,
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {

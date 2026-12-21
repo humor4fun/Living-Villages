@@ -249,6 +249,8 @@ public final class FactionCustody {
   }
 
   public static boolean reserved(Inventory inventory, int slot) {
+    if (inventory instanceof net.minecraft.entity.vehicle.ChestMinecartEntity cart
+        && !RancherService.privateAccess() && RancherService.locked(cart)) return true;
     if (internal.get() || slot < 0 || slot >= inventory.size()) return false;
     if (inventory instanceof DoubleInventory) {
       var pair = (CustodyDoubleInventoryAccess) inventory;
