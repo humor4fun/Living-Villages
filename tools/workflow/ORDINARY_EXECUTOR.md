@@ -55,6 +55,12 @@ handoff's reference for that name. Primary argv equals the handoff's literal
 - `<ROOT_EXECUTION_SELECTION>` with the execution selector path;
 - `<ROOT_EXECUTION_SELECTION_SHA256>` with its bound SHA-256.
 
+Allowed Python unittest groups remain literal `python -B -m unittest ...` payloads
+inside frozen observer configurations. They are not outer executor commands:
+primary outer argv invokes `workflow.py run`, and final outer argv invokes
+`observe.py`. Binding validation does not import or resolve candidate modules;
+primary capture retains the entire frozen source/tool/config/input closure.
+
 No `--root`, `--command`, `--resume`, shell fragments, extra flags, per-command
 subsets or limit overrides are accepted. Canonical's frozen capture/verify state
 still performs full zero-argument `npm test` and strict TAP verification. It runs

@@ -162,8 +162,12 @@ def capture_bindings(ctx, row):
     bindings = {path: sha for path, sha in frozen['tools_sha256'].items()
                 if not final or path not in source or path in helpers or path in spec['bindings']}
     bindings[row['freeze']['path']] = row['freeze']['sha256']
-    # The strict handoff pins the actual script and interpreter, not just argv[0].
+    # These are outer workflow/observer commands, never spec.groups payloads.
+    # A permitted `python -B -m unittest ...` group stays in the frozen observer
+    # config and full primary closure; do not import/resolve it in this controller.
+    # The strict handoff pins the actual outer script and interpreter.
     script = row['argv'][2 if row['argv'][1] == '-B' else 1]
+    require(Path(script).is_absolute(), 'Prepared outer script required; module groups are nested payloads')
     for path in (row['argv'][0], script, spec['python'], spec['node']):
         require(path in bindings, 'Missing executable/helper capture binding: ' + path)
     for path, sha in spec['bindings'].items():

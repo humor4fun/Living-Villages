@@ -99,6 +99,53 @@ class ExecutionTests(unittest.TestCase):
             self.assertTrue(receipt['captured_eof']); self.assertTrue(receipt['binding_unchanged'])
             self.assertEqual(receipt['rss_scope'], 'NOT_MEASURED')
 
+    def literal_unittest_group(self):
+        suite = self.root / 'tools/workflow/tests'; suite.mkdir(parents=True)
+        module = suite / 'test_literal_group.py'
+        marker = self.home / 'literal-unittest-ran'
+        module.write_text('import unittest\nfrom pathlib import Path\n'
+            'class LiteralGroup(unittest.TestCase):\n'
+            '    def test_literal(self):\n        Path(' + repr(str(marker)) + ').touch()\n')
+        self.git('add', '.'); self.git('commit', '-qm', 'literal unittest fixture')
+        self.source = e.p.c.r.source_identity(self.root)
+        self.spec.update(source=self.source, base={'ref':self.source['head'], 'commit':self.source['head']})
+        self.ctx = self.context('source')
+        literal = [self.spec['python'], '-B', '-m', 'unittest', 'discover', '-s', 'tools/workflow/tests', '-v']
+        # The outer controller is a script; only its child executes the literal
+        # module payload. The controller never imports candidate modules itself.
+        self.program('source', 'import subprocess\nraise SystemExit(subprocess.run(' + repr(literal) + ').returncode)')
+        row = self.ctx['contract']['primary'][0]
+        frozen = self.ctx['freezes']['source']
+        frozen['tools_sha256'][str(module)] = e.p.c.r.digest(module)
+        row['freeze'] = self.save(Path(row['freeze']['path']), frozen)
+        self.ctx['contract_ref'] = self.save(self.contract_path, self.ctx['contract'])
+        return module, marker
+
+    def test_literal_nested_unittest_group_binds_and_launches_without_controller_import(self):
+        module, marker = self.literal_unittest_group()
+        binding = e.capture_bindings(self.ctx, self.ctx['contract']['primary'][0])
+        self.assertEqual(binding[str(module)], e.p.c.r.digest(module))
+        self.assertEqual(self.run_fixture()['status'], 'passed')
+        self.assertTrue(marker.exists())
+        log = (self.home / 'output/source/stderr.log').read_text()
+        self.assertIn('Ran 1 test', log)
+
+    def test_literal_unittest_module_mutation_prevents_launch_and_still_attempts_finals(self):
+        module, marker = self.literal_unittest_group()
+        unsafe = self.home / 'changed-module-imported'
+        original = e.capture
+        def mutate_then_capture(ctx, row, output):
+            if row['name'] == 'source':
+                module.write_text('from pathlib import Path\nPath(' + repr(str(unsafe)) + ').touch()')
+            return original(ctx, row, output)
+        with patch.object(e, 'capture', side_effect=mutate_then_capture):
+            result = self.run_fixture()
+        self.assertFalse(unsafe.exists()); self.assertFalse(marker.exists())
+        self.assertIn('Input binding mismatch', result['phases'][0]['error'])
+        self.assertEqual(self.names(result), ['source','source-runtime-final','source-host-final'])
+        self.assertEqual([r['status'] for r in result['phases'][-2:]], ['passed','passed'])
+        self.assertEqual(result['status'], 'failed')
+
     def test_primary_failure_still_both_final_guards(self):
         self.program('source', 'raise SystemExit(7)')
         result = self.run_fixture()
@@ -339,6 +386,25 @@ class ContractTests(unittest.TestCase):
             e.p.validate(str(self.hpath), e.p.c.r.digest(self.hpath))
         (self.fixture.output / 'canonical-host-final-result').mkdir()
         with self.assertRaises(ValueError): self.validate()
+
+    def test_prepared_python_module_group_is_nested_not_an_outer_capture_script(self):
+        self.contract['mode'] = 'source'
+        render_ctx = {**self.contract, 'selection_data':dict(self.fixture.selection, grant='fresh-execution')}
+        self.contract['primary'] = [dict(name='source', argv=e.rendered(self.h, 'source', render_ctx),
+                                        freeze=self.h['freezes']['source'])]
+        self.contract['finally'] = [dict(name=name, argv=self.h['commands'][name], freeze=self.h['freezes'][name])
+            for name in ('source-runtime-final', 'source-host-final')]
+        ctx = self.validate()
+        row = ctx['contract']['primary'][0]
+        self.assertEqual(row['argv'][1:3], ['-B',str(self.fixture.root/e.p.WORKFLOW)])
+        self.assertNotIn('-m', row['argv'])
+        bound = e.capture_bindings(ctx, row)
+        self.assertIn(row['argv'][2], bound)
+        nested = next(c for c in ctx['freezes']['source']['plan'] if c['name']=='python-workflow')
+        config = json.loads(Path(nested['argv'][-1]).read_text())
+        self.assertEqual(config['argv'], [self.fixture.spec['python'],'-B','-m','unittest','discover','-s',
+                                          'tools/workflow/tests','-v'])
+        self.assertIn(nested['argv'][-1], bound)
 
     def test_reject_prior_attempt_and_stale_outputs(self):
         state = Path(self.contract['primary'][0]['freeze']['path']).parent
