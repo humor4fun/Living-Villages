@@ -119,6 +119,7 @@ final class ServiceCustody {
         BakerService.ready(w, order, true);
         BakerRecipe.prepare(w, record);
       }
+      if(order.get("service").getAsString().equals(ClerkRecipe.ID)){ServiceEngine.ready(w,order);ClerkService.ready(w,order);ClerkRecipe.prepare(w,record,id,order.get("clerkText").getAsString());}
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
@@ -167,6 +168,10 @@ final class ServiceCustody {
             ServiceEngine.ready(w, order);
             BakerService.ready(w, order, true);
           }
+          if(r.contains("clerk")&&r.getString("phase").equals("owned")&&!r.getBoolean("returning")&&!(order!=null&&order.has("cancelRequested")&&order.get("cancelRequested").getAsBoolean())){
+            if(order==null)throw new IllegalArgumentException("Clerk order missing; preserve custody and restore the order or cancel");
+            ServiceEngine.ready(w,order);ClerkService.ready(w,order);
+          }
           NativeCustody.recover(
               id,
               r,
@@ -201,7 +206,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("clerk") ? "Writing supplies paid; ledger copy bundle delivered; checked receipt" : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

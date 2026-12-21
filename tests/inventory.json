@@ -274,5 +274,13 @@
   {
     "path": "tests/gardener.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/clerk.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/clerk-reports.test.js",
+    "weight": 1
   }
 ]

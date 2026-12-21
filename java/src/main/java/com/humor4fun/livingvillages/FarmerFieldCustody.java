@@ -57,9 +57,10 @@ final class FarmerFieldCustody {
       throw new IllegalArgumentException("Field custody paused after storage failure; preserve chunks and restart after repair");
   }
   static void save(ServerWorld w, BlockPos site, String owner, NbtCompound entry) {
-    check(w); live(w,site,owner,entry);
+    check(w);try{if(!entry.contains("clerkTown")){String town=ClerkSources.ownerTown(w,owner);if(!town.equals(ClerkSources.UNATTRIBUTED))entry.putString("clerkTown",town);}}catch(RuntimeException ignored){}live(w,site,owner,entry);
     try { NativeStoreCustody.persist(w,site); }
     catch (IOException ex) { FAILED.add(w); throw new IllegalArgumentException("Checked field save failed; native custody retained",ex); }
+    ClerkSources.field(w,owner,entry);
   }
   static Inventory store(ServerWorld w, NbtCompound e) {
     var at=BlockPos.fromLong(e.getLong("store"));
@@ -140,8 +141,11 @@ final class FarmerFieldCustody {
     }
     pending.put("outputs",outputs);pending.put("slots",slots);pending.putLong("at",at.asLong());
     pending.put("expected",NbtHelper.fromBlockState(harvest?Blocks.AIR.getDefaultState():w.getBlockState(at)));
-    pending.put("after",NbtHelper.fromBlockState(after));pending.put("next",next.copy());
-    var staged=entry.copy();staged.put("pending",pending);
+    pending.put("after",NbtHelper.fromBlockState(after));var reportNext=next.copy();var staged=entry.copy();
+    // Optional report identity never controls native custody or its input recipe.
+    try{long serial=Math.addExact(entry.getLong("clerkOrdinal"),1);staged.putLong("clerkOrdinal",serial);staged.putBoolean("clerkCommitted",false);reportNext.putLong("clerkOrdinal",serial);reportNext.putBoolean("clerkCommitted",true);}catch(RuntimeException ignored){}
+    pending.put("next",reportNext);
+    staged.put("pending",pending);
     // One synchronous live debit+receipt. If any later IO fails no output has
     // become public. This native chunk remains the owner of exact leftovers.
     live(w,site,owner,staged);
@@ -151,10 +155,11 @@ final class FarmerFieldCustody {
       throw new IOException("Field harvest resisted mutation; preserve staged journal");
     var proof=NativeStoreCustody.persist(w,site,hook);
     if(!proof.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ID).getCompound(owner).equals(staged))throw new IOException("Field debit receipt missing");
+    ClerkSources.field(w,owner,staged);
     recover(w,site,owner,staged,hook);
   }
   static void recover(ServerWorld w, BlockPos site, String owner, NbtCompound entry, CustodyJournal.IOHook hook) throws IOException {
-    check(w);if(!get(w,site,owner).equals(entry))throw new IllegalArgumentException("Stale field recovery; canonical native journal prevents replay");if(!entry.contains("pending"))return;
+    check(w);if(!get(w,site,owner).equals(entry))throw new IllegalArgumentException("Stale field recovery; canonical native journal prevents replay");if(!entry.contains("pending")){ClerkSources.field(w,owner,entry);return;}
     var p=entry.getCompound("pending");var inv=store(w,entry);var at=BlockPos.fromLong(p.getLong("at"));
     if(!new ChunkPos(site).equals(new ChunkPos(at)))throw new IOException("Invalid field receipt chunk");
     var lookup=w.getRegistryManager().getWrapperOrThrow(net.minecraft.registry.RegistryKeys.BLOCK);
@@ -184,7 +189,7 @@ final class FarmerFieldCustody {
     if(!saved.equals(snapshot))throw new IOException("Field private credit readback differs");
     // Only proven native output may become reachable by players/third parties.
     for(int n=0;n<inv.size();n++)if(!ItemStack.areEqual(inv.getStack(n),planned.getStack(n)))inv.setStack(n,planned.getStack(n));inv.markDirty();
-    w.setBlockState(at,after,Block.NOTIFY_ALL);live(w,site,owner,completed);
+    w.setBlockState(at,after,Block.NOTIFY_ALL);live(w,site,owner,completed);ClerkSources.field(w,owner,completed);
   }
   static void operation(ServerWorld w, BlockPos site, String owner, NbtCompound entry,
       BlockPos at, BlockState expectedBlock, BlockState after, SimpleInventory before, SimpleInventory planned, boolean harvest, NbtCompound next) {

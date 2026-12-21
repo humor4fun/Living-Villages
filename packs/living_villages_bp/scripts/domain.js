@@ -1,3 +1,4 @@
+import {constructionRequest} from './clerk-sources.js';
 import {EXTERIOR_VERSION} from "./architectural-details.js";
 import {paletteForFaction} from "./pillager-style.js";
 import {validateFaction} from "./factions.js";
@@ -52,6 +53,7 @@ export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
   if(village.project?.id===id && village.project?.variant===variant && village.project?.decorVersion===EXTERIOR_VERSION)return true;
+  try{const old=constructionRequest(village);if(old){village.clerkConstructionLast={...old,state:'cancelled',reason:'Player or planner replaced this saved request before construction'};village.clerkConstruction.closed=true;}}catch{/* Advisory identities never gate project selection. */}
   village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:Math.floor(Math.random()*0x100000000),decorVersion:EXTERIOR_VERSION};village.blocked=false;
   return true;
 }

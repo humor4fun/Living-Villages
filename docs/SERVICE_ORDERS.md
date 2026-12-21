@@ -25,3 +25,5 @@ Neither edition provides atomic persistence across dynamic properties/persistent
 ## Validation evidence categories
 
 Focused mock/unit checks inject failures before and after every order write, repeat ticks/recovery, exercise cancellation, input replacement/removal, output capacity, aliases, unsupported custody, schema/version handling and history budgets. Java unit checks cover native stack identity and legacy construction/credit coexistence in NBT. Native headless GameTests cover actual chest/barrel custody of named, damaged, enchanted and custom-data equipment plus staff absence/reassignment and uncertain recovery. Mock, native server, guide/PDF and physical device results must be reported separately; tests are not Minecraft graphical, Android or Xbox acceptance.
+
+Town Clerk audit and supplied ledger-copy orders are described in [TOWN_CLERK.md](TOWN_CLERK.md). They use the service registry and native store custody without adding a construction gate. Clerk records have separate bounded retention, and copying never turns a pending order into delivered goods.

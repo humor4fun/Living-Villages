@@ -9,6 +9,8 @@ import net.minecraft.world.PersistentState;
 public final class SettlementState extends PersistentState {
   private static final Type<SettlementState> TYPE =
       new Type<>(SettlementState::new, SettlementState::read, null);
+  public JsonObject workReports = new JsonObject();
+  public JsonObject workReportGaps = new JsonObject();
   public JsonObject clinicCooldowns = new JsonObject();
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
@@ -49,6 +51,8 @@ public final class SettlementState extends PersistentState {
             "Unknown Living Villages save version; world data preserved");
       result.towns = root.getAsJsonArray("towns");
       for (var town : result.towns) SettlementPopulation.validate(town.getAsJsonObject());
+      if(root.has("workReports"))result.workReports=root.getAsJsonObject("workReports");
+      if(root.has("workReportGaps"))result.workReportGaps=root.getAsJsonObject("workReportGaps");
       if (root.has("clinicCooldowns"))
         result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
@@ -72,6 +76,7 @@ public final class SettlementState extends PersistentState {
     nbt.put("machineZones", machineZones.copy());
     root.addProperty("schema", 1);
     root.add("towns", towns);
+    root.add("workReports",workReports);root.add("workReportGaps",workReportGaps);
     root.add("clinicCooldowns", clinicCooldowns);
     root.add("placedLogs", placedLogs);
     root.add("serviceOrders", serviceOrders);
@@ -117,6 +122,7 @@ public final class SettlementState extends PersistentState {
   }
 
   public void checkpoint(ServerWorld world) {
+    for(var town:towns){ClerkSources.construction(world,town.getAsJsonObject());ClerkSources.savedOrders(world,town.getAsJsonObject());}
     markDirty();
     world.getPersistentStateManager().save();
   }

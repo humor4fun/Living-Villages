@@ -12,7 +12,7 @@ export function workerItem(item,ItemStack){
  return {typeId:item.typeId,amount:item.amount};
 }
 export function workerStack(item,ItemStack){if(!item)return undefined;const value=new ItemStack(item.typeId,item.amount);if(item.damage!==undefined)value.getComponent("minecraft:durability").damage=item.damage;return value;}
-export function createWorkerStores({world,read,entity,ItemStack,BlockPermutation,put,getJob,locked=()=>false}){
+export function createWorkerStores({world,read,entity,ItemStack,BlockPermutation,put,getJob,observeFarmer,locked=()=>false}){
  function container(at){if(at.entity){const actor=entity(at.entity);const c=actor?.isValid&&actor.getComponent("minecraft:inventory")?.container;if(!c)throw Error("Worker pack is unloaded");return c;}const b=read(at);if(!b || !chest.has(b.typeId))throw Error("Supply chest or barrel unavailable");const c=b.getComponent("minecraft:inventory")?.container;if(!c)throw Error("Supply inventory unavailable");return c;}
  function plan(addresses,requirements={},outputs=[],tool){
   const unique=[];for(const at of addresses.filter(Boolean)){
@@ -36,7 +36,7 @@ export function createWorkerStores({world,read,entity,ItemStack,BlockPermutation
   const candidates=slots.map(c=>{if(!c.after)return undefined;const original=container(c.at).getItem(c.slot),output=outputs.find(o=>o.typeId===c.after.typeId);let item=original?.typeId===c.after.typeId?original.clone():output?.getComponent?output.clone():workerStack(c.after,ItemStack);item.amount=c.after.amount;if(c.after.damage!==undefined)item.getComponent('minecraft:durability').damage=c.after.damage;return item;});
   return {slots,equipment,candidates};
  }
- const farmer=createFarmerCustody({world,read,entity,put,getJob,container,describe:i=>workerItem(i,ItemStack),BlockPermutation});
+ const farmer=createFarmerCustody({world,read,entity,put,getJob,observe:observeFarmer,container,describe:i=>workerItem(i,ItemStack),BlockPermutation});
  function recover(job,{fresh=false}={}){const t=job.pending;if(!t)return job;
   if(t.nativeFarmer)return farmer.recover(job);
   if(t.conservative&&!fresh)throw Error("Interrupted field transaction needs review; preserve pending record and inspect field/stores. No automatic replay");
@@ -44,7 +44,7 @@ export function createWorkerStores({world,read,entity,ItemStack,BlockPermutation
   for(const e of t.blocks){const b=read(e.at);if(!b)throw Error("Work area unloaded");if(b.getComponent?.("minecraft:inventory"))throw Error("A container protects the work site");if(!b.permutation.matches(e.before.type,e.before.states)&&!b.permutation.matches(e.after.type,e.after.states))throw Error("Work site changed; preserve player edits");}
   for(const e of t.blocks){const b=read(e.at);if(!b.permutation.matches(e.after.type,e.after.states))b.setPermutation(BlockPermutation.resolve(e.after.type,e.after.states));}
   for(const c of t.slots){const inv=inventories.get(workerKey(c.at)),current=workerItem(inv.getItem(c.slot),ItemStack);if(!sameWorkerItem(current,c.after))inv.setItem(c.slot,workerStack(c.after,ItemStack));}
-  return put({...job,...t.next,pending:null});
+  return put({...job,...t.next,pending:null,clerkOutcome:{pending:job.clerkSource?.active?.pending?.id}});
  }
  function commit(job,{slots=[],blocks=[],next={},candidates,conservative=(job.role==="farmer"&&!!job.cropPlan||job.role==="gardener"&&!!job.garden)}){if(conservative)return farmer.begin(job,{slots,blocks,next,candidates});if(job.pending)throw Error("Finish the previous work operation first");if(blocks.length>16||slots.length>128)throw Error("Worker operation budget exceeded");const pending={slots,blocks,next,...(conservative?{conservative:true,applying:true}:{})};return recover(put({...job,pending}),{fresh:conservative});}
  function counts(addresses){const totals={};for(const at of addresses.filter(Boolean)){try{const c=container(at);for(let i=0;i<c.size;i++){const p=workerItem(c.getItem(i),ItemStack);if(p)totals[p.typeId]=(totals[p.typeId]??0)+p.amount;}}catch{/* Missing supplies pause work, not the settlement. */}}return totals;}

@@ -117,7 +117,7 @@ export function createWorkerProduction(api){
   if(b.phase==="spawning"&&!existing.length)throw Error("Interrupted animal birth needs review; it will not create a duplicate");
   if(!existing.length){job=put({...job,birth:{...b,phase:"spawning"}});const child=dim.spawnEntity(id(b.kind)+"<minecraft:entity_born>",{x:b.at.x+.5,y:b.at.y,z:b.at.z+.5});child.addTag(tag);}
   for(const parent of b.parents){const e=world.getEntity(parent);if(e?.isValid)e.setDynamicProperty("living_villages:last_bred",now);}
-  return put({...job,birth:null});
+  return put({...job,birth:null,clerkOutcome:{birth:job.clerkSource?.active?.birth?.id}});
  }
  return {garden:(...args)=>gardener.step(...args,{edit}),registerGarden:gardener.register,gardenEdited:gardener.edited,farm,mine,forest,lumber,animals,birth,findSite,act,edit};
 }

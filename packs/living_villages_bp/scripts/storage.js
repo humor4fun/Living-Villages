@@ -1,3 +1,4 @@
+import {constructionRequest} from './clerk-sources.js';
 import {parseState,SCHEMA} from "./domain.js";
 export const SAVE="living_villages:state";
 const CHUNK=8000,MAX_JOURNAL=2000000;
@@ -45,6 +46,7 @@ export function loadState(get,cache=new Map()) {
 }
 export function saveState(state,set,cache) {
   for(const village of state.villages) {
+    try{constructionRequest(village);}catch{/* Reporting never blocks the authoritative settlement save. */}
     if(utf8Bytes(village.name)>512)throw new Error("Village name too large");
     let record=village,active="";
     if(village.pending?.terrain) {
@@ -65,7 +67,13 @@ export function saveState(state,set,cache) {
     if(utf8Bytes(value)>30000) {
       // ASCII record chunks cannot split a surrogate pair across native strings.
       value=value.replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
-      if(value.length>500000)throw new Error("Village record too large");
+      if(value.length>500000){
+        // Optional reporting cannot turn a previously fitting source save into a
+        // prerequisite. Retain original construction/cargo; expose lost detail.
+        const copy=JSON.parse(JSON.stringify(record));delete copy.clerkConstruction;delete copy.clerkConstructionLast;delete copy.clerkConstructionNext;for(const b of copy.completed??[])delete b.clerkConstruction;
+        value=JSON.stringify(copy).replace(/[\u007f-\uffff]/g,c=>"\\u"+c.charCodeAt(0).toString(16).padStart(4,"0"));
+        if(value.length>500000)throw new Error("Village record too large");village.clerkReportGap=true;
+      }
       const ref={id:checksum(value),count:Math.ceil(value.length/CHUNK),length:value.length};recordActive=recordPrefix(village.id)+ref.id+"_";
       for(let i=0;i<ref.count;i++){const name=recordActive+i,part=value.slice(i*CHUNK,(i+1)*CHUNK);if(cache.get(name)!==part){set(name,part);cache.set(name,part);}}
       value=JSON.stringify({id:village.id,record:ref});
