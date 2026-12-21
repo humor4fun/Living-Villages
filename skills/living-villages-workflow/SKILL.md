@@ -30,6 +30,23 @@ Review the candidate path/head and intended ownership before using its real UUID
 
 For explicit-path symlink-closure capture, hash-bound raw inventories, individually named ZIP-entry inventories and read-only retirement audits, read [input-verification.md](references/input-verification.md). The tracked verifier is adopted only after tests and normal merge; retain existing immutable guards for active runs. It never grants slots, launches builds or deletes files.
 
+## Current admission for new grants (issue 288)
+
+Read [live admission](../../tools/workflow/LIVE_ADMISSION.md). Before any checkout
+change, preparation or new launch, compare the current explicitly named canonical
+admissions file and selected worker/slot/grant/head/tree/phase/state. Never retarget
+source to fit a delayed old grant. For new plans after normal adoption, use the
+standalone read-only checker and workflow run's paired `--admission-selection` /
+`--admission-selection-sha256` flags. They recheck each primary command; a stored
+grant string alone is not admission. Existing/historical freezes remain unchanged.
+Keep each stage separate and preserve the observer's bounded owned cleanup.
+Execute every independently approved closing guard after actually-started work,
+regardless of revocation, primary failure or a prior closing failure; no arbitrary
+new primary work qualifies as cleanup. Native preparation additionally requires its
+finite explicit window and quiet N1/project-context records before mutable S/P
+traversal. The last-check/exec race is non-atomic, not a daemon lease or authority
+for runtimes, slots, baselines, source mutations or model/settings changes.
+
 ## Freeze and verify source evidence
 
 Prepare a JSON plan (an array of `{ "name": "npm", "argv": ["npm", "test"], "platform": "linux-mock" }` commands). Include the approved source checker and applicable native checks explicitly. The helper executes argv directly in the frozen worktree, so only use authorized test commands; it is not a command sandbox. Artifact generation remains governed by current policy. Bind external checker files with repeated `--tool /absolute/path`, or `--tool-binding` pointing to the manager's `tools_sha256` JSON or archived `bundle_path`/`tool_sha256` binding (archive and manifest hashes verified), plus `--tool-root /absolute/common/root`. Declare the complete runtime file closure, including relative imports/data; no automatic import scan claims completeness. Freeze copies that closure into the ignored evidence directory, preserving relative layout, rewrites matching absolute argv entries, and verifies the bundle inventory before/after execution. Invoke the copied checker via its original absolute argv entry in the plan, never embed its path inside shell strings. Closure validation compares every path/hash row in deterministic path-string order; stored inventory order remains unchanged for historical frozen bindings. Later changes to the owner's live files do not change the bundle. This binds the checker, not approval of a provisional checker. Declare dependency refs with `--dependency label=ref`. Python and npm/Node runtime bytes are fingerprinted separately; use `--runtime NAME` for additional interpreters.
@@ -98,3 +115,48 @@ source integration, runtime approval or release operation is provided. Adoption
 requires full exact-source gates, independent review and confirmed merge; retain
 all active/historical plans and use merged canonical_plan.py for ordinary own
 preflights. Synthetic fixtures are not full or native gates.
+
+## Completed-worker archive transport (issue 291)
+
+The separate tracked [manager skill](../living-villages-manager/SKILL.md) and
+[transport contract](../../docs/implementation/WORKER_CONTROL.md) describe the
+explicit `worker_control.py archive` action. It requires selected registry/socket/
+CWD/owner binding, human manager authorization, exclusive sender/executor control,
+fresh operation UUID and exact newest completed UUID/positive timestamp metadata.
+Only stable idle or positively completed not-loaded snapshots qualify. Its shared
+lock and durable write-ahead ambiguity receipt precede one selected-thread archive;
+only an empty ACK records `archived`. No automatic retry or filesystem cleanup is
+provided. Root separately owns post-ACK cleanup. This preflight skill grants no
+archive authority; live adoption remains held until own/combined gates, review
+and merge.
+
+## New complete ordinary plan preparation (issue 298)
+
+Read [ordinary preparation](../../tools/workflow/ORDINARY_PLAN.md) for the versioned
+`tools/workflow/ordinary_plan.py` adapter. After root admits static preparation,
+supply an exact committed source/base/dependency specification, approved pinned
+runtime/input/host references, explicit source/Python groups, finite limits and the
+selected worker's hash-bound live-admission selector. One prepare command delegates
+to canonical prepare, workflow freeze and actual-argv validation; it verifies
+original immutable runtime inputs but executes no tests or live host comparison.
+Large immutable bindings are streamed in place with workflow `--input`; parsed
+JSON control data has a separate 8 MiB ceiling. No runtime/cache copy is needed.
+The source primary starts with runtime169 then qualified-host before checks. A
+separate canonical-before state has exactly those two checks and must succeed
+before the unchanged two-command canonical capture/verify state. The handoff
+retains these freezes and four distinct independently frozen
+runtime/qualified-host final guards, each with bounded observer capture and fresh
+output. The selected owner must attempt both guards for each actually-started phase
+through the existing independent finally route after every outcome, including
+revocation or earlier failure; do not use a fail-fast closing list. Static success
+is neither execution nor admission. The preparation selector/grant is immutable
+provenance only; primary handoff entries are non-runnable templates with explicit
+fresh-root-execution placeholders. Static validation remains valid after that
+preparation grant ends, without consulting current admissions. Execution needs a
+fresh root ordinary-phase grant through the trusted workflow, including all current
+owner/source/slot checks. Own tooling qualification must use the trusted merged
+fdbf workflow executor with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and
+manually frozen/reviewed actual argv, not candidate-adapter self-validation. After
+adoption the candidate helper's checkout location is normal, not another defect. Adoption needs full own/exact combined gates, review and confirmed merge;
+retain historical plans. Native scheduling/JVM policy, worker messaging/integration,
+artifacts and releases are outside this adapter.
