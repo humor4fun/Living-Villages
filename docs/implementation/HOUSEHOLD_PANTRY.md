@@ -12,8 +12,12 @@ checks and device acceptance require separate master admission and remain unrun.
 Bedrock: Mayor → Household pantries / food orders → Assign → housed resident →
 sneak/interact with the approved single chest/barrel within 32 blocks of that
 household's building. Existing communal, work and pantry stores cannot be claimed.
-Choose Set food target for a listed food. Targets are integers 0–3456, at most
-sixteen food types; zero removes one target. Explicitly link communal food sources
+Choose Set food target for a listed food. At most sixteen food types share the
+single pantry’s 27 native stack slots. New/increased targets must fit that combined
+slot budget, using native food stack limits (at most 64 per haul). A single ordinary
+bread target can reach 1728. Existing saved numeric targets 0–3456 remain readable
+and may be lowered or removed without clamping food or pending custody; zero
+removes one target. Explicitly link communal food sources
 in the Mayor's existing controls. No arbitrary nearby chest is a source.
 
 Java: `/livingvillages pantries` lists IDs, live counts, targets, shortages,
@@ -43,8 +47,12 @@ native carried inventory, loaded endpoints, a clear adjacent standing position a
 a walkable route. Hauling does not consume a tool. Public stock targets keep their
 existing maximum reserve. Actual native whole stacks must fit the approved pantry
 target and an empty output slot; oversized input stays put with a request to split
-it. Surplus returns whole stacks intact, even if that takes the pantry below its
-new target. It can refill from suitably split real communal stacks. There is no
+it. Surplus returns only whole original stacks that fit the actual excess. The
+planner scans past a protected 64-stack to return an available 6-stack when the
+pantry has 70 and target 64. It revalidates before pickup. If no whole stack fits,
+excess remains in the pantry with a retained-surplus reason; it never exports
+approved target stock to manufacture a refill shortage. Partial native transfers
+are not implemented. There is no
 abstract purchasing, no output minting and no refund after player collection.
 
 ## Lifecycle and custody
@@ -227,3 +235,22 @@ Primary APIs reviewed for boundary design:
 Online stable documentation is API evidence, not a hash-qualified installed 2.9.0
 runtime or a passing engine probe. Exact native toolchain/manifests and uncertain
 vanilla persistence/body behavior must be verified in the newly admitted plan.
+
+## Target-floor and capacity source repair
+
+The later root source-repair grant corrects the earlier whole-stack undershoot
+policy. Both planners retain the approved target, and unpaid surplus pickup checks
+the live target/total again before debit. Bedrock clears a stale reservation; Java
+checks after native WAL issuance immediately before the real store debit. Already
+paid native custody retains its original receipt authority; no item payload,
+identity or legacy record is reconstructed or reset.
+
+New target increases use the combined 27-slot budget and established native stack
+limit APIs. This is a necessary nominal capacity check, not a claim that player
+contents or differently componented stacks can always fit. Runtime full/unloaded
+pauses remain. Old oversized targets are not clamped or rejected on save load;
+reductions/removals remain possible even while their aggregate is still too large.
+
+Focused Node evidence and newly authored Java cases must be reported separately.
+No old ordinary pass transfers to this changed source. Native compilation/server,
+Bedrock engine/device and the exact combined gates remain pending admission.

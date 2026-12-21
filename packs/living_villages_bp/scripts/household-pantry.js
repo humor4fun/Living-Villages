@@ -21,10 +21,13 @@ export function validatePantry(p){
  if(p.flight&&(!point(p.flight.source)||!point(p.flight.destination)||typeof p.flight.staff!=='string'||!Number.isInteger(p.flight.slot)||!Number.isInteger(p.flight.packSlot)||!['reserved','pickup','carried','delivery','uncertain'].includes(p.flight.phase)||!PANTRY_FOOD.includes(p.flight.item)||!Number.isInteger(p.flight.count)||p.flight.count<1||p.flight.count>64))throw Error('Unsupported pantry custody; preserve real pack');
  return p;
 }
-export function createHouseholdPantries({world,read,entity,stores,getVillages,publicStores,config,getJob,go,stepBudget,statuses,busy=()=>false}){
+export function createHouseholdPantries({world,ItemStack,read,entity,stores,getVillages,publicStores,config,getJob,go,stepBudget,statuses,busy=()=>false}){
  const records=new Map(),errors=[],approved=new Set(),nativeBindings=new Map();let initialized=false;
  const put=p=>{validatePantry(p);const raw=JSON.stringify(p);if(raw.length>16000)throw Error('Pantry record budget exceeded');world.setDynamicProperty(PANTRY_PREFIX+p.id,raw);records.set(p.id,p);return p;};
  const list=v=>[...records.values()].filter(p=>p.village===v.id);
+ const keep=(p,item)=>p.retired?0:p.targets.find(t=>t.item===item)?.count??0;
+ const wholeSurplus=(have,target,amount)=>amount>0&&have>target&&amount<=have-target;
+ const targetSlots=targets=>targets.reduce((n,t)=>{const max=Math.min(64,new ItemStack(t.item,1).maxAmount);if(!Number.isInteger(max)||max<1)throw Error('Native food stack limit unavailable');return n+Math.ceil(t.count/max);},0);
  const inv=p=>{const b=read(p);if(!b)throw Error('Load pantry/source chunk; stock is unknown');if(!['minecraft:chest','minecraft:barrel'].includes(b.typeId))throw Error('Pantry/source destroyed: preserve dropped food; explicitly assign a replacement');const c=stores.container(p);if(c.size!==27)throw Error('Use a single chest or barrel; separate double-chest halves');return c;};
  const counts=c=>{const result={};for(let n=0;n<c.size;n++){const i=c.getItem(n);if(i)result[i.typeId]=(result[i.typeId]??0)+i.amount;}return result;};
  function household(v,p){return !p.retired&&v.residents.some(r=>p.occupants.includes(r.id)&&pantryHome(v,r)===p.home);}
@@ -49,7 +52,7 @@ export function createHouseholdPantries({world,read,entity,stores,getVillages,pu
  // reload, a coordinate alone cannot prove the old chest survived. Explicitly
  // reapprove the saved binding; never silently adopt a replacement player chest.
  function confirm(id,at,authorizedBy){const p=records.get(id);if(!p||p.broken||!same(p.at,at)||!authorizedBy)throw Error('Reapprove the saved original pantry container at its exact location');const c=inv(at);approved.add(id);nativeBindings.set(id,c);return put({...p,authorizedBy,reason:'Saved pantry container explicitly reapproved; household identity and targets retained'});}
- function target(id,item,count){const p=records.get(id);if(!p||p.retired)throw Error('Choose an active assigned pantry');pantryTarget(item,count);const targets=p.targets.filter(t=>t.item!==item);if(count)targets.push({item,count});if(targets.length>16)throw Error('At most sixteen food targets');return put({...p,targets,reason:'Food targets saved; existing native cargo will deliver or return after revalidation'});}
+ function target(id,item,count){const p=records.get(id);if(!p||p.retired)throw Error('Choose an active assigned pantry');pantryTarget(item,count);const targets=p.targets.filter(t=>t.item!==item);if(count)targets.push({item,count});if(targets.length>16)throw Error('At most sixteen food targets');if(count>keep(p,item)&&targetSlots(targets)>27)throw Error(`Target increase needs ${targetSlots(targets)} native stack slots; this pantry has 27. Lower targets; existing food and saved targets are unchanged`);return put({...p,targets,reason:'Food targets saved; existing native cargo will deliver or return after revalidation'});}
  function retire(id){const p=records.get(id);if(!p)throw Error('Unknown pantry');return put({...p,retired:true,targets:[],reason:'Retired: returning real food, never deleting contents'});}
  function release(id){const p=records.get(id);if(!p?.retired||p.flight)throw Error('Retire and finish retained custody first');if(p.broken){if(!read(p.at))throw Error('Load original pantry chunk before release');world.setDynamicProperty(PANTRY_PREFIX+p.id,undefined);records.delete(p.id);return;}const c=inv(p.at);if(Object.entries(counts(c)).some(([id,n])=>n&&PANTRY_FOOD.includes(id)))throw Error('Return/remove remaining food before releasing pantry');world.setDynamicProperty(PANTRY_PREFIX+p.id,undefined);records.delete(p.id);}
  function invalidate(at){for(const p of records.values())if(same(p.at,at)){approved.delete(p.id);put({...p,retired:true,broken:true,targets:[],reason:'Assigned pantry destroyed: requests cleared. Native dropped food stays in world; carried food returns to communal storage'});}}
@@ -62,8 +65,10 @@ export function createHouseholdPantries({world,read,entity,stores,getVillages,pu
  if(!approved.has(p.id))throw Error('Saved pantry needs explicit container reapproval after reload; use pantry controls then sneak/interact with original chest/barrel');
  if(!p.retired)homeReady(v,p);
  const dest=inv(p.at),have=counts(dest),shared=config(v).public.filter(a=>!isPantry(a));
- // Return WHOLE native stacks even when that temporarily takes stock below target.
- for(let n=0;n<dest.size;n++){const i=dest.getItem(n);if(!i||!PANTRY_FOOD.includes(i.typeId)||have[i.typeId]<=(p.targets.find(t=>t.item===i.typeId)?.count??0)||reserved(p.at,n,p.id))continue;
+ // Only return whole original stacks within the actual excess; never borrow approved stock.
+ let retainedSurplus=false;
+ for(let n=0;n<dest.size;n++){const i=dest.getItem(n);if(!i||!PANTRY_FOOD.includes(i.typeId)||have[i.typeId]<=keep(p,i.typeId)||reserved(p.at,n,p.id))continue;
+  if(!wholeSurplus(have[i.typeId],keep(p,i.typeId),i.amount)){retainedSurplus=true;continue;}
   for(const out of shared){let c;try{c=inv(out);}catch{continue;}if(empty(c)>=0)return {source:p.at,destination:out,slot:n,item:i.typeId,count:i.amount,returning:true};}
   throw Error('Surplus return waits: load communal storage and clear one empty slot');
  }
@@ -74,6 +79,7 @@ export function createHouseholdPantries({world,read,entity,stores,getVillages,pu
   }
   throw Error(`Shortage: ${missing} ${t.item}; supply loaded communal stores, respect public reserves, split stacks to fit target (${missing} or fewer)`);
  }
+ if(retainedSurplus)throw Error('Surplus retained: no whole native stack fits the excess without taking approved pantry stock; no food moved');
  return null;
  }
  const empty=c=>{for(let n=0;n<c.size;n++)if(!c.getItem(n))return n;return -1;};
@@ -106,6 +112,7 @@ export function createHouseholdPantries({world,read,entity,stores,getVillages,pu
   }
   if(f.phase==='reserved'){
    if(p.broken){put({...p,flight:null,reason:'Destroyed pantry: unpaid reservation cleared; no food debited'});return true;}
+   if(f.returning&&!wholeSurplus(counts(inv(p.at))[f.item]??0,keep(p,f.item),f.count)){put({...p,flight:null,reason:'Target/stock changed before surplus pickup: approved pantry stock retained'});return true;}
    if(!f.returning&&(!household(v,p)||(p.targets.find(t=>t.item===f.item)?.count??0)-(counts(inv(p.at))[f.item]??0)<f.count)){put({...p,flight:null,reason:'Target/home changed before pickup: obsolete reservation cleared'});return true;}
    if(!approved.has(p.id))throw Error('Reapprove saved pantry container in Mayor controls before new pickup');
    if(pack.getItem(f.packSlot))throw Error('Reserved carried slot was filled by player; clear it');
@@ -113,7 +120,7 @@ export function createHouseholdPantries({world,read,entity,stores,getVillages,pu
    const from=inv(f.source),item=from.getItem(f.slot);
    if(item?.typeId!==f.item||item.amount!==f.count){put({...p,flight:null,reason:'Source edited: reservation cleared, real food preserved'});return true;}
    // Final live planner check includes targets, public reserve, other reservations and capacity.
-   const candidate=next(v,p);if(!candidate||!same(candidate.source,f.source)||candidate.slot!==f.slot){put({...p,flight:null,reason:'Food order changed before debit; replanning'});return true;}
+   const candidate=next(v,p);if(!candidate||!same(candidate.source,f.source)||candidate.slot!==f.slot||candidate.item!==f.item||candidate.count!==f.count||candidate.returning!==f.returning||!same(candidate.destination,f.destination)){put({...p,flight:null,reason:'Food order changed before debit; replanning'});return true;}
    if(typeof from.moveItem!=='function')throw Error('Native whole-stack move unavailable; source untouched');
    stepBudget();p=put({...p,flight:{...f,phase:'pickup'},reason:'Native pickup intent; never re-extract on recovery'});
    from.moveItem(f.slot,f.packSlot,pack);

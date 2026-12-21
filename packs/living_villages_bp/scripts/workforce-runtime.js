@@ -100,7 +100,7 @@ export function createWorkforce(options){
   services.enqueue({id,village:v.id,staff:r.id,role:'storekeeper',service:'storekeeper_sort',definition:1,...move});
   statuses.set(r.id,'Storekeeper native sorting order queued; see Service orders');
  }
- const pantries=createHouseholdPantries({world,read,entity,stores,getVillages,publicStores,config,getJob:(v,r)=>records.get(r.id),go:navigation.go,stepBudget,statuses,busy:id=>[...serviceRecords.values()].some(o=>o.staff===id&&!['completed','cancelled'].includes(o.state))});
+ const pantries=createHouseholdPantries({world,ItemStack,read,entity,stores,getVillages,publicStores,config,getJob:(v,r)=>records.get(r.id),go:navigation.go,stepBudget,statuses,busy:id=>[...serviceRecords.values()].some(o=>o.staff===id&&!['completed','cancelled'].includes(o.state))});
  function getJob(v,r){let job=records.get(r.id);if(!job)job=put({version:1,id:r.id,village:v.id,role:r.role,...(v.founding&&r.role==="farmer"?{crop:"wheat"}:{}),index:v.residents.findIndex(t=>t.id===r.id),store:personalStore(v,r)??null,task:null,pending:null});
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;

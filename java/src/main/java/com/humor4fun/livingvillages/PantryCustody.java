@@ -73,7 +73,7 @@ final class PantryCustody implements NativeCustody.Adapter {
     if(!worker.pantryPackReceipts.getCompound(key).equals(a))throw new IOException("Native pantry pack receipt identity mismatch");return true;
   }
   @Override public void debit(NbtCompound r) throws IOException {
-    if(!pack(r.getCompound("source"))){stores.debit(r);return;}
+    if(!pack(r.getCompound("source"))){HouseholdPantries.checkSurplusPickup(w,r);stores.debit(r);return;}
     var worker=worker(r);int slot=r.getCompound("source").getInt("slot");
     var item=NativeStoreCustody.payload(w,r);
     if(FactionCustody.reserved(worker.pack(),slot)||!ItemStack.areEqual(worker.pack().getStack(slot),item))throw new IOException("Player changed carried food before debit; preserve native stack");

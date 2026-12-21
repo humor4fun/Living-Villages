@@ -23,6 +23,22 @@ public final class HouseholdPantries {
   public static final Set<String> FOOD=Set.of("apple","bread","carrot","potato","baked_potato","beetroot","melon_slice","sweet_berries","glow_berries","cooked_beef","cooked_porkchop","cooked_chicken","cooked_mutton","cooked_rabbit","cooked_cod","cooked_salmon","dried_kelp","cookie","pumpkin_pie");
   public static boolean food(String id){return id.startsWith("minecraft:")&&FOOD.contains(id.substring(10));}
   public static void validateTarget(String item,int count){if(!food(item)||count<0||count>3456)throw new IllegalArgumentException("Choose supported food and target 0–3456");}
+  // Save validation remains 0..3456; only new/increased targets use the physical slot budget.
+  static int targetSlots(JsonArray targets) {
+    int slots=0;
+    for(var raw:targets){var t=raw.getAsJsonObject();int max=Math.min(64,new ItemStack(Registries.ITEM.get(net.minecraft.util.Identifier.of(t.get("item").getAsString()))).getMaxCount());if(max<1)throw new IllegalArgumentException("Native food stack limit unavailable");slots+=(t.get("count").getAsInt()+max-1)/max;}
+    return slots;
+  }
+  static boolean wholeSurplus(int have,int target,int amount){return amount>0&&have>target&&amount<=have-target;}
+  /** Called at the actual unpaid debit boundary, after WAL issuance but before source mutation. */
+  static void checkSurplusPickup(ServerWorld w,NbtCompound r)throws IOException {
+    if(!r.getString("pantryLeg").equals("pickup")||!r.getBoolean("surplus"))return;
+    var town=SettlementState.get(w).towns.asList().stream().map(JsonElement::getAsJsonObject).filter(t->t.get("id").getAsString().equals(r.getString("village"))).findFirst().orElseThrow(()->new IOException("Original pantry settlement unavailable; unpaid surplus untouched"));
+    var p=row(town,r.getString("pantry"));var source=r.getCompound("source");
+    if(source.getLong("pos")!=p.get("at").getAsLong()||!source.getUuid("store").toString().equals(p.get("identity").getAsString()))throw new IOException("Original pantry source binding changed; unpaid food untouched");
+    int have=counts(inventory(w,p)).getOrDefault(r.getString("item"),0),keep=p.get("retired").getAsBoolean()?0:target(p,r.getString("item"));
+    if(!wholeSurplus(have,keep,r.getInt("count")))throw new IOException("Target/stock changed before surplus pickup: approved pantry stock retained");
+  }
   static JsonArray rows(JsonObject town) {
     var rows=town.has("pantries")?town.getAsJsonArray("pantries"):new JsonArray();
     if(rows.size()>128)throw new IllegalArgumentException("Unsupported pantry capacity; preserve records");
@@ -90,7 +106,7 @@ public final class HouseholdPantries {
     return inv;
   }
   static Map<String,Integer> counts(Inventory inventory){var result=new TreeMap<String,Integer>();for(int n=0;n<inventory.size();n++){var i=inventory.getStack(n);if(!i.isEmpty())result.merge(Registries.ITEM.getId(i.getItem()).toString(),i.getCount(),Integer::sum);}return result;}
-  static int target(JsonObject p,String item){for(var raw:p.getAsJsonArray("targets")){var t=raw.getAsJsonObject();if(t.get("item").getAsString().equals(item))return t.get("count").getAsInt();}return 0;}
+  static int target(JsonObject p,String item){if(p.get("retired").getAsBoolean())return 0;for(var raw:p.getAsJsonArray("targets")){var t=raw.getAsJsonObject();if(t.get("item").getAsString().equals(item))return t.get("count").getAsInt();}return 0;}
   static int empty(Inventory inv){for(int n=0;n<inv.size();n++)if(!FactionCustody.reserved(inv,n)&&inv.getStack(n).isEmpty())return n;return -1;}
   static List<Map.Entry<String,NbtCompound>> transfers(ServerWorld w) {
     var journal=ServiceCustody.journal(w);var result=new ArrayList<Map.Entry<String,NbtCompound>>();for(var id:journal.ids()){var r=journal.get(id);if(PantryCustody.is(r))result.add(Map.entry(id,r));}return result;
@@ -136,9 +152,11 @@ public final class HouseholdPantries {
   static Move next(ServerWorld w,JsonObject town,JsonObject p,WorkerEntity staff) {
     homeReady(w,town,p);var at=BlockPos.fromLong(p.get("at").getAsLong());var inv=inventory(w,p);var have=counts(inv);
     var links=StorekeeperService.publicStores(town).stream().filter(s->!isPantry(w,s)).toList();
+    boolean retainedSurplus=false;
     for(int slot=0;slot<inv.size();slot++){
       var i=inv.getStack(slot);String id=Registries.ITEM.getId(i.getItem()).toString();
       if(i.isEmpty()||!food(id)||FactionCustody.reserved(inv,slot)||have.get(id)<=target(p,id)||reserved(w,at,slot))continue;
+      if(!wholeSurplus(have.get(id),target(p,id),i.getCount())){retainedSurplus=true;continue;}
       for(var dest:links){var out=NativeInventories.at(w,dest);if(out!=null&&empty(out)>=0)return new Move(at,dest,slot,true);}
       throw new IllegalArgumentException("Surplus return waits: load communal store and clear one empty slot");
     }
@@ -153,6 +171,7 @@ public final class HouseholdPantries {
       }
       throw new IllegalArgumentException("Shortage: "+missing+" "+item+"; supply linked communal food, retain public reserves, split native stacks to fit target");
     }
+    if(retainedSurplus)throw new IllegalArgumentException("Surplus retained: no whole native stack fits the excess without taking approved pantry stock; no food moved");
     return null;
   }
   static void status(ServerWorld w,JsonObject p,String text){if(p.has("reason")&&p.get("reason").getAsString().equals(text))return;p.addProperty("reason",text);SettlementState.get(w).checkpoint(w);}
@@ -251,7 +270,7 @@ public final class HouseholdPantries {
     var occupants=new JsonArray();for(var r:town.getAsJsonArray("residents"))if(home.equals(home(town,r.getAsJsonObject())))occupants.add(r.getAsJsonObject().get("uuid").deepCopy());p.add("occupants",occupants);
     var next=rows(town).deepCopy();next.add(p);town.add("pantries",next);SettlementState.get(w).checkpoint(w);return p;
   }
-  public static void target(ServerWorld w,JsonObject town,String id,String item,int count){validateTarget(item,count);var p=row(town,id);if(p.get("retired").getAsBoolean())throw new IllegalArgumentException("Choose active pantry");var next=new JsonArray();for(var e:p.getAsJsonArray("targets"))if(!e.getAsJsonObject().get("item").getAsString().equals(item))next.add(e.deepCopy());if(count>0){if(next.size()>=16)throw new IllegalArgumentException("At most sixteen food targets");var t=new JsonObject();t.addProperty("item",item);t.addProperty("count",count);next.add(t);}p.add("targets",next);status(w,p,"Approved food target updated; native cargo revalidates before delivery");SettlementState.get(w).checkpoint(w);}
+  public static void target(ServerWorld w,JsonObject town,String id,String item,int count){validateTarget(item,count);var p=row(town,id);if(p.get("retired").getAsBoolean())throw new IllegalArgumentException("Choose active pantry");int previous=target(p,item);var next=new JsonArray();for(var e:p.getAsJsonArray("targets"))if(!e.getAsJsonObject().get("item").getAsString().equals(item))next.add(e.deepCopy());if(count>0){if(next.size()>=16)throw new IllegalArgumentException("At most sixteen food targets");var t=new JsonObject();t.addProperty("item",item);t.addProperty("count",count);next.add(t);}if(count>previous&&targetSlots(next)>27)throw new IllegalArgumentException("Target increase needs "+targetSlots(next)+" native stack slots; this pantry has 27. Lower targets; existing food and saved targets are unchanged");p.add("targets",next);status(w,p,"Approved food target updated; native cargo revalidates before delivery");SettlementState.get(w).checkpoint(w);}
   public static void retire(ServerWorld w,JsonObject town,String id){var p=row(town,id);p.addProperty("retired",true);p.add("targets",new JsonArray());status(w,p,"Retired: requests cleared; return real surplus and carried food");SettlementState.get(w).checkpoint(w);}
   public static void release(ServerWorld w,JsonObject town,String id){var p=row(town,id);if(!p.get("retired").getAsBoolean()||inFlight(w,id))throw new IllegalArgumentException("Retire and finish retained native custody first");var at=BlockPos.fromLong(p.get("at").getAsLong());if(!w.isChunkLoaded(at))throw new IllegalArgumentException("Load original pantry chunk before release");Inventory inv=null;try{inv=inventory(w,p);}catch(IllegalArgumentException ex){/* Destroyed original has only real world drops, never refunded. */}if(inv!=null&&counts(inv).entrySet().stream().anyMatch(e->food(e.getKey())&&e.getValue()>0))throw new IllegalArgumentException("Return/remove remaining native food first");rows(town).remove(p);SettlementState.get(w).checkpoint(w);}
   public static void assignLook(ServerPlayerEntity player,JsonObject town,int index){
@@ -260,7 +279,7 @@ public final class HouseholdPantries {
     assign(player.getServerWorld(),town,town.getAsJsonArray("residents").get(index-1).getAsJsonObject(),hit.getBlockPos(),player.getUuidAsString());show(player,town);
   }
   public static void show(ServerPlayerEntity player,JsonObject town){var w=player.getServerWorld();reconcileHomes(w,town);for(var raw:rows(town)){var p=raw.getAsJsonObject();String text=p.get("id").getAsString()+" · "+p.get("home").getAsString()+" · "+p.get("reason").getAsString();try{var have=counts(inventory(w,p));for(var e:p.getAsJsonArray("targets")){var t=e.getAsJsonObject();String item=t.get("item").getAsString();int actual=have.getOrDefault(item,0),target=t.get("count").getAsInt();int reserved=transfers(w).stream().map(Map.Entry::getValue).filter(r->r.getString("pantry").equals(p.get("id").getAsString())&&active(r)&&!r.getBoolean("surplus")&&r.getString("pantryLeg").equals("pickup")).mapToInt(r->r.getInt("count")).sum();text+="\n"+item+": "+actual+" / "+target+", shortage "+Math.max(0,target-actual)+", reserved/carried "+reserved;}}catch(IllegalArgumentException ex){text+="\n"+ex.getMessage();}player.sendMessage(Text.literal(text),false);}
-    player.sendMessage(Text.literal("/livingvillages pantryassign <resident>: look at separate single chest/barrel near home. pantrytarget <pantry:id> \"minecraft:bread\" <0–3456>; pantryretire <id>; pantryrelease <id>. Native whole stacks must fit targets and empty slots. Clear walking routes/load chunks. No food is consumed automatically; carried food returns when targets/home change. Player collection never creates a refund. Staff loss retains native WAL or real drops."),false);
+    player.sendMessage(Text.literal("/livingvillages pantryassign <resident>: look at separate single chest/barrel near home. pantrytarget <pantry:id> \"minecraft:bread\" <0–3456>; pantryretire <id>; pantryrelease <id>. Target increases share27 native stack slots; old larger targets may be lowered. Whole surplus stacks never take approved target stock; an indivisible excess stays put. Clear walking routes/load chunks. No food is consumed automatically; carried food returns when targets/home change. Player collection never creates a refund. Staff loss retains native WAL or real drops."),false);
   }
   private HouseholdPantries(){}
 }

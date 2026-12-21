@@ -26,6 +26,14 @@ class HouseholdPantriesTest {
     var inv=new SimpleInventory(2);var original=new ItemStack(Items.BREAD,8);original.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Family heirloom food"));original.set(DataComponentTypes.LORE,new LoreComponent(List.of(Text.literal("Native lore"))));inv.setStack(0,original);
     assertEquals(8,HouseholdPantries.counts(inv).get("minecraft:bread"));assertSame(original,inv.getStack(0));assertEquals(1,HouseholdPantries.empty(inv));assertEquals("Family heirloom food",original.getName().getString());
   }
+  @Test void wholeSurplusNeverBorrowsApprovedStockAndRetiredZeroCanDrain(){
+    assertFalse(HouseholdPantries.wholeSurplus(70,64,64));assertTrue(HouseholdPantries.wholeSurplus(70,64,6));assertFalse(HouseholdPantries.wholeSurplus(70,68,6));assertFalse(HouseholdPantries.wholeSurplus(64,64,1));assertFalse(HouseholdPantries.wholeSurplus(70,64,0));assertTrue(HouseholdPantries.wholeSurplus(70,0,64));assertFalse(HouseholdPantries.wholeSurplus(66,64,6));
+  }
+  @Test void nativeTargetSlotBudgetCombinesFoodTypesWithoutChangingSavedNumericCompatibility(){
+    var targets=JsonParser.parseString("[{\"item\":\"minecraft:bread\",\"count\":1728}]").getAsJsonArray();assertEquals(27,HouseholdPantries.targetSlots(targets));
+    targets.add(JsonParser.parseString("{\"item\":\"minecraft:apple\",\"count\":1}"));assertEquals(28,HouseholdPantries.targetSlots(targets));targets.get(0).getAsJsonObject().addProperty("count",1664);targets.get(1).getAsJsonObject().addProperty("count",64);assertEquals(27,HouseholdPantries.targetSlots(targets));
+    HouseholdPantries.validateTarget("minecraft:bread",3456); // Existing saves remain readable; admission has the tighter aggregate rule.
+  }
   static NbtCompound pantryRecord(){
     var worker=UUID.randomUUID();var source=new NbtCompound();source.putLong("pos",1);source.putUuid("store",UUID.randomUUID());source.putInt("slot",0);
     var dest=new NbtCompound();dest.putLong("pos",2);dest.putUuid("store",worker);dest.putInt("slot",0);dest.putString("kind","pantry-pack");

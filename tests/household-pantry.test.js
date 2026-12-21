@@ -34,10 +34,10 @@ test('Two households share one real source: reservations survive reload, walking
  f.reload();f.moveTo(f.source);f.step();assert.equal(f.a.getItem(0),undefined);assert.equal(f.actor.inventory.getItem(0).amount,8);assert.equal(f.b.getItem(0),undefined);
  f.moveTo(f.destination);f.step();assert.equal(f.b.getItem(0).amount,8);assert.equal(f.actor.inventory.getItem(0),undefined);f.reload();for(let n=0;n<4;n++)f.step();assert.equal(f.b.getItem(0).amount,8);assert.equal(f.c.getItem(0),undefined);assert.match(f.row(f.two.id).reason,/Shortage/);
 });
-test('Lowered targets and rehousing return actual paid cargo, then whole real surplus; original food is not consumed',()=>{
+test('Lowered targets and rehousing return paid cargo; indivisible surplus retains approved stock',()=>{
  const f=fixture();f.moveTo(f.source);f.step();assert.equal(f.actor.inventory.getItem(0).amount,8);f.p.target(f.first.id,bread,0);f.moveTo(f.source);f.step();assert.equal(f.a.getItem(0).amount,8);assert.equal(f.b.getItem(0),undefined);
  f.p.target(f.first.id,bread,8);f.step();f.staff.home={building:'cottage:gable',bed:0};f.moveTo(f.source);f.step();assert.equal(f.row(f.first.id).retired,true);assert.deepEqual(f.row(f.first.id).targets,[]);assert.equal(f.a.getItem(0).amount,8);
- const g=fixture();g.moveTo(g.source);g.step();g.moveTo(g.destination);g.step();g.p.target(g.first.id,bread,3);g.moveTo(g.destination);g.step();g.moveTo(g.source);g.step();assert.equal(g.a.getItem(0).amount,8);assert.equal(g.b.getItem(0),undefined);
+ const g=fixture();g.moveTo(g.source);g.step();g.moveTo(g.destination);g.step();g.p.target(g.first.id,bread,3);g.moveTo(g.destination);g.step();g.moveTo(g.source);g.step();assert.equal(g.a.getItem(0),undefined);assert.equal(g.b.getItem(0).amount,8);assert.equal(g.row(g.first.id).flight,null);assert.match(g.row(g.first.id).reason,/Surplus retained/);
 });
 test('Full/unloaded/blocked pantry pauses with real carried food; destroyed pantry returns it without claiming replacement',()=>{
  const f=fixture();f.moveTo(f.source);f.step();for(let n=0;n<27;n++)f.b.setItem(n,new SupplyItem('minecraft:stone',64));f.moveTo(f.destination);f.step();assert.equal(f.actor.inventory.getItem(0).amount,8);assert.match(f.row(f.first.id).reason,/full/i);
@@ -80,4 +80,34 @@ test('Bedrock unknown/unloaded staff retain custody; confirmed native death clea
 
 test('Bedrock permanent-removal uncertainty can release only a retired explicitly inspected intent, never native food',()=>{
  const f=fixture();f.moveTo(f.source);f.step();f.actor.isValid=false;f.reload();assert.throws(()=>f.p.inspect(f.first.id,'player'),/not proven dead/);assert.equal(f.actor.inventory.getItem(0).amount,8);f.p.retire(f.first.id);assert.throws(()=>f.p.inspect(f.first.id),/not proven dead/);f.p.inspect(f.first.id,'player');assert.equal(f.row(f.first.id).flight,null);assert.equal(f.actor.inventory.getItem(0).amount,8);assert.equal(f.a.getItem(0),undefined);assert.equal(f.b.getItem(0),undefined);f.reload();assert.equal(f.row(f.first.id).flight,null);
+});
+
+function surplusFixture(reverse=false){
+ const f=fixture();f.a.setItem(0,undefined);f.p.target(f.two.id,bread,0);f.p.target(f.first.id,bread,64);
+ const small=new SupplyItem(bread,6);small.nameTag='Original six';small.lore=['Do not reconstruct'];small.damage=7;
+ f.b.setItem(reverse?1:0,new SupplyItem(bread,64));f.b.setItem(reverse?0:1,small);return f;
+}
+test('Surplus chooses the existing six-stack in either slot order, preserves metadata and supports another household once physically returned',()=>{
+ for(const reverse of [false,true]){
+  const f=surplusFixture(reverse);f.moveTo(f.destination);f.step();assert.equal(f.actor.inventory.getItem(0).amount,6);assert.equal(f.b.getItem(reverse?1:0).amount,64);assert.equal(f.b.getItem(reverse?0:1),undefined);
+  assert.equal(f.actor.inventory.getItem(0).nameTag,'Original six');assert.deepEqual(f.actor.inventory.getItem(0).lore,['Do not reconstruct']);assert.equal(f.actor.inventory.getItem(0).damage,7);
+  f.moveTo(f.source);f.step();assert.equal(f.a.getItem(0).amount,6);assert.equal(f.row(f.first.id).flight,null);f.reload();
+  f.p.target(f.two.id,bread,6);f.step();assert.equal(f.actor.inventory.getItem(0).amount,6);assert.equal(f.a.getItem(0),undefined);assert.equal(f.b.getItem(reverse?1:0).amount,64);
+  f.moveTo(f.destination2);f.step();f.reload();for(let n=0;n<3;n++)f.step();assert.equal(f.c.getItem(0).amount,6);assert.equal(f.c.getItem(0).nameTag,'Original six');assert.deepEqual(f.c.getItem(0).lore,['Do not reconstruct']);assert.equal(f.b.getItem(reverse?1:0).amount,64);assert.equal(f.actor.inventory.getItem(0),undefined);assert.equal(f.a.getItem(0),undefined);
+ }
+});
+test('No whole stack fits excess: pantry never falls below target, then retired zero drains originals without duplication',()=>{
+ const f=surplusFixture();f.p.target(f.first.id,bread,68);f.moveTo(f.destination);f.step();assert.equal(f.row(f.first.id).flight,null);assert.match(f.row(f.first.id).reason,/Surplus retained/);assert.equal(f.b.getItem(0).amount,64);assert.equal(f.b.getItem(1).amount,6);assert.equal(f.a.getItem(0),undefined);
+ f.p.retire(f.first.id);f.step();f.moveTo(f.source);f.step();f.moveTo(f.destination);f.step();f.moveTo(f.source);f.step();f.reload();for(let n=0;n<3;n++)f.step();assert.equal(f.b.getItem(0),undefined);assert.equal(f.b.getItem(1),undefined);assert.equal(f.a.getItem(0).amount+f.a.getItem(1).amount,70);assert.equal(f.actor.inventory.getItem(0),undefined);assert.equal(f.row(f.first.id).flight,null);
+});
+test('Surplus reservation rechecks raised target and player changes to other source stacks before pickup',()=>{
+ for(const edit of ['target','stock']){
+  const f=surplusFixture();f.moveTo({x:0,y:64,z:0});f.step();assert.equal(f.row(f.first.id).flight.slot,1);assert.equal(f.row(f.first.id).flight.count,6);assert(f.p.reserved(f.destination,1));
+  if(edit==='target')f.p.target(f.first.id,bread,70);else f.b.setItem(0,new SupplyItem(bread,60));
+  f.moveTo(f.destination);f.step();assert.equal(f.row(f.first.id).flight,null);assert.equal(f.p.reserved(f.destination,1),false);assert.equal(f.b.getItem(1).amount,6);assert.equal(f.b.getItem(0).amount,edit==='target'?64:60);assert.equal(f.actor.inventory.getItem(0),undefined);assert.equal(f.a.getItem(0),undefined);assert.match(f.row(f.first.id).reason,/Target\/stock changed/);
+ }
+});
+test('New target increases obey combined native slot budget, while legacy oversized saves and pending food can be reduced unchanged',()=>{
+ const f=fixture();f.p.target(f.first.id,bread,1728);assert.throws(()=>f.p.target(f.first.id,'minecraft:apple',1),/28 native stack slots/);assert.deepEqual(f.row(f.first.id).targets,[{item:bread,count:1728}]);f.p.target(f.first.id,bread,1664);f.p.target(f.first.id,'minecraft:apple',64);assert.throws(()=>f.p.target(f.first.id,'minecraft:apple',65),/28 native stack slots/);
+ const g=fixture();g.moveTo(g.source);g.step();const flight={...g.row(g.first.id).flight};const legacy={...g.row(g.first.id),targets:[{item:bread,count:3456},{item:'minecraft:apple',count:3456}]};g.api.world.setDynamicProperty('living_villages:pantry_'+g.first.id,JSON.stringify(legacy));g.reload();assert.equal(g.row(g.first.id).targets[0].count,3456);assert.deepEqual(g.row(g.first.id).flight,flight);g.p.target(g.first.id,bread,3000);assert.throws(()=>g.p.target(g.first.id,bread,3100),/native stack slots/);g.p.target(g.first.id,'minecraft:apple',0);g.p.target(g.first.id,bread,1728);assert.equal(g.row(g.first.id).id,g.first.id);assert.deepEqual(g.row(g.first.id).flight,flight);assert.equal(g.actor.inventory.getItem(0).amount,8);assert.equal(g.a.getItem(0),undefined);
 });
