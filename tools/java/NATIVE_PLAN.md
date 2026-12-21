@@ -1,5 +1,11 @@
 # New native preflight plans (issue 273)
 
+The provisional [original eleven-target host metadata verifier](../workflow/HOST_METADATA.md)
+documents issue 286's explicit hash-bound policy/snapshot contract. It preserves
+the separate seventh host check, including readable non-executable Gradle; it
+does not replace raw/ZIP guards or alter active plans. Adoption requires its own
+qualification, review and merge.
+
 This provisional standard-library adapter prepares **new** data and statically
 checks actual workflow argv. Adoption requires own full exact-source gates,
 independent review and confirmed merge. Never use this branch's helper in a live
