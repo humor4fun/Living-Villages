@@ -31,3 +31,28 @@ def report(caps, java, jdk, home, temp):
             'approved_jdk': jdk, 'requested_home': home, 'requested_temp': temp,
             'effective_runtime': 'UNOBSERVED: require admitted process/report evidence',
             'driver_user_home': 'UNPROVEN: Gradle may strip user.home from driver options'}
+
+
+CAP_FIELDS = {'heap', 'metaspace', 'code', 'direct', 'processors'}
+
+
+def size(value):
+    match = re.fullmatch(r'([0-9]+)([kKmMgG]?)', value)
+    if match is None:
+        raise ValueError('Unsupported JVM size')
+    return int(match[1]) * 1024 ** {'': 0, 'k': 1, 'm': 2, 'g': 3}[match[2].lower()]
+
+
+def parsed_flags(tokens):
+    """Keep every duplicate/override; never pick a convenient last value."""
+    result = {k: [] for k in CAP_FIELDS}
+    aliases = dict(MaxHeapSize='heap', MaxMetaspaceSize='metaspace', ReservedCodeCacheSize='code',
+                   MaxDirectMemorySize='direct', ActiveProcessorCount='processors')
+    for token in tokens:
+        if token.startswith('-Xmx'):
+            result['heap'].append(size(token[4:]))
+        elif token.startswith('-XX:') and '=' in token:
+            key, value = token[4:].split('=', 1)
+            if key in aliases:
+                result[aliases[key]].append(int(value) if key == 'ActiveProcessorCount' else size(value))
+    return result

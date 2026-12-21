@@ -369,3 +369,10 @@ is insufficient. Typed JVM roles and their requested-versus-effective limits are
 documented in [the native adapter](../java/NATIVE_PLAN.md). This is neither
 runtime qualification nor permission to rewrite a historical freeze or skip an
 independent closing guard.
+
+Native guard selection is schema-aware: host snapshots require the tracked
+host_metadata verifier and bound policy, while raw/ZIP inventories retain
+verify_inputs. No schema conversion is permission to drop a guard. The tracked
+native_report audit streams large immutable bindings separately from bounded
+logs/XML; it preserves full source cases and JVM-evidence rules and does not
+replace independent closing verification. See NATIVE_PLAN.md.

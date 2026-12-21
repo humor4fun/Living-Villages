@@ -280,3 +280,43 @@ writers or read-only report verification. Existing output reuse is still rejecte
 at each actual launch. Historical specs/freezes are not edited or upgraded;
 changed helper/source heads need fresh review and gates. All independent final
 guards and source/context isolation obligations remain unchanged.
+
+## Guard dispatch and full case/JVM evidence audit
+
+Existing `{manifest, sha256}` guard rows still dispatch to `verify_inputs.py`.
+A new explicit host row has exactly `kind: "host_metadata"`, `manifest`, `sha256`,
+`policy`, and `policy_sha256`. The planner statically validates the host snapshot
+and policy using tracked `host_metadata` schema validators, and binds both files.
+It emits `host_metadata.py --manifest ... --manifest-sha256 ... --policy ...
+--policy-sha256 ...` for both host phases. It never converts a host snapshot into
+a raw inventory or drops a host guard. Host runtime paths and bytes must match
+the approved executable/PATH roles. Other raw and ZIP guards keep their original
+verifier. Explicit cache baselines must remain raw typed inventories.
+
+`native_report.py --contract PATH --contract-sha256 SHA` is the read-only full
+case/cap audit ported from the manager's V9 evidence rules. It imports only the
+tracked checker and local support code, never a contract-selected helper or SDK.
+The strict version-1 JSON fields are enumerated in `native_report.FIELDS`:
+source/freeze identity, all immutable bindings, required-case inventory and unit
+sources; Java/JDK/home/temp/daemon paths; requested four-role numeric five-field
+cap tuples (`heap`, `metaspace`, `code`, `direct`, `processors`); three ordered
+compile/unit/server job rows; prefix observers and absence receipt; explicit
+build/report/unit-XML roots, init-script binding, run ID/start and RSS contract.
+Job rows contain `name/config/config_sha256/output/reports`; prefix rows omit
+`reports`. Paths and hashes are data, never repository-local defaults.
+
+The audit retains exact source-derived identities, the complete explicit XML
+file set (no hard-coded 35/37 shortcut), secure fresh XML checks, generated
+registration, actual receipt argv/bindings/bounds, raw hashes, all EOF/cleanup
+conditions, exact actual driver argv plus fresh same-PID daemon context, and
+numeric launcher/unit/server flag tuples. Unit/server markers and actual pinned
+fork commands are required. Duplicate/overridden flags fail. Driver context is
+configuration evidence only: numeric driver flags and effective driver user.home
+remain unproven. This audit does not generate numeric evidence or grant adoption.
+
+Explicit immutable files hash in 1 MiB chunks without the report file limit;
+a 125 MiB Node input is valid. Parsed control JSON is bounded to 8 MiB, individual
+raw logs/daemon context to 64 MiB (and actual observer stream/total bounds), XML
+to 16 MiB. No unbounded general input reader is introduced. Fresh full source and
+native qualification on the changed helper head still requires manager admission;
+existing successful or failed frozen runs are never rewritten.

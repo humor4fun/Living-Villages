@@ -169,3 +169,10 @@ configuration only, never effective driver home, runtime caps, endpoints or
 concurrency. Earlier guard outputs need not be absent when checking later phases;
 HOME/TMPDIR emptiness is a first-writer precondition. Preserve independent final
 checks and require fresh exact-source admission after any helper change.
+
+New native host guards explicitly select host_metadata with a bound snapshot and
+policy; a raw verify_inputs selector must reject host schema during preparation.
+Use tracked native_report for the full case/JVM evidence contract, not a cache-only
+audit script. Large immutable files hash in chunks; control/log/XML readers keep
+finite limits. A report PASS does not replace all independent final guards or
+prove driver numeric flags, effective driver home, endpoints or concurrency.

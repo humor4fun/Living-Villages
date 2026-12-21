@@ -15,11 +15,13 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'test-runner'))
 import canonical_plan as cp
 import jvm_contract
+import native_guards
 
 c = cp.c
 require = c.r.require
 HELPERS = ('tools/java/native_plan.py', 'tools/java/verify-required-cases.py',
-           'tools/test-runner/canonical_plan.py', 'tools/java/jvm_contract.py', *cp.HELPERS)
+           'tools/test-runner/canonical_plan.py', 'tools/java/jvm_contract.py', 'tools/java/native_guards.py',
+           'tools/workflow/host_metadata.py', *cp.HELPERS)
 FIELDS = {'cwd', 'base', 'dependencies', 'bindings', 'guards', 'cache_baseline',
           'executables', 'environment', 'path_directories', 'path_commands',
           'units', 'jobs', 'run_id', 'not_before'}
@@ -178,11 +180,23 @@ def check(plan, prelaunch=True):
     require(isinstance(guards, list) and guards, 'Explicit immutable guards required')
     seen, covered, immutable_roots, immutable_claims = set(), set(), set(), {}
     for row in [*guards, plan['cache_baseline']]:
-        c.inputs.keys(row, ['manifest', 'sha256'])
+        selected = native_guards.kind(row)
         require(row['manifest'] not in seen, 'Duplicate guard')
         seen.add(row['manifest'])
         require(plan['bindings'].get(row['manifest']) == row['sha256'], 'Unbound guard')
-        manifest = c.inputs.load_bound(cp.regular(row['manifest']), row['sha256'])
+        manifest = native_guards.validate(row)
+        if selected == 'host_metadata':
+            require(row in guards, 'Host metadata cannot replace a cache baseline')
+            require(plan['bindings'].get(row['policy']) == row['policy_sha256'], 'Unbound host policy')
+            seen.add(row['policy'])
+            for name, target in zip(native_guards.host.TARGETS, manifest['rows']):
+                expected = plan['executables'].get(name, plan['path_commands'].get(name))
+                require(expected is not None and target['realpath'] == expected and
+                        target['sha256'] == plan['bindings'].get(expected),
+                        'Host/report runtime mismatch: ' + name)
+            # Host comparison remains its own actual runtime helper, never a
+            # fabricated raw inventory or a replacement for original byte guards.
+            continue
         if row in guards or prelaunch:
             c.inputs.verify(manifest)
         if row in guards:
@@ -316,9 +330,12 @@ def commands(plan, config, config_sha, observers, remap=lambda x: x):
     root = Path(plan['cwd'])
     python = plan['executables']['python']
     def guards(rows, phase):
-        return [dict(name=phase + '-' + str(i), platform='linux-native', argv=[python,
-            str(root / 'tools/workflow/verify_inputs.py'), '--manifest', remap(row['manifest']),
-            '--manifest-sha256', row['sha256']]) for i, row in enumerate(rows)]
+        result = []
+        for i, row in enumerate(rows):
+            argv = native_guards.argv(row, python, root)
+            argv = [remap(arg) for arg in argv]
+            result.append(dict(name=phase + '-' + str(i), platform='linux-native', argv=argv))
+        return result
     result = guards([*plan['guards'], plan['cache_baseline']], 'before')
     for job, path in zip(plan['jobs'], observers):
         result.append(dict(name=job['name'], platform='linux-native', argv=[python,
