@@ -44,8 +44,119 @@ def identity(pid):
         return None
 
 
+def preflight(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
+              rss_limit_mib, per_stream_limit_bytes, total_limit_bytes,
+              sample=process_tree, measure_rss=True, contract=None, prelaunch=True):
+    """Read-only actual-call validation, shared by static planners and execution.
+
+    No subprocess, SDK import, directory inventory or callback is executed. Legacy
+    calls retain their schema; strict contracts describe the fixed native route.
+    """
+    def require(ok, message):
+        if not ok:
+            raise ValueError(message)
+    def directory(value):
+        require(isinstance(value, str) and Path(value).is_absolute() and
+                str(Path(value)) == value and '..' not in Path(value).parts,
+                'Noncanonical directory: ' + str(value))
+        p = Path(value)
+        require(p.is_dir() and not p.is_symlink() and
+                all(not a.is_symlink() for a in p.parents), 'Unsafe/missing directory: ' + value)
+        return p
+    require(isinstance(argv, list) and argv and all(isinstance(a, str) and '\x00' not in a for a in argv),
+            'Invalid actual argv')
+    require(Path(cwd).is_absolute() and Path(cwd).is_dir(), 'Absolute existing working directory required')
+    require(all(type(v) in (int, float) and math.isfinite(v) and v > 0
+                for v in (timeout, cleanup_timeout)), 'Finite positive timeout/cleanup bounds required')
+    require(not measure_rss or (type(rss_limit_mib) in (int, float) and
+            math.isfinite(rss_limit_mib) and rss_limit_mib > 0), 'Finite positive RSS bound required')
+    require(all(type(v) is int and v > 0 for v in (per_stream_limit_bytes, total_limit_bytes)),
+            'Output ceilings must be positive integers')
+    require(Path(argv[0]).is_absolute() and Path(node).is_absolute(), 'Absolute executable and Node paths required')
+    require(isinstance(bindings, dict) and argv[0] in bindings and node in bindings,
+            'Actual executable and Node bytes must be bound')
+    for path, expected in bindings.items():
+        require(Path(path).is_absolute() and Path(path).is_file() and digest(Path(path)) == expected,
+                'Input binding mismatch: ' + path)
+    for path in (argv[0], node):
+        require(os.access(path, os.X_OK), 'Nonexecutable actual runtime: ' + path)
+    require(Path(output).is_absolute(), 'Absolute observer output required')
+    if prelaunch:
+        require(not os.path.lexists(output), 'Observer output already exists')
+    # An env -i route declares directories and nested executable bytes even for
+    # legacy observers; signature binding alone cannot establish these facts.
+    environment = {}
+    rest = argv
+    if Path(argv[0]).name == 'env' and len(argv) > 1 and argv[1] == '-i':
+        pos = 2
+        while pos < len(argv) and '=' in argv[pos] and not argv[pos].startswith('-'):
+            key, value = argv[pos].split('=', 1)
+            require(key not in environment, 'Duplicate actual environment key')
+            environment[key] = value
+            pos += 1
+        rest = argv[pos:]
+        require(rest and rest[0] in bindings and Path(rest[0]).is_file() and os.access(rest[0], os.X_OK),
+                'Unbound/nonexecutable nested runtime')
+        for key in ('HOME', 'TMPDIR', 'JAVA_HOME', 'GRADLE_USER_HOME'):
+            if key in environment:
+                directory(environment[key])
+    import shlex
+    tokens = list(rest)
+    for key, value in environment.items():
+        if key in ('JAVA_OPTS', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS', 'GRADLE_OPTS'):
+            tokens.extend(shlex.split(value))
+    roles = {'-Djava.io.tmpdir=': 'TMPDIR', '-Duser.home=': 'HOME',
+             '-Dorg.gradle.java.home=': 'JAVA_HOME', '-Djava.home=': 'JAVA_HOME',
+             '-Dorg.gradle.java.installations.paths=': 'JAVA_HOME', '-PlvTempDir=': 'TMPDIR', '-PlvHomeDir=': 'HOME'}
+    # org.gradle.jvmargs itself contains quoted/spaced -D flags.
+    tokens += [t for a in rest if a.startswith('-Dorg.gradle.jvmargs=')
+               for t in shlex.split(a.split('=', 1)[1])]
+    for token in tokens:
+        for prefix, role in roles.items():
+            if token.startswith(prefix):
+                value = token[len(prefix):]
+                directory(value)
+                require(role not in environment or value == environment[role],
+                        'Embedded Java path disagrees with ' + role)
+    for pos, arg in enumerate(rest):
+        init = None
+        if arg in ('--init-script', '-I'):
+            require(pos + 1 < len(rest), 'Missing init script')
+            init = rest[pos + 1]
+        elif arg.startswith('--init-script='):
+            init = arg.split('=', 1)[1]
+        elif arg.startswith('-I') and len(arg) > 2:
+            init = arg[2:]
+        if init is not None:
+            require(init in bindings and Path(init).is_file(), 'Unbound/missing init script')
+    if contract is not None:
+        require(set(contract) == {'argv', 'environment', 'directories', 'files', 'executables', 'empty_directories'},
+                'Unknown observer contract fields')
+        require(argv == contract['argv'] and environment == contract['environment'], 'Actual argv/environment contract mismatch')
+        directories = {key: directory(value) for key, value in contract['directories'].items()}
+        require(str(directories['cwd']) == cwd, 'Working directory contract mismatch')
+        for role in ('HOME', 'TMPDIR', 'JAVA_HOME', 'GRADLE_USER_HOME'):
+            require(role not in environment or str(directories[role]) == environment[role], 'Directory role mismatch: ' + role)
+        for path in contract['files'] + contract['executables']:
+            p = Path(path)
+            require(path in bindings and p.is_file() and not p.is_symlink() and
+                    all(not a.is_symlink() for a in p.parents), 'Unbound/unsafe declared actual file: ' + path)
+        for path in contract['executables']:
+            require(os.access(path, os.X_OK), 'Nonexecutable declared actual file: ' + path)
+        require(node in contract['executables'] and argv[0] in contract['executables'], 'Missing actual runtime roles')
+        for arg in rest:
+            if arg.startswith('/'):
+                require(arg in contract['files'] or arg in contract['executables'] or
+                        arg in contract['directories'].values(), 'Undeclared actual path: ' + arg)
+        if prelaunch:
+            for role in contract['empty_directories']:
+                require(role in directories and not list(directories[role].iterdir()),
+                        'First-writer directory reused: ' + role)
+    return {'status': 'preflight_validated', 'runtime_execution': 'NOT_RUN'}
+
+
 def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
-            rss_limit_mib, per_stream_limit_bytes, total_limit_bytes, sample=process_tree, measure_rss=True):
+            rss_limit_mib, per_stream_limit_bytes, total_limit_bytes, sample=process_tree, measure_rss=True, contract=None):
     """Capture to private pipes, reap the launched child, then seal logs and receipt.
 
     bindings is an explicit absolute-path/SHA256 mapping supplied by a frozen
@@ -54,20 +165,10 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
     """
     if sys.platform != 'linux' or not Path('/proc/self/status').is_file():
         raise ValueError('Linux /proc required')
-    if not Path(cwd).is_absolute() or not Path(cwd).is_dir():
-        raise ValueError('Absolute existing working directory required')
-    if not all(math.isfinite(v) and v > 0 for v in (timeout, cleanup_timeout)) or (
-            measure_rss and (rss_limit_mib is None or not math.isfinite(rss_limit_mib) or rss_limit_mib <= 0)):
-        raise ValueError('Finite positive timeout/cleanup/RSS bounds required')
-    if not all(type(v) is int and v > 0 for v in (per_stream_limit_bytes, total_limit_bytes)):
-        raise ValueError('Output ceilings must be strictly positive integers in bytes')
-    if not argv or not Path(argv[0]).is_absolute() or not Path(node).is_absolute():
-        raise ValueError('Absolute executable and Node paths required')
-    if not bindings or str(Path(argv[0])) not in bindings or node not in bindings:
-        raise ValueError('Executable and Node bytes must be bound')
-    for path, expected in bindings.items():
-        if not Path(path).is_absolute() or digest(Path(path)) != expected:
-            raise ValueError('Input binding mismatch: ' + path)
+    preflight(argv, cwd, output, bindings=bindings, node=node, timeout=timeout,
+              cleanup_timeout=cleanup_timeout, rss_limit_mib=rss_limit_mib,
+              per_stream_limit_bytes=per_stream_limit_bytes,
+              total_limit_bytes=total_limit_bytes, measure_rss=measure_rss, contract=contract)
     if not measure_rss:
         sample = descendants
     output = Path(output)
@@ -245,6 +346,8 @@ def observe(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
                   sampling_limits='Sampled RSS can double-count shared pages and miss short-lived peaks; no host-wide claim',
                   logs={name: {'path': name + '.log', 'sha256': digest(output / (name + '.log'))}
                         for name in logs})
+    if contract is not None:
+        result['requested_contract'] = contract
     if code == 0 and not output_overflow and not errors and unchanged and cleanup_complete and sampling_complete and eof and not residual:
         result['status'] = 'passed'
     if not measure_rss:

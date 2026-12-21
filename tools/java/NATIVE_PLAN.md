@@ -244,3 +244,39 @@ The fixtures use private synthetic Git checkouts and fake executables; a process
 guard permits only read-only Git during preparation/validation/report operations.
 Workflow host fingerprinting is fixed only in the fixture. Both motivating
 regressions and source-derived report failures are negative cases.
+
+## Typed JVM roles and actual observer preflight
+
+New specifications may add `jvm_caps`, an object with exactly `launcher`,
+`driver`, `unit`, and `server` integer MiB values (32 through 65536). Omitting it
+retains the existing spec/argv form. The adapter derives fixed `JAVA_OPTS`,
+`org.gradle.jvmargs`, `lvUnitMaxHeapMiB`, and `lvServerMaxHeapMiB` options; it
+accepts no extra environment, JVM argument string, init-script hook or agent.
+Unit/server home and temporary properties use the declared HOME/TMPDIR. The
+profile provisioner accepts the same optional typed object for new plans.
+
+These are **requested** caps and paths. Static validation imports no SDK and
+runs no Java or Gradle. The reported contract binds the approved Java executable
+and JDK directory, but its effective-runtime field stays UNOBSERVED. In
+particular Gradle may strip driver `user.home`; no effective driver-home proof
+is inferred. Qualify actual launcher/driver/test/server processes and artifacts
+under a separate native grant. Existing case/report, endpoint and concurrency
+gates remain mandatory.
+
+`observe.preflight` is the shared read-only actual-call validator used by the
+observer and static native/ordinary planners. It checks actual argv[0] and Node
+bindings, explicit files/executable modes, env-i nested launchers, HOME/TMPDIR,
+embedded Java temporary/home/JDK options and bound init paths. Typed native
+observers also carry the derived fixed argv/environment/directory/file contract.
+Controller dependencies must be declared as immutable bindings: stale bytes
+fail without importing or executing them. Unknown path/file entries in a strict
+contract fail. This validates the declared closure, not automatic SDK or import
+discovery.
+
+Output freshness applies to the command being admitted, not every directory
+beneath an evidence parent: earlier before-guard outputs may already exist.
+HOME/TMPDIR emptiness applies to the compile first writer, not later unit/server
+writers or read-only report verification. Existing output reuse is still rejected
+at each actual launch. Historical specs/freezes are not edited or upgraded;
+changed helper/source heads need fresh review and gates. All independent final
+guards and source/context isolation obligations remain unchanged.

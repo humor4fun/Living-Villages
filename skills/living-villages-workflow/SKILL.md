@@ -160,3 +160,12 @@ manually frozen/reviewed actual argv, not candidate-adapter self-validation. Aft
 adoption the candidate helper's checkout location is normal, not another defect. Adoption needs full own/exact combined gates, review and confirmed merge;
 retain historical plans. Native scheduling/JVM policy, worker messaging/integration,
 artifacts and releases are outside this adapter.
+
+For new typed native plans, use the optional four-role `jvm_caps` contract in
+`tools/java/NATIVE_PLAN.md`. Actual observer preflight is shared between runtime
+and static validation; bind the actual executable, Node, controller dependencies,
+SDK roles and embedded path inputs. Static success proves declared requested
+configuration only, never effective driver home, runtime caps, endpoints or
+concurrency. Earlier guard outputs need not be absent when checking later phases;
+HOME/TMPDIR emptiness is a first-writer precondition. Preserve independent final
+checks and require fresh exact-source admission after any helper change.

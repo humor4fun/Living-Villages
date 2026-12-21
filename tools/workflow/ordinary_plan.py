@@ -338,6 +338,7 @@ def validate(handoff_path, handoff_sha):
             c.inputs.no_link_parents(result)
             require(result == result.resolve() and not result.is_symlink() and
                     str(result) not in outputs and not result.exists(), 'Duplicate/stale observer output')
+            c.observe.preflight(**config)
             outputs.add(str(result))
     actual_plans = {}
     frozen_paths = set()

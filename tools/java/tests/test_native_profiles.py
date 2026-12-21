@@ -91,6 +91,20 @@ class Profiles(unittest.TestCase):
         self.assertTrue(all(not Path(path).exists() for path in self.config['paths'].values()))
         self.assertFalse((self.root / 'one.plan.json').exists())
 
+    def test_typed_role_caps_and_report_runtime_contract(self):
+        self.config['jvm_caps'] = dict(launcher=96, driver=192, unit=256, server=384)
+        for path in [*self.config['commands'].values(), self.config['jdk'] + '/bin/java']:
+            Path(path).chmod(0o700)
+        plan, _ = self.prepare()
+        p.verify(plan)
+        self.assertIn('-Xmx96m', plan['environment']['JAVA_OPTS'])
+        self.assertIn('-PlvUnitMaxHeapMiB=256', plan['argv'])
+        self.assertIn('-PlvServerMaxHeapMiB=384', plan['argv'])
+        self.assertIn('UNPROVEN', plan['jvm_contract']['driver_user_home'])
+        plan['jvm_contract']['approved_jdk'] = str(self.root / 'foreign-jdk')
+        with self.assertRaisesRegex(ValueError, 'JVM report/runtime'):
+            p.verify(plan)
+
     def test_declared_file_leaf_alias_and_pinned_target_prepare(self):
         alias, target = self.add_readonly_alias(relative=True)
         before = (os.readlink(alias), target.read_bytes(), target.stat().st_mode)

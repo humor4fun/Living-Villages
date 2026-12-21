@@ -358,3 +358,14 @@ and exact required-case checker. Preparation runs no build/server and grants no
 slot. Its first implementation is fixture-qualified only; actual clean-home,
 endpoint and concurrency qualification remain separate master-granted work.
 Keep active/historical plans and held inputs unchanged.
+
+## Shared actual-observer preflight
+
+`observe.preflight` validates actual executable/Node binding requirements and
+read-only filesystem/environment facts before the observer reserves output.
+Native and ordinary static validators call the same implementation on the
+actual generated or frozen observer kwargs; Python signature compatibility alone
+is insufficient. Typed JVM roles and their requested-versus-effective limits are
+documented in [the native adapter](../java/NATIVE_PLAN.md). This is neither
+runtime qualification nor permission to rewrite a historical freeze or skip an
+independent closing guard.

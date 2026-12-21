@@ -259,3 +259,13 @@ python3 -B -m unittest discover -s tools/java/tests -p test_native_profiles.py
 
 They prove preparation/guard rejection behavior, not shell closure, resolution,
 native gameplay, endpoint isolation, concurrency, speedup or platform acceptance.
+
+New configs may optionally include `jvm_caps` with exactly `launcher`, `driver`,
+`unit`, and `server` integer MiB values in 32..65536. This derives only fixed
+launcher/driver options and typed Gradle unit/server properties. Cap-less v1
+configs retain their existing argv/env. Typed plans record requested caps and
+approved Java/JDK paths; report-contract drift fails verification. Effective
+runtime propagation remains UNOBSERVED, including driver user.home, until actual
+admitted evidence exists. No arbitrary JVM flags, environment injection or init
+scripts are enabled. Shared observer preflight validates typed actual files,
+directories and bindings before any capture reservation or runtime launch.

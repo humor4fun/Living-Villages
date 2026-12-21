@@ -36,7 +36,18 @@ processResources {
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
+// Typed profile caps are requested per JVM role; runtime observation remains a gate.
+def profileHeap = { String property ->
+    def value = providers.gradleProperty(property).get()
+    if (!(value ==~ /[0-9]+/) || value.toBigInteger() < 32 || value.toBigInteger() > 65536) {
+        throw new GradleException("Invalid profile heap MiB: ${property}")
+    }
+    return value + 'm'
+}
 test {
+    if (providers.gradleProperty('lvUnitMaxHeapMiB').isPresent()) {
+        maxHeapSize = profileHeap('lvUnitMaxHeapMiB')
+    }
     useJUnitPlatform()
     if (providers.gradleProperty('lvTempDir').isPresent()) {
         systemProperty 'java.io.tmpdir', providers.gradleProperty('lvTempDir').get()
@@ -76,6 +87,9 @@ loom {
     runs {
         gameTest {
             server()
+            if (providers.gradleProperty('lvServerMaxHeapMiB').isPresent()) {
+                vmArg "-Xmx${profileHeap('lvServerMaxHeapMiB')}"
+            }
             name 'Living Villages native game tests'
             vmArg '-Dfabric-api.gametest'
             if (providers.gradleProperty('lvTempDir').isPresent()) {

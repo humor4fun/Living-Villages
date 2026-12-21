@@ -14,11 +14,13 @@ import sys
 
 sys.dont_write_bytecode = True
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / 'test-runner'))
 sys.path.insert(0, str(HERE.parent / 'workflow'))
 import runner
 import verify_inputs as inputs
 import observe
+import jvm_contract
 spec = importlib.util.spec_from_file_location('required_cases', HERE / 'verify-required-cases.py')
 required = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(required)
@@ -84,7 +86,9 @@ def verified_input_paths(rows):
 
 
 def validate(config, *, plan_path=None):
-    inputs.keys(config, ['version', 'source', 'base', 'paths', 'guards', 'commands', 'jdk', 'gradle', 'seeds', 'limits'])
+    inputs.keys(config, {'version', 'source', 'base', 'paths', 'guards', 'commands', 'jdk', 'gradle', 'seeds', 'limits'} | ({'jvm_caps'} if 'jvm_caps' in config else set()))
+    if 'jvm_caps' in config:
+        jvm_contract.validate(config['jvm_caps'])
     require(type(config['version']) is int and config['version'] == 1, 'unsupported config')
     source = absolute(config['source'])
     require(source.is_dir(), 'missing source')
@@ -131,6 +135,11 @@ def validate(config, *, plan_path=None):
     for name, path in commands.items():
         require(name and Path(name).name == name and name not in ('.', '..', 'java'), 'unsafe command name')
         pinned_file(path)
+        if 'jvm_caps' in config:
+            require(os.access(path, os.X_OK), 'nonexecutable typed command: ' + name)
+    if 'jvm_caps' in config:
+        require(os.access(jdk / 'bin/java', os.X_OK), 'nonexecutable typed Java')
+        require(os.access(gradle, os.R_OK), 'unreadable typed Gradle script')
     destinations = set()
     for seed in config['seeds']:
         inputs.keys(seed, ['input', 'destination'])
@@ -184,6 +193,9 @@ def execution(config, paths):
             '-Dorg.gradle.java.installations.paths=' + config['jdk'],
             '-PlvTempDir=' + str(paths['temp']), '-PlvHomeDir=' + str(paths['home']),
             '-PlvBuildDir=' + str(paths['build']), '-PlvGameDir=' + str(paths['world']), '-PlvReportsDir=' + str(paths['reports']), 'check']
+    if 'jvm_caps' in config:
+        env['JAVA_OPTS'], extra = jvm_contract.options(config['jvm_caps'], str(paths['home']), str(paths['temp']))
+        argv[-1:-1] = extra
     return env, argv
 
 
@@ -240,6 +252,9 @@ def prepare(config_path, config_sha, output):
             'environment': env, 'argv': argv, 'required_cases': cases,
             'prepared_inventory': mutable_inventory(paths),
             'endpoint_status': 'UNQUALIFIED: pinned Fabric redirects to TestServer; native endpoint observation still required'}
+    if 'jvm_caps' in config:
+        plan['jvm_contract'] = jvm_contract.report(config['jvm_caps'], str(Path(config['jdk']) / 'bin/java'),
+            config['jdk'], str(paths['home']), str(paths['temp']))
     require(runner.source_identity(source) == identity, 'source changed during preparation')
     validate(config, plan_path=output)
     require(plan_parent_identity(output) == parent_identity, 'plan parent changed during preparation')
@@ -248,10 +263,16 @@ def prepare(config_path, config_sha, output):
 
 
 def verify(plan):
-    inputs.keys(plan, ['version', 'config', 'config_sha256', 'source', 'environment', 'argv', 'required_cases', 'prepared_inventory', 'endpoint_status'])
+    inputs.keys(plan, {'version', 'config', 'config_sha256', 'source', 'environment', 'argv', 'required_cases', 'prepared_inventory', 'endpoint_status'} | ({'jvm_contract'} if 'jvm_contract' in plan else set()))
     require(plan['version'] == 1, 'unsupported plan')
     config = bound(plan['config'], plan['config_sha256'])
     source, paths = validate(config)
+    if 'jvm_caps' in config:
+        require(plan.get('jvm_contract') == jvm_contract.report(config['jvm_caps'],
+            str(Path(config['jdk']) / 'bin/java'), config['jdk'], str(paths['home']), str(paths['temp'])),
+            'JVM report/runtime contract mismatch')
+    else:
+        require('jvm_contract' not in plan, 'Unexpected JVM contract')
     env, argv = execution(config, paths)
     require(plan['environment'] == env and plan['argv'] == argv, 'changed execution configuration')
     require(runner.source_identity(source) == plan['source'], 'source changed')
@@ -272,7 +293,7 @@ def execute(plan_path, plan_sha, admission_reference):
     config, paths = verify(plan)
     require(mutable_inventory(paths) == plan['prepared_inventory'], 'profile changed since preparation')
     require(Path(sys.executable).resolve() == Path(config['commands']['python3']), 'launcher Python mismatch')
-    for tool in (Path(__file__), Path(runner.__file__), Path(observe.__file__), Path(inputs.__file__), Path(required.__file__)):
+    for tool in (Path(__file__), Path(runner.__file__), Path(observe.__file__), Path(inputs.__file__), Path(required.__file__), Path(jvm_contract.__file__)):
         relative = tool.relative_to(HERE.parent.parent)
         require(plan['source']['files'].get(str(relative)) == runner.digest(tool), 'launcher/tool source mismatch')
     # No inherited injection variables, Gradle init homes, PATH tools or Java options.
@@ -282,11 +303,23 @@ def execute(plan_path, plan_sha, admission_reference):
         manifest = inputs.load_bound(guard['manifest'], guard['sha256'])
         bindings[guard['manifest']] = guard['sha256']
         bindings.update({row['path']: row['sha256'] for row in manifest['inventory'] if row['kind'] == 'file'})
+    contract = None
+    if 'jvm_caps' in config:
+        script = str(paths['project'] / 'tools/java/gradle.sh')
+        bindings[script] = plan['source']['files']['tools/java/gradle.sh']
+        contract = dict(argv=plan['argv'], environment={},
+            directories={'cwd': str(paths['project']), **{k: str(v) for k, v in paths.items()},
+                         'HOME': str(paths['home']), 'TMPDIR': str(paths['temp']),
+                         'JAVA_HOME': config['jdk'], 'GRADLE_USER_HOME': str(paths['gradle_home'])},
+            files=[script, config['gradle']],
+            executables=[config['commands']['bash'], config['commands']['node'], config['commands']['python3'],
+                         str(Path(config['jdk']) / 'bin/java')], empty_directories=['HOME', 'TMPDIR'])
     try:
         os.environ.clear()
         os.environ.update(plan['environment'])
         result = observe.observe(plan['argv'], paths['project'], paths['reports'] / 'capture', bindings=bindings,
-                                 node=config['commands']['node'], measure_rss=False, rss_limit_mib=None, **config['limits'])
+                                 node=config['commands']['node'], measure_rss=False, rss_limit_mib=None,
+                                 **({'contract': contract} if contract is not None else {}), **config['limits'])
     finally:
         os.environ.clear()
         os.environ.update(previous)

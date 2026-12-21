@@ -14,15 +14,16 @@ import time
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'test-runner'))
 import canonical_plan as cp
+import jvm_contract
 
 c = cp.c
 require = c.r.require
 HELPERS = ('tools/java/native_plan.py', 'tools/java/verify-required-cases.py',
-           'tools/test-runner/canonical_plan.py', *cp.HELPERS)
+           'tools/test-runner/canonical_plan.py', 'tools/java/jvm_contract.py', *cp.HELPERS)
 FIELDS = {'cwd', 'base', 'dependencies', 'bindings', 'guards', 'cache_baseline',
           'executables', 'environment', 'path_directories', 'path_commands',
           'units', 'jobs', 'run_id', 'not_before'}
-OPTIONAL_FIELDS = {'project_cache_dir'}
+OPTIONAL_FIELDS = {'project_cache_dir', 'jvm_caps'}
 # Reviewed Linux Bash route for the regular Gradle 8.12.1 launcher. xargs uses
 # external echo when no command is supplied. This is a supported-template
 # contract, not a shell parser or automatic discovery of executable closure.
@@ -133,6 +134,8 @@ def path_contract(plan, rows):
 
 def check(plan, prelaunch=True):
     c.inputs.keys(plan, FIELDS | {'source', 'inventory'} | (set(plan) & OPTIONAL_FIELDS))
+    if 'jvm_caps' in plan:
+        jvm_contract.validate(plan['jvm_caps'])
     root = c.inputs.path_name(plan['cwd'])
     require(root.is_absolute() and root == root.resolve(), 'Noncanonical checkout')
     require(c.r.source_identity(root) == plan['source'], 'Source changed')
@@ -267,6 +270,9 @@ def check(plan, prelaunch=True):
             'Mutable/private path overlaps immutable closure')
     require(all(a != b and not a.is_relative_to(b) and not b.is_relative_to(a)
                 for i, a in enumerate(paths) for b in paths[i+1:]), 'Overlapping outputs/cache/temp')
+    # Validate every generated actual observer, not just Python signature shape.
+    for job in plan['jobs']:
+        c.observe.preflight(**observer(plan, job), prelaunch=prelaunch)
     return plan
 
 
@@ -282,16 +288,28 @@ def preparation_isolation(plan, output):
 
 def observer(plan, job):
     e = plan['executables']
-    return dict(argv=[e['env'], '-i', *[k + '=' + v for k, v in sorted(plan['environment'].items())],
-                      e['bash'], e['gradle'], '--offline', '--no-daemon', '--max-workers=1',
-                      '-Djava.io.tmpdir=' + plan['environment']['TMPDIR'],
-                      '-Dorg.gradle.java.home=' + plan['environment']['JAVA_HOME'],
-                      '--project-dir', plan['cwd'] + '/java',
-                      *(['--project-cache-dir', plan['project_cache_dir']] if 'project_cache_dir' in plan else []),
-                      *job['tasks']],
-                cwd=plan['cwd'], output=job['output'], bindings=plan['bindings'], node=e['node'],
-                measure_rss=False, rss_limit_mib=None,
-                **{k: job[k] for k in ('timeout', 'cleanup_timeout', 'per_stream_limit_bytes', 'total_limit_bytes')})
+    env = dict(plan['environment'])
+    extra = []
+    if 'jvm_caps' in plan:
+        env['JAVA_OPTS'], extra = jvm_contract.options(plan['jvm_caps'], env['HOME'], env['TMPDIR'])
+    argv = [e['env'], '-i', *[k + '=' + v for k, v in sorted(env.items())],
+            e['bash'], e['gradle'], '--offline', '--no-daemon', '--max-workers=1',
+            '-Djava.io.tmpdir=' + env['TMPDIR'], '-Dorg.gradle.java.home=' + env['JAVA_HOME'],
+            '--project-dir', plan['cwd'] + '/java',
+            *(['--project-cache-dir', plan['project_cache_dir']] if 'project_cache_dir' in plan else []),
+            *extra, *job['tasks']]
+    result = dict(argv=argv, cwd=plan['cwd'], output=job['output'], bindings=plan['bindings'], node=e['node'],
+                  measure_rss=False, rss_limit_mib=None,
+                  **{k: job[k] for k in ('timeout', 'cleanup_timeout', 'per_stream_limit_bytes', 'total_limit_bytes')})
+    if 'jvm_caps' in plan:
+        directories = {'cwd': plan['cwd'], 'project': plan['cwd'] + '/java',
+                       **{k: env[k] for k in ('HOME', 'TMPDIR', 'JAVA_HOME', 'GRADLE_USER_HOME')}}
+        if 'project_cache_dir' in plan:
+            directories['project_cache'] = plan['project_cache_dir']
+        result['contract'] = dict(argv=argv, environment=env, directories=directories,
+            files=[e['gradle']], executables=sorted(p for role, p in e.items() if role != 'gradle'),
+            empty_directories=['HOME', 'TMPDIR'] if job['name'] == 'compile' else [])
+    return result
 
 
 def commands(plan, config, config_sha, observers, remap=lambda x: x):
@@ -381,12 +399,17 @@ def validate(path, sha):
     for job, path in zip(plan['jobs'], observers):
         actual = remap(str(path))
         h = frozen['tools_sha256'].get(actual)
-        require(h is not None and c.load(cp.regular(actual), h) == observer(plan, job),
-                'Actual observer config mismatch')
+        actual_observer = c.load(cp.regular(actual), h) if h is not None else None
+        require(actual_observer == observer(plan, job), 'Actual observer config mismatch')
+        c.observe.preflight(**actual_observer)
     allowed = set(plan['bindings']) | {str(parent / 'native.json'), *map(str, observers)}
     require(set(copied) <= allowed, 'Undeclared frozen input closure')
-    return {'status': 'static_validated', 'freeze_sha256': sha, 'head': plan['source']['head'],
+    result = {'status': 'static_validated', 'freeze_sha256': sha, 'head': plan['source']['head'],
             'tree': plan['source']['tree'], 'admission': 'external; no native commands executed'}
+    if 'jvm_caps' in plan:
+        result['jvm_contract'] = jvm_contract.report(plan['jvm_caps'], plan['executables']['java'],
+            plan['environment']['JAVA_HOME'], plan['environment']['HOME'], plan['environment']['TMPDIR'])
+    return result
 
 
 def reports(plan):
@@ -401,6 +424,8 @@ def reports(plan):
         for key in ('argv', 'cwd', 'bindings', 'timeout', 'cleanup_timeout',
                     'per_stream_limit_bytes', 'total_limit_bytes'):
             require(raw[key] == wanted[key], 'Observer receipt binding mismatch')
+        if 'contract' in wanted:
+            require(raw.get('requested_contract') == wanted['contract'], 'Observer requested contract mismatch')
         require(raw['status'] == 'passed' and raw['exit_code'] == 0 and not raw['errors'] and
                 raw['binding_unchanged'] and raw['cleanup_complete'] and raw['captured_eof'] and
                 raw['captured_output_complete'] and not raw['output_overflow'] and

@@ -441,6 +441,39 @@ class NativePlanTests(unittest.TestCase):
         path.write_text(json.dumps(frozen))
         return p.c.r.digest(path)
 
+    def test_typed_caps_all_roles_actual_observer_and_requested_report(self):
+        self.spec['jvm_caps'] = dict(launcher=96, driver=192, unit=256, server=384)
+        self.prepare()
+        frozen = self.freeze()
+        result = p.validate(frozen, p.c.r.digest(frozen))
+        self.assertEqual(result['jvm_contract']['requested_max_heap_mib'], self.spec['jvm_caps'])
+        self.assertIn('UNPROVEN', result['jvm_contract']['driver_user_home'])
+        plan = json.loads((self.output / 'native.json').read_text())
+        o = p.observer(plan, plan['jobs'][0])
+        self.assertIn('JAVA_OPTS=-Xmx96m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertIn('-Dorg.gradle.jvmargs=-Xmx192m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertIn('-PlvUnitMaxHeapMiB=256', o['argv'])
+        self.assertIn('-PlvServerMaxHeapMiB=384', o['argv'])
+        self.assertEqual(p.c.observe.preflight(**o)['runtime_execution'], 'NOT_RUN')
+
+    def test_caps_reject_arbitrary_options_and_report_runtime_paths(self):
+        for caps in ({'launcher': '64m -javaagent:evil'},
+                     dict(launcher=True, driver=64, unit=64, server=64),
+                     dict(launcher=64, driver=0, unit=64, server=64),
+                     dict(launcher=64, driver=64, unit=64, server=64, extra='--bad')):
+            with self.subTest(caps=caps), self.assertRaises(ValueError):
+                p.jvm_contract.validate(caps)
+        with self.assertRaisesRegex(ValueError, 'quoting'):
+            p.jvm_contract.options(dict(launcher=64, driver=64, unit=64, server=64), '/safe', '/tmp/$(id)')
+        spec = copy.deepcopy(self.spec)
+        spec['environment']['JAVA_HOME'] = str(self.home / 'wrong-jdk')
+        with self.assertRaisesRegex(ValueError, 'JAVA_HOME'):
+            p.prepare(spec, self.output)
+        spec = copy.deepcopy(self.spec)
+        spec['jobs'][1]['reports'][0]['path'] = str(self.home / 'jdk' / 'unit.xml')
+        with self.assertRaisesRegex(ValueError, 'Report outside'):
+            p.prepare(spec, self.output)
+
     def test_positive_actual_copied_configs_and_no_execution(self):
         self.prepare()
         freeze = self.freeze()
