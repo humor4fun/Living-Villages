@@ -1,0 +1,2229 @@
+{
+  "schema": 2,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "tests/native/tailor-restart-bedrock.js",
+  "files": [
+    {
+      "path": "packs/living_villages_bp/scripts/architectural-details.js",
+      "target": "packs/living_villages_bp/scripts/architectural-details.js",
+      "sha256": "63ffc1c604d2c891fd2097ade0e6bdf435ce763bd55d85b7bc206bec1624984f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/architectural-materials.js",
+      "target": "packs/living_villages_bp/scripts/architectural-materials.js",
+      "sha256": "c5ccad4e142509896d2052c942bb7c8f65a052b63ada9760b18ab509bd4f8c5b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/architecture-catalog.js",
+      "target": "packs/living_villages_bp/scripts/architecture-catalog.js",
+      "sha256": "e423dd18da2a31cc5ecdc6392481ea75138484c67e94483b855c24fb39682567"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/architecture.js",
+      "target": "packs/living_villages_bp/scripts/architecture.js",
+      "sha256": "ef2951db0c88fd908484309a563fb7e2196619c8e173e4f63ca564710f4f3e10"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/autonomy.js",
+      "target": "packs/living_villages_bp/scripts/autonomy.js",
+      "sha256": "48e19e75fc60c141e278debea1a609ccd1ddcb7e842d44b68b474388bd465495"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/baker-custody.js",
+      "target": "packs/living_villages_bp/scripts/baker-custody.js",
+      "sha256": "17d89e94629bdc62198af54c2ba6301130f088446f6ebf93e616bdf52214745f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/baker.js",
+      "target": "packs/living_villages_bp/scripts/baker.js",
+      "sha256": "5ccc1371d111957b77ac5c0325540d1528599b366a2411f53cbf95280a99e1d6"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/biome-runtime.js",
+      "target": "packs/living_villages_bp/scripts/biome-runtime.js",
+      "sha256": "d2a0962d7a97efda81510bf85167e0ba138c2c0f48763d6b80514a865906766c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/block-states.js",
+      "target": "packs/living_villages_bp/scripts/block-states.js",
+      "sha256": "66d20a8e0932a38cae18284f2a0d15626af9c6cf98551a70d6722b9f2f9f42bd"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/blueprints.js",
+      "target": "packs/living_villages_bp/scripts/blueprints.js",
+      "sha256": "89982a3afca815e2fd9971553700e1ab4099f469a91b10da22e1a0d52b1f47d1"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/bridge-geometry.js",
+      "target": "packs/living_villages_bp/scripts/bridge-geometry.js",
+      "sha256": "10ecebc4c8516be7a3b16404b75b64c7496036715de1675027ef317911408cdf"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/bridges-runtime.js",
+      "target": "packs/living_villages_bp/scripts/bridges-runtime.js",
+      "sha256": "7395c694e5acd508e3cf5c75616cda6bf4120fd439525f9c6ebfed7ea2f46fa2"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/building-info.js",
+      "target": "packs/living_villages_bp/scripts/building-info.js",
+      "sha256": "c057ef4b2dc95629dd397721184499cfe5220419a6511c6ea8d297c3393b3751"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/building-lighting.js",
+      "target": "packs/living_villages_bp/scripts/building-lighting.js",
+      "sha256": "99c054c18e0d2faa9ec0cae2cf423c688209710b07aface3985e48bf82e55e7f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/building-plaques.js",
+      "target": "packs/living_villages_bp/scripts/building-plaques.js",
+      "sha256": "535fdf93ac5875488315f6ca4574b9c50dac45a05b035d8fb8d10533465a7494"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/building-safety.js",
+      "target": "packs/living_villages_bp/scripts/building-safety.js",
+      "sha256": "3a1fc1897bfb25f33768c524e275307adf373a5420cbd7c0f83485e774240d9f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/caravans-runtime.js",
+      "target": "packs/living_villages_bp/scripts/caravans-runtime.js",
+      "sha256": "7acc1458efd5b34c86e82cda66995aa2952a2c32e940cedf0838efff0e2bac8a"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/caravans.js",
+      "target": "packs/living_villages_bp/scripts/caravans.js",
+      "sha256": "ac3eb39dad7ad09113f09af6904897236062a03ae52ea05bb78329e553cdf4ac"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/civic.js",
+      "target": "packs/living_villages_bp/scripts/civic.js",
+      "sha256": "714acfc50e0af7a29d8f5176309343d4071ba80423e4eb8400fa7774c9224f3b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/clinic.js",
+      "target": "packs/living_villages_bp/scripts/clinic.js",
+      "sha256": "e1b869896e026a8e4b979fa2b7c69ae7b6ab77ff28c042a32c100a16f3e4fc8d"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/decorations.js",
+      "target": "packs/living_villages_bp/scripts/decorations.js",
+      "sha256": "e8e7f2e48b2fd7abd2d4115acc11e7416a3140f7fa4ae561219424c0998d83cd"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/defensive-architecture.js",
+      "target": "packs/living_villages_bp/scripts/defensive-architecture.js",
+      "sha256": "2c9bc0e665ca3aa01e1a11d6821a826eae6fa2f8931ff580600d37f13845f1b4"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/design-index.js",
+      "target": "packs/living_villages_bp/scripts/design-index.js",
+      "sha256": "45f40b2b4df7e4cb7a28988b86c6f76ff0d4e8251c9bdfdedf4ba88a62ec3d02"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/design-metadata.js",
+      "target": "packs/living_villages_bp/scripts/design-metadata.js",
+      "sha256": "595f793721c1869102afd90e22e94c09989900d74a166e2e0e77f48453b7575f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/domain.js",
+      "target": "packs/living_villages_bp/scripts/domain.js",
+      "sha256": "8ed240756a8217e7006be355c24987a35d4a344e28d081c57de685592e317aa5"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/economy.js",
+      "target": "packs/living_villages_bp/scripts/economy.js",
+      "sha256": "1519c6f445136d5bddbdc383a9667eec789dbf901b3503efcd66bb4420ef0881"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/factions.js",
+      "target": "packs/living_villages_bp/scripts/factions.js",
+      "sha256": "851398bf203a20ffa2948946f5919a0b1e5a7f64af2ad327135be2752a12cb49"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/farmer-custody.js",
+      "target": "packs/living_villages_bp/scripts/farmer-custody.js",
+      "sha256": "0e6da8a6432f6ef31cd7f6ade5426c0238f90d7d6a568aa7b5765303684c321e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/farmer-plan.js",
+      "target": "packs/living_villages_bp/scripts/farmer-plan.js",
+      "sha256": "36e1931f1b69f17be07d6503985b196f6fb02f24109cdb3623e9bfef425da520"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/gardener.js",
+      "target": "packs/living_villages_bp/scripts/gardener.js",
+      "sha256": "52b9a4d91bdfc2fae1937bd97c101f4fb3fcc96bb200b7c2946df682066c278e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/gravestones-runtime.js",
+      "target": "packs/living_villages_bp/scripts/gravestones-runtime.js",
+      "sha256": "d62b31da2fee95c4a690b0e75dcdbc4f85b9dd207ec2de460f6484b81733d36e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/hostile-markers.js",
+      "target": "packs/living_villages_bp/scripts/hostile-markers.js",
+      "sha256": "4ba409b3c9281530cc0d7d603b3497dd392b541886d4fd57ee9202403b14e6db"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/hostile-sites.js",
+      "target": "packs/living_villages_bp/scripts/hostile-sites.js",
+      "sha256": "8da697a6216307d87b3319bdc7032a32275576f2c38f61e821fe2f56105578df"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/housing.js",
+      "target": "packs/living_villages_bp/scripts/housing.js",
+      "sha256": "c7281d5fd31057f9b9c96008c7c7e3999aa0b60e17463dccaeee982238843511"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/infrastructure.js",
+      "target": "packs/living_villages_bp/scripts/infrastructure.js",
+      "sha256": "8e34d0cda9d7223511b60eb5a69f9e10bef8188fd9f8b083f39a164a9cd2f93c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/jobs.js",
+      "target": "packs/living_villages_bp/scripts/jobs.js",
+      "sha256": "21b93e505ad58ade0c19acfce92ed3eb98fae3fb2dce5a21426c1dfa804628cc"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/journal.js",
+      "target": "packs/living_villages_bp/scripts/journal.js",
+      "sha256": "e265ac1cb743cb6579e18118eb08e39b18f25af54228e686b89cecbc8e4882dc"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/light-paver.js",
+      "target": "packs/living_villages_bp/scripts/light-paver.js",
+      "sha256": "e1bb67b452bbb7270704f242437b55ed734c954c6cc119615d819200d5793e27"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/lighting.js",
+      "target": "packs/living_villages_bp/scripts/lighting.js",
+      "sha256": "4ee7cfed15bd0a0f054761e37c8ecefb9ba268b38e280aeaeb57d2143a9ee0a0"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/local-materials.js",
+      "target": "packs/living_villages_bp/scripts/local-materials.js",
+      "sha256": "adacdbb3c8c0672a35b5a9519ac64440fcb952644d1b0e3e907bdf184364f54f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/loot-runtime.js",
+      "target": "packs/living_villages_bp/scripts/loot-runtime.js",
+      "sha256": "928b8ea08b261807864d04d763580c38128dc52979d39b14e19aeec55fecbd5b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/machinery-runtime.js",
+      "target": "packs/living_villages_bp/scripts/machinery-runtime.js",
+      "sha256": "179c0d59ac4c8c6f37e3fd1b776a0ea8c1f69e18ff5f707e6497190473a69dcd"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/machinery.js",
+      "target": "packs/living_villages_bp/scripts/machinery.js",
+      "sha256": "cbc11370aae834f34eb1a59bcc7598c1d0fdfe4a23e5bdd99ffb2d37a3894d10"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/main.js",
+      "target": "packs/living_villages_bp/scripts/main.js",
+      "sha256": "2202f50223784609bc9f82a918c1c6b0e6aef9a3912723729c129e34db36db12"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/mega-catalog.js",
+      "target": "packs/living_villages_bp/scripts/mega-catalog.js",
+      "sha256": "1dbd93ffa27b639ea4f12e4cd177c2e32f020ece57d98efef1560144dbb72b7a"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/mega-structures.js",
+      "target": "packs/living_villages_bp/scripts/mega-structures.js",
+      "sha256": "b04a3b4b167dd4f55ac14e1d59d7eccea98fcd53cb7afabdd3f743f3315ce42d"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/networks.js",
+      "target": "packs/living_villages_bp/scripts/networks.js",
+      "sha256": "2acd0e078af4ababd039165fc8b23582a1455492439c050dff09c565fb03507b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/palettes.js",
+      "target": "packs/living_villages_bp/scripts/palettes.js",
+      "sha256": "d1527790e35d17c614165daca984e115246838d6001b6c432513f33ae769348f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/pillager-style.js",
+      "target": "packs/living_villages_bp/scripts/pillager-style.js",
+      "sha256": "dc1b309fea27adac17796b03f7fe00d1cb9bd86439ced0acff302fa1addda4b1"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/pump-packets.js",
+      "target": "packs/living_villages_bp/scripts/pump-packets.js",
+      "sha256": "4a0b8b87e6ca5213df414c5b598a028ab9519b04e6ca5cbaf7a079aed9f954cc"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/pump-tiers.js",
+      "target": "packs/living_villages_bp/scripts/pump-tiers.js",
+      "sha256": "9d8ee465e04155ba53d545689949fc925dd37f425349d0103ac72b50dc570d2c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/quarry-cargo.js",
+      "target": "packs/living_villages_bp/scripts/quarry-cargo.js",
+      "sha256": "c252fd69f0994353c19e66c9ec9820197df5b8b7d53cb50f53cdafaef1de3fae"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/quarry-visuals.js",
+      "target": "packs/living_villages_bp/scripts/quarry-visuals.js",
+      "sha256": "d0586879ba5287fead332a23e11e8f7980931f2014f7a254e27e75ded21f2095"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/reinforcement-runtime.js",
+      "target": "packs/living_villages_bp/scripts/reinforcement-runtime.js",
+      "sha256": "8a37f0ee431d08c469191610e1856de651ffa227a4e95f4b4414f629ac3648f5"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/reinforcement.js",
+      "target": "packs/living_villages_bp/scripts/reinforcement.js",
+      "sha256": "ae77f9ebf834caa5ddf18ccfab6601384d5cc33201daced6c4861d1aabdc9c69"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/residents-runtime.js",
+      "target": "packs/living_villages_bp/scripts/residents-runtime.js",
+      "sha256": "b6c38d8aa3f7e7aa5ba3eabe228298206dff4bc8a3943e2459dfdbc6aaf2c649"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/road-materials.js",
+      "target": "packs/living_villages_bp/scripts/road-materials.js",
+      "sha256": "a2148831fce9e5679280ab5da1e56245084e5997cdeb8966eb544a6a4232558f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/roads-runtime.js",
+      "target": "packs/living_villages_bp/scripts/roads-runtime.js",
+      "sha256": "ab4151c828e8d040108c105444d943cbb121d7482b2f0a4bd8174880c07395c1"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/roads.js",
+      "target": "packs/living_villages_bp/scripts/roads.js",
+      "sha256": "999d92aeb5923a59560de5c118a51597dfdb0cb700bbc457f44f60ea30fde2bb"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/role-catalog.js",
+      "target": "packs/living_villages_bp/scripts/role-catalog.js",
+      "sha256": "fc2c98727f60b19db0b89e2c2e5f8906a879467d12b285f957de6b6feebedf4e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/room-catalog.js",
+      "target": "packs/living_villages_bp/scripts/room-catalog.js",
+      "sha256": "f3e0cc9b67df9b07d5e177b1e4ab0ad2ac761b90cc23a53909bb1c6d2a2e5e01"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/room-interiors.js",
+      "target": "packs/living_villages_bp/scripts/room-interiors.js",
+      "sha256": "095bef34bdcaba775fc70906a59eb19ceebf134d4055a8da842c21a715552fee"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/room-loot.js",
+      "target": "packs/living_villages_bp/scripts/room-loot.js",
+      "sha256": "fa9ee112108837bcf098a16ae37c3a9b7a2669a248d070ff17a753519765fa65"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/roster-scheduler.js",
+      "target": "packs/living_villages_bp/scripts/roster-scheduler.js",
+      "sha256": "8b303a69e133d1a5075dadd98565925ddde16c72e6d33ff329543df7296261f9"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/service-native.js",
+      "target": "packs/living_villages_bp/scripts/service-native.js",
+      "sha256": "dd7513aff612c6e48e5f568ffe85f8dccd2abbd09585b1fb32f075a923f25bad"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/service-orders.js",
+      "target": "packs/living_villages_bp/scripts/service-orders.js",
+      "sha256": "8511e5fbe1996b49883a4c9129422c52cd06b05c5cec6ea4cfeeb9f90603967c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/settlement-lighting.js",
+      "target": "packs/living_villages_bp/scripts/settlement-lighting.js",
+      "sha256": "ff9a9b3c8bbfd5165770b2b6941349f86d3e8402248bbfe415f6171d92eeca72"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/storage.js",
+      "target": "packs/living_villages_bp/scripts/storage.js",
+      "sha256": "cd1f1c51070e42b1ef3a3308878c8607e32be430e8dd8ca25e751c25c5bcf550"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/storekeeper.js",
+      "target": "packs/living_villages_bp/scripts/storekeeper.js",
+      "sha256": "f92657ee331cc0dd60d1e6cb7d5458025d65cb23c2949a344947b63a9fc8137d"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/streetscape-runtime.js",
+      "target": "packs/living_villages_bp/scripts/streetscape-runtime.js",
+      "sha256": "5ebc6b1467b992a39c0a47b465fa2fec87f4e1fbcf3627ca21261fcac1e71d6e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/streetscape.js",
+      "target": "packs/living_villages_bp/scripts/streetscape.js",
+      "sha256": "d8b1ce0658fb5799b06b7ca8c44f4a4c64ee65199a49e9ae9b0e207306deac8b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/stumps.js",
+      "target": "packs/living_villages_bp/scripts/stumps.js",
+      "sha256": "9a41902a49265823a7d7ead53a7539538443572a5774f788c1e269e9119b4a2f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/supply-bedrock.js",
+      "target": "packs/living_villages_bp/scripts/supply-bedrock.js",
+      "sha256": "47209c48af692fc1c3f238e26124aeeafedc82bb5e4a5e99755cbaccaf536dca"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/supply-graph.js",
+      "target": "packs/living_villages_bp/scripts/supply-graph.js",
+      "sha256": "968a4eac646de18ca4209f79a3960fffd2d000f2672c628190730705f13b65ba"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/supply-plans.js",
+      "target": "packs/living_villages_bp/scripts/supply-plans.js",
+      "sha256": "2c67e092bc361bcee1e957e0dacc1c9fb71aeab24dff23fab84300bd6186d9a2"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/supply-status.js",
+      "target": "packs/living_villages_bp/scripts/supply-status.js",
+      "sha256": "d6165bd50a0896661c35655efcf47b777b60b9cf81d4d432ca9f0f585255472a"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/supply-ui.js",
+      "target": "packs/living_villages_bp/scripts/supply-ui.js",
+      "sha256": "9e0b6d9715cfef36b1c7507bc1c2761eb6ff685972df87950e2f97150ccc0622"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/survey-preview.js",
+      "target": "packs/living_villages_bp/scripts/survey-preview.js",
+      "sha256": "bdee150a5ba7f62181c289f06a4a0d93d3fa015e9ff372ac9344c40fe2abf7d2"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/tailor-delivery.js",
+      "target": "packs/living_villages_bp/scripts/tailor-delivery.js",
+      "sha256": "c54ea3ca137ac1a53a2439796b0b69b83f183b8abbe396e598fca0a69fa86f3c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/tailor.js",
+      "target": "packs/living_villages_bp/scripts/tailor.js",
+      "sha256": "5e3f405fd7d53ce50a76688751ca680d9b6f46787fc9bcb4fa55ca1732b52c59"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/tree-runtime.js",
+      "target": "packs/living_villages_bp/scripts/tree-runtime.js",
+      "sha256": "aeb811460cdaac441865b6abcebb834519f72108a3cf2244fd9a1c44603bb063"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/trees.js",
+      "target": "packs/living_villages_bp/scripts/trees.js",
+      "sha256": "3b14105fc15b499f5a434f6003a981caefb89718489d1de3140d40daf2ebd674"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-catalog.js",
+      "target": "packs/living_villages_bp/scripts/worker-catalog.js",
+      "sha256": "159905574fb8ed25a41b72f8fd8fecb500c5cb8e928a49b4be099014a314e185"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-colonies.js",
+      "target": "packs/living_villages_bp/scripts/worker-colonies.js",
+      "sha256": "fb8b2bb1cbcd60706838f6b727ef8ffe5548cf86ee02e6456c7f55ff35e959c5"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-exploration.js",
+      "target": "packs/living_villages_bp/scripts/worker-exploration.js",
+      "sha256": "c27662691a2823da8f2bef56633b5a78c29c5df04780a91603db1edae96428d1"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-navigation.js",
+      "target": "packs/living_villages_bp/scripts/worker-navigation.js",
+      "sha256": "a6b0c7c71ebff86b9e29573d66fa9b4fefdf51e2adef25fb8261608d0205bd1e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-production.js",
+      "target": "packs/living_villages_bp/scripts/worker-production.js",
+      "sha256": "0f61129a1f05609035d433d14154d2d0bfd37a252db872b5c32fc129551bfc43"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-quarries.js",
+      "target": "packs/living_villages_bp/scripts/worker-quarries.js",
+      "sha256": "7b979adafb5481de65a8ad921b3f49b1aa98869b406e9cf0c0a76578de4b2c1c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-stores.js",
+      "target": "packs/living_villages_bp/scripts/worker-stores.js",
+      "sha256": "34df4073d5db0ac8dcb64779bf4fd51ca991a4326e46699a4abb638e58bbaffa"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-upgrades.js",
+      "target": "packs/living_villages_bp/scripts/worker-upgrades.js",
+      "sha256": "8f98480ed75175b8690d7457c3ffd470011a8a90a93c1ba143f50c79959676fb"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/worker-validation.js",
+      "target": "packs/living_villages_bp/scripts/worker-validation.js",
+      "sha256": "1e56fd38aab346240f56b8402d9a8f2ab544d42785bb45008c958119725b71ff"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
+      "target": "packs/living_villages_bp/scripts/workforce-runtime.js",
+      "sha256": "0cf427cf13de05d97133ecae47d93249a564a22037555c5e1fbaacea88150501"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/workforce-ui.js",
+      "target": "packs/living_villages_bp/scripts/workforce-ui.js",
+      "sha256": "ff42ab191e831eb3c0810a45ca83aab85fbcf42162db1b8950629a7d97e4144f"
+    },
+    {
+      "path": "tests/native/tailor-bedrock-fixture.js",
+      "target": "tests/native/tailor-bedrock-fixture.js",
+      "sha256": "0f1a571624f121f2da87488995c3a34a3d3da77b1f2e753da23ce811b75a0ba4"
+    },
+    {
+      "path": "tests/native/tailor-components-bedrock.js",
+      "target": "tests/native/tailor-components-bedrock.js",
+      "sha256": "ccd9d2a51713f46a5d63e9a570286ce8f65ce4677c995418a2e1177bcf2f8767"
+    },
+    {
+      "path": "tests/native/tailor-delivery-bedrock.js",
+      "target": "tests/native/tailor-delivery-bedrock.js",
+      "sha256": "bfb13b3f7a1238ff28b0ec34acf3479057e043fcdbc91174a80f119814e34c10"
+    },
+    {
+      "path": "tests/native/tailor-restart-bedrock.js",
+      "target": "tests/native/tailor-restart-bedrock.js",
+      "sha256": "c32623335e0d8a17546e41f0ed868d68378c8c736c1f4f7e5bf1eff666a20db2"
+    }
+  ],
+  "pack_files": [
+    {
+      "path": "packs/living_villages_bp/blocks/acacia_stump.json",
+      "target": "behavior/blocks/acacia_stump.json",
+      "sha256": "b731a6d53ec68df5f3efb0e56e607bf685a8e499938b16e22110baa8a13e5267"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/birch_stump.json",
+      "target": "behavior/blocks/birch_stump.json",
+      "sha256": "cdb020b18aab0fdaf6824e570320e71979dce7b8ea4664e02779cc405c993a6c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/cherry_stump.json",
+      "target": "behavior/blocks/cherry_stump.json",
+      "sha256": "2432ea87aa1c2c203925b639e82e32b5464850ce4694d393ad5db5d0a4eec079"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/construction_site.json",
+      "target": "behavior/blocks/construction_site.json",
+      "sha256": "fa8923dfec89bcd4acd95e9ef3ce5256cce6897f1915467f7c7773a914a34c3a"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/dark_oak_stump.json",
+      "target": "behavior/blocks/dark_oak_stump.json",
+      "sha256": "0efdda3a313b855b4415ce5c38762c65edf3f503cc08c9b1f57ec692c360c139"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/gravestone.json",
+      "target": "behavior/blocks/gravestone.json",
+      "sha256": "2885a2748ba9810fac40c4e0345907d65995e47903968be9989973daf16e0a52"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/hostile_spawn_site.json",
+      "target": "behavior/blocks/hostile_spawn_site.json",
+      "sha256": "0c2858216df23ae28e23d6c73257bffb4987f78cc9c41ea80a9c5185c0560650"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pipe.json",
+      "target": "behavior/blocks/item_pipe.json",
+      "sha256": "d51d264e4374bb02b3cf27cd57592d44527acc544da20ec120fb97482ab7f5a2"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump.json",
+      "target": "behavior/blocks/item_pump.json",
+      "sha256": "3060d3bc0cd06a85c2697e0b5766bdf25172d01db3c2f4a0e03bb823be73ab6c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier2.json",
+      "target": "behavior/blocks/item_pump_tier2.json",
+      "sha256": "8bebd9cbc770b0cc8b6f8c02b55496e9427e3f6ecd618be84f96fe98d02521da"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier3.json",
+      "target": "behavior/blocks/item_pump_tier3.json",
+      "sha256": "bc593711671af7b51ed85011a54de415474a7e8cb4e08a03e117b3204532e450"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier4.json",
+      "target": "behavior/blocks/item_pump_tier4.json",
+      "sha256": "2b286b07a70cb6a0b48b892952518ae9e1bab88e7fbb3b0e027eab7caaa9560f"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier5.json",
+      "target": "behavior/blocks/item_pump_tier5.json",
+      "sha256": "f8dc1f04a7f83ba2965f0a3c48ca75c427b5cd69883a5df41162f200c883379b"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier6.json",
+      "target": "behavior/blocks/item_pump_tier6.json",
+      "sha256": "f3e216172736ec22b53d942ca56159533869212f2c074908b35d04a615b2c39b"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier7.json",
+      "target": "behavior/blocks/item_pump_tier7.json",
+      "sha256": "a2928624773e1590f379773e7fb807b56a9fae5387ef4d7ce11485036d039fbd"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/item_pump_tier8.json",
+      "target": "behavior/blocks/item_pump_tier8.json",
+      "sha256": "4325680c02623f1bf3b311ec305192aea495d9facc4bbd769bf562bb614ef5d7"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/jungle_stump.json",
+      "target": "behavior/blocks/jungle_stump.json",
+      "sha256": "2947122a6ccd1cb76b05a6ccf09430edc1e3165258476affced88b0cd7dc986e"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/light_paver.json",
+      "target": "behavior/blocks/light_paver.json",
+      "sha256": "950cd06aace30a6213835d263bfc57b45d0737a4f8b4f22e10159ac4b130f1cc"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/mangrove_stump.json",
+      "target": "behavior/blocks/mangrove_stump.json",
+      "sha256": "c5e01a992069c0519ee3411537f241e07165cb0d250ecddb4818a83bf7f80ddd"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/oak_stump.json",
+      "target": "behavior/blocks/oak_stump.json",
+      "sha256": "4be55c00a9cb9f6e963b224b3a3d273585f8583bdf6c92662d0c6869022808d4"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/pale_oak_stump.json",
+      "target": "behavior/blocks/pale_oak_stump.json",
+      "sha256": "39ac1a07ad3f94b4e18d503ef2122879f258d0fd9ce0653245f49f8b0001542c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/pillager_standard.json",
+      "target": "behavior/blocks/pillager_standard.json",
+      "sha256": "80afb13810081a41b6dc43d47ba6101baa015ace51bcb164364385eae6ee471e"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/quarry.json",
+      "target": "behavior/blocks/quarry.json",
+      "sha256": "cc4f660b13a6844da33389f1b12b962d7c9430d096d51f76fe6bb811e36832f8"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/quarry_frame.json",
+      "target": "behavior/blocks/quarry_frame.json",
+      "sha256": "2d69ee29165ffc01fc2529491548a1815ecfc5bd5ecd37a05440da327b11f388"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/spruce_stump.json",
+      "target": "behavior/blocks/spruce_stump.json",
+      "sha256": "c7c8a823c872d9380c26baadb73213c031d95b9c8ff64e454ad44b170af7373c"
+    },
+    {
+      "path": "packs/living_villages_bp/blocks/victory_monument.json",
+      "target": "behavior/blocks/victory_monument.json",
+      "sha256": "764172311cfa4da128e043062d00443152fa4be75b27dce1f0b6f38d5496f0dd"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/builder.json",
+      "target": "behavior/entities/builder.json",
+      "sha256": "540e0c7af583716f8b1f2d6f747ef28b948187aae03cc6b6801531ed18e069a6"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/caravan_crew.json",
+      "target": "behavior/entities/caravan_crew.json",
+      "sha256": "24acabb43973e8bb668cd7d08509533378e92e9215ac260c5a05cadddda30d09"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/caravan_guide.json",
+      "target": "behavior/entities/caravan_guide.json",
+      "sha256": "0eb171584b1c8658554f44060a0fe30513f3e1ca9026b34e03b5bdd53d098b11"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/caravan_llama.json",
+      "target": "behavior/entities/caravan_llama.json",
+      "sha256": "a5540672679fcbbede41420ac216f9bc7b0ac27133a2991d52c6b1af61f312b7"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/farmer_custody.json",
+      "target": "behavior/entities/farmer_custody.json",
+      "sha256": "a89bab13603e49cbd73065f6ec214638897f1557337c71c8c02f06f2febf533f"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/grave_inventory.json",
+      "target": "behavior/entities/grave_inventory.json",
+      "sha256": "d7007e662c1f3c589bfd77a79e39620fb0bf32e2cc803009f7f7db0dab21e1ca"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/hostile_marker.json",
+      "target": "behavior/entities/hostile_marker.json",
+      "sha256": "18d87f31547ca83be4577cde76bf6548aaf71056065812db4eea748f69fd561d"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/merchant.json",
+      "target": "behavior/entities/merchant.json",
+      "sha256": "c7b0d265c50d6288d17321639d50b50bd3766a203d2747bd038ca1410c608adc"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/pillager_builder.json",
+      "target": "behavior/entities/pillager_builder.json",
+      "sha256": "5abe010fb484faa034967d0028e083bb8566ed22a223454b1668ea4005decd02"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/pillager_resident.json",
+      "target": "behavior/entities/pillager_resident.json",
+      "sha256": "9ce5109443b94391e5f4de1c0ab2aa77a8a3d07eb046a592df0d478c51462bef"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/pump_packet.json",
+      "target": "behavior/entities/pump_packet.json",
+      "sha256": "74560d3942011eda12520a3328a0030a493d1acf796ac69286dd4753615534a1"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/quarry_arm.json",
+      "target": "behavior/entities/quarry_arm.json",
+      "sha256": "e3dd63ac49b62a0958bd05cbf8b2afafdb130abac1183e389d5ef59f5fad6dba"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/quarry_beam.json",
+      "target": "behavior/entities/quarry_beam.json",
+      "sha256": "805d5c3ddeeaf3070b32d01707c0dae8e5ec209ff0c7655f7a1cb721cd5d4dc0"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/quarry_drill.json",
+      "target": "behavior/entities/quarry_drill.json",
+      "sha256": "0fa2691a45014164c5e1b1e402c7f4d9cd99c5b4eb7b8e1f553e3246f46ca9bc"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/quarry_load.json",
+      "target": "behavior/entities/quarry_load.json",
+      "sha256": "76c0abc06a2965465a16d193a301a093ee4f25810bf60cbae5fd9cd370eb62ab"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/resident.json",
+      "target": "behavior/entities/resident.json",
+      "sha256": "8d1496119fd3f103538969d99ffe09e76d2ddb6caa5daab2d9a5fa32b7974b05"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/worker_guide.json",
+      "target": "behavior/entities/worker_guide.json",
+      "sha256": "f64172bcbce5fceaa414192c3eb567b340ad32423ef24dff57c01211b1d83135"
+    },
+    {
+      "path": "packs/living_villages_bp/functions/living_villages/help.mcfunction",
+      "target": "behavior/functions/living_villages/help.mcfunction",
+      "sha256": "d34e3915e5a72d9fdf7931a8d244114c5e2dc4e4b3b7223b1aaef9ef72109e87"
+    },
+    {
+      "path": "packs/living_villages_bp/functions/living_villages/status.mcfunction",
+      "target": "behavior/functions/living_villages/status.mcfunction",
+      "sha256": "54203e3581a5f104307fb3811b3973a64bda20e5ffb1e4dc1b97ad41852dc9a2"
+    },
+    {
+      "path": "packs/living_villages_bp/items/bandage.json",
+      "target": "behavior/items/bandage.json",
+      "sha256": "19cca5261403ee6348cc76ec8738606410d6b5b44648f4652d7640c6b3e3ebfb"
+    },
+    {
+      "path": "packs/living_villages_bp/items/tailor_carrier.json",
+      "target": "behavior/items/tailor_carrier.json",
+      "sha256": "08a2303edf5a20de84edc9a6ba0f84fbcd564e28dc4689ea0a341a0e64cc90bc"
+    },
+    {
+      "path": "packs/living_villages_bp/items/upgrade_drill_bit.json",
+      "target": "behavior/items/upgrade_drill_bit.json",
+      "sha256": "99ae31547ec412265b3ce921ef3c7ae7812cf08f127fb3923bf07d6061ca48a3"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/acacia_stump.json",
+      "target": "behavior/loot_tables/blocks/acacia_stump.json",
+      "sha256": "c7c2a49b6439de356d2e2b16ab4b37da28ddb58dd7c56371f834c7908d9967f2"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/birch_stump.json",
+      "target": "behavior/loot_tables/blocks/birch_stump.json",
+      "sha256": "1ba289d4a21b6d9f0fdd3740af6d55e91e47490f0244ec1202c07674223e7b44"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/cherry_stump.json",
+      "target": "behavior/loot_tables/blocks/cherry_stump.json",
+      "sha256": "f6800776ed11e617954db88811dbbc069863253de7a9806fcaadc1b49430f8ab"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/dark_oak_stump.json",
+      "target": "behavior/loot_tables/blocks/dark_oak_stump.json",
+      "sha256": "6828f118daa8967c6578c8efdd8e2ae3677f60bf7be0a8da677f162cda80c7cd"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/hostile_marker_empty.json",
+      "target": "behavior/loot_tables/blocks/hostile_marker_empty.json",
+      "sha256": "ae8d67f7e6af424d4543d19f1b129778d8faafa151a2e683e305df8072e3baa8"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pipe.json",
+      "target": "behavior/loot_tables/blocks/item_pipe.json",
+      "sha256": "b649fbe214dedb66d62018e36a43320d37823cc74dc3fe16c02b5577376798e3"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump.json",
+      "target": "behavior/loot_tables/blocks/item_pump.json",
+      "sha256": "da5c5db03b41733f701314f011743782b0a85eedd83d507c27f9b44662f3c356"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier2.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier2.json",
+      "sha256": "b3affc2b14746be3cd56d9f6f807daf82df974efff448040dd601ee843bad7e6"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier3.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier3.json",
+      "sha256": "814dc1beaf89db5169fd48f721ff88925385efe05e651fa91be7921e024320b1"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier4.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier4.json",
+      "sha256": "746b3420133322aa344843e61ad2347538c0850af3f8f844293549263606dc67"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier5.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier5.json",
+      "sha256": "f4207f899202189116fd7b7357fa03833f3163e11cf088bae43f253d5c4a5247"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier6.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier6.json",
+      "sha256": "4782281763e0fcf20fe049cb96921e85fa2731c407a070ad687926875e42daad"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier7.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier7.json",
+      "sha256": "7e3cac9ba660bf3a86bb0f7b76ad54dd3fbb31d653b999533c5064f708145ac4"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/item_pump_tier8.json",
+      "target": "behavior/loot_tables/blocks/item_pump_tier8.json",
+      "sha256": "94ff7981ca94769942a235012660b185aaf077601b7591c3e2438170408fb6a6"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/jungle_stump.json",
+      "target": "behavior/loot_tables/blocks/jungle_stump.json",
+      "sha256": "6965d05fca391b2b53b552d40dc278811f107bc5b85f4c67331231670ae4aa73"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/light_paver.json",
+      "target": "behavior/loot_tables/blocks/light_paver.json",
+      "sha256": "6716ed38f68818ff5b96ae96f6efa7cfc86c29b40c950272a0170475ff3be974"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/mangrove_stump.json",
+      "target": "behavior/loot_tables/blocks/mangrove_stump.json",
+      "sha256": "48cd516fc7ae93164da6c50dab760d5566407cf7b47dca8975601224fee51286"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/oak_stump.json",
+      "target": "behavior/loot_tables/blocks/oak_stump.json",
+      "sha256": "bed263606f27ffa9d230b83485cd2c92a3c2c8261b6ea434727e905eca84aed9"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/pale_oak_stump.json",
+      "target": "behavior/loot_tables/blocks/pale_oak_stump.json",
+      "sha256": "48802cbc98688eff63459aec69ccc38dad8e72c6d072fcf6be1a34f77b5dde15"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/pillager_standard.json",
+      "target": "behavior/loot_tables/blocks/pillager_standard.json",
+      "sha256": "283c01ee9aef0090de9f15b1f1b2869775211da037c8c24bc34af5ec73f1b2b1"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/quarry.json",
+      "target": "behavior/loot_tables/blocks/quarry.json",
+      "sha256": "0572ae7693dabc1cbab521884b2cdffa7ae0f39ec686116892a5365ba500fed3"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/quarry_frame.json",
+      "target": "behavior/loot_tables/blocks/quarry_frame.json",
+      "sha256": "585333b2ed07f98b1f76e48a5c5280611ee981163ee4e344b59fdbbd11903d1f"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/blocks/spruce_stump.json",
+      "target": "behavior/loot_tables/blocks/spruce_stump.json",
+      "sha256": "0ead1aff16db34259b84076eb88138714ca2925a9102e23528c23e4563ec3d18"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/empty.json",
+      "target": "behavior/loot_tables/empty.json",
+      "sha256": "4b26570bb8729e26aed2b988e1ac9dcc40fc27cd92f2460b640c4b112edecb59"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/black/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/black/black_border.json",
+      "sha256": "a8ef0e6697b892f404aa4a717b7d8d14e31452912a67d536a4dc806c24c93f87"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/black/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/black/plain.json",
+      "sha256": "81f99af57fbfdcdaf523461a51be92fa6467d76e7530cab86c8533ecc36500c7"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/black/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/black/white_cross.json",
+      "sha256": "2a98e6d33decf4762b17e7e9eb9ce11e25a32ad6737155c5dc4322e7ccdc3ca5"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/blue/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/blue/black_border.json",
+      "sha256": "8d50e66d0b8882715466a7bb21331d01a7994c406b5e17706e16c66486d8342b"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/blue/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/blue/plain.json",
+      "sha256": "d0ea02af71371579f1bf537c73875145e05976fffbd8de0143d49199a2bb9699"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/blue/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/blue/white_cross.json",
+      "sha256": "4b503f3f122f258c9b423519d5537da88ef1b9763ddc3b611ce7bd9e3b774669"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/brown/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/brown/black_border.json",
+      "sha256": "8f364c95868078c5bf30b5212616b53cac3990fdf1be1a713817a5ae094420ab"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/brown/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/brown/plain.json",
+      "sha256": "3e404c16be3b2c60b746008c155d09417d381b06c83939657ddf37da1b91709f"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/brown/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/brown/white_cross.json",
+      "sha256": "f5845bca5198e369c540fa8cadc83833c5cbba214fcde85d368336408f6401dc"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/cyan/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/cyan/black_border.json",
+      "sha256": "2821526f17cc80dfa0cb3d2bb09301506336b78b1a213a693ab692036ee7837c"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/cyan/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/cyan/plain.json",
+      "sha256": "b92ec255989d5c4ab02ca10e61d7545905f679201f2ca65fe8d3d25265a4e974"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/cyan/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/cyan/white_cross.json",
+      "sha256": "51a73c8a987df9c422f13597862b6b2b4693800d5d22b9756de3dd06f660f740"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/gray/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/gray/black_border.json",
+      "sha256": "d3b93da1156248f02616bcf2bdf35c1826aa4a4c6f2b733c0e700414ae501ad2"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/gray/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/gray/plain.json",
+      "sha256": "bf01313313dc5261654815bc2e21ba2f025da166346fc0d3e2aacf8d1861543c"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/gray/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/gray/white_cross.json",
+      "sha256": "f412cbadcbe4875e2c43edb076139109036169d22f9a8339c1f82f93a3b19093"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/green/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/green/black_border.json",
+      "sha256": "bc4d1f80faeca985dcf609643a88cbdbf6ef5ef796175656f20d022af7d6a9d5"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/green/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/green/plain.json",
+      "sha256": "4971f66df2d202677c9cf2f1fc7bc4c67dcd9b08ac1e49a24555d03d0077aa32"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/green/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/green/white_cross.json",
+      "sha256": "1c9f1fdfb90f4d2c5deed31aa8f857a10923f58155fe9c9f027427a96e4f55dd"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_blue/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/light_blue/black_border.json",
+      "sha256": "cf611e6461bd5dc195dd2dc4caf2a0ba6cb2850e5a339945077aeb77f4e66ec0"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_blue/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/light_blue/plain.json",
+      "sha256": "c7ef1e4d7aa75afc96d3c5f2f9f79a4b4741d7d3c5e75438d062693b84623f4b"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_blue/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/light_blue/white_cross.json",
+      "sha256": "6657ca2774c574bf2100502ee953683b2bf33c7a3fc190df6c3d3006acfa9798"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_gray/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/light_gray/black_border.json",
+      "sha256": "d8a24255f9cd48bff3aa9f2ce93b5e32ff3d4843aac6b91fd9e5e0e9f9d7c215"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_gray/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/light_gray/plain.json",
+      "sha256": "ea3aac07995df22acb0fb2a9711cad116ea197b28d194158c78ab362ee47c6f6"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/light_gray/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/light_gray/white_cross.json",
+      "sha256": "93bec0b4afaba92195f3a906248419e6f3a8ab45541518acde3ed06766c4f767"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/lime/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/lime/black_border.json",
+      "sha256": "4509b2f08daa01a721db687289a19876e441025380f87739439e136824c7b2b5"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/lime/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/lime/plain.json",
+      "sha256": "4325cff250b07796803ba099c47c51873a06b9cdd92b7339c76df88ca6425cb6"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/lime/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/lime/white_cross.json",
+      "sha256": "8c4e09cdc248717c05d4224ad423d519e5b10c3fd4f630ca683157038c216c52"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/magenta/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/magenta/black_border.json",
+      "sha256": "d898d2632626527a734cbc5619701885ae574da46fe888a40f579bdf3868af30"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/magenta/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/magenta/plain.json",
+      "sha256": "c7cd7934fcb2aea5013b51ee4a0c2e6fff77f2845859af46d17e0ee781d81af8"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/magenta/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/magenta/white_cross.json",
+      "sha256": "0c945cb688152cefa31c62a8f644c1afb6c1fc09d673abc3adbb45b56732e4dd"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/orange/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/orange/black_border.json",
+      "sha256": "d28ea76a87fd308a93b63bb2b4f8868797d6fb4d0c6ffe030fbed5ea3ac123a2"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/orange/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/orange/plain.json",
+      "sha256": "c12df52fdce90a4c408fdb0d4385b69dea90ce3b778625d84b71ac1af8033373"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/orange/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/orange/white_cross.json",
+      "sha256": "32d48ede264d3f57020c5ff61d2a9f068d0059c9993a7fbd1fa9b04e504fea8c"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/pink/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/pink/black_border.json",
+      "sha256": "f33c483e9902a65b43a4b647e393225bb1649f05fbb99086f66e9efff49c6941"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/pink/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/pink/plain.json",
+      "sha256": "2da296ca03bdddb71988c2fa88513495114d351cd531796a575093dcad65f54c"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/pink/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/pink/white_cross.json",
+      "sha256": "7fa112da3eedebe020c875f9e5bbf15cd5a90a34c1ace38363848670f317ef9d"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/purple/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/purple/black_border.json",
+      "sha256": "027c7674e2ad108b4ba291d6db00b68721d2654cb2e5c9927ea9d540464c10d7"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/purple/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/purple/plain.json",
+      "sha256": "d566dcbc10234307b8cf6dde0b28a3108c93eaeda694c4b80ccbcfe11f623708"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/purple/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/purple/white_cross.json",
+      "sha256": "9baa1bccef1919b0631d3833347a1831a8b518eaf49ace81b73fedde81d2c912"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/red/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/red/black_border.json",
+      "sha256": "70ef9db71fd56e67ed7d6b35b185963dd7c54fec0375cc65c4b1bc6900226f98"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/red/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/red/plain.json",
+      "sha256": "50b80914f6e51e96c9bf3ea6302f92731f2e49920a89aa50f6487577fb3f3c3b"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/red/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/red/white_cross.json",
+      "sha256": "9c633c1732449a53adcc871464cf18d1cb1d636b1c355b6aa7da34ba47cfbb40"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/white/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/white/black_border.json",
+      "sha256": "eedfd4be02577a4fe47a66aac26ea548adefe73fd8dccea0652270b0c30754bd"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/white/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/white/plain.json",
+      "sha256": "9a057c76dad28d1ec8fca523d3a838e0a265d4ba4cbd6edda727afcc2a27db87"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/white/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/white/white_cross.json",
+      "sha256": "3330c0dcac77ef091468715ac2a5daff9071ad9ca3ae6ad72024c5a1ff1040c5"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/yellow/black_border.json",
+      "target": "behavior/loot_tables/tailor/banner/yellow/black_border.json",
+      "sha256": "be154ca17d4a809b6dd26654285dd785362daad50976da3fd644c538ac62faf9"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/yellow/plain.json",
+      "target": "behavior/loot_tables/tailor/banner/yellow/plain.json",
+      "sha256": "e3e014a119971b4f60aca8365734bbfdd2039e31b36ee245fa6426182e684af2"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/banner/yellow/white_cross.json",
+      "target": "behavior/loot_tables/tailor/banner/yellow/white_cross.json",
+      "sha256": "9d9e85b5d1d8431c961d803129867171378285b353ff7aa98227896ec6f280be"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/black/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/black/plain.json",
+      "sha256": "d34e6919404323e107a70cb7c945d5b70b8d7fd502c446f9b3f06eb1447005cc"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/blue/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/blue/plain.json",
+      "sha256": "28fda046bf87faf7f2da201f5cceaa36aeee54ac5b312631e89047981ccd1e46"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/brown/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/brown/plain.json",
+      "sha256": "c726d51fa69baf4f763aad6dcbea2bc4a5b6b6ed79e3969f9d5438de76eeb92c"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/cyan/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/cyan/plain.json",
+      "sha256": "4b446494cd8cbe569eea6983f24b69e1284e8ff4aa855eb6380c8f093f146c60"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/gray/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/gray/plain.json",
+      "sha256": "b2f83ed4dc422ddfc5037cbc8eaa5a84e26ca9c6cb5d7aa5f9d627e892b07674"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/green/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/green/plain.json",
+      "sha256": "c670919edb5b3522477de4589198e0ab63c89a01aa9bdd21b36279772ab3c858"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/light_blue/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/light_blue/plain.json",
+      "sha256": "01f54994bd800799b19bc0b0ccba11c4ebbe6cf5272005d9ff5555ca21e901bb"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/light_gray/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/light_gray/plain.json",
+      "sha256": "db29909d886c473611406bb7badddc88682ef045cea7a14281c688078aa68f2b"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/lime/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/lime/plain.json",
+      "sha256": "cfd7fcd9e1bb75b9c56d8cb63fea9338125e03604a9150d02650be0f94babc09"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/magenta/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/magenta/plain.json",
+      "sha256": "6a7d7a2dbc4a41bbcfe2802f900781e6f2a0946c782b403eb754464d8866070e"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/orange/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/orange/plain.json",
+      "sha256": "90d16b422b65dd7eee74b76aa6bb0ccf31a80817be5c451c67edd9c0f33ecc65"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/pink/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/pink/plain.json",
+      "sha256": "b287acd8a9d16fa011b1e8846a7a3cfb559c42b451b4d2e6c601098ed9795cb6"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/purple/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/purple/plain.json",
+      "sha256": "903301592471195188978d81cc29af350d1ff3ade5baaa3f117646c148781692"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/red/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/red/plain.json",
+      "sha256": "a24c083802270cd824859c0f04f91d0a531767ed8e7b0c130e74770db71ca4c8"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/white/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/white/plain.json",
+      "sha256": "a0f9e4c7fec9c41a8ca117b4f43c46b0255f09f3f6ff2f4edc096fc3dd1dce89"
+    },
+    {
+      "path": "packs/living_villages_bp/loot_tables/tailor/bed/yellow/plain.json",
+      "target": "behavior/loot_tables/tailor/bed/yellow/plain.json",
+      "sha256": "fcbde8293e86f1f56f7add1c18099f670b9418cabd22a5752e74dd48fd267ca5"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/frame.json",
+      "target": "behavior/recipes/frame.json",
+      "sha256": "f10374d79ee11ea65b08c10b9f9f284a83087171ab3ed259d675df61650a26d1"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/light_paver.json",
+      "target": "behavior/recipes/light_paver.json",
+      "sha256": "2219f5c3c750b56c18fc17473afcc2bc38b3097adbd16c85de0acc8d9aada7b7"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pillager_standard.json",
+      "target": "behavior/recipes/pillager_standard.json",
+      "sha256": "0074b4fdfbb6b9e57140501b23654c46543a410105ef8b7f76d9cd207e0a14f6"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pipe.json",
+      "target": "behavior/recipes/pipe.json",
+      "sha256": "8edf4cf978d88c6658ea846fb2ad5589f2dcef6998f89ee1328a5f5a553f2d93"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump.json",
+      "target": "behavior/recipes/pump.json",
+      "sha256": "cc2721bc9cef18a417d93a903929ee490c2097e977cd5f6487ed3c31c70fafbc"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier2.json",
+      "target": "behavior/recipes/pump_tier2.json",
+      "sha256": "894aa35763dff57bdca4eacc7751d61c641eee08de78ab5603e1df2c3661c2d9"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier3.json",
+      "target": "behavior/recipes/pump_tier3.json",
+      "sha256": "de6874b9660b3a9c9ba04308bb1735692fc6cbc6c49afb24bcc6e9dc2769294b"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier4.json",
+      "target": "behavior/recipes/pump_tier4.json",
+      "sha256": "b7319bc7dcd712cf0593eb5804ba5b23351a21fafef52b47073b55beb0a7e62a"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier5.json",
+      "target": "behavior/recipes/pump_tier5.json",
+      "sha256": "fc5eadff22e08aa534333e217c49d0de1c731acdb0e4bf29dae83fa1ee4d7098"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier6.json",
+      "target": "behavior/recipes/pump_tier6.json",
+      "sha256": "b98d95c5fa4aae54e26dd267847561b05b687096c6626572a77af607285d9afa"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier7.json",
+      "target": "behavior/recipes/pump_tier7.json",
+      "sha256": "d5764edde449d23832bfcc5bc4f0b1c72e1c973dbb3ee4824d51f676dac7af27"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/pump_tier8.json",
+      "target": "behavior/recipes/pump_tier8.json",
+      "sha256": "0bd933a831b163b013a042f93e3c4d08d3ed406c9520557985116c18ae781314"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/quarry.json",
+      "target": "behavior/recipes/quarry.json",
+      "sha256": "b75747304663fdd899d1b4f346196d202ce6873668ec33481f9d14ec18782951"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/tailor_carrier.json",
+      "target": "behavior/recipes/tailor_carrier.json",
+      "sha256": "61ea1b251318bbcf91a1ff86ecfbb550210bea9b53d1e4f0361b5434e9f02340"
+    },
+    {
+      "path": "packs/living_villages_bp/recipes/upgrade_drill_bit.json",
+      "target": "behavior/recipes/upgrade_drill_bit.json",
+      "sha256": "7e6d277cb397eeae3551279c7313cdb858d0957afeedbfe4c5530f962ec11d8e"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/builder.json",
+      "target": "behavior/trading/builder.json",
+      "sha256": "c10922c6ff02f4d41a165eb71c13b2bf2a3642d29a67fc532c913bbf6019b3dd"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/caravan.json",
+      "target": "behavior/trading/caravan.json",
+      "sha256": "74f7467f171418e5a5c94c2fe823e43bd6cd889d64be019b6f1c95cc37dbcba4"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/arborist.json",
+      "target": "behavior/trading/jobs/arborist.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/archivist.json",
+      "target": "behavior/trading/jobs/archivist.json",
+      "sha256": "3e6c35e4d6211c0e31d5c68668a2e250908df8ca8ed6aa8b361f1943a56e76db"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/armorer.json",
+      "target": "behavior/trading/jobs/armorer.json",
+      "sha256": "ff77c6b0f1b343be2b2e50d23241f4a4a9d1f5816df7e50e0d5f9370f5fc309e"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/astronomer.json",
+      "target": "behavior/trading/jobs/astronomer.json",
+      "sha256": "191c9e009649a9f8a9e068f5d8fd79cf28404eed8756b957776c93a153898d0f"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/baker.json",
+      "target": "behavior/trading/jobs/baker.json",
+      "sha256": "1c8b05a7dd9207c164b98b7318e95cf427b6234eeed18709357e0bbb68c01ead"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/bath_attendant.json",
+      "target": "behavior/trading/jobs/bath_attendant.json",
+      "sha256": "95cdd7afdf96d93b100706cf12c89ab20bc1d0e681bb6175bac326a37d758e8e"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/blacksmith.json",
+      "target": "behavior/trading/jobs/blacksmith.json",
+      "sha256": "ff77c6b0f1b343be2b2e50d23241f4a4a9d1f5816df7e50e0d5f9370f5fc309e"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/caravan_guard.json",
+      "target": "behavior/trading/jobs/caravan_guard.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/carpenter.json",
+      "target": "behavior/trading/jobs/carpenter.json",
+      "sha256": "7d5424ecb7aaf344e9a905b8a2fe7ab59bec10ac343f1d2add256f75111760da"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/cleric.json",
+      "target": "behavior/trading/jobs/cleric.json",
+      "sha256": "80f05763310092431c01bdc6e2c1277c87c76aa58a70a85182920d816434726c"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/clerk.json",
+      "target": "behavior/trading/jobs/clerk.json",
+      "sha256": "17bbcf8333c2699e349f86c4353e05b9df29e7918a76da2e5a7ae9d1d0d587bf"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/cook.json",
+      "target": "behavior/trading/jobs/cook.json",
+      "sha256": "3a8f37992fc2706f5443ba5100235078aed77833891d89b5e78327ee8ceb040f"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/courier.json",
+      "target": "behavior/trading/jobs/courier.json",
+      "sha256": "f11b81cac06748266cd2e068e34be95ac238ac7b8f1b9a74f3e3502c791a00f2"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/engineer.json",
+      "target": "behavior/trading/jobs/engineer.json",
+      "sha256": "3a3381d0f8eda67d2413f2148ab81c51a777e4152419fb6cb8d8ef53fbfe85b5"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/explorer.json",
+      "target": "behavior/trading/jobs/explorer.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/farmer.json",
+      "target": "behavior/trading/jobs/farmer.json",
+      "sha256": "29647e4b2f6f4ba74b26da5d39ff9bed0531fc050d97f47d74e2ab4cb3f88be6"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/fletcher.json",
+      "target": "behavior/trading/jobs/fletcher.json",
+      "sha256": "7effa277df8b866a3a92d53b3d38d6cc9fc9892e634984398601361998558e35"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/gardener.json",
+      "target": "behavior/trading/jobs/gardener.json",
+      "sha256": "940a9a532b7f62cda213f96beba763ddf0594bc5828a0cb53b30ab2b6f4aca63"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/healer.json",
+      "target": "behavior/trading/jobs/healer.json",
+      "sha256": "70e5c94d777bb685e7683a3c7e7195e1e082e911e4d2ff7e2582ca02e1630ad4"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/herbalist.json",
+      "target": "behavior/trading/jobs/herbalist.json",
+      "sha256": "0db99c8b519495845a9ad57f2d77ddeaeb60751871a115685724167847777a99"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/innkeeper.json",
+      "target": "behavior/trading/jobs/innkeeper.json",
+      "sha256": "d547dfeac5fa83af429949a6bf5ff35e3352366e370f2a6c31c337dee59bc807"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/librarian.json",
+      "target": "behavior/trading/jobs/librarian.json",
+      "sha256": "e217dbdc63bc3c82d1a1a47aaaa8cac7cb8eea0b22d65fe0f691b885ea642b6f"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/lumberjack.json",
+      "target": "behavior/trading/jobs/lumberjack.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/mayor.json",
+      "target": "behavior/trading/jobs/mayor.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/miller.json",
+      "target": "behavior/trading/jobs/miller.json",
+      "sha256": "90195d609da06a9b3d4e8ca1d96c369f92034b9eacf749be82930a3120b48db3"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/miner.json",
+      "target": "behavior/trading/jobs/miner.json",
+      "sha256": "c7466821848b8abd7879c330f2be1d8249cff31ba6a15636bb74025cd1f96045"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/petkeeper.json",
+      "target": "behavior/trading/jobs/petkeeper.json",
+      "sha256": "c9d738619c804d0228c4e62948514fa3fb79749b7447bfe2ccf32c4f121e71d2"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/pioneer.json",
+      "target": "behavior/trading/jobs/pioneer.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/quarry_operator.json",
+      "target": "behavior/trading/jobs/quarry_operator.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/quartermaster.json",
+      "target": "behavior/trading/jobs/quartermaster.json",
+      "sha256": "0412f6801929daca79ffa832278010cff3f48804c942e5c423239166e9f4cda1"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/raider.json",
+      "target": "behavior/trading/jobs/raider.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/rancher.json",
+      "target": "behavior/trading/jobs/rancher.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/ranger.json",
+      "target": "behavior/trading/jobs/ranger.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/repairer.json",
+      "target": "behavior/trading/jobs/repairer.json",
+      "sha256": "26b22cd2baee14ab6e7cd148e0732f217046007ce834ac0013d7cd1ee4fbd0b3"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/road_builder.json",
+      "target": "behavior/trading/jobs/road_builder.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/stablehand.json",
+      "target": "behavior/trading/jobs/stablehand.json",
+      "sha256": "a1608170d55c24848b5dcfa44b437c946ac677ed98751f970afec765d21c3d9a"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/storekeeper.json",
+      "target": "behavior/trading/jobs/storekeeper.json",
+      "sha256": "5e4a79b0fa31ae9815a0bb95137f23a0425a1b7b1b9634213c2aa5eca93f8657"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/tailor.json",
+      "target": "behavior/trading/jobs/tailor.json",
+      "sha256": "38f53a985c3389531d12ed69fc3cd50eba9d09946cc826bb730101776267d592"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/teacher.json",
+      "target": "behavior/trading/jobs/teacher.json",
+      "sha256": "df1aa22c3eeeb6d99bb47ee2034967fa6320f83979372545c1ab9b758c93710c"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/town_guard.json",
+      "target": "behavior/trading/jobs/town_guard.json",
+      "sha256": "e05e980fbf39ca5b11e465084485e5e67702e0b8e9f9d9805855b48410da2434"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/jobs/trader.json",
+      "target": "behavior/trading/jobs/trader.json",
+      "sha256": "6d43f1eda124ea4b6c9c3ab5435523c8a34fc183301dc537f711f1954840be5a"
+    },
+    {
+      "path": "packs/living_villages_bp/trading/merchant.json",
+      "target": "behavior/trading/merchant.json",
+      "sha256": "77d080b2b89813ac0990ee6dadf5fec715b02b959991dc54c9a0626260d0dc51"
+    },
+    {
+      "path": "packs/living_villages_rp/blocks.json",
+      "target": "resource/blocks.json",
+      "sha256": "bb0af3f235c5e78a3cc2f4faecc1ab3d460f3e32eda8f2c7e6e322f935a755be"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/builder.entity.json",
+      "target": "resource/entity/builder.entity.json",
+      "sha256": "89b0b6e3171583f07d7e8173e61b1f2cfc6f499e57492b178dd0f48ebbcfe91f"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_crew.entity.json",
+      "target": "resource/entity/caravan_crew.entity.json",
+      "sha256": "6a9ab3a51e6a18d7108ce1dd1beb6a29f1fe626c837c2f0b4eb5fb7335f92b54"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_guide.entity.json",
+      "target": "resource/entity/caravan_guide.entity.json",
+      "sha256": "63d0af0a1cc9efde7b89b80d899d22732465ce5f9f26bdf41fd9398fa7f6868c"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/caravan_llama.entity.json",
+      "target": "resource/entity/caravan_llama.entity.json",
+      "sha256": "bb725fe096e01080720ba2c4c161d13c83e89e92ba9736e5d0a969cfad3141cf"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/farmer_custody.entity.json",
+      "target": "resource/entity/farmer_custody.entity.json",
+      "sha256": "07e42999aa8827634790c8b10c808b531ae055e26bcfa2ee2e2288e4cb694b86"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/grave_inventory.entity.json",
+      "target": "resource/entity/grave_inventory.entity.json",
+      "sha256": "3b9a4fc1c0f88700a73eb5a13f51038a22d5efe669f9e59ecdbf19a4338dfa5d"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/hostile_marker.entity.json",
+      "target": "resource/entity/hostile_marker.entity.json",
+      "sha256": "3e790604b610bd0f230e63239c2d8fdf6ee1a0be43a615218dfe44d43eeb741f"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/merchant.entity.json",
+      "target": "resource/entity/merchant.entity.json",
+      "sha256": "3a180cc7d349128e284ea509877a6d67d0cff22a1fd5e69483ddabb08e5665fa"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/pillager_builder.entity.json",
+      "target": "resource/entity/pillager_builder.entity.json",
+      "sha256": "23ead8e2f8b8e9b9e6eb06baf3e0e4f613eb2c2e14c4e28a2e36967a71e1ee68"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/pillager_resident.entity.json",
+      "target": "resource/entity/pillager_resident.entity.json",
+      "sha256": "ed456bc1984b1d56a1a069e7b84c2420572367c5d305810a33c7eefa4050fd07"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/pump_packet.entity.json",
+      "target": "resource/entity/pump_packet.entity.json",
+      "sha256": "29bf4ef8a00c7b79b3d10cfe6710a4704e950ffd735c8bfc8fe24177600d2591"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/quarry_arm.entity.json",
+      "target": "resource/entity/quarry_arm.entity.json",
+      "sha256": "09925d92d26459b64401b489442b045ae63c65291074f8c1c17740d9a1d82504"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/quarry_beam.entity.json",
+      "target": "resource/entity/quarry_beam.entity.json",
+      "sha256": "6528824f93e219a5be46a83903d4fb4a8748bf43699fbf65c23bff8009171f76"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/quarry_drill.entity.json",
+      "target": "resource/entity/quarry_drill.entity.json",
+      "sha256": "15a4641bb8711dc3d2388639793891a8563b50c69a258f162c8b393f03ae06a1"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/quarry_load.entity.json",
+      "target": "resource/entity/quarry_load.entity.json",
+      "sha256": "ccf5c1ef4d519a38d271789e9918bb196bf2b14c0c55211aa533267dd71d8484"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/resident.entity.json",
+      "target": "resource/entity/resident.entity.json",
+      "sha256": "fa8d7a6aa591c1b273378c02233d0d325440fc5c532d18b78868f4237ee4beb5"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/worker_guide.entity.json",
+      "target": "resource/entity/worker_guide.entity.json",
+      "sha256": "96d13dd39d06b1dac955f66c7af2951f896b1f9373df7599fa68051b9898af55"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/gravestone.geo.json",
+      "target": "resource/models/blocks/gravestone.geo.json",
+      "sha256": "f4968e78a502f62a1bb267c013fdef817eecd692710a9a652f9279794e140cfc"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/hostile_marker.geo.json",
+      "target": "resource/models/blocks/hostile_marker.geo.json",
+      "sha256": "d4b21cbc6754818b35d9f58900742169a28447dbf3534bd21b37554cc2fa110e"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/light_paver.geo.json",
+      "target": "resource/models/blocks/light_paver.geo.json",
+      "sha256": "c23ea21113e48b6a8e563de5208217626af41db3df6943e8f386c6288617b35d"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/machinery.geo.json",
+      "target": "resource/models/blocks/machinery.geo.json",
+      "sha256": "4fcb5acce1742bbe9b26477905ce2074bcde764e7b9a769d14d062fa81b84eec"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/pillager_standard.geo.json",
+      "target": "resource/models/blocks/pillager_standard.geo.json",
+      "sha256": "16193d1fe9b5e860217ac1f7c60fae99d5d4c174532381e16f72d739f83804d2"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/stump.geo.json",
+      "target": "resource/models/blocks/stump.geo.json",
+      "sha256": "9ce1e338a0cb932aaacbd2c3b38834e453500121b836d48c5832b5d44010c20d"
+    },
+    {
+      "path": "packs/living_villages_rp/models/blocks/victory_monument.geo.json",
+      "target": "resource/models/blocks/victory_monument.geo.json",
+      "sha256": "32ef210a65c7362d92c1993a4bdb306797f5ed799ad1eb69f497e7defa1453c8"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/caravan_cargo.geo.json",
+      "target": "resource/models/entity/caravan_cargo.geo.json",
+      "sha256": "931a8a0ed01da02c97f6c50b773c14de3ed9f51c1628abfda1a1b07b90cda5d7"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/caravan_cloak.geo.json",
+      "target": "resource/models/entity/caravan_cloak.geo.json",
+      "sha256": "9f6ff0c39c03bdd981793a89b75a9906414fe1b6675db55cd64a32ea8fe76881"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/grave_inventory.geo.json",
+      "target": "resource/models/entity/grave_inventory.geo.json",
+      "sha256": "461df5bd1d654be3f5748158b3cede902d462cac2a85357abc76ee9f56db2c9e"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/pump_packet.geo.json",
+      "target": "resource/models/entity/pump_packet.geo.json",
+      "sha256": "f776ffbfdd0c5d04d470ad78b898fb229fc3c92a8d6bb0b695ab20ce4f171d1a"
+    },
+    {
+      "path": "packs/living_villages_rp/models/entity/quarry_visual.geo.json",
+      "target": "resource/models/entity/quarry_visual.geo.json",
+      "sha256": "399ba29712cf9383be765724a03be070f1e1f66f695e5915a5025521ec73b164"
+    },
+    {
+      "path": "packs/living_villages_rp/particles/survey_point.json",
+      "target": "resource/particles/survey_point.json",
+      "sha256": "dd10017721d7a8d32c673256e7619c8968336859f698b05981a8cb23114bb140"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/caravans.render_controllers.json",
+      "target": "resource/render_controllers/caravans.render_controllers.json",
+      "sha256": "014467254d4970c40983dc6627968d406f6999b0b892c938592afdc97a8ec032"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/grave_inventory.render_controllers.json",
+      "target": "resource/render_controllers/grave_inventory.render_controllers.json",
+      "sha256": "f7f4714b964554ce62153a408b889b4da3281605eb6bea736b72f521e45fb0e5"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/hostile_marker.render_controllers.json",
+      "target": "resource/render_controllers/hostile_marker.render_controllers.json",
+      "sha256": "e7418fce5cf54b477ed3000d31abb6d517219509cd9542d1a238d4b7ea7bd25a"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/pillager.render_controllers.json",
+      "target": "resource/render_controllers/pillager.render_controllers.json",
+      "sha256": "10c11997539ca00c1fd9226bfcf0f22af06c2c9b87421eae281f1fdeadffcec8"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/quarry_visual.render_controllers.json",
+      "target": "resource/render_controllers/quarry_visual.render_controllers.json",
+      "sha256": "f4fc4b93d1dab5ab21416aa0d8740d74c7fbf0417ab22da9e1b87ad7f3e671b9"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/resident.render_controllers.json",
+      "target": "resource/render_controllers/resident.render_controllers.json",
+      "sha256": "a1d16260b6b7eb524d9cc73b9ef183ba293e09d77a95600526edc21935dd5dac"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/special_insignia.render_controllers.json",
+      "target": "resource/render_controllers/special_insignia.render_controllers.json",
+      "sha256": "b3b1b61480221f62ebf2fdee1e9c46d8c2e4367ffbbe5073554794858b350b98"
+    },
+    {
+      "path": "packs/living_villages_rp/render_controllers/trader.render_controllers.json",
+      "target": "resource/render_controllers/trader.render_controllers.json",
+      "sha256": "f2d627956d12f58278460775c0837763eca8dccf9ebc5df24e7f0e9185893594"
+    },
+    {
+      "path": "packs/living_villages_rp/texts/en_US.lang",
+      "target": "resource/texts/en_US.lang",
+      "sha256": "004baa206e59d2d02cbc7fad3fbc419c9ba46542211886a33b7cd0226863c826"
+    },
+    {
+      "path": "packs/living_villages_rp/texts/languages.json",
+      "target": "resource/texts/languages.json",
+      "sha256": "f2986903ad07c4759d558edd9ca00f918abb07ad6b005fc7861f541956a5aef7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/arborist.png",
+      "target": "resource/textures/entity/workers/arborist.png",
+      "sha256": "790585826e0dd2cf60630268508a8cf8dc22685cc00548f79cd8819197bc1ab6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/archivist.png",
+      "target": "resource/textures/entity/workers/archivist.png",
+      "sha256": "563b842fa448be3bc6522252d99adb6f0ebc3a7f18eb6c94529b05299787d46e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/armorer.png",
+      "target": "resource/textures/entity/workers/armorer.png",
+      "sha256": "6b427b53959362b4fe7b65e88083db633435dc716d8ff35dd40976137bec74a7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/astronomer.png",
+      "target": "resource/textures/entity/workers/astronomer.png",
+      "sha256": "446c35a31a3191075670dd78687b68b3dbd2c2ca7009ee6efa628aae6e438781"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/baker.png",
+      "target": "resource/textures/entity/workers/baker.png",
+      "sha256": "3e022ec380e99fe6debe24373404b1c22bec8641c21dba608fcdff6654735075"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/bath_attendant.png",
+      "target": "resource/textures/entity/workers/bath_attendant.png",
+      "sha256": "d8f92cc1396a2d930c327e41a5579cbd33ceead1e4ab7700fc5afae523823967"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/blacksmith.png",
+      "target": "resource/textures/entity/workers/blacksmith.png",
+      "sha256": "0e515dea84fe768cb5d0a32fa9fab118ed585258a515b1a878f0dd5411420325"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/builder.png",
+      "target": "resource/textures/entity/workers/builder.png",
+      "sha256": "385e33d18a5b9bb77aefcf62e17b3b60ab04465cc2fd568c3606391e35e768a5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_blacksmith.png",
+      "target": "resource/textures/entity/workers/caravan_blacksmith.png",
+      "sha256": "708f99ce5f084f608bd4e76bd2fddc4ce3a477da4e981aec3dd5c41f88f76c19"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_farmer.png",
+      "target": "resource/textures/entity/workers/caravan_farmer.png",
+      "sha256": "8736c3b0cd5dc5fdf7f603f27284143ecc671e5b32e056e0edf0229c16cde354"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_guard.png",
+      "target": "resource/textures/entity/workers/caravan_guard.png",
+      "sha256": "ed31da6fe2e6785ae3caf46d048002e67b8d7587ebbe1a27fff182420fc89ccb"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_guard_crew.png",
+      "target": "resource/textures/entity/workers/caravan_guard_crew.png",
+      "sha256": "50c8496aa2970f7e5f7ef0b1cbc998e80c7b6d5576544f1a7617c3c5d8436b43"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_trader.png",
+      "target": "resource/textures/entity/workers/caravan_trader.png",
+      "sha256": "02a4c6879794983b7add5597cd54318588b200ed575bb9333ade0068379c6493"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/caravan_worker.png",
+      "target": "resource/textures/entity/workers/caravan_worker.png",
+      "sha256": "ab131cc9dd5e732738c967b469785a23c2005551b3d8a71a169a8346eee3fd77"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/carpenter.png",
+      "target": "resource/textures/entity/workers/carpenter.png",
+      "sha256": "c93a80a1641f7386bd391b7d171df71d3021a6eab92e6c2b2a50b906d2b0dcc0"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/citizen.png",
+      "target": "resource/textures/entity/workers/citizen.png",
+      "sha256": "325955a349ac6501bd9d5f45f1f23f5f601133873bc3afca0a5933a9c03f357a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cleric.png",
+      "target": "resource/textures/entity/workers/cleric.png",
+      "sha256": "fd0b47b9c19143f78886023f037d48c1e48c3d00c7feea9cca227a462965990b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/clerk.png",
+      "target": "resource/textures/entity/workers/clerk.png",
+      "sha256": "35ecefb9758fa31c91037b6249fe0039059de14500dafd897b0ec2c07e53a90f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cloak_caravan_blacksmith.png",
+      "target": "resource/textures/entity/workers/cloak_caravan_blacksmith.png",
+      "sha256": "3b93d8070eb1feafbc6a9e487d79dfff4a009b6b7d58506cb2274fa2249a49d9"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cloak_caravan_farmer.png",
+      "target": "resource/textures/entity/workers/cloak_caravan_farmer.png",
+      "sha256": "b524ecb588c003221b76d3397c9cbb025b49a1b9eea58c9259d7251269b4d99e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cloak_caravan_guard_crew.png",
+      "target": "resource/textures/entity/workers/cloak_caravan_guard_crew.png",
+      "sha256": "5e7dfefd67a37061bd18a1c3a1437c25dd2e309965561bb2c5f34c21e27e02a2"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cloak_caravan_trader.png",
+      "target": "resource/textures/entity/workers/cloak_caravan_trader.png",
+      "sha256": "641f344970054dceb73bc89811af19ca441c6e1f65b1274dbd50544d5f8d51ca"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cloak_caravan_worker.png",
+      "target": "resource/textures/entity/workers/cloak_caravan_worker.png",
+      "sha256": "2567b8958577dc86dfa47ef5c7d6596df209ff0018d8ba0fb83ce363ebcf445f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/cook.png",
+      "target": "resource/textures/entity/workers/cook.png",
+      "sha256": "393bd16bd3e2ca95280175d9f8766a24f10e01d6b85ff0029aadb8f29f77c802"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/courier.png",
+      "target": "resource/textures/entity/workers/courier.png",
+      "sha256": "426a99f4077bc23c0886480fd4d8289f079728f908ab0f111d6343b2afc1b0dc"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/engineer.png",
+      "target": "resource/textures/entity/workers/engineer.png",
+      "sha256": "c15d197bfba3a0ecb67547e2f6b592bb75108582eccfde9fa8d9f1ef18500e3a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/explorer.png",
+      "target": "resource/textures/entity/workers/explorer.png",
+      "sha256": "3a00c1a8899a8e0b42aad1e5b3d91791ee5537f0510ee4b783c553c677e15f08"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/farmer.png",
+      "target": "resource/textures/entity/workers/farmer.png",
+      "sha256": "7074e7160b1eb8c923506832783b9ada087ad5541ad2e979cf98651b86cc800f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/fletcher.png",
+      "target": "resource/textures/entity/workers/fletcher.png",
+      "sha256": "0244b8333da2cf87ced275930edd85f8243b17c5d4dd57b515fcb32b8633e911"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/foreman.png",
+      "target": "resource/textures/entity/workers/foreman.png",
+      "sha256": "ee914646a0574f6e3b1f5cb9b4f7aebfbe7a54dad5e6b074e26c29cbe5483028"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/gardener.png",
+      "target": "resource/textures/entity/workers/gardener.png",
+      "sha256": "f7d6625fa26974ff71c91129730bca316c0cf0287520e0eb86ab7bff9e4fd0a2"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/healer.png",
+      "target": "resource/textures/entity/workers/healer.png",
+      "sha256": "9b982e032d2ac82d07ea721878a0911192b9ad122ac24fcdf480bfbb1f95d0b7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/herbalist.png",
+      "target": "resource/textures/entity/workers/herbalist.png",
+      "sha256": "6bfcfc228279766c47a76d8f52a2120ab909e6d12c0e2e6003da8c370849b7c5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/innkeeper.png",
+      "target": "resource/textures/entity/workers/innkeeper.png",
+      "sha256": "084b1b4d78cee50e59cfe64404279aba7b08c0c149c631946c3e9e1ebccc75f4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/librarian.png",
+      "target": "resource/textures/entity/workers/librarian.png",
+      "sha256": "dfd7186a5bb7e2a03b6333e1e51a6b01c1450d69c6dc85d47a361bd113362e3b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/lumberjack.png",
+      "target": "resource/textures/entity/workers/lumberjack.png",
+      "sha256": "e5c410806ceb40e1590b7e132ce7a34481059377f6877a09a7d547676c883077"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/mayor.png",
+      "target": "resource/textures/entity/workers/mayor.png",
+      "sha256": "525f30d3aa44553af8d5191387b28183169e0e495e3b9f1bd81a1325903f7b7e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miller.png",
+      "target": "resource/textures/entity/workers/miller.png",
+      "sha256": "02eee7041a24768a7e52c0b4735a8bc83a027a8cd3a895bce6494d99488bcbe5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/miner.png",
+      "target": "resource/textures/entity/workers/miner.png",
+      "sha256": "692ff5c06f042736ab5e8db81ec0dbb40a7789e52148a81d3644c92c61f56f81"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/petkeeper.png",
+      "target": "resource/textures/entity/workers/petkeeper.png",
+      "sha256": "f00b14c36d6ae55bdcaa2bbc85da1760429d0d5559abefa0aab1c23c19757418"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_arborist.png",
+      "target": "resource/textures/entity/workers/pillager_arborist.png",
+      "sha256": "8e4ace045f6d012eab2f82891070ea727125aab97f58e40baa237cc7dcb94aed"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_archivist.png",
+      "target": "resource/textures/entity/workers/pillager_archivist.png",
+      "sha256": "4a2c93838d2a44cf68caed6cff97d82ab268459d40e385ea2716c6ec85974c86"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_armorer.png",
+      "target": "resource/textures/entity/workers/pillager_armorer.png",
+      "sha256": "43f553b874e7f5018ff3b6474272eadbb76e205d1b9b71fbfcd99f4ebfa95e88"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_astronomer.png",
+      "target": "resource/textures/entity/workers/pillager_astronomer.png",
+      "sha256": "7a22880b75bb8676c0ef7dab26f68ad8b5b2dc23120b4ac161330246f99c9b30"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_baker.png",
+      "target": "resource/textures/entity/workers/pillager_baker.png",
+      "sha256": "bcf5364032ae7129bd282a69056d7a6cb89ffc6e37db6ed8d3b1daee601d83fe"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_bath_attendant.png",
+      "target": "resource/textures/entity/workers/pillager_bath_attendant.png",
+      "sha256": "c588f87bfd51f4625ed1203958806dcceab6dfd9e6d980bd4aa8485ad8f57342"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_blacksmith.png",
+      "target": "resource/textures/entity/workers/pillager_blacksmith.png",
+      "sha256": "39f0e6cefed46fb913d8b6284430f06eee63d1ba8a14f935611074cb91e6be9e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_caravan_guard.png",
+      "target": "resource/textures/entity/workers/pillager_caravan_guard.png",
+      "sha256": "9c3879eab28a3914205c2381d67252f4eb613760eedeadc1f8b331f4cd8a0edd"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_carpenter.png",
+      "target": "resource/textures/entity/workers/pillager_carpenter.png",
+      "sha256": "072e6f9b2a5b724cffc9698d169d9dcb6ad8cb439a681910db01b1ccad9c74ef"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_citizen.png",
+      "target": "resource/textures/entity/workers/pillager_citizen.png",
+      "sha256": "4ddf1697c472e4653ae9878c2ed5e76a62a9f439918325385c9cd3ceeecbf4cf"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cleric.png",
+      "target": "resource/textures/entity/workers/pillager_cleric.png",
+      "sha256": "da8c8316a6dcdacc88a24655bd621ba5130db810d22b0f6380c39ce4b4b1a8fd"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_clerk.png",
+      "target": "resource/textures/entity/workers/pillager_clerk.png",
+      "sha256": "87f9842cb187310b6db31b1231778ecab6a822f7895727a0bc557fb039ba9d36"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_cook.png",
+      "target": "resource/textures/entity/workers/pillager_cook.png",
+      "sha256": "96126fb8f9dccd7b4dd21b3d3af76362f473f0a961d1244d4add861346fe43c1"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_courier.png",
+      "target": "resource/textures/entity/workers/pillager_courier.png",
+      "sha256": "a5f8727d672809bd61ba27a89f8e863829232f05ec6d66feaa865e1bfaf90a6a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_engineer.png",
+      "target": "resource/textures/entity/workers/pillager_engineer.png",
+      "sha256": "a378013df4c9dcfd72178e356ed3dd5f1b0486dda9c10c135fd77792f9e473cd"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_explorer.png",
+      "target": "resource/textures/entity/workers/pillager_explorer.png",
+      "sha256": "d9ae9dd5a36499f1744221010743dd4bde904d5ccb97a37eb3259f7f4bd84922"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_farmer.png",
+      "target": "resource/textures/entity/workers/pillager_farmer.png",
+      "sha256": "e91ee575d8a59e2b48c3f84a5302b8815528dbdf08888e8d552ce19a3c758607"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_fletcher.png",
+      "target": "resource/textures/entity/workers/pillager_fletcher.png",
+      "sha256": "e45ed21f96d692f55db1fb85d540cff07defab9ae6f2e345924979da69f76b3f"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_gardener.png",
+      "target": "resource/textures/entity/workers/pillager_gardener.png",
+      "sha256": "7d2f636f95ebc4df8ebd87822e7148f240de5b33eafd835c26bea4776ccf873a"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_healer.png",
+      "target": "resource/textures/entity/workers/pillager_healer.png",
+      "sha256": "60f839b3e227caf8457e0fdb486fc85cc1045c3a075e57449eecb6f454f95982"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_herbalist.png",
+      "target": "resource/textures/entity/workers/pillager_herbalist.png",
+      "sha256": "818c6d7aa5f6a912bd3faf24d6ef55c13855bb847d81bef4c3f094afb440a7f5"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_innkeeper.png",
+      "target": "resource/textures/entity/workers/pillager_innkeeper.png",
+      "sha256": "0428bb3a3141779960e219803d710ca428da131af5205fbed8d3190d541e182b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_librarian.png",
+      "target": "resource/textures/entity/workers/pillager_librarian.png",
+      "sha256": "f526ffd1b3a2f25e22ee24a5fe82730e5b1a025c62828ae6e0edc0ec64d05398"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_lumberjack.png",
+      "target": "resource/textures/entity/workers/pillager_lumberjack.png",
+      "sha256": "0d62bf837039f18265eafb3369999321ccc9b1ad0226d2fcae06ee8f2b874e8b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_mayor.png",
+      "target": "resource/textures/entity/workers/pillager_mayor.png",
+      "sha256": "75d21eba83e065c67125f16708c99678f97ee7ff141398172cb1b5ab6d993376"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miller.png",
+      "target": "resource/textures/entity/workers/pillager_miller.png",
+      "sha256": "af9e46dfb6cc2f0f0131268db94d3bcde99ed103463bb90f61c6c000f0481647"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_miner.png",
+      "target": "resource/textures/entity/workers/pillager_miner.png",
+      "sha256": "a607d87ff6b3434f8e07e68a7f22f09e4a3b9a69fded2587b5d6113b19ab2b2d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_petkeeper.png",
+      "target": "resource/textures/entity/workers/pillager_petkeeper.png",
+      "sha256": "e612c52c44286431abcdd949c1961d65b614bd1aa7de6b3c875c4d37c4777ed7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_pioneer.png",
+      "target": "resource/textures/entity/workers/pillager_pioneer.png",
+      "sha256": "c4ac98d3fcd279c29e068097d86f0dfa3e84f386ca7ea4849d837afc5fe729e8"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quarry_operator.png",
+      "target": "resource/textures/entity/workers/pillager_quarry_operator.png",
+      "sha256": "6df451688ebf7665ab7441fb8a3bb3e313b828bb876ab715774ff1f827439f0e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_quartermaster.png",
+      "target": "resource/textures/entity/workers/pillager_quartermaster.png",
+      "sha256": "cae52aaa50226308f35cd53e18c692ce9da6fb9ed819637e1b14b48a46b448a7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_raider.png",
+      "target": "resource/textures/entity/workers/pillager_raider.png",
+      "sha256": "f75ea1a239e54d29073ee83a663f1e7f962c582defda6ec14c3cf1cfdc70610b"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_rancher.png",
+      "target": "resource/textures/entity/workers/pillager_rancher.png",
+      "sha256": "862a8a89f03e2bfd7161fed0946fc95534b97950db242f0fe830706311e00a2c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_ranger.png",
+      "target": "resource/textures/entity/workers/pillager_ranger.png",
+      "sha256": "92c66ebaef2846b8697484d7045179d5f7fefdfac299dd646f0edcc8fc878c27"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_repairer.png",
+      "target": "resource/textures/entity/workers/pillager_repairer.png",
+      "sha256": "2d853c71355cca618abf6fc649623383d3fe568293d6aeb25b5bbf55cd681411"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_road_builder.png",
+      "target": "resource/textures/entity/workers/pillager_road_builder.png",
+      "sha256": "f409320941daea6418064aabc2e192bac37e36a9dbf73ad00a06ac46c1f7d0c1"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_stablehand.png",
+      "target": "resource/textures/entity/workers/pillager_stablehand.png",
+      "sha256": "841884c2d08ddb6830504259274336d1d33f80787feeba5b52b37953c11cc1f4"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_storekeeper.png",
+      "target": "resource/textures/entity/workers/pillager_storekeeper.png",
+      "sha256": "60173dc68f9feb5ec9f32c9790500d1bb3b0e3b2f3456aaeb31cdb642dd7f07c"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_tailor.png",
+      "target": "resource/textures/entity/workers/pillager_tailor.png",
+      "sha256": "fd34a04adefbdf16522bc91e8a498de06a51516eb6d93e2dd5fd5bcaacd8429e"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_teacher.png",
+      "target": "resource/textures/entity/workers/pillager_teacher.png",
+      "sha256": "338238e414bf2e2df831794f03c5d6c747af18baa1297b186b67d18d3081f046"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_town_guard.png",
+      "target": "resource/textures/entity/workers/pillager_town_guard.png",
+      "sha256": "a8e0bccf2b027ab2c2110795b1f98ba8f982b86c6f921af788afea1c766c9120"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pillager_trader.png",
+      "target": "resource/textures/entity/workers/pillager_trader.png",
+      "sha256": "6f1341469961e0b7a7e752c13fd9c662523f97b826983b41456c6327e1f96b61"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/pioneer.png",
+      "target": "resource/textures/entity/workers/pioneer.png",
+      "sha256": "143388a835f3cdba280a80df6e19f105119d22aa3e1cd16e4dc1bb4189e30c2d"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quarry_operator.png",
+      "target": "resource/textures/entity/workers/quarry_operator.png",
+      "sha256": "ddbb363b89d0b56887198bef0000460f3136c7037ed667f80ea85e664a2028da"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/quartermaster.png",
+      "target": "resource/textures/entity/workers/quartermaster.png",
+      "sha256": "60bf6751c72331ae8ee63007b8caa3d775ff4f9d6d87d9ed361c07c924648073"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider.png",
+      "target": "resource/textures/entity/workers/raider.png",
+      "sha256": "19e8e38b1814b81237c9750c29b9c0c5a6beba95f1f9494e0dc7d6b1f1764c18"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider_caravan_blacksmith.png",
+      "target": "resource/textures/entity/workers/raider_caravan_blacksmith.png",
+      "sha256": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider_caravan_farmer.png",
+      "target": "resource/textures/entity/workers/raider_caravan_farmer.png",
+      "sha256": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider_caravan_guard_crew.png",
+      "target": "resource/textures/entity/workers/raider_caravan_guard_crew.png",
+      "sha256": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider_caravan_trader.png",
+      "target": "resource/textures/entity/workers/raider_caravan_trader.png",
+      "sha256": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/raider_caravan_worker.png",
+      "target": "resource/textures/entity/workers/raider_caravan_worker.png",
+      "sha256": "09da335ec4000c9a6a50ff36067ccf0c5233bd64961217c90bcdf0da80ff06ba"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/rancher.png",
+      "target": "resource/textures/entity/workers/rancher.png",
+      "sha256": "d5e93b0e61f4d51874c724258a1ebce8b4623af1e4d155286ef09688436d1b04"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/ranger.png",
+      "target": "resource/textures/entity/workers/ranger.png",
+      "sha256": "d3c4e2bdc7a5a632bfac04d816a9ef0882fec7691c6cc3d9eed56a9c67c995da"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/repairer.png",
+      "target": "resource/textures/entity/workers/repairer.png",
+      "sha256": "c3f0bd1e19fc53114675aa871a690e266e80dab2ae4a627ce11292df08cca7e6"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/road_builder.png",
+      "target": "resource/textures/entity/workers/road_builder.png",
+      "sha256": "3cfccaf9b88a98f59e76009bcd82e743e2cb587766c66f1e2e5988f7c7de8b23"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/stablehand.png",
+      "target": "resource/textures/entity/workers/stablehand.png",
+      "sha256": "ce0bc2ce9d737d115037410dfc86a8cf88bf07439d6737a2aa97322e8ae6a4fd"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/storekeeper.png",
+      "target": "resource/textures/entity/workers/storekeeper.png",
+      "sha256": "47f3f9019fd09a37b499aca5893884899f419071ccc118c95bd7384821ecb405"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/tailor.png",
+      "target": "resource/textures/entity/workers/tailor.png",
+      "sha256": "b90d5344244a6a47be9a21a1e791c3e6a8c37554fe170790c35fe741560f6c63"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/teacher.png",
+      "target": "resource/textures/entity/workers/teacher.png",
+      "sha256": "9acc99a2585a3abb943d03165fc51b7ed8d66cf57fceffab2845be156ef36d55"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/town_guard.png",
+      "target": "resource/textures/entity/workers/town_guard.png",
+      "sha256": "eeb4d724578c993d8d4ed9aaa275ca7cc0442597df6a2da7c5e513a44fb78778"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/entity/workers/trader.png",
+      "target": "resource/textures/entity/workers/trader.png",
+      "sha256": "9e4e4a7346c87c48dcbfff189c367a2b4e00de82f6f5841a3828b4fc5b0d74f2"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/item_texture.json",
+      "target": "resource/textures/item_texture.json",
+      "sha256": "d401b65fe777e06bc5e8a33c46c8500477d765934faf1a6ab81a7bc07aed5553"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/items/tailor_carrier.png",
+      "target": "resource/textures/items/tailor_carrier.png",
+      "sha256": "fce44591135ee42eafe340509e4bc5693947e3b9443ffeb9be856d507aac8632"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/items/tailor_carrier_open_back.png",
+      "target": "resource/textures/items/tailor_carrier_open_back.png",
+      "sha256": "019c4de68038a5b9b2462ea52f3b23a4fc5c305628e620052f3b0a9fa8fb11f7"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/items/tailor_carrier_open_front.png",
+      "target": "resource/textures/items/tailor_carrier_open_front.png",
+      "sha256": "642df607e2d55c23bd8241fc259245f0d5dc0c42415791ad57366086247ff4be"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/textures_list.json",
+      "target": "resource/textures/textures_list.json",
+      "sha256": "20f61aa34e03b13e8fd389614af96be9fe1bdd58e4c7c93d6df674793c42e252"
+    }
+  ],
+  "cases": [
+    "tailor_paid_transit_checkpoint_before_process_exit"
+  ],
+  "restart_cases": [
+    "tailor_paid_native_transit_survives_process_restart_once",
+    "tailor_worker_death_preserves_one_actual_native_drop_without_replay"
+  ],
+  "max_ticks": 1200,
+  "native_inspection": {
+    "kind": "tailor_lifecycle_v1",
+    "tool": "tools/bedrock/tailor_nbt.py",
+    "sha256": "73d10dcd249ba5b6f278759ca7bf76c3d30e1eed3316bf6875f0d6013ffe62a3",
+    "structures": [
+      "living_villages:tailor_transit_before",
+      "living_villages:tailor_transit_after",
+      "living_villages:tailor_death_before",
+      "living_villages:tailor_death_after"
+    ]
+  }
+}

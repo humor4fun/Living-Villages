@@ -202,7 +202,7 @@ public final class VillageWorkersUI {
         false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
+            "Tailor: /livingvillages tailororder <Tailor number> <carrier slot> <textile|bed|banner|bandage> <color> <plain|white_cross|black_border>. Craft a Tailor Carrier with 2 leather + 2 string and fill it using native inventory clicks; vanilla bundles remain supported. No experiments required for the carrier. Bed uses 3 matching wool + 3 oak planks, banner 6 matching wool + stick + pattern dye, textile 4 string + dye except white, bandage 1 white wool + 2 string for 2 non-healing materials. Keep the housed Tailor at its intact loom. Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"

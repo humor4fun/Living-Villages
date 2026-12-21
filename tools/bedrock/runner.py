@@ -227,13 +227,18 @@ def prepare(args):
     for name in ["engine", "home", "cache", "evidence", "behavior_packs", "config", "worlds/" + world_name]:
         (run / name).mkdir(parents=True, exist_ok=True)
     for child in engine.iterdir():
-        if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"]: continue
+        if child.name in ["config", "worlds", "server.properties", "permissions.json", "allowlist.json", "behavior_packs"] or probe_spec["schema"]==2 and child.name=="resource_packs": continue
         if child.name in {p.split("/")[0] for p in NATIVE_DIRECTORY_TREE} or child.name in NATIVE_OUTPUTS:
             raise EvidenceError("runtime collides with sealed native output/directory")
         (run / child.name).symlink_to("/run/engine/" + child.name, target_is_directory=child.is_dir())
     for child in plain(engine / "behavior_packs", True).iterdir():
         if child.name == "lv_probe": raise EvidenceError("reserved probe pack in runtime")
         (run / "behavior_packs" / child.name).symlink_to("/run/engine/behavior_packs/" + child.name, target_is_directory=child.is_dir())
+    if probe_spec['schema']==2:
+        (run/'resource_packs').mkdir(mode=0o700)
+        for child in plain(engine/'resource_packs',True).iterdir():
+            if child.name=='lv_probe':raise EvidenceError('reserved private resource pack in runtime')
+            (run/'resource_packs'/child.name).symlink_to('/run/engine/resource_packs/'+child.name,target_is_directory=child.is_dir())
     target = run / "behavior_packs/lv_probe"; scripts = target / "scripts"; scripts.mkdir(parents=True)
     manifest = structured_payload(Template((TOOLS / "templates/manifest.json").read_text()).substitute(PACK_UUID=pack, SCRIPT_UUID=script, DATA_UUID=data))
     manifest["dependencies"] = [{"module_name": "@minecraft/server", "version": probe_spec["api"]}]
@@ -242,6 +247,17 @@ def prepare(args):
     for row in closure:
         dest = scripts / row["target"]; dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(PROJECT / row["path"], dest)
+    if probe_spec['schema']==2:
+        resource_id=str(uuid.uuid4())
+        for row in probe_spec['pack_files']:
+            role,rel=row['target'].split('/',1)
+            pack_root=target if role=='behavior' else run/'resource_packs/lv_probe'
+            dest=pack_root/rel;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(PROJECT/row['path'],dest)
+        if any(row['target'].startswith('resource/') for row in probe_spec['pack_files']):
+            write_json(run/'resource_packs/lv_probe/manifest.json',{'format_version':2,'header':{'name':'Private exact production resources','description':'Source-bound native acceptance only','uuid':resource_id,'version':[1,0,0],'min_engine_version':probe_spec['min_engine']},'modules':[{'type':'resources','uuid':str(uuid.uuid4()),'version':[1,0,0]}]})
+            manifest['dependencies'].append({'uuid':resource_id,'version':[1,0,0]})
+            (target/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+            write_json(run/'worlds'/world_name/'world_resource_packs.json',[{'pack_id':resource_id,'version':[1,0,0]}])
     identity = {"probe_uuid": probe, "source_head": source["head"], "source_tree": source["tree"],
                 "runtime_sha256": args.binary_sha, "declared_module": probe_spec["api"], "stage": stage,
                 "probe_sha256": inventory_hash({"spec": probe_spec, "closure": closure})}
@@ -377,6 +393,10 @@ def execute(args):
             result["world_checkpoint_sha256"] = inventory_hash(result["world_after_exit"]); receipt["phases"].append(result)
             if result["error"]: raise EvidenceError(result["error"])
         receipt["status"] = "OBSERVED_LINUX_BDS_ONLY"
+        if plan['probe'].get('native_inspection'):
+            receipt['required_independent_native_inspection']=plan['probe']['native_inspection']
+            receipt['native_components_qualified']=False  # Only the separately admitted DB/NBT reader may certify these.
+
     except Exception as exc:
         receipt["status"] = "FAILED"; receipt["error"] = str(exc)
     # Capture postguards on failure too. A service/loader failure never becomes

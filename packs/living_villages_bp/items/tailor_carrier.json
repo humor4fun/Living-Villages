@@ -1,0 +1,33 @@
+{
+  "format_version": "1.21.110",
+  "minecraft:item": {
+    "description": {
+      "identifier": "living_villages:tailor_carrier",
+      "menu_category": {
+        "category": "equipment"
+      }
+    },
+    "components": {
+      "minecraft:display_name": {
+        "value": "Tailor Carrier"
+      },
+      "minecraft:icon": {
+        "textures": {
+          "default": "tailor_carrier"
+        }
+      },
+      "minecraft:max_stack_size": 1,
+      "minecraft:storage_item": {
+        "max_slots": 64,
+        "allow_nested_storage_items": false,
+        "banned_items": [
+          "minecraft:shulker_box",
+          "minecraft:undyed_shulker_box"
+        ]
+      },
+      "minecraft:bundle_interaction": {
+        "num_viewable_slots": 12
+      }
+    }
+  }
+}

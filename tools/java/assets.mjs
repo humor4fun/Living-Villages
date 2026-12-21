@@ -1,3 +1,4 @@
+import {tailorCarrierAssets} from './tailor-carrier-assets.mjs';
 import {writeGenerated,finishGenerated} from './generated-output.mjs';
 import {PUMP_IDS,PUMP_MATERIALS,PUMP_SPEEDS} from "../../packs/living_villages_bp/scripts/pump-tiers.js";
 import {PAVER_ROTATIONS} from '../../packs/living_villages_bp/scripts/light-paver.js';
@@ -38,6 +39,11 @@ write('assets/living_villages/blockstates/'+id+'.json',{variants:Object.fromEntr
 }
 block('quarry',{parent:'minecraft:block/cube',textures:{particle:'minecraft:block/iron_block',up:'minecraft:block/diamond_block',down:'minecraft:block/iron_block',north:'minecraft:block/furnace_front',south:'minecraft:block/furnace_side',east:'minecraft:block/furnace_side',west:'minecraft:block/furnace_side'}},{id:'living_villages:quarry'});
 for(const [id,file] of [['quarry','quarry'],['quarry_frame','frame'],['item_pipe','pipe'],['item_pump','pump'],['upgrade_drill_bit','upgrade_drill_bit'],...PUMP_IDS.slice(1).map((id,i)=>[id.split(':')[1],'pump_tier'+(i+2)])]){const r=JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/'+file+'.json'))['minecraft:recipe_shaped'];write('data/living_villages/recipe/'+id+'.json',{type:'minecraft:crafting_shaped',category:'redstone',pattern:r.pattern,key:r.key,result:{id:r.result.item,count:r.result.count??1}});write('data/living_villages/advancement/recipes/'+id+'.json',{parent:'minecraft:recipes/root',criteria:{has_iron:{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:iron_ingot']}]}}},requirements:[['has_iron']],rewards:{recipes:['living_villages:'+id]}});}
+for(const [p,data] of Object.entries(tailorCarrierAssets(JSON.parse(fs.readFileSync('packs/living_villages_bp/recipes/tailor_carrier.json','utf8')))))write(p,data);
+lang['item.living_villages.tailor_carrier']='Tailor Carrier';
+writeGenerated('assets/living_villages/textures/item/tailor_carrier.png',fs.readFileSync('packs/living_villages_rp/textures/items/tailor_carrier.png'));
+lang['item.living_villages.bandage']='Woven Bandage (material; no healing)';
+write('assets/living_villages/models/item/bandage.json',{parent:'minecraft:item/generated',textures:{layer0:'minecraft:item/string'}});
 lang['item.living_villages.upgrade_drill_bit']='Upgrade Drill Bit';
 write('assets/living_villages/models/item/upgrade_drill_bit.json',{parent:'minecraft:item/generated',textures:{layer0:'minecraft:item/diamond'}});
 write('assets/living_villages/lang/en_us.json',lang);

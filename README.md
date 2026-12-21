@@ -290,3 +290,5 @@ macOS does not have an official native Bedrock release. Any existing Mac Bedrock
 See [design decisions and primary sources](docs/DESIGN.md) for the direction and current constraints.
 
 Planned economy, profession, building, parity and guide work is tracked in the [master issue](https://github.com/humor4fun/Living-Villages/issues/1) and [implementation queue](docs/implementation/README.md).
+
+Supplied Tailor commissions: [recipes, controls, custody and native validation limits](docs/TAILOR.md). Native acceptance remains pending separately from source/mock checks.

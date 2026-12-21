@@ -1,0 +1,15 @@
+{
+  "resource_pack_name": "living_villages",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "tailor_carrier": {
+      "textures": "textures/items/tailor_carrier"
+    },
+    "tailor_carrier_open_front": {
+      "textures": "textures/items/tailor_carrier_open_front"
+    },
+    "tailor_carrier_open_back": {
+      "textures": "textures/items/tailor_carrier_open_back"
+    }
+  }
+}

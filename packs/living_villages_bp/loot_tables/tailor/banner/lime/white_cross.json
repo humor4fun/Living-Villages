@@ -1,0 +1,26 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "minecraft:banner",
+          "functions": [
+            {
+              "function": "set_banner_details",
+              "type": 0,
+              "base_color": "lime",
+              "patterns": [
+                {
+                  "color": "white",
+                  "pattern": "cross"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

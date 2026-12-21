@@ -1,3 +1,5 @@
+import {resolveTailorDelivery,tailorTravel} from './tailor-delivery.js';
+import {tailorContext} from './tailor.js';
 import {gardenReserves,gardenStation,gardenDelivery} from './gardener.js';
 import {farmerReserves,farmerHoused} from './farmer-plan.js';
 import {observeStock,nextStockMove,storekeeperStation} from "./storekeeper.js";
@@ -55,7 +57,7 @@ export function createWorkforce(options){
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
   world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
- },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
+ },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,loot:world.getLootTableManager?.(),tailorTarget:o=>{const v=getVillages()?.find(v=>v.id===o.village);return resolveTailorDelivery(v,o,publicStores(v));},tailorTravel:(o,at)=>tailorTravel({actor:entity(o.staff),at,read,go:p=>navigation.go(records.get(o.staff),entity(o.staff),p,world.getAbsoluteTime())}),tailorReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);tailorContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
   const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
   const job=records.get(o.staff);
   if(job?.role==='farmer'&&job.cropPlan||job?.role==='gardener'&&job.garden){
@@ -176,14 +178,16 @@ export function createWorkforce(options){
  function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();
   try{
    stores.reconcileFarmer();
+   // Release guides from the preceding interval before creating this tick's service guide.
+   navigation.clean(new Set());
+   let serviceStaff;
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
-   if(orders.length){stepBudget();services.step(orders[Math.floor(now/WORKER.interval)%orders.length].id);}
+   if(orders.length){stepBudget();const order=orders[Math.floor(now/WORKER.interval)%orders.length];serviceStaff=order.staff;services.step(order.id);}
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
    for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
-   // Prior guides have had a full interval to move their actors. Release their
-   // bounded slots before the next batch so later crews can acquire them fairly.
-   navigation.clean(new Set());
-   const selected=new Set();for(const {v,r} of schedule(eligible,WORKER.active)){
+   // The preceding interval's guides were released before service scheduling.
+   // Retain this tick's service guide even if its worker is outside the roster slice.
+   const selected=new Set(serviceStaff?[serviceStaff]:[]);for(const {v,r} of schedule(eligible,WORKER.active)){
     if(r.kind!=="custom"||r.role==="citizen")continue;
     const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
     try{

@@ -51,8 +51,10 @@ test("Straight pipe export: native Java axis follows each Bedrock end face and s
 
 test("Native machinery exporter executes real imports and preserves pipe/paver models, recipes, loot and textures",()=>{
  const exporter=path.resolve('tools/java/assets.mjs'),root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-pipe-assets-'));
+ let passed=false;
  try {
-  const inputs=['package.json',...['quarry','frame','pipe','pump','upgrade_drill_bit',...Array.from({length:7},(_,i)=>'pump_tier'+(i+2))].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
+  const carrierTexture='packs/living_villages_rp/textures/items/tailor_carrier.png';
+  const inputs=['package.json',carrierTexture,...['quarry','frame','pipe','pump','upgrade_drill_bit','tailor_carrier',...Array.from({length:7},(_,i)=>'pump_tier'+(i+2))].map(n=>'packs/living_villages_bp/recipes/'+n+'.json')];
   for(const file of inputs){const dest=path.join(root,file);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(file,dest);}
   const workers='packs/living_villages_rp/textures/entity/workers',textures=fs.readdirSync(workers).filter(f=>f.endsWith('.png'));
   fs.mkdirSync(path.join(root,workers),{recursive:true});
@@ -64,6 +66,19 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
   const emitted=folder=>fs.readdirSync(folder,{withFileTypes:true}).flatMap(e=>e.isDirectory()?emitted(path.join(folder,e.name)):[path.join(folder,e.name)]);
   const actual=Object.fromEntries(emitted(out).map(file=>[path.relative(out,file).split(path.sep).join('/'),crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')]));
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'java/build/lv-generated.json'),'utf8')),actual);
+
+  // Exercise the shared exporter with the authored survival carrier inputs,
+  // including the native recipe, discovery reward, model and exact texture bytes.
+  assert.deepEqual(json('data/living_villages/recipe/tailor_carrier.json'),{
+   type:'minecraft:crafting_shaped',category:'misc',pattern:['S S','L L'],
+   key:{S:{item:'minecraft:string'},L:{item:'minecraft:leather'}},result:{id:'living_villages:tailor_carrier',count:1}
+  });
+  const carrierUnlock=json('data/living_villages/advancement/recipes/tailor_carrier.json');
+  assert.deepEqual(carrierUnlock.criteria.has_leather,{trigger:'minecraft:inventory_changed',conditions:{items:[{items:['minecraft:leather']}]}});
+  assert.deepEqual(carrierUnlock.requirements,[['has_leather']]);
+  assert.deepEqual(carrierUnlock.rewards,{recipes:['living_villages:tailor_carrier']});
+  assert.deepEqual(json('assets/living_villages/models/item/tailor_carrier.json'),{parent:'minecraft:item/generated',textures:{layer0:'living_villages:item/tailor_carrier'}});
+  assert.deepEqual(fs.readFileSync(path.join(out,'assets/living_villages/textures/item/tailor_carrier.png')),fs.readFileSync(carrierTexture));
 
   const variants=json('assets/living_villages/blockstates/item_pump.json').variants;
   assert.equal(Object.keys(variants).length,24);
@@ -102,7 +117,11 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
   assert.equal(json('assets/living_villages/models/block/hostile_spawn_site.json').textures.all,'minecraft:block/crying_obsidian');
   assert.equal(json('assets/living_villages/models/block/victory_monument.json').elements.length,3);
   assert.equal(json('assets/living_villages/lang/en_us.json')['block.living_villages.victory_monument'],'Permanent Victory Monument');
- }finally{fs.rmSync(root,{recursive:true,force:true});}
+  passed=true;
+ }finally{
+  if(passed)fs.rmSync(root,{recursive:true,force:true});
+  else console.error('Retained failed native asset exporter fixture: '+root);
+ }
 });
 
 test('Drill bit recipe: four alternating pipes/redstone around one diamond block; projections own no inventory',()=>{
