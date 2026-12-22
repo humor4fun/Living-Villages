@@ -176,3 +176,25 @@ Use tracked native_report for the full case/JVM evidence contract, not a cache-o
 audit script. Large immutable files hash in chunks; control/log/XML readers keep
 finite limits. A report PASS does not replace all independent final guards or
 prove driver numeric flags, effective driver home, endpoints or concurrency.
+
+## One admitted ordinary execution (issue 309)
+
+Read [ordinary execution](../../tools/workflow/ORDINARY_EXECUTOR.md) for the
+versioned `ordinary_executor.py` CLI and strict v1 root contract. It consumes an
+existing handoff and a fresh hash-bound live ordinary execution selector; it never
+allocates slots or supplies authority. Primary arrays must equal the handoff's
+literal templates with only the three execution tokens substituted. Frozen inner
+limits remain unchanged. Source runs once, or canonical-before gates full npm
+capture/strict verification. A durable exclusive phase claim rejects reuse.
+Every actually attempted primary owes both independently attempted final guards
+after owned cleanup, including failure/revocation/cancellation; no admission or
+primary memory floor skips cleanup. Actual uid/namespaces/environment assertions
+are checked, never overridden. Bounded outer capture pins the actual helper/import, explicit immutable input and
+frozen configuration closure before Popen; changed helpers cannot run during
+cleanup. Finals exclude implicit production snapshot readiness, retain explicit
+input bindings, and remain independently attempted. Capture retains raw log hashes
+and terminal/reap/EOF/cleanup/source evidence; no saved-PID signalling or RSS claim.
+Root must qualify this executor through already trusted own/combined controls and
+normal merge before adoption; candidate self-execution is not qualification.
+Guide/PDF/release work remains paused. Preserve interrupted claims and evidence;
+never silently retry or infer missing final work passed.

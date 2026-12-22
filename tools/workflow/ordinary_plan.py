@@ -296,7 +296,11 @@ def handoff_commands(spec, output, plans):
             **{name: plans[name][0]['argv'] for name in STAGES if name.endswith('-final')}}
 
 
-def validate(handoff_path, handoff_sha):
+def validate(handoff_path, handoff_sha, *, execution_mode=None):
+    # Executor-only freshness scope: retain all immutable semantic checks, but
+    # permit prior source outputs when a separately admitted canonical phase
+    # consumes this same handoff. Public static validation stays all-fresh.
+    require(execution_mode in (None, 'source', 'canonical'), 'Invalid freshness scope')
     h = load(handoff_path, handoff_sha)
     c.inputs.keys(h, {'version', 'spec', 'original_spec', 'primary', 'freezes', 'owner', 'commands', 'limitations', 'closing_rule'})
     require(type(h['version']) is int and h['version'] == 1, 'Invalid handoff version')
@@ -337,8 +341,11 @@ def validate(handoff_path, handoff_sha):
             require(config == observer(spec, row['argv'], result, bound), 'Changed nested argv/configuration/bindings')
             c.inputs.no_link_parents(result)
             require(result == result.resolve() and not result.is_symlink() and
-                    str(result) not in outputs and not result.exists(), 'Duplicate/stale observer output')
-            c.observe.preflight(**config)
+                    str(result) not in outputs and (not result.exists() or
+                    (execution_mode is not None and not stage.startswith(execution_mode))),
+                    'Duplicate/stale observer output')
+            # Preserve the executor's phase-scoped freshness in shared preflight.
+            c.observe.preflight(**config, prelaunch=execution_mode is None or stage.startswith(execution_mode))
             outputs.add(str(result))
     actual_plans = {}
     frozen_paths = set()
