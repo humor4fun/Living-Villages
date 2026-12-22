@@ -4,9 +4,16 @@ import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 
-/** Only the explicit direct recipe. Exact before-image stays in the checked native WAL. */
+/** Legacy direct bread plus packaged oven batches. Exact native before-images stay in the checked WAL. */
 final class BakerRecipe {
   static final String ID = "baker_bread";
+
+  static boolean service(String id) { return id.equals(ID) || BakeryBatchRecipe.supports(id); }
+
+  static void batchIngredient(ServerWorld w, ItemStack stack, String id) {
+    if (id.equals(ID)) ingredient(stack);
+    else decode(w, BakeryBatchRecipe.bake((NbtCompound)stack.encode(w.getRegistryManager()),id));
+  }
 
   static void ingredient(ItemStack stack) {
     if (!stack.isOf(Items.WHEAT) || stack.getCount() < 3
@@ -25,6 +32,13 @@ final class BakerRecipe {
 
   static void validate(ServerWorld w, NbtCompound record) {
     if (!record.contains("recipe")) return;
+    if (BakeryBatchRecipe.supports(record.getString("recipe"))) {
+      BakerCustodyProtocol.require(record);
+      if (!NativeCustody.terminal(record)) {
+        decode(w, record.getCompound("inputSnapshot"));decode(w, record.getCompound("creditPayload"));
+      }
+      return;
+    }
     if (!record.getString("recipe").equals(ID) || record.getInt("recipeCustody") != 2)
       throw new IllegalStateException("Unsupported production recipe; preserve WAL");
     if (NativeCustody.terminal(record)) return;
@@ -55,11 +69,23 @@ final class BakerRecipe {
     return record;
   }
 
+  static NbtCompound prepareBatch(ServerWorld w, NbtCompound record, String recipe) {
+    if(recipe.equals(ID)) return prepare(w,record);
+    var original=NativeStoreCustody.payload(w,record);
+    var raw=(NbtCompound)original.encode(w.getRegistryManager());
+    var baked=BakeryBatchRecipe.bake(raw,recipe);
+    decode(w,baked); // Require exact native codec roundtrip before a live debit.
+    record.putString("recipe",recipe);record.putInt("recipeCustody",3);
+    record.put("inputSnapshot",raw);record.put("creditPayload",baked);
+    validate(w,record);return record;
+  }
+
   static ItemStack credit(ServerWorld w, NbtCompound record) {
     validate(w, record);
     if (!record.contains("recipe")) return NativeStoreCustody.payload(w, record);
     if (!record.getBoolean("returning")) return decode(w, record.getCompound("creditPayload"));
     var original = NativeStoreCustody.payload(w, record);
+    if (BakeryBatchRecipe.supports(record.getString("recipe"))) return original;
     return record.getString("recipeStage").equals("remainder_done") ? original.copyWithCount(3) : original;
   }
 
