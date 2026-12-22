@@ -65,3 +65,19 @@ unit and server GameTests require separately admitted exact-source runs. Repeate
 server execution must retain the world/journals; no Minecraft client, Android or
 Xbox acceptance follows from a headless server result. Guide rendering, PDF,
 packaging and release verification remain deferred under the artifact pause.
+
+Successful synchronous Quarry fixtures now retire only controller positions and
+native identities captured by that invocation, through normal block removal.
+This runs after all scenario assertions, verifies the matching zone disappeared,
+and checkpoints settlement state. Failed scenarios retain their controllers,
+world, inventories and WAL. Unknown replacements fail cleanup rather than being
+removed. A repeated native regression retires one controller twice while checking
+all unrelated registration bytes and the other controller remain unchanged.
+The Village Quarry fuel case uses the same identity-checked retirement.
+
+The retained 6469 server world reached the unchanged production limit of 128
+Quarry registrations (100 from earlier runs plus 28 from that run). Its six Quarry
+failures are not passing evidence. Preserve that saturated world unchanged as a
+separate evidence directory before starting a fresh controlled world; do not guess
+ownership of historical zones or reset the global registry. A fresh-world result
+must be identified separately and cannot establish recovery of the saturated world.

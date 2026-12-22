@@ -962,6 +962,7 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
     var output = NativeInventories.at(w, chestPos);
     var machine = (MachineBlockEntity) w.getBlockEntity(corner);
+    var fixtureIdentity=QuarryCustody.identity(machine);
     machine.setStack(0, new ItemStack(Items.CHARCOAL));
     var target = corner.add(1, -1, 1);
     w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
@@ -983,6 +984,8 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(corner.east(), Blocks.AIR.getDefaultState());
     machine.cycle(w);
     context.assertEquals(machine.energy, before, "Broken frame takes no fuel");
+    QuarryGameTests.retireFixtureController(context,corner,java.util.Set.of(fixtureIdentity));
+    SettlementState.get(w).checkpoint(w);
     context.complete();
   }
 
