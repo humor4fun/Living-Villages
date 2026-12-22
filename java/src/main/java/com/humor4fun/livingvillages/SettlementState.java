@@ -104,16 +104,23 @@ public final class SettlementState extends PersistentState {
   void saveChecked(java.io.File file, RegistryWrapper.WrapperLookup lookup)
       throws java.io.IOException {
     if (!isDirty()) return;
+    writeImageChecked(file.toPath(), writeNbt(new NbtCompound(), lookup));
+    setDirty(false);
+  }
+
+  /** Same checked native writer, also used for a detached custody-owned candidate image. */
+  static NbtCompound writeImageChecked(java.nio.file.Path file, NbtCompound data)
+      throws java.io.IOException {
     NbtCompound root = new NbtCompound();
-    root.put("data", writeNbt(new NbtCompound(), lookup));
+    root.put("data", data);
     net.minecraft.nbt.NbtHelper.putDataVersion(root);
     var bytes = new java.io.ByteArrayOutputStream();
     net.minecraft.nbt.NbtIo.writeCompressed(root, bytes);
-    CustodyFile.write(file.toPath(), bytes.toByteArray(), CustodyFile.NONE);
-    if (!net.minecraft.nbt.NbtIo.readCompressed(
-            file.toPath(), net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes())
-        .equals(root)) throw new java.io.IOException("Native settlement receipt readback mismatch");
-    setDirty(false);
+    CustodyFile.write(file, bytes.toByteArray(), CustodyFile.NONE);
+    var saved = net.minecraft.nbt.NbtIo.readCompressed(
+        file, net.minecraft.nbt.NbtSizeTracker.ofUnlimitedBytes());
+    if (!saved.equals(root)) throw new java.io.IOException("Native settlement receipt readback mismatch");
+    return saved;
   }
 
   public void checkpoint(ServerWorld world) {

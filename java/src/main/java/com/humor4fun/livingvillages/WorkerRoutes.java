@@ -430,6 +430,17 @@ public final class WorkerRoutes {
 
   public static JsonObject orderRoad(
       ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
+    return orderRoad(w, town, a, destination, false);
+  }
+
+  /** Caravan-only commercial admission; generic resident/faction route guards remain intact. */
+  static JsonObject orderCommercialRoad(
+      ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
+    return orderRoad(w, town, a, destination, true);
+  }
+
+  private static JsonObject orderRoad(
+      ServerWorld w, JsonObject town, WorkerEntity a, String destination, boolean commercial) {
     NativeFactions.requireFriendly(town);
     role(a, "road_builder");
     if (PublicSpaces.assigned(w,a)) throw new IllegalArgumentException("Finish the assigned public work first");
@@ -438,7 +449,12 @@ public final class WorkerRoutes {
     var to = find(SettlementState.get(w).towns, destination);
     if (to == null || to == town)
       throw new IllegalArgumentException("Choose a different surveyed settlement ID from Routes");
-    NativeFactions.requireFriendly(to);
+    if (!commercial) NativeFactions.requireFriendly(to);
+    else if (!CaravanRules.eligible(town)
+        || !CaravanRules.eligible(to)
+        || !SettlementRuntime.pos(town).isWithinDistance(SettlementRuntime.pos(to), 8192))
+      throw new IllegalArgumentException(
+          "Commercial roads need two qualifying towns within the existing route limit");
     var existing =
         rows(w, "roads").asList().stream()
             .map(JsonElement::getAsJsonObject)

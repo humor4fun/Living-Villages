@@ -55,4 +55,25 @@ class SettlementCustodySaveTest {
     Files.delete(file);
     Files.delete(directory);
   }
+  @Test
+  void detachedCheckedImageNeverPublishesIntoLiveStateBeforeReadback(
+      @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
+    var lookup = RegistryWrapper.WrapperLookup.of(java.util.stream.Stream.empty());
+    var state = new SettlementState();
+    state.clinicCooldowns.addProperty("foreign:keep", 19);
+    var before = state.writeNbt(new NbtCompound(), lookup);
+    var candidate = before.copy(); candidate.putString("foreign:opaque", "retained snapshot");
+    var file = directory.resolve("living_villages.dat");
+    var saved = SettlementState.writeImageChecked(file,candidate);
+    assertEquals(candidate,saved.getCompound("data"));
+    assertEquals(saved,NbtIo.readCompressed(file,NbtSizeTracker.ofUnlimitedBytes()));
+    assertEquals(before,state.writeNbt(new NbtCompound(),lookup),
+        "Checked detached persistence itself cannot expose pending builder value in live state");
+    var obstruction=file.resolveSibling("living_villages.dat.pending"); Files.createDirectory(obstruction);
+    var next=candidate.copy();next.putString("foreign:opaque","unproved replacement");
+    assertThrows(java.io.IOException.class,()->SettlementState.writeImageChecked(file,next));
+    assertEquals(saved,NbtIo.readCompressed(file,NbtSizeTracker.ofUnlimitedBytes()));
+    assertEquals(before,state.writeNbt(new NbtCompound(),lookup));
+  }
+
 }

@@ -39,7 +39,30 @@ public final class VillageEntities {
             .build(LivingVillages.ID + ":" + id));
   }
 
+  public static final EntityType<CaravanCrewEntity> CARAVAN_CREW =
+      Registry.register(
+          Registries.ENTITY_TYPE,
+          Identifier.of(LivingVillages.ID, "caravan_crew"),
+          EntityType.Builder.create(CaravanCrewEntity::new, SpawnGroup.CREATURE)
+              .dimensions(.6F, 1.95F)
+              .maxTrackingRange(10)
+              .build("living_villages:caravan_crew"));
+  public static final EntityType<CaravanPackEntity> CARAVAN_PACK =
+      Registry.register(
+          Registries.ENTITY_TYPE,
+          Identifier.of(LivingVillages.ID, "caravan_llama"),
+          EntityType.Builder.create(CaravanPackEntity::new, SpawnGroup.CREATURE)
+              .dimensions(.9F, 1.87F)
+              .maxTrackingRange(10)
+              .build("living_villages:caravan_llama"));
+
   public static void initialize() {
+    FabricDefaultAttributeRegistry.register(
+        CARAVAN_CREW,
+        net.minecraft.entity.mob.MobEntity.createMobAttributes()
+            .add(net.minecraft.entity.attribute.EntityAttributes.GENERIC_ATTACK_DAMAGE, 4));
+    FabricDefaultAttributeRegistry.register(
+        CARAVAN_PACK, net.minecraft.entity.passive.LlamaEntity.createLlamaAttributes());
     FabricDefaultAttributeRegistry.register(WORKER, VillagerEntity.createVillagerAttributes());
     FabricDefaultAttributeRegistry.register(
         PILLAGER_RESIDENT, VillagerEntity.createVillagerAttributes());
