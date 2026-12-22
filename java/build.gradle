@@ -2,6 +2,10 @@ plugins {
     id 'fabric-loom' version '1.9.2'
     id 'maven-publish'
 }
+// Profile properties are supplied only by an explicitly prepared native plan.
+if (providers.gradleProperty('lvBuildDir').isPresent()) {
+    layout.buildDirectory.set(file(providers.gradleProperty('lvBuildDir').get()))
+}
 version = project.mod_version
 group = project.maven_group
 base { archivesName = project.archives_base_name }
@@ -32,7 +36,30 @@ processResources {
 }
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 java { withSourcesJar(); sourceCompatibility = JavaVersion.VERSION_21; targetCompatibility = JavaVersion.VERSION_21 }
-test { useJUnitPlatform() }
+// Typed profile caps are requested per JVM role; runtime observation remains a gate.
+def profileHeap = { String property ->
+    def value = providers.gradleProperty(property).get()
+    if (!(value ==~ /[0-9]+/) || value.toBigInteger() < 32 || value.toBigInteger() > 65536) {
+        throw new GradleException("Invalid profile heap MiB: ${property}")
+    }
+    return value + 'm'
+}
+test {
+    if (providers.gradleProperty('lvUnitMaxHeapMiB').isPresent()) {
+        maxHeapSize = profileHeap('lvUnitMaxHeapMiB')
+    }
+    useJUnitPlatform()
+    if (providers.gradleProperty('lvTempDir').isPresent()) {
+        systemProperty 'java.io.tmpdir', providers.gradleProperty('lvTempDir').get()
+        systemProperty 'user.home', providers.gradleProperty('lvHomeDir').get()
+    }
+    if (providers.gradleProperty('lvReportsDir').isPresent()) {
+        reports.junitXml.outputLocation.set(file(providers.gradleProperty('lvReportsDir').get() + '/unit'))
+        reports.html.outputLocation.set(file(providers.gradleProperty('lvReportsDir').get() + '/unit-html'))
+    }
+}
+def gameTestReport = providers.gradleProperty('lvReportsDir').map { it + '/gametest.xml' }
+        .getOrElse(project.layout.buildDirectory.file('reports/gametest.xml').get().asFile.toString())
 jar { from('licenses') { into 'META-INF/living-villages-licenses' }; from('../NOTICE') { rename { 'NOTICE_LivingVillages' } } }
 
 sourceSets.main.resources.srcDir 'src/generated/resources'
@@ -60,10 +87,17 @@ loom {
     runs {
         gameTest {
             server()
+            if (providers.gradleProperty('lvServerMaxHeapMiB').isPresent()) {
+                vmArg "-Xmx${profileHeap('lvServerMaxHeapMiB')}"
+            }
             name 'Living Villages native game tests'
             vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.file('reports/gametest.xml').get().asFile}"
-            runDir 'build/gametest'
+            if (providers.gradleProperty('lvTempDir').isPresent()) {
+                vmArg "-Djava.io.tmpdir=${providers.gradleProperty('lvTempDir').get()}"
+                vmArg "-Duser.home=${providers.gradleProperty('lvHomeDir').get()}"
+            }
+            vmArg "-Dfabric-api.gametest.report-file=${gameTestReport}"
+            runDir providers.gradleProperty('lvGameDir').getOrElse('build/gametest')
             source sourceSets.gametest
         }
     }
@@ -79,7 +113,7 @@ tasks.named('wrapper') { distributionSha256Sum = '8d97a97984f6cbd2b85fe4c60a7434
 tasks.register('verifyQuarryReports', Exec) {
     dependsOn tasks.named('test'), tasks.named('runGameTest')
     workingDir '..'
-    commandLine 'python3', '-B', 'tools/java/verify-quarry-report.py'
+    commandLine 'python3', '-B', 'tools/java/verify-quarry-report.py', '--report', gameTestReport
 }
 tasks.named('check') { dependsOn tasks.named('verifyQuarryReports') }
 

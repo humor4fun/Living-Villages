@@ -441,6 +441,97 @@ class NativePlanTests(unittest.TestCase):
         path.write_text(json.dumps(frozen))
         return p.c.r.digest(path)
 
+    def test_typed_caps_all_roles_actual_observer_and_requested_report(self):
+        self.spec['jvm_caps'] = dict(launcher=96, driver=192, unit=256, server=384)
+        self.prepare()
+        frozen = self.freeze()
+        result = p.validate(frozen, p.c.r.digest(frozen))
+        self.assertEqual(result['jvm_contract']['requested_max_heap_mib'], self.spec['jvm_caps'])
+        self.assertIn('UNPROVEN', result['jvm_contract']['driver_user_home'])
+        plan = json.loads((self.output / 'native.json').read_text())
+        o = p.observer(plan, plan['jobs'][0])
+        self.assertIn('JAVA_OPTS=-Xmx96m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertIn('-Dorg.gradle.jvmargs=-Xmx192m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertIn('-PlvUnitMaxHeapMiB=256', o['argv'])
+        self.assertIn('-PlvServerMaxHeapMiB=384', o['argv'])
+        self.assertEqual(p.c.observe.preflight(**o)['runtime_execution'], 'NOT_RUN')
+
+    def test_caps_reject_arbitrary_options_and_report_runtime_paths(self):
+        for caps in ({'launcher': '64m -javaagent:evil'},
+                     dict(launcher=True, driver=64, unit=64, server=64),
+                     dict(launcher=64, driver=0, unit=64, server=64),
+                     dict(launcher=64, driver=64, unit=64, server=64, extra='--bad')):
+            with self.subTest(caps=caps), self.assertRaises(ValueError):
+                p.jvm_contract.validate(caps)
+        with self.assertRaisesRegex(ValueError, 'quoting'):
+            p.jvm_contract.options(dict(launcher=64, driver=64, unit=64, server=64), '/safe', '/tmp/$(id)')
+        spec = copy.deepcopy(self.spec)
+        spec['environment']['JAVA_HOME'] = str(self.home / 'wrong-jdk')
+        with self.assertRaisesRegex(ValueError, 'JAVA_HOME'):
+            p.prepare(spec, self.output)
+        spec = copy.deepcopy(self.spec)
+        spec['jobs'][1]['reports'][0]['path'] = str(self.home / 'jdk' / 'unit.xml')
+        with self.assertRaisesRegex(ValueError, 'Report outside'):
+            p.prepare(spec, self.output)
+
+    def add_host_guard(self):
+        h = p.native_guards.host
+        targets = []
+        for name in h.TARGETS:
+            value = self.spec['executables'].get(name, self.spec['path_commands'].get(name))
+            targets.append(dict(name=name, path=value, role='bash-readable' if name == 'gradle' else 'exec'))
+        template = patch.object(h, 'GRADLE_SHA256', p.c.r.digest(self.spec['executables']['gradle']))
+        template.start(); self.addCleanup(template.stop)
+        snapshot = dict(schema_version=1, selected_count=11, rows=[h.observe(x) for x in targets],
+            namespace=dict(mnt='mnt:[1]', pid='pid:[2]', user='user:[3]'), effective_uid=1000, effective_gid=1000,
+            capture_inputs_manifest_sha256='1'*64, source_freeze_sha256='2'*64,
+            source_plan_command='inert-fixture', status='inert-fixture', corrected_prior_proposal='/provenance/not-read',
+            corrected_ownership_rows=[])
+        manifest = self.home / 'host.json'; manifest.write_text(json.dumps(snapshot))
+        policy = self.home / 'host-policy.json'; policy.write_text(json.dumps(dict(version=1,
+            contract=h.CONTRACT, manifest_sha256=p.c.r.digest(manifest), targets=targets)))
+        row = dict(kind='host_metadata', manifest=str(manifest), sha256=p.c.r.digest(manifest),
+                   policy=str(policy), policy_sha256=p.c.r.digest(policy))
+        self.spec['bindings'].update({str(manifest):row['sha256'], str(policy):row['policy_sha256']})
+        self.spec['guards'].append(row)
+        return row
+
+    def test_host_guard_dispatch_preserves_schema_policy_and_static_purity(self):
+        row = self.add_host_guard()
+        with patch.object(p.native_guards.host, 'verify', side_effect=AssertionError('live host probe')):
+            self.prepare(); frozen = self.freeze(); p.validate(frozen, p.c.r.digest(frozen))
+        commands = json.loads((self.output / 'workflow-plan.json').read_text())
+        host = [c for c in commands if 'host_metadata.py' in ' '.join(c['argv'])]
+        self.assertEqual(len(host), 2)
+        for c in host:
+            self.assertIn('--policy', c['argv']); self.assertIn(row['policy_sha256'], c['argv'])
+        actual = json.loads(frozen.read_text())
+        selected = next(c for c in actual['plan'] if 'host_metadata.py' in ' '.join(c['argv']))
+        selected['argv'][1] = str(self.root / 'tools/workflow/verify_inputs.py')
+        changed = self.reseal(frozen, actual)
+        with self.assertRaisesRegex(ValueError, 'Actual frozen argv'):
+            p.validate(frozen, changed)
+        raw = {k:row[k] for k in ('manifest', 'sha256')}
+        with self.assertRaisesRegex(ValueError, 'schema fields'):
+            p.native_guards.validate(raw)
+
+    def test_host_guard_cannot_be_dropped_retyped_or_point_at_another_runtime(self):
+        row = self.add_host_guard()
+        for change in ('kind', 'policy'):
+            bad = dict(row)
+            if change == 'kind': bad['kind'] = 'verify_inputs'
+            else: bad['policy_sha256'] = '0'*64
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                p.native_guards.validate(bad)
+        snapshot = json.loads(Path(row['manifest']).read_text())
+        snapshot['rows'][p.native_guards.host.TARGETS.index('java')]['realpath'] = '/wrong/jdk/bin/java'
+        Path(row['manifest']).write_text(json.dumps(snapshot)); row['sha256'] = p.c.r.digest(row['manifest'])
+        policy = json.loads(Path(row['policy']).read_text()); policy['manifest_sha256'] = row['sha256']
+        Path(row['policy']).write_text(json.dumps(policy)); row['policy_sha256'] = p.c.r.digest(row['policy'])
+        self.spec['bindings'].update({row['manifest']:row['sha256'], row['policy']:row['policy_sha256']})
+        with self.assertRaisesRegex(ValueError, 'Host/report runtime mismatch'):
+            self.prepare()
+
     def test_positive_actual_copied_configs_and_no_execution(self):
         self.prepare()
         freeze = self.freeze()

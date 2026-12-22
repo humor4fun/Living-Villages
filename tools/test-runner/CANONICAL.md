@@ -348,3 +348,31 @@ two-command canonical freeze. Own qualification uses the trusted merged fdbf
 workflow executor with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and
 manually frozen/reviewed actual argv. Candidate self-validation is static evidence
 only; it proves neither adoption nor own/combined full gates.
+
+## Independent native profile preparation (issue 257)
+
+For new, separately reviewed/admitted attempts, see
+[`tools/java/NATIVE_PROFILES.md`](../java/NATIVE_PROFILES.md). The tracked profile
+provisioner reuses these input guards, source identity, bounded owned observer
+and exact required-case checker. Preparation runs no build/server and grants no
+slot. Its first implementation is fixture-qualified only; actual clean-home,
+endpoint and concurrency qualification remain separate master-granted work.
+Keep active/historical plans and held inputs unchanged.
+
+## Shared actual-observer preflight
+
+`observe.preflight` validates actual executable/Node binding requirements and
+read-only filesystem/environment facts before the observer reserves output.
+Native and ordinary static validators call the same implementation on the
+actual generated or frozen observer kwargs; Python signature compatibility alone
+is insufficient. Typed JVM roles and their requested-versus-effective limits are
+documented in [the native adapter](../java/NATIVE_PLAN.md). This is neither
+runtime qualification nor permission to rewrite a historical freeze or skip an
+independent closing guard.
+
+Native guard selection is schema-aware: host snapshots require the tracked
+host_metadata verifier and bound policy, while raw/ZIP inventories retain
+verify_inputs. No schema conversion is permission to drop a guard. The tracked
+native_report audit streams large immutable bindings separately from bounded
+logs/XML; it preserves full source cases and JVM-evidence rules and does not
+replace independent closing verification. See NATIVE_PLAN.md.

@@ -344,6 +344,8 @@ def validate(handoff_path, handoff_sha, *, execution_mode=None):
                     str(result) not in outputs and (not result.exists() or
                     (execution_mode is not None and not stage.startswith(execution_mode))),
                     'Duplicate/stale observer output')
+            # Preserve the executor's phase-scoped freshness in shared preflight.
+            c.observe.preflight(**config, prelaunch=execution_mode is None or stage.startswith(execution_mode))
             outputs.add(str(result))
     actual_plans = {}
     frozen_paths = set()

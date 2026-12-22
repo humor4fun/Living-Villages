@@ -244,3 +244,124 @@ The fixtures use private synthetic Git checkouts and fake executables; a process
 guard permits only read-only Git during preparation/validation/report operations.
 Workflow host fingerprinting is fixed only in the fixture. Both motivating
 regressions and source-derived report failures are negative cases.
+
+## Typed JVM roles and actual observer preflight
+
+New specifications may add `jvm_caps`, an object with exactly `launcher`,
+`driver`, `unit`, and `server` integer MiB values (32 through 65536). Omitting it
+retains the existing spec/argv form. The adapter derives fixed `JAVA_OPTS`,
+`org.gradle.jvmargs`, `lvUnitMaxHeapMiB`, and `lvServerMaxHeapMiB` options; it
+accepts no extra environment, JVM argument string, init-script hook or agent.
+Unit/server home and temporary properties use the declared HOME/TMPDIR. The
+profile provisioner accepts the same optional typed object for new plans.
+
+These are **requested** caps and paths. Static validation imports no SDK and
+runs no Java or Gradle. The reported contract binds the approved Java executable
+and JDK directory, but its effective-runtime field stays UNOBSERVED. In
+particular Gradle may strip driver `user.home`; no effective driver-home proof
+is inferred. Qualify actual launcher/driver/test/server processes and artifacts
+under a separate native grant. Existing case/report, endpoint and concurrency
+gates remain mandatory.
+
+`observe.preflight` is the shared read-only actual-call validator used by the
+observer and static native/ordinary planners. It checks actual argv[0] and Node
+bindings, explicit files/executable modes, env-i nested launchers, HOME/TMPDIR,
+embedded Java temporary/home/JDK options and bound init paths. Typed native
+observers also carry the derived fixed argv/environment/directory/file contract.
+Controller dependencies must be declared as immutable bindings: stale bytes
+fail without importing or executing them. Unknown path/file entries in a strict
+contract fail. This validates the declared closure, not automatic SDK or import
+discovery.
+
+Output freshness applies to the command being admitted, not every directory
+beneath an evidence parent: earlier before-guard outputs may already exist.
+HOME/TMPDIR emptiness applies to the compile first writer, not later unit/server
+writers or read-only report verification. Existing output reuse is still rejected
+at each actual launch. Historical specs/freezes are not edited or upgraded;
+changed helper/source heads need fresh review and gates. All independent final
+guards and source/context isolation obligations remain unchanged.
+
+## Guard dispatch and full case/JVM evidence audit
+
+Existing `{manifest, sha256}` guard rows still dispatch to `verify_inputs.py`.
+A new explicit host row has exactly `kind: "host_metadata"`, `manifest`, `sha256`,
+`policy`, and `policy_sha256`. The planner statically validates the host snapshot
+and policy using tracked `host_metadata` schema validators, and binds both files.
+It emits `host_metadata.py --manifest ... --manifest-sha256 ... --policy ...
+--policy-sha256 ...` for both host phases. It never converts a host snapshot into
+a raw inventory or drops a host guard. Host runtime paths and bytes must match
+the approved executable/PATH roles. Other raw and ZIP guards keep their original
+verifier. Explicit cache baselines must remain raw typed inventories.
+
+`native_report.py --contract PATH --contract-sha256 SHA` is the read-only full
+case/cap audit ported from the manager's V9 evidence rules. It imports only the
+tracked checker and local support code, never a contract-selected helper or SDK.
+The strict version-1 JSON fields are enumerated in `native_report.FIELDS`:
+source/freeze identity, all immutable bindings, required-case inventory and unit
+sources; Java/JDK/home/temp/daemon paths; requested four-role numeric five-field
+cap tuples (`heap`, `metaspace`, `code`, `direct`, `processors`); three ordered
+compile/unit/server job rows; prefix observers and absence receipt; explicit
+build/report/unit-XML roots, init-script binding, run ID/start and RSS contract.
+Job rows contain `name/config/config_sha256/output/reports`; prefix rows omit
+`reports`. The version-1 output contract is fixed to the selected frozen root's
+`java/build`: unit XML is exactly `test-results/test/TEST-*.xml`, GameTest XML is
+exactly `reports/gametest.xml`, and the descriptor is exactly
+`resources/gametest/fabric.mod.json`. Relocated build/report roots need a separate
+reviewed contract extension. Actual Gradle argv must select that root's `java`
+project, fixed offline tasks and pinned init script; unsupported output overrides
+fail closed.
+
+The audit retains exact source-derived identities, the complete explicit XML
+file set (no hard-coded 35/37 shortcut), secure fresh XML checks, generated
+registration, actual receipt argv/bindings/bounds, raw hashes, all EOF/cleanup
+conditions, exact actual driver argv plus fresh same-PID daemon context, and
+numeric launcher/unit/server flag tuples. Unit/server markers and actual pinned
+fork commands are required. Duplicate/overridden flags fail. Driver context is
+configuration evidence only: numeric driver flags and effective driver user.home
+remain unproven. This audit does not generate numeric evidence or grant adoption.
+
+Explicit immutable files hash in 1 MiB chunks without the report file limit;
+a 125 MiB Node input is valid. Parsed control JSON is bounded to 8 MiB, individual
+raw logs/daemon context to 64 MiB (and actual observer stream/total bounds), XML
+to 16 MiB. No unbounded general input reader is introduced. Fresh full source and
+native qualification on the changed helper head still requires manager admission;
+existing successful or failed frozen runs are never rewritten.
+
+
+### Primary provenance and first-writer prefix
+
+The report contract root must equal the workflow freeze root. The complete
+ordered prefix and compile/unit/server rows must equal the primary frozen plan's
+names and actual observer `--plan` argv, with each config hash bound by that freeze.
+All frozen source bytes and executable modes are checked. Extra, omitted, swapped
+or cross-run config rows fail, even if their individual receipts passed.
+
+The prefix consists of one or more `before-*` typed raw/host guard observers,
+then `fresh-absence`, then `source-assets`. Guard argv must select the tracked
+verifier with hash-bound manifest/policy data. The actual source-assets argv is
+the pinned Node plus the selected source's tracked `tools/java/export.mjs`.
+An opaque shell/Python code string or a receipt with a convenient name cannot
+stand in for either role. Their captured windows must follow that order before
+compile. Every independently approved final guard remains separately mandatory.
+
+Use the tracked `native_absence.py --contract PATH --contract-sha256 SHA` for
+`fresh-absence`. Its strict version-1 fields are `root`, `run_id`, `absent`,
+`empty_unit_directory`, and `private_empty`, plus `version: 1`. The report auditor
+derives the exact expected values: all selected XMLs, generated descriptor,
+`java/build/lv-generated.json`, and `java/src/generated/resources` must be absent;
+the unit directory must contain no old TEST XML; the two distinct HOME/TMPDIR
+leaves must already exist as owned, private 0700 empty directories. The helper
+rejects links and linked parents, performs only finite read-only checks, and emits
+a bound JSON assertion. The auditor requires that exact assertion and contract,
+not just receipt membership. It never reruns first-writer absence after builds.
+
+Actual unit and server JVM launch argv must each contain exactly one
+`-Duser.home=HOME` and one `-Djava.io.tmpdir=TMPDIR` for this run. Missing, old,
+conflicting, and even identical duplicate properties fail; last-value-wins is not
+isolation evidence. This includes stale V9 properties appended after current
+ones. Frozen native-plan typed `lvHomeDir`/`lvTempDir` properties derive once from
+the selected environment; do not append historical private paths in run-specific
+init data. This repository's adapter does not generate arbitrary init scripts.
+The audit proves the recorded explicit child launch arguments only; effective
+driver `user.home` remains UNPROVEN. Runtime write/endpoint/concurrency evidence
+still needs separate qualification and admission.
