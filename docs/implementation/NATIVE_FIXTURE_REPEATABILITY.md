@@ -21,6 +21,15 @@ GameTest tick limit, choose the scheduler cursor or call a custody adapter direc
 The original equipment components, restart boundaries and no-replay assertions
 remain in place.
 
+The Baker policy case also observes its first order's checked completion before
+enqueueing another order for the same staff. A retained combined-run diagnostic
+showed the exact nine wheat and one bread already present while that order still
+reported `prepared` with custody phase `admit`. Physical credit alone does not
+prove the admission receipt or release the staff assignment. The same bounded
+global-reconciliation helper replaces twelve guessed global calls; all housing,
+station, role, input-interference and recoverable-cancellation assertions and the
+400-tick limit remain unchanged.
+
 An additional native case performs two delivery rounds. Each starts a target with
 one checked terminal operation and three unrelated blocked pending operations,
 all created by ordinary enqueue/step/native commit calls. It observes actual

@@ -347,7 +347,9 @@ public class BakerGameTests implements FabricGameTest {
             c.assertEquals(order.get().get("progress").getAsInt(),Math.min(i+1,2),"Real order progress: "+order.get());
             c.assertEquals(order.get().get("state").getAsString(),i<2?"working":"prepared","Real order state/reason: "+order.get());
           }
-          phase.set("checked custody reconciliation");for(int i=0;i<12;i++)ServiceCustody.reconcile(w);
+          phase.set("checked custody reconciliation");
+          // Physical credit can precede checked completion; wait for this order before reusing staff.
+          NativeFixtureSupport.state(w,order.get().get("id").getAsString(),"completed");
           c.assertEquals(NativeInventories.at(w,a).getStack(0).getCount(),9,"Real production engine pays exactly 3 wheat");
           c.assertTrue(NativeInventories.at(w,b).getStack(0).isOf(Items.BREAD),"Production output is bread, separate from trades");
           var second=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID);trace.add(second.deepCopy());
