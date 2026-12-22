@@ -30,6 +30,15 @@ global-reconciliation helper replaces twelve guessed global calls; all housing,
 station, role, input-interference and recoverable-cancellation assertions and the
 400-tick limit remain unchanged.
 
+The same case's interference and cancellation subcases use the authoritative
+world journal for stores already serviced by that journal. Checked completion can
+precede physical receipt retirement, so an empty temporary journal would wrongly
+make those retained receipts appear orphaned. New operations receive fresh IDs
+from the world journal. Recovery still reloads each record from the same WAL path,
+while writes and checked retirement retain the original journal instance so the
+world's cached writer stays synchronized. No receipts, unrelated operations or
+production orphan checks are removed; the original physical assertions remain.
+
 An additional native case performs two delivery rounds. Each starts a target with
 one checked terminal operation and three unrelated blocked pending operations,
 all created by ordinary enqueue/step/native commit calls. It observes actual
