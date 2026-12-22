@@ -274,5 +274,25 @@
   {
     "path": "tests/gardener.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-controls.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-barriers.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-vessels.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-commission.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-native-probe.test.js",
+    "weight": 1
   }
 ]

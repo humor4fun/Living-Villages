@@ -1,3 +1,5 @@
+import {moatCommissionPlan,completedMoatClaim} from './moat-commission.js';
+import {buildingMoatClaim,showMoatPreview} from "./moat-controls.js";
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
@@ -239,7 +241,7 @@ async function buildWithBuilder(v,builder,origin,plan) {
     released=true;
   };
   try {
-    v.pending={id:plan.id,variant:plan.variant,palette:plan.palette ?? null,layoutSeed:plan.layoutSeed ?? 0,decorVersion:plan.decorVersion ?? 0,origin,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
+    v.pending={id:plan.id,variant:plan.variant,palette:plan.palette ?? null,layoutSeed:plan.layoutSeed ?? 0,decorVersion:plan.decorVersion ?? 0,origin,moatControlsVersion:plan.moatControlsVersion??0,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
     save();
     blockAt(at).setPermutation(marker);
     builder.setDynamicProperty("living_villages:on_duty",true);
@@ -402,7 +404,7 @@ async function roster(player,v) {
 
 async function recoverConstruction(v) {
   const pending=v.pending;
-  const plan=blueprint(pending.id,pending.variant,pending.palette,pending.layoutSeed ?? 0,pending.decorVersion ?? 0);
+  const plan=moatCommissionPlan(blueprint(pending.id,pending.variant,pending.palette,pending.layoutSeed ?? 0,pending.decorVersion ?? 0),pending.moatControlsVersion??0);
   const marker=pending.marker ? blockAt(pending.marker) : undefined;
   if(pending.marker && !marker) return false;
   if(pending.phase!=="walking") {
@@ -419,7 +421,7 @@ async function recoverConstruction(v) {
   if(marker?.typeId===MARKER) marker.setPermutation(resolve(...pending.markerBefore));
   const builder=builderFor(v);
   if(builder?.isValid) {builder.triggerEvent("living_villages:finish");builder.setDynamicProperty("living_villages:on_duty",false);}
-  v.project={id:pending.id,variant:pending.variant,palette:pending.palette ?? null,layoutSeed:pending.layoutSeed ?? 0,decorVersion:pending.decorVersion ?? 0,site:pending.origin};
+  v.project={id:pending.id,variant:pending.variant,palette:pending.palette ?? null,layoutSeed:pending.layoutSeed ?? 0,decorVersion:pending.decorVersion ?? 0,moatControlsVersion:pending.moatControlsVersion??0,site:pending.origin};
   v.pending=null;v.blocked=false;
   try {save();} catch(error) {v.pending=pending;throw error;}
   announce(v,"The builder is resuming the saved project. All delivered materials are still available.");
@@ -471,12 +473,13 @@ async function build(v, player, initial=false, catchUp=false) {
           return;
         }
       }
+      plan=moatCommissionPlan(plan,project.moatControlsVersion??1);
       // Recheck the site after the search's last yield and before mutation.
       if(!await clearPlot(origin,plan,v))throw new Error("The building site changed during surveying");
       if(initial || catchUp) {
         const edits=await work(captureEdits(origin,plan,undefined,v.groundTypes));
         const terrain=await work(snapshotSteps(edits.map(edit=>edit.before)));
-        v.pending={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,phase:"initial",terrain};
+        v.pending={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,moatControlsVersion:plan.moatControlsVersion??0,phase:"initial",terrain};
         save();durablePending=v.pending;
         rollback=await placeBuilding(origin,plan,edits);
       } else {
@@ -487,6 +490,8 @@ async function build(v, player, initial=false, catchUp=false) {
       arrivals=spawnArrivals(v,plan,origin);
       release?.();
       const building={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,reinforcement:newReinforcement()};
+      const moatClaim=completedMoatClaim(plan,origin,`moat:${building.id}:${building.variant}:${origin.x}:${origin.y}:${origin.z}`);
+      if(moatClaim){building.moatControlsVersion=1;building.moatClaim=moatClaim;}
       v.completed.push(building);
       ensureBuildingNames(state.villages);
       const home=buildingKey(building);
