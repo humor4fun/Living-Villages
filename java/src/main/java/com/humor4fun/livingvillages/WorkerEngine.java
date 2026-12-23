@@ -169,7 +169,10 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
-        if (WorkerRoutes.reserved(w, worker.getUuidAsString())) {
+        // An explicit survey owns its carried kit and navigation until original-book delivery.
+        // Ambient logistics must not unload the compass/book or redirect its physical return.
+        if (WorkerRoutes.reserved(w, worker.getUuidAsString())
+            || worker.role().equals("explorer") && ExplorerExpeditions.active(w, worker) != null) {
           WorkerRoutes.step(w, t, worker);
           continue;
         }
@@ -349,7 +352,11 @@ public final class WorkerEngine {
     }
     if (role.equals("explorer")) {
       out.put(Items.TORCH, 16);
-      out.put(Items.BREAD, 8);
+      out.put(Items.BREAD, 9);
+      out.put(Items.COMPASS, 1);
+      out.put(Items.WRITABLE_BOOK, 1);
+      out.put(Items.PAPER, 1);
+      out.put(Items.INK_SAC, 1);
     }
     if (role.equals("road_builder")) {
       out.put(Items.COBBLESTONE, 64);

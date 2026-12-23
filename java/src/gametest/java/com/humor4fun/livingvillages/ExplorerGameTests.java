@@ -23,20 +23,22 @@ public class ExplorerGameTests implements FabricGameTest {
       w.setBlockState(archive,Blocks.BARREL.getDefaultState(),Block.FORCE_STATE);staff.work.putLong("store",archive.asLong());int slot=0;for(var e:Map.of("iron_shovel",1,"compass",1,"writable_book",1,"bread",9,"torch",5,"paper",1,"ink_sac",1).entrySet())staff.pack().setStack(slot++,new ItemStack(WorkerRoutes.item(e.getKey()),e.getValue()));
       if(synchronous)try{configureDeparture();}catch(RuntimeException|Error failure){close();throw failure;}
     }
-    void configureDeparture(){
-      ExplorerExpeditions.configure(w,town,staff,"all",1);configured=true;
+    void configureDeparture(){configureDeparture(64);}
+    void configureDeparture(int budget){
+      ExplorerExpeditions.configure(w,town,staff,"all",1,budget);configured=true;
       c.assertTrue(BlockPos.fromLong(trail().getAsJsonArray("points").get(0).getAsLong()).equals(p),"Configured departure retains the original fixture cell, never a displaced actor's new cell");
     }
     String departureState(){
       var feet=ExplorerMovement.feet(staff);boolean loaded=w.isChunkLoaded(p)&&w.isChunkLoaded(p.up())&&w.isChunkLoaded(p.down());
       return "expected="+p.toShortString()+" feet="+feet.toShortString()+" position="+staff.getPos()+" onGround="+staff.isOnGround()+" loaded="+loaded+" support="+(loaded?w.getBlockState(p.down()).toString():"unknown")+" clearance="+(loaded?w.getBlockState(p).toString():"unknown")+" safe="+ExplorerExpeditions.safe(w,p,staff);
     }
-    boolean departureReady(int tick){
+    boolean departureReady(int tick){return departureReady(tick,64);}
+    boolean departureReady(int tick,int budget){
       if(configured)return true;
       // Keep the real arrival/support contract. Two observations on distinct native ticks
       // avoid treating a constructor-forced flag, a falling actor or a nearby cell as settled.
       if(ExplorerExpeditions.arrived(staff,p)){
-        if(groundedDepartureTick>=0&&tick>groundedDepartureTick){configureDeparture();return true;}
+        if(groundedDepartureTick>=0&&tick>groundedDepartureTick){configureDeparture(budget);return true;}
         groundedDepartureTick=tick;
       }else groundedDepartureTick=-1;
       c.assertTrue(tick<40,"Native departure did not naturally settle: "+departureState());return false;
@@ -44,6 +46,34 @@ public class ExplorerGameTests implements FabricGameTest {
     JsonObject trail(){for(var raw:WorkerRoutes.rows(w,"trails")){var t=raw.getAsJsonObject();if(t.get("from").equals(town.get("id")))return t;}throw new AssertionError("Missing expedition");}
     public void close(){if(closed)return;closed=true;ExplorerMovement.stop(staff);staff.discard();SettlementState.get(w).towns.remove(town);for(String key:List.of("trails","sites","roads","teams"))WorkerRoutes.rows(w,key).asList().removeIf(e->e.getAsJsonObject().get("from").equals(town.get("id")));WorkerRoutes.save(w);}
   }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer-scheduler",tickLimit=240)
+  public void nativeWorldSchedulerKeepsSurveyKitOutOfAmbientLogistics(TestContext c){
+    var f=new Fixture(c,false);var stocked=new boolean[]{false};var player=c.createMockCreativeServerPlayerInWorld();
+    player.refreshPositionAndAngles(f.p.getX()+.5,f.p.getY(),f.p.getZ()+2.5,0,0);
+    for(int tick=1;tick<=220;tick++){final int now=tick;c.runAtTick(tick,()->{
+      if(f.closed)return;
+      try{
+        if(!f.departureReady(now,256))return;
+        if(!stocked[0]){
+          // A larger explicit order exceeds the idle keep budget: a keep-map change alone
+          // cannot satisfy this regression. Only production route priority owns these items.
+          for(int slot=0;slot<f.staff.pack().size();slot++){var stack=f.staff.pack().getStack(slot);if(stack.isOf(Items.BREAD))stack.setCount(33);if(stack.isOf(Items.TORCH))stack.setCount(17);}
+          stocked[0]=true;
+        }
+        c.assertTrue(NativeInventories.count(f.staff.pack(),Items.BREAD)==33&&NativeInventories.count(f.staff.pack(),Items.TORCH)==17,"Explicit 256-step travel supplies remain with the owned expedition before sampling");
+        c.assertTrue(NativeInventories.count(f.staff.pack(),Items.COMPASS)==1,"Actual world scheduler must retain the active survey compass");
+        c.assertTrue(NativeInventories.at(f.w,f.archive).isEmpty(),"Ambient logistics must not deliver survey supplies or the original book early");
+        var ids=ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(f.trail(),"id"));
+        if(ids.size()==1){
+          var book=f.staff.pack().getStack(ids.get(0));var report=ExplorerReport.decode(ExplorerReport.itemPayload(book));
+          c.assertTrue(report.get("phase").getAsString().equals("outbound")&&NativeInventories.count(f.staff.pack(),Items.PAPER)==0&&NativeInventories.count(f.staff.pack(),Items.INK_SAC)==0,"The real END_WORLD_TICK route action, never a direct test step, claimed the original and paid writing once");
+          f.close();player.discard();c.complete();
+        }else if(now>=219){f.close();player.discard();c.assertTrue(false,"Real nearby-player world scheduler did not visit the owned Explorer");}
+      }catch(RuntimeException|Error failure){f.close();player.discard();throw failure;}
+    });}
+  }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
   public void exposedRaysStopAtNativeWallsAndNeverLoadRemoteChunks(TestContext c){var w=c.getWorld();var p=c.getAbsolutePos(new BlockPos(3,3,3));RouteGameTests.ground(c,p,3);w.setBlockState(p.east(),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.east(2),Blocks.DIAMOND_ORE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.down(),Blocks.IRON_ORE.getDefaultState(),Block.FORCE_STATE);var rows=ExplorerExpeditions.observe(w,p,"all");c.assertTrue(rows.size()==1&&rows.get(0).getAsJsonObject().get("type").getAsString().equals("minecraft:iron_ore"),"Wall hides diamond; only exposed native iron is reported");var remote=new BlockPos(29000000,p.getY(),29000000);c.assertTrue(!w.isChunkLoaded(remote),"Remote fixture must be unloaded");c.assertTrue(ExplorerExpeditions.observe(w,remote,"all").isEmpty()&&!w.isChunkLoaded(remote),"Observation never requests a remote chunk");c.complete();}
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
