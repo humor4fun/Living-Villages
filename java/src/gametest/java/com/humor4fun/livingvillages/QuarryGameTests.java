@@ -16,6 +16,50 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 
 public class QuarryGameTests implements FabricGameTest {
+  private static final ThreadLocal<Map<BlockPos,Set<UUID>>> FIXTURE = new ThreadLocal<>();
+
+  @Override
+  public void invokeTestMethod(TestContext c, java.lang.reflect.Method method) {
+    FIXTURE.set(new LinkedHashMap<>());
+    try {
+      FabricGameTest.super.invokeTestMethod(c,method);
+    } catch (RuntimeException | Error failure) {
+      LivingVillages.LOGGER.error("Quarry test {} failed; retain owned controllers {} and all custody evidence",
+          method.getName(),FIXTURE.get(),failure);
+      throw failure;
+    } finally {
+      FIXTURE.remove();
+    }
+  }
+
+  // Called only after a synchronous scenario's assertions pass. Never retire an
+  // unknown replacement or clear global registrations, receipts, or journal data.
+  static void retireFixtureController(TestContext c,BlockPos at,Set<UUID> identities) {
+    var w=c.getWorld();
+    c.assertTrue(w.isChunkLoaded(at),"Owned quarry must remain loaded for checked fixture cleanup");
+    var entity=w.getBlockEntity(at);
+    if(entity!=null) {
+      c.assertTrue(entity instanceof MachineBlockEntity&&w.getBlockState(at).isOf(VillageBlocks.QUARRY),
+          "Fixture cleanup cannot remove a replaced controller");
+      var identity=((net.fabricmc.fabric.api.attachment.v1.AttachmentTarget)entity).getAttached(QuarryCustody.IDENTITY);
+      c.assertTrue(identity!=null&&identity.containsUuid("id")&&identities.contains(identity.getUuid("id")),
+          "Only an explicitly captured native quarry identity may be retired");
+      w.setBlockState(at,Blocks.AIR.getDefaultState()); // Normal removal preserves custody/legacy payloads.
+    } else {
+      c.assertTrue(w.getBlockState(at).isAir(),"Missing fixture entity cannot authorize removing another block");
+    }
+    for(var row:SettlementState.get(w).machineZones)
+      c.assertTrue(((NbtCompound)row).getLong("controller")!=at.asLong(),
+          "Normal controller removal must retire its own registered zone");
+  }
+
+  private void complete(TestContext c) {
+    var owned=Objects.requireNonNull(FIXTURE.get(),"Missing quarry fixture scope");
+    for(var entry:owned.entrySet())retireFixtureController(c,entry.getKey(),entry.getValue());
+    SettlementState.get(c.getWorld()).checkpoint(c.getWorld());
+    c.complete();
+  }
+
   private MachineBlockEntity site(TestContext c,BlockPos corner) {
     var w=c.getWorld();
     for(int x=0;x<5;x++)for(int z=0;z<5;z++)
@@ -24,6 +68,7 @@ public class QuarryGameTests implements FabricGameTest {
     w.setBlockState(corner.west(),Blocks.BARREL.getDefaultState());
     for(int x=1;x<4;x++)for(int z=1;z<4;z++)for(int y=-2;y<=-1;y++)w.setBlockState(corner.add(x,y,z),Blocks.STONE.getDefaultState());
     var machine=(MachineBlockEntity)w.getBlockEntity(corner);
+    FIXTURE.get().computeIfAbsent(corner.toImmutable(),ignored->new HashSet<>()).add(QuarryCustody.identity(machine));
     machine.setStack(0,new ItemStack(Items.COAL,2));return machine;
   }
   private ItemStack bits(int n) {
@@ -48,7 +93,7 @@ public class QuarryGameTests implements FabricGameTest {
     c.assertTrue(result.isOf(VillageBlocks.DRILL_BIT)&&result.getCount()==1,"Exactly one reusable bit");
     grid.set(0,new ItemStack(Items.REDSTONE));
     c.assertTrue(c.getWorld().getRecipeManager().getFirstMatch(RecipeType.CRAFTING,CraftingRecipeInput.create(3,3,grid),c.getWorld()).isEmpty(),"Incorrect alternating pattern rejected");
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry")
   public void nativeTimingZeroThroughSixExcessAndRemovalReusePreserveMetadata(TestContext c) {
@@ -70,7 +115,7 @@ public class QuarryGameTests implements FabricGameTest {
       w.setBlockState(corner,Blocks.AIR.getDefaultState());
       w.setBlockState(corner.west(),Blocks.AIR.getDefaultState());
     }
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry")
   public void harvestReloadFullOutputPlayerEditsFuelAndBrokenEquipmentPauseSafely(TestContext c) {
@@ -97,7 +142,7 @@ public class QuarryGameTests implements FabricGameTest {
     var legacy=(MachineBlockEntity)BlockEntity.createFromNbt(corner,w.getBlockState(corner),nbt,w.getRegistryManager());
     c.assertEquals(legacy.getStack(8).getCount(),3,"All historical fuel indices preserved");
     c.assertEquals(legacy.drillBits(),0,"Legacy default is zero bits");
-    c.complete();
+    complete(c);
   }
   private record DiskSite(BlockPos corner, BlockPos face, BlockPos out, BlockPos third, BlockPos hopper) {}
   private DiskSite diskSite(TestContext c,int index) {
@@ -188,7 +233,7 @@ public class QuarryGameTests implements FabricGameTest {
       c.assertEquals(fresh.cursor,removed?1:0,"One cursor advance with proven harvest only");
       c.assertEquals(fresh.getStack(9).getCount(),6,"Reusable bit custody untouched");
     }
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
   public void quarryPrivateAdmissionProofAndSavedThirdRecipientNeverReplayOldController(TestContext c) throws Exception {
@@ -238,7 +283,7 @@ public class QuarryGameTests implements FabricGameTest {
       var fresh=(MachineBlockEntity)w.getBlockEntity(site.corner());c.assertEquals(fresh.getStack(0).getCount(),1,"Saved old controller does not repeat fuel debit");c.assertEquals(fresh.energy,1400,"Fuel credit preserved");c.assertEquals(fresh.cursor,1,"Cursor advanced once");
       freshPlayer.discard();player.discard();
     }
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry")
   public void quarryUnknownLegacyPayloadRemainsReadableAndNeverAdmitted(TestContext c) {
@@ -268,7 +313,7 @@ public class QuarryGameTests implements FabricGameTest {
       catch(java.io.IOException failure){throw new AssertionError(failure);}
       c.assertTrue(NativeInventories.at(w,at.west()).isEmpty(),"Removal never guesses legacy output");
     }
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
   public void quarryRetirementFaultsAfterSavedPickupNeverReplayAndRenewIssuance(TestContext c) throws Exception {
@@ -299,7 +344,7 @@ public class QuarryGameTests implements FabricGameTest {
       boolean rejected=false;try{reopened.put(id,stale);}catch(java.io.IOException expected){rejected=true;}
       c.assertTrue(rejected,"Retired stale extraction ID cannot debit/admit again");c.assertTrue(!reopened.issue().equals(id),"Issuance renewed without identity reuse");
     }
-    c.complete();
+    complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
   public void quarryDoubleChestCombinedCapacityKeepsNativePartialStacksAndReceipts(TestContext c) throws Exception {
@@ -330,7 +375,7 @@ public class QuarryGameTests implements FabricGameTest {
     c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Both partial native stacks merge, preserving aggregate double-chest capacity");
     c.assertEquals(m.getStack(0).getCount(),1,"Only one block fuel debit for split output");
     var disk=disk(c,out);restore(c,out,disk,false);restore(c,other,disk,false);settle(c,site,path);
-    c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Co-saved receipt group never replays either half");c.complete();
+    c.assertEquals(NativeInventories.count(NativeInventories.at(w,out),Items.COBBLESTONE),128,"Co-saved receipt group never replays either half");complete(c);
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry-disk",tickLimit=1200)
   public void quarrySameLiveRetryAfterDetachedCommitPreservesPublicEditsAndOneHarvest(TestContext c) throws Exception {
@@ -373,6 +418,28 @@ public class QuarryGameTests implements FabricGameTest {
       if(item.isOf(expected.getItem())){c.assertTrue(ItemStack.areEqual(item,expected),"Exact native harvest components survive later restart");count+=item.getCount();}
       else {c.assertTrue(ItemStack.areEqual(item,foreign.copyWithCount(item.getCount())),"Every intervening public item preserves native metadata");foreignCount+=item.getCount();}
     }
-    c.assertEquals(count,1,"Same-live retry then independent restart conserves exactly one harvest without replay");c.assertEquals(foreignCount,2,"Intervening public items are neither lost nor duplicated");c.complete();
+    c.assertEquals(count,1,"Same-live retry then independent restart conserves exactly one harvest without replay");c.assertEquals(foreignCount,2,"Intervening public items are neither lost nor duplicated");complete(c);
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="quarry")
+  public void fixtureRetirementPreservesOtherZonesAcrossRepeatedControllerUse(TestContext c) {
+    var w=c.getWorld();
+    var foreign=c.getAbsolutePos(new BlockPos(1,3,1));
+    var own=foreign.east(16);w.getChunk(own);
+    var sentinel=site(c,foreign);sentinel.cycle(w);
+    c.assertTrue(!sentinel.frameBounds().isEmpty(),"Foreign-to-cleanup sentinel uses production registration");
+    var retained=SettlementState.get(w).machineZones.copy();
+    int count=retained.size();
+    for(int round=0;round<2;round++) {
+      var machine=site(c,own);machine.cycle(w);
+      c.assertTrue(!machine.frameBounds().isEmpty(),"Repeated owned fixture uses production registration");
+      c.assertEquals(SettlementState.get(w).machineZones.size(),count+1,"Exactly one owned registration added");
+      retireFixtureController(c,own,Set.of(QuarryCustody.identity(machine)));
+      c.assertTrue(SettlementState.get(w).machineZones.equals(retained),
+          "Owned retirement preserves every unrelated registration and its metadata exactly");
+      c.assertTrue(w.getBlockEntity(foreign)==sentinel&&!sentinel.frameBounds().isEmpty(),
+          "Unrelated native controller remains intact");
+    }
+    complete(c);
   }
 }
