@@ -74,6 +74,20 @@ public class ExplorerGameTests implements FabricGameTest {
     });}
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer-report")
+  public void archivedReportIsNotCollectedAsAFreshWritingSupply(TestContext c){try(var f=new Fixture(c)){
+    for(int y=-1;y<=3;y++)f.w.setBlockState(f.p.east().up(y),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
+    for(int n=0;n<12&&!WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered");n++)ExplorerExpeditions.step(f.w,f.town,f.staff);
+    c.assertTrue(WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered"),"Blocked outbound route physically returns and delivers the original");
+    var id=WorkerRoutes.text(f.trail(),"id");var archive=NativeInventories.at(f.w,f.archive);int slot=ExplorerExpeditions.books(archive,id).get(0);var original=archive.getStack(slot).copy();
+    c.assertTrue(NativeInventories.ordinary(original)&&!ExplorerReport.unassigned(original),"Plain-name native report is ordinary inventory but never an unassigned writing supply");
+    c.assertTrue(!WorkerEngine.logistics(f.w,f.town,f.staff)&&ItemStack.areEqual(original,archive.getStack(slot))&&ExplorerExpeditions.books(f.staff.pack(),id).isEmpty(),"Idle replenishment leaves the exact delivered report in its archive");
+    var fresh=new ItemStack(Items.WRITABLE_BOOK);fresh.set(net.minecraft.component.DataComponentTypes.WRITABLE_BOOK_CONTENT,new net.minecraft.component.type.WritableBookContentComponent(List.of(net.minecraft.text.RawFilteredPair.of("Notes for the next expedition"))));
+    int next=(slot+1)%archive.size();c.assertTrue(archive.getStack(next).isEmpty(),"Owned archive has a free positive-control slot");archive.setStack(next,fresh.copy());
+    c.assertTrue(WorkerEngine.logistics(f.w,f.town,f.staff)&&archive.getStack(next).isEmpty()&&ItemStack.areEqual(original,archive.getStack(slot)),"Native restocking can still collect an unassigned book without collecting the report");
+    boolean exact=false;for(int n=0;n<f.staff.pack().size();n++)if(ItemStack.areEqual(fresh,f.staff.pack().getStack(n)))exact=true;c.assertTrue(exact,"Fresh native book retains its prewritten player pages");c.complete();
+  }}
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
   public void exposedRaysStopAtNativeWallsAndNeverLoadRemoteChunks(TestContext c){var w=c.getWorld();var p=c.getAbsolutePos(new BlockPos(3,3,3));RouteGameTests.ground(c,p,3);w.setBlockState(p.east(),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.east(2),Blocks.DIAMOND_ORE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.down(),Blocks.IRON_ORE.getDefaultState(),Block.FORCE_STATE);var rows=ExplorerExpeditions.observe(w,p,"all");c.assertTrue(rows.size()==1&&rows.get(0).getAsJsonObject().get("type").getAsString().equals("minecraft:iron_ore"),"Wall hides diamond; only exposed native iron is reported");var remote=new BlockPos(29000000,p.getY(),29000000);c.assertTrue(!w.isChunkLoaded(remote),"Remote fixture must be unloaded");c.assertTrue(ExplorerExpeditions.observe(w,remote,"all").isEmpty()&&!w.isChunkLoaded(remote),"Observation never requests a remote chunk");c.complete();}
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")

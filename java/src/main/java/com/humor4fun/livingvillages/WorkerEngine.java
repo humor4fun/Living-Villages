@@ -398,7 +398,7 @@ public final class WorkerEngine {
     };
   }
 
-  private static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
+  static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
     var wanted = keep(worker);
     for (BlockPos p : stores(town, worker)) {
       Inventory chest = NativeInventories.at(w, p);
@@ -421,7 +421,9 @@ public final class WorkerEngine {
       }
       for (int slot = 0; slot < chest.size(); slot++) {
         ItemStack item = chest.getStack(slot);
-        if (!NativeInventories.ordinary(item)) continue;
+        if (!NativeInventories.ordinary(item)
+            || worker.role().equals("explorer") && item.isOf(Items.WRITABLE_BOOK)
+                && !ExplorerReport.unassigned(item)) continue;
         int needed =
             wanted.getOrDefault(item.getItem(), 0)
                 - NativeInventories.count(worker.pack(), item.getItem());
