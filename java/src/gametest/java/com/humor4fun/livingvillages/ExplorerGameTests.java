@@ -105,7 +105,7 @@ public class ExplorerGameTests implements FabricGameTest {
           c.assertTrue(!ExplorerExpeditions.arrived(f.staff,f.p),"Real native movement left strict arrival without relocation or a forced ground flag");
           f.staff.getNavigation().stop();f.staff.getMoveControl().moveTo(f.staff.getX(),f.staff.getY(),f.staff.getZ(),0);f.town.addProperty("workersPaused",false);drifted[0]=true;
           ExplorerExpeditions.step(f.w,f.town,f.staff);c.assertTrue(NativeInventories.at(f.w,f.archive).isEmpty()&&ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(f.trail(),"id")).size()==1,"Unsettled delivery keeps the original in its native pack");
-        }else f.staff.getMoveControl().moveTo(f.p.getX()+.95,ExplorerMovement.standingY(f.w,f.p),f.p.getZ()+.5,.65);
+        }else f.staff.getMoveControl().moveTo(f.p.getX()+.5,ExplorerMovement.standingY(f.w,f.p),f.p.getZ()+.95,.65); // Clear axis: the east wall blocks outward surveying, not this deliberate native drift.
       }else{
         if(!WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered"))ExplorerExpeditions.step(f.w,f.town,f.staff);
         if(WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered")){
