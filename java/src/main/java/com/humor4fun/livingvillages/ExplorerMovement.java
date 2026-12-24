@@ -34,7 +34,7 @@ final class ExplorerMovement {
   private static BlockPos expected(JsonObject trail){
     var s=trail.getAsJsonObject("survey");var points=trail.getAsJsonArray("points");
     return switch(WorkerRoutes.text(s,"stage")){
-      case "preparing" -> BlockPos.fromLong(points.get(0).getAsLong());
+      case "preparing", "delivery" -> BlockPos.fromLong(points.get(0).getAsLong());
       case "outbound" -> s.has("pending")?WorkerRoutes.point(s,"pending"):BlockPos.fromLong(points.get(points.size()-1).getAsLong());
       case "returning" -> BlockPos.fromLong(points.get(WorkerRoutes.number(s,"cursor")).getAsLong());
       default -> null;

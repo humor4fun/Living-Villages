@@ -84,7 +84,12 @@ public final class ExplorerExpeditions {
       if(!state.equals("walkable")){ExplorerMovement.stop(a);var next=s.deepCopy();var segment=new JsonObject();segment.addProperty("from",points.get(Math.min(points.size()-1,cursor+1)).getAsLong());segment.addProperty("to",target.asLong());segment.addProperty("state",state);if(!next.getAsJsonArray("segments").contains(segment)){next.getAsJsonArray("segments").add(segment);change(w,t,next);}throw new IllegalArgumentException("Return segment "+cursor+" "+state+"; repair/load the original path; pack and findings retained");}
       if(!arrived(a,target)){walk(a,target);return;}ExplorerMovement.stop(a);var next=s.deepCopy();if(cursor>0){next.addProperty("cursor",cursor-1);if(cursor%16==0)spend(w,t,a,Map.of("bread",1),next);else change(w,t,next);}else{next.addProperty("stage","delivery");change(w,t,next);}return;
     }
-    var archive=WorkerRoutes.point(s,"archive");if(!arrived(a,BlockPos.fromLong(points.get(0).getAsLong()))||!a.getBlockPos().isWithinDistance(archive,8))throw new IllegalArgumentException("Return physically to archive departure point");
+    var archive=WorkerRoutes.point(s,"archive");var departure=BlockPos.fromLong(points.get(0).getAsLong());
+    if(!safe(w,departure,a).equals("walkable")){ExplorerMovement.stop(a);throw new IllegalArgumentException("Restore/load safe archive departure ground before delivery");}
+    // Arrival on the previous return tick is not proof of arrival now: native motion can
+    // still settle outside the strict center. Reapproach normally; never move the book early.
+    if(!arrived(a,departure)){walk(a,departure);return;}ExplorerMovement.stop(a);
+    if(!a.getBlockPos().isWithinDistance(archive,8))throw new IllegalArgumentException("Return physically to archive departure point");
     var out=NativeInventories.at(w,archive);if(out==null||GardenerOrders.approach(w,archive)==null)throw new IllegalArgumentException("Load/restore accessible archive storage");
     int slot=books(a.pack(),WorkerRoutes.text(t,"id")).get(0);
     var next=s.deepCopy();next.addProperty("stage","delivered");WorkerRoutes.action(w,t,a,Map.of(),new JsonArray(),()->t.add("survey",next),out,archive,slot);

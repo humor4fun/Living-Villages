@@ -88,13 +88,41 @@ public class ExplorerGameTests implements FabricGameTest {
     boolean exact=false;for(int n=0;n<f.staff.pack().size();n++)if(ItemStack.areEqual(fresh,f.staff.pack().getStack(n)))exact=true;c.assertTrue(exact,"Fresh native book retains its prewritten player pages");c.complete();
   }}
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer-motion",tickLimit=340)
+  public void nativeDeliveryRecentersRealMovementBeforePublishingOriginal(TestContext c){
+    var f=new Fixture(c,false);f.town.addProperty("workersPaused",true);
+    for(int y=-1;y<=3;y++)f.w.setBlockState(f.p.east().up(y),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
+    boolean[] staged={false},drifted={false};
+    for(int tick=1;tick<=320;tick++){final int now=tick;c.runAtTick(tick,()->{if(f.closed)return;try{
+      if(!f.departureReady(now))return;
+      if(!staged[0]){
+        for(int n=0;n<8&&!WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivery");n++)ExplorerExpeditions.step(f.w,f.town,f.staff);
+        c.assertTrue(WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivery"),"Original is returned but not yet delivered");staged[0]=true;
+      }
+      if(!drifted[0]){
+        if(f.staff.isOnGround()&&ExplorerMovement.feet(f.staff).equals(f.p)&&Math.hypot(f.staff.getX()-f.p.getX()-.5,f.staff.getZ()-f.p.getZ()-.5)>.3){
+          c.assertTrue(!ExplorerExpeditions.arrived(f.staff,f.p),"Real native movement left strict arrival without relocation or a forced ground flag");
+          f.staff.getNavigation().stop();f.staff.getMoveControl().moveTo(f.staff.getX(),f.staff.getY(),f.staff.getZ(),0);f.town.addProperty("workersPaused",false);drifted[0]=true;
+          ExplorerExpeditions.step(f.w,f.town,f.staff);c.assertTrue(NativeInventories.at(f.w,f.archive).isEmpty()&&ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(f.trail(),"id")).size()==1,"Unsettled delivery keeps the original in its native pack");
+        }else f.staff.getMoveControl().moveTo(f.p.getX()+.95,ExplorerMovement.standingY(f.w,f.p),f.p.getZ()+.5,.65);
+      }else{
+        if(!WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered"))ExplorerExpeditions.step(f.w,f.town,f.staff);
+        if(WorkerRoutes.text(f.trail().getAsJsonObject("survey"),"stage").equals("delivered")){
+          c.assertTrue(ExplorerExpeditions.arrived(f.staff,f.p)&&f.trail().getAsJsonArray("points").size()==1,"Only fresh grounded centered arrival delivers; no drift is certified as walked evidence");
+          c.assertTrue(ExplorerExpeditions.books(NativeInventories.at(f.w,f.archive),WorkerRoutes.text(f.trail(),"id")).size()==1&&ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(f.trail(),"id")).isEmpty(),"One original delivered after real recentering");f.close();c.complete();
+        }
+      }
+      if(!f.closed&&now>=319){String state=f.departureState();f.close();c.assertTrue(false,"Native delivery did not settle within bounds: "+state);}
+    }catch(RuntimeException|Error failure){String state=f.departureState();f.close();throw new AssertionError(failure.getMessage()+"; "+state,failure);}});}
+  }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
   public void exposedRaysStopAtNativeWallsAndNeverLoadRemoteChunks(TestContext c){var w=c.getWorld();var p=c.getAbsolutePos(new BlockPos(3,3,3));RouteGameTests.ground(c,p,3);w.setBlockState(p.east(),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.east(2),Blocks.DIAMOND_ORE.getDefaultState(),Block.FORCE_STATE);w.setBlockState(p.down(),Blocks.IRON_ORE.getDefaultState(),Block.FORCE_STATE);var rows=ExplorerExpeditions.observe(w,p,"all");c.assertTrue(rows.size()==1&&rows.get(0).getAsJsonObject().get("type").getAsString().equals("minecraft:iron_ore"),"Wall hides diamond; only exposed native iron is reported");var remote=new BlockPos(29000000,p.getY(),29000000);c.assertTrue(!w.isChunkLoaded(remote),"Remote fixture must be unloaded");c.assertTrue(ExplorerExpeditions.observe(w,remote,"all").isEmpty()&&!w.isChunkLoaded(remote),"Observation never requests a remote chunk");c.complete();}
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
   public void plannedNativeStepIsNotWalkedAndReloadRetainsEvidence(TestContext c){try(var f=new Fixture(c)){ExplorerExpeditions.step(f.w,f.town,f.staff);ExplorerExpeditions.step(f.w,f.town,f.staff);ExplorerExpeditions.step(f.w,f.town,f.staff);var t=f.trail();c.assertTrue(t.getAsJsonObject("survey").has("pending"),"A step is planned");var at=f.staff.getPos();ExplorerExpeditions.step(f.w,f.town,f.staff);c.assertTrue(t.getAsJsonArray("points").size()==1&&f.staff.getPos().equals(at),"Requesting native navigation never teleports or appends a walked point");var copy=RoutePersistence.capture(SettlementState.get(f.w));RoutePersistence.restore(SettlementState.get(f.w),copy);c.assertTrue(f.trail().getAsJsonArray("points").size()==1,"Reload preserves unwalked pending step");c.complete();}}
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer",tickLimit=240)
   public void nativeNavigationWalksBlockedExpeditionBackAndDeliversOriginalBook(TestContext c){var f=new Fixture(c,false);for(int y=-1;y<=2;y++)f.w.setBlockState(f.p.east(2).up(y),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);f.w.setBlockState(f.p.down(),Blocks.IRON_ORE.getDefaultState(),Block.FORCE_STATE);
-    for(int tick=1;tick<=220;tick+=4){final int now=tick;c.runAtTick(tick,()->{if(f.closed)return;if(!f.staff.isAlive()){f.close();c.assertTrue(false,"Owned native Explorer died before completion");return;}try{if(!f.departureReady(now))return;var t=f.trail();if(!t.getAsJsonObject("survey").get("stage").getAsString().equals("delivered"))ExplorerExpeditions.step(f.w,f.town,f.staff);if(t.getAsJsonObject("survey").get("stage").getAsString().equals("delivered")){c.assertTrue(t.getAsJsonArray("points").size()==2,"Exactly one real outward step");c.assertTrue(ExplorerExpeditions.arrived(f.staff,f.p),"Explorer physically retraced its native path");c.assertTrue(ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(t,"id")).isEmpty()&&ExplorerExpeditions.books(NativeInventories.at(f.w,f.archive),WorkerRoutes.text(t,"id")).size()==1,"One original book delivered");c.assertTrue(!ExplorerEvidence.reports(WorkerRoutes.rows(f.w,"trails"),true).isEmpty(),"Delivered evidence retained");f.close();c.complete();}else if(now>=217){f.close();c.assertTrue(false,"Native walking expedition did not finish within bounded tick budget");}}catch(RuntimeException|Error failure){f.close();throw failure;}});}
+    for(int tick=1;tick<=220;tick+=4){final int now=tick;c.runAtTick(tick,()->{if(f.closed)return;if(!f.staff.isAlive()){f.close();c.assertTrue(false,"Owned native Explorer died before completion");return;}try{if(!f.departureReady(now))return;var t=f.trail();if(!t.getAsJsonObject("survey").get("stage").getAsString().equals("delivered"))ExplorerExpeditions.step(f.w,f.town,f.staff);if(t.getAsJsonObject("survey").get("stage").getAsString().equals("delivered")){c.assertTrue(t.getAsJsonArray("points").size()==2,"Exactly one real outward step");c.assertTrue(ExplorerExpeditions.arrived(f.staff,f.p),"Explorer physically retraced its native path");c.assertTrue(ExplorerExpeditions.books(f.staff.pack(),WorkerRoutes.text(t,"id")).isEmpty()&&ExplorerExpeditions.books(NativeInventories.at(f.w,f.archive),WorkerRoutes.text(t,"id")).size()==1,"One original book delivered");c.assertTrue(!ExplorerEvidence.reports(WorkerRoutes.rows(f.w,"trails"),true).isEmpty(),"Delivered evidence retained");f.close();c.complete();}else if(now>=217){f.close();c.assertTrue(false,"Native walking expedition did not finish within bounded tick budget");}}catch(RuntimeException|Error failure){String state=f.departureState();f.close();throw new AssertionError(failure.getMessage()+"; "+state,failure);}});}
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer")
   public void fullNativeArchiveAndChangedReturnPreserveOriginalReportMetadata(TestContext c){try(var f=new Fixture(c)){
@@ -146,7 +174,7 @@ public class ExplorerGameTests implements FabricGameTest {
       }else ExplorerExpeditions.step(f.w,f.town,f.staff);
       if(f.trail().getAsJsonArray("points").size()>1){c.assertTrue(counterexample[0],"Actual native motion exercised the adjacent-foot-cell counterexample before certification");c.assertTrue(f.staff.isOnGround()&&f.staff.getBlockPos().equals(target),"Actual ticking move control physically crossed into target, without test relocation after startup");c.assertTrue(BlockPos.fromLong(f.trail().getAsJsonArray("points").get(1).getAsLong()).equals(target),"Only actual native cell appended");f.close();c.complete();}
       else if(now>=178){f.close();c.assertTrue(false,"Native final approach failed to cross adjacent-cell boundary: "+f.departureState());}
-    }catch(RuntimeException|Error failure){f.close();throw failure;}});}
+    }catch(RuntimeException|Error failure){String state=f.departureState();f.close();throw new AssertionError(failure.getMessage()+"; "+state,failure);}});}
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer-motion",tickLimit=500)
   public void realNativeStepsClimbDescendReverseAndDeliverReadableOriginal(TestContext c){
@@ -157,7 +185,7 @@ public class ExplorerGameTests implements FabricGameTest {
       var points=t.getAsJsonArray("points");for(var raw:points){long point=raw.getAsLong();if(confirmed.add(point))c.assertTrue(f.staff.isOnGround()&&f.staff.getBlockPos().asLong()==point,"Every new vertical/turned native waypoint independently matches actual grounded feet");}
       if(WorkerRoutes.text(t.getAsJsonObject("survey"),"stage").equals("delivered")){c.assertTrue(points.size()==3&&BlockPos.fromLong(points.get(1).getAsLong()).equals(f.p.east().up())&&BlockPos.fromLong(points.get(2).getAsLong()).equals(f.p.east(2)),"Actual one-block climb and descent retained; wall beyond remains blocked");c.assertTrue(f.staff.isOnGround()&&f.staff.getBlockPos().equals(f.p),"Real native return crossed the reverse step/turns");var out=NativeInventories.at(f.w,f.archive);var slot=ExplorerExpeditions.books(out,WorkerRoutes.text(t,"id")).get(0);var book=out.getStack(slot);c.assertTrue(String.join("",book.get(net.minecraft.component.DataComponentTypes.WRITABLE_BOOK_CONTENT).stream(false).toList()).contains("blocked"),"Original delivered native pages contain the real blocked route status");f.close();c.complete();}
       else if(now>=469){f.close();c.assertTrue(false,"Native vertical/return expedition did not complete within bounded ticks");}
-    }catch(RuntimeException|Error failure){f.close();throw failure;}});}
+    }catch(RuntimeException|Error failure){String state=f.departureState();f.close();throw new AssertionError(failure.getMessage()+"; "+state,failure);}});}
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="explorer-motion")
   public void nativeChangedSupportUnloadedAndRealPositiveJobFootprintNeverCertifyArrival(TestContext c){try(var f=new Fixture(c)){
@@ -175,7 +203,7 @@ public class ExplorerGameTests implements FabricGameTest {
       if(points.size()==2)t.addProperty("direction",2); // explicit next bearing, not a fabricated traveled point
       if(WorkerRoutes.text(t.getAsJsonObject("survey"),"stage").equals("delivered")){c.assertTrue(points.size()==3&&BlockPos.fromLong(points.get(1).getAsLong()).equals(f.p.east())&&BlockPos.fromLong(points.get(2).getAsLong()).equals(lowered),"Native quarter turn visited both real waypoints");c.assertTrue(f.staff.getBlockPos().equals(f.p)&&f.staff.isOnGround(),"Returned around the same corner before delivery");f.close();c.complete();}
       else if(now>=469){f.close();c.assertTrue(false,"Native quarter-turn/path expedition did not complete within bound");}
-    }catch(RuntimeException|Error failure){f.close();throw failure;}});}
+    }catch(RuntimeException|Error failure){String state=f.departureState();f.close();throw new AssertionError(failure.getMessage()+"; "+state,failure);}});}
   }
 
   static net.minecraft.text.RawFilteredPair<String> reportDiary(Fixture f){
