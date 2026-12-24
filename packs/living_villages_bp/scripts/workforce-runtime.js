@@ -47,8 +47,8 @@ export function createWorkforce(options){
  const stores=createWorkerStores({world,read,entity,ItemStack,BlockPermutation,put,getJob:id=>records.get(id),locked:at=>[...records.values()].some(j=>j.pending?.slots?.some(c=>workerKey(c.at)===workerKey(at)))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&!at.entity&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))});
  // Journal replay owns its already-reserved slots; preparation by other jobs
  // waits. All writes remain idempotent and retain native special items.
- const navigation=createWorkerNavigation({world,put,read});
- const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
+ const navigation=createWorkerNavigation({world,put,read,protectedAt});
+ const api={...options,read,entity,put,stores,protect,protectedAt,surface,sourceAddresses:supplyAddresses,supplyAddresses:job=>[{entity:job.id}],stepBudget,getJob:id=>records.get(id),go:navigation.go,stopTravel:navigation.release,placedAt:p=>options.placedAt?.(p)??false,reservedAnimal:id=>[...records.values()].some(j=>j.birth?.parents.includes(id))};
  const production=createWorkerProduction(api),exploration=createWorkerExploration({...api,production}),quarries=createWorkerQuarries({...api,production}),upgrades=createWorkerUpgrades(api);
  const serviceRecords=new Map(),serviceErrors=[];
  const services=createServiceOrders({records:serviceRecords,put:(o,id)=>{
@@ -106,7 +106,7 @@ export function createWorkforce(options){
   r=v.residents.find(current=>current.id===r.id);if(!r)throw Error("Worker no longer belongs to this settlement");
   if(r.kind!=="custom"||role!=="citizen"&&!Object.hasOwn(JOBS,role))throw Error("Only managed custom workers can be reassigned");
   if(serviceAssigned(r.id))throw Error("Cancel or finish this worker’s service order before changing jobs");
-  const old=records.get(r.id);if(old?.garden)throw Error('Registered gardens retain their owner and journal; use another resident for a different profession');if(old?.pending||old?.infraReceipt||old?.birth||old?.colony)throw Error("Finish this worker’s pending operation before changing jobs");
+  const old=records.get(r.id);if(old?.surveyActive)throw Error("Finish the retained Explorer expedition before changing professions");if(old?.garden)throw Error('Registered gardens retain their owner and journal; use another resident for a different profession');if(old?.pending||old?.infraReceipt||old?.birth||old?.colony)throw Error("Finish this worker’s pending operation before changing jobs");
   if(role==="quarry_operator"&&!config(v).quarryLicense)throw Error("Unlock the Quarry Operator license first");
   const previous={...r};r.role=role;r.work=null;r.manualRole=true;r.name=String(r.name??"Resident").replace(/ the .+$/,"")+" the "+roleLabel(role);
   try{save();}catch(e){for(const k of Object.keys(r))if(!Object.hasOwn(previous,k))delete r[k];Object.assign(r,previous);throw e;}if(old){if(role==="citizen"){world.setDynamicProperty(JOB+r.id,undefined);records.delete(r.id);}else put({...old,role,task:null,nav:null,roadCredit:null,upgradePlan:null});}
@@ -193,13 +193,14 @@ export function createWorkforce(options){
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}
      if(job.birth){production.birth(job,now);continue;}
+     if(job.surveyUpdate||job.surveyDelivery){exploration.expeditions.recover(job);continue;}
      if(job.trailAppend){exploration.recoverAppend(job);continue;}
-     if(residentPhase(world.getTimeOfDay())==="home"&&!COMBAT.has(job.role)){navigation.release(job.id);actor.triggerEvent("living_villages:home");continue;}
+     if(residentPhase(world.getTimeOfDay())==="home"&&!COMBAT.has(job.role)&&!job.surveyActive){navigation.release(job.id);actor.triggerEvent("living_villages:home");continue;}
      if(job.role==='storekeeper'){sortStore(job,v,r,actor,now);continue;}
      if(job.role==='gardener'&&job.garden)gardenStation(v,job,read);
      if(job.haul&&logistics(job,v,actor,now))continue;
-     job=upgrades.prepare(job,v,now);
-     if(!job.colony&&logistics(job,v,actor,now))continue;
+     if(!job.surveyActive)job=upgrades.prepare(job,v,now);
+     if(!job.colony&&!job.surveyActive&&logistics(job,v,actor,now))continue;
      job=records.get(job.id);
      if(job.cropPlan&&job.role==="farmer"&&!r.home)throw Error("Farmer needs an assigned home");
      if(job.upgradePlan)upgrades.step(job,v,actor,now);
@@ -209,7 +210,7 @@ export function createWorkforce(options){
      else if(job.role==="arborist")production.forest(job,v,actor,now);
      else if(job.role==="lumberjack")production.lumber(job,v,actor,now);
      else if(job.role==="rancher")production.animals(job,v,actor,now);
-     else if(job.role==="explorer"){if(!exploration.mark(job,v,actor,now))exploration.trail(job,v,actor,now);}
+     else if(job.role==="explorer")exploration.expeditions.step(job,v,actor,now);
      else if(job.role==="road_builder"){if(!exploration.mark(job,v,actor,now))exploration.roadCrew(job,v,actor,now);}
      else if(job.role==="quarry_operator")quarries.step(job,v,actor,now,config(v));
      else if(COMBAT.has(job.role))military(job,v,actor,now);

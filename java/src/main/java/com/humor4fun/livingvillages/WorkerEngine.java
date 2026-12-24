@@ -152,7 +152,7 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
-        if (w.getTimeOfDay() % 24000 >= 12000) {
+        if (w.getTimeOfDay() % 24000 >= 12000 && !(worker.role().equals("explorer") && ExplorerExpeditions.active(w,worker)!=null)) {
           if (worker.getBrain().getOptionalRegisteredMemory(MemoryModuleType.HOME).isPresent())
             go(
                 worker,
@@ -169,7 +169,10 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
-        if (WorkerRoutes.reserved(w, worker.getUuidAsString())) {
+        // An explicit survey owns its carried kit and navigation until original-book delivery.
+        // Ambient logistics must not unload the compass/book or redirect its physical return.
+        if (WorkerRoutes.reserved(w, worker.getUuidAsString())
+            || worker.role().equals("explorer") && ExplorerExpeditions.active(w, worker) != null) {
           WorkerRoutes.step(w, t, worker);
           continue;
         }
@@ -349,7 +352,11 @@ public final class WorkerEngine {
     }
     if (role.equals("explorer")) {
       out.put(Items.TORCH, 16);
-      out.put(Items.BREAD, 8);
+      out.put(Items.BREAD, 9);
+      out.put(Items.COMPASS, 1);
+      out.put(Items.WRITABLE_BOOK, 1);
+      out.put(Items.PAPER, 1);
+      out.put(Items.INK_SAC, 1);
     }
     if (role.equals("road_builder")) {
       out.put(Items.COBBLESTONE, 64);
@@ -391,7 +398,7 @@ public final class WorkerEngine {
     };
   }
 
-  private static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
+  static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
     var wanted = keep(worker);
     for (BlockPos p : stores(town, worker)) {
       Inventory chest = NativeInventories.at(w, p);
@@ -414,7 +421,9 @@ public final class WorkerEngine {
       }
       for (int slot = 0; slot < chest.size(); slot++) {
         ItemStack item = chest.getStack(slot);
-        if (!NativeInventories.ordinary(item)) continue;
+        if (!NativeInventories.ordinary(item)
+            || worker.role().equals("explorer") && item.isOf(Items.WRITABLE_BOOK)
+                && !ExplorerReport.unassigned(item)) continue;
         int needed =
             wanted.getOrDefault(item.getItem(), 0)
                 - NativeInventories.count(worker.pack(), item.getItem());

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import {WORKER,COMBAT} from "../packs/living_villages_bp/scripts/worker-catalog.js";
 import {WORKER_GUIDE,guideFamily} from "../packs/living_villages_bp/scripts/worker-navigation.js";
+import {SURVEY_STOP_DISTANCE,surveyNavigationEvent} from '../packs/living_villages_bp/scripts/explorer-motion.js';
 import {outfit} from "./worker-outfits.mjs";
 import path from "node:path";
 import {JOBS,SPECIALISTS,JOB_ORDER,CUSTOM_RESIDENT,workplacesFor} from "../packs/living_villages_bp/scripts/jobs.js";
@@ -17,11 +18,14 @@ for(const [i,role] of roles.entries()) {
   })}]});
 }
 const navigation=Array.from({length:WORKER.active},(_,i)=>"living_villages:worker_nav_"+i);
+const surveyNavigation=Array.from({length:WORKER.active},(_,i)=>surveyNavigationEvent(i)),allNavigation=[...navigation,...surveyNavigation];
 for(let i=0;i<WORKER.active;i++){
  const name=navigation[i];groups[name]={"minecraft:behavior.follow_mob":{priority:3,filters:{test:"is_family",subject:"other",value:guideFamily(i)},preferred_actor_type:WORKER_GUIDE,search_range:64,speed_multiplier:1,stop_distance:1}};
- events[name]={remove:{component_groups:[...navigation,"living_villages:work","living_villages:home","living_villages:gather",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)]},add:{component_groups:[name]}};
+ const survey=surveyNavigation[i];groups[survey]={"minecraft:behavior.follow_mob":{...groups[name]["minecraft:behavior.follow_mob"],stop_distance:SURVEY_STOP_DISTANCE}};
+ events[name]={remove:{component_groups:[...allNavigation,"living_villages:work","living_villages:home","living_villages:gather",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)]},add:{component_groups:[name]}};
+ events[survey]={remove:{component_groups:[...allNavigation,"living_villages:work","living_villages:home","living_villages:gather",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)]},add:{component_groups:[survey]}};
 }
-events["living_villages:worker_stop"]={remove:{component_groups:navigation}};
+events["living_villages:worker_stop"]={remove:{component_groups:allNavigation}};
 const enemy=values=>({any_of:values.map(value=>({test:"is_family",subject:"other",value}))});
 for(const role of COMBAT){const g=groups["living_villages:job_"+role];Object.assign(g,{"minecraft:attack":{damage:6},"minecraft:behavior.panic":{priority:8,speed_multiplier:1},"minecraft:behavior.nearest_attackable_target":{priority:2,must_see:true,reselect_targets:true,within_radius:20,entity_types:[{filters:enemy(["monster","illager"]),max_dist:20}]},...(role==='ranger'?{"minecraft:shooter":{def:"minecraft:arrow"},"minecraft:behavior.ranged_attack":{priority:3,attack_radius:16,attack_interval_min:1,attack_interval_max:2}}:{"minecraft:behavior.melee_attack":{priority:2,speed_multiplier:1.1,track_target:true}})});}
 for(let i=0;i<7;i++){groups["living_villages:style_"+i]={"minecraft:mark_variant":{value:i}};events["living_villages:style_"+i]={remove:{component_groups:Array.from({length:7},(_,n)=>"living_villages:style_"+n)},add:{component_groups:["living_villages:style_"+i]}};}
@@ -34,7 +38,7 @@ groups["living_villages:resupply"]={"minecraft:trade_resupply":{}};
 // Each specialist searches for their relevant fixtures during the work phase.
 // Group order doesn't select a job: explicit script events select one work goal.
 for(const role of Object.keys(JOBS))groups["living_villages:work_"+role]={"minecraft:behavior.move_to_block":movement(JOBS[role].stations,120)};
-const schedules=[...navigation,"living_villages:work","living_villages:home","living_villages:gather","living_villages:resupply",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)];
+const schedules=[...allNavigation,"living_villages:work","living_villages:home","living_villages:gather","living_villages:resupply",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)];
 for(const phase of ["home","gather","work"])events["living_villages:"+phase]={remove:{component_groups:schedules},add:{component_groups:["living_villages:"+phase]}};
 for(const role of Object.keys(JOBS))events["living_villages:work_"+role]={remove:{component_groups:schedules},add:{component_groups:["living_villages:work_"+role]}};
 events["living_villages:prepare_resupply"]={remove:{component_groups:["living_villages:resupply"]}};

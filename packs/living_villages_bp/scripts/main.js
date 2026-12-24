@@ -1,3 +1,4 @@
+import {installExplorerReportReader} from './explorer-report.js';
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
@@ -10,7 +11,7 @@ import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS} from "./mega-catalog.js";
-import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
+import { world, system, BlockPermutation,ItemStack,SignSide,InputButton,ButtonState } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed,constructionOrder,constructionBatches } from "./blueprints.js";
@@ -39,6 +40,7 @@ import {createSettlementLighting} from "./settlement-lighting.js";
 import {createBuildingLighting} from "./building-lighting.js";
 import {createStreetscape} from "./streetscape-runtime.js";
 
+installExplorerReportReader({world,system,ActionFormData,InputButton,ButtonState});
 installLightPaver({system,world});
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
