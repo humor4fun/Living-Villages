@@ -19,6 +19,7 @@ import net.minecraft.util.math.*;
  * Authored coverage only until the master admits this native server suite.
  */
 public class HouseholdPantryGameTests implements FabricGameTest {
+  private static final java.util.concurrent.atomic.AtomicInteger FIXTURE_REGION=new java.util.concurrent.atomic.AtomicInteger();
   interface Scenario {void run(Fixture f)throws Exception;}
   record Fixture(TestContext c,ServerWorld w,JsonObject town,WorkerEntity first,WorkerEntity second,
       BlockPos source,BlockPos pantry,BlockPos other,JsonObject one,JsonObject two){}
@@ -30,7 +31,9 @@ public class HouseholdPantryGameTests implements FabricGameTest {
   interface AsyncScenario {void run(Fixture f,Runnable cleanup)throws Exception;}
   static void fixture(TestContext c,Scenario scenario){asyncFixture(c,(f,cleanup)->{scenario.run(f);cleanup.run();c.complete();},false);}
   static void asyncFixture(TestContext c,AsyncScenario scenario,boolean journey){
-    var w=c.getWorld();long previousTime=w.getTimeOfDay();if(journey)w.setTimeOfDay(2000);var base=c.getAbsolutePos(new BlockPos(2,3,2)).east(160000);var source=base;var pantry=base.east(20);var other=base.east(40);var station=base.south(6);var station2=other.south(6);
+    // A fixture clears57blocks and forces6chunk columns; native test origins may
+    // be only13blocks apart. Independent regions prevent cross-case block/ticket edits.
+    var w=c.getWorld();long previousTime=w.getTimeOfDay();if(journey)w.setTimeOfDay(2000);var base=c.getAbsolutePos(new BlockPos(2,3,2)).east(160000+1024*FIXTURE_REGION.getAndIncrement());var source=base;var pantry=base.east(20);var other=base.east(40);var station=base.south(6);var station2=other.south(6);
     var tickets=new LinkedHashMap<ChunkPos,Boolean>();for(int dx=-1;dx<=4;dx++)for(int dz=-1;dz<=1;dz++){var center=new ChunkPos(base);var cp=new ChunkPos(center.x+dx,center.z+dz);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));if(!tickets.get(cp))w.setChunkForced(cp.x,cp.z,true);}
     for(int x=-12;x<=44;x++)for(int z=-2;z<=10;z++){w.setBlockState(base.add(x,-1,z),Blocks.STONE.getDefaultState());w.setBlockState(base.add(x,0,z),Blocks.AIR.getDefaultState());w.setBlockState(base.add(x,1,z),Blocks.AIR.getDefaultState());}
     for(var p:List.of(source,pantry,other,station,station2))w.setBlockState(p,Blocks.BARREL.getDefaultState());for(var p:List.of(station.south(2),station2.south(2)))w.setBlockState(p,Blocks.RED_BED.getDefaultState());
@@ -168,7 +171,7 @@ public class HouseholdPantryGameTests implements FabricGameTest {
       var taken=NativeInventories.at(f.w,f.source).removeStack(0);pump(f);pump(f);
       c.assertTrue(taken.getCount()==8&&NativeInventories.at(f.w,f.source).isEmpty()&&NativeInventories.at(f.w,f.pantry).isEmpty(),"External recipient plus multiple reopened recoveries conserves eight food, never a refunded copy");
       fixture.set(null);cleanup.get().run();c.complete();
-    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup",ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
+    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup; own orders={}",SettlementState.get(f.w).serviceOrders.asList().stream().filter(raw->raw.getAsJsonObject().get("village").equals(f.town.get("id"))).toList(),ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="pantry-dead-pickup",tickLimit=500)
   public void pantryActualDeathBeforePackAdmissionReturnsPrivateFood(TestContext c){lostStaff(c,false,true);}
@@ -207,7 +210,7 @@ public class HouseholdPantryGameTests implements FabricGameTest {
       if(!destination.get().equals(f.source))c.assertTrue(NativeInventories.at(f.w,f.source).getStack(0).isOf(Items.STONE)&&NativeInventories.at(f.w,f.source).getStack(26).getCount()==64,"Player-filled original source remains untouched while approved alternate receives actual cargo");
       var saved=NativeStoreCustody.persist(f.w,destination.get());CustodyGameTests.reloadParticipant(f.w,destination.get(),saved);var recipient=NativeInventories.at(f.w,destination.get()).removeStack(0);reopen(f.w);pump(f);pump(f);
       c.assertTrue(recipient.getCount()==8&&NativeInventories.at(f.w,destination.get()).isEmpty()&&NativeInventories.at(f.w,f.pantry).isEmpty(),"External pickup plus reopen/multiple recovery conserves original food exactly once");fixture.set(null);cleanup.get().run();c.complete();
-    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup",ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
+    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup; own orders={}",SettlementState.get(f.w).serviceOrders.asList().stream().filter(raw->raw.getAsJsonObject().get("village").equals(f.town.get("id"))).toList(),ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="pantry-loss-pickup-entity-write-false",tickLimit=500)
   public void pantryRemovedStaffEntityEntityWriteBeforePrefixConservesNativeFood(TestContext c){removedCreditPrefix(c,false,"entity-write",false);}
@@ -277,7 +280,7 @@ public class HouseholdPantryGameTests implements FabricGameTest {
     c.runAtEveryTick(()->{var f=fixture.get();if(f==null)return;try{
       c.assertTrue(++ticks[0]<350,"Bounded reloaded-prefix ownership retirement");var j=ServiceCustody.journal(f.w);boolean pending=j.ids().stream().map(j::get).anyMatch(r->PantryCustody.is(r)&&r.getString("village").equals(f.town.get("id").getAsString())&&PantryRecovery.pending(r));if(pending)return;
       c.assertTrue(received.get().encode(f.w.getRegistryManager()).equals(food().encode(f.w.getRegistryManager()))&&NativeInventories.at(f.w,f.source).isEmpty()&&NativeInventories.at(f.w,f.pantry).isEmpty(),"Actual prefix-loaded recipient keeps the only native food; old private WAL is not refunded");reopen(f.w);pump(f);pump(f);c.assertTrue(NativeInventories.at(f.w,f.source).isEmpty(),"Multiple recoveries never refund that recipient");fixture.set(null);cleanup.get().run();c.complete();
-    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup",ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
+    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup; own orders={}",SettlementState.get(f.w).serviceOrders.asList().stream().filter(raw->raw.getAsJsonObject().get("village").equals(f.town.get("id"))).toList(),ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
   }
   static JsonObject catalogBuilding(String type,String variant,BlockPos origin){
     var layout=NativeCatalog.find(type,variant);var template=NativeCatalog.template(layout);var b=new JsonObject();
@@ -321,7 +324,7 @@ public class HouseholdPantryGameTests implements FabricGameTest {
       c.assertTrue(out.getStack(0).encode(f.w.getRegistryManager()).equals(food().encode(f.w.getRegistryManager()))&&f.first.pack().isEmpty()&&NativeInventories.at(f.w,f.source).isEmpty(),"One metadata-rich native food owner at physical pantry");
       var saved=NativeStoreCustody.persist(f.w,f.pantry);CustodyGameTests.reloadParticipant(f.w,f.pantry,saved);c.assertTrue(NativeInventories.at(f.w,f.pantry).getStack(0).encode(f.w.getRegistryManager()).equals(food().encode(f.w.getRegistryManager())),"Independent saved chunk retains exact delivered native components");
       fixture.set(null);cleanup.get().run();c.complete();
-    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup",ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
+    }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native scenario failed before cleanup; own orders={}",SettlementState.get(f.w).serviceOrders.asList().stream().filter(raw->raw.getAsJsonObject().get("village").equals(f.town.get("id"))).toList(),ex);fixture.set(null);cleanup.get().run();throw new RuntimeException(ex);}});
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="pantry-entity-io",tickLimit=1000)
   public void pantryEntityAdmissionEveryIoBoundaryKeepsNativeFoodPrivateUntilProofAndRecoversFreshWal(TestContext c){fixture(c,f->{
