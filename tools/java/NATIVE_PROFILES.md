@@ -244,6 +244,16 @@ removed or assertions relaxed. The prerequisite's independent review and separat
 Public server result do not establish a native pass for this tooling head. Use new
 source/config bindings and a fresh separately admitted qualification attempt.
 
+The Baker policy control now requests its native chunk tickets first, waits for all
+nine original ticking/future-readiness checks, and only then constructs physical
+participants and spawns the original worker. The existing 160-tick readiness bound,
+400-tick case bound and service/custody assertions remain unchanged. Failure
+summaries fit Fabric's native writable-book reporting; complete JSON, original
+exception text and stack are retained separately before cleanup. A registered
+native codec regression covers an oversized original failure and exact round-trip
+of its bounded report. These controls require fresh exact-head native qualification;
+fixture edits and earlier passes are not readiness evidence.
+
 ## Failure and cleanup
 
 Preparation reserves output directories exclusively. On a partial failure it
