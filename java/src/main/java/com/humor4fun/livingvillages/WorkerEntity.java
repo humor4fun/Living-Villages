@@ -229,9 +229,11 @@ public class WorkerEntity extends VillagerEntity {
   @Override
   protected void mobTick() {
     if (FactionCustody.busy(this)) {
+      ExplorerMovement.stop(this);
       getNavigation().stop();
       return;
     }
+    ExplorerMovement.tick(this);
     if (!hostile() && !WorkerEngine.FIELD.contains(role())) super.mobTick();
   }
 

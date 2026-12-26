@@ -32,7 +32,12 @@ public class BathhouseGameTests implements FabricGameTest {
     worker.setCustomer(p); // Keep ambient trading/navigation out of this native service fixture.
     p.getInventory().setStack(0,new ItemStack(Items.WATER_BUCKET));p.getInventory().setStack(1,new ItemStack(Items.WHITE_WOOL));
     var keepsake=new ItemStack(Items.DIAMOND_PICKAXE);keepsake.setDamage(37);keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Do not wash"));p.getInventory().setStack(2,keepsake);
-    var town=new JsonObject();town.addProperty("id","bath-"+worker.getUuidAsString());town.addProperty("name","Bath fixture");town.add("completed",new JsonArray());town.add("residents",new JsonArray());
+    var town=new JsonObject();town.addProperty("id","bath-"+worker.getUuidAsString());town.addProperty("name","Bath fixture");
+    // This fixture remains alive across real settlement ticks. Supply the saved-town
+    // schema and block unrelated project starts; growth pause alone is insufficient.
+    town.addProperty("x",bath.getX());town.addProperty("y",bath.getY());town.addProperty("z",bath.getZ());town.addProperty("builder","");
+    town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("workersPaused",false);
+    town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());town.add("completed",new JsonArray());town.add("residents",new JsonArray());worker.membership(town);
     // Full saved station snapshot: compatibility must not require a new layout file.
     String file="bathhouse--retired_full_snapshot.json.gz";
     var b=new JsonObject();b.addProperty("file",file);b.addProperty("x",station.getX());b.addProperty("y",station.getY());b.addProperty("z",station.getZ());b.add("workplaces",new JsonArray());
@@ -48,7 +53,7 @@ public class BathhouseGameTests implements FabricGameTest {
   public void suppliedAttendedNativeSessionHealsOnceAndPersistsCompletion(TestContext c) {
     var f=fixture(c);var w=c.getWorld();var before=f.player.getInventory().getStack(2).copy();
     BathhouseService.request(f.player,f.attendant);
-    c.runAtTick(100,()->{c.assertEquals(f.player.getHealth(),10F,"No early benefit");c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Unused supply remains native until attended use ends");});
+    c.runAtTick(100,()->{c.assertFalse(f.town.has("job"),"Bath-only fixture cannot start unrelated construction");c.assertEquals(f.player.getHealth(),10F,"No early benefit");c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Unused supply remains native until attended use ends");});
     c.runAtTick(210,()->{
       c.assertEquals(f.player.getHealth(),14F,"Actual production ticks restore exactly two hearts");
       c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.BUCKET),"Real water spent; reusable bucket returned");

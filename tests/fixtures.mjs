@@ -1,5 +1,7 @@
 export let runtime;
 function subscribe(name,fn){const handlers=(runtime.handlers ??= {});(handlers[name] ??= []).push(fn);runtime[name]=event=>handlers[name].forEach(handler=>handler(event));}
+export const InputButton={Sneak:"Sneak",Jump:"Jump"};
+export const ButtonState={Pressed:"Pressed",Released:"Released"};
 export const SignSide={Front:"Front",Back:"Back"};
 const isSign=id=>id==="minecraft:standing_sign" || id.endsWith("_standing_sign");
 export function resetRuntime(saved) {
@@ -136,7 +138,7 @@ export const world={
   gameRules:{doTileDrops:true},
   getLootTableManager(){return {generateLootFromBlockPermutation(p,tool){return runtime.loot ? runtime.loot(p,tool) : [];},generateLootFromBlock(b,tool){return runtime.loot ? runtime.loot(b.permutation,tool) : [];}};},
   beforeEvents:{playerInteractWithBlock:{subscribe(fn){subscribe("blockInteract",fn);}},explosion:{subscribe(fn){subscribe("explosion",fn);}},playerInteractWithEntity:{subscribe(fn){subscribe("interact",fn);}},playerBreakBlock:{subscribe(fn){subscribe("treeBefore",fn);}}},
-  afterEvents:{projectileHitEntity:{subscribe(fn){subscribe("projectileHitEntity",fn);}},entityHitEntity:{subscribe(fn){subscribe("entityHitEntity",fn);}},entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
+  afterEvents:{playerButtonInput:{subscribe(fn){subscribe("playerButtonInput",fn);}},projectileHitEntity:{subscribe(fn){subscribe("projectileHitEntity",fn);}},entityHitEntity:{subscribe(fn){subscribe("entityHitEntity",fn);}},entityHurt:{subscribe(fn){subscribe("entityHurt",fn);}},entityDie:{subscribe(fn){subscribe("entityDie",fn);}},
     playerSpawn:{subscribe(fn){subscribe("playerSpawn",fn);}},
     playerStartBreakingBlock:{subscribe(fn){subscribe("treeStart",fn);}},
     playerCancelBreakingBlock:{subscribe(fn){subscribe("treeCancel",fn);}},

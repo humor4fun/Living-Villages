@@ -1,3 +1,4 @@
+import {EXPLORER_OBJECTIVES} from './explorer-evidence.js';
 import {GARDEN_PLANTS} from './gardener.js';
 import {cropPlan,requestCropPlan,cropSummary} from './farmer-plan.js';
 import {STORE_CATEGORIES,validateStockRules} from "./storekeeper.js";
@@ -43,20 +44,32 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   workforce.production.registerGarden(workforce.getJob(v,resident),v,{x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)},plant,reserve);
   say(player,'Registered the four empty corners of a 3 by 3 bed starting at your feet toward +X/+Z. Supply ordinary hoe and planting stock. Player edits retire a cell. Use Service orders for surplus ingredient/decoration deliveries.');
  }
+ async function explorerOrders(player,v,r){
+  if(r.role!=='explorer')throw Error('Assign an Explorer first');
+  const objective=await select(player,'Expedition objective',EXPLORER_OBJECTIVES,String);if(!objective||!context(player,v))return;
+  const direction=await select(player,'Loaded-world bearing',[0,1,2,3],i=>['North','East','South','West'][i]);if(direction===undefined||!context(player,v))return;
+  const budget=await select(player,'Maximum outward steps',[64,256,1000],n=>n+' steps: '+(1+2*Math.floor(n/16))+' bread, '+(1+Math.floor(n/16))+' torches');if(!budget||!context(player,v))return;
+  const current=v.residents.find(t=>t.id===r.id);if(!current||current.role!=='explorer')throw Error('Explorer assignment changed');
+  workforce.refreshBudget();const job=workforce.getJob(v,current),actor=world.getEntity(r.id);
+  workforce.exploration.expeditions.configure(job,v,actor,objective,direction,budget);
+  say(player,'Expedition queued: carry ordinary shovel, compass, writable book, 9 bread, 5 torches, 1 paper and 1 ink sac. Link an accessible recovery/archive store; departure must be within eight blocks. A housed Explorer walks the selected bounded outward budget and retraces them. The real book goes to the archive; read delivered evidence in supply orders.');
+ }
  async function editWorker(player,v,r){
   r=v.residents.find(current=>current.id===r.id);if(!r)return;
   const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
-  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").show(player);
+  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Choose livestock").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").button("Explorer expedition objective / bearing").button("Read Explorer archive findings").show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
-  if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
+  if(result.selection===9){await explorerOrders(player,v,r);}
+  else if(result.selection===10){say(player,JSON.stringify(workforce.exploration.expeditions.reports(workforce.exploration.trailsFor(v.id))));}
+  else if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
   else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}
   else if(result.selection===8){await gardenOrders(player,v,r);}
   else if(result.selection===7||(result.selection===2&&r.role==="farmer")){await cropOrders(player,v,r);}
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
    if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
-  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.surveyActive){const trail=workforce.exploration.getTrail(current.task?.trail);if(trail?.survey?.stage!=="delivered")throw Error("Return and deliver retained findings before clearing the expedition");workforce.api.put({...current,task:null,surveyActive:false});return;}if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
  async function stockMenu(player,v){

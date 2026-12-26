@@ -9,7 +9,7 @@ const key=b=>b.id+':'+b.variant;
 const tools={farmer:'hoe',miner:'pickaxe',lumberjack:'axe'};
 const combat=new Set(['town_guard','caravan_guard','raider','ranger']);
 export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack,bathhouse}){
- const snapshot={id:v.id,name:v.name,edition:'bedrock',completed:[],unfinished:[],roster:[],resources:{},equipment:{},services:{}};
+ const snapshot={explorerReports:workforce?.exploration?.expeditions?.reports(workforce.exploration.trailsFor(v.id))??[],id:v.id,name:v.name,edition:'bedrock',completed:[],unfinished:[],roster:[],resources:{},equipment:{},services:{}};
  const entity=id=>{try{return id&&world.getEntity(id);}catch{return undefined;}};
  const living=e=>e?.isValid&&e.getComponent?.('minecraft:health')?.currentValue!==0;
  const service=(id,ready,reason,member,building)=>{const s=snapshot.services[id]??={operational:0,shortages:[],members:[],buildings:[]};if(ready&&member){if(!s.members.includes(member))s.members.push(member);if(building&&!s.buildings.includes(building))s.buildings.push(building);s.operational=s.members.length;}else if(reason&&!s.shortages.includes(reason))s.shortages.push(reason);};
@@ -58,11 +58,13 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack,
    const needsOutput=['farmer','miner','lumberjack'].includes(r.role),outputReady=!needsOutput||empty;
    let gearReady=true;if(combat.has(r.role)){try{const held=e.getComponent('minecraft:equippable')?.getEquipment('Mainhand');gearReady=r.role==='ranger'?held?.typeId==='minecraft:bow'&&items.includes('minecraft:arrow'):held?.typeId?.endsWith('_sword');}catch{gearReady=false;}}
    const observedTool=r.role==='miner'?'mining_tool':tools[r.role]??(combat.has(r.role)?r.role==='ranger'?'bow':'sword':null);if(observedTool&&(combat.has(r.role)?gearReady:hasTool))equipment('equipment:tool:'+observedTool,r.id);
+
    const taskReady=combat.has(r.role)||!!job.task||['explorer','road_builder','pioneer'].includes(r.role);
    // Match the workforce reservation guard without stepping or rewriting journals.
    const reserved=[...(workforce.services?.records?.values()??[])].some(o=>o.staff===r.id&&!['completed','cancelled','paused'].includes(o.state));
    const ready=!reserved&&status==='Working'&&config.enabled&&!v.defeated&&!v.pending&&!job.pending&&!job.birth&&hasTool&&gearReady&&outputReady&&(combat.has(r.role)||world.getTimeOfDay()<12000)&&taskReady&&!!read(job.task?.site??job.task?.root??v.center);
    const reason=reserved?'Assigned to a depot delivery; see Service orders.':v.pending?'Construction/recovery currently pauses settlement workers.':!config.enabled?'Enable working professions at the Mayor.':!hasTool?'Supply a usable '+tool+' in this worker’s pack.':!gearReady?'Equip the guard with its native weapon; Rangers also need carried arrows.':!outputReady?'Free output capacity in the worker pack.':job.pending?'Worker is recovering an operation.':status&&status!=='Working'?status:'Awaiting a verified loaded work site and working observation; real supplies and native safety checks still apply.';
+   if(r.role==='explorer'){const why=workforce.exploration?.expeditions?.readiness(job,v,e)??null;service('service:explorer_surveys',!reserved&&config.enabled&&!v.pending&&!v.defeated&&status==='Working'&&!why,why||reason,r.id);}
    service('service:work:'+r.role,ready,reason,r.id);
    if(r.role==='farmer'){
     const housed=farmerHoused(v,r.id,read),plan=job.cropPlan,counts=workforce.stores.counts([{entity:r.id}]),seed=CROP[job.task?.crop??'wheat'].seed;

@@ -16,7 +16,7 @@ export const TOPIC_SOURCES={
  // #gardener-public-plots on the same field-and-forest reader-facing page.
  forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody','gardener'],
  machinery:['machinery','machinery-runtime','pump-packets','pump-tiers','quarry-cargo','quarry-visuals'],
- roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
+ roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime','explorer-evidence','explorer-report','explorer-expedition','explorer-motion'],
  supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',hostile_marker:'factions',grave_inventory:'gravestones',pump_packet:'machinery',quarry_arm:'machinery',quarry_beam:'machinery',quarry_drill:'machinery',quarry_load:'machinery',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people',farmer_custody:'forestry'};

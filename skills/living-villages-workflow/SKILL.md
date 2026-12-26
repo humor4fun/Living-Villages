@@ -129,3 +129,57 @@ only an empty ACK records `archived`. No automatic retry or filesystem cleanup i
 provided. Root separately owns post-ACK cleanup. This preflight skill grants no
 archive authority; live adoption remains held until own/combined gates, review
 and merge.
+
+## New complete ordinary plan preparation (issue 298)
+
+Read [ordinary preparation](../../tools/workflow/ORDINARY_PLAN.md) for the versioned
+`tools/workflow/ordinary_plan.py` adapter. After root admits static preparation,
+supply an exact committed source/base/dependency specification, approved pinned
+runtime/input/host references, explicit source/Python groups, finite limits and the
+selected worker's hash-bound live-admission selector. One prepare command delegates
+to canonical prepare, workflow freeze and actual-argv validation; it verifies
+original immutable runtime inputs but executes no tests or live host comparison.
+Large immutable bindings are streamed in place with workflow `--input`; parsed
+JSON control data has a separate 8 MiB ceiling. No runtime/cache copy is needed.
+The source primary starts with runtime169 then qualified-host before checks. A
+separate canonical-before state has exactly those two checks and must succeed
+before the unchanged two-command canonical capture/verify state. The handoff
+retains these freezes and four distinct independently frozen
+runtime/qualified-host final guards, each with bounded observer capture and fresh
+output. The selected owner must attempt both guards for each actually-started phase
+through the existing independent finally route after every outcome, including
+revocation or earlier failure; do not use a fail-fast closing list. Static success
+is neither execution nor admission. The preparation selector/grant is immutable
+provenance only; primary handoff entries are non-runnable templates with explicit
+fresh-root-execution placeholders. Static validation remains valid after that
+preparation grant ends, without consulting current admissions. Execution needs a
+fresh root ordinary-phase grant through the trusted workflow, including all current
+owner/source/slot checks. Own tooling qualification must use the trusted merged
+fdbf workflow executor with `--root /home/chris/.codex/worktrees/8aad/MyWorld` and
+manually frozen/reviewed actual argv, not candidate-adapter self-validation. After
+adoption the candidate helper's checkout location is normal, not another defect. Adoption needs full own/exact combined gates, review and confirmed merge;
+retain historical plans. Native scheduling/JVM policy, worker messaging/integration,
+artifacts and releases are outside this adapter.
+
+
+## One admitted ordinary execution (issue 309)
+
+Read [ordinary execution](../../tools/workflow/ORDINARY_EXECUTOR.md) for the
+versioned `ordinary_executor.py` CLI and strict v1 root contract. It consumes an
+existing handoff and a fresh hash-bound live ordinary execution selector; it never
+allocates slots or supplies authority. Primary arrays must equal the handoff's
+literal templates with only the three execution tokens substituted. Frozen inner
+limits remain unchanged. Source runs once, or canonical-before gates full npm
+capture/strict verification. A durable exclusive phase claim rejects reuse.
+Every actually attempted primary owes both independently attempted final guards
+after owned cleanup, including failure/revocation/cancellation; no admission or
+primary memory floor skips cleanup. Actual uid/namespaces/environment assertions
+are checked, never overridden. Bounded outer capture pins the actual helper/import, explicit immutable input and
+frozen configuration closure before Popen; changed helpers cannot run during
+cleanup. Finals exclude implicit production snapshot readiness, retain explicit
+input bindings, and remain independently attempted. Capture retains raw log hashes
+and terminal/reap/EOF/cleanup/source evidence; no saved-PID signalling or RSS claim.
+Root must qualify this executor through already trusted own/combined controls and
+normal merge before adoption; candidate self-execution is not qualification.
+Guide/PDF/release work remains paused. Preserve interrupted claims and evidence;
+never silently retry or infer missing final work passed.

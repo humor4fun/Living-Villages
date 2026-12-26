@@ -105,9 +105,12 @@ slot. No guide rendering/PDF/package/release/version bump is run during the paus
 Root explicitly approved porting only `guidebook/supply.mjs` from Tailor PR #296,
 commit `72a985b7d49fd4d5219ea6c86ed5d63a98add017`. Its SHA-256 remains exactly
 `74f97a951218fe75a24971a79fa0b9b753250dd75e400615a5a7e5b1a12aee6c`. No Tailor
-feature, runtime or test source is imported. This is a pending shared dependency;
-root coordinates serial integration of #296 before #297 and must bind exact
-source/dependency heads in renewed preflights. The Bath graph skips its obsolete
+feature, runtime or test source is imported. The helper is included in this branch as a small shared-source port, not a runtime
+or feature dependency on the unmerged Tailor PR. The current requested order
+integrates Bath Attendant first; its own and current-main candidate tests must
+validate this helper independently. Later Tailor integration must retain the same
+explicit host/owner checks. Fresh preflights bind this branch's complete source,
+without borrowing a passing result or executable helper from Tailor. The Bath graph skips its obsolete
 generic planned recovery placeholder, retains the tracked #135 expansion plan,
 and links the existing role-owned recovery service through an explicit building
 host edge and catalog reference. Separate laundry processing and automatic water
