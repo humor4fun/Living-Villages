@@ -207,6 +207,8 @@ public class BakerGameTests implements FabricGameTest {
   public void bakerActiveServiceKeepsHostileHomeAndNativePackBeforeAmbientDuties(TestContext c) throws Exception {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(97000);var b=a.east(4);stores(c,a,b);
     var town=JsonParser.parseString("{\"id\":\"baker-faction-union\",\"faction\":\"pillager\",\"residents\":[],\"stores\":[]}").getAsJsonObject();
+    // Keep this registered hostile fixture a complete saved town across native ticks.
+    town.addProperty("name","Baker faction fixture");town.addProperty("x",a.getX());town.addProperty("y",a.getY());town.addProperty("z",a.getZ());town.addProperty("builder","");town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());town.add("completed",new JsonArray());
     var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.membership(town);
     staff.work.putLong("store",a.asLong());w.spawnEntity(staff);
     var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
@@ -225,7 +227,7 @@ public class BakerGameTests implements FabricGameTest {
       ServiceCustody.reconcile(w);
     } finally {
       if(order!=null){String id=order.get("id").getAsString();state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("id").getAsString().equals(id));}
-      state.towns.remove(town);staff.discard();state.markDirty();
+      state.towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));staff.discard();state.markDirty();
     }
     c.complete();
   }
@@ -305,12 +307,14 @@ public class BakerGameTests implements FabricGameTest {
     }
     var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);
     var town=JsonParser.parseString("{\"id\":\"baker-test\",\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();
+    // This asynchronous policy test shares real settlement world ticks.
+    town.addProperty("name","Baker policy fixture");town.addProperty("x",a.getX());town.addProperty("y",a.getY());town.addProperty("z",a.getZ());town.addProperty("builder","");town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("workersPaused",false);town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());
     var state=SettlementState.get(w);var trace=new JsonArray();var phase=new AtomicReference<>("setup");
     var finished=new AtomicBoolean();var spawned=new AtomicBoolean();
     Runnable cleanup=()->{
       if(!finished.compareAndSet(false,true))return;
       state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));
-      state.towns.remove(town);staff.discard();state.markDirty();
+      state.towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));staff.discard();state.markDirty();
       tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,false);});
     };
     try {
@@ -326,7 +330,10 @@ public class BakerGameTests implements FabricGameTest {
       var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");
       resident.addProperty("bed",a.add(-1,0,0).asLong());w.setBlockState(a.add(-1,0,0),Blocks.RED_BED.getDefaultState());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
       var building=JsonParser.parseString("{\"file\":\"bakery--bakers_home\",\"x\":0,\"y\":0,\"z\":0,\"workplaces\":[{\"role\":\"baker\",\"slot\":0,\"stationType\":\"minecraft:composter\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
-      building.addProperty("x",a.getX());building.addProperty("y",a.getY());building.addProperty("z",a.getZ());town.getAsJsonArray("completed").add(building);
+      var origin=a.add(-1,0,-2);building.addProperty("x",origin.getX());building.addProperty("y",origin.getY());building.addProperty("z",origin.getZ());building.addProperty("w",9);building.addProperty("h",2);building.addProperty("d",5);building.add("stocked",new JsonArray());
+      var savedBed=new JsonObject();savedBed.addProperty("x",0);savedBed.addProperty("y",0);savedBed.addProperty("z",2);var beds=new JsonArray();beds.add(savedBed);building.add("beds",beds);
+      var workplace=building.getAsJsonArray("workplaces").get(0).getAsJsonObject();workplace.addProperty("x",3);workplace.addProperty("z",2);workplace.getAsJsonObject("station").addProperty("x",3);workplace.getAsJsonObject("station").addProperty("z",3);
+      town.getAsJsonArray("completed").add(building);
       state.towns.add(town);phase.set("native ticking/spawn readiness");
       callback.set(()->{
         if(finished.get())return;
