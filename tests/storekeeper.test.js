@@ -123,5 +123,5 @@ test('Every direct Minecraft loader maps main native imports to real fixture exp
  const loaders=fs.readdirSync(new URL('.',import.meta.url)).filter(n=>/\.(js|mjs)$/.test(n)).filter(n=>fs.readFileSync(new URL(n,import.meta.url),'utf8').includes('data:text/'+'javascript;base64'));
  assert.deepEqual(loaders.sort(),['runtime.test.js','survey-preview.test.js']);
  const main=fs.readFileSync(new URL('../packs/living_villages_bp/scripts/main.js',import.meta.url),'utf8');
- for(const match of main.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server(?:-ui)?["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof engine[name],name==='world'||name==='system'||name==='BlockPermutation'||name==='SignSide'?'object':'function',name);
+ for(const match of main.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server(?:-ui)?["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof engine[name],name==='world'||name==='system'||name==='BlockPermutation'||name==='SignSide'||name==='InputButton'||name==='ButtonState'?'object':'function',name);
 });

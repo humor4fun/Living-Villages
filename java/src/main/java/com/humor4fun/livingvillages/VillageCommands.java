@@ -54,11 +54,21 @@ public final class VillageCommands {
                                       SettlementRuntime.nearest(
                                           p.getServerWorld(), p.getBlockPos(), 128))));
           PublicSpaceCommands.attach(root);
+          root.then(literal("readreport").executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,1)))
+              .then(argument("page",IntegerArgumentType.integer(1,256)).executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,IntegerArgumentType.getInteger(c,"page"))))));
           root.then(literal("claimvictory").then(argument("settlement", StringArgumentType.word())
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+          var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
+          expeditionBearing.executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
+          }));
+          expeditionBearing.then(argument("budget",IntegerArgumentType.integer(64,1000)).executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"),IntegerArgumentType.getInteger(c,"budget"));
+          })));
+          root.then(literal("explore").then(argument("worker",IntegerArgumentType.integer(1,128)).then(argument("objective",StringArgumentType.word()).then(expeditionBearing))));
           for (String command : List.of("road", "found"))
             root.then(
                 literal(command)

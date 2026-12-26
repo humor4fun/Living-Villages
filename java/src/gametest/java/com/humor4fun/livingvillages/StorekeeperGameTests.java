@@ -78,6 +78,7 @@ public class StorekeeperGameTests implements FabricGameTest {
       var stores = new JsonArray();
       stores.add(b.asLong());
       town.add("stores", stores);
+      String[] targetId = {null};
       var finished = new java.util.concurrent.atomic.AtomicBoolean();
       var spawned = new java.util.concurrent.atomic.AtomicBoolean();
       Runnable cleanup = () -> {
@@ -130,6 +131,7 @@ public class StorekeeperGameTests implements FabricGameTest {
           assertTracked(c, w, staff, "before actual enqueue");
           StorekeeperService.tick(w, town, staff);
           var order = ServiceEngine.orders(w, town).getFirst();
+          targetId[0] = order.get("id").getAsString();
           c.assertTrue(
               ServiceEngine.assigned(w, staff), "Real sorting reserves staff from ambient work");
           // Interference between enqueue and extraction invalidates the plan, preserving input.
@@ -209,7 +211,10 @@ public class StorekeeperGameTests implements FabricGameTest {
           c.assertTrue(
               from.getStack(0).isEmpty() && to.getStack(0).getCount() == 40,
               "Cross-chunk production initially owns source only");
-          ServiceCustody.reconcile(w);
+          NativeFixtureSupport.until(w, targetId[0], "owned private two-input custody", () -> {
+            var target = ServiceCustody.journal(w).get(targetId[0]);
+            return target != null && target.getString("phase").equals("owned");
+          });
           c.assertTrue(
               from.getStack(0).isEmpty() && to.getStack(0).isEmpty(),
               "Production merge enters private two-input native custody");
@@ -218,7 +223,7 @@ public class StorekeeperGameTests implements FabricGameTest {
           var cancel = order.deepCopy();
           cancel.addProperty("cancelRequested", true);
           ServiceEngine.save(w, cancel);
-          for (int n = 0; n < 12; n++) ServiceCustody.reconcile(w);
+          NativeFixtureSupport.state(w, targetId[0], "cancelled");
           c.assertTrue(
               from.getStack(0).getCount() == 48 && to.getStack(0).isEmpty(),
               "Interrupted/dead staff cancellation returns exact combined payload once");
@@ -230,6 +235,7 @@ public class StorekeeperGameTests implements FabricGameTest {
           cleanup.run();
           c.complete();
         } catch (RuntimeException | Error failure) {
+          NativeFixtureSupport.failure(failure, w, targetId[0], staff, a, b, station);
           cleanup.run();
           throw failure;
         }
