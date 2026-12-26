@@ -12,10 +12,11 @@ import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Explicit #217 adapter: exact pack transformation, then optional whole-stack starter-store
- * delivery.
+ * Explicit #217 adapter: exact pack transformation, then optional checked whole-stack depot
+ * delivery, including an original Explorer book's projected final report components.
  */
 final class RouteNativeCustody implements RoutePersistence.Physical {
+  private final CustodyJournal.IOHook hook;
   static final String RECEIPTS = "living_villages:route_pack_receipts";
   private static final Map<ServerWorld, Map<String, CustodyJournal>> journals = new WeakHashMap<>();
 
@@ -82,7 +83,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       if (entry.legacy()) return entry.record().getString("phase").equals("done");
       var journal = journal(w, id, false);
       var r = entry.record();
-      var adapter = new Adapter(w, id, journal, (name, after) -> {});
+      var adapter = new Adapter(w, id, journal, hook);
       for (int phase = 0; phase < 4 && !NativeCustody.terminal(r); phase++) {
         NativeCustody.recover(entry.operation(), r, false, journal::put, adapter);
         entry = RouteCustodyIdentity.lookup(file, id);
@@ -129,6 +130,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       payload.put("before", workerChange.before().copy());
       payload.put("after", workerChange.after().copy());
       if (changes.size() > 1) {
+        if(changes.size()!=2)throw new IOException("Unsupported multiple native depot changes");
         var output = changes.get(1);
         var at = BlockPos.fromLong(Long.parseLong(output.address().substring("store:".length())));
         var before = decode(w, workerChange.before());
@@ -143,7 +145,10 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
             moving = before.getStack(slot).copy();
           }
         if (moving.isEmpty()) throw new IOException("Depot admission has no original native stack");
-        var nativeStore = new RouteStoreCustody(w, id, (name, boundaryAfter) -> {});
+        // The book may receive its final report revision in this very transaction. Carry the
+        // checked post-image, recomputed from the original; never discard it for the old pages.
+        moving=RouteInventoryPlan.deliveryStack(w,output,moving);
+        var nativeStore = new RouteStoreCustody(w, id, hook);
         NativeStoreCustody.Slot chosen = null;
         for (var candidate : NativeStoreCustody.slots(w, at))
           if (!FactionCustody.reserved(candidate.inventory(), candidate.index())
@@ -164,7 +169,7 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
       var journal = journal(w, id, true);
       var record = NativeCustody.prepared(source, destination, payload);
       RouteCustodyIdentity.begin(
-          journal, id, record, new Adapter(w, id, journal, (name, after) -> {}));
+          journal, id, record, new Adapter(w, id, journal, hook));
       if (!committed(w, id))
         throw new IOException("Native route custody aborted before durable payment");
     } catch (IOException ex) {
@@ -303,5 +308,6 @@ final class RouteNativeCustody implements RoutePersistence.Physical {
     }
   }
 
-  RouteNativeCustody() {}
+  RouteNativeCustody(){this((name,after)->{});}
+  RouteNativeCustody(CustodyJournal.IOHook hook){this.hook=java.util.Objects.requireNonNull(hook);}
 }

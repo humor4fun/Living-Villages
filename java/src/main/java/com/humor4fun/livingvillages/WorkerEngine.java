@@ -22,6 +22,7 @@ public final class WorkerEngine {
       Set.of(
           "storekeeper",
           "healer",
+          "bath_attendant",
           "gardener",
           "farmer",
           "miner",
@@ -39,9 +40,11 @@ public final class WorkerEngine {
 
   public static void initialize() {
     ServerTickEvents.END_WORLD_TICK.register(WorkerEngine::tick);
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.UNLOAD.register((server,world)->BathhouseService.unload(world));
     ServerLivingEntityEvents.AFTER_DEATH.register(
         (entity, damage) -> {
           if (!(entity.getWorld() instanceof ServerWorld w)) return;
+          BathhouseService.stop(entity);
           NativeFactions.death(w, entity.getUuidAsString(), damage.getAttacker() instanceof ServerPlayerEntity p ? p : null);
         });
     UseEntityCallback.EVENT.register(
@@ -71,6 +74,14 @@ public final class WorkerEngine {
               return ActionResult.SUCCESS;
             }
             ItemStack held = player.getStackInHand(hand);
+            if (worker.role().equals("bath_attendant")) {
+              try {
+                if (held.isEmpty()) { BathhouseService.stop(p); p.sendMessage(Text.literal("Bath cancelled; unused supplies retained. To request, enter shallow water beside the assigned changing space and sneak with a water bucket; carry white wool towel."),false); }
+                else if (held.isOf(Items.WATER_BUCKET)) BathhouseService.request(p, worker);
+                else p.sendMessage(Text.literal("Bath: sneak with a water bucket to request, or an empty hand to cancel. Carry a plain white wool towel."),false);
+              } catch (IllegalArgumentException ex) { p.sendMessage(Text.literal(ex.getMessage()),false); }
+              return ActionResult.SUCCESS;
+            }
             if (held.isEmpty() && worker.role().equals("healer")) {
               try {
                 ClinicService.treat(p, worker);
@@ -106,6 +117,7 @@ public final class WorkerEngine {
   private static final Map<ServerWorld, RosterScheduler> schedules = new WeakHashMap<>();
 
   private static void tick(ServerWorld w) {
+    BathhouseService.tick(w);
     if (w.getTime() % 20 != 0) return;
     ServiceEngine.tick(w);
     try{FarmerOrders.reconcile(w);}catch(RuntimeException ex){LivingVillages.LOGGER.debug("Native Farmer recovery waits",ex);}
@@ -119,9 +131,10 @@ public final class WorkerEngine {
       String id = visit.resident().get("uuid").getAsString();
       if (!seen.add(id)) continue;
       Entity entity = w.getEntity(UUID.fromString(id));
-      if (!(entity instanceof WorkerEntity worker)
-          || w.getPlayers().stream()
-              .noneMatch(p -> p.getBlockPos().isWithinDistance(worker.getBlockPos(), 96))) continue;
+      if (!(entity instanceof WorkerEntity worker))continue;
+      boolean pantryDuty=worker.role().equals("storekeeper")&&HouseholdPantries.hasRequests(t)
+          &&w.shouldTickEntity(new ChunkPos(worker.getBlockPos()).getStartPos());
+      if(!pantryDuty&&w.getPlayers().stream().noneMatch(p->p.getBlockPos().isWithinDistance(worker.getBlockPos(),96)))continue;
       try {
         if (worker.getCustomer() != null || !worker.isAlive() || NativeHostileSites.staged(t, id)) continue;
         if (!RouteNativeCustody.packAvailable(worker)) {
@@ -131,6 +144,8 @@ public final class WorkerEngine {
           continue;
         }
         if (pauseForFactionCustody(worker)) continue;
+        if(PantryCustody.busy(w,worker)){status(worker,"Native pantry custody pending; original food retained");continue;}
+        if(worker.role().equals("storekeeper")&&HouseholdPantries.assigned(w,worker)){HouseholdPantries.step(w,t,worker);continue;}
         WorkerRoutes.reconcileMembership(w, t, worker);
         if(worker.role().equals("farmer"))FarmerOrders.assigned(w,worker);
         if(worker.role().equals("gardener"))GardenerOrders.assigned(w,worker);
@@ -152,7 +167,7 @@ public final class WorkerEngine {
           restock(w, worker);
           continue;
         }
-        if (w.getTimeOfDay() % 24000 >= 12000) {
+        if (w.getTimeOfDay() % 24000 >= 12000 && !(worker.role().equals("explorer") && ExplorerExpeditions.active(w,worker)!=null)) {
           if (worker.getBrain().getOptionalRegisteredMemory(MemoryModuleType.HOME).isPresent())
             go(
                 worker,
@@ -164,18 +179,26 @@ public final class WorkerEngine {
           status(worker, "Working professions paused");
           continue;
         }
+        if (worker.role().equals("bath_attendant")) {
+          ClinicService.attendBathhouse(w,t,worker);
+          restock(w,worker);
+          continue;
+        }
         if (worker.role().equals("healer")) {
           ClinicService.attend(w, t, worker);
           restock(w, worker);
           continue;
         }
-        if (WorkerRoutes.reserved(w, worker.getUuidAsString())) {
+        // An explicit survey owns its carried kit and navigation until original-book delivery.
+        // Ambient logistics must not unload the compass/book or redirect its physical return.
+        if (WorkerRoutes.reserved(w, worker.getUuidAsString())
+            || worker.role().equals("explorer") && ExplorerExpeditions.active(w, worker) != null) {
           WorkerRoutes.step(w, t, worker);
           continue;
         }
         if (worker.role().equals("storekeeper")) {
           restock(w, worker);
-          StorekeeperService.tick(w, t, worker);
+          if(!HouseholdPantries.step(w,t,worker))StorekeeperService.tick(w, t, worker);
           continue;
         }
         if (PublicSpaces.step(w, t, worker)) continue;
@@ -340,7 +363,7 @@ public final class WorkerEngine {
     if (town.has("stores"))
       for (JsonElement e : town.getAsJsonArray("stores"))
         positions.add(BlockPos.fromLong(e.getAsLong()));
-    return positions.stream().distinct().toList();
+    return positions.stream().distinct().filter(at->!(worker.getWorld() instanceof ServerWorld world)||!HouseholdPantries.isPantry(world,at)).toList();
   }
 
   private static Map<Item, Integer> keep(WorkerEntity worker) {
@@ -353,7 +376,11 @@ public final class WorkerEngine {
     }
     if (role.equals("explorer")) {
       out.put(Items.TORCH, 16);
-      out.put(Items.BREAD, 8);
+      out.put(Items.BREAD, 9);
+      out.put(Items.COMPASS, 1);
+      out.put(Items.WRITABLE_BOOK, 1);
+      out.put(Items.PAPER, 1);
+      out.put(Items.INK_SAC, 1);
     }
     if (role.equals("road_builder")) {
       out.put(Items.COBBLESTONE, 64);
@@ -395,7 +422,7 @@ public final class WorkerEngine {
     };
   }
 
-  private static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
+  static boolean logistics(ServerWorld w, JsonObject town, WorkerEntity worker) {
     var wanted = keep(worker);
     for (BlockPos p : stores(town, worker)) {
       Inventory chest = NativeInventories.at(w, p);
@@ -418,7 +445,9 @@ public final class WorkerEngine {
       }
       for (int slot = 0; slot < chest.size(); slot++) {
         ItemStack item = chest.getStack(slot);
-        if (!NativeInventories.ordinary(item)) continue;
+        if (!NativeInventories.ordinary(item)
+            || worker.role().equals("explorer") && item.isOf(Items.WRITABLE_BOOK)
+                && !ExplorerReport.unassigned(item)) continue;
         int needed =
             wanted.getOrDefault(item.getItem(), 0)
                 - NativeInventories.count(worker.pack(), item.getItem());

@@ -2,7 +2,7 @@
 // New families and professions require a deliberate reader-facing explanation.
 const building=(use,rule)=>({use,rule});
 export const BUILDING_NOTES={
- cottage:building('A first home that adds beds for a growing settlement. Spare housing lets citizens arrive and take nearby jobs.','Choose a larger layout when beds become scarce.'),
+ cottage:building('A first home that adds beds for a growing settlement. Explicitly assign a separate household chest/barrel for pantry food targets and real Storekeeper carried deliveries.','Use Household pantries in Mayor controls, or Java pantries/pantryassign/pantrytarget. No container is claimed automatically; read shortages and retain clear loaded walking routes. Choose a larger layout when beds become scarce.'),
  apartment:building('Several households share a building, making apartments useful when the town needs more residents without many separate houses.','Keep stairs and the exits on each floor clear.'),
  hut:building('A modest shelter with separate living and sleeping areas. Useful for a smaller settlement or a simple new neighborhood.','Raised designs need supported approaches.'),
  house_timber:building('A timber-framed home with distinct living spaces and beds for incoming residents.','Choose a plot in the biome whose timber you want for the frame.'),
@@ -33,7 +33,7 @@ export const BUILDING_NOTES={
  windmill:building('A mill landmark with a lower work area and a high upper deck.','A housed Miller attends the assigned workstation and registered windmill structure, sails and grindstone. Queue one 3-wheat → 3-flour order with linked grain/output stores; maintain seed and emergency grain reserves. Some designs use an open stair shaft.'),
  sawmill:building('A timber-yard workplace with lumber-themed rooms and possible tool specialists.','It does not automatically cut trees or convert logs into planks.'),
  greenhouse:building('A glass growing-space setting with plants, seed supplies and herbalist opportunities.','Tend these decorative plants yourself; the building does not plant or harvest crops for you.'),
- bathhouse:building('A communal bathing setting with changing areas and a bath-attendant role.','Enjoy the scenery and trades; bathing does not restore health.'),
+ bathhouse:building('A communal bathing setting with changing areas and a bath-attendant role.','Request a supplied bath beside and one block below the assigned dry changing fixture: 10 seconds of attended shallow-water use restores up to two hearts, with a five-minute cooldown. Carry one plain water bucket and a reusable white-wool towel; empty bucket and rinsed towel are retained. Broader Bathhouse expansion (#135) remains planned; automatic water refilling and separate laundry processing are not provided.'),
  town_hall:building('A civic meeting place with administrative furnishings and a possible Town Clerk.','Village settings are still managed through the builder menu.'),
  post_office:building('A sorting and correspondence setting with a courier workplace.','Courier trades support travel; letter delivery is not available.'),
  stable:building('An animal-handling building with feed spaces, stalls and stablehand supplies.','Animals are not automatically spawned, housed or bred by this structure.'),
@@ -76,7 +76,7 @@ export const PROFESSION_NOTES={
  engineer:worker('Trades for iron and redstone and supplies item pipes, quarry frames and a piston.','Supplies machinery parts; does not build, fuel or configure quarries, pumps or pipe networks.'),
  clerk:worker('Trades for paper and books and supplies administrative and household goods.','Uses civic desk and book fittings; town settings remain in the builder menu.'),
  petkeeper:worker('Trades for bones and leather and provides leads and fish for animal care.','Animal-care fittings mark work; pets are not automatically sold, tamed or bred.'),
- bath_attendant:worker('Trades for white wool and supplies bathing and changing-room goods.','Cauldrons and storage fittings mark work; no automatic cleaning or health effect.'),
+ bath_attendant:worker('Attends requested supplied bath recovery and trades wool and bathing goods.','A housed attendant, intact assigned fixture, safe shallow bath, carried water bucket and white-wool towel are required. Missing water/towels show refill/laundry requests; unused supplies stay with interrupted guests. Tailor processing remains planned.'),
  quartermaster:worker('Trades for iron and coal and provides basic protective equipment and arrows.','Works near equipment storage or an anvil; does not automatically arm a garrison.'),
  storekeeper:worker('Sorts whole native stacks between linked stores, maintains public category/stock targets and reports real shortages/surplus. Trades remain separate.','Needs housed staff at an intact granary/storehouse station and accessible stores within eight blocks. Players keep free access; full/unloaded stores pause. See Keep the village supplied for controls and recovery. Item pumps use their own controls.'),
  blacksmith:worker('Provides armor and a shield through an armorer-style trading role.','The blast furnace is the assigned workstation; no automatic ore intake or metal output.'),

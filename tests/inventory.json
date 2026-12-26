@@ -160,6 +160,10 @@
     "weight": 1
   },
   {
+    "path": "tests/bathhouse.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/role-catalog.test.js",
     "weight": 1
   },
@@ -273,6 +277,22 @@
   },
   {
     "path": "tests/gardener.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer-report.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer-motion.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/household-pantry.test.js",
     "weight": 1
   },
   {
