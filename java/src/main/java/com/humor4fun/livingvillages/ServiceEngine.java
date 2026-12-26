@@ -69,8 +69,8 @@ public final class ServiceEngine {
       BlockPos source,
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID, BakerRecipe.MILL, BakerRecipe.FLOUR_BREAD).contains(service)
-        || (service.equals(BakerRecipe.ID)||service.equals(BakerRecipe.FLOUR_BREAD)) && !staff.role().equals("baker")
+    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service)
+        || BakerRecipe.service(service) && !service.equals(BakerRecipe.MILL) && !staff.role().equals("baker")
         || service.equals(BakerRecipe.MILL) && !staff.role().equals("miller")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
@@ -209,7 +209,7 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
-    boolean bakery = BakerRecipe.processing(o.get("service").getAsString());
+    boolean bakery = BakerRecipe.service(o.get("service").getAsString());
     var from = store(w, source, staff, !bakery);
     var to = store(w, destination, staff, !bakery);
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
@@ -234,10 +234,10 @@ public final class ServiceEngine {
       }
     if (output < 0)
       throw new IllegalArgumentException("Output storage is full; needs an empty slot");
-    if (bakery) {
-      BakerRecipe.ingredient(from.getStack(input), o.get("service").getAsString());
+    if (BakerRecipe.service(o.get("service").getAsString())) {
+      BakerRecipe.batchIngredient(w, from.getStack(input), o.get("service").getAsString());
     }
-    if (!bakery && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+    if (!BakerRecipe.service(o.get("service").getAsString()) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))

@@ -136,10 +136,10 @@ final class ServiceCustody {
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
               output, order.get("service").getAsString().equals("storekeeper_sort"));
-      if (BakerRecipe.processing(order.get("service").getAsString())) {
+      if (BakerRecipe.service(order.get("service").getAsString())) {
         ServiceEngine.ready(w, order);
         if(order.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,true); else BakerService.ready(w, order, true);
-        BakerRecipe.prepare(w, record, order.get("service").getAsString());
+        BakerRecipe.prepareBatch(w, record, order.get("service").getAsString());
       }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {

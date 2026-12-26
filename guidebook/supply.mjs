@@ -11,18 +11,28 @@ export function supplyProfile(kind,id,U){
  // A building may explicitly host the profession's one physical service. The
  // role retains ownership; the building needs BOTH a catalog reference and host
  // edge, matching workplace and owning staff. Existing owned profiles stay exact.
- const services=owned.length||node.kind!=='building'?owned:SUPPLY_GRAPH.nodes.filter(n=>
+ const hosted=owned.length||node.kind!=='building'?owned:SUPPLY_GRAPH.nodes.filter(n=>
   n.kind==='service'&&n.building===node.key&&n.owner==='role:'+n.role&&node.services?.includes(n.id)&&n.staff?.includes(n.owner)&&
   ['profession','special'].includes(SUPPLY_GRAPH.nodes.find(owner=>owner.id===n.owner)?.kind)&&
   SUPPLY_GRAPH.edges.some(e=>e.from===node.id&&e.to===n.id&&e.kind==='hosts'&&e.status==='implemented'));
- if(services.length!==1)throw Error('Expected exactly one owned economic service or explicit building-host reference for '+node.id);
- const service=services[0],group=SUPPLY_GROUPS.find(g=>g.id===node.group);
- if(!group||typeof group.name!=='string'||!group.name.trim()||typeof service.id!=='string'||!service.id.trim()||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
- const status=service.planned?'planned':'implemented';
- const description=service.planned?(service.name.split(': ').slice(1).join(': ')||service.name):service.description;
- if(typeof description!=='string'||!description.trim())throw Error('Missing '+status+' economic service description for '+node.id);
+ // A single service remains the default contract. Multiple recipes require explicit,
+ // complete membership on their owner; never silently pick the first owned service.
+ const declared=node.economicServices;
+ const available=owned.length?owned:hosted;
+ if(declared===undefined&&available.length!==1)throw Error('Expected exactly one owned economic service or explicit building-host reference for '+node.id);
+ if(declared!==undefined&&(!Array.isArray(declared)||!declared.length||declared.some(id=>typeof id!=='string'||!id.trim())||new Set(declared).size!==declared.length||available.length!==declared.length||declared.some(id=>available.filter(s=>s.id===id).length!==1)))throw Error('Expected complete declared owned economic services for '+node.id);
+ const services=declared===undefined?available:declared.map(id=>available.find(s=>s.id===id));
+ const group=SUPPLY_GROUPS.find(g=>g.id===node.group);
+ if(!group||typeof group.name!=='string'||!group.name.trim())throw Error('Missing economic service classification for '+node.id);
  const links=supplyNeighbours(node.id,'upstream').filter(({node:n})=>['building','profession','special'].includes(n.kind)).slice(0,3);
- return `<p class="supply-profile" data-supply-profile="${h(node.id)}" data-economic-group="${h(node.group)}" data-supply-service="${h(service.id)}" data-supply-status="${status}"><a href="#economy-${h(node.group)}">${h(group.name)}</a> · <strong>${service.planned?'Planned':'Implemented'}:</strong> ${h(description)}${description.endsWith('.')?'':'.'}${links.length?' Linked to '+links.map(({node:n})=>`<a href="#${supplyAnchor(n)}">${h(n.name)}</a>`).join(', ')+'.':''}</p>`;
+ const profiles=services.map(service=>{
+  if(typeof service.id!=='string'||!service.id.trim()||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
+  const status=service.planned?'planned':'implemented';
+  const description=service.planned?(service.name.split(': ').slice(1).join(': ')||service.name):service.description;
+  if(typeof description!=='string'||!description.trim())throw Error('Missing '+status+' economic service description for '+node.id);
+  return `<p class="supply-profile" data-supply-service="${h(service.id)}" data-supply-status="${status}"><a href="#economy-${h(node.group)}">${h(group.name)}</a> · <strong>${service.planned?'Planned':'Implemented'}:</strong> ${h(description)}${description.endsWith('.')?'':'.'}${links.length?' Linked to '+links.map(({node:n})=>`<a href="#${supplyAnchor(n)}">${h(n.name)}</a>`).join(', ')+'.':''}</p>`;
+ }).join('');
+ return `<div data-supply-profile="${h(node.id)}" data-economic-group="${h(node.group)}">${profiles}</div>`;
 }
 export function supplyPages(F,U){
  const {h,table,callout}=U;
