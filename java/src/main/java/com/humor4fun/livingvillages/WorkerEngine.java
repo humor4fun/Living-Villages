@@ -22,6 +22,7 @@ public final class WorkerEngine {
       Set.of(
           "storekeeper",
           "healer",
+          "bath_attendant",
           "gardener",
           "farmer",
           "miner",
@@ -39,9 +40,11 @@ public final class WorkerEngine {
 
   public static void initialize() {
     ServerTickEvents.END_WORLD_TICK.register(WorkerEngine::tick);
+    net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.UNLOAD.register((server,world)->BathhouseService.unload(world));
     ServerLivingEntityEvents.AFTER_DEATH.register(
         (entity, damage) -> {
           if (!(entity.getWorld() instanceof ServerWorld w)) return;
+          BathhouseService.stop(entity);
           NativeFactions.death(w, entity.getUuidAsString(), damage.getAttacker() instanceof ServerPlayerEntity p ? p : null);
         });
     UseEntityCallback.EVENT.register(
@@ -71,6 +74,14 @@ public final class WorkerEngine {
               return ActionResult.SUCCESS;
             }
             ItemStack held = player.getStackInHand(hand);
+            if (worker.role().equals("bath_attendant")) {
+              try {
+                if (held.isEmpty()) { BathhouseService.stop(p); p.sendMessage(Text.literal("Bath cancelled; unused supplies retained. To request, enter shallow water beside the assigned changing space and sneak with a water bucket; carry white wool towel."),false); }
+                else if (held.isOf(Items.WATER_BUCKET)) BathhouseService.request(p, worker);
+                else p.sendMessage(Text.literal("Bath: sneak with a water bucket to request, or an empty hand to cancel. Carry a plain white wool towel."),false);
+              } catch (IllegalArgumentException ex) { p.sendMessage(Text.literal(ex.getMessage()),false); }
+              return ActionResult.SUCCESS;
+            }
             if (held.isEmpty() && worker.role().equals("healer")) {
               try {
                 ClinicService.treat(p, worker);
@@ -106,6 +117,7 @@ public final class WorkerEngine {
   private static final Map<ServerWorld, RosterScheduler> schedules = new WeakHashMap<>();
 
   private static void tick(ServerWorld w) {
+    BathhouseService.tick(w);
     if (w.getTime() % 20 != 0) return;
     ServiceEngine.tick(w);
     try{FarmerOrders.reconcile(w);}catch(RuntimeException ex){LivingVillages.LOGGER.debug("Native Farmer recovery waits",ex);}
@@ -162,6 +174,11 @@ public final class WorkerEngine {
         }
         if (t.has("workersPaused") && t.get("workersPaused").getAsBoolean()) {
           status(worker, "Working professions paused");
+          continue;
+        }
+        if (worker.role().equals("bath_attendant")) {
+          ClinicService.attendBathhouse(w,t,worker);
+          restock(w,worker);
           continue;
         }
         if (worker.role().equals("healer")) {

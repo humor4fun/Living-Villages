@@ -5,7 +5,8 @@ export const TOPIC_SOURCES={
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
- people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ // Supplied bath eligibility, real water/towel use and interruption: #bath-recovery.
+ people:['roster-scheduler','role-catalog','clinic','bathhouse','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style','hostile-sites','hostile-markers'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],

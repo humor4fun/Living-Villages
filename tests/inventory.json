@@ -160,6 +160,10 @@
     "weight": 1
   },
   {
+    "path": "tests/bathhouse.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/role-catalog.test.js",
     "weight": 1
   },
