@@ -136,6 +136,6 @@ for(const role of ['baker','miller','farmer'])test(`Generic field duty stays Far
  let fields=0;workforce.production.farm=()=>{fields++;};
  workforce.tick();
  assert.equal(fields,role==='farmer'?1:0,'Baker/Miller shop roles cannot acquire generic crop work');
- assert.equal(workforce.statuses.get(resident.id),'Working','Reach ordinary duty dispatch rather than an unrelated guard');
+ assert.equal(workforce.statuses.get(resident.id),role==='miller'?'Queue milling in Service orders; grain and seed reserves remain in linked stores':'Working','Reach role-specific duty dispatch rather than an unrelated guard');
  assert.equal(workforce.records.get(resident.id).task,null,'The fence preserves existing work/inventory state');
 });

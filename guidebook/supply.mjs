@@ -19,7 +19,7 @@ export function supplyProfile(kind,id,U){
  // complete membership on their owner; never silently pick the first owned service.
  const declared=node.economicServices;
  const available=owned.length?owned:hosted;
- if(declared===undefined&&available.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
+ if(declared===undefined&&available.length!==1)throw Error('Expected exactly one owned economic service or explicit building-host reference for '+node.id);
  if(declared!==undefined&&(!Array.isArray(declared)||!declared.length||declared.some(id=>typeof id!=='string'||!id.trim())||new Set(declared).size!==declared.length||available.length!==declared.length||declared.some(id=>available.filter(s=>s.id===id).length!==1)))throw Error('Expected complete declared owned economic services for '+node.id);
  const services=declared===undefined?available:declared.map(id=>available.find(s=>s.id===id));
  const group=SUPPLY_GROUPS.find(g=>g.id===node.group);
