@@ -17,7 +17,7 @@ public final class StorekeeperService {
   public static String category(String id) {
     String s = id.replace("minecraft:", "");
     if (s.matches(
-        ".*(wheat|carrot|potato|beetroot|bread|apple|melon|pumpkin|beef|porkchop|chicken|mutton|rabbit|cod|salmon|berry|berries|sugar|egg|seed|hay_block).*"))
+        ".*(flour|wheat|carrot|potato|beetroot|bread|apple|melon|pumpkin|beef|porkchop|chicken|mutton|rabbit|cod|salmon|berry|berries|sugar|egg|seed|hay_block).*"))
       return "food";
     if (s.matches(".*(_log|_wood|_planks|_sapling|stick|bamboo)$")) return "wood";
     if (s.matches(".*(stone|deepslate|granite|diorite|andesite|sand|gravel|dirt|brick).*"))

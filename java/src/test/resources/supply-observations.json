@@ -100,7 +100,7 @@
           "builder-a"
         ]
       },
-      "service:planned:building:windmill": {
+      "service:windmill_flour": {
         "members": [
           "f1"
         ],
@@ -140,7 +140,7 @@
         6,
         6
       ],
-      "service:planned:building:windmill": [
+      "service:windmill_flour": [
         1,
         0
       ]

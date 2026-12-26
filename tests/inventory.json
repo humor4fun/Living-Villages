@@ -294,5 +294,9 @@
   {
     "path": "tests/household-pantry.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/miller.test.js",
+    "weight": 1
   }
 ]
