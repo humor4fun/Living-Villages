@@ -134,7 +134,7 @@ def preflight(argv, cwd, output, *, bindings, node, timeout, cleanup_timeout,
                 'Unknown observer contract fields')
         require(argv == contract['argv'] and environment == contract['environment'], 'Actual argv/environment contract mismatch')
         directories = {key: directory(value) for key, value in contract['directories'].items()}
-        require(str(directories['cwd']) == cwd, 'Working directory contract mismatch')
+        require(str(directories['cwd']) == os.fspath(cwd), 'Working directory contract mismatch')
         for role in ('HOME', 'TMPDIR', 'JAVA_HOME', 'GRADLE_USER_HOME'):
             require(role not in environment or str(directories[role]) == environment[role], 'Directory role mismatch: ' + role)
         for path in contract['files'] + contract['executables']:

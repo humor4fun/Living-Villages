@@ -45,6 +45,23 @@ class PreflightTests(unittest.TestCase):
             self.assertEqual(observe.preflight(**self.kw, contract=self.contract)['status'], 'preflight_validated')
         self.assertFalse(Path(self.kw['output']).exists())
 
+    def test_native_profile_path_cwd_preserves_actual_directory_contract(self):
+        # native-profile.execute passes its configured project as a pathlib.Path.
+        kw = copy.deepcopy(self.kw)
+        kw['cwd'] = self.root
+        with patch('subprocess.Popen', side_effect=AssertionError('payload execution')):
+            self.assertEqual(observe.preflight(**kw, contract=self.contract)['status'],
+                             'preflight_validated')
+        self.assertFalse(Path(kw['output']).exists())
+
+    def test_path_cwd_does_not_normalize_a_wrong_or_aliased_contract(self):
+        for cwd in (Path(self.dirs['home']), str(self.root) + '/.'):
+            kw = copy.deepcopy(self.kw)
+            kw['cwd'] = cwd
+            with self.subTest(cwd=cwd), self.assertRaisesRegex(ValueError, 'Working directory contract mismatch'):
+                observe.preflight(**kw, contract=self.contract)
+            self.assertFalse(Path(kw['output']).exists())
+
     def test_v8_wrong_tmp_directory_and_embedded_java_flags(self):
         for mutate in ('missing', 'embedded', 'java_opts', 'driver'):
             kw = copy.deepcopy(self.kw)
