@@ -12,6 +12,13 @@ public final class ServiceOrders {
           + " This order will not replay.";
   public static final Set<String> TERMINAL = Set.of("completed", "cancelled", "paused");
 
+  static boolean blocksDuty(JsonObject order, boolean configuredFarmer) {
+    String state = order.get("state").getAsString();
+    // Paused delivery is an unresolved handoff for a configured field owner.
+    // Do not let crop production alter its source while inspection is pending.
+    return !TERMINAL.contains(state) || configuredFarmer && state.equals("paused");
+  }
+
   public record Plan(int slot, Runnable commit, boolean durable, Runnable attend) {
     public Plan(int slot, Runnable commit, boolean durable) { this(slot, commit, durable, () -> {}); }
     public Plan(int slot, Runnable commit) {
@@ -63,6 +70,7 @@ public final class ServiceOrders {
       throw new IllegalArgumentException("Unsupported service order; saved record preserved");
     if(o.has("customer") && text(o,"customer").length()>64)throw new IllegalArgumentException("Invalid service customer");
     for (String key : Set.of("village", "staff", "role", "service", "reason")) text(o, key);
+    if(o.get("service").getAsString().equals(BakerRecipe.MILL))for(String key:Set.of("seedReserve","grainReserve","flourTarget"))MillerPlan.count(o,key,key.equals("flourTarget")?64:16);
     return o;
   }
 

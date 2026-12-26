@@ -8,17 +8,20 @@ import net.minecraft.server.world.ServerWorld;
 final class BakerRecipe {
   static final String ID = "baker_bread";
 
-  static boolean service(String id) { return id.equals(ID) || BakeryBatchRecipe.supports(id); }
-
+  static final String MILL = "miller_flour", FLOUR_BREAD = "baker_flour";
+  static boolean processing(String id) { return java.util.Set.of(ID, MILL, FLOUR_BREAD).contains(id); }
+  static net.minecraft.item.Item input(String id) { return id.equals(FLOUR_BREAD) ? VillageBlocks.FLOUR : Items.WHEAT; }
+  static ItemStack output(String id) { return id.equals(MILL) ? new ItemStack(VillageBlocks.FLOUR, 3) : new ItemStack(Items.BREAD); }
+  static boolean service(String id) { return processing(id) || BakeryBatchRecipe.supports(id); }
   static void batchIngredient(ServerWorld w, ItemStack stack, String id) {
-    if (id.equals(ID)) ingredient(stack);
+    if (processing(id)) ingredient(stack,id);
     else decode(w, BakeryBatchRecipe.bake((NbtCompound)stack.encode(w.getRegistryManager()),id));
   }
-
-  static void ingredient(ItemStack stack) {
-    if (!stack.isOf(Items.WHEAT) || stack.getCount() < 3
-        || !ItemStack.areItemsAndComponentsEqual(stack, new ItemStack(Items.WHEAT)))
-      throw new IllegalArgumentException("Bread needs 3 plain wheat in the selected ingredient slot");
+  static void ingredient(ItemStack stack) { ingredient(stack, ID); }
+  static void ingredient(ItemStack stack, String recipe) {
+    if (!stack.isOf(input(recipe)) || stack.getCount() < 3
+        || !ItemStack.areItemsAndComponentsEqual(stack, new ItemStack(input(recipe))))
+      throw new IllegalArgumentException("Processing needs three plain recipe ingredients in the selected slot");
   }
 
   static ItemStack decode(ServerWorld w, NbtCompound raw) {
@@ -39,7 +42,7 @@ final class BakerRecipe {
       }
       return;
     }
-    if (!record.getString("recipe").equals(ID) || record.getInt("recipeCustody") != 2)
+    if (!processing(record.getString("recipe")) || record.getInt("recipeCustody") != 2)
       throw new IllegalStateException("Unsupported production recipe; preserve WAL");
     if (NativeCustody.terminal(record)) return;
     String stage = record.getString("recipeStage");
@@ -49,28 +52,30 @@ final class BakerRecipe {
       NativeCustody.requireAddress(record.getCompound("remainder"));
     }
     var before = decode(w, record.getCompound("inputSnapshot"));
-    ingredient(before);
+    ingredient(before, record.getString("recipe"));
     var paid = before;
     if (!paid.encode(w.getRegistryManager()).equals(record.getCompound("payload"))
-        || !new ItemStack(Items.BREAD).encode(w.getRegistryManager()).equals(record.getCompound("creditPayload")))
+        || !output(record.getString("recipe")).encode(w.getRegistryManager()).equals(record.getCompound("creditPayload")))
       throw new IllegalStateException("Unsupported bakery recipe quantities; preserve WAL");
   }
 
-  static NbtCompound prepare(ServerWorld w, NbtCompound record) {
+  static NbtCompound prepare(ServerWorld w, NbtCompound record) { return prepare(w, record, ID); }
+  static NbtCompound prepare(ServerWorld w, NbtCompound record, String recipe) {
+    if (!processing(recipe)) throw new IllegalArgumentException("Unknown processing recipe");
     var before = NativeStoreCustody.payload(w, record);
-    ingredient(before);
-    record.putString("recipe", ID);
+    ingredient(before, recipe);
+    record.putString("recipe", recipe);
     record.putInt("recipeCustody", 2);
     record.put("inputSnapshot", before.encode(w.getRegistryManager()));
     // Whole original stack is escrowed. No remainder is ever public before checked proof.
     record.put("payload", before.encode(w.getRegistryManager()));
-    record.put("creditPayload", new ItemStack(Items.BREAD).encode(w.getRegistryManager()));
+    record.put("creditPayload", output(record.getString("recipe")).encode(w.getRegistryManager()));
     validate(w, record);
     return record;
   }
 
   static NbtCompound prepareBatch(ServerWorld w, NbtCompound record, String recipe) {
-    if(recipe.equals(ID)) return prepare(w,record);
+    if(processing(recipe)) return prepare(w,record,recipe);
     var original=NativeStoreCustody.payload(w,record);
     var raw=(NbtCompound)original.encode(w.getRegistryManager());
     var baked=BakeryBatchRecipe.bake(raw,recipe);

@@ -51,6 +51,7 @@ public final class VillageWorkersUI {
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
     link(p, "[Storekeeper stock / categories / targets]", "/livingvillages stock");
+    link(p,"[Household pantries / food requests]","/livingvillages pantries");
     services(p, t);
     p.sendMessage(
         Text.literal(
@@ -154,10 +155,12 @@ public final class VillageWorkersUI {
           false);
     p.sendMessage(
         Text.literal("Service orders · /livingvillages bakerybread, bakerycookies, bakerypie, bakerycake <worker> <slot>: one coal plus recipe ingredients in a reusable shulker. Intact smoker required."), false);
+        Text.literal("Service orders · Milling: 3 wheat → 3 flour. Bread: 3 wheat or 3 flour → 1 bread."), false);
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
       if(BakeryBatchRecipe.supports(o.get("service").getAsString()))p.sendMessage(Text.literal(BakeryBatchRecipe.description(o.get("service").getAsString())),false);
       n++;
+      if(o.get("service").getAsString().equals(BakerRecipe.MILL))p.sendMessage(Text.literal(MillerService.report(p.getServerWorld(),o)),false);
       p.sendMessage(
           Text.literal(
               n
@@ -205,7 +208,7 @@ public final class VillageWorkersUI {
         false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
+            "Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"
@@ -228,7 +231,13 @@ public final class VillageWorkersUI {
         throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
       SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
       SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
-    } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    } else {
+      if(o.get("service").getAsString().equals("household_pantry")){
+        var retained=ServiceCustody.journal(p.getServerWorld()).get(id);
+        if(retained!=null)HouseholdPantries.retire(p.getServerWorld(),town,retained.getString("pantry"));
+      }
+      ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    }
     ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);
   }
@@ -363,6 +372,7 @@ public final class VillageWorkersUI {
     BlockPos at = hit.getBlockPos();
     if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
       throw new IllegalArgumentException("Choose storage near this settlement");
+    if(HouseholdPantries.isPantry(p.getServerWorld(),at))throw new IllegalArgumentException("Assigned household pantry: choose separate work/communal storage");
     if (index != null) {
       var staff=worker(p,town,index);
       if(staff.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");

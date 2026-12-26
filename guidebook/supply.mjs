@@ -8,12 +8,20 @@ export function supplyProfile(kind,id,U){
  const h=U.h??(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
  const node=supplyNode((kind==='building'?'building:':'role:')+id);if(!node)throw Error('Missing economic profile '+id);
  const owned=SUPPLY_GRAPH.nodes.filter(n=>n.owner===node.id&&n.kind==='service');
+ // A building may explicitly host the profession's one physical service. The
+ // role retains ownership; the building needs BOTH a catalog reference and host
+ // edge, matching workplace and owning staff. Existing owned profiles stay exact.
+ const hosted=owned.length||node.kind!=='building'?owned:SUPPLY_GRAPH.nodes.filter(n=>
+  n.kind==='service'&&n.building===node.key&&n.owner==='role:'+n.role&&node.services?.includes(n.id)&&n.staff?.includes(n.owner)&&
+  ['profession','special'].includes(SUPPLY_GRAPH.nodes.find(owner=>owner.id===n.owner)?.kind)&&
+  SUPPLY_GRAPH.edges.some(e=>e.from===node.id&&e.to===n.id&&e.kind==='hosts'&&e.status==='implemented'));
  // A single service remains the default contract. Multiple recipes require explicit,
  // complete membership on their owner; never silently pick the first owned service.
  const declared=node.economicServices;
- if(declared===undefined&&owned.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
- if(declared!==undefined&&(!Array.isArray(declared)||!declared.length||declared.some(id=>typeof id!=='string'||!id.trim())||new Set(declared).size!==declared.length||owned.length!==declared.length||declared.some(id=>owned.filter(s=>s.id===id).length!==1)))throw Error('Expected complete declared owned economic services for '+node.id);
- const services=declared===undefined?owned:declared.map(id=>owned.find(s=>s.id===id));
+ const available=owned.length?owned:hosted;
+ if(declared===undefined&&available.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
+ if(declared!==undefined&&(!Array.isArray(declared)||!declared.length||declared.some(id=>typeof id!=='string'||!id.trim())||new Set(declared).size!==declared.length||available.length!==declared.length||declared.some(id=>available.filter(s=>s.id===id).length!==1)))throw Error('Expected complete declared owned economic services for '+node.id);
+ const services=declared===undefined?available:declared.map(id=>available.find(s=>s.id===id));
  const group=SUPPLY_GROUPS.find(g=>g.id===node.group);
  if(!group||typeof group.name!=='string'||!group.name.trim())throw Error('Missing economic service classification for '+node.id);
  const links=supplyNeighbours(node.id,'upstream').filter(({node:n})=>['building','profession','special'].includes(n.kind)).slice(0,3);

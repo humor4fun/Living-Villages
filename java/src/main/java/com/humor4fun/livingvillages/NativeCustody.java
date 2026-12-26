@@ -48,10 +48,9 @@ public final class NativeCustody {
         || !r.contains("destination", 10)
         || !r.contains("returning", 1))
       throw new IllegalStateException("Unsupported custody operation; preserve native record");
-    if (r.contains("recipe") && ((!r.getString("recipe").equals("baker_bread") && !BakeryBatchRecipe.supports(r.getString("recipe")))
-        || !terminal(r) && (!r.contains("inputSnapshot", 10) || !r.contains("creditPayload", 10))))
-      throw new IllegalStateException("Unsupported recipe custody; preserve record");
+    // One exact typed recipe contract validates IDs, quantities and orphaned fields.
     BakerCustodyProtocol.require(r);
+    if(r.contains("pantryLeg"))PantryCustody.validate(r);
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");

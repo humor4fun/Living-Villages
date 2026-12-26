@@ -43,7 +43,7 @@ Applicable exact-head gates remain npm, source-only repository checks, Java comp
 
 # Legacy direct bread food orders (#41)
 
-The Baker keeps ordinary native trades. Shop credits and restocks do not fund manufactured bread. The initial explicit direct crafting recipe consumes **3 plain `minecraft:wheat` → 1 `minecraft:bread`**. It does not consume fuel, tools, eggs, milk or sugar. Flour compatibility and other recipes remain planned. The assigned bakery workplace is the existing composter station in current/legacy bakery layouts; this direct recipe does not operate a furnace or smoker.
+The Baker keeps ordinary native trades. Shop credits and restocks do not fund manufactured bread. The initial explicit direct crafting recipe consumes **3 plain `minecraft:wheat` → 1 `minecraft:bread`**. It does not consume fuel, tools, eggs, milk or sugar. The separate `baker_flour` recipe consumes **3 plain `living_villages:flour` → 1 bread** under the same attendance and custody contracts; see [Milling](MILLING.md). The separate fueled bakery services provide bread, cookies, pumpkin pie and cake; see the batch recipes and container-return instructions below. The assigned bakery workplace is the existing composter station in current/legacy bakery layouts; this direct recipe does not operate a furnace or smoker.
 
 1. House a living Baker and assign its completed bakery workplace. Keep its bed, workstation and standing space intact and loaded.
 2. Link a personal ingredient chest/barrel to the Baker and a separate communal output chest/barrel. Place both within eight blocks of the workstation. Players and hoppers retain ordinary access; no theft penalty or persistent inventory lock is added.

@@ -17,7 +17,7 @@ final class BakerCustodyProtocol {
   static void require(NbtCompound r) {
     if (!present(r)) return;
     boolean batch = BakeryBatchRecipe.supports(r.getString("recipe"));
-    check(r.contains("recipe", 8) && (r.getString("recipe").equals("baker_bread") || batch)
+    check(r.contains("recipe", 8) && (Set.of("baker_bread", "miller_flour", "baker_flour").contains(r.getString("recipe")) || batch)
         && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == (batch ? 3 : 2),
         "Unsupported Baker recipe authority");
     for (String key : Set.of("sortBase", "sortInput", "sortMerge", "sortBaseSkipped"))
@@ -45,8 +45,10 @@ final class BakerCustodyProtocol {
         check(BakeryBatchRecipe.bake(input,r.getString("recipe")).equals(r.getCompound("creditPayload")),
             "Packaged bakery output differs from exact recipe");
       } else {
-        plain(input, "minecraft:wheat", 3, 64);
-        plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+        String recipe = r.getString("recipe");
+        plain(input, recipe.equals("baker_flour") ? "living_villages:flour" : "minecraft:wheat", 3, 64);
+        boolean milling = recipe.equals("miller_flour");
+        plain(r.getCompound("creditPayload"), milling ? "living_villages:flour" : "minecraft:bread", milling ? 3 : 1, milling ? 3 : 1);
       }
       check(input.equals(r.getCompound("payload")), "Baker original payload changed");
       check(stage.isEmpty() || input.getInt("count") > 3, "Three wheat needs no remainder");
