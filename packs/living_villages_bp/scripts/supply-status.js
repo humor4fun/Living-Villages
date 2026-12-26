@@ -28,12 +28,13 @@ export function settlementSupply(snapshot,graph=SUPPLY_GRAPH){
   else if(n.kind==='equipment'){amount=count(snapshot.equipment,n.id);ready=n.planned?0:amount;if(n.planned||!amount)shortages.push(n.planned?'Planned equipment specification, not an implemented service.':'No verified usable equipment observation in this settlement.');}
   states[n.id]={count:amount,loaded:loadedCount,operational:ready,state:ready?'operational':amount?'present':'absent',planned:!!n.planned,shortages};
  }
- return {id:snapshot.id,name:snapshot.name,edition:snapshot.edition,states,buildings,roles,loaded,unfinished:pending,resourceSurveyLimited:!!snapshot.resourceSurveyLimited};
+ return {explorerReports:snapshot.explorerReports??[],id:snapshot.id,name:snapshot.name,edition:snapshot.edition,states,buildings,roles,loaded,unfinished:pending,resourceSurveyLimited:!!snapshot.resourceSurveyLimited};
 }
 export function supplyDetail(report,id){
  const n=supplyNode(id);if(!n)throw Error('Unknown supply node');const s=report.states[id];
  const lines=[n.name,(s.planned?'PLANNED · ':'')+s.state.toUpperCase()+' · '+s.count+' recorded/observed · '+s.operational+' operational',`Settlement: ${report.name??report.id}`];
  if(['profession','special'].includes(n.kind))lines.push(s.loaded+' loaded members; saved unloaded assignments stay separate.');
+ if(id==='role:explorer'||id==='service:work:explorer'||id==='service:explorer_surveys'){lines.push('Delivered Explorer reports are observations, not available mining stock. Mining orders and Archivist processing remain separate services.');for(const r of report.explorerReports??[])lines.push(r.type+' at '+Object.values(r.at).join(', ')+': '+r.evidence.length+' retained expedition witnesses; walked sample identities '+r.evidence.map(e=>e.trail+':'+e.samples.map(s=>s.index).join(',')).join('; '));}
  if(n.description)lines.push(n.description);if(n.issue)lines.push('Proposed service; presence does not implement it.');
  for(const [label,values] of Object.entries(n.requirements??{}))lines.push(label[0].toUpperCase()+label.slice(1)+': '+values.join('; '));
  lines.push(...s.shortages);

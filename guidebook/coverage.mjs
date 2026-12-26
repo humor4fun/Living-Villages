@@ -5,7 +5,8 @@ export const TOPIC_SOURCES={
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
- people:['roster-scheduler','role-catalog','clinic','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ // Supplied bath eligibility, real water/towel use and interruption: #bath-recovery.
+ people:['roster-scheduler','role-catalog','clinic','bathhouse','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','bakery-custody','bakery-recipes','miller','miller-plan','miller-signature','household-pantry','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style','hostile-sites','hostile-markers'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
@@ -15,7 +16,7 @@ export const TOPIC_SOURCES={
  // #gardener-public-plots on the same field-and-forest reader-facing page.
  forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody','gardener'],
  machinery:['machinery','machinery-runtime','pump-packets','pump-tiers','quarry-cargo','quarry-visuals'],
- roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime'],
+ roads:['road-materials','roads','roads-runtime','bridge-geometry','bridges-runtime','explorer-evidence','explorer-report','explorer-expedition','explorer-motion'],
  supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };
 export const ENTITY_TOPICS={builder:'villages',merchant:'people',resident:'people',pillager_builder:'factions',pillager_resident:'factions',hostile_marker:'factions',grave_inventory:'gravestones',pump_packet:'machinery',quarry_arm:'machinery',quarry_beam:'machinery',quarry_drill:'machinery',quarry_load:'machinery',caravan_crew:'caravans',caravan_llama:'caravans',caravan_guide:'caravans',worker_guide:'people',farmer_custody:'forestry'};

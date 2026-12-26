@@ -10,6 +10,7 @@ public final class SettlementState extends PersistentState {
   private static final Type<SettlementState> TYPE =
       new Type<>(SettlementState::new, SettlementState::read, null);
   public JsonObject clinicCooldowns = new JsonObject();
+  public JsonObject bathReceipts = new JsonObject();
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
   public JsonObject routeReceipts = new JsonObject();
@@ -51,6 +52,7 @@ public final class SettlementState extends PersistentState {
       for (var town : result.towns) SettlementPopulation.validate(town.getAsJsonObject());
       if (root.has("clinicCooldowns"))
         result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
+      if (root.has("bathReceipts")) result.bathReceipts = root.getAsJsonObject("bathReceipts");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
       if (root.has("routeReceipts")) result.routeReceipts = root.getAsJsonObject("routeReceipts");
       if (root.has("routes")) {
@@ -73,6 +75,7 @@ public final class SettlementState extends PersistentState {
     root.addProperty("schema", 1);
     root.add("towns", towns);
     root.add("clinicCooldowns", clinicCooldowns);
+    root.add("bathReceipts", bathReceipts);
     root.add("placedLogs", placedLogs);
     root.add("serviceOrders", serviceOrders);
     root.add("routes", routes);
@@ -80,9 +83,7 @@ public final class SettlementState extends PersistentState {
     // NBT strings use a 65,535-byte modified UTF limit. Large construction
     // journals must be byte arrays; the native persistent-state file compresses them.
     nbt.remove("towns");
-    nbt.putByteArray(
-        "townsData",
-        NativeCatalog.JSON.toJson(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    nbt.putByteArray("townsData", SettlementJson.encode(root));
     return nbt;
   }
 

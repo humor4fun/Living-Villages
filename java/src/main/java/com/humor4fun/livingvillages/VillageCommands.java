@@ -54,11 +54,21 @@ public final class VillageCommands {
                                       SettlementRuntime.nearest(
                                           p.getServerWorld(), p.getBlockPos(), 128))));
           PublicSpaceCommands.attach(root);
+          root.then(literal("readreport").executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,1)))
+              .then(argument("page",IntegerArgumentType.integer(1,256)).executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,IntegerArgumentType.getInteger(c,"page"))))));
           root.then(literal("claimvictory").then(argument("settlement", StringArgumentType.word())
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+          var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
+          expeditionBearing.executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
+          }));
+          expeditionBearing.then(argument("budget",IntegerArgumentType.integer(64,1000)).executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"),IntegerArgumentType.getInteger(c,"budget"));
+          })));
+          root.then(literal("explore").then(argument("worker",IntegerArgumentType.integer(1,128)).then(argument("objective",StringArgumentType.word()).then(expeditionBearing))));
           for (String command : List.of("road", "found"))
             root.then(
                 literal(command)
@@ -282,6 +292,37 @@ public final class VillageCommands {
                                       p ->
                                           VillageWorkersUI.storekeeperStation(
                                               p, town(p), number(c))))));
+          root.then(literal("pantries").executes(c -> run(c.getSource(),p -> HouseholdPantries.show(p,town(p)))));
+          root.then(literal("pantryassign").then(argument("resident",IntegerArgumentType.integer(1,128))
+              .executes(c -> run(c.getSource(),p -> HouseholdPantries.assignLook(p,town(p),IntegerArgumentType.getInteger(c,"resident"))))));
+          root.then(
+              literal("pantrytarget")
+                  .then(
+                      argument("pantry", StringArgumentType.word())
+                          .then(
+                              argument("food", StringArgumentType.string())
+                                  .then(
+                                      argument("count", IntegerArgumentType.integer(0, 3456))
+                                          .executes(
+                                              c ->
+                                                  run(
+                                                      c.getSource(),
+                                                      p -> {
+                                                        var t = town(p);
+                                                        HouseholdPantries.target(
+                                                            p.getServerWorld(),
+                                                            t,
+                                                            StringArgumentType.getString(c, "pantry"),
+                                                            StringArgumentType.getString(c, "food"),
+                                                            IntegerArgumentType.getInteger(c, "count"));
+                                                        HouseholdPantries.show(p, t);
+                                                      }))))));
+          for(String action:List.of("pantryretire","pantryrelease")) root.then(literal(action)
+              .then(argument("pantry",StringArgumentType.word()).executes(c -> run(c.getSource(),p -> {
+                var t=town(p);String id=StringArgumentType.getString(c,"pantry");
+                if(action.equals("pantryretire"))HouseholdPantries.retire(p.getServerWorld(),t,id);
+                else HouseholdPantries.release(p.getServerWorld(),t,id);HouseholdPantries.show(p,t);
+              }))));
           root.then(
               literal("stock")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.stock(p, town(p)))));
@@ -383,7 +424,7 @@ public final class VillageCommands {
           root.then(
               literal("services")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
-          for (String serviceCommand : List.of("serviceorder", "bakeorder")) root.then(
+          for (String serviceCommand : List.of("serviceorder", "bakeorder", "flourbreadorder", "millorder")) root.then(
               literal(serviceCommand)
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
@@ -400,9 +441,22 @@ public final class VillageCommands {
                                                     t,
                                                     VillageWorkersUI.worker(p, t, number(c)),
                                                     IntegerArgumentType.getInteger(c, "slot") - 1,
-                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
+                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : serviceCommand.equals("flourbreadorder") ? BakerRecipe.FLOUR_BREAD : serviceCommand.equals("millorder") ? BakerRecipe.MILL : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          for (String bakeryCommand : List.of("bakerybread", "bakerycookies", "bakerypie", "bakerycake")) root.then(
+              literal(bakeryCommand).then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
+                  .then(argument("slot", IntegerArgumentType.integer(1, 54)).executes(c -> run(c.getSource(), p -> {
+                    String service="bakery_"+bakeryCommand.substring("bakery".length());
+                    p.sendMessage(Text.literal(BakeryBatchRecipe.description(service)),false);
+                    var t=town(p);var batch=ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),
+                        IntegerArgumentType.getInteger(c,"slot")-1,service);
+                    batch.addProperty("customer",p.getName().getString());ServiceEngine.save(p.getServerWorld(),batch);
+                    VillageWorkersUI.services(p,t);
+                  })))));
+          root.then(literal("millreserves").then(argument("seeds",IntegerArgumentType.integer(0,3456)).then(argument("grain",IntegerArgumentType.integer(0,3456)).then(argument("target",IntegerArgumentType.integer(0,3456)).executes(c->run(c.getSource(),p->{
+            var t=town(p);t.addProperty("millSeedReserve",IntegerArgumentType.getInteger(c,"seeds"));t.addProperty("millGrainReserve",IntegerArgumentType.getInteger(c,"grain"));t.addProperty("millFlourTarget",IntegerArgumentType.getInteger(c,"target"));SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());VillageWorkersUI.services(p,t);
+          }))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

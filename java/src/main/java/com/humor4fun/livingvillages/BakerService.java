@@ -44,6 +44,12 @@ final class BakerService {
         }
       }
     }
+    if (BakeryBatchRecipe.supports(order.get("service").getAsString())) {
+      boolean oven=false;
+      for(var p:BlockPos.iterate(at.add(-4,-2,-4),at.add(4,2,4)))
+        if(w.isChunkLoaded(p)&&w.getBlockState(p).isOf(net.minecraft.block.Blocks.SMOKER))oven=true;
+      if(!oven)throw new IllegalArgumentException("Restore/load a smoker within four blocks of the assigned bakery workstation");
+    }
     if (!assigned) throw new IllegalArgumentException("Assign the Baker to a completed bakery workstation");
   }
   private BakerService() {}

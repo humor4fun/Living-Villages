@@ -174,7 +174,11 @@ public final class PublicSpaces {
         var job = t.getAsJsonObject("job");
         if (job.has("x") && job.has("template")) {
           var p = job.getAsJsonObject("template");
-          var b = job.deepCopy(); b.add("w", p.get("width")); b.add("d", p.get("depth")); b.add("h", p.get("height"));
+          // The reservation predicate reads only this box, never blueprint blocks.
+          // Avoid cloning a full template for every surveyed cell; keep saved jobs untouched.
+          var b = new JsonObject();
+          for(String coordinate:List.of("x","y","z"))b.add(coordinate,job.get(coordinate));
+          b.add("w", p.get("width")); b.add("d", p.get("depth")); b.add("h", p.get("height"));
           if (within(b, at, 1)) return true;
         }
       }

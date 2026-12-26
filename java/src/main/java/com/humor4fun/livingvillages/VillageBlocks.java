@@ -10,6 +10,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 
 public final class VillageBlocks {
+  public static final Item FLOUR = Registry.register(Registries.ITEM, Identifier.of(LivingVillages.ID, "flour"), new Item(new Item.Settings().maxCount(64)));
   public static final Item DRILL_BIT = Registry.register(Registries.ITEM, Identifier.of(LivingVillages.ID, "upgrade_drill_bit"), new Item(new Item.Settings().maxCount(64)));
   public static final Block LIGHT_PAVER =
       register(
@@ -110,6 +111,7 @@ public final class VillageBlocks {
               for(var pump:PUMPS) entries.add(pump);
               entries.add(QUARRY);
               entries.add(DRILL_BIT);
+              entries.add(FLOUR);
               STUMPS.values().forEach(entries::add);
               entries.add(STANDARD);
             });
