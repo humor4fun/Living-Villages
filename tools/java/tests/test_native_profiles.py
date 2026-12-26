@@ -98,6 +98,7 @@ class Profiles(unittest.TestCase):
         plan, _ = self.prepare()
         p.verify(plan)
         self.assertIn('-Xmx96m', plan['environment']['JAVA_OPTS'])
+        self.assertIn('-Duser.home=' + self.config['paths']['home'], plan['environment']['JAVA_OPTS'])
         self.assertIn('-PlvUnitMaxHeapMiB=256', plan['argv'])
         self.assertIn('-PlvServerMaxHeapMiB=384', plan['argv'])
         self.assertIn('UNPROVEN', plan['jvm_contract']['driver_user_home'])

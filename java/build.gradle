@@ -97,7 +97,11 @@ loom {
                 vmArg "-Duser.home=${providers.gradleProperty('lvHomeDir').get()}"
             }
             vmArg "-Dfabric-api.gametest.report-file=${gameTestReport}"
-            runDir providers.gradleProperty('lvGameDir').getOrElse('build/gametest')
+            // Loom interprets runDir relative to this Java project.
+            // Preserve an admitted absolute world path through that contract.
+            runDir providers.gradleProperty('lvGameDir')
+                    .map { project.relativePath(file(it)) }
+                    .getOrElse('build/gametest')
             source sourceSets.gametest
         }
     }

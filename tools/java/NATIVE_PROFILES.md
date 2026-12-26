@@ -189,7 +189,11 @@ auto-download/detection disabled, and the ordinary `check` task. The profile Gra
 properties relocate build, GameTest run directory and server/unit reports, and
 explicitly pass private temp/home properties into unit and GameTest JVMs; ordinary
 zero-argument defaults remain compatible. The quarry report gate receives the
-actual report path. Other mechanic-specific gates still require their existing
+actual report path. Loom treats its run directory as project-relative, so the
+Gradle adapter converts an admitted absolute world directory with
+`project.relativePath(file(path))` before passing it to Loom. Native qualification
+must inspect the actual owned GameTest JVM working directory and require it to
+match the requested directory; independent directory names alone do not prove it. Other mechanic-specific gates still require their existing
 explicit admitted workflow commands; generic case accounting does not replace
 them. Neither `check` nor its existing task dependencies are weakened.
 
@@ -262,7 +266,9 @@ native gameplay, endpoint isolation, concurrency, speedup or platform acceptance
 
 New configs may optionally include `jvm_caps` with exactly `launcher`, `driver`,
 `unit`, and `server` integer MiB values in 32..65536. This derives only fixed
-launcher/driver options and typed Gradle unit/server properties. Cap-less v1
+launcher/driver options and typed Gradle unit/server properties. The typed launcher
+sets both `java.io.tmpdir` and `user.home` before Gradle starts; environment `HOME`
+alone does not set Java's home property. Cap-less v1
 configs retain their existing argv/env. Typed plans record requested caps and
 approved Java/JDK paths; report-contract drift fails verification. Effective
 runtime propagation remains UNOBSERVED, including driver user.home, until actual

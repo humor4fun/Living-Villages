@@ -14,7 +14,7 @@ def validate(caps):
 def options(caps, home, temp):
     """Requested options only; driver user.home is deliberately not asserted."""
     validate(caps)
-    launcher = '-Xmx%dm -Djava.io.tmpdir=%s' % (caps['launcher'], temp)
+    launcher = '-Xmx%dm -Djava.io.tmpdir=%s -Duser.home=%s' % (caps['launcher'], temp, home)
     # Fixed path spellings cannot smuggle new JVM flags through JAVA_OPTS.
     if any(re.fullmatch(r'/[A-Za-z0-9_./+-]+', path) is None for path in (home, temp)):
         raise ValueError('Typed JVM paths cannot contain shell quoting/whitespace')

@@ -450,7 +450,7 @@ class NativePlanTests(unittest.TestCase):
         self.assertIn('UNPROVEN', result['jvm_contract']['driver_user_home'])
         plan = json.loads((self.output / 'native.json').read_text())
         o = p.observer(plan, plan['jobs'][0])
-        self.assertIn('JAVA_OPTS=-Xmx96m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertIn('JAVA_OPTS=-Xmx96m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'] + ' -Duser.home=' + self.spec['environment']['HOME'], o['argv'])
         self.assertIn('-Dorg.gradle.jvmargs=-Xmx192m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
         self.assertIn('-PlvUnitMaxHeapMiB=256', o['argv'])
         self.assertIn('-PlvServerMaxHeapMiB=384', o['argv'])
