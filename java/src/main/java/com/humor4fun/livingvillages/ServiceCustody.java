@@ -156,7 +156,9 @@ final class ServiceCustody {
               .findFirst()
               .orElse(null);
       if(PantryCustody.is(r)) {
-        if(!advanced) {
+        // Keep the one-step budget for the child that can actually advance.
+        // The parent's unchanged ownership guard still rechecks before any write.
+        if(!advanced&&!PantryRecovery.awaitingDelegate(r,journal)) {
           advanced=true;
           try { PantryCustody.reconcile(w,id,r); }
           catch(IOException | IllegalArgumentException ex) { status(w,order,"prepared","Pantry custody retained: "+ex.getMessage()); }

@@ -254,3 +254,10 @@ reductions/removals remain possible even while their aggregate is still too larg
 Focused Node evidence and newly authored Java cases must be reported separately.
 No old ordinary pass transfers to this changed source. Native compilation/server,
 Bedrock engine/device and the exact combined gates remain pending admission.
+
+Native removed-staff recovery gives the existing one-record reconciliation budget to
+an eligible child drop before its waiting parent pickup. A parent with a pending
+recorded delegate remains untouched and retains its original custody guard. This
+prevents terminal journal history from repeatedly spending the budget on a parent
+that cannot progress; it does not authorize another food owner or a duplicate
+refund. Native prefix/death tests keep their existing completion bounds.

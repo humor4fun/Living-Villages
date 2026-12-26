@@ -60,10 +60,7 @@ public class HouseholdPantryGameTests implements FabricGameTest {
         // The registered scheduler rotates records. This bounded synchronous
         // helper instead visits every eligible child before retrying its parent.
         // Never turn the production ownership guard into a test-wide abort.
-        if(PantryRecovery.pending(r)&&r.getCompound(PantryRecovery.LOSS).getString("state").equals("observed")){
-          var child=j.get(r.getCompound(PantryRecovery.LOSS).getString("delegate"));
-          if(child!=null&&PantryRecovery.pending(child))continue;
-        }
+        if(PantryRecovery.awaitingDelegate(r,j))continue;
         PantryCustody.reconcile(f.w,id,r);
       }
     }

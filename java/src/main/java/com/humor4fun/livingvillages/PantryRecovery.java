@@ -29,6 +29,13 @@ final class PantryRecovery {
   }
   static boolean pending(NbtCompound r){return r.contains(LOSS)&&!r.getCompound(LOSS).getString("state").equals("done");}
   static boolean complete(NbtCompound r){return r.contains(LOSS)&&r.getCompound(LOSS).getString("state").equals("done");}
+  /** A known child owns progress; waiting on it is not a reconciliation step. */
+  static boolean awaitingDelegate(NbtCompound r,CustodyJournal journal) {
+    if(!pending(r)||!r.getCompound(LOSS).getString("state").equals("observed"))return false;
+    String id=r.getCompound(LOSS).getString("delegate");
+    var child=id.isEmpty()?null:journal.get(id);
+    return child!=null&&pending(child);
+  }
   static NbtList chunks(NbtCompound r){return r.getList(CHUNKS,4).copy();}
   static void track(ServerWorld w,String id,NbtCompound r,WorkerEntity worker,CustodyJournal journal)throws IOException {
     var next=chunks(r);var value=NbtLong.of(new ChunkPos(worker.getBlockPos()).toLong());
