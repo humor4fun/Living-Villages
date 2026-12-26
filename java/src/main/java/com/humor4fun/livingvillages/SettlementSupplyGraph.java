@@ -181,7 +181,7 @@ public final class SettlementSupplyGraph {
       if(worker.role().equals("bath_attendant")) {
         boolean ready=BathhouseService.operational(world,worker);
         String building=null;
-        if(r!=null&&r.has("slot"))for(var e:array(town,"completed")){var b=e.getAsJsonObject();if(b.get("file").getAsString().startsWith("bathhouse--")&&r.get("slot").getAsString().startsWith(b.get("file").getAsString()+":"))building=b.get("file").getAsString()+":"+b.get("x")+","+b.get("y")+","+b.get("z");}
+        if(r!=null&&r.has("slot"))for(var bathBuilding:array(town,"completed")){var b=bathBuilding.getAsJsonObject();if(b.get("file").getAsString().startsWith("bathhouse--")&&r.get("slot").getAsString().startsWith(b.get("file").getAsString()+":"))building=b.get("file").getAsString()+":"+b.get("x")+","+b.get("y")+","+b.get("z");}
         service(s,"service:bath_recovery",ready,ready?null:"Request a supplied bath with plain water bucket and white-wool towel beside an attended safe changing fixture",uuid,building);
       }
       if(role.equals("healer")){

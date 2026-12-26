@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import {resetRuntime,world,system,ActionFormData,ItemStack,permutation} from './fixtures.mjs';
-import {createBathhouse,BATH} from '../packs/living_villages_bp/scripts/bathhouse.js';
+import {createBathhouse,BATH,safeBath} from '../packs/living_villages_bp/scripts/bathhouse.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {nativeInventory} from './native-inventory-fixture.mjs';
@@ -18,8 +18,9 @@ function fixture(){
  const r=resetRuntime(),b={id:'bathhouse',variant:'village_baths',decorVersion:3,origin:{x:0,y:64,z:0}},home={id:'cottage',variant:'legacy',origin:{x:40,y:64,z:0}};
  const slot=workplacesFor(b).find(s=>s.role==='bath_attendant');assert(slot,'Existing bathhouse has assigned attendant station');
  const absolute=p=>({x:b.origin.x+p.x,y:b.origin.y+p.y,z:b.origin.z+p.z}),station=absolute(slot.station),changing=absolute(slot);
- const bath=[{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}].map(d=>({...changing,x:changing.x+d.x,z:changing.z+d.z})).find(p=>p.x!==station.x||p.z!==station.z);
+ const bath=[{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}].map(d=>({...changing,x:changing.x+d.x,y:changing.y-1,z:changing.z+d.z})).find(p=>p.x!==station.x||p.z!==station.z);
  for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++)for(let y=-1;y<=2;y++)r.dimension.getBlock({x:bath.x+x,y:bath.y+y,z:bath.z+z}).setType(y===-1?'minecraft:stone':'minecraft:air');
+ for(const d of [{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}])r.dimension.getBlock({...bath,x:bath.x+d.x,z:bath.z+d.z}).setType('minecraft:stone');
  r.dimension.getBlock(bath).setPermutation(permutation('minecraft:water',{liquid_depth:0}));r.dimension.getBlock(station).setType(slot.stationType);
  const bed=housingSlots([home])[0];r.dimension.getBlock({x:Math.floor(bed.location.x),y:bed.location.y,z:Math.floor(bed.location.z)}).setType('minecraft:bed');
  r.dimension.getBlock({x:Math.floor(bed.location.x),y:bed.location.y,z:Math.floor(bed.location.z)+1}).setType('minecraft:bed');
@@ -54,7 +55,7 @@ test('Bathhouse: physical bath and changing reservations also reject a different
  // Duplicate physical station claims can arise from old overlapping snapshots;
  // logical resident identities must not permit a second physical allocation.
  f.service.context(b,other.id);f.service.request(a,f.staff.id);assert.throws(()=>f.service.request(b,other.id),/reserved/);
- const another=[{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}].map(d=>({...f.changing,x:f.changing.x+d.x,z:f.changing.z+d.z})).find(p=>(p.x!==f.station.x||p.z!==f.station.z)&&(p.x!==f.bath.x||p.z!==f.bath.z));
+ const another=[{x:1,z:0},{x:-1,z:0},{x:0,z:1},{x:0,z:-1}].map(d=>({...f.changing,x:f.changing.x+d.x,y:f.changing.y-1,z:f.changing.z+d.z})).find(p=>(p.x!==f.station.x||p.z!==f.station.z)&&(p.x!==f.bath.x||p.z!==f.bath.z));
  f.r.dimension.getBlock(another).setPermutation(permutation('minecraft:water',{liquid_depth:0}));b.location={...another,x:another.x+.5,z:another.z+.5};f.service.context(b,other.id);
  assert.throws(()=>f.service.request(b,other.id),/reserved/);assert.equal(b.inventory.getItem(0).typeId,'minecraft:water_bucket');
 });
@@ -67,6 +68,7 @@ test('Bathhouse: every unsafe or interrupted session stops before debit with nat
   f=>f.r.dimension.getBlock({...f.bath,y:f.bath.y+1}).setType('minecraft:stone'),
   f=>f.r.dimension.getBlock({...f.bath,y:f.bath.y-1}).setType('minecraft:air'),
   f=>f.r.dimension.getBlock(f.changing).setType('minecraft:stone'),
+  f=>f.r.dimension.getBlock({...f.changing,y:f.changing.y-1}).setType('minecraft:air'),
   f=>f.r.dimension.getBlock(f.station).setType('minecraft:air'),
   f=>f.r.unloaded=new Set([`${f.bath.x},${f.bath.y},${f.bath.z}`]),
   f=>f.r.unloadedEntities=new Set([f.staff.id]),
@@ -154,4 +156,14 @@ test('Bathhouse: actual guide mapper rejects missing and ambiguous physical serv
   const render=vm.runInNewContext(body+'\nsupplyProfile',{SUPPLY_GRAPH:graph,SUPPLY_GROUPS:graph.groups,supplyNode:id=>graph.nodes.find(n=>n.id===id),supplyNeighbours,supplyAnchor});
   assert.throws(()=>render('building','bathhouse',{}),/Expected exactly one owned economic service or explicit building-host reference/);
  }
+});
+
+test('Bathhouse: level changing cells are refused and raised native support retains a dry exit',()=>{
+ const f=fixture(),p=f.patient(),read=at=>f.r.dimension.getBlock(at);
+ assert.equal(f.changing.y,f.bath.y+1);assert.equal(read(f.changing).typeId,'minecraft:air');
+ assert.equal(read({...f.changing,y:f.changing.y-1}).typeId,'minecraft:stone');
+ safeBath(read,f.bath,f.changing);
+ const flat={...f.changing,y:f.bath.y};read(flat).setType('minecraft:air');
+ assert.throws(()=>safeBath(read,f.bath,flat),/one block above/);
+ assert.equal(p.inventory.getItem(0).typeId,'minecraft:water_bucket');assert.equal(p.health.currentValue,10);
 });

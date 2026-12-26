@@ -11,8 +11,10 @@ staff ownership.
 ## Player contract
 
 * An injured living Survival/Adventure guest enters a **single shallow source-water
-  cell** directly beside the assigned Bath Attendant's dry workplace standing cell.
-  Both cells need air headroom and a full stone/cobblestone/smooth-stone/stone-brick/
+  cell** directly beside and **one block below** the assigned Bath Attendant's dry workplace standing cell.
+  The raised changing floor forms the retaining rim at water level, so ordinary
+  fluid ticks cannot flood the dry standing cell. A same-level air-only changing
+  cell is refused. Both cells need air headroom and a full stone/cobblestone/smooth-stone/stone-brick/
   brick/sandstone/deepslate-tile/plank floor. Other floors are conservatively refused.
 * The standing cell is the changing space; its existing assigned cauldron, barrel
   or crafting table is the changing fixture. Restore that actual fixture; a nearby

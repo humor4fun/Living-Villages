@@ -16,11 +16,12 @@ public class BathhouseGameTests implements FabricGameTest {
   private record Fixture(ServerPlayerEntity player,WorkerEntity attendant,JsonObject town,BlockPos bath,BlockPos changing,BlockPos station) {}
   private static Fixture fixture(TestContext c) {
     var w=c.getWorld();var bath=c.getAbsolutePos(new BlockPos(3,3,3));
-    var changing=bath.east();var station=changing.east();var bed=bath.add(0,0,5);
+    var changing=bath.east().up();var station=changing.east();var bed=bath.add(0,0,5);
     for(int x=-1;x<=3;x++)for(int z=-1;z<=1;z++)for(int y=-1;y<=2;y++)
       w.setBlockState(bath.add(x,y,z),y==-1?Blocks.STONE.getDefaultState():Blocks.AIR.getDefaultState());
-    // Retain water in its native shallow basin, with a real walk-out changing square.
-    for(var side:new BlockPos[]{bath.north(),bath.south(),bath.west()})w.setBlockState(side,Blocks.STONE.getDefaultState());
+    // Full native rim at water level retains the basin. The dry changing feet
+    // stand one block above it; a level air-only exit would flood on fluid ticks.
+    for(var side:new BlockPos[]{bath.north(),bath.south(),bath.west(),bath.east()})w.setBlockState(side,Blocks.STONE.getDefaultState());
     w.setBlockState(bath,Blocks.WATER.getDefaultState());w.setBlockState(station,Blocks.BARREL.getDefaultState());
     w.setBlockState(bed.down(),Blocks.STONE.getDefaultState());w.setBlockState(bed.south().down(),Blocks.STONE.getDefaultState());
     w.setBlockState(bed,Blocks.WHITE_BED.getDefaultState().with(BedBlock.FACING,Direction.SOUTH));
@@ -53,7 +54,7 @@ public class BathhouseGameTests implements FabricGameTest {
   public void suppliedAttendedNativeSessionHealsOnceAndPersistsCompletion(TestContext c) {
     var f=fixture(c);var w=c.getWorld();var before=f.player.getInventory().getStack(2).copy();
     BathhouseService.request(f.player,f.attendant);
-    c.runAtTick(100,()->{c.assertFalse(f.town.has("job"),"Bath-only fixture cannot start unrelated construction");c.assertEquals(f.player.getHealth(),10F,"No early benefit");c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Unused supply remains native until attended use ends");});
+    c.runAtTick(100,()->{c.assertFalse(f.town.has("job"),"Bath-only fixture cannot start unrelated construction");c.assertTrue(w.getBlockState(f.changing).isAir()&&w.getBlockState(f.bath).isOf(Blocks.WATER)&&w.getFluidState(f.bath).isStill(),"Actual fluid ticks retain source water and the dry raised changing feet cell");c.assertEquals(f.player.getHealth(),10F,"No early benefit");c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Unused supply remains native until attended use ends");});
     c.runAtTick(210,()->{
       c.assertEquals(f.player.getHealth(),14F,"Actual production ticks restore exactly two hearts");
       c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.BUCKET),"Real water spent; reusable bucket returned");
@@ -103,4 +104,16 @@ public class BathhouseGameTests implements FabricGameTest {
     BathhouseService.request(f.player,f.attendant);f.attendant.setHealth(0);BathhouseService.tick(w);
     c.assertEquals(f.player.getHealth(),10F,"Dead attendant cannot provide benefit");c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Death leaves unused supply native");cleanup(c,f);c.complete();
   }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="bathhouse")
+  public void nativeLevelChangingFloorIsRejectedBeforeAnyCharge(TestContext c) {
+    var f=fixture(c);try {
+      var w=c.getWorld();var flat=f.changing.down();w.setBlockState(flat,Blocks.AIR.getDefaultState());
+      refused(c,()->BathhouseService.safeBath(w,f.bath,flat));
+      c.assertTrue(f.player.getInventory().getStack(0).isOf(Items.WATER_BUCKET),"Refused level exit cannot spend native water");
+      c.assertEquals(f.player.getHealth(),10F,"Refused level exit cannot grant recovery");
+      w.setBlockState(flat,Blocks.STONE.getDefaultState());BathhouseService.safeBath(w,f.bath,f.changing);
+      c.assertTrue(w.getBlockState(f.changing).isAir(),"Raised native rim leaves a real dry changing cell");c.complete();
+    } finally { cleanup(c,f); }
+  }
+
 }

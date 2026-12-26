@@ -52,9 +52,9 @@ final class BathhouseService {
     if(!w.getBlockState(bath).isOf(Blocks.WATER) || !w.getFluidState(bath).isStill()
         || !w.getBlockState(bath.up()).isAir() || !floor(w,bath.down()))
       throw new IllegalArgumentException("Use a shallow source-water bath, safe floor and headroom");
-    if(bath.getY()!=changing.getY() || Math.abs(bath.getX()-changing.getX())+Math.abs(bath.getZ()-changing.getZ())!=1
+    if(bath.getY()+1!=changing.getY() || Math.abs(bath.getX()-changing.getX())+Math.abs(bath.getZ()-changing.getZ())!=1
         || !w.getBlockState(changing).isAir() || !w.getBlockState(changing.up()).isAir() || !floor(w,changing.down()))
-      throw new IllegalArgumentException("Restore the adjacent dry changing space and headroom");
+      throw new IllegalArgumentException("Restore the adjacent dry changing floor one block above the water cell, with headroom");
   }
   private static boolean home(ServerWorld w, BlockPos bed) {
     if(!w.isChunkLoaded(bed))return false;

@@ -20,7 +20,7 @@ export function safeBath(read,at,changing){
  }
  const water=read(at);
  if(water?.typeId!=='minecraft:water'||water.permutation.getState('liquid_depth')!==0||!read({...at,y:at.y+1})?.isAir||!floor(read({...at,y:at.y-1})))throw Error('Use a shallow source-water bath, solid safe floor and clear headroom');
- if(at.y!==changing.y||Math.abs(at.x-changing.x)+Math.abs(at.z-changing.z)!==1||!read(changing)?.isAir||!read({...changing,y:changing.y+1})?.isAir||!floor(read({...changing,y:changing.y-1})))throw Error('Restore the adjacent dry changing space, safe floor and headroom');
+ if(at.y+1!==changing.y||Math.abs(at.x-changing.x)+Math.abs(at.z-changing.z)!==1||!read(changing)?.isAir||!read({...changing,y:changing.y+1})?.isAir||!floor(read({...changing,y:changing.y-1})))throw Error('Restore the adjacent dry changing floor one block above the water cell, with safe floor and headroom');
 }
 
 export function createBathhouse({world,system,ActionFormData,ItemStack,getVillages,read,disabled=()=>false}){
@@ -86,7 +86,7 @@ export function createBathhouse({world,system,ActionFormData,ItemStack,getVillag
   if(!event.player.isSneaking||!getVillages()?.some(v=>v.residents.some(r=>r.id===event.target.id&&r.role==='bath_attendant')))return false;
   event.cancel=true;if(event.isFirstEvent===false)return true;const p=event.player,id=event.target.id;
   system.run(async()=>{if(forms.has(p.id)||!p.isValid)return;forms.add(p.id);try{
-   const result=await new ActionFormData().title('Supplied bath recovery').body('Enter a shallow source-water cell directly beside the assigned dry changing space. Carry one plain water bucket and white wool towel. Stay near the housed attendant for 10 seconds: up to two hearts, five-minute cooldown. Water is spent; empty bucket and rinsed towel are reusable. Interrupted sessions never resume; unused supplies stay with you. Free clinic treatment remains available.').button('Request bath').button('Cancel my bath').button('Close').show(p);
+   const result=await new ActionFormData().title('Supplied bath recovery').body('Enter a shallow source-water cell directly beside and one block below the assigned dry changing space. Carry one plain water bucket and white wool towel. Stay near the housed attendant for 10 seconds: up to two hearts, five-minute cooldown. Water is spent; empty bucket and rinsed towel are reusable. Interrupted sessions never resume; unused supplies stay with you. Free clinic treatment remains available.').button('Request bath').button('Cancel my bath').button('Close').show(p);
    if(!result.canceled&&result.selection===0)request(p,id);else if(!result.canceled&&result.selection===1)stop(p.id);
   }catch(e){if(p.isValid)p.sendMessage('Bath: '+e.message);}finally{forms.delete(p.id);}});return true;
  }
