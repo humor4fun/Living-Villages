@@ -137,7 +137,8 @@ test('Bathhouse: production building and attendant guide profiles show one real 
   assert(!html.includes('data-supply-service="service:planned:building:bathhouse"'));
  }
  assert.match(BUILDING_NOTES.bathhouse.rule,/#135.*remains planned/);assert.match(BUILDING_NOTES.bathhouse.rule,/automatic water refilling and separate laundry processing are not provided/);
- for(const id of ['service:planned:profession:miller','service:planned:profession:tailor','service:planned:profession:healer'])assert.equal(supplyNode(id).planned,true,id);
+ assert.equal(supplyNode('service:miller_flour').planned,false,'Miller has its implemented native flour service');
+ for(const id of ['service:planned:profession:tailor','service:planned:profession:healer'])assert.equal(supplyNode(id).planned,true,id);
  assert.equal(JSON.stringify(SUPPLY_GRAPH),before,'Guide rendering does not mutate graph ownership or planned services');
 });
 test('Bathhouse: actual guide mapper rejects missing and ambiguous physical service host authority',()=>{

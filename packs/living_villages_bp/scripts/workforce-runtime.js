@@ -222,7 +222,7 @@ export function createWorkforce(options){
     const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
-     if(serviceAssigned(r.id)||job.role==="gardener"&&job.garden&&[...serviceRecords.values()].some(o=>o.staff===r.id&&o.state==="paused")){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
+     if([...serviceRecords.values()].some(o=>o.staff===r.id&&!((job.role==="farmer"&&job.cropPlan||job.role==="gardener"&&job.garden)?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
      if(job.role==="farmer"&&job.cropPlan&&!farmerHoused(v,r.id,read))throw Error("Farmer needs an assigned home");
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}
      if(job.licensePending){configure(v,{quarryLicense:true});put({...job,licensePending:false});continue;}

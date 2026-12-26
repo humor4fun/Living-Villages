@@ -279,7 +279,7 @@ public class MillerGameTests implements FabricGameTest {
   var grindingPos=origin.add(grindingCell.get(0).getAsInt(),grindingCell.get(1).getAsInt(),grindingCell.get(2).getAsInt());var grindingState=NativeCatalog.state(t.getAsJsonArray("palette").get(grindingCell.get(3).getAsInt()).getAsString());
   var recoveryStage=new AtomicInteger();var changedAt=new AtomicLong();
   var discoveryBoundary=new AtomicLong(Long.MAX_VALUE);var discoveryChecked=new AtomicBoolean();var observer=new AtomicReference<net.minecraft.server.network.ServerPlayerEntity>();
-  var finished=new AtomicBoolean();var setup=new AtomicBoolean();var spawned=new AtomicBoolean();var order=new AtomicReference<JsonObject>();var moved=new AtomicBoolean();var recoveryMoved=new AtomicBoolean();
+  var finished=new AtomicBoolean();var setup=new AtomicBoolean();var spawned=new AtomicBoolean();var order=new AtomicReference<JsonObject>();var moved=new AtomicBoolean();var recoveryMoved=new AtomicBoolean();var nativePathObserved=new AtomicBoolean();
   var diagnosticPositions=Map.of("origin",origin,"stand",stand,"station",station,"grindstone",grindingPos,"home",bed,"source",input,"output",output);
   java.util.function.Consumer<String> captureAttendance=label->{try{
    var progress=new JsonObject();progress.addProperty("setup",setup.get());progress.addProperty("spawned",spawned.get());progress.addProperty("recoveryStage",recoveryStage.get());progress.addProperty("changedAt",changedAt.get());progress.addProperty("discoveryBoundary",discoveryBoundary.get());progress.addProperty("discoveryChecked",discoveryChecked.get());progress.addProperty("moved",moved.get());if(order.get()!=null)progress.add("orderId",order.get().get("id"));
@@ -316,9 +316,12 @@ public class MillerGameTests implements FabricGameTest {
     c.assertTrue(!stand.isWithinDistance(staff.getPos(),3),"Miller starts outside attendance range");
     c.assertTrue(WorkerEngine.go(staff,stand),"General field navigation stops before Miller attendance in this band");
     try{MillerService.ready(w,o,false,true);throw new AssertionError("Remote milling accepted");}catch(IllegalArgumentException expected){}
-    c.assertTrue(!staff.getNavigation().isIdle(),"Milling requests a real native path inside its stricter attendance radius");
+    // Native path creation may settle after this same-tick request.
+    // Observe a real path on subsequent ticks and require end-to-end movement.
+    c.assertEquals(staff.work.getString("status"),"Walking to "+stand.toShortString(),"Milling requests its stricter native approach without debit");
     c.assertEquals(from.getStack(0).getCount(),24,"Navigation starts without debit");return;
    }
+   if(!staff.getNavigation().isIdle())nativePathObserved.set(true);
    if(!discoveryChecked.get()&&discoveryObserved(c,town,origin,discoveryBoundary.get()))discoveryChecked.set(true);
    var custody=ServiceCustody.journal(w).get(order.get().get("id").getAsString());
    if(custody!=null&&custody.getString("phase").equals("owned")&&recoveryStage.get()==0){w.setBlockState(grindingPos,Blocks.AIR.getDefaultState());changedAt.set(c.getTick());recoveryStage.set(1);}
@@ -339,7 +342,7 @@ public class MillerGameTests implements FabricGameTest {
    var current=ServiceEngine.orders(w,town).stream().filter(o->o.get("id").equals(order.get().get("id"))).findFirst().orElseThrow();
    if(!current.get("state").getAsString().equals("completed"))return;
    if(!discoveryChecked.get())return;
-   c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertTrue(recoveryMoved.get(),"Actual ticks return displaced paid Miller to attendance before retained output delivery");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
+   c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(nativePathObserved.get(),"Subsequent actual ticks run a native path inside the milling attendance radius");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertTrue(recoveryMoved.get(),"Actual ticks return displaced paid Miller to attendance before retained output delivery");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
   }catch(Throwable ex){try{captureAttendance.accept("failure-before-cleanup");}catch(Throwable diagnosticFailure){ex.addSuppressed(diagnosticFailure);}cleanup.run();throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
   c.waitAndRun(460,cleanup);
  }
