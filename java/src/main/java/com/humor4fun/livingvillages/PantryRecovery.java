@@ -31,9 +31,12 @@ final class PantryRecovery {
   static boolean complete(NbtCompound r){return r.contains(LOSS)&&r.getCompound(LOSS).getString("state").equals("done");}
   /** A known child owns progress; waiting on it is not a reconciliation step. */
   static boolean awaitingDelegate(NbtCompound r,CustodyJournal journal) {
+    return awaitingDelegate(r,journal::get);
+  }
+  static boolean awaitingDelegate(NbtCompound r,java.util.function.Function<String,NbtCompound> lookup) {
     if(!pending(r)||!r.getCompound(LOSS).getString("state").equals("observed"))return false;
     String id=r.getCompound(LOSS).getString("delegate");
-    var child=id.isEmpty()?null:journal.get(id);
+    var child=id.isEmpty()?null:lookup.apply(id);
     return child!=null&&pending(child);
   }
   static NbtList chunks(NbtCompound r){return r.getList(CHUNKS,4).copy();}

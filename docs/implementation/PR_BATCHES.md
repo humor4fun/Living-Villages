@@ -50,3 +50,15 @@ Use an integration PR or another controlled merge method preserving the approved
 At the cadence milestone or a direct build request, choose one release version for accumulated source, regenerate the complete guide/artwork/HTML/Letter PDF and required catalogs, manually inspect changed instructions and rendered layouts, and commit final tracked outputs/version preparation before sealing the release candidate. Run default full freshness checks and required code/platform gates, package that exact source, and record hashes/provenance.
 
 Publish verified guide and add-on updates through GitHub Releases. A guide mirror must use those same verified bytes. Record which previously closed implementation issues the release covers and reset the cadence baseline only after successful publication. Deferred visual, packaging and platform checks remain visibly pending until actually performed.
+
+### Native test world isolation
+
+Run each own-source and exact combined code gate in an independent fresh private
+GameTest world. Preserve an existing test world and raw evidence before preparing
+the next one; never delete a player world or reuse its contents as a clean fixture.
+The full suite deliberately creates settlements, forced chunks, terrain and native
+custody history. Reusing the entire suite world is a separate exploratory stress
+run, not the standard code-gate setup. Preserve and report those failures separately.
+All authored native restart, prefix, item-custody and saved-world recovery cases
+remain mandatory in each full gate; fresh suite isolation never permits filtering
+or replacing them, and does not establish graphical/client/device acceptance.

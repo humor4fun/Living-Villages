@@ -125,6 +125,22 @@ final class ServiceCustody {
     }
   }
 
+  /** Seven paid-work turns per maintenance turn, each fairly rotated within its class. */
+  static List<String> schedulingOrder(Map<String,net.minecraft.nbt.NbtCompound> records,int turn) {
+    var active=new ArrayList<String>();var maintenance=new ArrayList<String>();var waiting=new ArrayList<String>();
+    for(String id:records.keySet().stream().sorted().toList()){
+      var r=records.get(id);
+      if(PantryCustody.is(r)&&PantryRecovery.awaitingDelegate(r,records::get))waiting.add(id);
+      else if(!NativeCustody.terminal(r)||PantryRecovery.pending(r))active.add(id);
+      else maintenance.add(id);
+    }
+    boolean serviceMaintenance=!maintenance.isEmpty()&&(active.isEmpty()||Math.floorMod(turn,8)==7);
+    var first=serviceMaintenance?maintenance:active;var second=serviceMaintenance?active:maintenance;
+    long index=active.isEmpty()||maintenance.isEmpty()?turn:serviceMaintenance?Math.floorDiv(turn,8):(long)turn-Math.floorDiv((long)turn+1,8);
+    if(!first.isEmpty())Collections.rotate(first,-(int)Math.floorMod(index,first.size()));
+    var result=new ArrayList<String>(first);result.addAll(second);result.addAll(waiting);return result;
+  }
+
   static void reconcile(ServerWorld w) {
     var journal = journal(w);
     boolean advanced = false;
@@ -140,14 +156,12 @@ final class ServiceCustody {
         break;
       }
     }
-    var ids = new ArrayList<>(journal.ids().stream().sorted().toList());
-    if (!ids.isEmpty()) {
-      int cursor = Math.floorMod(CURSOR.getOrDefault(w, 0), ids.size());
-      Collections.rotate(ids, -cursor);
-      CURSOR.put(w, cursor + 1);
-    }
+    var observed=new LinkedHashMap<String,net.minecraft.nbt.NbtCompound>();
+    for(String id:journal.ids()){var r=journal.get(id);if(r!=null)observed.put(id,r);}
+    int turn=CURSOR.getOrDefault(w,0);var ids=schedulingOrder(observed,turn);
+    CURSOR.put(w,turn==Integer.MAX_VALUE?0:turn+1);
     for (String id : ids) {
-      var r = journal.get(id);
+      var r = journal.get(id);if(r==null)continue;
       var order =
           SettlementState.get(w).serviceOrders.asList().stream()
               .filter(ServiceEngine::supported)

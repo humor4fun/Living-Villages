@@ -261,3 +261,9 @@ recorded delegate remains untouched and retains its original custody guard. This
 prevents terminal journal history from repeatedly spending the budget on a parent
 that cannot progress; it does not authorize another food owner or a duplicate
 refund. Native prefix/death tests keep their existing completion bounds.
+
+Paid native recovery rotates independently of retained terminal history. Seven
+recovery turns alternate with one maintenance turn while both have work; when
+only maintenance remains it uses every turn. A waiting parent never outranks its
+pending child. Unknown/unloaded evidence still pauses, and no ownership guard or
+new-food admission bound is relaxed.
