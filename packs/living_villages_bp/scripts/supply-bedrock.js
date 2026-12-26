@@ -8,7 +8,7 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const key=b=>b.id+':'+b.variant;
 const tools={farmer:'hoe',miner:'pickaxe',lumberjack:'axe'};
 const combat=new Set(['town_guard','caravan_guard','raider','ranger']);
-export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}){
+export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack,bathhouse}){
  const snapshot={explorerReports:workforce?.exploration?.expeditions?.reports(workforce.exploration.trailsFor(v.id))??[],id:v.id,name:v.name,edition:'bedrock',completed:[],unfinished:[],roster:[],resources:{},equipment:{},services:{}};
  const entity=id=>{try{return id&&world.getEntity(id);}catch{return undefined;}};
  const living=e=>e?.isValid&&e.getComponent?.('minecraft:health')?.currentValue!==0;
@@ -50,6 +50,7 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack}
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}
    service('service:storekeeping',ready,ready?null:reason,r.id);if(ready)for(let i=0;i<3;i++)equipment('equipment:profession:storekeeper:'+i,r.id);
   }
+  if(r.role==='bath_attendant'){const ready=bathhouse?.observed(r.id)??false;const b=r.work&&v.completed.find(b=>key(b)===r.work.building);service('service:bath_recovery',ready,ready?null:'Request a supplied bath: carry plain white wool and water bucket; enter shallow water beside the attended dry changing fixture.',r.id,b?key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z:null);}
   if(r.role==='healer'&&!hostile(v)&&!v.defeated){let attended=false;for(const b of v.completed.filter(b=>b.id==='doctor'))for(const slot of slots(b).filter(slot=>slot.role==='healer')){const at={x:b.origin.x+slot.station.x,y:b.origin.y+slot.station.y,z:b.origin.z+slot.station.z};if(read(at)?.typeId===slot.stationType&&distance(e.location,at)<=8){attended=true;service('service:clinic',true,null,r.id,key(b)+':'+b.origin.x+','+b.origin.y+','+b.origin.z);}}if(!attended)service('service:clinic',false,'Healer must attend an intact completed clinic station. Basic care stays free.');}
   service('service:trade:'+r.role,false,stationReady?'Native shop stock/payment must be checked in the trade screen; stock is not linked-store production.':'Needs a loaded assigned worker at an intact matching workstation.');
   if(job?.village===v.id&&job.role===r.role){const bag=e.getComponent?.('minecraft:inventory')?.container,items=[];let empty=false;for(let i=0;i<(bag?.size??0);i++){const raw=bag.getItem(i);if(!raw){empty=true;continue;}try{const item=workerItem(raw,ItemStack),d=raw.getComponent?.('minecraft:durability');if(!d||d.damage<d.maxDurability)items.push(item.typeId);}catch{}}

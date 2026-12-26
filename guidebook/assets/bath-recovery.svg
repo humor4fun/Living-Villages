@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 330" role="img" aria-labelledby="title desc">
+<title id="title">A supplied shallow bath beside its dry changing space</title>
+<desc id="desc">Top view: source water directly beside a dry standing cell and the assigned fixture. Carry water and a white wool towel, stay ten seconds, recover up to two hearts and rest five minutes.</desc>
+<rect width="900" height="330" rx="18" fill="#eef3ed"/>
+<g font-family="sans-serif" fill="#213a36">
+<text x="30" y="40" font-size="24" font-weight="bold">Enter normally · stay near your Bath Attendant</text>
+<rect x="34" y="77" width="145" height="125" rx="8" fill="#73bed6" stroke="#32738b" stroke-width="4"/>
+<text x="62" y="129" font-size="21">SOURCE</text><text x="65" y="158" font-size="21">WATER</text>
+<rect x="179" y="77" width="145" height="125" rx="8" fill="#f6e6ba" stroke="#b8a269" stroke-width="4"/>
+<text x="211" y="129" font-size="21">DRY</text><text x="194" y="158" font-size="20">CHANGING</text>
+<rect x="324" y="77" width="145" height="125" rx="8" fill="#b29a7d" stroke="#695746" stroke-width="4"/>
+<text x="340" y="128" font-size="19">ASSIGNED</text><text x="348" y="157" font-size="19">FIXTURE</text>
+<text x="510" y="100" font-size="21">Carry: 1 water bucket + white wool</text>
+<text x="510" y="137" font-size="21">10 seconds → up to 2 hearts</text>
+<text x="510" y="174" font-size="21">Then rest 5 minutes</text>
+<text x="32" y="244" font-size="19">Clear headroom + safe full-block floor · no lava or hazards</text>
+<text x="32" y="277" font-size="19">Keep the empty bucket and rinsed wool towel. Refill the bucket for the next session.</text>
+<text x="32" y="309" font-size="18">Stopping before completion leaves supplies unused. Free clinic care stays available.</text>
+</g></svg>

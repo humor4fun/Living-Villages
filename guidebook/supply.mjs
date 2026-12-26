@@ -7,8 +7,15 @@ export function supplyAnchor(node){return node.kind==='building'?'building-'+nod
 export function supplyProfile(kind,id,U){
  const h=U.h??(s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])));
  const node=supplyNode((kind==='building'?'building:':'role:')+id);if(!node)throw Error('Missing economic profile '+id);
- const services=SUPPLY_GRAPH.nodes.filter(n=>n.owner===node.id&&n.kind==='service');
- if(services.length!==1)throw Error('Expected exactly one owned economic service for '+node.id);
+ const owned=SUPPLY_GRAPH.nodes.filter(n=>n.owner===node.id&&n.kind==='service');
+ // A building may explicitly host the profession's one physical service. The
+ // role retains ownership; the building needs BOTH a catalog reference and host
+ // edge, matching workplace and owning staff. Existing owned profiles stay exact.
+ const services=owned.length||node.kind!=='building'?owned:SUPPLY_GRAPH.nodes.filter(n=>
+  n.kind==='service'&&n.building===node.key&&n.owner==='role:'+n.role&&node.services?.includes(n.id)&&n.staff?.includes(n.owner)&&
+  ['profession','special'].includes(SUPPLY_GRAPH.nodes.find(owner=>owner.id===n.owner)?.kind)&&
+  SUPPLY_GRAPH.edges.some(e=>e.from===node.id&&e.to===n.id&&e.kind==='hosts'&&e.status==='implemented'));
+ if(services.length!==1)throw Error('Expected exactly one owned economic service or explicit building-host reference for '+node.id);
  const service=services[0],group=SUPPLY_GROUPS.find(g=>g.id===node.group);
  if(!group||typeof group.name!=='string'||!group.name.trim()||typeof service.id!=='string'||!service.id.trim()||typeof service.planned!=='boolean'||typeof service.name!=='string'||!service.name.trim())throw Error('Missing economic service classification for '+node.id);
  const status=service.planned?'planned':'implemented';
