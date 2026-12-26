@@ -155,6 +155,7 @@ public final class VillageWorkersUI {
           false);
     p.sendMessage(
         Text.literal("Service orders · /livingvillages bakerybread, bakerycookies, bakerypie, bakerycake <worker> <slot>: one coal plus recipe ingredients in a reusable shulker. Intact smoker required."), false);
+    p.sendMessage(
         Text.literal("Service orders · Milling: 3 wheat → 3 flour. Bread: 3 wheat or 3 flour → 1 bread."), false);
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
