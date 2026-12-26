@@ -207,6 +207,8 @@ public class BakerGameTests implements FabricGameTest {
   public void bakerActiveServiceKeepsHostileHomeAndNativePackBeforeAmbientDuties(TestContext c) throws Exception {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(97000);var b=a.east(4);stores(c,a,b);
     var town=JsonParser.parseString("{\"id\":\"baker-faction-union\",\"faction\":\"pillager\",\"residents\":[],\"stores\":[]}").getAsJsonObject();
+    // Keep this registered hostile fixture a complete saved town across native ticks.
+    town.addProperty("name","Baker faction fixture");town.addProperty("x",a.getX());town.addProperty("y",a.getY());town.addProperty("z",a.getZ());town.addProperty("builder","");town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());town.add("completed",new JsonArray());
     var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.membership(town);
     staff.work.putLong("store",a.asLong());w.spawnEntity(staff);
     var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
@@ -225,7 +227,7 @@ public class BakerGameTests implements FabricGameTest {
       ServiceCustody.reconcile(w);
     } finally {
       if(order!=null){String id=order.get("id").getAsString();state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("id").getAsString().equals(id));}
-      state.towns.remove(town);staff.discard();state.markDirty();
+      state.towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));staff.discard();state.markDirty();
     }
     c.complete();
   }
