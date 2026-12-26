@@ -44,12 +44,28 @@ public class HouseholdPantryGameTests implements FabricGameTest {
       if(!spawned[0]){if(tickets.keySet().stream().anyMatch(p->!w.shouldTickEntity(p.getStartPos())||!w.getChunkManager().isTickingFutureReady(p.toLong())))return;c.assertTrue(w.spawnEntity(first)&&w.spawnEntity(second),"Real Storekeepers spawn");spawned[0]=true;return;}
       if(w.getEntity(first.getUuid())!=first||w.getEntity(second.getUuid())!=second)return;
       SettlementPopulation.validate(town);c.assertTrue(buildings.asList().stream().allMatch(raw->raw.getAsJsonObject().get("w").getAsInt()>0&&raw.getAsJsonObject().get("h").getAsInt()>0&&raw.getAsJsonObject().get("d").getAsInt()>0),"Native fixture has complete positive saved footprints");SettlementState.get(w).towns.add(town);
-      var one=HouseholdPantries.assign(w,town,residents.get(0).getAsJsonObject(),pantry,"player-approval");var two=HouseholdPantries.assign(w,town,residents.get(1).getAsJsonObject(),other,"player-approval");HouseholdPantries.target(w,town,one.get("id").getAsString(),"minecraft:bread",8);HouseholdPantries.target(w,town,two.get("id").getAsString(),"minecraft:bread",8);
+      var one=HouseholdPantries.assign(w,town,residents.get(0).getAsJsonObject(),pantry,"player-approval");var two=HouseholdPantries.assign(w,town,residents.get(1).getAsJsonObject(),other,"player-approval");one=HouseholdPantries.row(town,one.get("id").getAsString());c.assertTrue(one==HouseholdPantries.row(town,one.get("id").getAsString())&&two==HouseholdPantries.row(town,two.get("id").getAsString()),"Fixture retains authoritative rows after assignment copy-on-write");HouseholdPantries.target(w,town,one.get("id").getAsString(),"minecraft:bread",8);HouseholdPantries.target(w,town,two.get("id").getAsString(),"minecraft:bread",8);
       ready[0]=true;scenario.run(new Fixture(c,w,town,first,second,source,pantry,other,one,two),cleanup);
     }catch(Exception|Error ex){LivingVillages.LOGGER.error("Pantry native fixture failed before cleanup",ex);cleanup.run();throw new RuntimeException(ex);}});
   }
   static ItemStack food(){var food=new ItemStack(Items.BREAD,8);food.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Family keepsake bread"));food.set(DataComponentTypes.LORE,new LoreComponent(List.of(Text.literal("Native original lore"))));var data=new NbtCompound();data.putUuid("householdOwner",UUID.fromString("b25bdc2c-34ba-482d-8cef-f65f5ba8307e"));var nested=new NbtCompound();nested.putLong("foreign-component-data",987654321L);data.put("opaque",nested);food.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(data));return food;}
-  static void pump(Fixture f)throws Exception {for(int n=0;n<10;n++){var j=ServiceCustody.journal(f.w);for(String id:new TreeSet<>(j.ids())){var r=j.get(id);if(r!=null&&PantryCustody.is(r)&&r.getString("village").equals(f.town.get("id").getAsString()))PantryCustody.reconcile(f.w,id,r);}}}
+  static void pump(Fixture f)throws Exception {
+    for(int n=0;n<10;n++){
+      var j=ServiceCustody.journal(f.w);
+      for(String id:new TreeSet<>(j.ids())){
+        var r=j.get(id);if(r==null||!PantryCustody.is(r)||!r.getString("village").equals(f.town.get("id").getAsString()))continue;
+        // The registered scheduler rotates records. This bounded synchronous
+        // helper instead visits every eligible child before retrying its parent.
+        // Never turn the production ownership guard into a test-wide abort.
+        if(PantryRecovery.pending(r)&&r.getCompound(PantryRecovery.LOSS).getString("state").equals("observed")){
+          var child=j.get(r.getCompound(PantryRecovery.LOSS).getString("delegate"));
+          if(child!=null&&PantryRecovery.pending(child))continue;
+        }
+        PantryCustody.reconcile(f.w,id,r);
+      }
+    }
+  }
+
   @SuppressWarnings("unchecked") static CustodyJournal reopen(ServerWorld w)throws Exception {
     var field=ServiceCustody.class.getDeclaredField("JOURNALS");field.setAccessible(true);((Map<ServerWorld,CustodyJournal>)field.get(null)).remove(w);return ServiceCustody.journal(w);
   }
