@@ -537,7 +537,7 @@
     {
       "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
       "target": "packs/living_villages_bp/scripts/workforce-runtime.js",
-      "sha256": "5668300a4c55ef4c52892eb8f8b60492f7bf041f57b6865ec7258e2b8d89e9a0"
+      "sha256": "b322c6419b6effd13084f608d5fc0b8a8602c0c41af651c2bad07e18ab425990"
     },
     {
       "path": "packs/living_villages_bp/scripts/workforce-ui.js",

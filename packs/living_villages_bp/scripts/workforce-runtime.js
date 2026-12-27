@@ -265,11 +265,11 @@ export function createWorkforce(options){
    const pending=new Set();
    // Unselected service staff keep their native path while another order takes
    // its turn. A selected staff member that cannot request travel stops normally.
-   for(const o of orders){
+   for(const o of orders)try{
     if(o.staff===serviceStaff||["completed","cancelled","paused"].includes(serviceRecords.get(o.id)?.state))continue;
     const v=villages.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),actor=entity(o.staff);
     if(v&&!v.pending&&!v.defeated&&config(v).enabled&&r?.role===o.role&&actor?.isValid&&(actor.getComponent("minecraft:health")?.currentValue??1)>0)pending.add(o.staff);
-   }
+   }catch{/* Unavailable staff cannot retain a travel guide. */}
    navigation.endTick(pending);
   }}
  }
