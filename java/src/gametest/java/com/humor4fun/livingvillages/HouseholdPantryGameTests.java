@@ -57,14 +57,19 @@ public class HouseholdPantryGameTests implements FabricGameTest {
   static void asyncFixture(TestContext c,AsyncScenario scenario,boolean journey){
     // A fixture clears57blocks and forces6chunk columns; native test origins may
     // be only13blocks apart. Independent regions prevent cross-case block/ticket edits.
-    var w=c.getWorld();long previousTime=w.getTimeOfDay();if(journey)w.setTimeOfDay(2000);int region=FIXTURE_REGION.getAndIncrement();var base=c.getAbsolutePos(new BlockPos(2,3,2)).east(160000+1024*region);var source=base;var pantry=base.east(20);var other=base.east(40);var station=base.south(6);var station2=other.south(6);
+    var w=c.getWorld();long previousTime=w.getTimeOfDay();int region=FIXTURE_REGION.getAndIncrement();var base=c.getAbsolutePos(new BlockPos(2,3,2)).east(160000+1024*region);var source=base;var pantry=base.east(20);var other=base.east(40);var station=base.south(6);var station2=other.south(6);
     var origin=c.getAbsolutePos(new BlockPos(0,0,0));long startedNanos=System.nanoTime();var sampled=new HashSet<Long>();
-    var tickets=new LinkedHashMap<ChunkPos,Boolean>();for(int dx=-1;dx<=4;dx++)for(int dz=-1;dz<=1;dz++){var center=new ChunkPos(base);var cp=new ChunkPos(center.x+dx,center.z+dz);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));if(!tickets.get(cp))w.setChunkForced(cp.x,cp.z,true);}
-    var first=VillageEntities.WORKER.create(w);var second=VillageEntities.WORKER.create(w);first.role("storekeeper");second.role("storekeeper");at(first,journey?source.west(8):source);at(second,source);
+    var acquired=new LinkedHashSet<ChunkPos>();var earlyActors=new ArrayList<WorkerEntity>();var registeredCleanup=new Runnable[1];
+    try {
+    if(journey)w.setTimeOfDay(2000);
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();for(int dx=-1;dx<=4;dx++)for(int dz=-1;dz<=1;dz++){var center=new ChunkPos(base);var cp=new ChunkPos(center.x+dx,center.z+dz);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));}
+    NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+    NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
+    var first=VillageEntities.WORKER.create(w);earlyActors.add(first);var second=VillageEntities.WORKER.create(w);earlyActors.add(second);first.role("storekeeper");second.role("storekeeper");at(first,journey?source.west(8):source);at(second,source);
     first.work.putLong("station",station.asLong());second.work.putLong("station",station2.asLong());first.work.putString("stationType","minecraft:barrel");second.work.putString("stationType","minecraft:barrel");
     var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());town.addProperty("name","Pantry native fixture");town.addProperty("builder","");town.addProperty("x",base.getX());town.addProperty("y",base.getY());town.addProperty("z",base.getZ());town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("workersPaused",false);town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());var buildings=new JsonArray();buildings.add(building("cottage--pantry-fixture-a",station,true));buildings.add(building("cottage--pantry-fixture-b",station2,true));town.add("completed",buildings);
     var residents=new JsonArray();for(var worker:List.of(first,second)){var r=new JsonObject();r.addProperty("uuid",worker.getUuidAsString());r.addProperty("role","storekeeper");r.addProperty("bed",(worker==first?station:station2).south(2).asLong());r.addProperty("slot",(worker==first?"cottage--pantry-fixture-a":"cottage--pantry-fixture-b")+":0");residents.add(r);}town.add("residents",residents);var stores=new JsonArray();stores.add(source.asLong());town.add("stores",stores);
-    var spawned=new boolean[]{false};var ready=new boolean[]{false};var done=new boolean[]{false};Runnable cleanup=()->{if(done[0])return;done[0]=true;SettlementState.get(w).towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));first.discard();second.discard();if(journey)w.setTimeOfDay(previousTime);tickets.forEach((p,prior)->{if(!prior)w.setChunkForced(p.x,p.z,false);});};
+    var spawned=new boolean[]{false};var ready=new boolean[]{false};var done=new boolean[]{false};Runnable cleanup=()->{if(done[0])return;done[0]=true;try{SettlementState.get(w).towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));first.discard();second.discard();}finally{try{if(journey)w.setTimeOfDay(previousTime);}finally{acquired.forEach(p->w.setChunkForced(p.x,p.z,false));}}};registeredCleanup[0]=cleanup;
     sampleReadiness(c,w,origin,base,region,tickets,first,second,spawned[0],ready[0],startedNanos,sampled);
     c.runAtEveryTick(()->{if(done[0]||ready[0])return;try{
       sampleReadiness(c,w,origin,base,region,tickets,first,second,spawned[0],ready[0],startedNanos,sampled);
@@ -89,6 +94,14 @@ public class HouseholdPantryGameTests implements FabricGameTest {
       try{LivingVillages.LOGGER.error("Pantry readiness final failure observation {}",readinessObservation(c,w,origin,base,region,tickets,first,second,spawned[0],ready[0],startedNanos));}
       catch(RuntimeException diagnostic){LivingVillages.LOGGER.error("Pantry readiness final observation unavailable at region {} tick {}",region,c.getTick());}
       LivingVillages.LOGGER.error("Pantry native fixture failed before cleanup",ex);cleanup.run();throw new RuntimeException(ex);}});
+    } catch(RuntimeException|Error failure) {
+      try {
+        if(registeredCleanup[0]!=null)registeredCleanup[0].run();
+        else try{for(var actor:earlyActors)if(actor!=null)actor.discard();}
+          finally{try{if(journey)w.setTimeOfDay(previousTime);}finally{acquired.forEach(p->w.setChunkForced(p.x,p.z,false));}}
+      } catch(RuntimeException|Error cleanupFailure){failure.addSuppressed(cleanupFailure);}
+      throw failure;
+    }
   }
   static ItemStack food(){var food=new ItemStack(Items.BREAD,8);food.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Family keepsake bread"));food.set(DataComponentTypes.LORE,new LoreComponent(List.of(Text.literal("Native original lore"))));var data=new NbtCompound();data.putUuid("householdOwner",UUID.fromString("b25bdc2c-34ba-482d-8cef-f65f5ba8307e"));var nested=new NbtCompound();nested.putLong("foreign-component-data",987654321L);data.put("opaque",nested);food.set(DataComponentTypes.CUSTOM_DATA,NbtComponent.of(data));return food;}
   static void pump(Fixture f)throws Exception {
