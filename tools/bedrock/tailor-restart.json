@@ -809,7 +809,7 @@
     {
       "path": "packs/living_villages_bp/items/tailor_carrier.json",
       "target": "behavior/items/tailor_carrier.json",
-      "sha256": "cb6ad693d8925c447d7f1d31a86402b90baeed58591222221c7fcb7506269631"
+      "sha256": "59ef846dd5613624e3053e32bf0699ae5fd7d82c59dffbbcea0928d4829b1431"
     },
     {
       "path": "packs/living_villages_bp/items/upgrade_drill_bit.json",
