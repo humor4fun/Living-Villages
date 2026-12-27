@@ -308,3 +308,18 @@ so a nested driver requests its private home before Gradle initializes it.
 This is a requested contract, not effective-runtime proof: require separately
 admitted cold-start control and early plus build-time observations, then the full
 own and combined gates. Never retry the old plan or waive a wrong-home sample.
+
+
+### Explicit cold-start control
+
+The opt-in `nativeProfileControl` Gradle task requires the existing profile
+HOME/temp properties and fixed startup environment. It prints an actual driver
+PID, home, temp, JDK and maximum heap, then rejects a path/environment mismatch.
+It does not compile, run unit/server tests or join the default `check` dependency
+chain. It allocates no slot and provides no full-suite success evidence.
+A manager must freeze and admit its literal offline invocation separately, retain
+early same-PID JVM observations and its task-time raw output, and run every
+independent closing guard. Use a new control profile; do not execute or reseal the
+full prepared plan after control has changed that profile's mutable inventory.
+Prepare a different fresh profile for full qualification. Runtime snapshots are
+observations, not a host-wide isolation or speedup claim.

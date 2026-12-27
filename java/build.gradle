@@ -121,6 +121,25 @@ tasks.register('verifyQuarryReports', Exec) {
 }
 tasks.named('check') { dependsOn tasks.named('verifyQuarryReports') }
 
+// Explicit profile control only: no compile/test/check dependency is added.
+tasks.register('nativeProfileControl') {
+    doLast {
+        def expectedHome = providers.gradleProperty('lvHomeDir').get()
+        def expectedTemp = providers.gradleProperty('lvTempDir').get()
+        def actual = [pid: ProcessHandle.current().pid(),
+                      'user.home': System.getProperty('user.home'),
+                      'java.io.tmpdir': System.getProperty('java.io.tmpdir'),
+                      'java.home': System.getProperty('java.home'),
+                      maxHeapBytes: Runtime.getRuntime().maxMemory()]
+        logger.lifecycle('LV_NATIVE_PROFILE_CONTROL ' + groovy.json.JsonOutput.toJson(actual))
+        if (actual['user.home'] != expectedHome || actual['java.io.tmpdir'] != expectedTemp ||
+                actual['java.home'] != System.getenv('JAVA_HOME') ||
+                System.getenv('JAVA_TOOL_OPTIONS') != "-Duser.home=${expectedHome} -Djava.io.tmpdir=${expectedTemp}") {
+            throw new GradleException('Native profile control: actual JVM startup context mismatch')
+        }
+    }
+}
+
 // Release-only fresh producer/input evidence; never a source-check opt-in.
 if (project.hasProperty('lvReleaseEvidence')) {
     apply from: '../tools/java/release-inputs.gradle'
