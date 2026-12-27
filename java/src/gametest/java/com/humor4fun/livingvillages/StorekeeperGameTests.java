@@ -35,17 +35,6 @@ public class StorekeeperGameTests implements FabricGameTest {
       forcedBefore.forEach((pos, wasForced) -> {
         if (!wasForced) w.setChunkForced(pos.x, pos.z, true);
       });
-      w.getChunk(a);
-      w.getChunk(b);
-      // Include the far waiting position, not just the stores and arrival cell.
-      for (int x = -1; x <= 14; x++)
-        for (int z = -1; z <= 6; z++) {
-          w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
-          w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
-          w.setBlockState(a.add(x, 1, z), Blocks.AIR.getDefaultState());
-        }
-      for (var at : List.of(a, b, station)) w.setBlockState(at, Blocks.BARREL.getDefaultState());
-      w.setBlockState(bed, Blocks.RED_BED.getDefaultState());
       var staff = VillageEntities.WORKER.create(w);
       staff.role("storekeeper");
       staff.refreshPositionAndAngles(a.getX() + 2.5, a.getY(), a.getZ() + .5, 0, 0);
@@ -102,6 +91,16 @@ public class StorekeeperGameTests implements FabricGameTest {
                 .allMatch(pos -> w.shouldTickEntity(pos.getStartPos())
                     && w.getChunkManager().isTickingFutureReady(pos.toLong()));
             if (!ticking) return;
+            // Build native participants only after every requested border chunk is ticking.
+            // Include the far waiting position, not just the stores and arrival cell.
+            for (int x = -1; x <= 14; x++)
+              for (int z = -1; z <= 6; z++) {
+                w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
+                w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
+                w.setBlockState(a.add(x, 1, z), Blocks.AIR.getDefaultState());
+              }
+            for (var at : List.of(a, b, station)) w.setBlockState(at, Blocks.BARREL.getDefaultState());
+            w.setBlockState(bed, Blocks.RED_BED.getDefaultState());
             c.assertTrue(w.spawnEntity(staff), "Native spawnEntity must accept the Storekeeper");
             spawned.set(true);
             return; // Entity manager registration can complete on the next native tick.

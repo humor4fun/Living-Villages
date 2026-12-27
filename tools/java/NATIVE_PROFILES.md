@@ -262,6 +262,14 @@ caption reports the chunk/entity-index phase and actual readiness counts; it doe
 not substitute those observations for a passing scenario. Cold-profile and paired
 native qualification must pass on the repaired source.
 
+The Storekeeper production control likewise delays its physical floor, barrels and
+bed until all twelve original requested border chunks satisfy both native ticking
+and ticking-future checks. It no longer performs synchronous central-chunk/block
+setup before that pipeline advances. The 160-tick readiness deadline, 400-tick
+case limit, same live UUID checks, complete service/custody assertions and owned
+ticket restoration are unchanged. A failed pre-spawn readiness attempt remains
+failed evidence; only fresh complete native qualification can establish the repair.
+
 ## Failure and cleanup
 
 Preparation reserves output directories exclusively. On a partial failure it
