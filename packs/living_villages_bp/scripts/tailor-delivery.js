@@ -1,5 +1,6 @@
 import {designMetadata} from './design-metadata.js';
 import {workerDistance,workerKey} from './worker-catalog.js';
+import {hasStandingSupport} from './block-support.js';
 export const TAILOR_SEAL='living_villages:tailor_destination';
 export const TAILOR_ROUTE='living_villages:tailor_route';
 const buildingKey=b=>`${b.id}:${b.variant}@${b.origin.x},${b.origin.y},${b.origin.z}`;
@@ -38,7 +39,7 @@ export function tailorTravel({actor,at,read,go}){
  if(!actor?.isValid)throw Error('Tailor absent or unloaded; native carrier retained');
  for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const p={x:at.x+x,y:at.y,z:at.z+z};
-  if(read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid){
+  if(read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&hasStandingSupport(read({...p,y:p.y-1}))){
    if(workerDistance(actor.location,p)<=2)return;
    go(p);throw Error('Tailor carrying the native batch to '+workerKey(at));
   }

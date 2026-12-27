@@ -3,6 +3,7 @@ import {workerItem} from './worker-stores.js';
 import {housingSlots} from './housing.js';
 import {workplacesFor} from './jobs.js';
 import {workerDistance} from './worker-catalog.js';
+import {hasStandingSupport} from './block-support.js';
 export const TAILOR_CARRIER='living_villages:tailor_carrier';
 export const TAILOR_BATCH='living_villages:tailor_batch';
 export const TEXTILE_COLORS=Object.freeze('white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black'.split(' '));
@@ -85,6 +86,6 @@ export function tailorContext({v,r,actor,read,job,go,now}){
  if(!s)throw Error('Assign the Tailor to a completed loom workplace');
  const at={x:b.origin.x+s.station.x,y:b.origin.y+s.station.y,z:b.origin.z+s.station.z},stand={x:b.origin.x+s.x,y:b.origin.y+s.y,z:b.origin.z+s.z};
  if(read(at)?.typeId!=='minecraft:loom')throw Error('Restore/load the assigned loom');
- if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!read({...stand,y:stand.y-1})?.isSolid)throw Error('Clear the loom standing space');
+ if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!hasStandingSupport(read({...stand,y:stand.y-1})))throw Error('Clear the loom standing space');
  if(workerDistance(actor.location,stand)>3){go(job,actor,stand,now);throw Error('Tailor walking to the loom');}return at;
 }

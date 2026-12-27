@@ -8,6 +8,29 @@ import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {waitForLoadedBlocks} from './native/loaded-blocks.js';
+import {hasStandingSupport} from '../packs/living_villages_bp/scripts/block-support.js';
+
+test('Stable native support checks the actual cell top under the whole standing footprint without beta properties',()=>{
+ const at={x:-2,y:100,z:4},calls=[],block={location:at,isAir:false,isLiquid:false,dimension:{getBlockFromRay(origin,direction,options){calls.push({origin,direction,options});return {block:{location:{...at}},face:'Up',faceLocation:{x:origin.x-at.x,y:1,z:origin.z-at.z}};}}};
+ assert(hasStandingSupport(block));assert.equal(calls.length,5);assert.deepEqual(calls.map(c=>[c.origin.x-at.x,c.origin.z-at.z]),[[.5,.5],[.21,.21],[.21,.79],[.79,.21],[.79,.79]].map(([x,z])=>[at.x+x-at.x,at.z+z-at.z]));
+ for(const c of calls){assert.equal(c.origin.y,101.25);assert.deepEqual(c.direction,{x:0,y:-1,z:0});assert.deepEqual(c.options,{maxDistance:2,includeLiquidBlocks:false,includePassableBlocks:false});}
+ Object.defineProperty(block,'isSolid',{get(){throw Error('Prerelease API unavailable');}});assert(hasStandingSupport(block));
+});
+
+test('Stable support rejects missing corners, partial tops, wrong cells, liquid and unavailable native geometry',()=>{
+ const at={x:2,y:64,z:3},hit=()=>({block:{location:{...at}},face:'Up',faceLocation:{x:.5,y:1,z:.5}});
+ const check=ray=>hasStandingSupport({location:at,isAir:false,isLiquid:false,dimension:{getBlockFromRay:ray}});
+ for(const mutate of [h=>undefined,h=>({...h,face:'North'}),h=>({...h,faceLocation:{...h.faceLocation,y:.5}}),h=>({...h,faceLocation:{...h.faceLocation,y:NaN}}),h=>({...h,block:{location:{...at,y:63}}}),h=>({...h,block:{location:{...at,x:3}}})])assert.equal(check(()=>mutate(hit())),false);
+ let calls=0;assert.equal(check(()=>++calls===5?undefined:hit()),false);assert.equal(calls,5);
+ assert.equal(check(()=>{throw Error('Chunk unloaded');}),false);assert.equal(hasStandingSupport({location:at}),false);
+ for(const field of ['isAir','isLiquid'])assert.equal(hasStandingSupport({location:at,[field]:true,dimension:{getBlockFromRay(){assert.fail('Unsafe block must not become support');}}}),false);
+});
+
+test('Existing boolean solidity contracts keep their results without guessing native geometry',()=>{
+ for(const value of [true,false])assert.equal(hasStandingSupport({isSolid:value,dimension:{getBlockFromRay(){assert.fail('Existing native boolean remains authoritative');}}}),value);
+ assert.equal(hasStandingSupport(undefined),false);
+ assert.equal(hasStandingSupport({typeId:'minecraft:stone'}),false,'A familiar block identifier alone does not certify support');
+});
 
 test('Native fixture loading waits for missing interior and negative-edge blocks despite loaded corners',async()=>{
  const positions=[{x:0,y:100,z:0},{x:60,y:100,z:30},{x:16,y:100,z:16},{x:-2,y:100,z:-5}],seen=[];let ticks=0;

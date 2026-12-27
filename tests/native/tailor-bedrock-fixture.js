@@ -31,7 +31,7 @@ function diagnoseStandingSpaces(dimension,stores){
   for(const store of stores)for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){
     const feet={x:store.x+dx,y:store.y,z:store.z+dz},support={...feet,y:feet.y-1},rays=[];
     for(const [x,z]of [[.5,.5],[.21,.21],[.21,.79],[.79,.21],[.79,.79]]){
-      try{const hit=dimension.getBlockFromRay({x:feet.x+x,y:feet.y+.25,z:feet.z+z},{x:0,y:-1,z:0},{maxDistance:.5,includeLiquidBlocks:false,includePassableBlocks:false});rays.push(hit?{block:hit.block.location,type:hit.block.typeId,face:hit.face,faceLocation:hit.faceLocation}:null);}
+      try{const hit=dimension.getBlockFromRay({x:feet.x+x,y:feet.y+.25,z:feet.z+z},{x:0,y:-1,z:0},{maxDistance:2,includeLiquidBlocks:false,includePassableBlocks:false});rays.push(hit?{block:hit.block.location,type:hit.block.typeId,face:hit.face,faceLocation:hit.faceLocation}:null);}
       catch(error){rays.push({error:String(error).slice(0,200)});}
     }
     rows.push({store,feet,foot:describe(feet),head:describe({...feet,y:feet.y+1}),support:describe(support),rays});

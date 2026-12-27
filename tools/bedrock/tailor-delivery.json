@@ -70,6 +70,11 @@
       "sha256": "83aa8bfec5840a1c8fff76e08e80e93ae9fce80df3444f78532e1b77e736e1c8"
     },
     {
+      "path": "packs/living_villages_bp/scripts/block-support.js",
+      "target": "packs/living_villages_bp/scripts/block-support.js",
+      "sha256": "e1f3dc881b0c385aabc1dd84021f944ad516fcf4bae51f0cb94409944e9b3dcd"
+    },
+    {
       "path": "packs/living_villages_bp/scripts/blueprints.js",
       "target": "packs/living_villages_bp/scripts/blueprints.js",
       "sha256": "89982a3afca815e2fd9971553700e1ab4099f469a91b10da22e1a0d52b1f47d1"
@@ -397,7 +402,7 @@
     {
       "path": "packs/living_villages_bp/scripts/service-native.js",
       "target": "packs/living_villages_bp/scripts/service-native.js",
-      "sha256": "8926b1adf9f190c0c1d90e2f8ebf9abf57454bbc2dcd364f72401b80fd6a7066"
+      "sha256": "808341b90db01393110d5fbbe3a9394d5dfebb80876ef9f92a21024c01d8e06f"
     },
     {
       "path": "packs/living_villages_bp/scripts/service-orders.js",
@@ -467,12 +472,12 @@
     {
       "path": "packs/living_villages_bp/scripts/tailor-delivery.js",
       "target": "packs/living_villages_bp/scripts/tailor-delivery.js",
-      "sha256": "c54ea3ca137ac1a53a2439796b0b69b83f183b8abbe396e598fca0a69fa86f3c"
+      "sha256": "5434ce5c080aad18ba93d291e06bc34056fc4f38e1868cca9e555c443343bc23"
     },
     {
       "path": "packs/living_villages_bp/scripts/tailor.js",
       "target": "packs/living_villages_bp/scripts/tailor.js",
-      "sha256": "5e3f405fd7d53ce50a76688751ca680d9b6f46787fc9bcb4fa55ca1732b52c59"
+      "sha256": "526e38f6976233ffb06843eaf8fad14a65b9a7b465485d2a44d43e1ffe71b1c9"
     },
     {
       "path": "packs/living_villages_bp/scripts/tree-runtime.js",
@@ -502,7 +507,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-navigation.js",
       "target": "packs/living_villages_bp/scripts/worker-navigation.js",
-      "sha256": "60ad805292c8ceb8b1bf5c719866348a63733ad0357143c579cd3ab1b01c73ec"
+      "sha256": "432a0c2a4b1686b9cb4c3ee5e9b702d7f52aed2865b031bffdbf177969d96577"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-production.js",
@@ -547,7 +552,7 @@
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "b91ab15951b634ae258d9fe70f3e54dc67ab739f0c7b2cdedc26265a3365f4db"
+      "sha256": "9e27deadc5f0308bf6b465c14173dc49d06c476bae7576e2ac72a70b79c4a540"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",

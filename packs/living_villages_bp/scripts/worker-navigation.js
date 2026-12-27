@@ -1,8 +1,9 @@
 import {explorerArrived,explorerCenter,explorerTraversal,surveyNavigationEvent} from './explorer-motion.js';
 import {WORKER,workerDistance,workerKey} from "./worker-catalog.js";
+import {hasStandingSupport} from './block-support.js';
 export const WORKER_GUIDE="living_villages:worker_guide";
 export const guideFamily=n=>"living_villages_worker_guide_"+n;
-const supported=b=>!!b&&(b.isSolid||b.typeId==="minecraft:grass_path");
+const supported=b=>!!b&&(hasStandingSupport(b)||b.typeId==="minecraft:grass_path");
 const center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
 export function createWorkerNavigation({world,put,read,protectedAt}){
  const guides=new Map();

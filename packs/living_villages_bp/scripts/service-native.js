@@ -9,6 +9,7 @@ const nativeRecipe=id=>!!PROCESSING[id]||bakerOrder(id)||herbalService(id)||id==
 import {prepareBread,recoverBread} from "./baker-custody.js";
 import {nativeCapacity} from "./storekeeper.js";
 import {workerKey,workerDistance} from "./worker-catalog.js";
+import {hasStandingSupport} from './block-support.js';
 // Whole-stack native transfers support named/enchanted/custom items without
 // decoding components. Unsupported native APIs fail before changing either slot.
 export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,ItemStack,loot,tailorTarget=()=>{throw Error("Tailor destination resolver unavailable");},tailorTravel=()=>{throw Error("Tailor route unavailable");},tailorReady=()=>{throw Error("Tailor context unavailable");},herbalReady=()=>{throw Error("Herbalist context unavailable");},millerReady=()=>{throw Error("Miller context unavailable");},bakerReady=()=>{throw Error("Baker context unavailable");}}){
@@ -21,7 +22,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    const block=read(at);if(!block)throw Error("Source or output store is unloaded");
    if(!["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"].includes(block.typeId))throw Error("Storage equipment is missing or broken");
    const actor=entity(o.staff);if(!actor?.isValid||!nativeRecipe(o.service)&&workerDistance(actor.location,at)>8)throw Error("Assigned staff must be within eight blocks of both stores");
-   const accessible=[[1,0],[-1,0],[0,1],[0,-1]].some(([x,z])=>{const p={x:at.x+x,y:at.y,z:at.z+z};return read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid;});
+   const accessible=[[1,0],[-1,0],[0,1],[0,-1]].some(([x,z])=>{const p={x:at.x+x,y:at.y,z:at.z+z};return read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&hasStandingSupport(read({...p,y:p.y-1}));});
    if(!accessible)throw Error("Store needs a clear standing space");
   }
  }
