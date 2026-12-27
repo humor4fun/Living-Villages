@@ -67,7 +67,7 @@
     {
       "path": "packs/living_villages_bp/scripts/block-states.js",
       "target": "packs/living_villages_bp/scripts/block-states.js",
-      "sha256": "66d20a8e0932a38cae18284f2a0d15626af9c6cf98551a70d6722b9f2f9f42bd"
+      "sha256": "83aa8bfec5840a1c8fff76e08e80e93ae9fce80df3444f78532e1b77e736e1c8"
     },
     {
       "path": "packs/living_villages_bp/scripts/blueprints.js",
@@ -542,7 +542,7 @@
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "0f1a571624f121f2da87488995c3a34a3d3da77b1f2e753da23ce811b75a0ba4"
+      "sha256": "d0dc5bcbf4bb1d0b8bdd43f8b7124b7a833991647577a043a3bb26d2c8cc87e7"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",
@@ -552,7 +552,7 @@
     {
       "path": "tests/native/tailor-delivery-bedrock.js",
       "target": "tests/native/tailor-delivery-bedrock.js",
-      "sha256": "bfb13b3f7a1238ff28b0ec34acf3479057e043fcdbc91174a80f119814e34c10"
+      "sha256": "3ded79448de2c44113647053a197c8e858d239d874c066d46e72e86763aa2f43"
     },
     {
       "path": "tests/native/tailor-restart-bedrock.js",
@@ -594,7 +594,7 @@
     {
       "path": "packs/living_villages_bp/blocks/hostile_spawn_site.json",
       "target": "behavior/blocks/hostile_spawn_site.json",
-      "sha256": "0c2858216df23ae28e23d6c73257bffb4987f78cc9c41ea80a9c5185c0560650"
+      "sha256": "bad5536dc25db1f0709c5e6eaf28998fb2bc26181fd5c45f37c33f43baa1130a"
     },
     {
       "path": "packs/living_villages_bp/blocks/item_pipe.json",
@@ -689,7 +689,7 @@
     {
       "path": "packs/living_villages_bp/blocks/victory_monument.json",
       "target": "behavior/blocks/victory_monument.json",
-      "sha256": "764172311cfa4da128e043062d00443152fa4be75b27dce1f0b6f38d5496f0dd"
+      "sha256": "07da9564887ee953cf3a3fb51f73b6c691cff211703fd23cacd6f66592641475"
     },
     {
       "path": "packs/living_villages_bp/entities/builder.json",
@@ -1254,7 +1254,7 @@
     {
       "path": "packs/living_villages_bp/recipes/light_paver.json",
       "target": "behavior/recipes/light_paver.json",
-      "sha256": "2219f5c3c750b56c18fc17473afcc2bc38b3097adbd16c85de0acc8d9aada7b7"
+      "sha256": "a08b3de37183176c8b3c00564396283dab52b87c570dc1b8fb59c3f59839039b"
     },
     {
       "path": "packs/living_villages_bp/recipes/pillager_standard.json",

@@ -1,6 +1,7 @@
 // Source-wired BDS acceptance entry; preparation/execution require separate admission.
 // Schema-2 manifests pin the exact production scripts/data/resources beside this
 // entry. No mocked ItemStack, Container, navigation or success receipts.
+import {ItemStack} from '@minecraft/server';
 import {createFixture,check,tick,inventory} from './tailor-bedrock-fixture.js';
 export async function run(probe){
  await route(probe,'arrival','tailor_native_pickup_walk_sealed_arrival_and_collection_no_replay',0);

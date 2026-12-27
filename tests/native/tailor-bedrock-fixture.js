@@ -13,6 +13,10 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   const dimension=world.getDimension('overworld'),origin={x:offset,y:100,z:0};
   dimension.runCommand(`tickingarea add circle ${offset+24} 100 12 3 lv_tailor_${mode} true`);
   for(let attempt=0;attempt<80;attempt++){await tick();if(dimension.getBlock(origin)&&dimension.getBlock({x:offset+60,y:100,z:30}))break;if(attempt===79)throw Error('Complete native fixture area did not load');}
+  if(mode==='arrival')for(const id of ['living_villages:hostile_spawn_site','living_villages:victory_monument'])for(let slot=0;slot<128;slot++){
+    const states=BlockPermutation.resolve(id,{'living_villages:identity':slot%16,'living_villages:identity_high':Math.floor(slot/16)}).getAllStates();
+    check(states['living_villages:identity']+16*states['living_villages:identity_high']===slot,'All 128 legacy marker palette values must be native-representable');
+  }
   const at=(p,x=0,y=0,z=0)=>({x:p.x+x,y:p.y+y,z:p.z+z});
   const set=(p,id)=>dimension.getBlock(p).setPermutation(BlockPermutation.resolve(id));
   // Private, separately admitted disposable world only. Never a player world.
