@@ -5,6 +5,7 @@ import {tailorDestinations,sealTailorDestination} from '../../packs/living_villa
 import {workplacesFor} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {housingSlots} from '../../packs/living_villages_bp/scripts/housing.js';
 import {waitForLoadedBlocks} from './loaded-blocks.js';
+import {hasStandingSupport} from '../../packs/living_villages_bp/scripts/block-support.js';
 // Register the real production custom block component before native pack startup.
 installLightPaver({world,system});
 export const check=(value,text)=>{if(!value)throw Error(text);};
@@ -64,6 +65,17 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   dimension.runCommand(`tickingarea add ${Math.min(...xs)} 100 ${Math.min(...zs)} ${Math.max(...xs)} 100 ${Math.max(...zs)} lv_tailor_${mode} true`);
   await waitForLoadedBlocks(dimension,locations,tick);
   for(const {p,id}of writes)set(p,id);
+  if(mode==='arrival'){
+    phase='stable native support geometry regressions';
+    const p=at(origin,60,site.y-1,30),block=dimension.getBlock(p),base=dimension.getBlock(at(p,0,-1)),before=block.permutation,baseBefore=base.permutation;
+    try{
+      base.setPermutation(BlockPermutation.resolve('minecraft:stone'));
+      for(const [id,expected]of [['minecraft:stone',true],['minecraft:air',false],['minecraft:farmland',false],['minecraft:oak_fence',false],['minecraft:water',false]]){
+        block.setPermutation(BlockPermutation.resolve(id));check(block.typeId===id,'Native support regression must retain its actual block');
+        check(hasStandingSupport(block)===expected,`Actual native support classification failed: ${id}`);
+      }
+    }finally{try{block.setPermutation(before);}finally{base.setPermutation(baseBefore);}}
+  }
   phase='spawn and configure native worker';
   const actor=dimension.spawnEntity('living_villages:resident',{x:stand.x+.5,y:stand.y,z:stand.z+.5});actor.triggerEvent('living_villages:job_tailor');
   v.residents.push({id:actor.id,kind:'custom',role:'tailor',home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
