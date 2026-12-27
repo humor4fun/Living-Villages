@@ -20,6 +20,11 @@
         "item": "minecraft:glowstone"
       }
     },
+    "unlock": [
+      {
+        "item": "minecraft:glowstone"
+      }
+    ],
     "result": {
       "item": "living_villages:light_paver",
       "count": 16

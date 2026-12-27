@@ -1,8 +1,13 @@
+import {validateTailorDelivery} from './tailor-delivery.js';
+import {commission,textileReceipt} from './tailor.js';
 import {HERBAL_RECIPES,herbalService} from './herbalist.js';
 import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-recipes.js';
 import {PROCESSING,millerPolicy} from './miller-plan.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
+ tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_carrier"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"ingredient_carrier",items:["living_villages:tailor_carrier","minecraft:bundle"],reusable:true}]}),
+
+
  ...Object.fromEntries(Object.entries(HERBAL_RECIPES).map(([id,r])=>[id,Object.freeze({id,version:1,name:r.name,steps:2,inputs:Object.entries(r.inputs).map(([item,count])=>({item:"minecraft:"+item,count})),outputs:[{item:"minecraft:"+r.output,count:r.amount}],equipment:[{kind:"assigned_herb_station"},{kind:"native_recipe_kit",bedrock:"minecraft:bundle",java:["minecraft:shulker_box","minecraft:bundle"],reusable:true}],effect:r.effect})])),
 
  ...BAKERY_SERVICES,
@@ -26,6 +31,7 @@ export function validateServiceOrder(o){
   const j=o.bakeryLedger,count=1+(BAKERY_RECIPES[o.service]?.milk??0),mask=(1<<count)-1;
   if(!bakeryBatch(o.service)||!j||Object.keys(j).sort().join(',')!=='paid,phase'||!['staging','converting','paid'].includes(j.phase)||!Number.isInteger(j.paid)||j.paid<0||j.paid>mask||j.phase==='staging'&&j.paid!==0||j.phase==='paid'&&j.paid!==mask)throw Error('Invalid bakery custody progress');
  }
+ if(o.service==='tailor_commission'){commission(o.commission);if(o.delivery)validateTailorDelivery(o.delivery);}
  if(o.gardenDemand!==undefined&&typeof o.gardenDemand!=='boolean')throw Error('Invalid garden demand marker');
  if(o.reservation&&(!Number.isInteger(o.reservation.slot)||o.reservation.slot<0||o.reservation.slot>=54))throw Error("Invalid service reservation");
  if(o.customer!==undefined&&(typeof o.customer!=="string"||o.customer.length>64))throw Error("Invalid service customer");
@@ -55,7 +61,7 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   if(PROCESSING[o.service]&&PROCESSING[o.service].role!==o.role)throw Error('Choose assigned staff for the selected processing recipe');
   if(herbalService(o.service)&&o.role!=='herbalist')throw Error('Choose an assigned Herbalist for clinic recipe supplies');
   if(!SERVICE_DEFINITIONS[o.service]||o.definition!==1)throw Error("Service recipe is not registered");
-  return save({...o,...((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
+  return save({...o,...((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
  }
  function step(id){
   let o=records.get(id);if(!o||terminal.has(o.state))return o;
@@ -68,7 +74,7 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
    }
   }};
   if(o.state==="prepared"){
-   if(!(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))||o.bedrockCustody!==2)return save({...o,state:"paused",reason:SERVICE_RECOVERY});
+   if(!(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')||o.bedrockCustody!==2)return save({...o,state:"paused",reason:SERVICE_RECOVERY});
    try{
     // Staff/site checks guard new delivery, but cancellation never needs to recreate or refund items.
     if(!o.cancelRequested)ready(o);
@@ -89,18 +95,19 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   // to edit stores between ticks; each plan is fresh and capacity checked first.
   o=save({...o,state:"prepared",reservation:plan.reservation,reason:"Native handoff prepared"});
   let result;
-  try{outputAvailable(o);result=plan.commit();}catch(e){
+  try{outputAvailable(o);result=plan.commit();if(o.delivery&&result)return save({...o,...result});}catch(e){
    if(e.custodyCheckpoint)return records.get(id);
-   if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
+   if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')&&o.bedrockCustody===2)return save({...o,state:"prepared",reason:"Native bundle custody pending: "+String(e.message??e).slice(0,190)});
    return save({...o,state:"paused",reason:SERVICE_RECOVERY});
   }
-  if((bakeryBatch(o.service)||herbalService(o.service))&&result)return save({...o,...result});
-  return save({...o,state:"completed",reason:o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))?"Processing completed: paid native recipe output delivered":"Delivered one whole native stack"});
+  if((bakeryBatch(o.service)||herbalService(o.service)||o.service==='tailor_commission')&&result)return save({...o,...result});
+  return save({...o,state:"completed",reason:o.service==='tailor_commission'?textileReceipt(o):o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":(bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')?"Processing completed: paid native recipe output delivered":"Delivered one whole native stack"});
  }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
-  if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:herbalService(o.service)?"Cancel requested; retained paid remedy stays accessible without refund or replay":"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
+  if((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:o.service==='tailor_commission'?"Cancel requested; retained native carrier returns physically without refund or replay":herbalService(o.service)?"Cancel requested; retained paid remedy stays accessible without refund or replay":"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
   return save({...o,state:o.state==="prepared"?"paused":"cancelled",reason:o.state==="prepared"?SERVICE_RECOVERY:"Cancelled before handoff; supplies untouched",cancelRequested:true});}
- function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state))put(null,id);else throw Error("Only completed or cancelled orders can be archived");}
+ function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state)){put(null,id);adapter.release?.(id);}else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
- return {enqueue,step,cancel,archive,acknowledge,outputAvailable,records};
+ function approveDelivery(id){const o=records.get(id);if(!o||terminal.has(o.state))throw Error('Only a pending destination order can be reapproved');adapter.approve(o);return o;}
+ return {enqueue,step,cancel,archive,acknowledge,approveDelivery,outputAvailable,records};
 }

@@ -7,7 +7,13 @@
         "living_villages:identity": {
           "values": {
             "min": 0,
-            "max": 127
+            "max": 15
+          }
+        },
+        "living_villages:identity_high": {
+          "values": {
+            "min": 0,
+            "max": 7
           }
         }
       }

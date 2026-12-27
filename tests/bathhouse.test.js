@@ -112,10 +112,11 @@ test('Bathhouse: death and leave hooks release guest/attendant reservations with
 test('Bathhouse: open request form revalidates changed native site and normal trades remain available',async()=>{
  const f=fixture(),p=f.patient();f.r.formResponses.push({canceled:false,selection:0});assert(f.service.entityInteraction({player:p,target:f.staff}));f.r.dimension.getBlock(f.bath).setType('minecraft:lava');await f.r.flush();assert.equal(f.service.sessions.size,0);assert.equal(p.health.currentValue,10);p.isSneaking=false;assert.equal(f.service.entityInteraction({player:p,target:f.staff}),false);
 });
-test('Bathhouse: real supply observation requires a currently supplied safe session and keeps Tailor planned',()=>{
+test('Bathhouse: real supply observation requires a currently supplied safe session and keeps Tailor service separate',()=>{
  const f=fixture(),p=f.patient(),report=()=>settlementSupply(observeBedrockSupply(f.v,{world,read:p=>f.r.dimension.getBlock(p),ItemStack,bathhouse:f.service}));
  const node=SUPPLY_GRAPH.nodes.find(n=>n.id==='service:bath_recovery');assert.equal(node.planned,false);assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:bath_attendant'));
- assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:tailor').planned,true);
+ const tailor=SUPPLY_GRAPH.nodes.find(n=>n.id==='service:tailor_commission');assert(tailor);assert.equal(tailor.planned,false);assert.equal(tailor.owner,'role:tailor');assert.notEqual(tailor.id,node.id);
+ assert(!SUPPLY_GRAPH.nodes.some(n=>n.id==='service:planned:profession:tailor'));
  assert.equal(report().states[node.id].operational,0);f.service.request(p,f.staff.id);assert.equal(report().states[node.id].operational,1);
  f.r.dimension.getBlock(f.bath).setType('minecraft:lava');assert.equal(report().states[node.id].operational,0);
  assert.match(BUILDING_NOTES.bathhouse.rule,/two hearts/);
@@ -138,7 +139,10 @@ test('Bathhouse: production building and attendant guide profiles show one real 
  }
  assert.match(BUILDING_NOTES.bathhouse.rule,/#135.*remains planned/);assert.match(BUILDING_NOTES.bathhouse.rule,/automatic water refilling and separate laundry processing are not provided/);
  assert.equal(supplyNode('service:miller_flour').planned,false,'Miller has its implemented native flour service');
- for(const id of ['service:planned:profession:tailor','service:planned:profession:healer'])assert.equal(supplyNode(id).planned,true,id);
+ assert.equal(supplyNode('service:tailor_commission').planned,false,'Tailor now has its separately implemented supplied service');
+ assert.equal(supplyNode('service:tailor_commission').owner,'role:tailor');
+ assert(!supplyNode('service:planned:profession:tailor'));
+ assert.equal(supplyNode('service:planned:profession:healer').planned,true,'Healer expansion remains planned');
  assert.equal(JSON.stringify(SUPPLY_GRAPH),before,'Guide rendering does not mutate graph ownership or planned services');
 });
 test('Bathhouse: actual guide mapper rejects missing and ambiguous physical service host authority',()=>{

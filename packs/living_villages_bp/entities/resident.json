@@ -544,6 +544,10 @@
         }
       },
       "living_villages:worker_nav_0": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -558,6 +562,10 @@
         }
       },
       "living_villages:worker_survey_nav_0": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -572,6 +580,10 @@
         }
       },
       "living_villages:worker_nav_1": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -586,6 +598,10 @@
         }
       },
       "living_villages:worker_survey_nav_1": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -600,6 +616,10 @@
         }
       },
       "living_villages:worker_nav_2": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -614,6 +634,10 @@
         }
       },
       "living_villages:worker_survey_nav_2": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -628,6 +652,10 @@
         }
       },
       "living_villages:worker_nav_3": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -642,6 +670,10 @@
         }
       },
       "living_villages:worker_survey_nav_3": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -656,6 +688,10 @@
         }
       },
       "living_villages:worker_nav_4": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -670,6 +706,10 @@
         }
       },
       "living_villages:worker_survey_nav_4": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -684,6 +724,10 @@
         }
       },
       "living_villages:worker_nav_5": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -698,6 +742,10 @@
         }
       },
       "living_villages:worker_survey_nav_5": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -712,6 +760,10 @@
         }
       },
       "living_villages:worker_nav_6": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -726,6 +778,10 @@
         }
       },
       "living_villages:worker_survey_nav_6": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -740,6 +796,10 @@
         }
       },
       "living_villages:worker_nav_7": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -754,6 +814,10 @@
         }
       },
       "living_villages:worker_survey_nav_7": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -768,6 +832,10 @@
         }
       },
       "living_villages:worker_nav_8": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -782,6 +850,10 @@
         }
       },
       "living_villages:worker_survey_nav_8": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -796,6 +868,10 @@
         }
       },
       "living_villages:worker_nav_9": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -810,6 +886,10 @@
         }
       },
       "living_villages:worker_survey_nav_9": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -824,6 +904,10 @@
         }
       },
       "living_villages:worker_nav_10": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -838,6 +922,10 @@
         }
       },
       "living_villages:worker_survey_nav_10": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -852,6 +940,10 @@
         }
       },
       "living_villages:worker_nav_11": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -866,6 +958,10 @@
         }
       },
       "living_villages:worker_survey_nav_11": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -880,6 +976,10 @@
         }
       },
       "living_villages:worker_nav_12": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -894,6 +994,10 @@
         }
       },
       "living_villages:worker_survey_nav_12": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -908,6 +1012,10 @@
         }
       },
       "living_villages:worker_nav_13": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -922,6 +1030,10 @@
         }
       },
       "living_villages:worker_survey_nav_13": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -936,6 +1048,10 @@
         }
       },
       "living_villages:worker_nav_14": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -950,6 +1066,10 @@
         }
       },
       "living_villages:worker_survey_nav_14": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -964,6 +1084,10 @@
         }
       },
       "living_villages:worker_nav_15": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {
@@ -978,6 +1102,10 @@
         }
       },
       "living_villages:worker_survey_nav_15": {
+        "minecraft:follow_range": {
+          "value": 64,
+          "max": 64
+        },
         "minecraft:behavior.follow_mob": {
           "priority": 3,
           "filters": {

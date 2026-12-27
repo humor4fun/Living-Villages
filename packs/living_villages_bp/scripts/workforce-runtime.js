@@ -1,3 +1,5 @@
+import {resolveTailorDelivery,tailorTravel} from './tailor-delivery.js';
+import {tailorContext} from './tailor.js';
 import {gardenReserves,gardenStation,gardenDelivery} from './gardener.js';
 import {bakeryBatch} from './bakery-recipes.js';
 import {millingReady,processingStock,PROCESSING} from './miller-plan.js';
@@ -61,7 +63,7 @@ export function createWorkforce(options){
   if(!o){world.setDynamicProperty(SERVICE+id,undefined);serviceRecords.delete(id);return;}
   const text=JSON.stringify(o);if(text.length>2048)throw Error("Service record budget exceeded");
   world.setDynamicProperty(SERVICE+o.id,text);serviceRecords.set(o.id,o);return o;
- },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,herbalReady:o=>{const v=getVillages()?.find(v=>v.id===o.village);if(workerKey(records.get(o.staff)?.store??{})!==workerKey(o.source))throw Error('Restore the original linked Herbalist ingredient store or cancel this order; native kit retained');herbalContext({v,job:records.get(o.staff),actor:entity(o.staff),read,go:navigation.go,now:world.getAbsoluteTime(),o,entity});},millerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);if(workerKey(records.get(o.staff)?.store??{})!==workerKey(o.source)||!publicStores(v).some(p=>stores.aliases(p,o.destination)))throw Error('Relink Miller personal grain and communal flour stores');millerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({heat:bakeryBatch(o.service),v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
+ },adapter:createNativeServiceAdapter({stores,read,entity,ItemStack,loot:world.getLootTableManager?.(),tailorTarget:o=>{const v=getVillages()?.find(v=>v.id===o.village);return resolveTailorDelivery(v,o,publicStores(v));},tailorTravel:(o,at)=>tailorTravel({actor:entity(o.staff),at,read,go:p=>navigation.go(records.get(o.staff),entity(o.staff),p,world.getAbsoluteTime())}),tailorReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);tailorContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},herbalReady:o=>{const v=getVillages()?.find(v=>v.id===o.village);if(workerKey(records.get(o.staff)?.store??{})!==workerKey(o.source))throw Error('Restore the original linked Herbalist ingredient store or cancel this order; native kit retained');herbalContext({v,job:records.get(o.staff),actor:entity(o.staff),read,go:navigation.go,now:world.getAbsoluteTime(),o,entity});},millerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);if(workerKey(records.get(o.staff)?.store??{})!==workerKey(o.source)||!publicStores(v).some(p=>stores.aliases(p,o.destination)))throw Error('Relink Miller personal grain and communal flour stores');millerContext({v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},bakerReady:o=>{const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff);bakerContext({heat:bakeryBatch(o.service),v,r,actor:entity(o.staff),read,job:records.get(o.staff),go:navigation.go,now:world.getAbsoluteTime()});},locked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1))||[...(machinery?.records?.values()??[])].some(m=>m.pending&&[m.fuel,m.output].some(p=>p&&Math.abs(p.x-at.x)+Math.abs(p.y-at.y)+Math.abs(p.z-at.z)<=1))}),ready:o=>{
   const v=getVillages()?.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),a=entity(o.staff);
   const job=records.get(o.staff);
   if(job?.role==='farmer'&&job.cropPlan||['gardener','herbalist'].includes(job?.role)&&job.garden){
@@ -210,19 +212,18 @@ export function createWorkforce(options){
   const phase=Math.floor(now/200)%8,angle=(phase+(job.index??0))*Math.PI/4,p=surface({x:v.center.x+Math.round(Math.cos(angle)*24),y:v.center.y,z:v.center.z+Math.round(Math.sin(angle)*24)},4);if(p)navigation.go(job,actor,p,now);
  }
  function crewAt(r,p){if(!r.crewVillage)return true;return [...records.values()].some(j=>j.village===r.crewVillage&&j.role==="road_builder"&&entity(j.id)?.isValid&&workerDistance(entity(j.id).location,p)<6&&(r.ready&&!r.dirty||j.roadCredit?.stamp===roads.workStamp(r)));}
- function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();
+ function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();let navigationTick=false,serviceStaff,orders=[];
   try{
    stores.reconcileFarmer();
-   const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
-   if(orders.length){stepBudget();services.step(orders[Math.floor(now/WORKER.interval)%orders.length].id);}
+   navigation.beginTick();navigationTick=true;
+   orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
+   if(orders.length){stepBudget();const order=orders[Math.floor(now/WORKER.interval)%orders.length];serviceStaff=order.staff;services.step(order.id);}
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
    for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
-   // Prior guides have had a full interval to move their actors. Release their
-   // bounded slots before the next batch so later crews can acquire them fairly.
-   navigation.clean(new Set());
-   const selected=new Set();for(const {v,r} of schedule(eligible,WORKER.active)){
+   // Preserve the lazy round-robin cursor when a read budget ends the interval.
+   for(const {v,r} of schedule(eligible,WORKER.active)){
     if(r.kind!=="custom"||r.role==="citizen")continue;
-    const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
+    const actor=entity(r.id);if(!actor?.isValid)continue;let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
      if([...serviceRecords.values()].some(o=>o.staff===r.id&&!((job.role==="farmer"&&job.cropPlan||["gardener","herbalist"].includes(job.role)&&job.garden)?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
@@ -259,8 +260,18 @@ export function createWorkforce(options){
      statuses.set(r.id,"Working");
     }catch(error){statuses.set(r.id,String(error.message??error));}
     if(reads>=WORKER.reads)break;
-   }navigation.clean(selected);
-  }catch(error){console.warn("[Living Villages] Workforce: "+error);}
+   }
+  }catch(error){console.warn("[Living Villages] Workforce: "+error);}finally{if(navigationTick){
+   const pending=new Set();
+   // Unselected service staff keep their native path while another order takes
+   // its turn. A selected staff member that cannot request travel stops normally.
+   for(const o of orders)try{
+    if(o.staff===serviceStaff||["completed","cancelled","paused"].includes(serviceRecords.get(o.id)?.state))continue;
+    const v=villages.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),actor=entity(o.staff);
+    if(v&&!v.pending&&!v.defeated&&config(v).enabled&&r?.role===o.role&&actor?.isValid&&(actor.getComponent("minecraft:health")?.currentValue??1)>0)pending.add(o.staff);
+   }catch{/* Unavailable staff cannot retain a travel guide. */}
+   navigation.endTick(pending);
+  }}
  }
  function init(){pantries.init();try{
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(JOB)){const r=JSON.parse(world.getDynamicProperty(key));validateWorker(r);if(key!==JOB+r.id)throw Error("Invalid worker save");records.set(r.id,r);}else if(key.startsWith(SETTINGS)){const s=JSON.parse(world.getDynamicProperty(key));validateWorkforce(s);if(key!==SETTINGS+s.village)throw Error("Invalid workforce settings key");settings.set(s.village,s);}

@@ -68,13 +68,19 @@ public final class ServiceEngine {
       String service,
       BlockPos source,
       BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
-  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){
-    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service) && !HerbalRecipe.supports(service)
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);}
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission){
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,null);
+  }
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery){
+    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service) && !HerbalRecipe.supports(service) && !service.equals(TailorRecipe.ID)
         || BakerRecipe.service(service) && !service.equals(BakerRecipe.MILL) && !staff.role().equals("baker")
         || service.equals(BakerRecipe.MILL) && !staff.role().equals("miller")
         || HerbalRecipe.supports(service) && !staff.role().equals("herbalist")
+        || service.equals(TailorRecipe.ID) && !staff.role().equals("tailor")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
+    if(service.equals(TailorRecipe.ID)){var check=new JsonObject();check.add("commission",commission);TailorRecipe.design(check);}
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -105,6 +111,7 @@ public final class ServiceEngine {
     o.addProperty("role", staff.role());
     o.addProperty("service", service);
     o.addProperty("definition", 1);
+    if(service.equals(TailorRecipe.ID)){o.add("commission",commission.deepCopy());if(delivery!=null)o.add("delivery",delivery.deepCopy());}
     if(gardenDemand)o.addProperty("gardenDemand",true);
     if(service.equals(BakerRecipe.MILL)){
       o.addProperty("seedReserve",MillerPlan.count(town,"millSeedReserve",16));o.addProperty("grainReserve",MillerPlan.count(town,"millGrainReserve",16));o.addProperty("flourTarget",MillerPlan.count(town,"millFlourTarget",64));
@@ -115,6 +122,7 @@ public final class ServiceEngine {
         destination == null
             ? town.getAsJsonArray("stores").get(0).getAsLong()
             : destination.asLong());
+    if(delivery!=null)TailorDelivery.resolve(w,o);
     o.addProperty("slot", slot);
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
@@ -211,10 +219,11 @@ public final class ServiceEngine {
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
+    boolean tailor=o.get("service").getAsString().equals(TailorRecipe.ID);
     boolean herbal = HerbalRecipe.supports(o.get("service").getAsString());
     boolean bakery = BakerRecipe.service(o.get("service").getAsString()) || herbal;
-    var from = store(w, source, staff, !bakery);
-    var to = store(w, destination, staff, !bakery);
+    var from = store(w, source, staff, !(bakery||tailor));
+    var to = store(w, destination, staff, !(bakery||tailor));
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
     if (source.equals(destination)
         || from == to
@@ -241,6 +250,7 @@ public final class ServiceEngine {
     if (BakerRecipe.service(o.get("service").getAsString())) {
       BakerRecipe.batchIngredient(w, from.getStack(input), o.get("service").getAsString());
     }
+    if(tailor)TailorRecipe.transform(w,TailorRecipe.design(o),from.getStack(input));
     if (!BakerRecipe.service(o.get("service").getAsString()) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
@@ -249,6 +259,7 @@ public final class ServiceEngine {
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
+      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
       if (bakery) { if(herbal) HerbalistService.ready(w,o,false); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,false,true); else BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
     });
   }

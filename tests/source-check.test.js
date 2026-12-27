@@ -58,6 +58,9 @@ test('Source gate defers only guide artifacts and retains source, manifest and c
   edit(runtime,s=>s+'\nconst invalid = ;\n',()=>rejects(/SyntaxError/));
   edit(runtime,s=>s+'\nimport {missing} from "./missing-source-check.js";\n',()=>rejects(/Missing import/));
   edit('packs/living_villages_bp/blocks/quarry.json',s=>{const block=JSON.parse(s);block['minecraft:block'].components['minecraft:geometry']='geometry.missing_source_check';return JSON.stringify(block);},()=>rejects(/Missing custom block geometry/));
+  edit('packs/living_villages_bp/blocks/hostile_spawn_site.json',s=>{const block=JSON.parse(s);block['minecraft:block'].description.states['living_villages:identity'].values.max=16;return JSON.stringify(block);},()=>rejects(/Block state .*must declare 1 to 16 values/));
+  edit('packs/living_villages_bp/blocks/hostile_spawn_site.json',s=>{const block=JSON.parse(s);block['minecraft:block'].description.states['living_villages:identity']=Array.from({length:17},(_,i)=>String(i));return JSON.stringify(block);},()=>rejects(/Block state .*must declare 1 to 16 values/));
+  edit('packs/living_villages_bp/recipes/light_paver.json',s=>{const recipe=JSON.parse(s);delete recipe['minecraft:recipe_shaped'].unlock;return JSON.stringify(recipe);},()=>rejects(/Modern crafting recipe requires unlock data/));
   const manifest='packs/living_villages_bp/manifest.json';
   edit(manifest,s=>{const m=JSON.parse(s);m.header.version=[999,0,0];return JSON.stringify(m);},()=>rejects(/deepStrictEqual/));
   edit(manifest,s=>{const m=JSON.parse(s);m.modules[0].uuid=m.header.uuid;return JSON.stringify(m);},()=>rejects(/Duplicate pack\/module UUID/));

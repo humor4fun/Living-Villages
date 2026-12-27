@@ -4,6 +4,15 @@
   "texture_data": {
     "living_villages_flour": {
       "textures": "textures/items/flour"
+    },
+    "tailor_carrier": {
+      "textures": "textures/items/tailor_carrier"
+    },
+    "tailor_carrier_open_front": {
+      "textures": "textures/items/tailor_carrier_open_front"
+    },
+    "tailor_carrier_open_back": {
+      "textures": "textures/items/tailor_carrier_open_back"
     }
   }
 }
