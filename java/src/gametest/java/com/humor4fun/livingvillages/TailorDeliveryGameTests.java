@@ -32,6 +32,8 @@ public class TailorDeliveryGameTests implements FabricGameTest {
     var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(mode.equals("arrival")?111000:mode.equals("full")?112000:mode.equals("cancel")?113000:114000);
     var station=a.add(2,0,1);var staff=VillageEntities.WORKER.create(w);staff.role("tailor");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);
     String townId="tailor-route-"+mode;var town=JsonParser.parseString("{\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();town.addProperty("id",townId);
+    town.addProperty("x",a.getX());town.addProperty("y",a.getY());town.addProperty("z",a.getZ());
+    town.addProperty("paused",true);town.addProperty("bank",0);town.addProperty("age",0);town.addProperty("builder","");town.addProperty("last",w.getTime());
     var sourceBuilding=JsonParser.parseString("{\"file\":\"tailor--workshop_home.json.gz\",\"workplaces\":[{\"role\":\"tailor\",\"slot\":0,\"stationType\":\"minecraft:loom\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
     sourceBuilding.addProperty("x",a.getX());sourceBuilding.addProperty("y",a.getY());sourceBuilding.addProperty("z",a.getZ());town.getAsJsonArray("completed").add(sourceBuilding);
     var template=NativeCatalog.template(NativeCatalog.byFile("doctor--clinic.json.gz"));var local=template.getAsJsonArray("containers").get(0).getAsJsonObject();

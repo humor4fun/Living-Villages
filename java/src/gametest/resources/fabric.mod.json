@@ -4,6 +4,7 @@
   "version": "1",
   "name": "Living Villages native tests",
   "environment": "server",
+  "mixins": ["living_villages_test.mixins.json"],
   "entrypoints": {
     "fabric-gametest": [
       "com.humor4fun.livingvillages.VillageGameTests",
