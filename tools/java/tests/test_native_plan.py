@@ -451,10 +451,20 @@ class NativePlanTests(unittest.TestCase):
         plan = json.loads((self.output / 'native.json').read_text())
         o = p.observer(plan, plan['jobs'][0])
         self.assertIn('JAVA_OPTS=-Xmx96m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'] + ' -Duser.home=' + self.spec['environment']['HOME'], o['argv'])
+        self.assertIn('JAVA_TOOL_OPTIONS=-Duser.home=' + self.spec['environment']['HOME'] + ' -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
+        self.assertEqual(o['contract']['environment']['JAVA_TOOL_OPTIONS'], result['jvm_contract']['requested_startup_environment']['JAVA_TOOL_OPTIONS'])
         self.assertIn('-Dorg.gradle.jvmargs=-Xmx192m -Djava.io.tmpdir=' + self.spec['environment']['TMPDIR'], o['argv'])
         self.assertIn('-PlvUnitMaxHeapMiB=256', o['argv'])
         self.assertIn('-PlvServerMaxHeapMiB=384', o['argv'])
         self.assertEqual(p.c.observe.preflight(**o)['runtime_execution'], 'NOT_RUN')
+
+    def test_typed_startup_environment_is_derived_not_an_input_override(self):
+        self.spec['jvm_caps'] = dict(launcher=96, driver=192, unit=256, server=384)
+        self.spec['environment']['JAVA_TOOL_OPTIONS'] = '-Duser.home=/foreign'
+        with self.assertRaises(ValueError):
+            p.prepare(self.spec, self.output)
+        with self.assertRaisesRegex(ValueError, 'quoting'):
+            p.jvm_contract.startup_environment('/safe', '/tmp/$(id)')
 
     def test_caps_reject_arbitrary_options_and_report_runtime_paths(self):
         for caps in ({'launcher': '64m -javaagent:evil'},

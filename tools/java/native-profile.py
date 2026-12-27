@@ -195,6 +195,7 @@ def execution(config, paths):
             '-PlvBuildDir=' + str(paths['build']), '-PlvGameDir=' + str(paths['world']), '-PlvReportsDir=' + str(paths['reports']), 'check']
     if 'jvm_caps' in config:
         env['JAVA_OPTS'], extra = jvm_contract.options(config['jvm_caps'], str(paths['home']), str(paths['temp']))
+        env.update(jvm_contract.startup_environment(str(paths['home']), str(paths['temp'])))
         argv[-1:-1] = extra
     return env, argv
 

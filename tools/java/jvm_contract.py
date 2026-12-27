@@ -11,8 +11,15 @@ def validate(caps):
     return caps
 
 
+def startup_environment(home, temp):
+    """Fixed startup properties, including VMs whose launcher drops mutable -D args."""
+    if any(re.fullmatch(r'/[A-Za-z0-9_./+-]+', path) is None for path in (home, temp)):
+        raise ValueError('Typed JVM paths cannot contain shell quoting/whitespace')
+    return {'JAVA_TOOL_OPTIONS': '-Duser.home=%s -Djava.io.tmpdir=%s' % (home, temp)}
+
+
 def options(caps, home, temp):
-    """Requested options only; driver user.home is deliberately not asserted."""
+    """Requested role options only; actual startup properties still require observation."""
     validate(caps)
     launcher = '-Xmx%dm -Djava.io.tmpdir=%s -Duser.home=%s' % (caps['launcher'], temp, home)
     # Fixed path spellings cannot smuggle new JVM flags through JAVA_OPTS.
@@ -27,10 +34,11 @@ def options(caps, home, temp):
 
 def report(caps, java, jdk, home, temp):
     validate(caps)
-    return {'requested_max_heap_mib': dict(caps), 'approved_java': java,
+    return {'requested_max_heap_mib': dict(caps),
+            'requested_startup_environment': startup_environment(home, temp), 'approved_java': java,
             'approved_jdk': jdk, 'requested_home': home, 'requested_temp': temp,
             'effective_runtime': 'UNOBSERVED: require admitted process/report evidence',
-            'driver_user_home': 'UNPROVEN: Gradle may strip user.home from driver options'}
+            'driver_user_home': 'UNPROVEN: fixed startup properties requested; require actual early and build-time observations'}
 
 
 CAP_FIELDS = {'heap', 'metaspace', 'code', 'direct', 'processors'}

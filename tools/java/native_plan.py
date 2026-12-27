@@ -306,6 +306,7 @@ def observer(plan, job):
     extra = []
     if 'jvm_caps' in plan:
         env['JAVA_OPTS'], extra = jvm_contract.options(plan['jvm_caps'], env['HOME'], env['TMPDIR'])
+        env.update(jvm_contract.startup_environment(env['HOME'], env['TMPDIR']))
     argv = [e['env'], '-i', *[k + '=' + v for k, v in sorted(env.items())],
             e['bash'], e['gradle'], '--offline', '--no-daemon', '--max-workers=1',
             '-Djava.io.tmpdir=' + env['TMPDIR'], '-Dorg.gradle.java.home=' + env['JAVA_HOME'],

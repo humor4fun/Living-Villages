@@ -99,12 +99,39 @@ class Profiles(unittest.TestCase):
         p.verify(plan)
         self.assertIn('-Xmx96m', plan['environment']['JAVA_OPTS'])
         self.assertIn('-Duser.home=' + self.config['paths']['home'], plan['environment']['JAVA_OPTS'])
+        self.assertEqual(plan['environment']['JAVA_TOOL_OPTIONS'],
+                         '-Duser.home=' + self.config['paths']['home'] + ' -Djava.io.tmpdir=' + self.config['paths']['temp'])
+        self.assertEqual(plan['jvm_contract']['requested_startup_environment'],
+                         {'JAVA_TOOL_OPTIONS': plan['environment']['JAVA_TOOL_OPTIONS']})
         self.assertIn('-PlvUnitMaxHeapMiB=256', plan['argv'])
         self.assertIn('-PlvServerMaxHeapMiB=384', plan['argv'])
         self.assertIn('UNPROVEN', plan['jvm_contract']['driver_user_home'])
         plan['jvm_contract']['approved_jdk'] = str(self.root / 'foreign-jdk')
         with self.assertRaisesRegex(ValueError, 'JVM report/runtime'):
             p.verify(plan)
+
+    def test_typed_startup_properties_cannot_be_removed_changed_or_injected(self):
+        self.config['jvm_caps'] = dict(launcher=96, driver=192, unit=256, server=384)
+        for path in [*self.config['commands'].values(), self.config['jdk'] + '/bin/java']:
+            Path(path).chmod(0o700)
+        plan, _ = self.prepare()
+        for value in (None, '-Duser.home=/foreign',
+                      plan['environment']['JAVA_TOOL_OPTIONS'] + ' -javaagent:unbound'):
+            with self.subTest(value=value):
+                broken = copy.deepcopy(plan)
+                if value is None:
+                    broken['environment'].pop('JAVA_TOOL_OPTIONS')
+                else:
+                    broken['environment']['JAVA_TOOL_OPTIONS'] = value
+                with self.assertRaisesRegex(ValueError, 'execution configuration'):
+                    p.verify(broken)
+
+    def test_capless_legacy_profile_has_no_derived_jvm_startup_environment(self):
+        plan, _ = self.prepare()
+        p.verify(plan)
+        self.assertNotIn('JAVA_OPTS', plan['environment'])
+        self.assertNotIn('JAVA_TOOL_OPTIONS', plan['environment'])
+        self.assertNotIn('jvm_contract', plan)
 
     def test_declared_file_leaf_alias_and_pinned_target_prepare(self):
         alias, target = self.add_readonly_alias(relative=True)

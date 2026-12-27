@@ -365,3 +365,17 @@ init data. This repository's adapter does not generate arbitrary init scripts.
 The audit proves the recorded explicit child launch arguments only; effective
 driver `user.home` remains UNPROVEN. Runtime write/endpoint/concurrency evidence
 still needs separate qualification and admission.
+
+
+### Typed private JVM startup properties
+
+For new typed-cap plans, the observer derives `JAVA_TOOL_OPTIONS` with exactly
+private `user.home` and `java.io.tmpdir` properties. It is generated from the
+existing validated HOME/TMPDIR values, bound in the actual argv/environment and
+requested report, and cannot be supplied or extended by a specification field.
+All role heap settings remain separate. Capless legacy plans are unchanged.
+This supports Gradle's nested driver startup, which omits mutable `user.home`
+from its own startup arguments. See [the profile startup contract](NATIVE_PROFILES.md).
+Early and later actual JVM observations remain required; configuration and fixture
+passes do not establish an effective driver-home result. Keep historical plans
+unchanged and prepare new freezes after adopting the supported derivation.

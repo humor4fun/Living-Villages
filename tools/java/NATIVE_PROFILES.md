@@ -290,6 +290,21 @@ alone does not set Java's home property. Cap-less v1
 configs retain their existing argv/env. Typed plans record requested caps and
 approved Java/JDK paths; report-contract drift fails verification. Effective
 runtime propagation remains UNOBSERVED, including driver user.home, until actual
-admitted evidence exists. No arbitrary JVM flags, environment injection or init
-scripts are enabled. Shared observer preflight validates typed actual files,
+admitted evidence exists. No arbitrary JVM flags, user supplied environment
+options or init scripts are enabled. Shared observer preflight validates typed actual files,
 directories and bindings before any capture reservation or runtime launch.
+
+Typed plans also derive one fixed `JAVA_TOOL_OPTIONS` value containing only
+`-Duser.home=HOME` and `-Djava.io.tmpdir=TMPDIR`. Those values come from the
+already validated private directories; there is no user-supplied options or
+environment override field. The inherited environment is still cleared. Legacy
+plans without `jvm_caps` retain their previous argv and environment.
+
+Gradle 8.12.1 builds daemon startup arguments from its immutable-property subset,
+which excludes `user.home` ([pinned implementation](https://github.com/gradle/gradle/blob/v8.12.1/platforms/core-runtime/client-services/src/main/java/org/gradle/launcher/daemon/configuration/DaemonParameters.java)).
+A launcher property can therefore become visible only after daemon startup.
+The fixed environment uses the [Java 21 JVM creation option mechanism](https://docs.oracle.com/en/java/javase/21/docs/specs/jvmti.html#tooloptions)
+so a nested driver requests its private home before Gradle initializes it.
+This is a requested contract, not effective-runtime proof: require separately
+admitted cold-start control and early plus build-time observations, then the full
+own and combined gates. Never retry the old plan or waive a wrong-home sample.
