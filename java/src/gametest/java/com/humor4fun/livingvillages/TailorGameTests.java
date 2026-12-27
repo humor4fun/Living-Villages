@@ -217,8 +217,22 @@ public class TailorGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="tailor-carrier-craft",tickLimit=400)
   public void tailorCarrierRealRecipeAndNativeInventoryClicksWorkWithoutBundleExperiment(TestContext c){
     var w=c.getWorld();
+    var baseline=net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES;
+    c.assertTrue(baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA),"Baseline contains vanilla");
+    c.assertTrue(!baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE)&&!baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.TRADE_REBALANCE),"Baseline excludes both experimental flags");
+    c.assertEquals(baseline,net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES,"Pinned default features equal vanilla baseline");
+    c.assertEquals(w.getEnabledFeatures(),baseline,"Actual GameTest world has exactly baseline features; no experiments enabled");
+    // The pinned Items.BUNDLE registration itself requires only vanilla. Use the real native
+    // ToggleableFeature default method with an explicitly experimental, unregistered fixture.
+    // Constructing a new Item in a running test would allocate an intrusive registry entry.
+    var experimental=new net.minecraft.resource.featuretoggle.ToggleableFeature(){
+      public net.minecraft.resource.featuretoggle.FeatureSet getRequiredFeatures(){return net.minecraft.resource.featuretoggle.FeatureSet.of(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE);}
+    };
+    c.assertTrue(experimental.getRequiredFeatures().contains(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE)&&!experimental.getRequiredFeatures().isSubsetOf(baseline),"Deliberately gated control really requires the excluded bundle flag");
+    c.assertTrue(!experimental.isEnabled(baseline),"Native feature gate rejects experimental control under baseline");
+    c.assertTrue(VillageBlocks.TAILOR_CARRIER.getRequiredFeatures().isSubsetOf(baseline),"Actual carrier requirements fit baseline");
     c.assertTrue(VillageBlocks.TAILOR_CARRIER.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),"Carrier enabled in a normal feature set");
-    c.assertTrue(!Items.BUNDLE.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES),"Normal feature set excludes the experimental vanilla bundle");
+    c.assertTrue(VillageBlocks.TAILOR_CARRIER.isEnabled(w.getEnabledFeatures()),"Carrier enabled in the actual baseline world");
     var grid=net.minecraft.recipe.input.CraftingRecipeInput.create(3,2,List.of(new ItemStack(Items.STRING),ItemStack.EMPTY,new ItemStack(Items.STRING),new ItemStack(Items.LEATHER),ItemStack.EMPTY,new ItemStack(Items.LEATHER)));
     var entry=w.getRecipeManager().getFirstMatch(net.minecraft.recipe.RecipeType.CRAFTING,grid,w).orElseThrow();
     c.assertEquals(entry.id(),net.minecraft.util.Identifier.of(LivingVillages.ID,"tailor_carrier"),"Actual loaded survival recipe selected");
@@ -229,7 +243,7 @@ public class TailorGameTests implements FabricGameTest {
     for(int slot=0;slot<2;slot++)c.assertTrue(item.onStackClicked(carrier,new net.minecraft.screen.slot.Slot(supplies,slot,0,0),net.minecraft.util.ClickType.RIGHT,player),"Inherited native inventory insertion handles a real supply slot");
     c.assertTrue(supplies.isEmpty(),"Real input slots moved into carrier by native clicks");
     var original=carrier.copy();var paid=TailorRecipe.transform(w,new TailorRecipe.Design("bed","red","plain"),carrier);c.assertTrue(ItemStack.areEqual(original,carrier),"Detached production never mutates original carrier");
-    c.assertTrue(paid.isOf(VillageBlocks.TAILOR_CARRIER),"No conversion to experimental item");
+    c.assertTrue(paid.isOf(VillageBlocks.TAILOR_CARRIER),"Finished goods retain supplied crafted carrier identity");
     c.assertTrue(paid.getItem().onStackClicked(paid,new net.minecraft.screen.slot.Slot(supplies,0,0,0),net.minecraft.util.ClickType.RIGHT,player),"Inherited native unpacking handles finished goods");
     c.assertTrue(supplies.getStack(0).isOf(Items.RED_BED)&&supplies.getStack(0).getCount()==1,"Real requested bed is available in the player's inventory slot");
     c.assertTrue(paid.get(DataComponentTypes.BUNDLE_CONTENTS).isEmpty(),"Unpacking removes actual contents instead of copying");player.discard();c.complete();

@@ -5,7 +5,7 @@ import net.minecraft.component.type.BundleContentsComponent;
 import net.minecraft.item.BundleItem;
 
 /** Ordinary survival item using native inventory clicks, tooltip and unpacking.
- * Unlike Items.BUNDLE's registration, these settings request no experimental feature.
+ * These native item settings request only baseline vanilla features.
  * The complete native contents component remains part of this one checked ItemStack.
  */
 public final class TailorCarrierItem extends BundleItem {

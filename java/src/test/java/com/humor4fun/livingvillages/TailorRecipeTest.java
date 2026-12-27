@@ -34,8 +34,20 @@ class TailorRecipeTest {
   @Test void craftedCarrierIsNativeInteractiveAndEnabledWithOnlyVanillaFeatures(){
     var item=VillageBlocks.TAILOR_CARRIER;
     assertInstanceOf(BundleItem.class,item);
+    var baseline=net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES;
+    assertTrue(baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA));
+    assertFalse(baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE));
+    assertFalse(baseline.contains(net.minecraft.resource.featuretoggle.FeatureFlags.TRADE_REBALANCE));
+    assertEquals(baseline,net.minecraft.resource.featuretoggle.FeatureFlags.DEFAULT_ENABLED_FEATURES);
+    // Test-only native gate, without allocating an Item/entry after registry freeze.
+    var experimental=new net.minecraft.resource.featuretoggle.ToggleableFeature(){
+      public net.minecraft.resource.featuretoggle.FeatureSet getRequiredFeatures(){return net.minecraft.resource.featuretoggle.FeatureSet.of(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE);}
+    };
+    assertTrue(experimental.getRequiredFeatures().contains(net.minecraft.resource.featuretoggle.FeatureFlags.BUNDLE));
+    assertFalse(experimental.getRequiredFeatures().isSubsetOf(baseline));
+    assertFalse(experimental.isEnabled(baseline));
+    assertTrue(item.getRequiredFeatures().isSubsetOf(baseline));
     assertTrue(item.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
-    assertFalse(Items.BUNDLE.isEnabled(net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
     var empty=new ItemStack(item);assertEquals(empty.getMaxCount(),1);assertNotNull(empty.get(DataComponentTypes.BUNDLE_CONTENTS));assertTrue(empty.get(DataComponentTypes.BUNDLE_CONTENTS).isEmpty());
   }
   @Test void craftedCarrierTransformsWithoutConversionAndRetainsUnknownNativeComponents(){
