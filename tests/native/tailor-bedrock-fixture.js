@@ -19,6 +19,34 @@ export function logNativeCarrier(label,item,native){
     console.warn('[Tailor native carrier boundary] '+JSON.stringify({label,type:item.typeId,items}));
   }catch(error){console.warn('[Tailor native carrier boundary] '+JSON.stringify({label,error:String(error).slice(0,300)}));}
 }
+async function diagnoseNativePublication(from){
+  const rows=[],contents=(item,native)=>{
+    if(!item)return {absent:true};const c=native??inventory(item);check(c&&Number.isInteger(c.size)&&c.size<=64,'Bounded publication diagnostic required');
+    const items=[];for(let slot=0;slot<c.size;slot++){const value=c.getItem(slot);if(value)items.push({slot,type:value.typeId,amount:value.amount});}return items;
+  };
+  let slot=0;
+  for(const type of ['living_villages:tailor_carrier','minecraft:bundle'])for(const method of ['add','set','add-clone','set-clone']){
+    const at=++slot,row={type,method,slot:at};
+    try{
+      check(!from.getItem(at),'Diagnostic may only use its empty private fixture slot');
+      const item=new ItemStack(type);item.nameTag=`Native publication ${type}/${method}`;const c=inventory(item),input=new ItemStack('minecraft:blue_wool',6);
+      if(method.startsWith('add'))check(!c.addItem(input),'Diagnostic native input must fit');else c.setItem(0,input);
+      row.cachedBefore=contents(item,c);row.freshBefore=contents(item);
+      const candidate=method.endsWith('clone')?item.clone():item;row.candidate=contents(candidate);from.setItem(at,candidate);row.after=contents(from.getItem(at));
+    }catch(error){row.error=String(error).slice(0,300);}
+    rows.push(row);
+  }
+  for(const type of ['living_villages:tailor_carrier','minecraft:bundle']){
+    const at=++slot,row={type,method:'world-first-set',slot:at};
+    try{
+      check(!from.getItem(at),'Diagnostic may only use its empty private fixture slot');
+      const empty=new ItemStack(type);empty.nameTag=`Native publication ${type}/world-first`;from.setItem(at,empty);await tick();
+      const item=from.getItem(at),c=inventory(item);c.setItem(0,new ItemStack('minecraft:blue_wool',6));row.local=contents(item,c);row.beforeWriteback=contents(from.getItem(at));from.setItem(at,item);row.after=contents(from.getItem(at));
+    }catch(error){row.error=String(error).slice(0,300);}
+    rows.push(row);
+  }
+  console.warn('[Tailor native publication matrix] '+JSON.stringify(rows));
+}
 async function diagnoseEmptyItemInventories(from){
   check(!from.getItem(1),'Native diagnostic needs an empty private fixture slot');
   const rows=[],sample=(type,stage,item)=>{
@@ -109,9 +137,11 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   }catch(error){await diagnoseEmptyItemInventories(from);throw error;}
   // Inspecting the clone must finish before acquiring the mutable original view.
   cargo=inventory(carrier);check(cargo,'Fresh original native carrier view required');
-  phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');logNativeCarrier('before-source-write',carrier,cargo);logNativeCarrier('fresh-original-before-source-write',carrier);from.setItem(0,carrier);const stored=from.getItem(0);logNativeCarrier('after-source-write',stored);
+  phase='populate original native carrier';check(Array.from({length:cargo.size},(_,slot)=>cargo.getItem(slot)).every(i=>!i),'New private fixture carrier must be empty');cargo.setItem(0,new ItemStack('minecraft:blue_wool',6));cargo.setItem(1,new ItemStack('minecraft:stick'));cargo.setItem(2,new ItemStack('minecraft:black_dye'));const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';cargo.setItem(3,keepsake);logNativeCarrier('before-source-write',carrier,cargo);logNativeCarrier('fresh-original-before-source-write',carrier);from.setItem(0,carrier);const stored=from.getItem(0);logNativeCarrier('after-source-write',stored);
   phase='verify published native fixture supplies';const storedInventory=inventory(stored),items=Array.from({length:storedInventory.size},(_,slot)=>storedInventory.getItem(slot)).filter(Boolean);
-  check(items.length===4&&items.some(i=>i.typeId==='minecraft:blue_wool'&&i.amount===6&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:stick'&&i.amount===1&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:black_dye'&&i.amount===1&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:blue_wool'&&i.amount===2&&i.nameTag==='Unspent native wool'),'Actual source must retain all four native supplied stacks before any service step');}
+  const retained=items.length===4&&items.some(i=>i.typeId==='minecraft:blue_wool'&&i.amount===6&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:stick'&&i.amount===1&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:black_dye'&&i.amount===1&&!i.nameTag)&&items.some(i=>i.typeId==='minecraft:blue_wool'&&i.amount===2&&i.nameTag==='Unspent native wool');
+  if(!retained)await diagnoseNativePublication(from);
+  check(retained,'Actual source must retain all four native supplied stacks before any service step');}
   phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
   if(queue)logNativeCarrier('after-empty-endpoint-seal-write',from.getItem(0));
