@@ -12,7 +12,11 @@ export function hasStandingSupport(block){
       // A deeper/adjacent hit never substitutes for this exact support cell.
       const hit=dimension.getBlockFromRay({x:at.x+x,y:at.y+1.25,z:at.z+z},{x:0,y:-1,z:0},{maxDistance:2,includeLiquidBlocks:false,includePassableBlocks:false});
       const p=hit?.block?.location;
-      if(!p||p.x!==at.x||p.y!==at.y||p.z!==at.z||hit.face!=='Up'||!Number.isFinite(hit.faceLocation?.y)||Math.abs(hit.faceLocation.y-1)>.001)return false;
+      const y=hit?.faceLocation?.y;
+      // BDS stable 2.9 reports an integral Up-face hit with fractional Y=0;
+      // the documented block-relative encoding reports Y=1. Keep both exact
+      // top encodings; a partial-height hit is neither and remains rejected.
+      if(!p||p.x!==at.x||p.y!==at.y||p.z!==at.z||hit.face!=='Up'||!Number.isFinite(y)||Math.min(Math.abs(y),Math.abs(y-1))>.001)return false;
     }
     return true;
   }catch{return false;}
