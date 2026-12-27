@@ -45,6 +45,7 @@ public class TailorDeliveryGameTests implements FabricGameTest {
     var keepsake=new ItemStack(Items.WHITE_WOOL);keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Unspent personal wool"));
     original.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.BLUE_WOOL,6),new ItemStack(Items.STICK),new ItemStack(Items.BLACK_DYE),keepsake)));
     var paid=TailorRecipe.transform(w,TailorRecipe.design(order),original);
+    var expectedTarget=new ArrayList<ItemStack>();for(int n=0;n<27;n++)expectedTarget.add(ItemStack.EMPTY);
     var tickets=new LinkedHashMap<ChunkPos,Boolean>();var acquired=new LinkedHashSet<ChunkPos>();
     for(int x=-1;x<=2;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(new ChunkPos(a).x+x,new ChunkPos(a).z+z);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));}
     var began=new AtomicBoolean();var finished=new AtomicBoolean();var spawned=new AtomicBoolean();var cancelled=new AtomicBoolean();var challenged=new AtomicBoolean();var reloaded=new AtomicBoolean();var capacityBlocked=new AtomicBoolean();var travelled=new AtomicBoolean();var first=new AtomicLong(-1);var start=staff.getPos();
@@ -97,16 +98,16 @@ public class TailorDeliveryGameTests implements FabricGameTest {
             staff.setHealth(staff.getMaxHealth());
           }
           if(staff.getPos().squaredDistanceTo(start)<16){
-            c.assertTrue(NativeInventories.at(w,b).isEmpty(),"No remote admission while actor is still at loom");
+            c.assertTrue(java.util.stream.IntStream.range(0,27).allMatch(n->ItemStack.areEqual(NativeInventories.at(w,b).getStack(n),expectedTarget.get(n))),"No remote admission while actor is still at loom; exact native destination preimage retained");
 
           }
           if(mode.equals("full")&&!challenged.getAndSet(true)){
             clinic.addProperty("x",clinic.get("x").getAsInt()+1);
             try{TailorDelivery.arrival(w,r,false);throw new AssertionError("Changed target accepted");}catch(IllegalArgumentException expected){}
             clinic.addProperty("x",clinic.get("x").getAsInt()-1);
-            for(int n=0;n<27;n++)NativeInventories.at(w,b).setStack(n,new ItemStack(Items.STONE,64));
+            for(int n=0;n<27;n++){var stone=new ItemStack(Items.STONE,64);NativeInventories.at(w,b).setStack(n,stone);expectedTarget.set(n,stone.copy());}
           }
-          if(mode.equals("full")&&capacityBlocked.get())NativeInventories.at(w,b).setStack(0,ItemStack.EMPTY);
+          if(mode.equals("full")&&capacityBlocked.get()){NativeInventories.at(w,b).setStack(0,ItemStack.EMPTY);expectedTarget.set(0,ItemStack.EMPTY);}
           if(staff.getPos().squaredDistanceTo(start)>36){travelled.set(true);if(mode.equals("cancel"))cancelled.set(true);}
         }
         try{NativeCustody.recover(id,journal.get().get(id),cancelled.get(),journal.get()::put,new NativeStoreCustody(w,id,journal.get()));}catch(IllegalArgumentException waiting){if(mode.equals("full")&&waiting.getMessage().toLowerCase().contains("full"))capacityBlocked.set(true);c.assertTrue(journal.get().get(id).equals(before),"Waiting cannot rewrite or duplicate paid native authority");}
@@ -115,13 +116,17 @@ public class TailorDeliveryGameTests implements FabricGameTest {
           c.assertTrue(travelled.get(),"Real native navigation moved the same worker away from loom before delivery/return");if(mode.equals("full"))c.assertTrue(capacityBlocked.get(),"Actual full endpoint admission was refused before capacity was cleared");
           var endpoint=cancelled.get()?a:b;var actual=NativeInventories.at(w,endpoint).getStack(0);
           c.assertTrue(ItemStack.areEqual(actual,cancelled.get()?original:paid),"Exact native metadata, unused item and black-border layer reach only the chosen/return endpoint");
+          if(mode.equals("full"))c.assertTrue(java.util.stream.IntStream.range(1,27).allMatch(n->ItemStack.areEqual(NativeInventories.at(w,b).getStack(n),expectedTarget.get(n))),"Admission preserves all 26 untouched native capacity-blocking stacks");
           c.assertTrue(staff.getBlockPos().isWithinDistance(endpoint,5),"Real live Tailor reached native admission endpoint");
           NativeInventories.at(w,endpoint).removeStack(0);for(int n=0;n<3;n++)NativeCustody.recover(id,r,false,journal.get()::put,new NativeStoreCustody(w,id,journal.get()));
           c.assertTrue(NativeInventories.at(w,endpoint).getStack(0).isEmpty(),"Collected output never replays after terminal recovery");new NativeStoreCustody(w,id,journal.get()).retire(r);cleanup.run();c.complete();
         }
       }catch(Throwable ex){
         try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=ex)ex.addSuppressed(fault);}
-        throw new AssertionError("Tailor route "+mode+" failed",ex);
+        // GameTest catches its native failure exception; an Error here escapes the repeating
+        // task runner and can crash the entire server, concealing the other route results.
+        var failure=new GameTestException("Tailor route "+mode+" failed: "+ex);
+        failure.initCause(ex);throw failure;
       }
       });
     }catch(Exception|Error setupFailure){

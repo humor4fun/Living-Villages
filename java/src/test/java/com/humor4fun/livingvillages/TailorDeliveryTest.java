@@ -27,4 +27,29 @@ class TailorDeliveryTest {
   @Test void oldLocalAuthorityDoesNotAcquireRetroactiveDeliveryCertification(){
     var r=route();r.remove("tailorDelivery");assertDoesNotThrow(()->TailorCustodyProtocol.require(r));var after=r.copy();after.putString("phase","owned");after.put("tailorDelivery",route().getCompound("tailorDelivery"));assertThrows(java.io.IOException.class,()->TailorCustodyProtocol.transition(r,after));
   }
+  @Test void explicitReturnUsesExistingCheckedTransitionAndCannotRedirectOrChangeOpaqueInputs(){
+    var owned=route();owned.putString("phase","owned");var admission=owned.copy();
+    admission.putBoolean("returning",true);admission.put("admission",owned.getCompound("source").copy());admission.putString("phase","admit");
+    assertDoesNotThrow(()->TailorCustodyProtocol.transition(owned,admission));
+    var redirected=admission.copy();redirected.put("admission",owned.getCompound("destination").copy());
+    assertThrows(java.io.IOException.class,()->TailorCustodyProtocol.transition(owned,redirected));
+    for(String key:new String[]{"payload","inputSnapshot","creditPayload","tailorDelivery"}){
+      var changed=admission.copy();changed.getCompound(key).putString("foreign:changed","forbidden");
+      assertThrows(java.io.IOException.class,()->TailorCustodyProtocol.transition(owned,changed));
+    }
+  }
+  @Test void lateCancelFinalizesPublishedReceiptWithoutAskingForAnotherReturnAuthority() throws Exception {
+    var r=route();r.putString("phase","admit");r.put("admission",r.getCompound("destination").copy());
+    var saved=new java.util.concurrent.atomic.AtomicReference<NbtCompound>();var proved=new java.util.concurrent.atomic.AtomicBoolean();
+    NativeCustody.recover("issued:1",r,true,(id,next)->saved.set(next.copy()),new NativeCustody.Adapter(){
+      public boolean receipt(NbtCompound record,String side){return true;}
+      public void debit(NbtCompound record){fail("No new debit");}
+      public void admit(NbtCompound record){fail("No second credit/refund");}
+      public void prove(NbtCompound record,String side){assertEquals("admission",side);proved.set(true);}
+      public boolean beforeAdmission(String id,NbtCompound record,boolean cancel,NativeCustody.Journal writer){fail("No new authority needed for existing receipt");return false;}
+      public NbtCompound admission(NbtCompound record,boolean returning){fail("No capacity/refund selection after publication");return null;}
+    });
+    assertTrue(proved.get());assertEquals("done",saved.get().getString("phase"));assertFalse(saved.get().getBoolean("returning"));
+    assertEquals(r.getCompound("tailorDelivery"),saved.get().getCompound("tailorDelivery"));assertFalse(saved.get().contains("payload"));
+  }
 }

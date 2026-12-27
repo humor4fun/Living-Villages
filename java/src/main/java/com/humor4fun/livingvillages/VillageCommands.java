@@ -486,6 +486,11 @@ public final class VillageCommands {
                 ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,net.minecraft.util.math.BlockPos.fromLong(delivery.get("at").getAsLong()),false,design,delivery);
                 VillageWorkersUI.services(p,t);
               })))))))));
+          root.then(literal("tailorreturn").then(argument("order", StringArgumentType.word())
+              .executes(c -> run(c.getSource(), p -> {
+                TailorReturn.reclaim(p, StringArgumentType.getString(c, "order"));
+                VillageWorkersUI.services(p, town(p));
+              }))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)

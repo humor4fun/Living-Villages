@@ -27,6 +27,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   private final String id;
   private final CustodyJournal journal;
   private final CustodyJournal.IOHook hook;
+  private final TailorReturn.Authority playerReturn;
 
   public NativeStoreCustody(ServerWorld world, String id, CustodyJournal journal) {
     this(world, id, journal, (name, after) -> {});
@@ -34,10 +35,16 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   NativeStoreCustody(
       ServerWorld world, String id, CustodyJournal journal, CustodyJournal.IOHook hook) {
+    this(world, id, journal, hook, null);
+  }
+
+  NativeStoreCustody(ServerWorld world, String id, CustodyJournal journal,
+      CustodyJournal.IOHook hook, TailorReturn.Authority playerReturn) {
     this.hook = hook;
     this.world = world;
     this.id = id;
     this.journal = journal;
+    this.playerReturn = playerReturn;
   }
 
   public static void initialize() {
@@ -189,7 +196,10 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
-    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,cancel);
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery")) {
+      if(playerReturn!=null)playerReturn.require(id, r, cancel);
+      else TailorDelivery.arrival(world,r,cancel);
+    }
     if (TailorCustodyProtocol.present(r) || HerbalRecipe.supports(r.getString("recipe"))) {
       BakerRecipe.validate(world, r); // Whole-kit recipes have no legacy stack remainder.
       return false;
@@ -219,7 +229,10 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   @Override
   public void admit(NbtCompound r) throws IOException {
-    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery"))TailorDelivery.arrival(world,r,r.getBoolean("returning"));
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery")) {
+      if(playerReturn!=null)playerReturn.require(id, r, r.getBoolean("returning"));
+      else TailorDelivery.arrival(world,r,r.getBoolean("returning"));
+    }
     admitStack(r, "admission", credit(r));
   }
 

@@ -192,6 +192,9 @@ public final class VillageWorkersUI {
           p,
           "[Cancel before handoff]",
           "/livingvillages servicecancel " + o.get("id").getAsString());
+      if (o.get("service").getAsString().equals(TailorRecipe.ID) && o.has("delivery"))
+        link(p, "[Cancel and reclaim at original input]",
+            "/livingvillages tailorreturn " + o.get("id").getAsString());
       if (Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         link(p, "[Archive]", "/livingvillages servicearchive " + o.get("id").getAsString());
     }
@@ -207,6 +210,7 @@ public final class VillageWorkersUI {
                 + " retained history / 256. History clears automatically with loaded original"
                 + " receipt chunks; archive finished JSON history separately."),
         false);
+    p.sendMessage(Text.literal("Tailor recovery: ordinary cancellation lets the original live Tailor walk back. To voluntarily cancel retained routed custody yourself, stand within four blocks of the original unlocked, loaded input chest/barrel and use /livingvillages tailorreturn <order>. Friendly-town service managers can reclaim original inputs into that same native container, with real empty capacity. Missing staff is not proof of death. A delivery already published is finalized without another refund."), false);
     p.sendMessage(
         Text.literal(
             "Tailor: /livingvillages tailororder <Tailor number> <carrier slot> <textile|bed|banner|bandage> <color> <plain|white_cross|black_border>. Craft a Tailor Carrier with 2 leather + 2 string and fill it using native inventory clicks; vanilla bundles remain supported. No experiments required for the carrier. Bed uses 3 matching wool + 3 oak planks, banner 6 matching wool + stick + pattern dye, textile 4 string + dye except white, bandage 1 white wool + 2 string for 2 non-healing materials. Keep the housed Tailor at its intact loom. Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
