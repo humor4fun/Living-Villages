@@ -190,9 +190,11 @@ public class HostileSitesGameTests implements FabricGameTest {
           }
           c.assertTrue(w.getEntity(actual.getUuid())==actual&&actual.isAlive(),"Original physical founder is tracked before fault injection");
           SettlementState.get(w).towns.add(t);NativeHostileSites.inspect(w,t);var boundary=boundaries.get(phase[0]);
-          NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
+          var injected=new java.util.concurrent.atomic.AtomicBoolean();
+          NativeHostileSites.FAULT.set(name->{if(name.equals(boundary)){injected.set(true);throw new IOException("Injected "+boundary);}});
           try{c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Injected native boundary defers operation");}
           finally{NativeHostileSites.FAULT.remove();}
+          c.assertTrue(injected.get(),"Selected actual native fault boundary was injected: "+boundary);
           var op=NativeHostileSites.journal(t).getAsJsonObject("spawn");reserved[0]=op.get("uuid").getAsString();
           var staged=w.getEntity(UUID.fromString(reserved[0]));
           if(staged instanceof WorkerEntity held){
