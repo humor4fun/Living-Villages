@@ -486,7 +486,8 @@ public final class VillageCommands {
                 ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,net.minecraft.util.math.BlockPos.fromLong(delivery.get("at").getAsLong()),false,design,delivery);
                 VillageWorkersUI.services(p,t);
               })))))))));
-          root.then(literal("tailorreturn").then(argument("order", StringArgumentType.word())
+          // Checked journal IDs contain ':'; preserve the exact terminal ID for domain validation.
+          root.then(literal("tailorreturn").then(argument("order", StringArgumentType.greedyString())
               .executes(c -> run(c.getSource(), p -> {
                 TailorReturn.reclaim(p, StringArgumentType.getString(c, "order"));
                 VillageWorkersUI.services(p, town(p));
@@ -495,7 +496,7 @@ public final class VillageCommands {
             root.then(
                 literal(action)
                     .then(
-                        argument("order", StringArgumentType.word())
+                        argument("order", StringArgumentType.greedyString())
                             .executes(
                                 c ->
                                     run(

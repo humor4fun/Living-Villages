@@ -91,6 +91,15 @@ public class TailorReturnGameTests implements FabricGameTest {
       }else journal=new CustodyJournal(journal.path());
     }
     void reclaim()throws Exception{TailorReturn.reclaim(player,id,journal,(name,after)->{});}
+    void commandReturn()throws Exception{
+      var dispatcher=w.getServer().getCommandManager().getDispatcher();
+      c.assertTrue(id.startsWith("issued:"),"Regression uses the actual colon-bearing journal ID");
+      for(String action:List.of("tailorreturn","servicecancel","servicearchive")){
+        var parsed=dispatcher.parse("livingvillages "+action+" "+id,player.getCommandSource());
+        c.assertTrue(!parsed.getReader().canRead()&&parsed.getExceptions().isEmpty(),"Registered "+action+" parses the complete original order ID");
+      }
+      c.assertTrue(dispatcher.execute("livingvillages tailorreturn "+id,player.getCommandSource())==1,"Actual registered player return command succeeds");
+    }
     void refused(String reason)throws Exception{
       var before=journal.get(id);var from=NativeInventories.at(w,a);var snapshot=from==null?List.<ItemStack>of():java.util.stream.IntStream.range(0,from.size()).mapToObj(n->from.getStack(n).copy()).toList();
       boolean denied=false;try{reclaim();}catch(IllegalArgumentException expected){denied=true;}
@@ -167,7 +176,7 @@ public class TailorReturnGameTests implements FabricGameTest {
           for(int n=0;n<3;n++)f.reclaim();c.assertTrue(java.util.stream.IntStream.range(0,27).allMatch(n->ItemStack.areEqual(NativeInventories.at(f.w,f.a).getStack(n),new ItemStack(Items.STONE,64)))&&NativeInventories.at(f.w,f.b).isEmpty(),"Collected destination output never gains a source refund, even with a full original source");
           new NativeStoreCustody(f.w,f.id,f.journal).retire(f.journal.get(f.id));
         }else{
-          if(mode.equals("removed")||mode.equals("death"))TailorReturn.reclaim(f.player,f.id);else f.reclaim();
+          if(mode.equals("removed")||mode.equals("death"))f.commandReturn();else f.reclaim();
           f.collectAndCheck();
         }
         cleanup.run();c.complete();
