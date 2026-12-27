@@ -12,7 +12,7 @@ export async function run(probe){
 async function route(probe,mode,name,offset){
  await probe.case(name,async()=>{
   const f=await createFixture(probe,mode,offset);let {workforce,to}=f;const {dimension,origin,at,set,v,source,target,actor,make,from,id}=f;
-  let picked=false,walked=false,challenged=false,fullObserved=false,finished=false;const initial={...actor.location};
+  let picked=false,walked=false,challenged=false,fullObserved=false,finished=false,lastProgress='',progressCount=0;const initial={...actor.location};
   try{
    for(let n=0;n<1600;n++){
     workforce.tick();const bag=actor.getComponent('minecraft:inventory').container;
@@ -25,6 +25,8 @@ async function route(probe,mode,name,offset){
     if(picked&&!challenged&&mode==='full'){challenged=true;for(let slot=0;slot<26;slot++)to.setItem(slot,new ItemStack('minecraft:stone',64));}
     if(picked&&walked&&!challenged&&mode==='cancel'){challenged=true;workforce.services.cancel(id);}
     const order=workforce.services.records.get(id);
+    const progress=JSON.stringify({state:order.state,reason:String(order.reason??'').slice(0,300)});
+    if(progress!==lastProgress&&progressCount<12){lastProgress=progress;progressCount++;console.warn('[Tailor native route progress] '+JSON.stringify({mode,picked,walked,worker:actor.location,source,target:target.at,order:JSON.parse(progress)}));}
     if(mode==='full'&&/full/.test(order.reason)){fullObserved=true;check(Array.from({length:bag.size},(_,i)=>bag.getItem(i)).some(i=>i?.getDynamicProperty('living_villages:tailor_batch')===id),'Full target retains actual native transit cargo');to.setItem(0,undefined);}
     if(mode==='cancel'&&order.state==='cancelled'){
      check(picked&&walked&&challenged,'Actual outward travel required before cancellation');check(Math.hypot(actor.location.x-source.x,actor.location.z-source.z)<5,'Cancellation must physically return to input');check(from.getItem(0)?.getDynamicProperty('living_villages:tailor_batch')===id,'Paid native batch returned without refund');check(!to.getItem(0),'No unintended target output');finished=true;return {native_pickup:true,native_outward_walk:true,native_return:true,paid_batch_retained:true};
