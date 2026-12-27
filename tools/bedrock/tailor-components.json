@@ -784,7 +784,7 @@
     {
       "path": "packs/living_villages_bp/entities/worker_guide.json",
       "target": "behavior/entities/worker_guide.json",
-      "sha256": "f64172bcbce5fceaa414192c3eb567b340ad32423ef24dff57c01211b1d83135"
+      "sha256": "2634751786d0fce97ea7c6a42ed1a827dfd082ee9eb28e4b1abbc3a910991350"
     },
     {
       "path": "packs/living_villages_bp/functions/living_villages/help.mcfunction",

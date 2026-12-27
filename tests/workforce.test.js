@@ -15,6 +15,7 @@ const count=(s,id)=>s.stores.counts([s.bag])['minecraft:'+id]??0;
 test('Workforce: role IDs append after the 29 existing jobs; every role has a distinct native outfit',()=>{
  assert.deepEqual(JOB_ORDER.slice(-12),WORKER_ORDER);assert.equal(JOB_ORDER.length,41);
  for(const prefix of ['', 'pillager_']){const signatures=new Set(JOB_ORDER.map(role=>fs.readFileSync(`packs/living_villages_rp/textures/entity/workers/${prefix}${role}.png`).toString('base64')));assert.equal(signatures.size,41);}
+ const guide=JSON.parse(fs.readFileSync('packs/living_villages_bp/entities/worker_guide.json'))['minecraft:entity'];assert.equal(guide.description.is_summonable,true,'Native spawnEntity requires summonable worker guides');assert.equal(guide.description.is_spawnable,false,'Internal navigation guides have no spawn egg');
  const native=JSON.parse(fs.readFileSync('packs/living_villages_bp/entities/resident.json'))['minecraft:entity'];assert.equal(native.components['minecraft:inventory'].inventory_size,16);assert.equal(native.components['minecraft:inventory'].private,false);
  for(const role of ['town_guard','caravan_guard','ranger','raider'])assert(native.component_groups['living_villages:job_'+role]['minecraft:behavior.nearest_attackable_target']);
  const rival=JSON.parse(fs.readFileSync('packs/living_villages_bp/entities/pillager_resident.json'))['minecraft:entity'];assert(!JSON.stringify(rival.component_groups['living_villages:job_town_guard']['minecraft:behavior.nearest_attackable_target']).includes('"monster"'));
