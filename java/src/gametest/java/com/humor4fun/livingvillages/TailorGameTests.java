@@ -85,7 +85,7 @@ public class TailorGameTests implements FabricGameTest {
     // Pre-register once, before setup/spawn. Never add native tick callbacks from another callback.
     c.runAtEveryTick(()->{var step=callback.get();if(step!=null)step.run();});
     var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(103000);var b=a.east(4);var station=a.add(2,0,1);
-    var tickets=new LinkedHashMap<ChunkPos,Boolean>();
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();var acquired=new LinkedHashSet<ChunkPos>();
     for(var center:List.of(new ChunkPos(a),new ChunkPos(b)))for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
       var pos=new ChunkPos(center.x+x,center.z+z);tickets.putIfAbsent(pos,w.getForcedChunks().contains(pos.toLong()));
     }
@@ -95,12 +95,23 @@ public class TailorGameTests implements FabricGameTest {
     var finished=new AtomicBoolean();var spawned=new AtomicBoolean();
     Runnable cleanup=()->{
       if(!finished.compareAndSet(false,true))return;
-      state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("tailor-test"));
-      state.towns.remove(town);staff.discard();state.markDirty();
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,false);});
+      Throwable problem=null;
+      try {
+        for(Runnable action:List.<Runnable>of(
+            ()->state.serviceOrders.asList().removeIf(e->e.isJsonObject()&&town.get("id").equals(e.getAsJsonObject().get("village"))),
+            ()->state.towns.remove(town),staff::discard,state::markDirty)) {
+          try{action.run();}catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+        }
+      } finally {
+        for(var pos:acquired)try{w.setChunkForced(pos.x,pos.z,false);}
+          catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+      }
+      if(problem instanceof Error error)throw error;
+      if(problem instanceof RuntimeException error)throw error;
     };
     try {
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,true);w.getChunk(pos.getStartPos());});
+      NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+      NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
       stores(c,a,b);
       var design=new TailorRecipe.Design("banner","red","white_cross");NativeInventories.at(w,a).setStack(0,ingredients(design));
       for(int x=-1;x<=7;x++)for(int z=-2;z<=2;z++){
@@ -159,12 +170,17 @@ public class TailorGameTests implements FabricGameTest {
           try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Tailor accepted");}catch(IllegalArgumentException expected){}
           cleanup.run();c.complete();
         }catch(Throwable failure){
-          LivingVillages.LOGGER.error("Tailor policy before cleanup: {} {}",phase.get(),trace,failure);
-          cleanup.run();if(failure instanceof Error error)throw error;if(failure instanceof RuntimeException error)throw error;throw new RuntimeException(failure);
+          try{LivingVillages.LOGGER.error("Tailor policy before cleanup: {} {}",phase.get(),trace,failure);}
+          catch(RuntimeException|Error diagnostic){if(diagnostic!=failure)failure.addSuppressed(diagnostic);}
+          try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=failure)failure.addSuppressed(fault);}
+          if(failure instanceof Error error)throw error;if(failure instanceof RuntimeException error)throw error;throw new RuntimeException(failure);
         }
       });
     }catch(RuntimeException|Error setupFailure){
-      LivingVillages.LOGGER.error("Tailor policy setup: {} {}",phase.get(),trace,setupFailure);cleanup.run();throw setupFailure;
+      try{LivingVillages.LOGGER.error("Tailor policy setup: {} {}",phase.get(),trace,setupFailure);}
+      catch(RuntimeException|Error diagnostic){if(diagnostic!=setupFailure)setupFailure.addSuppressed(diagnostic);}
+      try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=setupFailure)setupFailure.addSuppressed(fault);}
+      throw setupFailure;
     }
   }
 
@@ -224,7 +240,7 @@ public class TailorGameTests implements FabricGameTest {
     // Pre-register once, before setup/spawn. Never add native tick callbacks from another callback.
     c.runAtEveryTick(()->{var step=callback.get();if(step!=null)step.run();});
     var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(107000);var b=a.east(4);var station=a.add(2,0,1);
-    var tickets=new LinkedHashMap<ChunkPos,Boolean>();
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();var acquired=new LinkedHashSet<ChunkPos>();
     for(var center:List.of(new ChunkPos(a),new ChunkPos(b)))for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
       var pos=new ChunkPos(center.x+x,center.z+z);tickets.putIfAbsent(pos,w.getForcedChunks().contains(pos.toLong()));
     }
@@ -234,12 +250,23 @@ public class TailorGameTests implements FabricGameTest {
     var finished=new AtomicBoolean();var spawned=new AtomicBoolean();
     Runnable cleanup=()->{
       if(!finished.compareAndSet(false,true))return;
-      state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("tailor-carrier-test"));
-      state.towns.remove(town);staff.discard();state.markDirty();
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,false);});
+      Throwable problem=null;
+      try {
+        for(Runnable action:List.<Runnable>of(
+            ()->state.serviceOrders.asList().removeIf(e->e.isJsonObject()&&town.get("id").equals(e.getAsJsonObject().get("village"))),
+            ()->state.towns.remove(town),staff::discard,state::markDirty)) {
+          try{action.run();}catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+        }
+      } finally {
+        for(var pos:acquired)try{w.setChunkForced(pos.x,pos.z,false);}
+          catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+      }
+      if(problem instanceof Error error)throw error;
+      if(problem instanceof RuntimeException error)throw error;
     };
     try {
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,true);w.getChunk(pos.getStartPos());});
+      NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+      NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
       stores(c,a,b);
       var design=new TailorRecipe.Design("banner","red","white_cross");NativeInventories.at(w,a).setStack(0,ingredients(design,VillageBlocks.TAILOR_CARRIER));
       for(int x=-1;x<=7;x++)for(int z=-2;z<=2;z++){
@@ -298,12 +325,17 @@ public class TailorGameTests implements FabricGameTest {
           try{ServiceEngine.ready(w,second);throw new AssertionError("Unloaded/dead Tailor accepted");}catch(IllegalArgumentException expected){}
           cleanup.run();c.complete();
         }catch(Throwable failure){
-          LivingVillages.LOGGER.error("Tailor policy before cleanup: {} {}",phase.get(),trace,failure);
-          cleanup.run();if(failure instanceof Error error)throw error;if(failure instanceof RuntimeException error)throw error;throw new RuntimeException(failure);
+          try{LivingVillages.LOGGER.error("Tailor policy before cleanup: {} {}",phase.get(),trace,failure);}
+          catch(RuntimeException|Error diagnostic){if(diagnostic!=failure)failure.addSuppressed(diagnostic);}
+          try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=failure)failure.addSuppressed(fault);}
+          if(failure instanceof Error error)throw error;if(failure instanceof RuntimeException error)throw error;throw new RuntimeException(failure);
         }
       });
     }catch(RuntimeException|Error setupFailure){
-      LivingVillages.LOGGER.error("Tailor policy setup: {} {}",phase.get(),trace,setupFailure);cleanup.run();throw setupFailure;
+      try{LivingVillages.LOGGER.error("Tailor policy setup: {} {}",phase.get(),trace,setupFailure);}
+      catch(RuntimeException|Error diagnostic){if(diagnostic!=setupFailure)setupFailure.addSuppressed(diagnostic);}
+      try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=setupFailure)setupFailure.addSuppressed(fault);}
+      throw setupFailure;
     }
   }
 

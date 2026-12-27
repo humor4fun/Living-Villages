@@ -27,7 +27,9 @@ public class TailorDeliveryGameTests implements FabricGameTest {
   public void deadNativeStaffGateRetainsCheckedBatchUntilSameActorRestored(TestContext c)throws Exception{route(c,"staff");}
 
   private static void route(TestContext c,String mode)throws Exception{
-    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(mode.equals("arrival")?111000:mode.equals("full")?112000:mode.equals("cancel")?113000:114000);
+    var w=c.getWorld();var callback=new AtomicReference<Runnable>();
+    c.runAtEveryTick(()->{var step=callback.get();if(step!=null)step.run();});
+    var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(mode.equals("arrival")?111000:mode.equals("full")?112000:mode.equals("cancel")?113000:114000);
     var station=a.add(2,0,1);var staff=VillageEntities.WORKER.create(w);staff.role("tailor");staff.refreshPositionAndAngles(a.getX()+2.5,a.getY(),a.getZ()+.5,0,0);
     String townId="tailor-route-"+mode;var town=JsonParser.parseString("{\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();town.addProperty("id",townId);
     var sourceBuilding=JsonParser.parseString("{\"file\":\"tailor--workshop_home.json.gz\",\"workplaces\":[{\"role\":\"tailor\",\"slot\":0,\"stationType\":\"minecraft:loom\",\"station\":{\"x\":2,\"y\":0,\"z\":1},\"x\":2,\"y\":0,\"z\":0}]}").getAsJsonObject();
@@ -42,19 +44,44 @@ public class TailorDeliveryGameTests implements FabricGameTest {
     var opaque=new NbtCompound();opaque.putString("foreign:opaque","retain all native components");original.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));
     var keepsake=new ItemStack(Items.WHITE_WOOL);keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Unspent personal wool"));
     original.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.BLUE_WOOL,6),new ItemStack(Items.STICK),new ItemStack(Items.BLACK_DYE),keepsake)));
-    var paid=TailorRecipe.transform(w,TailorRecipe.design(order),original);var path=Files.createTempDirectory("lv-tailor-route-").resolve("journal.nbt");var journal=new AtomicReference<>(new CustodyJournal(path));var id=journal.get().issue();
-    var tickets=new LinkedHashMap<ChunkPos,Boolean>();for(int x=-1;x<=2;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(new ChunkPos(a).x+x,new ChunkPos(a).z+z);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));w.setChunkForced(cp.x,cp.z,true);w.getChunk(cp.getStartPos());}
-    for(int x=-2;x<=28;x++)for(int z=-3;z<=3;z++){w.setBlockState(a.add(x,-1,z),Blocks.STONE.getDefaultState());w.setBlockState(a.add(x,0,z),Blocks.AIR.getDefaultState());w.setBlockState(a.add(x,1,z),Blocks.AIR.getDefaultState());}
-    w.setBlockState(a,Blocks.BARREL.getDefaultState());w.setBlockState(b,Blocks.BARREL.getDefaultState());w.setBlockState(a.west(),Blocks.RED_BED.getDefaultState());w.setBlockState(station,Blocks.LOOM.getDefaultState());
-    NativeInventories.at(w,a).setStack(0,original.copy());staff.work.putLong("station",station.asLong());SettlementState.get(w).towns.add(town);
-    var began=new AtomicBoolean();var finished=new AtomicBoolean();var cancelled=new AtomicBoolean();var challenged=new AtomicBoolean();var reloaded=new AtomicBoolean();var capacityBlocked=new AtomicBoolean();var travelled=new AtomicBoolean();var first=new AtomicLong(-1);var start=staff.getPos();
-    Runnable cleanup=()->{if(finished.compareAndSet(false,true)){SettlementState.get(w).towns.remove(town);staff.discard();tickets.forEach((cp,prior)->{if(!prior)w.setChunkForced(cp.x,cp.z,false);});}};
-    c.runAtEveryTick(()->{
+    var paid=TailorRecipe.transform(w,TailorRecipe.design(order),original);
+    var tickets=new LinkedHashMap<ChunkPos,Boolean>();var acquired=new LinkedHashSet<ChunkPos>();
+    for(int x=-1;x<=2;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(new ChunkPos(a).x+x,new ChunkPos(a).z+z);tickets.put(cp,w.getForcedChunks().contains(cp.toLong()));}
+    var began=new AtomicBoolean();var finished=new AtomicBoolean();var spawned=new AtomicBoolean();var cancelled=new AtomicBoolean();var challenged=new AtomicBoolean();var reloaded=new AtomicBoolean();var capacityBlocked=new AtomicBoolean();var travelled=new AtomicBoolean();var first=new AtomicLong(-1);var start=staff.getPos();
+    Runnable cleanup=()->{
+      if(!finished.compareAndSet(false,true))return;
+      Throwable problem=null;
+      try {
+        for(Runnable action:List.<Runnable>of(()->SettlementState.get(w).towns.remove(town),staff::discard)) {
+          try{action.run();}catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+        }
+      } finally {
+        for(var cp:acquired)try{w.setChunkForced(cp.x,cp.z,false);}
+          catch(RuntimeException|Error fault){if(problem==null)problem=fault;else if(problem!=fault)problem.addSuppressed(fault);}
+      }
+      if(problem instanceof Error error)throw error;
+      if(problem instanceof RuntimeException error)throw error;
+    };
+    try {
+      var path=Files.createTempDirectory("lv-tailor-route-").resolve("journal.nbt");var journal=new AtomicReference<>(new CustodyJournal(path));var id=journal.get().issue();
+      NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+      NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
+      for(int x=-2;x<=28;x++)for(int z=-3;z<=3;z++){w.setBlockState(a.add(x,-1,z),Blocks.STONE.getDefaultState());w.setBlockState(a.add(x,0,z),Blocks.AIR.getDefaultState());w.setBlockState(a.add(x,1,z),Blocks.AIR.getDefaultState());}
+      w.setBlockState(a,Blocks.BARREL.getDefaultState());w.setBlockState(b,Blocks.BARREL.getDefaultState());w.setBlockState(a.west(),Blocks.RED_BED.getDefaultState());w.setBlockState(station,Blocks.LOOM.getDefaultState());
+      NativeInventories.at(w,a).setStack(0,original.copy());staff.work.putLong("station",station.asLong());SettlementState.get(w).towns.add(town);
+      callback.set(()->{
       if(finished.get())return;
       try{
         c.assertTrue(c.getTick()<740,"Physical route must finish without teleporting worker or items");
         if(!began.get()){
-          if(w.getEntity(staff.getUuid())!=staff){if(!staff.isRemoved()&&w.shouldTickEntity(a))w.spawnEntity(staff);return;}
+          if(!spawned.get()){
+            if(tickets.keySet().stream().anyMatch(pos->!w.shouldTickEntity(pos.getStartPos())||!w.getChunkManager().isTickingFutureReady(pos.toLong())))return;
+            if(!staff.isRemoved()&&w.shouldTickEntity(a)){
+              c.assertTrue(w.spawnEntity(staff),"Native spawn must accept Tailor route actor");spawned.set(true);
+            }
+            return;
+          }
+          if(w.getEntity(staff.getUuid())!=staff)return;
           TailorService.ready(w,order,true);ServiceEngine.store(w,a,staff);
           var adapter=new NativeStoreCustody(w,id,journal.get());var r=adapter.prepare(a,0,b,0);TailorRecipe.prepare(w,r,order);NativeCustody.begin(id,r,journal.get()::put,adapter);began.set(true);return;
         }
@@ -92,7 +119,14 @@ public class TailorDeliveryGameTests implements FabricGameTest {
           NativeInventories.at(w,endpoint).removeStack(0);for(int n=0;n<3;n++)NativeCustody.recover(id,r,false,journal.get()::put,new NativeStoreCustody(w,id,journal.get()));
           c.assertTrue(NativeInventories.at(w,endpoint).getStack(0).isEmpty(),"Collected output never replays after terminal recovery");new NativeStoreCustody(w,id,journal.get()).retire(r);cleanup.run();c.complete();
         }
-      }catch(Throwable ex){cleanup.run();throw new AssertionError("Tailor route "+mode+" failed",ex);}
-    });
+      }catch(Throwable ex){
+        try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=ex)ex.addSuppressed(fault);}
+        throw new AssertionError("Tailor route "+mode+" failed",ex);
+      }
+      });
+    }catch(Exception|Error setupFailure){
+      try{cleanup.run();}catch(RuntimeException|Error fault){if(fault!=setupFailure)setupFailure.addSuppressed(fault);}
+      throw setupFailure;
+    }
   }
 }
