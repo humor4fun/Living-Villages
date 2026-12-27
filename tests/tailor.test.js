@@ -309,7 +309,7 @@ test('Actual workforce service scheduling retains walking guides across another 
  const source={...stand,x:stand.x-2},target=tailorDestinations(f.v).find(d=>d.kind==='clinic'),c={kind:'banner',color:'blue',pattern:'black_border'};
  const from=f.chest(source),to=f.chest(target.at);to.isValid=true;from.setItem(0,new Bundle(Object.entries(textileRecipe(c).inputs).map(([id,n])=>new Item(id,n)),{'foreign:opaque':'runtime'},'living_villages:tailor_carrier'));to.setItem(26,new Bundle([],{},'living_villages:tailor_carrier'));
  for(const p of [source,target.at])for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){f.read({...p,x:p.x+x,z:p.z+z}).setType('minecraft:air');f.read({...p,x:p.x+x,z:p.z+z,y:p.y+1}).setType('minecraft:air');f.read({...p,x:p.x+x,z:p.z+z,y:p.y-1}).setType('minecraft:stone');}
- const resident={id:f.actor.id,kind:'custom',role:'tailor',home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};f.v.residents=[resident];
+ const resident={id:f.actor.id,kind:'custom',role:'tailor',manualRole:true,home:{building:home.building,bed:home.bed},work:{building:'tailor:workshop_home',slot:String(site.slot)}};f.v.residents=[resident];
  const bag=f.actor.inventory;bag.moveItem=(n,slot,dest)=>{const item=bag.getItem(n);assert(!dest.getItem(slot));dest.setItem(slot,item);bag.setItem(n,undefined);};
  const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
  const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false});w.api.put({...w.getJob(f.v,resident),store:source});
@@ -324,7 +324,7 @@ test('Actual workforce service scheduling retains walking guides across another 
   // Mock engine integrates a small AI walking step AFTER the real runtime tick.
   const dx=guide.location.x-before.x,dz=guide.location.z-before.z,distance=Math.hypot(dx,dz),delta=Math.min(1.5,distance);if(distance){f.actor.location={x:before.x+dx/distance*delta,y:guide.location.y,z:before.z+dz/distance*delta};steps++;}
  }
- assert(observedGuide,'A retained live native guide must exist after service scheduling');assert(steps>5,'No instant hop to remote endpoint');assert.equal(w.services.records.get('runtime-route').state,'completed');assert.equal(from.getItem(0),undefined);assert.equal(to.getItem(0).getDynamicProperty('foreign:opaque'),'runtime');assert.deepEqual(inside(to)[0].data.patterns,[{color:'black',pattern:'border'}]);
+ assert(observedGuide,'A retained live native guide must exist after service scheduling');assert(steps>5,'No instant hop to remote endpoint');assert.equal(w.services.records.get('runtime-route').state,'completed');assert.equal(from.getItem(0),undefined);assert.equal(to.getItem(0).getDynamicProperty('foreign:opaque'),'runtime');assert.deepEqual(inside(to)[0].data.patterns,[{color:'black',pattern:'border'}]);for(let n=0;n<4;n++){f.r.absoluteTime+=20;w.tick();}assert.equal(resident.role,'tailor','An explicitly assigned Tailor remains available for the next commission');assert.deepEqual(resident.work,{building:'tailor:workshop_home',slot:String(site.slot)});
 });
 test('A full or edited Tailor inventory after payment retains its source batch until real native pickup can fit',()=>{
  const f=deliveryFixture();f.step(3);assert(f.from.getItem(0).getDynamicProperty('living_villages:tailor_batch'));
