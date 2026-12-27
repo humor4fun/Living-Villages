@@ -20,8 +20,8 @@ for(const [i,role] of roles.entries()) {
 const navigation=Array.from({length:WORKER.active},(_,i)=>"living_villages:worker_nav_"+i);
 const surveyNavigation=Array.from({length:WORKER.active},(_,i)=>surveyNavigationEvent(i)),allNavigation=[...navigation,...surveyNavigation];
 for(let i=0;i<WORKER.active;i++){
- const name=navigation[i];groups[name]={"minecraft:behavior.follow_mob":{priority:3,filters:{test:"is_family",subject:"other",value:guideFamily(i)},preferred_actor_type:WORKER_GUIDE,search_range:64,speed_multiplier:1,stop_distance:1}};
- const survey=surveyNavigation[i];groups[survey]={"minecraft:behavior.follow_mob":{...groups[name]["minecraft:behavior.follow_mob"],stop_distance:SURVEY_STOP_DISTANCE}};
+ const name=navigation[i];groups[name]={"minecraft:follow_range":{value:64,max:64},"minecraft:behavior.follow_mob":{priority:3,filters:{test:"is_family",subject:"other",value:guideFamily(i)},preferred_actor_type:WORKER_GUIDE,search_range:64,speed_multiplier:1,stop_distance:1}};
+ const survey=surveyNavigation[i];groups[survey]={"minecraft:follow_range":{value:64,max:64},"minecraft:behavior.follow_mob":{...groups[name]["minecraft:behavior.follow_mob"],stop_distance:SURVEY_STOP_DISTANCE}};
  events[name]={remove:{component_groups:[...allNavigation,"living_villages:work","living_villages:home","living_villages:gather",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)]},add:{component_groups:[name]}};
  events[survey]={remove:{component_groups:[...allNavigation,"living_villages:work","living_villages:home","living_villages:gather",...Object.keys(JOBS).map(r=>"living_villages:work_"+r)]},add:{component_groups:[survey]}};
 }

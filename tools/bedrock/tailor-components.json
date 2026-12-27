@@ -749,7 +749,7 @@
     {
       "path": "packs/living_villages_bp/entities/pillager_resident.json",
       "target": "behavior/entities/pillager_resident.json",
-      "sha256": "a4cedd2d590e39ce3e3ac85bf66b98734d634a06eeb1ee4461b6afd049e0b429"
+      "sha256": "843dc80300bdf343bf015afcd824b89f00c63db36fb5381c5e9fabbc1d3b1771"
     },
     {
       "path": "packs/living_villages_bp/entities/pump_packet.json",
@@ -779,7 +779,7 @@
     {
       "path": "packs/living_villages_bp/entities/resident.json",
       "target": "behavior/entities/resident.json",
-      "sha256": "a4c50c056b380c017bd5a31450243bb3b43b6705b5171ba1e3f3f5a77733e909"
+      "sha256": "026d058c1910d24e8813045311c5278fc599ad351edee0c34c06aad31ea85251"
     },
     {
       "path": "packs/living_villages_bp/entities/worker_guide.json",
