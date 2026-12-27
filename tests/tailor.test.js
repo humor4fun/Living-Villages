@@ -7,6 +7,21 @@ import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/se
 import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
+import {waitForLoadedBlocks} from './native/loaded-blocks.js';
+
+test('Native fixture loading waits for missing interior and negative-edge blocks despite loaded corners',async()=>{
+ const positions=[{x:0,y:100,z:0},{x:60,y:100,z:30},{x:16,y:100,z:16},{x:-2,y:100,z:-5}],seen=[];let ticks=0;
+ const dimension={getBlock:p=>{seen.push({...p});return p.x===16&&ticks<2||p.x<0&&ticks<3?undefined:{};}};
+ await waitForLoadedBlocks(dimension,positions,async()=>{ticks++;},4);
+ assert.equal(ticks,3);assert(positions.every(p=>seen.some(q=>q.x===p.x&&q.y===p.y&&q.z===p.z)));
+ assert.equal(seen.filter(p=>p.x===16).length,3,'Missing interior is rechecked rather than skipped');
+});
+
+test('Native fixture loading has a finite wait and exact missing-block diagnostic',async()=>{
+ const positions=[{x:0,y:100,z:0},{x:-2,y:101,z:-5}];let ticks=0;
+ await assert.rejects(waitForLoadedBlocks({getBlock:p=>p.x<0?undefined:{}},positions,async()=>{ticks++;},3),/after 3 ticks: -2,101,-5/);
+ assert.equal(ticks,3);await assert.rejects(waitForLoadedBlocks({},[],async()=>{},3),/Invalid native fixture/);
+});
 
 // Mock engine contract only. Real native layer/auxiliary decoding needs BDS/Java server evidence.
 class Item extends SupplyItem {

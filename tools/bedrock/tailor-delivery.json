@@ -540,9 +540,14 @@
       "sha256": "27cc8aee9a5e425fb92b28f740206e54843bfc98dcc79505f4da207bba6986a4"
     },
     {
+      "path": "tests/native/loaded-blocks.js",
+      "target": "tests/native/loaded-blocks.js",
+      "sha256": "aa6600ea65d888221b1c98b65d22264d8bfe2c197410bfd3d6a6bae3a8691d51"
+    },
+    {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "d0dc5bcbf4bb1d0b8bdd43f8b7124b7a833991647577a043a3bb26d2c8cc87e7"
+      "sha256": "a5063178712932eaf35ce3cd50d1f5c657abf5c8df73624800b99c2d1beb3433"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",

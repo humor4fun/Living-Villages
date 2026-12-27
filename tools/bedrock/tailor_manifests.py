@@ -10,7 +10,7 @@ from pathlib import Path
 import subprocess
 
 ROOT=Path(__file__).resolve().parents[2]
-FILES=['tests/native/tailor-bedrock-fixture.js','tests/native/tailor-delivery-bedrock.js','tests/native/tailor-restart-bedrock.js','tests/native/tailor-components-bedrock.js']
+FILES=['tests/native/tailor-bedrock-fixture.js','tests/native/tailor-delivery-bedrock.js','tests/native/tailor-restart-bedrock.js','tests/native/tailor-components-bedrock.js','tests/native/loaded-blocks.js']
 ROUTE=['tailor_native_pickup_walk_sealed_arrival_and_collection_no_replay','tailor_native_reinit_and_replacement_require_explicit_endpoint_reapproval','tailor_native_full_destination_retains_paid_transit_batch','tailor_native_transit_cancellation_physically_returns_paid_carrier']
 SPECS=[('tailor-delivery.json','feature',FILES[1],ROUTE,[],False),('tailor-restart.json','restart',FILES[2],['tailor_paid_transit_checkpoint_before_process_exit'],['tailor_paid_native_transit_survives_process_restart_once','tailor_worker_death_preserves_one_actual_native_drop_without_replay'],'lifecycle'),('tailor-components.json','feature',FILES[3],['tailor_all_native_beds_and_banner_layers_saved_for_independent_inspection'],[],True)]
 def sha(path):return hashlib.sha256(Path(path).read_bytes()).hexdigest()

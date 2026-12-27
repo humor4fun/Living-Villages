@@ -4,6 +4,7 @@ import {createWorkforce} from '../../packs/living_villages_bp/scripts/workforce-
 import {tailorDestinations,sealTailorDestination} from '../../packs/living_villages_bp/scripts/tailor-delivery.js';
 import {workplacesFor} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {housingSlots} from '../../packs/living_villages_bp/scripts/housing.js';
+import {waitForLoadedBlocks} from './loaded-blocks.js';
 // Register the real production custom block component before native pack startup.
 installLightPaver({world,system});
 export const check=(value,text)=>{if(!value)throw Error(text);};
@@ -11,23 +12,28 @@ export const tick=()=>new Promise(resolve=>system.runTimeout(resolve,1));
 export const inventory=item=>item.getComponent('minecraft:inventory')?.container;
 export async function createFixture(probe,mode,offset=0,{local=false,queue=true}={}){
   const dimension=world.getDimension('overworld'),origin={x:offset,y:100,z:0};
-  dimension.runCommand(`tickingarea add circle ${offset+24} 100 12 3 lv_tailor_${mode} true`);
-  for(let attempt=0;attempt<80;attempt++){await tick();if(dimension.getBlock(origin)&&dimension.getBlock({x:offset+60,y:100,z:30}))break;if(attempt===79)throw Error('Complete native fixture area did not load');}
   if(mode==='arrival')for(const id of ['living_villages:hostile_spawn_site','living_villages:victory_monument'])for(let slot=0;slot<128;slot++){
     const states=BlockPermutation.resolve(id,{'living_villages:identity':slot%16,'living_villages:identity_high':Math.floor(slot/16)}).getAllStates();
     check(states['living_villages:identity']+16*states['living_villages:identity_high']===slot,'All 128 legacy marker palette values must be native-representable');
   }
   const at=(p,x=0,y=0,z=0)=>({x:p.x+x,y:p.y+y,z:p.z+z});
-  const set=(p,id)=>dimension.getBlock(p).setPermutation(BlockPermutation.resolve(id));
+  const set=(p,id)=>{const block=dimension.getBlock(p);check(block,`Native fixture block became unavailable: ${p.x},${p.y},${p.z}`);block.setPermutation(BlockPermutation.resolve(id));};
   // Private, separately admitted disposable world only. Never a player world.
   const buildings=[{id:'tailor',variant:'workshop_home',origin,decorVersion:0},{id:'doctor',variant:'clinic',origin:at(origin,30),decorVersion:3}];
   const v={id:'tailor-native-delivery-'+mode,name:'Native route fixture',palette:{wood:'oak'},center:origin,completed:buildings,residents:[]};
   const site=workplacesFor(buildings[0]).find(s=>s.role==='tailor'),stand=at(origin,site.x,site.y,site.z),loom=at(origin,site.station.x,site.station.y,site.station.z);
   const nearby=at(stand,2,0,0);const target=local?tailorDestinations(v,[nearby]).find(d=>d.kind==='housing'&&d.at.x===nearby.x&&d.at.y===nearby.y&&d.at.z===nearby.z):tailorDestinations(v).find(d=>d.kind==='clinic');check(target,'Real clinic catalog container required');
   const source=at(stand,-2,0,0);
-  for(let x=-2;x<=60;x++)for(let z=-5;z<=30;z++){set(at(origin,x,site.y-1,z),'minecraft:stone');set(at(origin,x,site.y,z),'minecraft:air');set(at(origin,x,site.y+1,z),'minecraft:air');}
-  set(loom,'minecraft:loom');const home=housingSlots(buildings)[0];const bed={x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};set(bed,'minecraft:bed');set(at(bed,0,0,1),'minecraft:bed');
-  for(const p of [source,target.at]){set(p,'minecraft:barrel');for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){set(at(p,x,-1,z),'minecraft:stone');set(at(p,x,0,z),'minecraft:air');set(at(p,x,1,z),'minecraft:air');}}
+  const writes=[],plan=(p,id)=>writes.push({p,id});
+  for(let x=-2;x<=60;x++)for(let z=-5;z<=30;z++){plan(at(origin,x,site.y-1,z),'minecraft:stone');plan(at(origin,x,site.y,z),'minecraft:air');plan(at(origin,x,site.y+1,z),'minecraft:air');}
+  plan(loom,'minecraft:loom');const home=housingSlots(buildings)[0];const bed={x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};plan(bed,'minecraft:bed');plan(at(bed,0,0,1),'minecraft:bed');
+  for(const p of [source,target.at]){plan(p,'minecraft:barrel');for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]]){plan(at(p,x,-1,z),'minecraft:stone');plan(at(p,x,0,z),'minecraft:air');plan(at(p,x,1,z),'minecraft:air');}}
+  const locations=writes.map(w=>w.p),xs=locations.map(p=>p.x),zs=locations.map(p=>p.z);
+  // A rectangle includes negative edges and interior chunks that a corner-only
+  // readiness check and a circular ticking area do not establish as available.
+  dimension.runCommand(`tickingarea add ${Math.min(...xs)} 100 ${Math.min(...zs)} ${Math.max(...xs)} 100 ${Math.max(...zs)} lv_tailor_${mode} true`);
+  await waitForLoadedBlocks(dimension,locations,tick);
+  for(const {p,id}of writes)set(p,id);
   const actor=dimension.spawnEntity('living_villages:resident',{x:stand.x+.5,y:stand.y,z:stand.z+.5});actor.triggerEvent('living_villages:job_tailor');
   v.residents.push({id:actor.id,kind:'custom',role:'tailor',home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
   const make=()=>createWorkforce({world,system,ItemStack,BlockPermutation,getVillages:()=>[v],save:()=>{},roads:{all:()=>[]},protectedAt:()=>false});let workforce=make();workforce.init();workforce.configure(v,{enabled:true,automatic:false,...(local?{public:[target.at]}:{})});const job=workforce.getJob(v,v.residents[0]);workforce.api.put({...job,store:source});
