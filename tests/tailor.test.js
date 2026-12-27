@@ -244,6 +244,18 @@ function deliveryFixture(kind='commission'){
  return {...f,to,bag,step,reload,order:()=>f.records.get(f.request.id),approve:()=>service.approveDelivery(f.request.id),cancel:()=>service.cancel(f.request.id),walking:()=>walking,arrive:()=>{assert(walking);f.actor.location={x:walking.x+.5,y:walking.y,z:walking.z+.5};},breakLoom:()=>{loom=false;}};
 }
 import {tailorDestinations,sealTailorDestination,resolveTailorDelivery,tailorTravel,TAILOR_SEAL} from '../packs/living_villages_bp/scripts/tailor-delivery.js';
+test('Tailor access uses an already reachable safe face and otherwise walks to the nearest standing center',()=>{
+ const f=workerFixture();f.r.terrain=p=>p.y<64?'minecraft:stone':'minecraft:air';const at={x:2,y:64,z:2},moves=[];f.actor.location={x:.5,y:64,z:2.5};
+ tailorTravel({actor:f.actor,at,read:f.read,go:p=>moves.push(p)});assert.deepEqual(moves,[],'Standing west of the store must not force a walk around to its east face');
+ f.actor.location={x:-5.5,y:64,z:2.5};const before={...f.actor.location};assert.throws(()=>tailorTravel({actor:f.actor,at,read:f.read,go:p=>moves.push(p)}),/carrying/);assert.deepEqual(moves,[{x:1,y:64,z:2}]);assert.deepEqual(f.actor.location,before,'Only native navigation may move the worker');
+});
+test('Tailor nearest approach still rejects blocked, unsupported and unloaded standing cells',()=>{
+ const f=workerFixture();f.r.terrain=p=>p.y<64?'minecraft:stone':'minecraft:air';const at={x:2,y:64,z:2},moves=[];f.actor.location={x:-5.5,y:64,z:2.5};f.read({x:1,y:64,z:2}).setType('minecraft:stone');
+ assert.throws(()=>tailorTravel({actor:f.actor,at,read:f.read,go:p=>moves.push(p)}),/carrying/);assert.deepEqual(moves,[{x:2,y:64,z:3}]);moves.length=0;
+ for(const [x,z]of [[1,0],[-1,0],[0,1],[0,-1]])f.read({x:at.x+x,y:63,z:at.z+z}).setType('minecraft:air');
+ assert.throws(()=>tailorTravel({actor:f.actor,at,read:f.read,go:p=>moves.push(p)}),/loaded clear standing space/);assert.deepEqual(moves,[]);
+ assert.throws(()=>tailorTravel({actor:f.actor,at,read:()=>undefined,go:()=>assert.fail('Unloaded access cannot dispatch')}),/loaded clear standing space/);
+});
 for(const kind of ['housing','clinic','commission'])test(`Selected ${kind} destination requires actual pickup, walking and sealed native admission`,()=>{
  const f=deliveryFixture(kind);f.step(7);assert.equal(f.order().state,'prepared');assert.equal(f.from.getItem(0),undefined);assert(f.bag.getItem(0));assert.equal(f.to.getItem(0),undefined);assert(f.walking());
  const original=f.bag.getItem(0);assert.equal(original.getDynamicProperty('foreign:opaque'),'retained');assert.equal(original.nameTag,'Commission bag');f.breakLoom();f.step(3);assert.equal(f.to.getItem(0),undefined,'ticks alone cannot teleport cargo');

@@ -472,7 +472,7 @@
     {
       "path": "packs/living_villages_bp/scripts/tailor-delivery.js",
       "target": "packs/living_villages_bp/scripts/tailor-delivery.js",
-      "sha256": "5434ce5c080aad18ba93d291e06bc34056fc4f38e1868cca9e555c443343bc23"
+      "sha256": "c3fdb68465824e10130499d393eecb162f0ede129cfc34b341031c0624d6b499"
     },
     {
       "path": "packs/living_villages_bp/scripts/tailor.js",
@@ -557,7 +557,7 @@
     {
       "path": "tests/native/tailor-components-bedrock.js",
       "target": "tests/native/tailor-components-bedrock.js",
-      "sha256": "ccd9d2a51713f46a5d63e9a570286ce8f65ce4677c995418a2e1177bcf2f8767"
+      "sha256": "22054e1cb3644c0d6c4efa03d3c9c4d24b106ea58a3c8ee82313aa6f62a05132"
     },
     {
       "path": "tests/native/tailor-delivery-bedrock.js",

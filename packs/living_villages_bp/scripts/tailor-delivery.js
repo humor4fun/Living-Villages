@@ -37,12 +37,15 @@ export function requireTailorSeal(inv,d){
 }
 export function tailorTravel({actor,at,read,go}){
  if(!actor?.isValid)throw Error('Tailor absent or unloaded; native carrier retained');
+ const approaches=[];
  for(const [x,z] of [[1,0],[-1,0],[0,1],[0,-1]]){
   const p={x:at.x+x,y:at.y,z:at.z+z};
   if(read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&hasStandingSupport(read({...p,y:p.y-1}))){
-   if(workerDistance(actor.location,p)<=2)return;
-   go(p);throw Error('Tailor carrying the native batch to '+workerKey(at));
+   approaches.push({point:p,distance:workerDistance(actor.location,{x:p.x+.5,y:p.y,z:p.z+.5})});
   }
  }
- throw Error('Delivery store needs a loaded clear standing space');
+ if(!approaches.length)throw Error('Delivery store needs a loaded clear standing space');
+ approaches.sort((a,b)=>a.distance-b.distance);
+ if(approaches[0].distance<=2)return;
+ go(approaches[0].point);throw Error('Tailor carrying the native batch to '+workerKey(at));
 }
