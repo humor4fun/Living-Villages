@@ -25,6 +25,9 @@
           "minecraft:undyed_shulker_box"
         ]
       },
+      "minecraft:storage_weight_limit": {
+        "max_weight_limit": 64
+      },
       "minecraft:bundle_interaction": {
         "num_viewable_slots": 12
       }

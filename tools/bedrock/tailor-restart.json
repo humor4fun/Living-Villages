@@ -547,7 +547,7 @@
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "7e5e6eab579ef9d6538d0a8aaf25d0af7eb38bf386de87bb8112325b72bb209b"
+      "sha256": "83568a103af7616af10819eac1975396af9e11f588324cc3f9431fa221d3bdeb"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",
@@ -804,7 +804,7 @@
     {
       "path": "packs/living_villages_bp/items/tailor_carrier.json",
       "target": "behavior/items/tailor_carrier.json",
-      "sha256": "08a2303edf5a20de84edc9a6ba0f84fbcd564e28dc4689ea0a341a0e64cc90bc"
+      "sha256": "cb6ad693d8925c447d7f1d31a86402b90baeed58591222221c7fcb7506269631"
     },
     {
       "path": "packs/living_villages_bp/items/upgrade_drill_bit.json",

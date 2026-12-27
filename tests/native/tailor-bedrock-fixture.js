@@ -62,6 +62,7 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   phase='original native carrier inventory';let cargo;
   try{cargo=inventory(carrier);}catch(error){await diagnoseEmptyItemInventories(from);throw error;}
   check(cargo,'Real native carrier inventory API required');
+  check(cargo.size===64&&inventory(carrier.clone())?.size===64,'Native original and detached carrier clone require the declared 64 slots');
   phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);}
   phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
