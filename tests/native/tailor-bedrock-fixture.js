@@ -72,7 +72,15 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
       base.setPermutation(BlockPermutation.resolve('minecraft:stone'));
       for(const [id,expected]of [['minecraft:stone',true],['minecraft:air',false],['minecraft:farmland',false],['minecraft:oak_fence',false],['minecraft:water',false]]){
         block.setPermutation(BlockPermutation.resolve(id));check(block.typeId===id,'Native support regression must retain its actual block');
-        check(hasStandingSupport(block)===expected,`Actual native support classification failed: ${id}`);
+        const actual=hasStandingSupport(block);
+        if(actual!==expected){
+          console.warn('[Tailor native support failure] '+JSON.stringify({id,expected,actual,location:block.location,dimension:block.dimension?.id,rayAPI:typeof block.dimension?.getBlockFromRay,phase:'same-tick'}));
+          diagnoseStandingSpaces(dimension,[{x:p.x-1,y:p.y+1,z:p.z}]);
+          await tick();
+          console.warn('[Tailor native support failure] '+JSON.stringify({id,expected,actual:hasStandingSupport(block),location:block.location,dimension:block.dimension?.id,phase:'next-tick-diagnostic-only'}));
+          diagnoseStandingSpaces(dimension,[{x:p.x-1,y:p.y+1,z:p.z}]);
+        }
+        check(actual===expected,`Actual native support classification failed: ${id}`);
       }
     }finally{try{block.setPermutation(before);}finally{base.setPermutation(baseBefore);}}
   }
