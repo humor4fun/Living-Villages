@@ -218,7 +218,7 @@ export function createWorkforce(options){
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
    const order=orders.length?orders[Math.floor(now/WORKER.interval)%orders.length]:null,serviceStaff=order?.staff;
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
-   const roster=schedule(eligible,WORKER.active),upcoming=new Set(serviceStaff?[serviceStaff]:[]);
+   const roster=[...schedule(eligible,WORKER.active)],upcoming=new Set(serviceStaff?[serviceStaff]:[]);
    for(const {r}of roster)if(upcoming.size<WORKER.active&&r.kind==='custom'&&r.role!=='citizen')upcoming.add(r.id);
    // Keep continuing native paths. Free unscheduled guides before allocating a
    // new service slot, then release any guide not actually used this interval.
