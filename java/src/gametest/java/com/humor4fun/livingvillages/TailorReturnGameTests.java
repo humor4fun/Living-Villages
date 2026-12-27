@@ -193,8 +193,11 @@ public class TailorReturnGameTests implements FabricGameTest {
   private static void faults(Fixture f,String mode)throws Exception{
     // First settle the initial paid record; each iteration then has its own checked issuance/WAL.
     f.reclaim();f.collectAndCheck();
+    // Chunk snapshots and the journal deliberately expose different actual IO boundaries.
+    var boundaries=mode.equals("physical")?List.of("write","sync","directory-force","read")
+        :List.of("pending-write","pending-read","file-force","rename","directory-force");
     for(String stage:mode.equals("physical")?List.of("source","admission"):List.of("intent","terminal"))
-      for(String boundary:List.of("write","sync","directory-force","read"))for(boolean after:List.of(false,true)){
+      for(String boundary:boundaries)for(boolean after:List.of(false,true)){
         f.begin(false,!stage.equals("source"));var fired=new AtomicBoolean();var visits=new AtomicInteger();
         CustodyJournal.IOHook fault=(name,post)->{
           if(mode.equals("physical")&&stage.equals("admission"))f.c.assertTrue(NativeInventories.at(f.w,f.a).isEmpty(),"Unproved source refund is never publicly collectible at physical IO boundaries");
@@ -202,7 +205,7 @@ public class TailorReturnGameTests implements FabricGameTest {
         };
         if(mode.equals("wal"))f.journal=new CustodyJournal(f.journal.path(),fault);
         try{TailorReturn.reclaim(f.player,f.id,f.journal,mode.equals("physical")?fault:(name,post)->{});}catch(java.io.IOException expected){}
-        f.c.assertTrue(fired.get(),"Actual selected physical/WAL checked IO boundary executed");
+        f.c.assertTrue(fired.get(),"Actual selected "+mode+" "+stage+" "+boundary+" after="+after+" checked IO boundary executed; matching visits="+visits.get());
         // Restore only actual saved participants; never save a faulted live after-image first.
         f.reread();f.reclaim();f.collectAndCheck();
       }
