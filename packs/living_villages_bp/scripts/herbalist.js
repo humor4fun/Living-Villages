@@ -2,6 +2,7 @@ import {workerItem} from './worker-stores.js';
 import {farmerHoused} from './farmer-plan.js';
 import {workplacesFor} from './jobs.js';
 import {herbalSiteFacts} from './herbalist-sites.js';
+import {blueprint} from './blueprints.js';
 export {herbalSiteFacts};
 import {workerDistance} from './worker-catalog.js';
 
@@ -33,8 +34,12 @@ export function herbalPackage(o,original,ItemStack){
 }
 export function recoverHerbal(o,{from,to,validate=()=>{}}){
  const tagged=i=>bundle(i)&&i.getDynamicProperty(HERBAL_BATCH)===o.id;
- for(let n=0;n<to.size;n++)if(tagged(to.getItem(n)))return {state:'completed',reason:'Clinic recipe delivered in the original native bundle'};
- let input=-1;for(let n=0;n<from.size;n++)if(tagged(from.getItem(n))){input=n;break;}
+ const inputs=[],outputs=[];
+ for(let n=0;n<from.size;n++)if(tagged(from.getItem(n)))inputs.push(n);
+ for(let n=0;n<to.size;n++)if(tagged(to.getItem(n)))outputs.push(n);
+ if(inputs.length+outputs.length>1)throw Error('Ambiguous duplicate Herbalist batch markers; preserve all kits and inspect the original input and clinic stores');
+ if(outputs.length)return {state:'completed',reason:'Clinic recipe delivered in the original native bundle'};
+ const input=inputs[0]??-1;
  if(input<0)return {state:'cancelled',reason:'No retained native batch: unspent bundle or paid bundle collected; no replay'};
  if(o.cancelRequested)return {state:'cancelled',reason:'Paid remedy remains in the input bundle; no guessed refund or replay'};
  validate();let output=-1;for(let n=0;n<to.size;n++)if(!to.getItem(n)){output=n;break;}
@@ -52,6 +57,7 @@ export function prepareHerbal({o,from,to,slot,ItemStack,ready}){
  }};
 }
 export function herbalStation(v,job,read){
+ if(!job)throw Error('Load the assigned Herbalist work record');
  const r=v?.residents.find(r=>r.id===job.id),b=v?.completed.find(b=>b.id+':'+b.variant===r?.work?.building);
  if(r?.role!=='herbalist'||!farmerHoused(v,job.id,read))throw Error('Herbalist needs a loaded intact assigned home bed');
  if(!b||!['doctor','greenhouse'].includes(b.id))throw Error('Assign Herbalist to an herb room or greenhouse');
@@ -62,7 +68,9 @@ export function herbalStation(v,job,read){
  const absolute=p=>({x:b.origin.x+p.x,y:b.origin.y+p.y,z:b.origin.z+p.z});
  const at=absolute(s.station),stand=absolute(s);
  if(read(at)?.typeId!==s.stationType)throw Error('Restore/load assigned Herbalist preparation fixture');
- for(const p of fact.shell)if(!read(absolute(p))||read(absolute(p)).isAir)throw Error('Restore/load the original herb room floor, walls and ceiling');
+ const plan=blueprint(b.id,b.variant,b.palette,b.layoutSeed??0,b.decorVersion??0);
+ const types=new Map(plan.blocks.map(p=>[`${p.x},${p.y},${p.z}`,p.type]));
+ for(const p of fact.shell)if(read(absolute(p))?.typeId!==types.get(`${p.x},${p.y},${p.z}`))throw Error('Restore/load the original herb room floor, walls and ceiling');
  if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!read({...stand,y:stand.y-1})?.isSolid)throw Error('Clear Herbalist workstation standing space');
  return {at,stand};
 }

@@ -218,7 +218,7 @@ final class ServiceCustody {
             // A paid Miller can be displaced while its station/output is
             // unavailable. Request approach again without starting a new debit;
             // the same attendance check still gates publishing retained flour.
-            if(HerbalRecipe.supports(r.getString("recipe"))) HerbalistService.ready(w,order,true); else if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
+            if(HerbalRecipe.supports(r.getString("recipe"))) HerbalistService.ready(w,order,false); else if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,

@@ -53,6 +53,7 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   if([...records.values()].some(t=>t.staff===o.staff&&!terminal.has(t.state)))throw Error("Assigned staff already has a service order");
   if([...records.values()].filter(t=>t.village===o.village).length>=32)throw Error("Service order history is full (32); archive finished orders first");
   if(PROCESSING[o.service]&&PROCESSING[o.service].role!==o.role)throw Error('Choose assigned staff for the selected processing recipe');
+  if(herbalService(o.service)&&o.role!=='herbalist')throw Error('Choose an assigned Herbalist for clinic recipe supplies');
   if(!SERVICE_DEFINITIONS[o.service]||o.definition!==1)throw Error("Service recipe is not registered");
   return save({...o,...((bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service))?{bedrockCustody:2}:{}),...(bakeryBatch(o.service)?{bakeryLedger:{phase:'staging',paid:0}}:{}),version:1,progress:0,state:"queued",reason:"Waiting for assigned staff",reservation:null});
  }

@@ -42,7 +42,9 @@ test('One owned Herbalist economic profile retains both actual recipe services a
  }
  assert(!supplyNode('service:planned:profession:herbalist'),'Do not retain a conflicting planned owner for the implemented limited scope');
  for(const text of ['4 native honey bottles','1 native mushroom stew','Poison only','hungry survival player','Flowers do not multiply','retain metadata','Free basic clinic care stays free','expanded Healer treatment remains planned'])assert(html.includes(text),text);
- for(const id of ['service:planned:profession:healer','service:planned:profession:miller','service:planned:building:doctor'])assert.equal(supplyNode(id).planned,true,id);
+ for(const id of ['service:planned:profession:healer','service:planned:building:doctor'])assert.equal(supplyNode(id).planned,true,id);
+ assert(!supplyNode('service:planned:profession:miller'),'Keep the merged real Miller service implemented');
+ assert.equal(supplyNode('service:miller_flour').planned,false);
  assert.equal(supplyNode('service:clinic').planned,false);assert.deepEqual(supplyNode('service:clinic').inputs,[],'Basic care remains free');
 });
 test('Herbalist profiles still reject missing or competing owned services instead of selecting one silently',()=>{

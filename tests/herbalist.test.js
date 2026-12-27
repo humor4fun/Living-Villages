@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {HERBAL_RECIPES,herbalPackage,herbalContext,herbalSiteFacts,herbalStation,clinicDestination} from '../packs/living_villages_bp/scripts/herbalist.js';
+import {HERBAL_RECIPES,HERBAL_BATCH,herbalPackage,recoverHerbal,herbalContext,herbalSiteFacts,herbalStation,clinicDestination} from '../packs/living_villages_bp/scripts/herbalist.js';
 import {createServiceOrders} from '../packs/living_villages_bp/scripts/service-orders.js';
 import {createNativeServiceAdapter} from '../packs/living_villages_bp/scripts/service-native.js';
 import {workerFixture,SupplyItem} from './worker-fixtures.mjs';
@@ -8,6 +8,7 @@ import {IngredientBundle} from './baker-bundle-fixtures.mjs';
 import {workplacesFor} from '../packs/living_villages_bp/scripts/jobs.js';
 import {blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
+import {PALETTES} from '../packs/living_villages_bp/scripts/palettes.js';
 
 // Real bundle weight matters: a nonstackable stew fills the entire bundle.
 class RecipeBundle extends IngredientBundle {
@@ -52,6 +53,11 @@ test('Native bundle replacement and transfer failures before/after write retain 
   const f=fixture(),s=f.engine();s.enqueue(f.request);const original=f.from[method].bind(f.from);f.from[method]=(...args)=>{if(after)original(...args);throw Error('native interruption');};f.run(s);f.from[method]=original;f.run(f.reload());const actual=totals(f.from,f.to);assert(actual['minecraft:honey_bottle']===4||actual['minecraft:honey_block']===1);const snapshot={...actual};f.run(f.reload());assert.deepEqual(totals(f.from,f.to),snapshot);
  }
 });
+test('Clinic recipes reject another profession before recording an order or touching supplies',()=>{
+ const f=fixture(),before=totals(f.from,f.to);
+ assert.throws(()=>f.engine().enqueue({...f.request,role:'baker'}),/assigned Herbalist/);
+ assert.equal(f.records.size,0);assert.deepEqual(totals(f.from,f.to),before);
+});
 test('Full output, removed worker/station/home and paused clinic are actionable unpaid waits',()=>{
  for(const why of ['Herbalist dead','Restore herb room','Home bed missing','Clinic Healer absent','Settlement paused']){const f=fixture(),s=f.engine();s.enqueue(f.request);f.block(why);f.run(s);assert.equal(f.records.get(f.request.id).reason,why);assert.equal(totals(f.from)['minecraft:honey_block'],1);assert.deepEqual(totals(f.to),{});}
  const f=fixture(),s=f.engine();for(let n=0;n<27;n++)f.to.setItem(n,new SupplyItem('minecraft:stone',64));s.enqueue(f.request);f.run(s);assert.equal(totals(f.from)['minecraft:honey_block'],1);assert.match(f.records.get(f.request.id).reason,/full/);
@@ -62,6 +68,19 @@ test('Outer named container, foreign components and unconsumed native contents s
 test('Stew native bundle weight rejects surplus before debit',()=>{
  const original=new RecipeBundle([...inputs('herbal_stew'),new SupplyItem('minecraft:diamond',1)]);assert.throws(()=>herbalPackage({id:'x',service:'herbal_stew'},original,SupplyItem),/capacity|fit/);assert.equal(totals({size:1,getItem:()=>original})['minecraft:bowl'],1);
 });
+test('Duplicate native batch identities pause recovery without selecting or moving any kit',()=>{
+ for(const placement of ['input','output','both'])for(const cancelRequested of [false,true]){
+  const f=fixture(),paid=herbalPackage(f.request,f.from.getItem(0),SupplyItem);
+  f.from.setItem(0,undefined);
+  const first=placement==='output'?f.to:f.from,second=placement==='input'?f.from:f.to;
+  first.setItem(0,paid);second.setItem(1,paid);
+  const before=totals(f.from,f.to);
+  assert.throws(()=>recoverHerbal({...f.request,cancelRequested},{from:f.from,to:f.to}),/Ambiguous duplicate/);
+  assert.deepEqual(totals(f.from,f.to),before);
+  assert.equal(first.getItem(0).getDynamicProperty(HERBAL_BATCH),f.request.id);
+  assert.equal(second.getItem(1).getDynamicProperty(HERBAL_BATCH),f.request.id);
+ }
+});
 test('Paid batch survives output interference/death and cancellation; public collection never replays',()=>{
  for(const collect of [false,true]){const f=fixture(),s=f.engine();s.enqueue(f.request);const move=f.from.moveItem.bind(f.from);let held;
   f.from.moveItem=(...args)=>{if(collect){move(...args);held=f.to.getItem(0);f.to.setItem(0,undefined);}throw Error('unloaded');};f.run(s);f.from.moveItem=move;f.block('Herbalist dead');f.run(f.reload());f.reload().cancel(f.request.id);f.run(f.reload());assert.equal(f.records.get(f.request.id).state,'cancelled');assert.equal(totals(f.from,...(held?[{size:1,getItem:()=>held}]:[]))['minecraft:honey_bottle'],4);assert.deepEqual(totals(f.to),{});
@@ -71,9 +90,9 @@ test('Unsupported bundle API and bare ingredients refuse before writes; stale ou
  for(const item of [new SupplyItem('minecraft:bundle',1),new SupplyItem('minecraft:honey_block',1)]){const f=fixture();f.from.setItem(0,item);const s=f.engine();s.enqueue(f.request);f.run(s);assert.equal(f.records.get(f.request.id).state,'waiting');assert.equal(f.from.getItem(0).typeId,item.typeId);}
  const f=fixture(),plan=f.adapter.prepare(f.request);f.to.setItem(0,new SupplyItem('minecraft:diamond',1));assert.throws(()=>plan.commit(),/output changed/);assert.equal(totals(f.from)['minecraft:honey_block'],1);
 });
-function roomFixture(){
- const f=workerFixture(),b={id:'doctor',variant:'herb_clinic',origin:{x:0,y:63,z:0}};f.v.completed=[b];
- const plan=blueprint(b.id,b.variant);for(const p of plan.blocks)f.read({x:p.x,y:p.y+63,z:p.z}).setType(p.type);
+function roomFixture(options={}){
+ const f=workerFixture(),b={id:'doctor',variant:'herb_clinic',origin:{x:0,y:63,z:0},...options};f.v.completed=[b];
+ const plan=blueprint(b.id,b.variant,b.palette,b.layoutSeed??0,b.decorVersion??0);for(const p of plan.blocks)f.read({x:p.x,y:p.y+63,z:p.z}).setType(p.type);
  const h=housingSlots([b])[0],slot=workplacesFor(b).find(s=>s.role==='herbalist'),healer=workplacesFor(b).find(s=>s.role==='healer');
  const r={id:f.job.id,kind:'custom',role:'herbalist',home:{building:h.building,bed:h.bed},work:{building:'doctor:herb_clinic',slot:slot.slot}};f.v.residents=[r,{id:'healer',role:'healer'}];f.put({...f.job,role:'herbalist'});
  const at={x:slot.station.x,y:slot.station.y+63,z:slot.station.z},stand={x:slot.x,y:slot.y+63,z:slot.z},clinic={x:healer.station.x,y:healer.station.y+63,z:healer.station.z};
@@ -81,11 +100,21 @@ function roomFixture(){
 }
 test('Real herb-room geometry, housing, access, living staff and clinic destination are revalidated',()=>{
  const f=roomFixture();assert.equal(herbalSiteFacts(f.b).length,1);assert.deepEqual(herbalStation(f.v,f.records.get(f.job.id),f.read).at,f.at);
+ assert.throws(()=>herbalStation(f.v,undefined,f.read),/assigned Herbalist work record/);
  const o={source:f.stand,destination:f.destination},args={v:f.v,job:f.records.get(f.job.id),actor:f.actor,read:f.read,go:f.api.go,now:0,o,entity:id=>id==='healer'?f.doctor:f.actor};
  assert.deepEqual(herbalContext(args),f.at);f.doctor.isValid=false;assert.throws(()=>herbalContext(args),/Healer/);f.doctor.isValid=true;
  f.read(f.at).setType('minecraft:air');assert.throws(()=>herbalContext(args),/fixture/);f.read(f.at).setType(workplacesFor(f.b).find(s=>s.role==='herbalist').stationType);
  const shell=herbalSiteFacts(f.b)[0].shell[0],cell={x:shell.x,y:shell.y+63,z:shell.z};f.read(cell).setType('minecraft:air');assert.throws(()=>herbalContext(args),/floor, walls/);
  assert.throws(()=>clinicDestination(f.v,{x:100,y:64,z:100},f.read,args.entity),/clinic chest/);
+});
+test('Herb-room checks retain saved layout/palette and reject solid or fluid wall substitution',()=>{
+ for(const options of [{},{layoutSeed:47,decorVersion:3,palette:PALETTES.desert},{layoutSeed:91,decorVersion:3,palette:PALETTES.taiga}]){
+  const f=roomFixture(options),job=f.records.get(f.job.id);
+  assert.deepEqual(herbalStation(f.v,job,f.read).at,f.at);
+  const shell=herbalSiteFacts(f.b)[0].shell[0],p={x:shell.x,y:shell.y+63,z:shell.z},before=f.read(p).typeId;
+  for(const type of ['minecraft:water','minecraft:diamond_block']){f.read(p).setType(type);assert.throws(()=>herbalStation(f.v,job,f.read),/floor, walls and ceiling/);}
+  f.read(p).setType(before);assert.deepEqual(herbalStation(f.v,job,f.read).at,f.at);
+ }
 });
 test('Registered workforce runs actual Herbalist clinic orders and checks public links again',async()=>{
  const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
@@ -96,7 +125,9 @@ test('Registered workforce runs actual Herbalist clinic orders and checks public
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,upgrades:false,public:[]});w.api.put({...w.getJob(f.v,f.resident),store:source});
  const request={id:'runtime-herbal',village:f.v.id,staff:f.resident.id,role:'herbalist',service:'herbal_honey',definition:1,source,destination,slot:0};w.services.enqueue(request);
  w.tick();assert.match(w.services.records.get(request.id).reason,/public clinic/);assert.equal(totals(f.stores.container(source))['minecraft:honey_block'],1);
- w.configure(f.v,{public:[destination]});for(let n=0;n<5;n++)w.tick();
+ w.configure(f.v,{public:[destination]});w.api.put({...w.getJob(f.v,f.resident),store:{...source,x:source.x-4}});w.tick();
+ assert.match(w.services.records.get(request.id).reason,/original linked Herbalist ingredient store/);assert.equal(totals(f.stores.container(source))['minecraft:honey_block'],1);
+ w.api.put({...w.getJob(f.v,f.resident),store:source});for(let n=0;n<5;n++)w.tick();
  assert.equal(w.services.records.get(request.id).state,'completed',JSON.stringify(w.services.records.get(request.id)));assert.deepEqual(totals(f.stores.container(destination)),{'minecraft:honey_bottle':4});f.api.world.getEntity=get;
 });
 test('Herbalist shares native attended flower custody, reserve and player-edit recovery with Gardener',async()=>{

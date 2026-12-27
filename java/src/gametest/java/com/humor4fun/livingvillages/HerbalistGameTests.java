@@ -34,10 +34,10 @@ public class HerbalistGameTests implements FabricGameTest {
   public void herbalNativeRecipesContainersMetadataShortagesAndWeight(TestContext c){
     for(String recipe:HerbalRecipe.RECIPES.keySet())for(boolean bundle:List.of(false,true)){
       var before=kit(recipe,bundle);var snapshot=before.copy();var after=HerbalRecipe.paid(recipe,before);var r=HerbalRecipe.RECIPES.get(recipe);
-      var shared=NativeCatalog.index().getAsJsonObject("services").getAsJsonObject(recipe);var expected=new HashMap<String,Integer>();
-      for(var input:shared.getAsJsonArray("inputs")){var value=input.getAsJsonObject();expected.put(value.get("item").getAsString(),value.get("count").getAsInt());}
+      var shared=NativeCatalog.index().getAsJsonObject("services").getAsJsonObject(recipe);var expectedInputs=new HashMap<String,Integer>();
+      for(var input:shared.getAsJsonArray("inputs")){var value=input.getAsJsonObject();expectedInputs.put(value.get("item").getAsString(),value.get("count").getAsInt());}
       var nativeInputs=new HashMap<String,Integer>();r.inputs().forEach((item,n)->nativeInputs.put(net.minecraft.registry.Registries.ITEM.getId(item).toString(),n));
-      c.assertTrue(expected.equals(nativeInputs),"Recipes must match the Bedrock service registry exactly");var output=shared.getAsJsonArray("outputs").get(0).getAsJsonObject();
+      c.assertTrue(expectedInputs.equals(nativeInputs),"Recipes must match the Bedrock service registry exactly");var output=shared.getAsJsonArray("outputs").get(0).getAsJsonObject();
       c.assertTrue(output.get("item").getAsString().equals(net.minecraft.registry.Registries.ITEM.getId(r.output()).toString())&&output.get("count").getAsInt()==r.count(),"Output identity and quantity match both editions");
       c.assertTrue(ItemStack.areEqual(before,snapshot),"Detached recipe must leave live native input untouched");
       c.assertEquals(count(after,r.output()),r.count(),"Exact paid native output");
@@ -100,10 +100,26 @@ public class HerbalistGameTests implements FabricGameTest {
     var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());var residents=new JsonArray();var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("slot",row.get("file").getAsString()+":"+slot.get("slot").getAsString());
     var bed=origin.west(3);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());residents.add(resident);town.add("residents",residents);var completed=new JsonArray();completed.add(b);town.add("completed",completed);
     c.assertTrue(HerbalistService.site(w,town,staff).stand().equals(stand),"Real catalog herb room supports production");
+    try{HerbalistService.site(w,town,null);throw new AssertionError("Unloaded Herbalist accepted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("home bed"),"Missing worker is an actionable wait, not a null failure");}
     var fixture=HerbalistService.absolute(b,slot.getAsJsonObject("station"));var saved=w.getBlockState(fixture);w.setBlockState(fixture,Blocks.AIR.getDefaultState());
     try{HerbalistService.site(w,town,staff);throw new AssertionError("Missing fixture accepted");}catch(IllegalArgumentException expected){}w.setBlockState(fixture,saved);
     var shell=HerbalistService.absolute(b,template.getAsJsonArray("herbalSites").get(0).getAsJsonObject().getAsJsonArray("shell").get(0).getAsJsonObject());var wall=w.getBlockState(shell);w.setBlockState(shell,Blocks.AIR.getDefaultState());
     try{HerbalistService.site(w,town,staff);throw new AssertionError("Broken room accepted");}catch(IllegalArgumentException expected){}w.setBlockState(shell,wall);
+    for(var replacement:List.of(Blocks.WATER,Blocks.DIAMOND_BLOCK)){
+      w.setBlockState(shell,replacement.getDefaultState());try{HerbalistService.site(w,town,staff);throw new AssertionError("Substituted room shell accepted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("floor, walls and ceiling"),"Original structural materials are required");}
+    }w.setBlockState(shell,wall);
+    var healerSlot=template.getAsJsonArray("workplaces").asList().stream().map(JsonElement::getAsJsonObject).filter(v->v.get("role").getAsString().equals("healer")).findFirst().orElseThrow();
+    var clinic=HerbalistService.absolute(b,healerSlot.getAsJsonObject("station"));var healer=VillageEntities.WORKER.create(w);healer.role("healer");healer.refreshPositionAndAngles(clinic.getX()+.5,clinic.getY(),clinic.getZ()+.5,0,0);
+    var healerRecord=new JsonObject();healerRecord.addProperty("uuid",healer.getUuidAsString());residents.add(healerRecord);var stores=new JsonArray();stores.add(clinic.asLong());town.add("stores",stores);
+    var state=SettlementState.get(w);state.towns.add(town);w.spawnEntity(staff);w.spawnEntity(healer);
+    try{
+      var order=new JsonObject();order.add("village",town.get("id"));order.addProperty("staff",staff.getUuidAsString());order.addProperty("source",stand.west().asLong());order.addProperty("destination",clinic.asLong());
+      try{HerbalistService.ready(w,order,false);throw new AssertionError("Changed ingredient-store link accepted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("original linked Herbalist ingredient store"),"Restore/cancel instructions precede any new debit or delivery");}
+      staff.refreshPositionAndAngles(stand.getX()+3.7,stand.getY(),stand.getZ()+.5,0,0);
+      try{HerbalistService.ready(w,order,false);throw new AssertionError("Displaced Herbalist accepted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("walking to preparation station"),"Retained kit awaits attendance");}
+      c.assertTrue(staff.work.getString("status").startsWith("Walking to "),"Approach requests navigation inside attendance radius, including the old 3–3.5 block dead zone");
+      order.addProperty("staff",UUID.randomUUID().toString());try{HerbalistService.ready(w,order,false);throw new AssertionError("Unloaded Herbalist accepted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("living assigned Herbalist"),"Missing entity does not crash recovery");}
+    }finally{state.towns.remove(town);healer.discard();staff.refreshPositionAndAngles(stand.getX()+.5,stand.getY(),stand.getZ()+.5,0,0);}
     w.setBlockState(stand,Blocks.STONE.getDefaultState());try{HerbalistService.site(w,town,staff);throw new AssertionError("Blocked work access accepted");}catch(IllegalArgumentException expected){}w.setBlockState(stand,Blocks.AIR.getDefaultState());
     w.setBlockState(bed,Blocks.AIR.getDefaultState());try{HerbalistService.site(w,town,staff);throw new AssertionError("Unhoused staff accepted");}catch(IllegalArgumentException expected){}w.setBlockState(bed,Blocks.RED_BED.getDefaultState());
     staff.setHealth(0);try{HerbalistService.site(w,town,staff);throw new AssertionError("Dead staff accepted");}catch(IllegalArgumentException expected){}staff.discard();c.complete();

@@ -20,7 +20,7 @@ Native saturation, consumption time, creative-mode rules and later food-driven r
 
 ## Make an actual clinic request
 
-**Bedrock:** Mayor → Service orders → New depot delivery or bread food order → choose floral honey or poppy mushroom meal, the Herbalist, an eligible public clinic store, and the input kit slot. You can also sneak-interact with the Healer and choose **Request Herbalist clinic supplies**. The form describes ingredients and patient effects. This creates one real request for one batch at the selected clinic store; it is not a virtual production total or an unlimited automatic refill.
+**Bedrock:** Mayor → Service orders → New delivery, milling or baking batch → choose floral honey or poppy mushroom meal, the Herbalist, an eligible public clinic store, and the input kit slot. You can also sneak-interact with the Healer and choose **Request Herbalist clinic supplies**. The form describes ingredients and patient effects. This creates one real request for one batch at the selected clinic store; it is not a virtual production total or an unlimited automatic refill.
 
 **Java:** use `/livingvillages workers` for the worker number and `/livingvillages stock` for public store numbers. Look at the assigned Herbalist fixture and run `/livingvillages gardenerstation <worker>` (the shared cultivation station command accepts Herbalists). Use `/livingvillages storage <worker>` for personal input and `/livingvillages storage` for public output while looking at those chests/barrels. Then request:
 
@@ -40,6 +40,8 @@ Flowers yield their native flower drop, then consume a real flower when replante
 ## Recovery and edition limits
 
 Bedrock prepares a detached exact kit clone, then replaces the single input kit with the complete paid kit and moves that whole native item. A saved prepared order searches for its native batch identity; it never reruns the recipe from saved ingredient counts. A delivery failure retains the paid kit at input or output. Taking the kit or replacing its slot cannot cause another batch. Canceling a retained paid kit leaves it accessible in input without a guessed refund. If the original bundle inventory API or native move operation is unavailable, preparation fails before live writes. Mock tests model these APIs; a real Bedrock engine run is still required to validate its serialization/crash behavior.
+
+Keep the order's original personal ingredient-store link until completion. Changing the link pauses preparation or delivery; restore that link or cancel the order rather than creating replacement supplies. A displaced worker must return to the intact station before the retained paid kit can be delivered. Multiple Bedrock kits bearing the same batch identity are an ambiguous recovery: all remain accessible and unchanged for inspection, with no automatic selection, deletion or extra production.
 
 Java uses the existing checked WAL and physical chunk receipts to escrow the whole native kit before admitting the exact paid output. A canceled private operation can return its original unpaid kit; an already admitted paid kit is never manufactured again. Missing/replaced stores, unproven IO, mismatched components, damaged journals and full physical output halves wait for repair; do not replace custody journals with empty files. Retain matching WAL/chunk backups. Shared garden custody remains authoritative for planting/harvest recovery, separately from recipe service custody.
 
