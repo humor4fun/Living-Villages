@@ -212,12 +212,11 @@ export function createWorkforce(options){
   const phase=Math.floor(now/200)%8,angle=(phase+(job.index??0))*Math.PI/4,p=surface({x:v.center.x+Math.round(Math.cos(angle)*24),y:v.center.y,z:v.center.z+Math.round(Math.sin(angle)*24)},4);if(p)navigation.go(job,actor,p,now);
  }
  function crewAt(r,p){if(!r.crewVillage)return true;return [...records.values()].some(j=>j.village===r.crewVillage&&j.role==="road_builder"&&entity(j.id)?.isValid&&workerDistance(entity(j.id).location,p)<6&&(r.ready&&!r.dirty||j.roadCredit?.stamp===roads.workStamp(r)));}
- function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();let navigationTick=false;
+ function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();let navigationTick=false,serviceStaff,orders=[];
   try{
    stores.reconcileFarmer();
    navigation.beginTick();navigationTick=true;
-   let serviceStaff;
-   const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
+   orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
    if(orders.length){stepBudget();const order=orders[Math.floor(now/WORKER.interval)%orders.length];serviceStaff=order.staff;services.step(order.id);}
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
    for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
@@ -262,7 +261,17 @@ export function createWorkforce(options){
     }catch(error){statuses.set(r.id,String(error.message??error));}
     if(reads>=WORKER.reads)break;
    }
-  }catch(error){console.warn("[Living Villages] Workforce: "+error);}finally{if(navigationTick)navigation.endTick();}
+  }catch(error){console.warn("[Living Villages] Workforce: "+error);}finally{if(navigationTick){
+   const pending=new Set();
+   // Unselected service staff keep their native path while another order takes
+   // its turn. A selected staff member that cannot request travel stops normally.
+   for(const o of orders){
+    if(o.staff===serviceStaff||["completed","cancelled","paused"].includes(serviceRecords.get(o.id)?.state))continue;
+    const v=villages.find(v=>v.id===o.village),r=v?.residents.find(r=>r.id===o.staff),actor=entity(o.staff);
+    if(v&&!v.pending&&!v.defeated&&config(v).enabled&&r?.role===o.role&&actor?.isValid&&(actor.getComponent("minecraft:health")?.currentValue??1)>0)pending.add(o.staff);
+   }
+   navigation.endTick(pending);
+  }}
  }
  function init(){pantries.init();try{
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(JOB)){const r=JSON.parse(world.getDynamicProperty(key));validateWorker(r);if(key!==JOB+r.id)throw Error("Invalid worker save");records.set(r.id,r);}else if(key.startsWith(SETTINGS)){const s=JSON.parse(world.getDynamicProperty(key));validateWorkforce(s);if(key!==SETTINGS+s.village)throw Error("Invalid workforce settings key");settings.set(s.village,s);}

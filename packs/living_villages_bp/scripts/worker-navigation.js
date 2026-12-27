@@ -36,7 +36,7 @@ export function createWorkerNavigation({world,put,read,protectedAt}){
  }
  function clean(active){for(const [id,g] of guides)if(!active.has(id)||!g.entity.isValid)release(id);}
  function beginTick(){requested=new Set();for(const [id,g]of guides)if(!g.entity.isValid)release(id);}
- function endTick(){if(requested){clean(requested);requested=null;}}
+ function endTick(pending=new Set()){if(requested){clean(new Set([...requested,...pending]));requested=null;}}
  function init(){for(const e of world.getDimension("overworld").getEntities({type:WORKER_GUIDE}))e.remove();}
  return {go,release,clean,beginTick,endTick,init};
 }

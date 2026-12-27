@@ -288,7 +288,7 @@ test('Moving the portable seal into a replacement container never silently renew
  f.approve();f.actor.isValid=false;f.step();assert.match(f.order().reason,/unloaded/);assert.deepEqual(mockNativeCargo(f.bag.getItem(0)),mockNativeCargo(original));
  f.actor.isValid=true;f.step();f.arrive();f.step();assert.equal(f.order().state,'completed');assert.equal(replacement.getItem(0).getDynamicProperty('foreign:opaque'),'retained');
 });
-test('Actual workforce service scheduling retains its native walking guide until the next interval and admits only after incremental movement',async()=>{
+test('Actual workforce service scheduling retains walking guides across another queued order and admits only after incremental movement',async()=>{
  const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
  const f=workerFixture(),b={id:'tailor',variant:'workshop_home',origin:{x:20,y:64,z:20}},clinic={id:'doctor',variant:'clinic',decorVersion:3,origin:{x:45,y:64,z:20}};f.v.completed=[b,clinic];
  const site=workplacesFor(b).find(s=>s.role==='tailor'),stand={x:b.origin.x+site.x,y:b.origin.y+site.y,z:b.origin.z+site.z},loom={x:b.origin.x+site.station.x,y:b.origin.y+site.station.y,z:b.origin.z+site.station.z};
@@ -302,8 +302,10 @@ test('Actual workforce service scheduling retains its native walking guide until
  const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
  const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false});w.api.put({...w.getJob(f.v,resident),store:source});
  const seal=sealTailorDestination(to,26,'seal:runtime-route');w.services.enqueue({id:'runtime-route',village:f.v.id,staff:resident.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:c,delivery:{...target,seal}});w.services.approveDelivery('runtime-route');
+ w.services.enqueue({id:'unloaded-other-order',village:f.v.id,staff:'unloaded-other-staff',role:'farmer',service:'native_delivery',definition:1,source,destination:target.at,slot:0});
  let steps=0,observedGuide=false,priorGuide;
  for(let n=0;n<80;n++){
+  f.r.absoluteTime=100000+n*20;
   const before={...f.actor.location};w.tick();assert.deepEqual(f.actor.location,before,'Production service must never teleport actor');
   if(w.services.records.get('runtime-route').state==='completed')break;
   const guide=f.r.entities.find(e=>e.isValid&&e.typeId==='living_villages:worker_guide');if(!guide)continue;if(priorGuide)assert.equal(guide,priorGuide,'Actual workforce ticks must retain the native guide, not recreate its follow target');priorGuide=guide;observedGuide=true;assert(f.actor.events.some(e=>e.startsWith('living_villages:worker_nav_')));
