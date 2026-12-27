@@ -6,7 +6,7 @@ export const TOPIC_SOURCES={
  defences:['defensive-architecture'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
  // Supplied bath eligibility, real water/towel use and interruption: #bath-recovery.
- people:['roster-scheduler','role-catalog','clinic','herbalist','herbalist-sites','bathhouse','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','tailor','tailor-delivery','bakery-custody','bakery-recipes','miller','miller-plan','miller-signature','household-pantry','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
+ people:['block-support','roster-scheduler','role-catalog','clinic','herbalist','herbalist-sites','bathhouse','housing','jobs','residents-runtime','worker-catalog','worker-validation','workforce-runtime','workforce-ui','service-orders','service-native','baker','baker-custody','tailor','tailor-delivery','bakery-custody','bakery-recipes','miller','miller-plan','miller-signature','household-pantry','storekeeper','worker-stores','worker-navigation','worker-production','worker-quarries','worker-exploration','worker-colonies','infrastructure','worker-upgrades'],
  biomes:['palettes','biome-runtime','local-materials'],
  factions:['factions','pillager-style','hostile-sites','hostile-markers'],
  reinforcement:['building-info','building-plaques','reinforcement','reinforcement-runtime'],
