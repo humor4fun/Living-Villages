@@ -15,7 +15,19 @@ const all=files("packs");
 const version=JSON.parse(fs.readFileSync("package.json","utf8")).version.split(".").map(Number);
 const json=new Map();
 for(const file of all) {
-  if(file.endsWith(".json")) json.set(file,JSON.parse(fs.readFileSync(file,"utf8")));
+  if(file.endsWith(".json")) {
+    const value=JSON.parse(fs.readFileSync(file,"utf8"));json.set(file,value);
+    if(file.startsWith("packs/living_villages_bp/blocks/"))for(const [name,definition] of Object.entries(value["minecraft:block"]?.description?.states ?? {})) {
+      const range=definition?.values;
+      const count=Array.isArray(definition) ? definition.length : Number.isInteger(range?.min)&&Number.isInteger(range?.max) ? range.max-range.min+1 : NaN;
+      assert(Number.isInteger(count)&&count>=1&&count<=16,`${file}: Block state ${name} must declare 1 to 16 values`);
+    }
+    if(file.startsWith("packs/living_villages_bp/recipes/")) {
+      const [major,minor]=String(value.format_version ?? "0.0").split(".").map(Number);
+      const recipe=value["minecraft:recipe_shaped"] ?? value["minecraft:recipe_shapeless"];
+      if(recipe&&(major>1||(major===1&&minor>=20)))assert(Array.isArray(recipe.unlock)&&recipe.unlock.length>0,`${file}: Modern crafting recipe requires unlock data`);
+    }
+  }
   if(file.endsWith(".js")) {
     execFileSync(process.execPath,["--check",file],{stdio:"pipe"});
     const source=fs.readFileSync(file,"utf8");

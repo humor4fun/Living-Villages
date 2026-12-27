@@ -57,7 +57,7 @@ class OrdinaryPlanTests(unittest.TestCase):
             worker='298', execution_owner='worker298', grant='synthetic-only', source_head=source['head'],
             tree=source['tree'], phase='ordinary-preparation', new_execution_authorized=True)}})
         self.selector = self.home / 'selector.json'; self.save(self.selector, self.selection)
-        self.node = self.home / 'node'; self.node.write_bytes(b'synthetic never launched')
+        self.node = self.home / 'node'; self.node.write_bytes(b'synthetic never launched'); self.node.chmod(0o700)
         self.npm = self.home / 'npm.js'; self.npm.write_bytes(b'synthetic never launched')
         python = Path(sys.executable).resolve()
         runtime = self.home / 'runtime.json'

@@ -51,6 +51,7 @@ public final class VillageWorkersUI {
     link(p, "[Link communal storage: look at a chest first]", "/livingvillages storage");
     link(p, "[Pause/resume working professions]", "/livingvillages workpause");
     link(p, "[Storekeeper stock / categories / targets]", "/livingvillages stock");
+    link(p,"[Household pantries / food requests]","/livingvillages pantries");
     services(p, t);
     p.sendMessage(
         Text.literal(
@@ -153,15 +154,22 @@ public final class VillageWorkersUI {
                   + " be recreated or moved."),
           false);
     p.sendMessage(
-        Text.literal("Service orders · Depot delivery or bread food orders: 3 real wheat → 1 bread."), false);
+        Text.literal("Service orders · /livingvillages bakerybread, bakerycookies, bakerypie, bakerycake <worker> <slot>: one coal plus recipe ingredients in a reusable shulker. Intact smoker required."), false);
+    p.sendMessage(
+        Text.literal("Service orders · Milling: 3 wheat → 3 flour. Bread: 3 wheat or 3 flour → 1 bread."), false);
     link(p,"[Town Clerk ledger and shortages]","/livingvillages ledger");
+
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
+      if(BakeryBatchRecipe.supports(o.get("service").getAsString()))p.sendMessage(Text.literal(BakeryBatchRecipe.description(o.get("service").getAsString())),false);
       n++;
+      if(o.get("service").getAsString().equals(BakerRecipe.MILL))p.sendMessage(Text.literal(MillerService.report(p.getServerWorld(),o)),false);
       p.sendMessage(
           Text.literal(
               n
                   + ". "
+                  + (o.has("customer") ? o.get("customer").getAsString()+" · " : "")
+                  + o.get("service").getAsString()+" · "
                   + o.get("id").getAsString()
                   + " · "
                   + o.get("state").getAsString()
@@ -186,6 +194,9 @@ public final class VillageWorkersUI {
           p,
           "[Cancel before handoff]",
           "/livingvillages servicecancel " + o.get("id").getAsString());
+      if (o.get("service").getAsString().equals(TailorRecipe.ID) && o.has("delivery"))
+        link(p, "[Cancel and reclaim at original input]",
+            "/livingvillages tailorreturn " + o.get("id").getAsString());
       if (Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         link(p, "[Archive]", "/livingvillages servicearchive " + o.get("id").getAsString());
     }
@@ -201,9 +212,10 @@ public final class VillageWorkersUI {
                 + " retained history / 256. History clears automatically with loaded original"
                 + " receipt chunks; archive finished JSON history separately."),
         false);
+    p.sendMessage(Text.literal("Tailor recovery: ordinary cancellation lets the original live Tailor walk back. To voluntarily cancel retained routed custody yourself, stand within four blocks of the original unlocked, loaded input chest/barrel and use /livingvillages tailorreturn <order>. Friendly-town service managers can reclaim original inputs into that same native container, with real empty capacity. Missing staff is not proof of death. A delivery already published is finalized without another refund."), false);
     p.sendMessage(
         Text.literal(
-            "Use /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
+            "Tailor: /livingvillages tailororder <Tailor number> <carrier slot> <textile|bed|banner|bandage> <color> <plain|white_cross|black_border>. Craft a Tailor Carrier with 2 leather + 2 string and fill it using native inventory clicks; vanilla bundles remain supported. No experiments required for the carrier. Bed uses 3 matching wool + 3 oak planks, banner 6 matching wool + stick + pattern dye, textile 4 string + dye except white, bandage 1 white wool + 2 string for 2 non-healing materials. Keep the housed Tailor at its intact loom. Use /livingvillages millreserves <seeds> <emergency wheat> <flour target> before new milling orders (defaults 16/16/64). /livingvillages millorder <Miller number> <slot> mills 3 wheat to 3 flour at an intact registered windmill; /livingvillages flourbreadorder <Baker number> <slot> bakes 3 flour to 1 bread. /livingvillages bakeorder <Baker number> <slot 1–54> for one bread from 3 wheat, no fuel. Requires a housed Baker at an intact bakery workstation. /livingvillages serviceorder <worker> <slot 1–54> moves that personal-store slot"
                 + " to the first communal store; staff must remain within eight blocks of both"
                 + " accessible stores. Slot contents at handoff move intact. Trades and free clinic"
                 + " care stay separate. Java custody waits for original loaded stores and empty"
@@ -225,7 +237,14 @@ public final class VillageWorkersUI {
       if (!Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
       ServiceEngine.archive(p.getServerWorld(),o);
-    } else ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    } else {
+      if(o.get("service").getAsString().equals("household_pantry")){
+        var retained=ServiceCustody.journal(p.getServerWorld()).get(id);
+        if(retained!=null)HouseholdPantries.retire(p.getServerWorld(),town,retained.getString("pantry"));
+      }
+      ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
+    }
+
     ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);
   }
@@ -360,9 +379,10 @@ public final class VillageWorkersUI {
     BlockPos at = hit.getBlockPos();
     if (!at.isWithinDistance(SettlementRuntime.pos(town), 192))
       throw new IllegalArgumentException("Choose storage near this settlement");
+    if(HouseholdPantries.isPantry(p.getServerWorld(),at))throw new IllegalArgumentException("Assigned household pantry: choose separate work/communal storage");
     if (index != null) {
       var staff=worker(p,town,index);
-      if(staff.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
+      if(Set.of("gardener","herbalist").contains(staff.role())&&GardenerOrders.assigned(p.getServerWorld(),staff))throw new IllegalArgumentException("Registered gardens retain their original recovery store");
       if(staff.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),staff)&&staff.work.getLong("store")!=at.asLong())throw new IllegalArgumentException("Configured Farmer fields retain their original store; restore that chest/barrel rather than replacing the link");
       staff.work.putLong("store",at.asLong());
     }

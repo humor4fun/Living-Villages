@@ -51,13 +51,16 @@ public final class ServiceEngine {
   }
 
   public static boolean assigned(ServerWorld w, WorkerEntity staff) {
+    boolean configuredFarmer = staff.role().equals("farmer")
+        && (staff.work.getBoolean("cropOrders")
+            || FarmerFieldIndex.open(w).site(staff.getUuidAsString()) != null);
     return SettlementState.get(w).serviceOrders.asList().stream()
         .filter(ServiceEngine::supported)
         .map(JsonElement::getAsJsonObject)
         .anyMatch(
             o ->
                 o.get("staff").getAsString().equals(staff.getUuidAsString())
-                    && !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()));
+                    && ServiceOrders.blocksDuty(o, configuredFarmer));
   }
 
   public static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot) {
@@ -68,26 +71,36 @@ public final class ServiceEngine {
     return enqueue(w, town, staff, slot, service, null, null);
   }
 
-  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
-      String service, BlockPos source, BlockPos destination) {
-    return enqueue(w,town,staff,slot,service,source,destination,false,null);
+  static JsonObject enqueue(
+      ServerWorld w,
+      JsonObject town,
+      WorkerEntity staff,
+      int slot,
+      String service,
+      BlockPos source,
+      BlockPos destination) {return enqueue(w,town,staff,slot,service,source,destination,false);}
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand){return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);}
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission){
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,null);
   }
-  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
-      String service, BlockPos source, BlockPos destination, boolean gardenDemand) {
-    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,null);
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery){
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,delivery,null);
   }
-  static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
-      String service, BlockPos source, BlockPos destination, String clerkText) {
-    return enqueue(w,town,staff,slot,service,source,destination,false,clerkText);
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,String clerkText){
+    return enqueue(w,town,staff,slot,service,source,destination,false,null,null,clerkText);
   }
-  private static JsonObject enqueue(ServerWorld w, JsonObject town, WorkerEntity staff, int slot,
-      String service, BlockPos source, BlockPos destination, boolean gardenDemand, String clerkText) {
-    if (!Set.of("native_delivery", "storekeeper_sort", BakerRecipe.ID, ClerkRecipe.ID).contains(service)
-        || service.equals(BakerRecipe.ID) && !staff.role().equals("baker")
+  private static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery,String clerkText){
+    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service) && !HerbalRecipe.supports(service) && !service.equals(TailorRecipe.ID) && !service.equals(ClerkRecipe.ID)
+        || BakerRecipe.service(service) && !service.equals(BakerRecipe.MILL) && !staff.role().equals("baker")
+        || service.equals(BakerRecipe.MILL) && !staff.role().equals("miller")
+        || HerbalRecipe.supports(service) && !staff.role().equals("herbalist")
+        || service.equals(TailorRecipe.ID) && !staff.role().equals("tailor")
         || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper")
         || service.equals(ClerkRecipe.ID) && !staff.role().equals("clerk"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
+    if(service.equals(TailorRecipe.ID)){var check=new JsonObject();check.add("commission",commission);TailorRecipe.design(check);}
     if(service.equals(ClerkRecipe.ID)){ClerkService.ready(w,town,staff);ClerkRecipe.lines("issued:9223372036854775807",clerkText);}
+
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -100,6 +113,7 @@ public final class ServiceEngine {
           "Link personal storage and a separate communal output store first");
     if (staff.role().equals("citizen")
         || assigned(w, staff)
+        || HouseholdPantries.assigned(w,staff)
         || WorkerRoutes.reserved(w, staff.getUuidAsString()))
       throw new IllegalArgumentException("Choose working staff without an active service order");
     if (orders(w, town).size() >= 32)
@@ -117,13 +131,18 @@ public final class ServiceEngine {
     o.addProperty("role", staff.role());
     o.addProperty("service", service);
     o.addProperty("definition", 1);
+    if(service.equals(TailorRecipe.ID)){o.add("commission",commission.deepCopy());if(delivery!=null)o.add("delivery",delivery.deepCopy());}
     if(gardenDemand)o.addProperty("gardenDemand",true);
+    if(service.equals(BakerRecipe.MILL)){
+      o.addProperty("seedReserve",MillerPlan.count(town,"millSeedReserve",16));o.addProperty("grainReserve",MillerPlan.count(town,"millGrainReserve",16));o.addProperty("flourTarget",MillerPlan.count(town,"millFlourTarget",64));
+    }
     o.addProperty("source", source == null ? staff.work.getLong("store") : source.asLong());
     o.addProperty(
         "destination",
         destination == null
             ? town.getAsJsonArray("stores").get(0).getAsLong()
             : destination.asLong());
+    if(delivery!=null)TailorDelivery.resolve(w,o);
     o.addProperty("slot", slot);
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
@@ -147,9 +166,12 @@ public final class ServiceEngine {
     var entity = w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     if (!(entity instanceof WorkerEntity staff) || !staff.isAlive())
       throw new IllegalArgumentException("Assigned staff is absent, dead or unloaded");
+    if (WorkerRoutes.reserved(w,staff.getUuidAsString()))throw new IllegalArgumentException("Staff reserved by settlement route");
+    if (!RouteNativeCustody.packAvailable(staff))throw new IllegalArgumentException("Staff native pack is privately held by recovery");
     if (FactionCustody.busy(staff))
       throw new IllegalArgumentException(
           "Staff has a pending faction transfer; repair/restart before this duty");
+    if(staff.role().equals("herbalist"))HerbalistService.site(w,town,staff);
     if(staff.role().equals("gardener"))GardenerOrders.station(w,town,staff);
     if(o.has("gardenDemand")&&o.get("gardenDemand").getAsBoolean()){
       ServiceCustody.requireGardenDestinationIdle(w, BlockPos.fromLong(o.get("destination").getAsLong()));
@@ -191,6 +213,21 @@ public final class ServiceEngine {
     return inv;
   }
 
+  static void observeProcessing(ServerWorld w, JsonObject o) {
+    ready(w,o);
+    if(o.get("state").getAsString().equals("prepared"))throw new IllegalArgumentException("Paid native custody pending: "+o.get("reason").getAsString());
+    if(!ServiceCustody.observedIssued(w,o))throw new IllegalArgumentException("Awaiting checked native order authority; no supply-tree debit");
+    var staff=(WorkerEntity)w.getEntity(UUID.fromString(o.get("staff").getAsString()));
+    if(o.get("service").getAsString().equals(BakerRecipe.MILL))MillerService.ready(w,o,true,true);else BakerService.ready(w,o,true);
+    var source=BlockPos.fromLong(o.get("source").getAsLong());var destination=BlockPos.fromLong(o.get("destination").getAsLong());
+    var from=store(w,source,staff);var to=store(w,destination,staff);
+    if(source.equals(destination)||from==to||from.size()>27&&source.getManhattanDistance(destination)==1)throw new IllegalArgumentException("Choose separate linked stores");
+    int input=o.get("slot").getAsInt();if(input>=from.size()||FactionCustody.reserved(from,input))throw new IllegalArgumentException("Ingredient slot unavailable or reserved");
+    BakerRecipe.ingredient(from.getStack(input),o.get("service").getAsString());
+    for(int i=0;i<to.size();i++)if(!FactionCustody.reserved(to,i)&&to.getStack(i).isEmpty())return;
+    throw new IllegalArgumentException("Output storage full; paid goods will not be recreated");
+  }
+
   public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
@@ -205,9 +242,12 @@ public final class ServiceEngine {
     }
     boolean clerk=o.get("service").getAsString().equals(ClerkRecipe.ID);
     if(clerk)ClerkService.ready(w,o);
-    boolean bakery = o.get("service").getAsString().equals(BakerRecipe.ID);
-    var from = store(w, source, staff, !bakery);
-    var to = store(w, destination, staff, !bakery);
+    boolean tailor=o.get("service").getAsString().equals(TailorRecipe.ID);
+    boolean herbal = HerbalRecipe.supports(o.get("service").getAsString());
+    boolean bakery = BakerRecipe.service(o.get("service").getAsString()) || herbal;
+    var from = store(w, source, staff, !(bakery||tailor));
+    var to = store(w, destination, staff, !(bakery||tailor));
+
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
     if (source.equals(destination)
         || from == to
@@ -230,10 +270,12 @@ public final class ServiceEngine {
       }
     if (output < 0)
       throw new IllegalArgumentException("Output storage is full; needs an empty slot");
-    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
-      BakerRecipe.ingredient(from.getStack(input));
+    if (herbal) HerbalRecipe.paid(o.get("service").getAsString(), from.getStack(input));
+    if (BakerRecipe.service(o.get("service").getAsString())) {
+      BakerRecipe.batchIngredient(w, from.getStack(input), o.get("service").getAsString());
     }
-    if (!o.get("service").getAsString().equals(BakerRecipe.ID) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
+    if(tailor)TailorRecipe.transform(w,TailorRecipe.design(o),from.getStack(input));
+    if (!BakerRecipe.service(o.get("service").getAsString()) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
     if(clerk)ClerkRecipe.paid(from.getStack(input),o.get("id").getAsString(),o.get("clerkText").getAsString());
@@ -243,7 +285,9 @@ public final class ServiceEngine {
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
       if(clerk)ClerkService.ready(w,o);
-      if (bakery) { BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
+      if (bakery) { if(herbal) HerbalistService.ready(w,o,false); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,false,true); else BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+
     });
   }
 

@@ -54,11 +54,21 @@ public final class VillageCommands {
                                       SettlementRuntime.nearest(
                                           p.getServerWorld(), p.getBlockPos(), 128))));
           PublicSpaceCommands.attach(root);
+          root.then(literal("readreport").executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,1)))
+              .then(argument("page",IntegerArgumentType.integer(1,256)).executes(c->run(c.getSource(),p->ExplorerReport.showHeld(p,IntegerArgumentType.getInteger(c,"page"))))));
           root.then(literal("claimvictory").then(argument("settlement", StringArgumentType.word())
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+          var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
+          expeditionBearing.executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
+          }));
+          expeditionBearing.then(argument("budget",IntegerArgumentType.integer(64,1000)).executes(c->run(c.getSource(),p->{
+            var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"),IntegerArgumentType.getInteger(c,"budget"));
+          })));
+          root.then(literal("explore").then(argument("worker",IntegerArgumentType.integer(1,128)).then(argument("objective",StringArgumentType.word()).then(expeditionBearing))));
           for (String command : List.of("road", "found"))
             root.then(
                 literal(command)
@@ -282,6 +292,37 @@ public final class VillageCommands {
                                       p ->
                                           VillageWorkersUI.storekeeperStation(
                                               p, town(p), number(c))))));
+          root.then(literal("pantries").executes(c -> run(c.getSource(),p -> HouseholdPantries.show(p,town(p)))));
+          root.then(literal("pantryassign").then(argument("resident",IntegerArgumentType.integer(1,128))
+              .executes(c -> run(c.getSource(),p -> HouseholdPantries.assignLook(p,town(p),IntegerArgumentType.getInteger(c,"resident"))))));
+          root.then(
+              literal("pantrytarget")
+                  .then(
+                      argument("pantry", StringArgumentType.word())
+                          .then(
+                              argument("food", StringArgumentType.string())
+                                  .then(
+                                      argument("count", IntegerArgumentType.integer(0, 3456))
+                                          .executes(
+                                              c ->
+                                                  run(
+                                                      c.getSource(),
+                                                      p -> {
+                                                        var t = town(p);
+                                                        HouseholdPantries.target(
+                                                            p.getServerWorld(),
+                                                            t,
+                                                            StringArgumentType.getString(c, "pantry"),
+                                                            StringArgumentType.getString(c, "food"),
+                                                            IntegerArgumentType.getInteger(c, "count"));
+                                                        HouseholdPantries.show(p, t);
+                                                      }))))));
+          for(String action:List.of("pantryretire","pantryrelease")) root.then(literal(action)
+              .then(argument("pantry",StringArgumentType.word()).executes(c -> run(c.getSource(),p -> {
+                var t=town(p);String id=StringArgumentType.getString(c,"pantry");
+                if(action.equals("pantryretire"))HouseholdPantries.retire(p.getServerWorld(),t,id);
+                else HouseholdPantries.release(p.getServerWorld(),t,id);HouseholdPantries.show(p,t);
+              }))));
           root.then(
               literal("stock")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.stock(p, town(p)))));
@@ -389,7 +430,7 @@ public final class VillageCommands {
           root.then(
               literal("services")
                   .executes(c -> run(c.getSource(), p -> VillageWorkersUI.services(p, town(p)))));
-          for (String serviceCommand : List.of("serviceorder", "bakeorder")) root.then(
+          for (String serviceCommand : List.of("serviceorder", "bakeorder", "flourbreadorder", "millorder")) root.then(
               literal(serviceCommand)
                   .then(
                       argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
@@ -406,14 +447,62 @@ public final class VillageCommands {
                                                     t,
                                                     VillageWorkersUI.worker(p, t, number(c)),
                                                     IntegerArgumentType.getInteger(c, "slot") - 1,
-                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : "native_delivery");
+                                                    serviceCommand.equals("bakeorder") ? BakerRecipe.ID : serviceCommand.equals("flourbreadorder") ? BakerRecipe.FLOUR_BREAD : serviceCommand.equals("millorder") ? BakerRecipe.MILL : "native_delivery");
                                                 VillageWorkersUI.services(p, t);
                                               })))));
+          for (String bakeryCommand : List.of("bakerybread", "bakerycookies", "bakerypie", "bakerycake")) root.then(
+              literal(bakeryCommand).then(argument("worker", IntegerArgumentType.integer(1, SettlementPopulation.MAX))
+                  .then(argument("slot", IntegerArgumentType.integer(1, 54)).executes(c -> run(c.getSource(), p -> {
+                    String service="bakery_"+bakeryCommand.substring("bakery".length());
+                    p.sendMessage(Text.literal(BakeryBatchRecipe.description(service)),false);
+                    var t=town(p);var batch=ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),
+                        IntegerArgumentType.getInteger(c,"slot")-1,service);
+                    batch.addProperty("customer",p.getName().getString());ServiceEngine.save(p.getServerWorld(),batch);
+                    VillageWorkersUI.services(p,t);
+                  })))));
+          root.then(literal("millreserves").then(argument("seeds",IntegerArgumentType.integer(0,3456)).then(argument("grain",IntegerArgumentType.integer(0,3456)).then(argument("target",IntegerArgumentType.integer(0,3456)).executes(c->run(c.getSource(),p->{
+            var t=town(p);t.addProperty("millSeedReserve",IntegerArgumentType.getInteger(c,"seeds"));t.addProperty("millGrainReserve",IntegerArgumentType.getInteger(c,"grain"));t.addProperty("millFlourTarget",IntegerArgumentType.getInteger(c,"target"));SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());VillageWorkersUI.services(p,t);
+          }))))));
+          root.then(literal("herbalorder").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("recipe",StringArgumentType.word()).then(argument("slot",IntegerArgumentType.integer(1,54))
+              .then(argument("clinicStore",IntegerArgumentType.integer(1,8)).executes(c -> run(c.getSource(),p -> {
+                var t=town(p);var w=p.getServerWorld();var staff=VillageWorkersUI.worker(p,t,number(c));
+                String recipe=StringArgumentType.getString(c,"recipe");if(!HerbalRecipe.supports(recipe))throw new IllegalArgumentException("Choose herbal_honey or herbal_stew; see HERBALIST.md for complete recipes and patient restrictions");
+                var stores=StorekeeperService.publicStores(t);int index=IntegerArgumentType.getInteger(c,"clinicStore")-1;
+                if(index>=stores.size())throw new IllegalArgumentException("Link the real clinic output public store first");
+                HerbalistService.clinic(w,t,stores.get(index));
+                ServiceEngine.enqueue(w,t,staff,IntegerArgumentType.getInteger(c,"slot")-1,recipe,null,stores.get(index));
+                VillageWorkersUI.services(p,t);
+              })))))));
+          root.then(literal("tailordestinations").executes(c->run(c.getSource(),p->{
+            var targets=TailorDelivery.destinations(town(p));
+            for(int n=0;n<targets.size();n++){var d=targets.get(n);p.sendMessage(Text.literal((n+1)+": "+d.get("kind").getAsString()+" "+d.get("building").getAsString()+" container "+(d.get("index").getAsInt()+1)+" at "+net.minecraft.util.math.BlockPos.fromLong(d.get("at").getAsLong()).toShortString()),false);}
+          })));
+          root.then(literal("tailororder")
+              .then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .then(argument("slot",IntegerArgumentType.integer(1,54))
+              .then(argument("kind",StringArgumentType.word())
+              .then(argument("color",StringArgumentType.word())
+              .then(argument("pattern",StringArgumentType.word()).then(argument("destination",IntegerArgumentType.integer(1,4096)).executes(c->run(c.getSource(),p->{
+                var t=town(p);var design=new JsonObject();
+                for(String key:List.of("kind","color","pattern"))design.addProperty(key,StringArgumentType.getString(c,key));
+                var targets=TailorDelivery.destinations(t);int target=IntegerArgumentType.getInteger(c,"destination")-1;
+                if(target>=targets.size())throw new IllegalArgumentException("List current destinations with /livingvillages tailordestinations");
+                var delivery=targets.get(target);
+                ServiceEngine.enqueue(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),IntegerArgumentType.getInteger(c,"slot")-1,TailorRecipe.ID,null,net.minecraft.util.math.BlockPos.fromLong(delivery.get("at").getAsLong()),false,design,delivery);
+                VillageWorkersUI.services(p,t);
+              })))))))));
+          // Checked journal IDs contain ':'; preserve the exact terminal ID for domain validation.
+          root.then(literal("tailorreturn").then(argument("order", StringArgumentType.greedyString())
+              .executes(c -> run(c.getSource(), p -> {
+                TailorReturn.reclaim(p, StringArgumentType.getString(c, "order"));
+                VillageWorkersUI.services(p, town(p));
+              }))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)
                     .then(
-                        argument("order", StringArgumentType.word())
+                        argument("order", StringArgumentType.greedyString())
                             .executes(
                                 c ->
                                     run(
@@ -435,7 +524,7 @@ public final class VillageCommands {
                                       c.getSource(),
                                       p -> {
                                         var worker = VillageWorkersUI.worker(p, town(p), number(c));
-                                        if(worker.role().equals("gardener")&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
+                                        if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
