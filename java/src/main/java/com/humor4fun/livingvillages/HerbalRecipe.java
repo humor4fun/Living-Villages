@@ -13,12 +13,16 @@ import net.minecraft.server.world.ServerWorld;
 /** One real native bundle is the complete debit/credit unit; no partial ingredient WAL. */
 final class HerbalRecipe {
   record Recipe(Map<Item,Integer> inputs,Item output,int count){}
-  static final Map<String,Recipe> RECIPES=Map.of(
+  /** Native item data is initialized only when an actual recipe is used. */
+  private static final class NativeRecipes {
+    private static final Map<String,Recipe> RECIPES=Map.of(
       "herbal_honey",new Recipe(Map.of(Items.HONEY_BLOCK,1,Items.GLASS_BOTTLE,4,Items.DANDELION,1),Items.HONEY_BOTTLE,4),
       "herbal_stew",new Recipe(Map.of(Items.BROWN_MUSHROOM,1,Items.RED_MUSHROOM,1,Items.BOWL,1,Items.POPPY,1),Items.MUSHROOM_STEW,1));
-  static boolean supports(String id){return RECIPES.containsKey(id);}
+  }
+  static boolean supports(String id){return Set.of("herbal_honey","herbal_stew").contains(id);}
+  static Map<String,Recipe> recipes(){return NativeRecipes.RECIPES;}
   static ItemStack paid(String id,ItemStack original){
-    var recipe=RECIPES.get(id);
+    var recipe=recipes().get(id);
     boolean box=original.getItem() instanceof BlockItem block&&block.getBlock() instanceof ShulkerBoxBlock;
     if(recipe==null||original.getCount()!=1||!box&&(!original.isOf(Items.BUNDLE)||!original.contains(DataComponentTypes.BUNDLE_CONTENTS)))
       throw new IllegalArgumentException("Put the complete Herbalist recipe in one real shulker box (or enabled native bundle)");

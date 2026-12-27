@@ -19,7 +19,7 @@ import net.minecraft.world.GameMode;
 /** Authored native acceptance; must run under an admitted exact-head server plan. */
 public class HerbalistGameTests implements FabricGameTest {
   static ItemStack kit(String recipe,boolean bundle){
-    var r=HerbalRecipe.RECIPES.get(recipe);var contents=new ArrayList<ItemStack>();
+    var r=HerbalRecipe.recipes().get(recipe);var contents=new ArrayList<ItemStack>();
     for(var input:r.inputs().entrySet())contents.add(new ItemStack(input.getKey(),input.getValue()));
     var original=new ItemStack(bundle?Items.BUNDLE:Items.BLUE_SHULKER_BOX);
     if(bundle)original.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(contents));
@@ -33,8 +33,8 @@ public class HerbalistGameTests implements FabricGameTest {
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="herbal-recipes",tickLimit=100)
   public void herbalNativeRecipesContainersMetadataShortagesAndWeight(TestContext c){
-    for(String recipe:HerbalRecipe.RECIPES.keySet())for(boolean bundle:List.of(false,true)){
-      var before=kit(recipe,bundle);var snapshot=before.copy();var after=HerbalRecipe.paid(recipe,before);var r=HerbalRecipe.RECIPES.get(recipe);
+    for(String recipe:HerbalRecipe.recipes().keySet())for(boolean bundle:List.of(false,true)){
+      var before=kit(recipe,bundle);var snapshot=before.copy();var after=HerbalRecipe.paid(recipe,before);var r=HerbalRecipe.recipes().get(recipe);
       var shared=NativeCatalog.index().getAsJsonObject("services").getAsJsonObject(recipe);var expectedInputs=new HashMap<String,Integer>();
       for(var input:shared.getAsJsonArray("inputs")){var value=input.getAsJsonObject();expectedInputs.put(value.get("item").getAsString(),value.get("count").getAsInt());}
       var nativeInputs=new HashMap<String,Integer>();r.inputs().forEach((item,n)->nativeInputs.put(net.minecraft.registry.Registries.ITEM.getId(item).toString(),n));
@@ -73,7 +73,7 @@ public class HerbalistGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="herbal-custody",tickLimit=400)
   public void herbalCheckedNativeWalAndIndependentChunkReloadNeverDuplicates(TestContext c) throws Exception {
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(220000);var b=a.east(32);
-    for(String recipe:HerbalRecipe.RECIPES.keySet())for(String phase:List.of("extract","owned","admit","done"))for(boolean cancel:List.of(false,true)){
+    for(String recipe:HerbalRecipe.recipes().keySet())for(String phase:List.of("extract","owned","admit","done"))for(boolean cancel:List.of(false,true)){
       reset(c,a,b,recipe);var j=new CustodyJournal(Files.createTempDirectory("lv-herbal-").resolve("wal.nbt"));String id=j.issue();
       var adapter=new NativeStoreCustody(w,id,j);var record=HerbalRecipe.prepare(w,adapter.prepare(a,0,b,0),recipe);NativeCustody.begin(id,record,j::put,adapter);
       if(!phase.equals("extract"))NativeCustody.recover(id,j.get(id),false,j::put,adapter);
@@ -84,7 +84,7 @@ public class HerbalistGameTests implements FabricGameTest {
       for(int n=0;n<6;n++){j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),cancel,j::put,new NativeStoreCustody(w,id,j));}
       int kits=0;ItemStack result=ItemStack.EMPTY;for(var inv:List.of(NativeInventories.at(w,a),NativeInventories.at(w,b)))for(int n=0;n<inv.size();n++)if(!inv.getStack(n).isEmpty()){kits++;result=inv.getStack(n);}
       c.assertEquals(kits,1,"Exactly one native kit, no repeated recipe or guessed refund");
-      var r=HerbalRecipe.RECIPES.get(recipe);c.assertTrue(ItemStack.areEqual(result,kit(recipe,false))||ItemStack.areEqual(result,HerbalRecipe.paid(recipe,kit(recipe,false))),"Original unpaid kit or exact paid kit survives independent saves");
+      var r=HerbalRecipe.recipes().get(recipe);c.assertTrue(ItemStack.areEqual(result,kit(recipe,false))||ItemStack.areEqual(result,HerbalRecipe.paid(recipe,kit(recipe,false))),"Original unpaid kit or exact paid kit survives independent saves");
       c.assertTrue(NativeCustody.terminal(j.get(id)),"Checked physical custody completed");
     }c.complete();
   }
