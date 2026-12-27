@@ -91,4 +91,3 @@ export function herbalContext({v,job,actor,read,go,now,o,entity}){
  if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error('Keep input and clinic output within eight blocks of attended Herbalist');
  return at;
 }
-
