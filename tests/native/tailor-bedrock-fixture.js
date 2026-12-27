@@ -11,6 +11,8 @@ export const check=(value,text)=>{if(!value)throw Error(text);};
 export const tick=()=>new Promise(resolve=>system.runTimeout(resolve,1));
 export const inventory=item=>item.getComponent('minecraft:inventory')?.container;
 export async function createFixture(probe,mode,offset=0,{local=false,queue=true}={}){
+  let phase='plan and load complete block footprint';
+  try{
   const dimension=world.getDimension('overworld'),origin={x:offset,y:100,z:0};
   if(mode==='arrival')for(const id of ['living_villages:hostile_spawn_site','living_villages:victory_monument'])for(let slot=0;slot<128;slot++){
     const states=BlockPermutation.resolve(id,{'living_villages:identity':slot%16,'living_villages:identity_high':Math.floor(slot/16)}).getAllStates();
@@ -34,14 +36,21 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   dimension.runCommand(`tickingarea add ${Math.min(...xs)} 100 ${Math.min(...zs)} ${Math.max(...xs)} 100 ${Math.max(...zs)} lv_tailor_${mode} true`);
   await waitForLoadedBlocks(dimension,locations,tick);
   for(const {p,id}of writes)set(p,id);
+  phase='spawn and configure native worker';
   const actor=dimension.spawnEntity('living_villages:resident',{x:stand.x+.5,y:stand.y,z:stand.z+.5});actor.triggerEvent('living_villages:job_tailor');
   v.residents.push({id:actor.id,kind:'custom',role:'tailor',home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
   const make=()=>createWorkforce({world,system,ItemStack,BlockPermutation,getVillages:()=>[v],save:()=>{},roads:{all:()=>[]},protectedAt:()=>false});let workforce=make();workforce.init();workforce.configure(v,{enabled:true,automatic:false,...(local?{public:[target.at]}:{})});const job=workforce.getJob(v,v.residents[0]);workforce.api.put({...job,store:source});
-  const from=workforce.stores.container(source);let to=workforce.stores.container(target.at);
+  phase='original source block inventory';const from=workforce.stores.container(source);
+  phase='selected target block inventory';let to=workforce.stores.container(target.at);
+  phase='construct original native carrier and metadata';
   if(queue){const carrier=new ItemStack('living_villages:tailor_carrier');carrier.nameTag='Native route owner';carrier.setDynamicProperty('foreign:opaque','retained');
-  const cargo=inventory(carrier);check(cargo,'Real native carrier inventory API required');check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);}
+  phase='original native carrier inventory';const cargo=inventory(carrier);check(cargo,'Real native carrier inventory API required');
+  phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);}
+  phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
+  phase='enqueue and explicitly approve native route';
   const id='tailor:'+mode+':'+probe.identity.probe_uuid;if(queue){workforce.services.enqueue({id,village:v.id,staff:actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:{kind:'banner',color:'blue',pattern:'black_border'},delivery:{...target,seal}});workforce.services.approveDelivery(id);}
 
   return {dimension,origin,at,set,v,source,target,actor,make,workforce,from,to,id,seal,stand,loom};
+  }catch(error){throw Error(`Native Tailor fixture ${mode}/${phase}: ${error}`);}
 }
