@@ -344,15 +344,17 @@ public class BakerGameTests implements FabricGameTest {
     town.addProperty("name","Baker policy fixture");town.addProperty("x",a.getX());town.addProperty("y",a.getY());town.addProperty("z",a.getZ());town.addProperty("builder","");town.addProperty("last",w.getTime());town.addProperty("age",0L);town.addProperty("bank",0L);town.addProperty("paused",true);town.addProperty("blocked",true);town.addProperty("workersPaused",false);town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());town.add("credit",new JsonObject());
     var state=SettlementState.get(w);var trace=new JsonArray();var phase=new AtomicReference<>("setup");
     var finished=new AtomicBoolean();var spawned=new AtomicBoolean();
+    var acquired=new LinkedHashSet<ChunkPos>();
     Runnable cleanup=()->{
       if(!finished.compareAndSet(false,true))return;
-      state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));
-      state.towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));staff.discard();state.markDirty();
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,false);});
+      try{state.serviceOrders.asList().removeIf(e->e.getAsJsonObject().get("village").getAsString().equals("baker-test"));
+      state.towns.asList().removeIf(raw->raw.getAsJsonObject().get("id").equals(town.get("id")));}
+      finally{try{staff.discard();}finally{try{acquired.forEach(pos->w.setChunkForced(pos.x,pos.z,false));}finally{state.markDirty();}}}
     };
     try {
       // Let the native ticket/entity pipeline advance before synchronous block access.
-      tickets.forEach((pos,prior)->{if(!prior)w.setChunkForced(pos.x,pos.z,true);});
+      NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+      NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
       staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",a.asLong());
       var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");
       resident.addProperty("bed",a.add(-1,0,0).asLong());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(b.asLong());
@@ -475,11 +477,11 @@ public class BakerGameTests implements FabricGameTest {
           cleanup.run();c.complete();
         }catch(Throwable failure){
           retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),failure);
-          cleanup.run();throw new AssertionError(policyFailureMessage(phase.get(),staff.getUuidAsString(),failure));
+          try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){failure.addSuppressed(cleanupFailure);}throw new AssertionError(policyFailureMessage(phase.get(),staff.getUuidAsString(),failure),failure);
         }
       });
     }catch(RuntimeException|Error setupFailure){
-      retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),setupFailure);cleanup.run();throw new AssertionError(policyFailureMessage(phase.get(),staff.getUuidAsString(),setupFailure));
+      retainPolicyDiagnostic(w,staff,policyDiagnostic(c,w,staff,a,b,station,trace,tickets,phase.get()),setupFailure);try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){setupFailure.addSuppressed(cleanupFailure);}throw new AssertionError(policyFailureMessage(phase.get(),staff.getUuidAsString(),setupFailure),setupFailure);
     }
   }
 

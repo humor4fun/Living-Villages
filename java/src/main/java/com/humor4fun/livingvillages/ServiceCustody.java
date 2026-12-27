@@ -141,6 +141,10 @@ final class ServiceCustody {
         if(order.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,true); else BakerService.ready(w, order, true);
         BakerRecipe.prepareBatch(w, record, order.get("service").getAsString());
       }
+      if(HerbalRecipe.supports(order.get("service").getAsString())){
+        ServiceEngine.ready(w,order);HerbalistService.ready(w,order,true);
+        HerbalRecipe.prepare(w,record,order.get("service").getAsString());
+      }
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
@@ -214,7 +218,7 @@ final class ServiceCustody {
             // A paid Miller can be displaced while its station/output is
             // unavailable. Request approach again without starting a new debit;
             // the same attendance check still gates publishing retained flour.
-            if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
+            if(HerbalRecipe.supports(r.getString("recipe"))) HerbalistService.ready(w,order,false); else if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
           }
           NativeCustody.recover(
               id,
@@ -250,7 +254,7 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : HerbalRecipe.supports(r.getString("recipe")) ? "Clinic demand fulfilled: paid native recipe kit delivered; checked receipt" : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

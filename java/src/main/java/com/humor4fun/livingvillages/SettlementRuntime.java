@@ -907,6 +907,7 @@ public final class SettlementRuntime {
       b.add("sourcePalette", template.get("sourcePalette").deepCopy());
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
+    if(template.has("herbalSites"))b.add("herbalSites",template.get("herbalSites").deepCopy());
     if (template.has("layoutSeed")) {
       b.add("layoutSeed", template.get("layoutSeed"));
       b.add("decorVersion", template.get("decorVersion"));

@@ -268,12 +268,15 @@ public class MillerGameTests implements FabricGameTest {
  public void millerRegisteredWindmillRequiresReservesFixtureAndRealTickedAttendance(TestContext c){
   var w=c.getWorld();var origin=c.getAbsolutePos(new BlockPos(1,3,1)).east(170000);var layout=NativeCatalog.find("windmill","post_mill");var t=NativeCatalog.template(layout);
   var tickets=new LinkedHashMap<ChunkPos,Boolean>();for(int x=-1;x<=2;x++)for(int z=-1;z<=2;z++){var base=new ChunkPos(origin);var p=new ChunkPos(base.x+x,base.z+z);tickets.put(p,w.getForcedChunks().contains(p.toLong()));}
-  tickets.forEach((p,old)->{if(!old)w.setChunkForced(p.x,p.z,true);});
+  var acquired=new LinkedHashSet<ChunkPos>();var earlyActors=new ArrayList<WorkerEntity>();var registeredCleanup=new Runnable[1];
+  try {
+  NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+  NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
   var town=nativeTown(c,origin);
   var b=completedMill(origin,layout,t);town.getAsJsonArray("completed").add(b);
   var slot=t.getAsJsonArray("workplaces").get(0).getAsJsonObject();var local=slot.getAsJsonObject("station");var station=origin.add(local.get("x").getAsInt(),local.get("y").getAsInt(),local.get("z").getAsInt());var stand=origin.add(slot.get("x").getAsInt(),slot.get("y").getAsInt(),slot.get("z").getAsInt());
   var input=origin.add(7,1,14);var output=origin.add(13,5,14);var bed=origin.add(24,1,24);
-  var staff=VillageEntities.WORKER.create(w);staff.role("miller");staff.membership(town);staff.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.HOME,GlobalPos.create(w.getRegistryKey(),bed));staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",input.asLong());staff.refreshPositionAndAngles(stand.getX()-3.5,stand.getY(),stand.getZ()+.5,0,0);
+  var staff=VillageEntities.WORKER.create(w);earlyActors.add(staff);staff.role("miller");staff.membership(town);staff.getBrain().remember(net.minecraft.entity.ai.brain.MemoryModuleType.HOME,GlobalPos.create(w.getRegistryKey(),bed));staff.work.putLong("station",station.asLong());staff.work.putString("stationType","minecraft:composter");staff.work.putLong("store",input.asLong());staff.refreshPositionAndAngles(stand.getX()-3.5,stand.getY(),stand.getZ()+.5,0,0);
   var resident=new JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","miller");resident.addProperty("slot",layout.get("file").getAsString()+":"+slot.get("slot"));resident.addProperty("bed",bed.asLong());town.getAsJsonArray("residents").add(resident);town.getAsJsonArray("stores").add(output.asLong());
   var grindingCell=MillerService.signature(t).stream().filter(cell->t.getAsJsonArray("palette").get(cell.get(3).getAsInt()).getAsString().startsWith("minecraft:grindstone")).findFirst().orElseThrow();
   var grindingPos=origin.add(grindingCell.get(0).getAsInt(),grindingCell.get(1).getAsInt(),grindingCell.get(2).getAsInt());var grindingState=NativeCatalog.state(t.getAsJsonArray("palette").get(grindingCell.get(3).getAsInt()).getAsString());
@@ -285,7 +288,7 @@ public class MillerGameTests implements FabricGameTest {
    var progress=new JsonObject();progress.addProperty("setup",setup.get());progress.addProperty("spawned",spawned.get());progress.addProperty("recoveryStage",recoveryStage.get());progress.addProperty("changedAt",changedAt.get());progress.addProperty("discoveryBoundary",discoveryBoundary.get());progress.addProperty("discoveryChecked",discoveryChecked.get());progress.addProperty("moved",moved.get());if(order.get()!=null)progress.add("orderId",order.get().get("id"));
    progress.addProperty("recoveryMoved",recoveryMoved.get());attendanceEvidence(c,town,staff,progress,diagnosticPositions,tickets,label);
   }catch(Exception failure){throw new RuntimeException("Retaining native Miller attendance evidence failed",failure);}};
-  Runnable cleanup=()->{if(!finished.compareAndSet(false,true))return;var state=SettlementState.get(w);cleanTown(c,town);if(observer.get()!=null)observer.get().discard();state.serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));staff.discard();tickets.forEach((p,old)->{if(!old)w.setChunkForced(p.x,p.z,false);});state.markDirty();};
+  Runnable cleanup=()->{if(!finished.compareAndSet(false,true))return;try{var state=SettlementState.get(w);try{cleanTown(c,town);state.serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));}finally{state.markDirty();}}finally{try{if(observer.get()!=null)observer.get().discard();}finally{try{staff.discard();}finally{acquired.forEach(p->w.setChunkForced(p.x,p.z,false));}}}};registeredCleanup[0]=cleanup;
   // Pre-register callbacks before ticking begins. Never add native scheduler entries inside a callback.
   c.runAtEveryTick(()->{if(finished.get())return;try{
    if(c.getTick()>440)throw new AssertionError("Native mill attendance/processing timed out");
@@ -343,8 +346,9 @@ public class MillerGameTests implements FabricGameTest {
    if(!current.get("state").getAsString().equals("completed"))return;
    if(!discoveryChecked.get())return;
    c.assertEquals(recoveryStage.get(),3,"Real ticking recovered station loss and full output after debit");c.assertTrue(nativePathObserved.get(),"Subsequent actual ticks run a native path inside the milling attendance radius");c.assertTrue(moved.get(),"Actual server ticks/navigation bring Miller to station");c.assertTrue(recoveryMoved.get(),"Actual ticks return displaced paid Miller to attendance before retained output delivery");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT),21,"Three actual wheat consumed");c.assertEquals(NativeInventories.count(NativeInventories.at(w,input),Items.WHEAT_SEEDS),16,"Seed reserve retained");c.assertEquals(NativeInventories.count(NativeInventories.at(w,output),VillageBlocks.FLOUR),3,"Native flour delivered");cleanup.run();c.complete();
-  }catch(Throwable ex){try{captureAttendance.accept("failure-before-cleanup");}catch(Throwable diagnosticFailure){ex.addSuppressed(diagnosticFailure);}cleanup.run();throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
+  }catch(Throwable ex){try{captureAttendance.accept("failure-before-cleanup");}catch(Throwable diagnosticFailure){ex.addSuppressed(diagnosticFailure);}try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){ex.addSuppressed(cleanupFailure);}throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
   c.waitAndRun(460,cleanup);
+  }catch(RuntimeException|Error setupFailure){try{if(registeredCleanup[0]!=null)registeredCleanup[0].run();else try{for(var actor:earlyActors)if(actor!=null)actor.discard();}finally{acquired.forEach(p->w.setChunkForced(p.x,p.z,false));}}catch(RuntimeException|Error cleanupFailure){setupFailure.addSuppressed(cleanupFailure);}throw setupFailure;}
  }
  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="miller-farmer-fence",tickLimit=100)
  public void configuredFarmerDeliveryFenceSurvivesPausedTransitionAndSavedReload(TestContext c){
@@ -373,10 +377,14 @@ public class MillerGameTests implements FabricGameTest {
   var sourceA=origin.add(7,1,14);var sourceB=origin.add(9,1,12);var left=origin.add(12,5,14);var right=left.east();
   var grind=template.getAsJsonArray("blocks").asList().stream().map(JsonElement::getAsJsonArray).filter(cell->template.getAsJsonArray("palette").get(cell.get(3).getAsInt()).getAsString().startsWith("minecraft:grindstone")).findFirst().orElseThrow();
   var grinder=origin.add(grind.get(0).getAsInt(),grind.get(1).getAsInt(),grind.get(2).getAsInt());var grindingState=NativeCatalog.state(template.getAsJsonArray("palette").get(grind.get(3).getAsInt()).getAsString());
-  var tickets=new LinkedHashMap<ChunkPos,Boolean>();var center=new ChunkPos(origin);for(int x=-1;x<=2;x++)for(int z=-1;z<=2;z++){var at=new ChunkPos(center.x+x,center.z+z);tickets.put(at,w.getForcedChunks().contains(at.toLong()));}tickets.forEach((at,old)->{if(!old)w.setChunkForced(at.x,at.z,true);});
+  var tickets=new LinkedHashMap<ChunkPos,Boolean>();var center=new ChunkPos(origin);for(int x=-1;x<=2;x++)for(int z=-1;z<=2;z++){var at=new ChunkPos(center.x+x,center.z+z);tickets.put(at,w.getForcedChunks().contains(at.toLong()));}
+  var acquired=new LinkedHashSet<ChunkPos>();var earlyActors=new ArrayList<WorkerEntity>();var registeredCleanup=new Runnable[1];
+  try {
+  NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+  NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
   var town=nativeTown(c,origin);town.getAsJsonArray("stores").add(left.asLong());town.getAsJsonArray("stores").add(right.asLong());
   var building=completedMill(origin,layout,template);town.getAsJsonArray("completed").add(building);
-  var a=VillageEntities.WORKER.create(w);var b=VillageEntities.WORKER.create(w);
+  var a=VillageEntities.WORKER.create(w);earlyActors.add(a);var b=VillageEntities.WORKER.create(w);earlyActors.add(b);
   // The service policy accepts explicitly assigned residents at this registered
   // station; the shared-output guard must hold independently of roster allocation.
   for(var worker:List.of(a,b)){
@@ -386,7 +394,7 @@ public class MillerGameTests implements FabricGameTest {
   var discoveryBoundary=new AtomicLong(Long.MAX_VALUE);var discoveryChecked=new AtomicBoolean();var observer=new AtomicReference<net.minecraft.server.network.ServerPlayerEntity>();
   var done=new AtomicBoolean();var setup=new AtomicBoolean();var spawned=new AtomicBoolean();var orderA=new AtomicReference<JsonObject>();var orderB=new AtomicReference<JsonObject>();var held=new AtomicLong(-1);var checks=new AtomicInteger();
   var initialTown=town.deepCopy();
-  Runnable cleanup=()->{if(!done.compareAndSet(false,true))return;var state=SettlementState.get(w);cleanTown(c,town);if(observer.get()!=null)observer.get().discard();state.serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));a.discard();b.discard();tickets.forEach((at,old)->{if(!old)w.setChunkForced(at.x,at.z,false);});state.markDirty();};
+  Runnable cleanup=()->{if(!done.compareAndSet(false,true))return;try{var state=SettlementState.get(w);try{cleanTown(c,town);state.serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));}finally{state.markDirty();}}finally{try{if(observer.get()!=null)observer.get().discard();}finally{try{a.discard();}finally{try{b.discard();}finally{acquired.forEach(at->w.setChunkForced(at.x,at.z,false));}}}}};registeredCleanup[0]=cleanup;
   c.runAtEveryTick(()->{if(done.get())return;try{
    if(c.getTick()>820)throw new AssertionError("Two-Miller held-output regression timed out");
    if(!setup.get()){
@@ -435,7 +443,8 @@ public class MillerGameTests implements FabricGameTest {
    if(!currentB.get("state").getAsString().equals("waiting")||!currentB.get("reason").getAsString().contains("Flour target"))return;
    if(!discoveryChecked.get())return;
    ServiceOrders.cancel(currentB,o->ServiceEngine.save(w,o));ServiceCustody.reconcile(w);cleanup.run();c.complete();
-  }catch(Throwable ex){cleanup.run();throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
+  }catch(Throwable ex){try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){ex.addSuppressed(cleanupFailure);}throw ex instanceof RuntimeException?(RuntimeException)ex:new RuntimeException(ex);}});
   c.waitAndRun(850,cleanup);
+  }catch(RuntimeException|Error setupFailure){try{if(registeredCleanup[0]!=null)registeredCleanup[0].run();else try{for(var actor:earlyActors)if(actor!=null)actor.discard();}finally{acquired.forEach(at->w.setChunkForced(at.x,at.z,false));}}catch(RuntimeException|Error cleanupFailure){setupFailure.addSuppressed(cleanupFailure);}throw setupFailure;}
  }
 }
