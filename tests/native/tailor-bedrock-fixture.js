@@ -25,6 +25,19 @@ async function diagnoseEmptyItemInventories(from){
   }
   console.warn('[Tailor item-inventory diagnostic] '+JSON.stringify(rows));
 }
+function diagnoseStandingSpaces(dimension,stores){
+  const describe=p=>{const b=dimension.getBlock(p);return b?{type:b.typeId,isAir:b.isAir,solidProperty:typeof b.isSolid,...(typeof b.isSolid==='boolean'?{isSolid:b.isSolid}:{})}:null;};
+  const rows=[];
+  for(const store of stores)for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const feet={x:store.x+dx,y:store.y,z:store.z+dz},support={...feet,y:feet.y-1},rays=[];
+    for(const [x,z]of [[.5,.5],[.21,.21],[.21,.79],[.79,.21],[.79,.79]]){
+      try{const hit=dimension.getBlockFromRay({x:feet.x+x,y:feet.y+.25,z:feet.z+z},{x:0,y:-1,z:0},{maxDistance:.5,includeLiquidBlocks:false,includePassableBlocks:false});rays.push(hit?{block:hit.block.location,type:hit.block.typeId,face:hit.face,faceLocation:hit.faceLocation}:null);}
+      catch(error){rays.push({error:String(error).slice(0,200)});}
+    }
+    rows.push({store,feet,foot:describe(feet),head:describe({...feet,y:feet.y+1}),support:describe(support),rays});
+  }
+  console.warn('[Tailor native standing diagnostic] '+JSON.stringify(rows));
+}
 export async function createFixture(probe,mode,offset=0,{local=false,queue=true}={}){
   let phase='plan and load complete block footprint';
   try{
@@ -70,7 +83,7 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
   phase='enqueue and explicitly approve native route';
-  const id='tailor:'+mode+':'+probe.identity.probe_uuid;if(queue){workforce.services.enqueue({id,village:v.id,staff:actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:{kind:'banner',color:'blue',pattern:'black_border'},delivery:{...target,seal}});workforce.services.approveDelivery(id);}
+  const id='tailor:'+mode+':'+probe.identity.probe_uuid;if(queue){workforce.services.enqueue({id,village:v.id,staff:actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:{kind:'banner',color:'blue',pattern:'black_border'},delivery:{...target,seal}});try{workforce.services.approveDelivery(id);}catch(error){diagnoseStandingSpaces(dimension,[source,target.at]);throw error;}}
 
   return {dimension,origin,at,set,v,source,target,actor,make,workforce,from,to,id,seal,stand,loom};
   }catch(error){throw Error(`Native Tailor fixture ${mode}/${phase}: ${error}`);}
