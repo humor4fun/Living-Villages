@@ -10,6 +10,21 @@ installLightPaver({world,system});
 export const check=(value,text)=>{if(!value)throw Error(text);};
 export const tick=()=>new Promise(resolve=>system.runTimeout(resolve,1));
 export const inventory=item=>item.getComponent('minecraft:inventory')?.container;
+async function diagnoseEmptyItemInventories(from){
+  check(!from.getItem(1),'Native diagnostic needs an empty private fixture slot');
+  const rows=[],sample=(type,stage,item)=>{
+    try{const c=inventory(item);rows.push({type,stage,component:!!c,size:c?.size,emptySlots:c?.emptySlotsCount});}
+    catch(error){rows.push({type,stage,error:String(error).slice(0,300)});}
+  };
+  // Observe only newly created, empty disposable fixture items. A diagnostic
+  // never converts an API failure into acceptance or changes production inputs.
+  for(const type of ['living_villages:tailor_carrier','minecraft:bundle']){
+    const item=new ItemStack(type);sample(type,'new',item);sample(type,'clone',item.clone());
+    from.setItem(1,item);sample(type,'native-source-slot',from.getItem(1));
+    await tick();sample(type,'native-source-slot-after-tick',from.getItem(1));
+  }
+  console.warn('[Tailor item-inventory diagnostic] '+JSON.stringify(rows));
+}
 export async function createFixture(probe,mode,offset=0,{local=false,queue=true}={}){
   let phase='plan and load complete block footprint';
   try{
@@ -44,7 +59,9 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   phase='selected target block inventory';let to=workforce.stores.container(target.at);
   phase='construct original native carrier and metadata';
   if(queue){const carrier=new ItemStack('living_villages:tailor_carrier');carrier.nameTag='Native route owner';carrier.setDynamicProperty('foreign:opaque','retained');
-  phase='original native carrier inventory';const cargo=inventory(carrier);check(cargo,'Real native carrier inventory API required');
+  phase='original native carrier inventory';let cargo;
+  try{cargo=inventory(carrier);}catch(error){await diagnoseEmptyItemInventories(from);throw error;}
+  check(cargo,'Real native carrier inventory API required');
   phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);}
   phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
