@@ -2,7 +2,7 @@
 // Schema-2 manifests pin the exact production scripts/data/resources beside this
 // entry. No mocked ItemStack, Container, navigation or success receipts.
 import {ItemStack} from '@minecraft/server';
-import {createFixture,check,tick,inventory} from './tailor-bedrock-fixture.js';
+import {createFixture,check,tick,inventory,logNativeCarrier} from './tailor-bedrock-fixture.js';
 import {workerItem} from '../../packs/living_villages_bp/scripts/worker-stores.js';
 function diagnoseSuppliedInputs(from){
  const inspect=fn=>{try{return fn();}catch(error){return {error:String(error).slice(0,300)};}};
@@ -31,6 +31,7 @@ export async function run(probe){
 async function route(probe,mode,name,offset){
  await probe.case(name,async()=>{
   const f=await createFixture(probe,mode,offset);let {workforce,to}=f;const {dimension,origin,at,set,v,source,target,actor,make,from,id}=f;
+  logNativeCarrier('before-first-workforce-tick',from.getItem(0));
   let picked=false,walked=false,challenged=false,fullObserved=false,finished=false,lastProgress='',progressCount=0,inputsReported=false;const initial={...actor.location};
   try{
    for(let n=0;n<1600;n++){

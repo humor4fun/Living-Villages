@@ -11,6 +11,14 @@ installLightPaver({world,system});
 export const check=(value,text)=>{if(!value)throw Error(text);};
 export const tick=()=>new Promise(resolve=>system.runTimeout(resolve,1));
 export const inventory=item=>item.getComponent('minecraft:inventory')?.container;
+export function logNativeCarrier(label,item,native){
+  try{
+    if(!item){console.warn('[Tailor native carrier boundary] '+JSON.stringify({label,absent:true}));return;}
+    const c=native??inventory(item);check(c&&Number.isInteger(c.size)&&c.size<=64,'Bounded native carrier snapshot required');
+    const items=[];for(let slot=0;slot<c.size;slot++){const stack=c.getItem(slot);if(stack)items.push({slot,type:stack.typeId,amount:stack.amount,nameTag:String(stack.nameTag??'').slice(0,100)});}
+    console.warn('[Tailor native carrier boundary] '+JSON.stringify({label,type:item.typeId,items}));
+  }catch(error){console.warn('[Tailor native carrier boundary] '+JSON.stringify({label,error:String(error).slice(0,300)}));}
+}
 async function diagnoseEmptyItemInventories(from){
   check(!from.getItem(1),'Native diagnostic needs an empty private fixture slot');
   const rows=[],sample=(type,stage,item)=>{
@@ -99,9 +107,10 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
     phase='detached native carrier clone capacity';const clone=carrier.clone();
     check(inventory(clone)?.size===64,'Detached native carrier clone requires the declared 64 slots');
   }catch(error){await diagnoseEmptyItemInventories(from);throw error;}
-  phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');from.setItem(0,carrier);}
+  phase='populate original native carrier';check(!cargo.addItem(new ItemStack('minecraft:blue_wool',6)),'Native wool fits');check(!cargo.addItem(new ItemStack('minecraft:stick')),'Native stick fits');check(!cargo.addItem(new ItemStack('minecraft:black_dye')),'Native dye fits');const keepsake=new ItemStack('minecraft:blue_wool',2);keepsake.nameTag='Unspent native wool';check(!cargo.addItem(keepsake),'Native keepsake fits');logNativeCarrier('before-source-write',carrier,cargo);from.setItem(0,carrier);logNativeCarrier('after-source-write',from.getItem(0));}
   phase='native endpoint seal';
   to.setItem(26,new ItemStack('living_villages:tailor_carrier'));const seal=sealTailorDestination(to,26,'seal:'+mode+':'+probe.identity.probe_uuid);
+  if(queue)logNativeCarrier('after-empty-endpoint-seal-write',from.getItem(0));
   phase='enqueue and explicitly approve native route';
   const id='tailor:'+mode+':'+probe.identity.probe_uuid;if(queue){workforce.services.enqueue({id,village:v.id,staff:actor.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:{kind:'banner',color:'blue',pattern:'black_border'},delivery:{...target,seal}});try{workforce.services.approveDelivery(id);}catch(error){diagnoseStandingSpaces(dimension,[source,target.at]);throw error;}}
 

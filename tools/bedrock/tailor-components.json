@@ -552,7 +552,7 @@
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "67e8c8629f3b4430708c78b283902248449c36b90fc3bc4bd93c29bd5101f357"
+      "sha256": "1f6c3c5721b7e95bdd80efde3a38956b0e772bd1915dd884a3c8e65faa36a171"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",
@@ -562,7 +562,7 @@
     {
       "path": "tests/native/tailor-delivery-bedrock.js",
       "target": "tests/native/tailor-delivery-bedrock.js",
-      "sha256": "579e7986629f5a98d6d3724642b2e859f2fae4c659012a3cf5b1b486357f574c"
+      "sha256": "90f9e819e0f5b160c35a8af6fbf7679cb6386504ac7c762f0b3de6f38a329e79"
     },
     {
       "path": "tests/native/tailor-restart-bedrock.js",
