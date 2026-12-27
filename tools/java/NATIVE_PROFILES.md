@@ -254,6 +254,14 @@ native codec regression covers an oversized original failure and exact round-tri
 of its bounded report. These controls require fresh exact-head native qualification;
 fixture edits and earlier passes are not readiness evidence.
 
+The Pantry control likewise waits for all eighteen requested chunks to satisfy its
+existing native ticking/future checks before writing its physical floor, stores,
+stations and beds or spawning staff. Its 180-tick readiness bound and all service,
+physical-custody and lifecycle assertions remain unchanged. A bounded failure
+caption reports the chunk/entity-index phase and actual readiness counts; it does
+not substitute those observations for a passing scenario. Cold-profile and paired
+native qualification must pass on the repaired source.
+
 ## Failure and cleanup
 
 Preparation reserves output directories exclusively. On a partial failure it
