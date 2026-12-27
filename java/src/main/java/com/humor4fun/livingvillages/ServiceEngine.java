@@ -27,7 +27,7 @@ public final class ServiceEngine {
           && state.serviceOrders.get(i).getAsJsonObject().get("id").equals(order.get("id")))
         index = i;
     if(index<0&&Set.of("completed","cancelled").contains(order.get("state").getAsString())&&!order.has("clerkAudit"))throw new IllegalArgumentException("Finished order lacks its original source receipt; do not recreate archived work");
-    order=order.deepCopy();
+    // Preserve the existing live order reference; audit metadata shares its saved image.
     if(index>=0){var previous=state.serviceOrders.get(index).getAsJsonObject();if(previous.has("clerkAudit"))order.add("clerkAudit",previous.get("clerkAudit").deepCopy());}
     if (index < 0) state.serviceOrders.add(order);
     else state.serviceOrders.set(index, order);

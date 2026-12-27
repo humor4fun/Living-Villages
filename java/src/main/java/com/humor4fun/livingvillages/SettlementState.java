@@ -123,7 +123,9 @@ public final class SettlementState extends PersistentState {
   }
 
   public void checkpoint(ServerWorld world) {
-    for(var town:towns){ClerkSources.construction(world,town.getAsJsonObject());ClerkSources.savedOrders(world,town.getAsJsonObject());}
+    for(var town:towns)try{
+      ClerkSources.construction(world,town.getAsJsonObject());ClerkSources.savedOrders(world,town.getAsJsonObject());
+    }catch(RuntimeException ignored){ClerkSources.gap(world,ClerkSources.UNATTRIBUTED,"Some source records cannot be observed; original checkpoint remains authoritative.");}
     markDirty();
     world.getPersistentStateManager().save();
   }

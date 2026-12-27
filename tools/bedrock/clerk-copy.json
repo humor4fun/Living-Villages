@@ -32,7 +32,7 @@
     {
       "path": "packs/living_villages_bp/scripts/clerk-copy.js",
       "target": "production/clerk-copy.js",
-      "sha256": "2a6218bbb899af8156d95a4fbc3b7d9a6733399a418743b19f38af7dc26bf175"
+      "sha256": "1cdc1b3683cdb0bed36f458b4d5b6c56fb8e1bb7415386ed553b18a0ce5b014d"
     },
     {
       "path": "packs/living_villages_bp/scripts/farmer-custody.js",
@@ -47,7 +47,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-stores.js",
       "target": "production/worker-stores.js",
-      "sha256": "0744f2aea042151d3daa73e360ae4a76bd79dc792876ae5a5d03118c106971f2"
+      "sha256": "d781d9ab5ad89946ecc8f918f50d81267bee2df601a1194eca826b497167d881"
     }
   ],
   "cases": [

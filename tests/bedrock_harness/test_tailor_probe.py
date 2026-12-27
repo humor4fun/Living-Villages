@@ -58,10 +58,12 @@ class TailorSchemaTests(unittest.TestCase):
         expected=manifests()
         for name,wanted in expected.items():
             spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
-            self.assertEqual(spec,wanted);self.assertEqual(len(closure),112)
+            self.assertEqual(spec,wanted);self.assertEqual(len(closure),119)
             script_paths={row['path'] for row in spec['files']}
             self.assertIn('tests/native/loaded-blocks.js',script_paths)
             self.assertIn('packs/living_villages_bp/scripts/block-support.js',script_paths)
+            for module in ['clerk','clerk-copy','clerk-events','clerk-ledger','clerk-reports','clerk-runtime','clerk-sources']:
+                self.assertIn('packs/living_villages_bp/scripts/'+module+'.js',script_paths)
             self.assertEqual(len(spec['pack_files']),344)
             self.assertTrue(any(r['path'].endswith('items/tailor_carrier.json') for r in spec['pack_files']))
             self.assertTrue(any('/loot_tables/tailor/banner/' in r['path'] for r in spec['pack_files']))
@@ -70,6 +72,19 @@ class TailorSchemaTests(unittest.TestCase):
         self.assertEqual(len(expected['tailor-restart.json']['restart_cases']),2)
         self.assertEqual(expected['tailor-restart.json']['native_inspection']['structures'],['living_villages:'+name for name in LIFECYCLE_NAMES])
         self.assertIsNotNone(expected['tailor-components.json']['native_inspection'])
+    def test_actual_tracked_clerk_manifest_pins_current_native_copy_closure(self):
+        spec,closure=load_probe(PROJECT,'tools/bedrock/clerk-copy.json')
+        self.assertEqual(spec['cases'],['clerk_native_book_bundle_recovery'])
+        self.assertEqual(spec['api'],'2.9.0');self.assertEqual(len(closure),8)
+        targets={row['target'] for row in spec['files']}
+        self.assertIn('production/clerk-copy.js',targets);self.assertIn('production/worker-stores.js',targets)
+        self.assertIn('clerk-probe-owner.js',targets);self.assertIn('clerk-probe-stage.js',targets)
+        for row in spec['files']:
+            for imported in source_imports((PROJECT/row['path']).read_text()):
+                if imported.startswith('.'):
+                    self.assertIn(posixpath.normpath(posixpath.join(posixpath.dirname(row['target']),imported)),targets)
+                else:self.assertEqual(imported,'@minecraft/server')
+
     def test_declared_production_imports_resolve_inside_the_real_source_closure(self):
         spec=manifests()['tailor-delivery.json'];targets={r['target'] for r in spec['files']}
         for row in spec['files']:
