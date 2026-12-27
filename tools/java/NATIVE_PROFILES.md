@@ -270,6 +270,18 @@ case limit, same live UUID checks, complete service/custody assertions and owned
 ticket restoration are unchanged. A failed pre-spawn readiness attempt remains
 failed evidence; only fresh complete native qualification can establish the repair.
 
+The Hostile Sites spawn-prefix control establishes an actual tracked native camp
+founder and independently reads its saved entity bytes before injecting either
+original fault. Its chunk-centered, unpublished setup prevents an ordinary town
+tick from racing fixture admission. Recovery is then observed across native ticks
+with all original reserved-UUID/staging/durable-state and single-actor assertions,
+plus direct saved-UUID and original-founder checks. A dedicated fixture batch and
+owned cleanup isolate its physical camp and fault hook. The original
+[100-tick default](https://maven.fabricmc.net/docs/yarn-1.21.1%2Bbuild.3/net/minecraft/test/GameTest.html#tickLimit())
+is explicit and unchanged, and all 370 identities remain required. Production
+region reads still fail closed on incomplete bytes. After-terminal world reads
+are diagnostic evidence, never a retroactive passing test result.
+
 ## Failure and cleanup
 
 Preparation reserves output directories exclusively. On a partial failure it

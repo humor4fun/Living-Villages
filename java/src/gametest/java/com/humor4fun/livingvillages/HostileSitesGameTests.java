@@ -141,26 +141,106 @@ public class HostileSitesGameTests implements FabricGameTest {
     cleanup(c,t);c.complete();
   }
 
-  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="hostile-spawn-retry",tickLimit=100)
   public void nativeSpawnReservationAndPhysicalEntitySaveRetryWithoutDuplicatingIdentity(TestContext c)throws Exception{
-    var w=c.getWorld();
-    for(String boundary:List.of("before-state-write","after-entity-flush")){
-      var t=camp(c);NativeHostileSites.inspect(w,t);
-      NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
-      c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Injected native boundary defers operation");
-      NativeHostileSites.FAULT.remove();var op=NativeHostileSites.journal(t).getAsJsonObject("spawn");String reserved=op.get("uuid").getAsString();
-      var staged=w.getEntity(UUID.fromString(reserved));
-      if(staged instanceof WorkerEntity held){
-        var pinned=held.getPos();held.setVelocity(4,-2,4);held.tick();
-        c.assertTrue(held.getPos().equals(pinned)&&!held.isPushable(),"Physical staging cannot migrate to an unrecorded entity file");
+    var w=c.getWorld();var boundaries=List.of("before-state-write","after-entity-flush");
+    var phase=new int[]{0};var town=new JsonObject[]{null};var reserved=new String[]{null};
+    var founder=new WorkerEntity[]{null};
+    var waiting=new String[]{""};var finished=new java.util.concurrent.atomic.AtomicBoolean();
+    Runnable tidy=()->{
+      NativeHostileSites.FAULT.remove();
+      if(town[0]!=null){cleanup(c,town[0]);town[0]=null;}founder[0]=null;
+    };
+    // Register once. Recovery and entity IO must be observed across real native ticks.
+    c.runAtEveryTick(()->{
+      if(finished.get())return;
+      try{
+        c.assertTrue(c.getTick()<100,"Spawn recovery did not finish within its original 100 ticks: boundary="+
+            boundaries.get(phase[0])+" uuid="+reserved[0]+" waiting="+waiting[0].substring(0,Math.min(256,waiting[0].length())));
+        if(town[0]==null){
+          var t=camp(c);town[0]=t;SettlementState.get(w).towns.remove(t);
+          // Keep the unpublished physical camp out of the ordinary hostile scheduler.
+          var near=SettlementRuntime.pos(t);var chunk=new ChunkPos(near);
+          var center=new BlockPos(chunk.getStartX()+8,near.getY(),chunk.getStartZ()+8);
+          t.addProperty("x",center.getX());t.addProperty("z",center.getZ());
+          for(int x=-12;x<=12;x++)for(int z=-12;z<=12;z++){
+            w.setBlockState(center.add(x,-1,z),Blocks.STONE.getDefaultState(),Block.FORCE_STATE);
+            w.setBlockState(center.add(x,0,z),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+            w.setBlockState(center.add(x,1,z),Blocks.AIR.getDefaultState(),Block.FORCE_STATE);
+          }
+          var actual=VillageEntities.PILLAGER_RESIDENT.create(w);
+          c.assertTrue(actual!=null,"Physical hostile camp needs its original native founder");founder[0]=actual;actual.membership(t);actual.role("citizen");
+          actual.refreshPositionAndAngles(center.getX()+.5,center.getY(),center.getZ()+.5,0,0);
+          actual.setPersistent();actual.setAiDisabled(true);actual.setNoGravity(true);actual.setInvulnerable(true);
+          t.getAsJsonArray("founders").remove(0);t.getAsJsonArray("founders").add(actual.getUuidAsString());
+          c.assertTrue(w.spawnEntity(actual),"Native engine admits the physical camp founder");
+          return;
+        }
+        if(reserved[0]==null){
+          var t=town[0];var actual=founder[0];
+          if(w.getEntity(actual.getUuid())!=actual)return;
+          try{
+            w.save(null,true,false);
+            long saved=GraveDisk.chunk(w,actual.getChunkPos(),true).getList("Entities",10).stream()
+                .filter(e->e instanceof NbtCompound n&&n.containsUuid("UUID")&&n.getUuid("UUID").equals(actual.getUuid())).count();
+            if(saved!=1){waiting[0]="Awaiting the original native founder save";return;}
+          }catch(IOException pending){
+            if(!pending.toString().equals(waiting[0]))pending.printStackTrace(System.err);
+            waiting[0]=pending.toString();return;
+          }
+          c.assertTrue(w.getEntity(actual.getUuid())==actual&&actual.isAlive(),"Original physical founder is tracked before fault injection");
+          SettlementState.get(w).towns.add(t);NativeHostileSites.inspect(w,t);var boundary=boundaries.get(phase[0]);
+          NativeHostileSites.FAULT.set(name->{if(name.equals(boundary))throw new IOException("Injected "+boundary);});
+          try{c.assertTrue(NativeHostileSites.foreman(w,t)==null,"Injected native boundary defers operation");}
+          finally{NativeHostileSites.FAULT.remove();}
+          var op=NativeHostileSites.journal(t).getAsJsonObject("spawn");reserved[0]=op.get("uuid").getAsString();
+          var staged=w.getEntity(UUID.fromString(reserved[0]));
+          if(staged instanceof WorkerEntity held){
+            var pinned=held.getPos();held.setVelocity(4,-2,4);held.tick();
+            c.assertTrue(held.getPos().equals(pinned)&&!held.isPushable(),"Physical staging cannot migrate to an unrecorded entity file");
+          }
+          return;
+        }
+        var t=town[0];var id=reserved[0];net.minecraft.entity.Entity actor;
+        if(NativeHostileSites.journal(t).has("spawn")){
+          c.assertEquals(NativeHostileSites.journal(t).getAsJsonObject("spawn").get("uuid").getAsString(),id,
+              "Pending native retries keep the exact original reservation");
+          try{actor=NativeHostileSites.recoverSpawn(w,t);}
+          catch(IOException pending){
+            if(!pending.toString().equals(waiting[0]))pending.printStackTrace(System.err);
+            waiting[0]=pending.toString();
+            c.assertTrue(NativeHostileSites.journal(t).has("spawn")&&
+                NativeHostileSites.journal(t).getAsJsonObject("spawn").get("uuid").getAsString().equals(id),
+                "Unproven native IO retains the same pending identity");
+            c.assertTrue(w.getEntitiesByClass(WorkerEntity.class,new Box(SettlementRuntime.pos(t)).expand(16),
+                e->e.getUuidAsString().equals(id)).size()<=1,"Waiting native IO cannot create another reserved actor");
+            return;
+          }
+        }else{
+          // The ordinary settlement tick may have completed this same recovery first.
+          actor=w.getEntity(UUID.fromString(id));
+        }
+        if(actor==null)return;
+        c.assertTrue(actor instanceof WorkerEntity,"Reserved native identity resolves to the actual worker type");
+        c.assertTrue(actor!=null&&actor.getUuidAsString().equals(id),"Retry retains reserved identity");
+        var fromDisk=diskTown(c,t);c.assertTrue(fromDisk.get("builder").getAsString().equals(id),"Checked independent state file owns exact actor");
+        c.assertTrue(!NativeHostileSites.journal(fromDisk).has("spawn"),"Native actor receipt allows retirement");
+        var entities=w.getEntitiesByClass(WorkerEntity.class,new Box(SettlementRuntime.pos(t)).expand(16),e->e.getUuidAsString().equals(id));
+        c.assertEquals(entities.size(),1,"Physical native UUID exists once");
+        c.assertTrue(w.getEntity(founder[0].getUuid())==founder[0]&&founder[0].isAlive(),
+            "Retry preserves the original native camp founder");
+        long persisted=GraveDisk.chunk(w,actor.getChunkPos(),true).getList("Entities",10).stream()
+            .filter(e->e instanceof NbtCompound n&&n.containsUuid("UUID")&&n.getUuid("UUID").toString().equals(id)).count();
+        c.assertEquals(persisted,1L,"Independent saved entity bytes contain the original native UUID exactly once");
+        tidy.run();phase[0]++;reserved[0]=null;waiting[0]="";
+        if(phase[0]==boundaries.size()){finished.set(true);c.complete();}
+      }catch(Throwable failure){
+        finished.set(true);failure.printStackTrace(System.err);
+        try{tidy.run();}catch(Throwable cleanupFailure){failure.addSuppressed(cleanupFailure);}
+        String text=failure.toString();throw new AssertionError("Native spawn retry fixture: "+
+            text.substring(0,Math.min(512,text.length())),failure);
       }
-      var actor=NativeHostileSites.recoverSpawn(w,t);
-      c.assertTrue(actor!=null&&actor.getUuidAsString().equals(reserved),"Retry retains reserved identity");
-      var fromDisk=diskTown(c,t);c.assertTrue(fromDisk.get("builder").getAsString().equals(reserved),"Checked independent state file owns exact actor");
-      c.assertTrue(!NativeHostileSites.journal(fromDisk).has("spawn"),"Native actor receipt allows retirement");
-      var entities=w.getEntitiesByClass(WorkerEntity.class,new Box(SettlementRuntime.pos(t)).expand(16),e->e.getUuidAsString().equals(reserved));
-      c.assertEquals(entities.size(),1,"Physical native UUID exists once");cleanup(c,t);
-    }c.complete();
+    });
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE)
