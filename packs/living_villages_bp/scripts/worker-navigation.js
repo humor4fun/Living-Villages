@@ -16,9 +16,14 @@ export function createWorkerNavigation({world,put,read,protectedAt}){
   if(job.surveyActive&&explorerTraversal(read,target,protectedAt,job.id)!=='walkable'){release(job.id);throw Error('Explorer target blocked or unloaded; preserve walked evidence');}
   if((job.surveyActive?explorerArrived(actor,target,read,protectedAt,job.id):workerDistance(actor.location,center(target))<=WORKER.arrival)&&followers.every(e=>e?.isValid&&workerDistance(e.location,center(target))<6)){release(job.id);actor.triggerEvent("living_villages:worker_stop");return true;}
   let current=guides.get(job.id);
-  if(!current?.entity?.isValid){const used=new Set([...guides.values()].map(g=>g.slot)),slot=Array.from({length:WORKER.active},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined)throw Error("Other workers are using the active travel budget");const e=world.getDimension("overworld").spawnEntity(WORKER_GUIDE,center(waypoint));e.addTag("lv_worker_guide");e.triggerEvent("living_villages:guide_"+slot);current={entity:e,slot};guides.set(job.id,current);}
-  current.entity.teleport(job.surveyActive?explorerCenter(read,waypoint):center(waypoint));actor.triggerEvent(job.surveyActive?surveyNavigationEvent(current.slot):"living_villages:worker_nav_"+current.slot);
-  for(const follower of followers)if(follower?.isValid)follower.triggerEvent("living_villages:worker_nav_"+current.slot);
+  if(!current?.entity?.isValid){const used=new Set([...guides.values()].map(g=>g.slot)),slot=Array.from({length:WORKER.active},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined)throw Error("Other workers are using the active travel budget");const e=world.getDimension("overworld").spawnEntity(WORKER_GUIDE,center(waypoint));e.addTag("lv_worker_guide");e.triggerEvent("living_villages:guide_"+slot);current={entity:e,slot,following:new Map()};guides.set(job.id,current);}
+  const destination=job.surveyActive?explorerCenter(read,waypoint):center(waypoint);
+  if(workerDistance(current.entity.location,destination)>.001)current.entity.teleport(destination);
+  // Readding the same group removes the native follow goal and its path. Keep
+  // that goal alive across script ticks, including when its guide moves ahead.
+  const follow=(entity,event)=>{if(current.following.get(entity.id)!==event){entity.triggerEvent(event);current.following.set(entity.id,event);}};
+  follow(actor,job.surveyActive?surveyNavigationEvent(current.slot):"living_villages:worker_nav_"+current.slot);
+  for(const follower of followers)if(follower?.isValid)follow(follower,"living_villages:worker_nav_"+current.slot);
   const moved=!job.nav || workerDistance(actor.location,job.nav.at)>1;
   if(moved||job.nav.target!==workerKey(target))put({...job,nav:{at:{...actor.location},target:workerKey(target),since:now}});
   else if(now-job.nav.since>WORKER.stuckTicks){if(job.surveyActive)release(job.id);throw Error("Worker cannot reach this site; clear a walking route");}

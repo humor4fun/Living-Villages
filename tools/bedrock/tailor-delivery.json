@@ -507,7 +507,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-navigation.js",
       "target": "packs/living_villages_bp/scripts/worker-navigation.js",
-      "sha256": "432a0c2a4b1686b9cb4c3ee5e9b702d7f52aed2865b031bffdbf177969d96577"
+      "sha256": "4cab6e7a70fd8ea27eca4a445170050606e1ab30239a144efba1398930ec32eb"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-production.js",
