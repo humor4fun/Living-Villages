@@ -1,7 +1,7 @@
 // Source-wired BDS acceptance entry; preparation/execution require separate admission.
 // Schema-2 manifests pin the exact production scripts/data/resources beside this
 // entry. No mocked ItemStack, Container, navigation or success receipts.
-import {ItemStack} from '@minecraft/server';
+import {ItemStack,world} from '@minecraft/server';
 import {createFixture,check,tick,inventory,logNativeCarrier} from './tailor-bedrock-fixture.js';
 import {workerItem} from '../../packs/living_villages_bp/scripts/worker-stores.js';
 function diagnoseSuppliedInputs(from){
@@ -33,9 +33,16 @@ async function route(probe,mode,name,offset){
   const f=await createFixture(probe,mode,offset);let {workforce,to}=f;const {dimension,origin,at,set,v,source,target,actor,make,from,id}=f;
   logNativeCarrier('before-first-workforce-tick',from.getItem(0));
   let picked=false,walked=false,challenged=false,fullObserved=false,finished=false,lastProgress='',progressCount=0,inputsReported=false;const initial={...actor.location};
+  const controls=mode==='arrival'?[0,1,2].map(n=>{const entity=dimension.spawnEntity('minecraft:pig',{x:origin.x+48.5+n*3,y:initial.y,z:origin.z+24.5});return {entity,initial:{...entity.location}};}):[];
+  const diagnoseTravel=n=>{
+   const inspect=fn=>{try{return fn();}catch(error){return {error:String(error).slice(0,200)};}};
+   const guides=dimension.getEntities({type:'living_villages:worker_guide'}).slice(0,16);
+   console.warn('[Tailor native travel diagnostic] '+JSON.stringify({iteration:n,players:world.getAllPlayers().length,daytime:world.getTimeOfDay(),worker:{at:actor.location,velocity:inspect(()=>actor.getVelocity()),ground:actor.isOnGround,movement:inspect(()=>actor.getComponent('minecraft:movement')?.currentValue),target:inspect(()=>actor.target?.typeId),components:inspect(()=>actor.getComponents().map(c=>c.typeId).slice(0,64))},guides:guides.map(g=>({at:g.location,slot0Family:inspect(()=>g.getComponent('minecraft:type_family')?.hasTypeFamily('living_villages_worker_guide_0')),components:inspect(()=>g.getComponents().map(c=>c.typeId).slice(0,32))})),slot0SelectorCount:dimension.getEntities({type:'living_villages:worker_guide',families:['living_villages_worker_guide_0']}).length,vanillaControls:controls.map(c=>({initial:c.initial,at:inspect(()=>c.entity.location),velocity:inspect(()=>c.entity.getVelocity())}))}));
+  };
   try{
    for(let n=0;n<1600;n++){
     workforce.tick();const bag=actor.getComponent('minecraft:inventory').container;
+    if(mode==='arrival'&&[40,200,600].includes(n))diagnoseTravel(n);
     if(Array.from({length:bag.size},(_,i)=>bag.getItem(i)).some(i=>i?.getDynamicProperty('living_villages:tailor_batch')===id)){picked=true;check(!from.getItem(0),'Single native source debit');}
     if(Math.hypot(actor.location.x-initial.x,actor.location.z-initial.z)>6)walked=true;
     if(picked&&!challenged&&mode==='reload'){
@@ -61,6 +68,6 @@ async function route(probe,mode,name,offset){
     }
     await tick();
    }throw Error('Native production route timed out; no completion receipt');
-  }finally{if(finished)actor.remove(); /* Preserve failed world/native inventories for inspection. */}
+  }finally{if(finished){actor.remove();for(const c of controls)if(c.entity.isValid)c.entity.remove();} /* Preserve failed world/native inventories for inspection. */}
  });
 }
