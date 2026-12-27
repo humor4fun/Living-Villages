@@ -215,17 +215,14 @@ export function createWorkforce(options){
  function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();let navigationTick=false;
   try{
    stores.reconcileFarmer();
+   navigation.beginTick();navigationTick=true;
+   let serviceStaff;
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
-   const order=orders.length?orders[Math.floor(now/WORKER.interval)%orders.length]:null,serviceStaff=order?.staff;
+   if(orders.length){stepBudget();const order=orders[Math.floor(now/WORKER.interval)%orders.length];serviceStaff=order.staff;services.step(order.id);}
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
-   const roster=[...schedule(eligible,WORKER.active)],upcoming=new Set(serviceStaff?[serviceStaff]:[]);
-   for(const {r}of roster)if(upcoming.size<WORKER.active&&r.kind==='custom'&&r.role!=='citizen')upcoming.add(r.id);
-   // Keep continuing native paths. Free unscheduled guides before allocating a
-   // new service slot, then release any guide not actually used this interval.
-   navigation.beginTick(upcoming);navigationTick=true;
-   if(order){stepBudget();services.step(order.id);}
    for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
-   for(const {v,r} of roster){
+   // Preserve the lazy round-robin cursor when a read budget ends the interval.
+   for(const {v,r} of schedule(eligible,WORKER.active)){
     if(r.kind!=="custom"||r.role==="citizen")continue;
     const actor=entity(r.id);if(!actor?.isValid)continue;let job;
     try{

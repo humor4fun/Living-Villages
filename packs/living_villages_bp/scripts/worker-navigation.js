@@ -16,7 +16,11 @@ export function createWorkerNavigation({world,put,read,protectedAt}){
   if(job.surveyActive&&explorerTraversal(read,target,protectedAt,job.id)!=='walkable'){release(job.id);throw Error('Explorer target blocked or unloaded; preserve walked evidence');}
   if((job.surveyActive?explorerArrived(actor,target,read,protectedAt,job.id):workerDistance(actor.location,center(target))<=WORKER.arrival)&&followers.every(e=>e?.isValid&&workerDistance(e.location,center(target))<6)){release(job.id);actor.triggerEvent("living_villages:worker_stop");return true;}
   let current=guides.get(job.id);
-  if(!current?.entity?.isValid){const used=new Set([...guides.values()].map(g=>g.slot)),slot=Array.from({length:WORKER.active},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined)throw Error("Other workers are using the active travel budget");const e=world.getDimension("overworld").spawnEntity(WORKER_GUIDE,center(waypoint));e.addTag("lv_worker_guide");e.triggerEvent("living_villages:guide_"+slot);current={entity:e,slot,following:new Map()};guides.set(job.id,current);}
+  if(!current?.entity?.isValid){
+   // A newly scheduled owner can reclaim an old guide not used this tick. Never
+   // evict a current request or exceed the existing native guide budget.
+   if(requested&&guides.size>=WORKER.active){const stale=[...guides.keys()].reverse().find(id=>!requested.has(id));if(stale!==undefined)release(stale);}
+   const used=new Set([...guides.values()].map(g=>g.slot)),slot=Array.from({length:WORKER.active},(_,i)=>i).find(i=>!used.has(i));if(slot===undefined)throw Error("Other workers are using the active travel budget");const e=world.getDimension("overworld").spawnEntity(WORKER_GUIDE,center(waypoint));e.addTag("lv_worker_guide");e.triggerEvent("living_villages:guide_"+slot);current={entity:e,slot,following:new Map()};guides.set(job.id,current);}
   const destination=job.surveyActive?explorerCenter(read,waypoint):center(waypoint);
   if(workerDistance(current.entity.location,destination)>.001)current.entity.teleport(destination);
   // Readding the same group removes the native follow goal and its path. Keep
@@ -31,7 +35,7 @@ export function createWorkerNavigation({world,put,read,protectedAt}){
   return false;
  }
  function clean(active){for(const [id,g] of guides)if(!active.has(id)||!g.entity.isValid)release(id);}
- function beginTick(active){requested=new Set();clean(active);}
+ function beginTick(){requested=new Set();for(const [id,g]of guides)if(!g.entity.isValid)release(id);}
  function endTick(){if(requested){clean(requested);requested=null;}}
  function init(){for(const e of world.getDimension("overworld").getEntities({type:WORKER_GUIDE}))e.remove();}
  return {go,release,clean,beginTick,endTick,init};
