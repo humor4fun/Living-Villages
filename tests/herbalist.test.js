@@ -118,9 +118,19 @@ test('Herb-room checks retain saved layout/palette and reject solid or fluid wal
 });
 test('Registered workforce runs actual Herbalist clinic orders and checks public links again',async()=>{
  const {createWorkforce}=await import('../packs/living_villages_bp/scripts/workforce-runtime.js');
- const f=roomFixture(),source={...f.stand,x:f.stand.x-1},destination=f.destination;
+ const f=roomFixture(),plan=blueprint(f.b.id,f.b.variant),key=p=>`${p.x},${p.y},${p.z}`;
+ const shell=new Set(herbalSiteFacts(f.b)[0].shell.map(p=>key({x:p.x,y:p.y+63,z:p.z})));
+ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),free=p=>f.read(p).isAir&&f.read({...p,y:p.y+1}).isAir&&f.read({...p,y:p.y-1}).isSolid;
+ const access=(p,occupied)=>[[1,0],[-1,0],[0,1],[0,-1]].some(([x,z])=>{const at={...p,x:p.x+x,z:p.z+z};return !occupied.has(key(at))&&free(at);});
+ // Use spare original blueprint floor, leaving the shell and staff standing cell intact.
+ const candidates=[];for(let x=0;x<plan.width;x++)for(let z=0;z<plan.depth;z++){const p={x,y:f.stand.y,z};if(!shell.has(key(p))&&key(p)!==key(f.stand)&&free(p)&&distance(p,f.stand)<=8)candidates.push(p);}
+ candidates.sort((a,b)=>distance(a,f.stand)-distance(b,f.stand)||a.x-b.x||a.z-b.z);
+ const source=candidates.find(p=>access(p,new Set([key(p)])));assert(source,'Original blueprint has an accessible input-store cell');
+ const destination=candidates.find(p=>Math.abs(p.x-source.x)+Math.abs(p.z-source.z)>1&&distance(p,f.clinic)<=8&&access(p,new Set([key(source),key(p)]))&&access(source,new Set([key(source),key(p)])));
+ assert(destination,'Original blueprint has a separate accessible clinic-store cell');
  f.chest(source).setItem(0,new RecipeBundle(inputs('herbal_honey')));f.chest(destination);
- for(const p of [source,destination]){f.read({...p,z:p.z+1}).setType('minecraft:air');f.read({...p,z:p.z+1,y:p.y+1}).setType('minecraft:air');f.read({...p,z:p.z+1,y:p.y-1}).setType('minecraft:stone');}
+ assert.equal(f.read({x:14,y:63,z:9}).typeId,'minecraft:oak_planks','Retain original blueprint support at the herb-room shell');
+ assert.deepEqual(herbalStation(f.v,f.records.get(f.job.id),f.read).at,f.at,'Store access must leave a valid original worksite');
  const get=f.api.world.getEntity;f.api.world.getEntity=id=>id==='healer'?f.doctor:get(id);
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,upgrades:false,public:[]});w.api.put({...w.getJob(f.v,f.resident),store:source});
  const request={id:'runtime-herbal',village:f.v.id,staff:f.resident.id,role:'herbalist',service:'herbal_honey',definition:1,source,destination,slot:0};w.services.enqueue(request);
