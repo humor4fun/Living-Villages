@@ -105,10 +105,14 @@ public class GardenerGameTests implements FabricGameTest {
   public void gardenerTwoSourcesSerializeRetainedReopenedWalAcrossDoubleChestAliases(TestContext c){
     var w=c.getWorld();var anchor=c.getAbsolutePos(new BlockPos(1,3,1)).east(150000);var origin=new ChunkPos(anchor).getStartPos().withY(anchor.getY());
     var tickets=new LinkedHashMap<ChunkPos,Boolean>();var center=new ChunkPos(origin);
-    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(center.x+x,center.z+z);boolean had=w.getForcedChunks().contains(cp.toLong());tickets.put(cp,had);if(!had)w.setChunkForced(cp.x,cp.z,true);}
-    var a=VillageEntities.WORKER.create(w);var b=VillageEntities.WORKER.create(w);a.role("gardener");b.role("gardener");
+    for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){var cp=new ChunkPos(center.x+x,center.z+z);boolean had=w.getForcedChunks().contains(cp.toLong());tickets.put(cp,had);}
+    var acquired=new LinkedHashSet<ChunkPos>();var actors=new ArrayList<WorkerEntity>();
     var done=new java.util.concurrent.atomic.AtomicBoolean();var spawned=new java.util.concurrent.atomic.AtomicBoolean();var towns=new ArrayList<JsonObject>();
-    Runnable cleanup=()->{if(!done.compareAndSet(false,true))return;for(var town:towns){SettlementState.get(w).towns.remove(town);SettlementState.get(w).serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));}a.discard();b.discard();tickets.forEach((cp,had)->{if(!had)w.setChunkForced(cp.x,cp.z,false);});};
+    Runnable cleanup=()->{if(!done.compareAndSet(false,true))return;try{for(var town:towns){SettlementState.get(w).towns.remove(town);SettlementState.get(w).serviceOrders.asList().removeIf(e->ServiceEngine.supported(e)&&e.getAsJsonObject().get("village").equals(town.get("id")));}}finally{try{for(var actor:actors)if(actor!=null)actor.discard();}finally{acquired.forEach(cp->w.setChunkForced(cp.x,cp.z,false));}}};
+    try {
+    NativeTestChunkBootstrap.acquireRoots(w,tickets,acquired);
+    NativeTestChunkBootstrap.settleSupport(c,tickets.keySet());
+    var a=VillageEntities.WORKER.create(w);actors.add(a);var b=VillageEntities.WORKER.create(w);actors.add(b);a.role("gardener");b.role("gardener");
     a.refreshPositionAndAngles(origin.getX()+5.5,origin.getY(),origin.getZ()+7.5,0,0);b.refreshPositionAndAngles(origin.getX()+10.5,origin.getY(),origin.getZ()+7.5,0,0);
     c.runAtEveryTick(()->{
       if(done.get())return;
@@ -154,8 +158,9 @@ public class GardenerGameTests implements FabricGameTest {
         int paid=0;for(int n=0;n<output.size();n++)if(ItemStack.areEqual(expected,output.getStack(n)))paid++;
         if(paid!=1)throw new AssertionError("Exactly one native metadata-preserving paid stack must be public; no 11-berry over-admission");
         cleanup.run();c.complete();
-      }catch(Throwable failure){cleanup.run();throw new AssertionError("Actual two-Gardener custody regression failed",failure);}
+      }catch(Throwable failure){try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){failure.addSuppressed(cleanupFailure);}throw new AssertionError("Actual two-Gardener custody regression failed",failure);}
     });
+    } catch(RuntimeException|Error setupFailure){try{cleanup.run();}catch(RuntimeException|Error cleanupFailure){setupFailure.addSuppressed(cleanupFailure);}throw setupFailure;}
   }
 
 }
