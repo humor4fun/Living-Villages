@@ -302,11 +302,11 @@ test('Actual workforce service scheduling retains its native walking guide until
  const world=Object.create(f.api.world);world.getLootTableManager=()=>loot;
  const w=createWorkforce({...f.api,world,ItemStack:Item,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false});w.api.put({...w.getJob(f.v,resident),store:source});
  const seal=sealTailorDestination(to,26,'seal:runtime-route');w.services.enqueue({id:'runtime-route',village:f.v.id,staff:resident.id,role:'tailor',service:'tailor_commission',definition:1,source,destination:target.at,slot:0,commission:c,delivery:{...target,seal}});w.services.approveDelivery('runtime-route');
- let steps=0,observedGuide=false;
+ let steps=0,observedGuide=false,priorGuide;
  for(let n=0;n<80;n++){
   const before={...f.actor.location};w.tick();assert.deepEqual(f.actor.location,before,'Production service must never teleport actor');
   if(w.services.records.get('runtime-route').state==='completed')break;
-  const guide=f.r.entities.find(e=>e.isValid&&e.typeId==='living_villages:worker_guide');if(!guide)continue;observedGuide=true;assert(f.actor.events.some(e=>e.startsWith('living_villages:worker_nav_')));
+  const guide=f.r.entities.find(e=>e.isValid&&e.typeId==='living_villages:worker_guide');if(!guide)continue;if(priorGuide)assert.equal(guide,priorGuide,'Actual workforce ticks must retain the native guide, not recreate its follow target');priorGuide=guide;observedGuide=true;assert(f.actor.events.some(e=>e.startsWith('living_villages:worker_nav_')));
   // Mock engine integrates a small AI walking step AFTER the real runtime tick.
   const dx=guide.location.x-before.x,dz=guide.location.z-before.z,distance=Math.hypot(dx,dz),delta=Math.min(1.5,distance);if(distance){f.actor.location={x:before.x+dx/distance*delta,y:guide.location.y,z:before.z+dz/distance*delta};steps++;}
  }

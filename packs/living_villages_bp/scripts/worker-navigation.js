@@ -6,7 +6,7 @@ export const guideFamily=n=>"living_villages_worker_guide_"+n;
 const supported=b=>!!b&&(hasStandingSupport(b)||b.typeId==="minecraft:grass_path");
 const center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
 export function createWorkerNavigation({world,put,read,protectedAt}){
- const guides=new Map();
+ const guides=new Map();let requested=null;
  function release(id){const g=guides.get(id);if(g?.entity?.isValid)g.entity.remove();guides.delete(id);if(g){let actor;try{actor=world.getEntity(id);}catch{}if(actor?.isValid)actor.triggerEvent("living_villages:worker_stop");}}
  function go(job,actor,target,now,followers=[]){
   if(!actor?.isValid)throw Error("Worker unloaded");
@@ -24,12 +24,15 @@ export function createWorkerNavigation({world,put,read,protectedAt}){
   const follow=(entity,event)=>{if(current.following.get(entity.id)!==event){entity.triggerEvent(event);current.following.set(entity.id,event);}};
   follow(actor,job.surveyActive?surveyNavigationEvent(current.slot):"living_villages:worker_nav_"+current.slot);
   for(const follower of followers)if(follower?.isValid)follow(follower,"living_villages:worker_nav_"+current.slot);
+  requested?.add(job.id);
   const moved=!job.nav || workerDistance(actor.location,job.nav.at)>1;
   if(moved||job.nav.target!==workerKey(target))put({...job,nav:{at:{...actor.location},target:workerKey(target),since:now}});
   else if(now-job.nav.since>WORKER.stuckTicks){if(job.surveyActive)release(job.id);throw Error("Worker cannot reach this site; clear a walking route");}
   return false;
  }
  function clean(active){for(const [id,g] of guides)if(!active.has(id)||!g.entity.isValid)release(id);}
+ function beginTick(active){requested=new Set();clean(active);}
+ function endTick(){if(requested){clean(requested);requested=null;}}
  function init(){for(const e of world.getDimension("overworld").getEntities({type:WORKER_GUIDE}))e.remove();}
- return {go,release,clean,init};
+ return {go,release,clean,beginTick,endTick,init};
 }

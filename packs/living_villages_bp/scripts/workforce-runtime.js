@@ -212,21 +212,22 @@ export function createWorkforce(options){
   const phase=Math.floor(now/200)%8,angle=(phase+(job.index??0))*Math.PI/4,p=surface({x:v.center.x+Math.round(Math.cos(angle)*24),y:v.center.y,z:v.center.z+Math.round(Math.sin(angle)*24)},4);if(p)navigation.go(job,actor,p,now);
  }
  function crewAt(r,p){if(!r.crewVillage)return true;return [...records.values()].some(j=>j.village===r.crewVillage&&j.role==="road_builder"&&entity(j.id)?.isValid&&workerDistance(entity(j.id).location,p)<6&&(r.ready&&!r.dirty||j.roadCredit?.stamp===roads.workStamp(r)));}
- function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();
+ function tick(){if(disabled||!initialized||!getVillages()||options.paused?.())return;reads=0;operations=0;const now=world.getAbsoluteTime(),villages=getVillages();let navigationTick=false;
   try{
    stores.reconcileFarmer();
-   // Release guides from the preceding interval before creating this tick's service guide.
-   navigation.clean(new Set());
-   let serviceStaff;
    const orders=[...serviceRecords.values()].filter(o=>!["completed","cancelled","paused"].includes(o.state));
-   if(orders.length){stepBudget();const order=orders[Math.floor(now/WORKER.interval)%orders.length];serviceStaff=order.staff;services.step(order.id);}
+   const order=orders.length?orders[Math.floor(now/WORKER.interval)%orders.length]:null,serviceStaff=order?.staff;
    const eligible=villages.filter(v=>!v.pending&&!v.defeated&&config(v).enabled);
+   const roster=schedule(eligible,WORKER.active),upcoming=new Set(serviceStaff?[serviceStaff]:[]);
+   for(const {r}of roster)if(upcoming.size<WORKER.active&&r.kind==='custom'&&r.role!=='citizen')upcoming.add(r.id);
+   // Keep continuing native paths. Free unscheduled guides before allocating a
+   // new service slot, then release any guide not actually used this interval.
+   navigation.beginTick(upcoming);navigationTick=true;
+   if(order){stepBudget();services.step(order.id);}
    for(const v of villages)if(!v.pending&&!v.defeated)administration(v,now);
-   // The preceding interval's guides were released before service scheduling.
-   // Retain this tick's service guide even if its worker is outside the roster slice.
-   const selected=new Set(serviceStaff?[serviceStaff]:[]);for(const {v,r} of schedule(eligible,WORKER.active)){
+   for(const {v,r} of roster){
     if(r.kind!=="custom"||r.role==="citizen")continue;
-    const actor=entity(r.id);if(!actor?.isValid)continue;selected.add(r.id);let job;
+    const actor=entity(r.id);if(!actor?.isValid)continue;let job;
     try{
      job=getJob(v,r);if(job.pending){stepBudget();stores.recover(job);continue;}
      if([...serviceRecords.values()].some(o=>o.staff===r.id&&!((job.role==="farmer"&&job.cropPlan||["gardener","herbalist"].includes(job.role)&&job.garden)?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
@@ -263,8 +264,8 @@ export function createWorkforce(options){
      statuses.set(r.id,"Working");
     }catch(error){statuses.set(r.id,String(error.message??error));}
     if(reads>=WORKER.reads)break;
-   }navigation.clean(selected);
-  }catch(error){console.warn("[Living Villages] Workforce: "+error);}
+   }
+  }catch(error){console.warn("[Living Villages] Workforce: "+error);}finally{if(navigationTick)navigation.endTick();}
  }
  function init(){pantries.init();try{
   for(const key of world.getDynamicPropertyIds())if(key.startsWith(JOB)){const r=JSON.parse(world.getDynamicProperty(key));validateWorker(r);if(key!==JOB+r.id)throw Error("Invalid worker save");records.set(r.id,r);}else if(key.startsWith(SETTINGS)){const s=JSON.parse(world.getDynamicProperty(key));validateWorkforce(s);if(key!==SETTINGS+s.village)throw Error("Invalid workforce settings key");settings.set(s.village,s);}

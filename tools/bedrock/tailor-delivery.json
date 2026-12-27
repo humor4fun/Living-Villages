@@ -507,7 +507,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-navigation.js",
       "target": "packs/living_villages_bp/scripts/worker-navigation.js",
-      "sha256": "4cab6e7a70fd8ea27eca4a445170050606e1ab30239a144efba1398930ec32eb"
+      "sha256": "f21395cc7ec546bcf691bda9c664cf82bc25064330caf025526ba893badd3dad"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-production.js",
@@ -537,7 +537,7 @@
     {
       "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
       "target": "packs/living_villages_bp/scripts/workforce-runtime.js",
-      "sha256": "d95fe765d4faa8f47f5eadbf44d3b951dcd2961afb1077209343f3ea11f8914b"
+      "sha256": "8aff049b8e3cff8fc348c09f1f42b76bc54ceca6ae8a20999c658e1fa0f273c1"
     },
     {
       "path": "packs/living_villages_bp/scripts/workforce-ui.js",
