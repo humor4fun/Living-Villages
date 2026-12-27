@@ -122,7 +122,7 @@ export async function createFixture(probe,mode,offset=0,{local=false,queue=true}
   }
   phase='spawn and configure native worker';
   const actor=dimension.spawnEntity('living_villages:resident',{x:stand.x+.5,y:stand.y,z:stand.z+.5});actor.triggerEvent('living_villages:job_tailor');
-  v.residents.push({id:actor.id,kind:'custom',role:'tailor',home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
+  v.residents.push({id:actor.id,kind:'custom',role:'tailor',manualRole:true,home:{building:'tailor:workshop_home',bed:home.bed},work:{building:'tailor:workshop_home',slot:site.slot}});
   const make=()=>createWorkforce({world,system,ItemStack,BlockPermutation,getVillages:()=>[v],save:()=>{},roads:{all:()=>[]},protectedAt:()=>false});let workforce=make();workforce.init();workforce.configure(v,{enabled:true,automatic:false,...(local?{public:[target.at]}:{})});const job=workforce.getJob(v,v.residents[0]);workforce.api.put({...job,store:source});
   phase='original source block inventory';const from=workforce.stores.container(source);
   phase='selected target block inventory';let to=workforce.stores.container(target.at);

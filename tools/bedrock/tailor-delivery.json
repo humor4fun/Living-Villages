@@ -552,7 +552,7 @@
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
       "target": "tests/native/tailor-bedrock-fixture.js",
-      "sha256": "5d74ddfaefa8f4bed2a08b32c2895aa759fbb83dba30baddea7668d3053cdc41"
+      "sha256": "1f53a97d268e8ec1eced307ea28c34f66d8427751efa1b8111eb310277597f9e"
     },
     {
       "path": "tests/native/tailor-components-bedrock.js",
