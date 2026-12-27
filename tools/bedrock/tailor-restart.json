@@ -562,7 +562,7 @@
     {
       "path": "tests/native/tailor-delivery-bedrock.js",
       "target": "tests/native/tailor-delivery-bedrock.js",
-      "sha256": "bcf1f93b80f57c984f64f00c1829b18cf0289aa5cfa261a93057378bb9323998"
+      "sha256": "579e7986629f5a98d6d3724642b2e859f2fae4c659012a3cf5b1b486357f574c"
     },
     {
       "path": "tests/native/tailor-restart-bedrock.js",

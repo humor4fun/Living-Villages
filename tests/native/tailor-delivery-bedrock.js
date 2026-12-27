@@ -3,6 +3,25 @@
 // entry. No mocked ItemStack, Container, navigation or success receipts.
 import {ItemStack} from '@minecraft/server';
 import {createFixture,check,tick,inventory} from './tailor-bedrock-fixture.js';
+import {workerItem} from '../../packs/living_villages_bp/scripts/worker-stores.js';
+function diagnoseSuppliedInputs(from){
+ const inspect=fn=>{try{return fn();}catch(error){return {error:String(error).slice(0,300)};}};
+ try{
+  const original=from.getItem(0),clone=original?.clone(),templates=['minecraft:blue_wool','minecraft:stick','minecraft:black_dye'].map(id=>({id,item:new ItemStack(id)})),rows=[];
+  for(const [label,carrier]of [['original',original],['detached-clone',clone]]){
+   if(!carrier){rows.push({label,absent:true});continue;}
+   const native=inventory(carrier);check(native&&Number.isInteger(native.size)&&native.size<=64,'Bounded diagnostic native carrier required');
+   const items=[];
+   for(let slot=0;slot<native.size;slot++){
+    const item=native.getItem(slot);if(!item)continue;
+    const list=fn=>inspect(()=>fn().slice(0,8).map(v=>String(v).slice(0,100)));
+    items.push({slot,type:item.typeId,amount:item.amount,maxAmount:item.maxAmount,nameTag:inspect(()=>item.nameTag??null),lore:list(()=>item.getLore()),dynamicIds:list(()=>item.getDynamicPropertyIds()),canDestroy:list(()=>item.getCanDestroy()),canPlace:list(()=>item.getCanPlaceOn()),workerDescription:inspect(()=>workerItem(item,ItemStack)),canonicalStackable:inspect(()=>{const prototype=new ItemStack(item.typeId);return item.isStackableWith(prototype);}),requested:templates.map(t=>({id:t.id,nativeType:t.item.typeId,stackable:inspect(()=>item.isStackableWith(t.item))}))});
+   }
+   rows.push({label,type:carrier.typeId,items});
+  }
+  console.warn('[Tailor native input diagnostic] '+JSON.stringify(rows));
+ }catch(error){console.warn('[Tailor native input diagnostic] '+JSON.stringify({error:String(error).slice(0,300)}));}
+}
 export async function run(probe){
  await route(probe,'arrival','tailor_native_pickup_walk_sealed_arrival_and_collection_no_replay',0);
  await route(probe,'reload','tailor_native_reinit_and_replacement_require_explicit_endpoint_reapproval',100);
@@ -12,7 +31,7 @@ export async function run(probe){
 async function route(probe,mode,name,offset){
  await probe.case(name,async()=>{
   const f=await createFixture(probe,mode,offset);let {workforce,to}=f;const {dimension,origin,at,set,v,source,target,actor,make,from,id}=f;
-  let picked=false,walked=false,challenged=false,fullObserved=false,finished=false,lastProgress='',progressCount=0;const initial={...actor.location};
+  let picked=false,walked=false,challenged=false,fullObserved=false,finished=false,lastProgress='',progressCount=0,inputsReported=false;const initial={...actor.location};
   try{
    for(let n=0;n<1600;n++){
     workforce.tick();const bag=actor.getComponent('minecraft:inventory').container;
@@ -25,6 +44,7 @@ async function route(probe,mode,name,offset){
     if(picked&&!challenged&&mode==='full'){challenged=true;for(let slot=0;slot<26;slot++)to.setItem(slot,new ItemStack('minecraft:stone',64));}
     if(picked&&walked&&!challenged&&mode==='cancel'){challenged=true;workforce.services.cancel(id);}
     const order=workforce.services.records.get(id);
+    if(!inputsReported&&/Tailor needs/.test(order.reason??'')){inputsReported=true;diagnoseSuppliedInputs(from);}
     const progress=JSON.stringify({state:order.state,reason:String(order.reason??'').slice(0,300)});
     if(progress!==lastProgress&&progressCount<12){lastProgress=progress;progressCount++;console.warn('[Tailor native route progress] '+JSON.stringify({mode,picked,walked,worker:actor.location,source,target:target.at,order:JSON.parse(progress)}));}
     if(mode==='full'&&/full/.test(order.reason)){fullObserved=true;check(Array.from({length:bag.size},(_,i)=>bag.getItem(i)).some(i=>i?.getDynamicProperty('living_villages:tailor_batch')===id),'Full target retains actual native transit cargo');to.setItem(0,undefined);}
