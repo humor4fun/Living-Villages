@@ -37,12 +37,27 @@
     {
       "path": "packs/living_villages_bp/scripts/baker-custody.js",
       "target": "packs/living_villages_bp/scripts/baker-custody.js",
-      "sha256": "17d89e94629bdc62198af54c2ba6301130f088446f6ebf93e616bdf52214745f"
+      "sha256": "93f67bdad6a49ce2b16033b0f27dfe49b1601ab71968f130e12a6a7aa3d340bf"
     },
     {
       "path": "packs/living_villages_bp/scripts/baker.js",
       "target": "packs/living_villages_bp/scripts/baker.js",
-      "sha256": "5ccc1371d111957b77ac5c0325540d1528599b366a2411f53cbf95280a99e1d6"
+      "sha256": "34c93e172bdef21888f32167de81b6528d5c1cd1eaff3bfe429d51f0f8e4fcfd"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/bakery-custody.js",
+      "target": "packs/living_villages_bp/scripts/bakery-custody.js",
+      "sha256": "954c511e235539da554c399093d06a54940b455bc2f87a5a21b35c2ef330a10c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/bakery-recipes.js",
+      "target": "packs/living_villages_bp/scripts/bakery-recipes.js",
+      "sha256": "8312f5d10f91ac9a2d2dd775603a7490e3eeb2e77d332e799ff2de97778d4de9"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/bathhouse.js",
+      "target": "packs/living_villages_bp/scripts/bathhouse.js",
+      "sha256": "931b8cff147d1c82f27e50e1a124ba84d73aefb795c330ed0b65620e4845cbd6"
     },
     {
       "path": "packs/living_villages_bp/scripts/biome-runtime.js",
@@ -107,7 +122,7 @@
     {
       "path": "packs/living_villages_bp/scripts/clinic.js",
       "target": "packs/living_villages_bp/scripts/clinic.js",
-      "sha256": "e1b869896e026a8e4b979fa2b7c69ae7b6ab77ff28c042a32c100a16f3e4fc8d"
+      "sha256": "124cbe7d488500e95c4bdcab19a8ae736d786f037e703ce814bf86d07023ba73"
     },
     {
       "path": "packs/living_villages_bp/scripts/decorations.js",
@@ -140,6 +155,26 @@
       "sha256": "1519c6f445136d5bddbdc383a9667eec789dbf901b3503efcd66bb4420ef0881"
     },
     {
+      "path": "packs/living_villages_bp/scripts/explorer-evidence.js",
+      "target": "packs/living_villages_bp/scripts/explorer-evidence.js",
+      "sha256": "d74f10006d1ee5be4c8acdd5edea8b2f568401480573d23585b873a7f7e97e6e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/explorer-expedition.js",
+      "target": "packs/living_villages_bp/scripts/explorer-expedition.js",
+      "sha256": "867c7290c9660fbf766a06ede9fafd5351c2c932fd4aa3edd7aeb7bc2ed18b44"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/explorer-motion.js",
+      "target": "packs/living_villages_bp/scripts/explorer-motion.js",
+      "sha256": "0eaff2d610cc4e1b62b7c214c176fcc9175a273a91cc9caac0fec7bf6c4113ef"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/explorer-report.js",
+      "target": "packs/living_villages_bp/scripts/explorer-report.js",
+      "sha256": "a3231eeea1093d3107a175215e48ddb955f50ec876eaa8f7f7854b97cb59ba81"
+    },
+    {
       "path": "packs/living_villages_bp/scripts/factions.js",
       "target": "packs/living_villages_bp/scripts/factions.js",
       "sha256": "851398bf203a20ffa2948946f5919a0b1e5a7f64af2ad327135be2752a12cb49"
@@ -157,12 +192,22 @@
     {
       "path": "packs/living_villages_bp/scripts/gardener.js",
       "target": "packs/living_villages_bp/scripts/gardener.js",
-      "sha256": "52b9a4d91bdfc2fae1937bd97c101f4fb3fcc96bb200b7c2946df682066c278e"
+      "sha256": "e6456af67628af5351529b1f4fe9cbed41d6f233b2ba1679e0b7f8085c21f58e"
     },
     {
       "path": "packs/living_villages_bp/scripts/gravestones-runtime.js",
       "target": "packs/living_villages_bp/scripts/gravestones-runtime.js",
       "sha256": "d62b31da2fee95c4a690b0e75dcdbc4f85b9dd207ec2de460f6484b81733d36e"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/herbalist-sites.js",
+      "target": "packs/living_villages_bp/scripts/herbalist-sites.js",
+      "sha256": "3c27508829e60151d13da97f5bf3e2ee3ac866859f0e4593949e75dacccc434f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/herbalist.js",
+      "target": "packs/living_villages_bp/scripts/herbalist.js",
+      "sha256": "74c081e9ef2e1f6a614e1ef49623047beec973412c0f3e7d6fc7432edad5e762"
     },
     {
       "path": "packs/living_villages_bp/scripts/hostile-markers.js",
@@ -173,6 +218,11 @@
       "path": "packs/living_villages_bp/scripts/hostile-sites.js",
       "target": "packs/living_villages_bp/scripts/hostile-sites.js",
       "sha256": "8da697a6216307d87b3319bdc7032a32275576f2c38f61e821fe2f56105578df"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/household-pantry.js",
+      "target": "packs/living_villages_bp/scripts/household-pantry.js",
+      "sha256": "caebbef7cdbe755d83bc3471638161df8c1fb7320f4e5258a856b6d52916285c"
     },
     {
       "path": "packs/living_villages_bp/scripts/housing.js",
@@ -227,7 +277,7 @@
     {
       "path": "packs/living_villages_bp/scripts/main.js",
       "target": "packs/living_villages_bp/scripts/main.js",
-      "sha256": "2202f50223784609bc9f82a918c1c6b0e6aef9a3912723729c129e34db36db12"
+      "sha256": "7cccd05e6126274a786764bc2d5a1dbea5cc1b35c2bd702cd2bbc43784c52083"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-catalog.js",
@@ -238,6 +288,21 @@
       "path": "packs/living_villages_bp/scripts/mega-structures.js",
       "target": "packs/living_villages_bp/scripts/mega-structures.js",
       "sha256": "b04a3b4b167dd4f55ac14e1d59d7eccea98fcd53cb7afabdd3f743f3315ce42d"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/miller-plan.js",
+      "target": "packs/living_villages_bp/scripts/miller-plan.js",
+      "sha256": "0eb72409506032e202e658d3db41faf454e84d6e3b98a84b3c8d6af6063729fd"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/miller-signature.js",
+      "target": "packs/living_villages_bp/scripts/miller-signature.js",
+      "sha256": "ef92b9d7471440bf5cf113cdfaf772b8f426a8fd3697bf5308e3389cd803dc62"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/miller.js",
+      "target": "packs/living_villages_bp/scripts/miller.js",
+      "sha256": "854b4d97d14b5c5cb9abdd64c1dee2633e892b496702c6d72dfb95fd228afe54"
     },
     {
       "path": "packs/living_villages_bp/scripts/networks.js",
@@ -332,12 +397,12 @@
     {
       "path": "packs/living_villages_bp/scripts/service-native.js",
       "target": "packs/living_villages_bp/scripts/service-native.js",
-      "sha256": "dd7513aff612c6e48e5f568ffe85f8dccd2abbd09585b1fb32f075a923f25bad"
+      "sha256": "8926b1adf9f190c0c1d90e2f8ebf9abf57454bbc2dcd364f72401b80fd6a7066"
     },
     {
       "path": "packs/living_villages_bp/scripts/service-orders.js",
       "target": "packs/living_villages_bp/scripts/service-orders.js",
-      "sha256": "8511e5fbe1996b49883a4c9129422c52cd06b05c5cec6ea4cfeeb9f90603967c"
+      "sha256": "839d31a8bce85e82c0d6a939c1c28133c7485e7b267b1bcd3e242d63a5a9182a"
     },
     {
       "path": "packs/living_villages_bp/scripts/settlement-lighting.js",
@@ -352,7 +417,7 @@
     {
       "path": "packs/living_villages_bp/scripts/storekeeper.js",
       "target": "packs/living_villages_bp/scripts/storekeeper.js",
-      "sha256": "f92657ee331cc0dd60d1e6cb7d5458025d65cb23c2949a344947b63a9fc8137d"
+      "sha256": "c3e22d58efa687e29af5b5484853c245608ab1d5c952879a77767ab5c8c557bf"
     },
     {
       "path": "packs/living_villages_bp/scripts/streetscape-runtime.js",
@@ -372,12 +437,12 @@
     {
       "path": "packs/living_villages_bp/scripts/supply-bedrock.js",
       "target": "packs/living_villages_bp/scripts/supply-bedrock.js",
-      "sha256": "47209c48af692fc1c3f238e26124aeeafedc82bb5e4a5e99755cbaccaf536dca"
+      "sha256": "f4befed08afc014572db535c5d3a45968ffb9296fd9713ff180bbbdb16429404"
     },
     {
       "path": "packs/living_villages_bp/scripts/supply-graph.js",
       "target": "packs/living_villages_bp/scripts/supply-graph.js",
-      "sha256": "968a4eac646de18ca4209f79a3960fffd2d000f2672c628190730705f13b65ba"
+      "sha256": "8a01dad4c8c071e17da9e363235a8d5769959a2382159a19123b52644a85b907"
     },
     {
       "path": "packs/living_villages_bp/scripts/supply-plans.js",
@@ -387,7 +452,7 @@
     {
       "path": "packs/living_villages_bp/scripts/supply-status.js",
       "target": "packs/living_villages_bp/scripts/supply-status.js",
-      "sha256": "d6165bd50a0896661c35655efcf47b777b60b9cf81d4d432ca9f0f585255472a"
+      "sha256": "64f12a822e7ab098a76a630530d33fcb7f28732d0488c1fbfa0a57af2bf49707"
     },
     {
       "path": "packs/living_villages_bp/scripts/supply-ui.js",
@@ -432,12 +497,12 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-exploration.js",
       "target": "packs/living_villages_bp/scripts/worker-exploration.js",
-      "sha256": "c27662691a2823da8f2bef56633b5a78c29c5df04780a91603db1edae96428d1"
+      "sha256": "83fa030fc835216544ef442c689ce61090c1dbde9a877a11f016fe06e3c7a30e"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-navigation.js",
       "target": "packs/living_villages_bp/scripts/worker-navigation.js",
-      "sha256": "a6b0c7c71ebff86b9e29573d66fa9b4fefdf51e2adef25fb8261608d0205bd1e"
+      "sha256": "60ad805292c8ceb8b1bf5c719866348a63733ad0357143c579cd3ab1b01c73ec"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-production.js",
@@ -452,7 +517,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-stores.js",
       "target": "packs/living_villages_bp/scripts/worker-stores.js",
-      "sha256": "34df4073d5db0ac8dcb64779bf4fd51ca991a4326e46699a4abb638e58bbaffa"
+      "sha256": "9d4fffe8ff6aafbc81e7d761a667d8f4605e82f535a75460008dfb9dcf5b6118"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-upgrades.js",
@@ -462,17 +527,17 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-validation.js",
       "target": "packs/living_villages_bp/scripts/worker-validation.js",
-      "sha256": "1e56fd38aab346240f56b8402d9a8f2ab544d42785bb45008c958119725b71ff"
+      "sha256": "6f24946abaf20328c83231594d235c64b6c3a32684873e776a8bc0f358d6c223"
     },
     {
       "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
       "target": "packs/living_villages_bp/scripts/workforce-runtime.js",
-      "sha256": "0cf427cf13de05d97133ecae47d93249a564a22037555c5e1fbaacea88150501"
+      "sha256": "d95fe765d4faa8f47f5eadbf44d3b951dcd2961afb1077209343f3ea11f8914b"
     },
     {
       "path": "packs/living_villages_bp/scripts/workforce-ui.js",
       "target": "packs/living_villages_bp/scripts/workforce-ui.js",
-      "sha256": "ff42ab191e831eb3c0810a45ca83aab85fbcf42162db1b8950629a7d97e4144f"
+      "sha256": "27cc8aee9a5e425fb92b28f740206e54843bfc98dcc79505f4da207bba6986a4"
     },
     {
       "path": "tests/native/tailor-bedrock-fixture.js",
@@ -674,7 +739,7 @@
     {
       "path": "packs/living_villages_bp/entities/pillager_resident.json",
       "target": "behavior/entities/pillager_resident.json",
-      "sha256": "9ce5109443b94391e5f4de1c0ab2aa77a8a3d07eb046a592df0d478c51462bef"
+      "sha256": "a4cedd2d590e39ce3e3ac85bf66b98734d634a06eeb1ee4461b6afd049e0b429"
     },
     {
       "path": "packs/living_villages_bp/entities/pump_packet.json",
@@ -704,7 +769,7 @@
     {
       "path": "packs/living_villages_bp/entities/resident.json",
       "target": "behavior/entities/resident.json",
-      "sha256": "8d1496119fd3f103538969d99ffe09e76d2ddb6caa5daab2d9a5fa32b7974b05"
+      "sha256": "a4c50c056b380c017bd5a31450243bb3b43b6705b5171ba1e3f3f5a77733e909"
     },
     {
       "path": "packs/living_villages_bp/entities/worker_guide.json",
@@ -725,6 +790,11 @@
       "path": "packs/living_villages_bp/items/bandage.json",
       "target": "behavior/items/bandage.json",
       "sha256": "19cca5261403ee6348cc76ec8738606410d6b5b44648f4652d7640c6b3e3ebfb"
+    },
+    {
+      "path": "packs/living_villages_bp/items/flour.json",
+      "target": "behavior/items/flour.json",
+      "sha256": "66e0c43be7df3150c929874ad15cf22e3d24a16e18194c81ceca01d018336b35"
     },
     {
       "path": "packs/living_villages_bp/items/tailor_carrier.json",
@@ -2184,7 +2254,12 @@
     {
       "path": "packs/living_villages_rp/textures/item_texture.json",
       "target": "resource/textures/item_texture.json",
-      "sha256": "d401b65fe777e06bc5e8a33c46c8500477d765934faf1a6ab81a7bc07aed5553"
+      "sha256": "8b4f3ba4d0945e9012069a5448c3bbe3af281fc3e66e26fe755ab9cf6021f221"
+    },
+    {
+      "path": "packs/living_villages_rp/textures/items/flour.png",
+      "target": "resource/textures/items/flour.png",
+      "sha256": "080605fb886b280b17937f719b99c352931c308b5f72564778c170135ed0b6db"
     },
     {
       "path": "packs/living_villages_rp/textures/items/tailor_carrier.png",

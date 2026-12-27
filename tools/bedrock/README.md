@@ -248,7 +248,7 @@ The tracked `tailor-delivery.json`, `tailor-restart.json` and
 `tailor-components.json` are portable **source configurations**, not preparation
 or engine receipts. `tailor_manifests.py verify` checks their exact source bytes;
 `write` is an explicit authoring action when those sources change. Each declares
-all 93 production scripts plus four native entries/helpers and 342 production
+all 106 production scripts plus four native entries/helpers and 344 production
 behavior/resource files. Relative production imports retain their original paths.
 Native carrier definitions, actor/guide AI, native loot and resources are copied
 from those exact authored sources into a fresh private probe pack only during a

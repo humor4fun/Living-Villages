@@ -43,7 +43,10 @@ test('Actual profile source covers every building, profession and special econom
  for(const owner of owners){
   const owned=SUPPLY_GRAPH.nodes.filter(n=>n.owner===owner.id&&n.kind==='service');const services=owner.id==='building:bathhouse'?[supplyNode('service:bath_recovery')]:owned;
   if(owner.id==='building:tailor'){
-   assert.deepEqual(services.map(s=>s.id),owner.economicServices??[services[0]?.id],owner.id);
+   assert.equal(services.length,0,'Tailor profession retains the only physical service ownership');
+   const hosted=supplyNode('service:tailor_commission');assert.equal(hosted.owner,'role:tailor');assert(owner.services.includes(hosted.id));assert(SUPPLY_GRAPH.edges.some(e=>e.from===owner.id&&e.to===hosted.id&&e.kind==='hosts'&&e.status==='implemented'));services.push(hosted);
+  }
+  assert.deepEqual(services.map(s=>s.id),owner.economicServices??[services[0]?.id],owner.id);
   const html=supplyProfile(owner.kind,owner.key,{});
   assert(html.includes('data-supply-profile="'+owner.id+'"'),owner.id);assert(html.includes('data-economic-group="'+owner.group+'"'),owner.id);assert(html.includes('href="#economy-'+owner.group+'"'),owner.id);
   for(const service of services){assert.equal(html.split('data-supply-service="'+service.id+'"').length-1,1,service.id);assert(html.includes('data-supply-status="'+(service.planned?'planned':'implemented')+'"'),service.id);}

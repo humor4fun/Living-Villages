@@ -19,6 +19,14 @@ from tools.bedrock.tailor_nbt import Reader, Tag, inspect_bytes, COLORS, finish_
 from tools.bedrock.protocol import EvidenceError
 
 
+def source_imports(text):
+    # Read import declarations/expressions, not ordinary keys such as the
+    # Explorer report's ['from','to','state']. Preserve multiline declarations.
+    return [name for _,name in re.findall(
+        r"(?:^\s*import\s+(?:[^;\"']*?\bfrom\s*)?|import\s*\(\s*)(['\"])([^'\"\n]+)\1",
+        text,re.MULTILINE)]
+
+
 def encoded(tag):
     kind,value=tag.kind,tag.value
     if kind in (1,2,3,4):return struct.pack('<'+{1:'b',2:'h',3:'i',4:'q'}[kind],value)
@@ -50,8 +58,8 @@ class TailorSchemaTests(unittest.TestCase):
         expected=manifests()
         for name,wanted in expected.items():
             spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
-            self.assertEqual(spec,wanted);self.assertEqual(len(closure),97)
-            self.assertEqual(len(spec['pack_files']),342)
+            self.assertEqual(spec,wanted);self.assertEqual(len(closure),110)
+            self.assertEqual(len(spec['pack_files']),344)
             self.assertTrue(any(r['path'].endswith('items/tailor_carrier.json') for r in spec['pack_files']))
             self.assertTrue(any('/loot_tables/tailor/banner/' in r['path'] for r in spec['pack_files']))
             self.assertTrue(any(r['path'].endswith('entities/resident.json') for r in spec['pack_files']))
@@ -63,8 +71,7 @@ class TailorSchemaTests(unittest.TestCase):
         spec=manifests()['tailor-delivery.json'];targets={r['target'] for r in spec['files']}
         for row in spec['files']:
             text=(PROJECT/row['path']).read_text()
-            for name in re.findall(r"(?:from\s*|import\s*\()(['\"])(.*?)\1",text):
-                imported=name[1]
+            for imported in source_imports(text):
                 if imported.startswith('.'):
                     resolved=posixpath.normpath(posixpath.join(posixpath.dirname(row['target']),imported))
                     self.assertIn(resolved,targets,(row['path'],imported))
@@ -81,7 +88,7 @@ class TailorSchemaTests(unittest.TestCase):
                 target=pending.pop()
                 if target in seen:continue
                 seen.add(target);text=files[target].read_text()
-                for _,name in re.findall(r"(?:from\s*|import\s*\()(['\"])(.*?)\1",text):
+                for name in source_imports(text):
                     if name.startswith('.'):pending.append(posixpath.normpath(posixpath.join(posixpath.dirname(target),name)))
                     else:external.add(name)
             self.assertEqual(external,{'@minecraft/server'})
