@@ -242,9 +242,11 @@ public final class StorekeeperService {
         .orElseThrow();
   }
 
-  static Move validate(ServerWorld w, JsonObject order, WorkerEntity staff) {
+  static Move validate(ServerWorld w, JsonObject order, WorkerEntity staff) { return validate(w,order,staff,false); }
+
+  static Move validate(ServerWorld w, JsonObject order, WorkerEntity staff, boolean reportOnly) {
     var town = town(w, order);
-    if (!attend(w, staff)) return null;
+    if (!reportOnly && !attend(w, staff)) return null;
     ready(w, town, staff);
     var move = next(w, observe(w, town, staff));
     if (move == null

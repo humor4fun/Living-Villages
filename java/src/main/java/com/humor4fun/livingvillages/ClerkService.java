@@ -59,23 +59,21 @@ final class ClerkService {
     attention.sort(ClerkReports.ORDER);for(var r:attention)player.sendMessage(Text.literal(ClerkReports.label(r)+" · "+r.get("id").getAsString()+" · "+r.get("label").getAsString()+": "+r.get("reason").getAsString()),false);
     for(String key:List.of("workGap","workArchive","unattributedArchive"))if(ledger.has(key))player.sendMessage(Text.literal(ledger.get(key).getAsString()),false);
     var reportGaps=SettlementState.get(w).workReportGaps;for(String key:List.of(town.get("id").getAsString(),ClerkSources.UNATTRIBUTED))if(reportGaps.has(key))player.sendMessage(Text.literal(reportGaps.get(key).getAsString()),false);
-    player.sendMessage(Text.literal("Report priorities order reports/copy choices only, not worker dispatch. Set /livingvillages clerkpriority <normal|attention|first> <record-id>. Read /livingvillages ledger <page>. Request /livingvillages clerkcopy <Clerk number> <writing bundle slot> <page>. One paper, one book and one ink sac inside a reusable bundle; separate linked output needs an empty slot. Requests are never received goods or paid rewards."),false);
+    player.sendMessage(Text.literal("Report priorities order reports/copy choices only, not worker dispatch. Set /livingvillages clerkpriority <normal|attention|first> <record-id>. Read /livingvillages ledger <page>. Request /livingvillages clerkcopy <Clerk number> <writing bundle slot> <page>. One paper, one book and one ink sac inside a reusable bundle or craftable Tailor Carrier; separate linked output needs an empty slot. Requests are never received goods or paid rewards."),false);
   }
   static void priority(ServerPlayerEntity player,JsonObject town,String id,String priority){var w=player.getServerWorld();clerk(w,town);if(!ClerkReports.PRIORITIES.contains(priority))throw new IllegalArgumentException("Choose normal, attention or first (reports only)");var ledger=load(town).deepCopy();for(String key:List.of("entries","legacy"))if(ledger.has(key))for(var value:ledger.getAsJsonArray(key)){var r=value.getAsJsonObject();if(r.get("id").getAsString().equals(id)){r.addProperty("priority",priority);ClerkLedger.validate(ledger);town.add("clerkLedger",ledger);SettlementState.get(w).checkpoint(w);return;}}
     var state=SettlementState.get(w);for(String key:List.of(town.get("id").getAsString(),ClerkSources.UNATTRIBUTED)){var reports=ClerkSources.reports(state,key);if(reports.getAsJsonArray("rows").asList().stream().anyMatch(r->r.getAsJsonObject().get("id").getAsString().equals(id))){state.workReports.add(key,ClerkReports.prioritize(reports,id,priority));state.checkpoint(w);return;}}throw new IllegalArgumentException("Choose a retained report record; archived details keep their final priority");
   }
   static void diagnose(ServerWorld w,JsonObject o) {
     boolean pending=Set.of("prepared","paused").contains(o.get("state").getAsString());
+    if(!pending){ServiceEngine.diagnose(w,o);return;}
     ServiceEngine.ready(w,o);var staff=(WorkerEntity)w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var from=ServiceEngine.store(w,BlockPos.fromLong(o.get("source").getAsLong()),staff);var to=ServiceEngine.store(w,BlockPos.fromLong(o.get("destination").getAsLong()),staff);
-    int input=o.get("slot").getAsInt();if(!pending&&(input>=from.size()||from.getStack(input).isEmpty()))throw new IllegalArgumentException("Supply the selected input slot in the linked personal store");
     boolean empty=false;for(int i=0;i<to.size();i++)if(!FactionCustody.reserved(to,i)&&to.getStack(i).isEmpty())empty=true;
-    if(!pending&&o.get("service").getAsString().equals("storekeeper_sort")){StorekeeperService.ready(w,town(w,o),staff);empty=StorekeeperService.output(to,from.getStack(input),true)>=0;}
     if(!empty)throw new IllegalArgumentException("Clear one slot in the output store");
-    if(pending)throw new IllegalArgumentException("Inspect both linked stores; delivery is awaiting recovery or inspection");
-    if(o.get("service").getAsString().equals(ClerkRecipe.ID)){ready(w,o);ClerkRecipe.paid(from.getStack(input),o.get("id").getAsString(),o.get("clerkText").getAsString());}
-    if(o.get("service").getAsString().equals(BakerRecipe.ID)){BakerService.ready(w,o,true);BakerRecipe.ingredient(from.getStack(input));}
+    throw new IllegalArgumentException("Inspect both linked stores; delivery is awaiting recovery or inspection");
   }
+
   static void request(ServerPlayerEntity player,JsonObject town,WorkerEntity staff,int slot,int page) {
     var w=player.getServerWorld();ready(w,town,staff);String text=ClerkLedger.page(sync(w,town),page);var order=ServiceEngine.enqueue(w,town,staff,slot,ClerkRecipe.ID,null,null,text);VillageWorkersUI.services(player,town);
   }

@@ -153,7 +153,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   }
   if(!source||!destination)throw Error("Link a personal store and a separate communal output store first");
   workforce.refreshBudget();const inv=workforce.stores.container(source),slots=Array.from({length:inv.size},(_,n)=>n).filter(n=>inv.getItem(n));
-  const slot=await select(player,service==='clerk_copy'?"Writing bundle: 1 paper, 1 book, 1 ink sac":service==='tailor_commission'?"Tailor Carrier or vanilla bundle slot":herbalService(service)?"Complete Herbalist recipe bundle slot":["miller_flour","baker_flour"].includes(service)?"Ingredient bundle slot: three plain recipe ingredients":bakerOrder(service)?"Main ingredient bundle slot (cake: next 3 slots hold milk bundles)":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
+  const slot=await select(player,service==='clerk_copy'?"Bundle or Tailor Carrier: 1 paper, 1 book, 1 ink sac":service==='tailor_commission'?"Tailor Carrier or vanilla bundle slot":herbalService(service)?"Complete Herbalist recipe bundle slot":["miller_flour","baker_flour"].includes(service)?"Ingredient bundle slot: three plain recipe ingredients":bakerOrder(service)?"Main ingredient bundle slot (cake: next 3 slots hold milk bundles)":"Move one whole native stack",slots,n=>{const item=inv.getItem(n);return `Slot ${n+1}: ${item?.amount??0} ${item?.nameTag||item?.typeId||"empty"}`;});
 
   if(slot===undefined||!context(player,v))return;
   const sequenceKey="living_villages:serviceSequence";let sequence=world.getDynamicProperty(sequenceKey)??0,id;

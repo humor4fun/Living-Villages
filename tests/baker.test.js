@@ -105,6 +105,19 @@ for(const service of ['baker_bread','bakery_cake'])test(`Registered workforce ti
  const w=createWorkforce({...f.api,roads:{all:()=>[]},save:()=>{}});w.init();w.configure(f.v,{enabled:true,automatic:false,public:[destination]});
  const job=w.getJob(f.v,resident);w.api.put({...job,store:source});
  w.services.enqueue({id:'runtime-bread',village:f.v.id,staff:resident.id,role:'baker',service,definition:1,source,destination,slot:0});
+ // Exercise the actual registered Clerk -> service -> native adapter path,
+ // rather than a diagnostic stub. Reports neither advance work nor navigate.
+ const sourceImage=()=>JSON.stringify(Array.from({length:27},(_,n)=>{const item=f.stores.container(source).getItem(n);return item&&{type:item.typeId,slots:item.slots,props:item.props};}));
+ const before=sourceImage(),orderBefore=JSON.stringify(w.services.records.get('runtime-bread')),jobsBefore=JSON.stringify([...w.records]);
+ const go=w.navigation.go;let moves=0;w.navigation.go=(...args)=>{moves++;return go(...args);};
+ f.actor.location={...stand,x:stand.x+5.5};
+ const away=w.clerk.report(f.v);assert.match(away.text,/Baker must reach/);assert.doesNotMatch(away.text,/Durable bakery progress unavailable/);
+ assert.equal(moves,0);assert.equal(sourceImage(),before);assert.equal(JSON.stringify(w.services.records.get('runtime-bread')),orderBefore);assert.equal(JSON.stringify([...w.records]),jobsBefore);
+ f.actor.location={x:stand.x+.5,y:stand.y,z:stand.z+.5};
+ const ready=w.clerk.report(f.v);assert.deepEqual(ready.ledger.shortages,[],'A supplied native bakery order has no fabricated persistence shortage');
+ assert.equal(sourceImage(),before);assert.equal(JSON.stringify(w.services.records.get('runtime-bread')),orderBefore);
+ const held=f.stores.container(source).getItem(0);f.stores.container(source).setItem(0,undefined);
+ assert.match(w.clerk.report(f.v).text,/selected source slot is empty/);f.stores.container(source).setItem(0,held);
  for(let n=0;n<3;n++)w.tick();
  assert.equal(w.services.records.get('runtime-bread').state,'completed',JSON.stringify(w.services.records.get('runtime-bread')));
  assert.equal(f.stores.container(destination).getItem(0).typeId,'minecraft:bundle');

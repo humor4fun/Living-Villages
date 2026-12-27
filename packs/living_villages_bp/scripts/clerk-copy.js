@@ -1,6 +1,6 @@
 import {workerItem} from './worker-stores.js';
 export const CLERK_COPY='clerk_copy',CLERK_BATCH='living_villages:clerk_copy';
-function contents(item){const inv=item&&(item.typeId==='minecraft:bundle'||item.typeId.endsWith('_bundle'))&&item.amount===1&&item.getComponent('minecraft:inventory')?.container;if(!inv)throw Error('Put paper, a book and an ink sac inside one real reusable bundle');return inv;}
+function contents(item){const inv=item&&(item.typeId==='living_villages:tailor_carrier'||item.typeId==='minecraft:bundle'||item.typeId.startsWith('minecraft:')&&item.typeId.endsWith('_bundle'))&&item.amount===1&&item.getComponent('minecraft:inventory')?.container;if(!inv)throw Error('Put paper, a book and an ink sac inside one reusable bundle or Tailor Carrier');return inv;}
 export function copyPackage(o,original,ItemStack){
  if(typeof o.clerkText!=='string'||!o.clerkText.length||o.clerkText.length>768)throw Error('Choose a valid ledger page before requesting a copy');
  const paid=original.clone(),inv=contents(paid);

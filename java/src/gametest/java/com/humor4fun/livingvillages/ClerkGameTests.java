@@ -15,16 +15,17 @@ import net.minecraft.util.math.BlockPos;
 
 /** Real vanilla storage + checked WAL/chunk reload, separate from mock and device evidence. */
 public class ClerkGameTests implements FabricGameTest {
-  private static ItemStack supplies(){var bag=new ItemStack(Items.BUNDLE);var keepsake=new ItemStack(Items.PAPER);var unknown=new NbtCompound();unknown.putString("addon:unknown","preserve");keepsake.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(unknown));keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Keep native data"));bag.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Writing supplies"));bag.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.PAPER),new ItemStack(Items.BOOK),new ItemStack(Items.INK_SAC),keepsake)));return bag;}
+  private static ItemStack supplies(){return supplies(Items.BUNDLE);}
+  private static ItemStack supplies(Item carrier){var bag=new ItemStack(carrier);var keepsake=new ItemStack(Items.PAPER);var unknown=new NbtCompound();unknown.putString("addon:unknown","preserve");keepsake.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(unknown));keepsake.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Keep native data"));bag.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Writing supplies"));bag.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.PAPER),new ItemStack(Items.BOOK),new ItemStack(Items.INK_SAC),keepsake)));return bag;}
   private static void reset(TestContext c,BlockPos a,BlockPos b){var w=c.getWorld();for(var p:List.of(a,b)){w.getChunk(p);w.setBlockState(p,Blocks.AIR.getDefaultState());w.setBlockState(p,Blocks.BARREL.getDefaultState());((AttachmentTarget)w.getWorldChunk(p)).setAttached(NativeStoreCustody.RECEIPTS,new NbtCompound());}NativeInventories.at(w,a).setStack(0,supplies());}
   private static void reload(TestContext c,BlockPos a,BlockPos b)throws Exception{var w=c.getWorld();var sa=NativeStoreCustody.persist(w,a);var sb=NativeStoreCustody.persist(w,b);CustodyGameTests.reloadParticipant(w,a,sa);CustodyGameTests.reloadParticipant(w,b,sb);}
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clerk-wal",tickLimit=400)
   public void clerkNativeCopyReloadsEveryOwnershipPhaseWithoutDuplicateOrMetadataLoss(TestContext c)throws Exception{
     var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(94000);var b=a.east(32);
-    for(boolean cancel:List.of(false,true)){
-      reset(c,a,b);var j=new CustodyJournal(Files.createTempDirectory("lv-clerk-").resolve("journal.nbt"));String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var r=adapter.prepare(a,0,b,0);ClerkRecipe.prepare(w,r,id,"issued:9:committed\nnative_delivery: Committed delivery");NativeCustody.begin(id,r,j::put,adapter);
+    for(var carrier:List.of(Items.BUNDLE,VillageBlocks.TAILOR_CARRIER))for(boolean cancel:List.of(false,true)){
+      reset(c,a,b);NativeInventories.at(w,a).setStack(0,supplies(carrier));var j=new CustodyJournal(Files.createTempDirectory("lv-clerk-").resolve("journal.nbt"));String id=j.issue();var adapter=new NativeStoreCustody(w,id,j);var r=adapter.prepare(a,0,b,0);ClerkRecipe.prepare(w,r,id,"issued:9:committed\nnative_delivery: Committed delivery");NativeCustody.begin(id,r,j::put,adapter);
       for(int n=0;n<7;n++){reload(c,a,b);j=new CustodyJournal(j.path());NativeCustody.recover(id,j.get(id),cancel,j::put,new NativeStoreCustody(w,id,j));}
-      var from=NativeInventories.at(w,a);var to=NativeInventories.at(w,b);var bag=cancel?from.getStack(0):to.getStack(0);c.assertTrue(bag.isOf(Items.BUNDLE),"Original real bundle returns or paid bundle delivers");c.assertTrue((cancel?to:from).getStack(0).isEmpty(),"No second native bundle");
+      var from=NativeInventories.at(w,a);var to=NativeInventories.at(w,b);var bag=cancel?from.getStack(0):to.getStack(0);c.assertTrue(bag.isOf(carrier),"Original real bundle or craftable carrier returns or delivers");c.assertTrue((cancel?to:from).getStack(0).isEmpty(),"No second native bundle");
       int paper=0,books=0,ink=0,copies=0,keepsakes=0;
       for(var s:bag.get(DataComponentTypes.BUNDLE_CONTENTS).iterate()){if(s.contains(DataComponentTypes.CUSTOM_DATA)){keepsakes++;c.assertEquals(s.get(DataComponentTypes.CUSTOM_DATA).copyNbt().getString("addon:unknown"),"preserve","Unknown native data retained");c.assertTrue(s.get(DataComponentTypes.CUSTOM_NAME).getString().equals("Keep native data"),"Native custom name retained");}else if(s.get(DataComponentTypes.CUSTOM_NAME)!=null)copies+=s.getCount();else if(s.isOf(Items.PAPER))paper+=s.getCount();else if(s.isOf(Items.BOOK))books+=s.getCount();else if(s.isOf(Items.INK_SAC))ink+=s.getCount();}
       c.assertEquals(keepsakes,1,"Untouched opaque native item remains once");c.assertEquals(copies,cancel?0:1,"Exactly one paid ledger copy, or original unpaid supplies");c.assertEquals(paper,cancel?1:0,"Real paper payment");c.assertEquals(books,cancel?1:0,"Real book payment");c.assertEquals(ink,cancel?1:0,"Real ink payment");
@@ -58,6 +59,28 @@ public class ClerkGameTests implements FabricGameTest {
       resident.remove("bed");try{ClerkService.ready(w,town,staff);throw new AssertionError("Unhoused Clerk accepted");}catch(IllegalArgumentException expected){}resident.addProperty("bed",bed.asLong());
       staff.role("baker");try{ClerkService.ready(w,town,staff);throw new AssertionError("Reassigned Clerk accepted");}catch(IllegalArgumentException expected){}staff.role("clerk");staff.discard();try{ClerkService.ready(w,town,staff);throw new AssertionError("Unavailable Clerk accepted");}catch(IllegalArgumentException expected){}
     }finally{staff.discard();}
+    c.complete();
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clerk-diagnosis",tickLimit=200)
+  public void clerkCurrentBakeryDiagnosisNeverDispatchesOrChangesNativeOrders(TestContext c)throws Exception{
+    var w=c.getWorld();var a=c.getAbsolutePos(new BlockPos(1,3,1)).east(97500);var b=a.east(4);var stand=a.north(2);var station=stand.east();var bed=a.west(2);
+    for(int x=-3;x<=9;x++)for(int z=-3;z<=2;z++)for(int y=-1;y<=1;y++){var p=a.add(x,y,z);w.getChunk(p);w.setBlockState(p,(y==-1?Blocks.STONE:Blocks.AIR).getDefaultState());}
+    reset(c,a,b);w.setBlockState(station,Blocks.CRAFTING_TABLE.getDefaultState());w.setBlockState(bed,Blocks.RED_BED.getDefaultState());
+    var bag=new ItemStack(Items.BUNDLE);bag.set(DataComponentTypes.BUNDLE_CONTENTS,new BundleContentsComponent(List.of(new ItemStack(Items.WHEAT,12))));NativeInventories.at(w,a).setStack(0,bag);
+    var state=SettlementState.get(w);var town=com.google.gson.JsonParser.parseString("{\"id\":\"clerk-diagnosis-native\",\"residents\":[],\"completed\":[],\"stores\":[]}").getAsJsonObject();town.getAsJsonArray("stores").add(b.asLong());state.towns.add(town);
+    var staff=VillageEntities.WORKER.create(w);staff.role("baker");staff.membership(town);staff.work.putLong("store",a.asLong());staff.work.putLong("station",station.asLong());staff.refreshPositionAndAngles(stand.getX()+.5,stand.getY(),stand.getZ()+.5,0,0);w.spawnEntity(staff);
+    try{
+      var resident=new com.google.gson.JsonObject();resident.addProperty("uuid",staff.getUuidAsString());resident.addProperty("role","baker");resident.addProperty("slot","bakery--bakers_home:0");resident.addProperty("bed",bed.asLong());town.getAsJsonArray("residents").add(resident);
+      var building=com.google.gson.JsonParser.parseString("{\"file\":\"bakery--bakers_home\",\"x\":0,\"y\":0,\"z\":0,\"workplaces\":[{\"role\":\"baker\",\"slot\":0,\"stationType\":\"minecraft:crafting_table\",\"station\":{\"x\":1,\"y\":0,\"z\":0},\"x\":0,\"y\":0,\"z\":0}]}").getAsJsonObject();building.addProperty("x",stand.getX());building.addProperty("y",stand.getY());building.addProperty("z",stand.getZ());town.getAsJsonArray("completed").add(building);
+      var o=ServiceEngine.enqueue(w,town,staff,0,BakerRecipe.ID,a,b);var before=o.deepCopy();var input=NativeInventories.at(w,a).getStack(0).copy();
+      staff.refreshPositionAndAngles(stand.getX()+5.5,stand.getY(),stand.getZ()+.5,0,0);staff.getNavigation().stop();
+      try{ClerkService.diagnose(w,o);throw new AssertionError("Unattended bakery admitted");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("workstation"),"Actual attendance shortage reported");}
+      c.assertTrue(staff.getNavigation().isIdle(),"Report cannot start native navigation");c.assertTrue(before.equals(o),"Report cannot advance or reserve an order");
+      staff.refreshPositionAndAngles(stand.getX()+.5,stand.getY(),stand.getZ()+.5,0,0);ClerkService.diagnose(w,o);
+      NativeInventories.at(w,a).setStack(0,ItemStack.EMPTY);try{ClerkService.diagnose(w,o);throw new AssertionError("Missing ingredients ignored");}catch(IllegalArgumentException expected){c.assertTrue(expected.getMessage().contains("input"),"Actual current ingredient shortage reported");}NativeInventories.at(w,a).setStack(0,input.copy());
+      c.assertTrue(ItemStack.areEqual(input,NativeInventories.at(w,a).getStack(0)),"Native ingredients unchanged");c.assertTrue(NativeInventories.at(w,b).isEmpty(),"No reward or output manufactured");c.assertTrue(before.equals(o),"No order progress or debit through observation");
+    }finally{for(var o:ServiceEngine.orders(w,town))state.serviceOrders.remove(o);state.towns.remove(town);staff.discard();state.markDirty();}
     c.complete();
   }
 

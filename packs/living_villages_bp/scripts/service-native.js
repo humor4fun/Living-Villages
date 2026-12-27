@@ -29,7 +29,7 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
    if(!accessible)throw Error("Store needs a clear standing space");
   }
  }
- function prepare(o,custody){
+ function prepare(o,custody,{reportOnly=false}={}){
   sites(o);
   const from=stores.container(o.source),to=o.delivery&&!o.cancelRequested?approved(o):stores.container(o.destination);
   if(workerKey(o.source)===workerKey(o.destination)||from===to||
@@ -49,12 +49,12 @@ export function createNativeServiceAdapter({stores,read,entity,locked=()=>false,
   if(o.service===CLERK_COPY)return prepareCopy({o,from,to,slot,ItemStack,ready:()=>{sites(o);clerkReady(o);}});
   if(o.service==="tailor_commission"){
    if(o.delivery){tailorTarget(o);requireTailorSeal(to,o.delivery);const bag=stores.container({entity:o.staff});if(typeof bag.moveItem!=="function"||!Array.from({length:bag.size},(_,n)=>bag.getItem(n)).some(i=>!i))throw Error("Tailor needs an empty native inventory slot for the delivery carrier");}
-   const attend=()=>{tailorReady(o);if((o.delivery?[o.source]:[o.source,o.destination]).some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error("Keep Tailor stores within eight blocks of the loom");};
+   const attend=()=>{tailorReady(o,{reportOnly});if((o.delivery?[o.source]:[o.source,o.destination]).some(p=>workerDistance(entity(o.staff).location,p)>8))throw Error("Keep Tailor stores within eight blocks of the loom");};
    return {...prepareTextile({o,from,to,slot,ItemStack,loot,ready:attend}),attend};
   }
-  if(herbalService(o.service))return prepareHerbal({o,from,to,slot,ItemStack,ready:()=>{sites(o);herbalReady(o);}});
+  if(herbalService(o.service))return prepareHerbal({o,from,to,slot,ItemStack,ready:()=>{sites(o);herbalReady(o,{reportOnly});}});
   if(nativeRecipe(o.service)){
-   const attend=()=>{(o.service==='miller_flour'?millerReady:bakerReady)(o);if(o.service==='miller_flour')millingReady(processingStock([from,to],ItemStack,workerItem),o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
+   const attend=()=>{(o.service==='miller_flour'?millerReady:bakerReady)(o,{reportOnly});if(o.service==='miller_flour')millingReady(processingStock([from,to],ItemStack,workerItem),o);const actor=entity(o.staff);if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error("Keep bakery stores within eight blocks of the Baker workstation");};
    return {...(bakeryBatch(o.service)?prepareBakery:prepareBread)({o,from,to,slot,ItemStack,ready:attend,custody}),attend};
 
   }

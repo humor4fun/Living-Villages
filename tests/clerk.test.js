@@ -35,6 +35,17 @@ test('Paid native clone preserves outer metadata, untouched contents and origina
  assert.deepEqual(counts({size:1,getItem:()=>original}),before);assert.equal(paid.nameTag,original.nameTag);assert.equal(paid.getDynamicProperty('addon:unknown'),'keep');assert.deepEqual(counts({size:1,getItem:()=>paid}),{'minecraft:paper':1,'minecraft:book':1,'minecraft:ink_sac':1,copy:1});
  const copy=paid.slots.find(s=>s?.nameTag==='Town Clerk ledger copy');assert(copy.getLore().join('\n').includes('delivery:15:committed'));
 });
+test('Craftable Tailor Carrier pays and recovers the original writing package without widening accepted item types',()=>{
+ const wrap=item=>{item.typeId='living_villages:tailor_carrier';const clone=item.clone;item.clone=()=>wrap(clone());return item;};
+ const original=wrap(supplies());original.nameTag='Family carrier';original.setDynamicProperty('addon:unknown','preserve');
+ const from=store(),to=store(),o=order();from.setItem(0,original);
+ prepareCopy({o,from,to,slot:0,ItemStack:RecordItem,ready(){}}).commit();
+ const paid=to.getItem(0);assert.equal(paid.typeId,'living_villages:tailor_carrier');assert.equal(paid.nameTag,'Family carrier');assert.equal(paid.getDynamicProperty('addon:unknown'),'preserve');
+ assert.deepEqual(counts(from,to),{'minecraft:paper':1,'minecraft:book':1,'minecraft:ink_sac':1,copy:1});
+ for(let n=0;n<5;n++)assert.equal(recoverCopy(o,{from,to}).state,'completed');
+ assert.equal(counts(from,to).copy,1);assert.equal(counts({size:1,getItem:()=>original}).copy,undefined);
+ for(const type of ['other:fake_bundle','minecraft:chest','living_villages:fake_carrier']){const item=supplies();item.typeId=type;const clone=item.clone;item.clone=()=>{const c=clone();c.typeId=type;return c;};assert.throws(()=>copyPackage(o,item,RecordItem),/reusable bundle or Tailor Carrier/);}
+});
 test('Named lore book needs no item tag; outer native bundle alone authorizes exactly-once recovery',()=>{
  const original=supplies(),o=order();original.nameTag='Family writing bag';original.lore=['Keep this bag'];original.setDynamicProperty('addon:unknown','keep');
  const keepsake=new RecordItem('minecraft:book',1);keepsake.nameTag='Family history';keepsake.setLore(['Never consume']);original.slots.push(keepsake);
@@ -179,4 +190,10 @@ test('Actual worker save/recovery journals retain a committed handoff while repo
 
 test('Report projection cannot make a fitting worker journal exceed its original source budget',()=>{
  const f=workerFixture(),w=createWorkforce({...f.api,roads:{all:()=>[]},save(){}});w.init();let j=w.api.put({...f.job,task:{kind:'mine',site:{x:12,y:64,z:0},cursor:0,path:[],lit:-1}});const base={...j};delete base.clerkSource;delete base.clerkGeneration;const coreBytes=JSON.stringify(base).length;const next={...j,filler:'x'.repeat(29900-coreBytes),pending:{slots:[],blocks:[],next:{}}};assert(JSON.stringify(next).length>30000);const saved=w.api.put(next);assert(saved.pending);assert(JSON.stringify(saved).length<=30000);assert.equal(saved.filler,next.filler);assert(w.clerk.report(f.v).text.includes('unknown'));
+});
+
+test('Read-only service diagnosis rejects accidental custody checkpoints before persistence',()=>{
+ const o={...order(),service:'baker_bread',role:'baker',version:1,definition:1,progress:0,state:'queued',reason:'Waiting'},records=new Map([[o.id,o]]);let writes=0;
+ const s=createServiceOrders({records,put(){writes++;throw Error('Unexpected persistence');},ready(){},adapter:{prepare(actual,custody,mode){assert.equal(actual,o);assert.deepEqual(mode,{reportOnly:true});custody.write({phase:'paid',paid:1});}}});
+ assert.throws(()=>s.diagnose(o.id),/Report diagnosis cannot write/);assert.equal(writes,0);assert.equal(records.get(o.id),o);assert.equal(o.bakeryLedger,undefined);
 });

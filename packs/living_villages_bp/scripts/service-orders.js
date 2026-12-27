@@ -6,7 +6,7 @@ import {BAKERY_SERVICES,bakerOrder,bakeryBatch,BAKERY_RECIPES} from './bakery-re
 import {PROCESSING,millerPolicy} from './miller-plan.js';
 // The registry lists implemented services only. Native custody never lives in JSON.
 export const SERVICE_DEFINITIONS=Object.freeze({
- clerk_copy:Object.freeze({id:"clerk_copy",version:1,name:"Town Clerk ledger copy",steps:2,inputs:[{item:"minecraft:paper",count:1},{item:"minecraft:book",count:1},{item:"minecraft:ink_sac",count:1}],outputs:[{kind:"native_ledger_copy_bundle"}],equipment:[{kind:"assigned_civic_lectern"},{kind:"minecraft:bundle",reusable:true}]}),
+ clerk_copy:Object.freeze({id:"clerk_copy",version:1,name:"Town Clerk ledger copy",steps:2,inputs:[{item:"minecraft:paper",count:1},{item:"minecraft:book",count:1},{item:"minecraft:ink_sac",count:1}],outputs:[{kind:"native_ledger_copy_bundle"}],equipment:[{kind:"assigned_civic_lectern"},{kind:"ingredient_carrier",items:["living_villages:tailor_carrier","minecraft:bundle"],reusable:true}]}),
  tailor_commission:Object.freeze({id:"tailor_commission",version:1,name:"Tailor commission",steps:2,inputs:[{kind:"commission_recipe"}],outputs:[{kind:"native_textile_in_supplied_carrier"}],equipment:[{kind:"minecraft:loom",accessible:true},{kind:"ingredient_carrier",items:["living_villages:tailor_carrier","minecraft:bundle"],reusable:true}]}),
 
 
@@ -110,6 +110,17 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
   if((bakeryBatch(o.service)||herbalService(o.service)||o.service==='tailor_commission')&&result)return save({...o,...result});
   return save({...o,state:"completed",reason:o.service===CLERK_COPY?"Writing supplies paid; ledger copy bundle delivered":o.service==='tailor_commission'?textileReceipt(o):o.service==="baker_bread"?"Food order completed: 3 wheat paid, 1 bread delivered":(o.service===CLERK_COPY||bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')?"Processing completed: paid native recipe output delivered":"Delivered one whole native stack"});
  }
+ // Report reads share current readiness/capacity and recipe checks, never step an
+ // order. The real journal is readable; attempted checkpoints fail before save.
+ function diagnose(id){
+  const o=records.get(id);if(!o)throw Error('Service order is no longer available');
+  if(['completed','cancelled'].includes(o.state))return;
+  if(['prepared','paused'].includes(o.state)){adapter.inspect?.(o);throw Error('Inspect both linked stores; delivery is awaiting recovery or inspection');}
+  const d=SERVICE_DEFINITIONS[o.service];if(!d||d.version!==o.definition)throw Error('Service definition unavailable; supplies untouched');
+  ready(o);outputAvailable(o);
+  const custody={read:()=>records.get(id)?.bakeryLedger,write(){throw Error('Report diagnosis cannot write native custody progress');}};
+  const plan=adapter.prepare(o,custody,{reportOnly:true});plan.attend?.();
+ }
  function cancel(id){const o=records.get(id);if(!o||terminal.has(o.state))return o;
   if((o.service===CLERK_COPY||bakerOrder(o.service)||!!PROCESSING[o.service]||herbalService(o.service)||o.service==='tailor_commission')&&o.bedrockCustody===2&&o.state==="prepared")return save({...o,cancelRequested:true,reason:o.service===CLERK_COPY?"Cancel requested; retained paid ledger copy stays accessible without refund or replay":o.service==='tailor_commission'?"Cancel requested; retained native carrier returns physically without refund or replay":herbalService(o.service)?"Cancel requested; retained paid remedy stays accessible without refund or replay":"Cancel requested; a started bakery batch must finish; retained native packages will not be refunded or replayed"});
 
@@ -117,5 +128,5 @@ export function createServiceOrders({records,put,adapter,ready,canAssign=()=>tru
  function archive(id){const o=records.get(id);if(o&&["completed","cancelled"].includes(o.state)){put(null,id);adapter.release?.(id);}else throw Error("Only completed or cancelled orders can be archived");}
  function acknowledge(id){const o=records.get(id);if(o?.service!=='storekeeper_sort'||o.state!=='paused')throw Error('Inspect a paused Storekeeper order first');return save({...o,state:'cancelled',reason:'Player acknowledged inspected native stores; no replay or replacement items'});}
  function approveDelivery(id){const o=records.get(id);if(!o||terminal.has(o.state))throw Error('Only a pending destination order can be reapproved');adapter.approve(o);return o;}
- return {enqueue,step,cancel,archive,acknowledge,approveDelivery,outputAvailable,records};
+ return {enqueue,step,diagnose,cancel,archive,acknowledge,approveDelivery,outputAvailable,records};
 }

@@ -228,14 +228,21 @@ public final class ServiceEngine {
     throw new IllegalArgumentException("Output storage full; paid goods will not be recreated");
   }
 
-  public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) {
+  public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) { return prepare(w,o,false); }
+
+  /** Same current recipe/attendance checks, without dispatch or native admission. */
+  static void diagnose(ServerWorld w, JsonObject o) {
+    ready(w,o);prepare(w,o,true).attend().run();
+  }
+
+  private static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o, boolean reportOnly) {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
     var destination = BlockPos.fromLong(o.get("destination").getAsLong());
     if (o.has("gardenDemand") && o.get("gardenDemand").getAsBoolean())
       ServiceCustody.requireGardenDestinationIdle(w, destination);
     if (o.get("service").getAsString().equals("storekeeper_sort")) {
-      var move = StorekeeperService.validate(w, o, staff);
+      var move = StorekeeperService.validate(w, o, staff, reportOnly);
       if(move==null)throw new IllegalArgumentException("Storekeeper is walking to the assigned station; no goods extracted");
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
@@ -285,8 +292,8 @@ public final class ServiceEngine {
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
       if(clerk)ClerkService.ready(w,o);
-      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
-      if (bakery) { if(herbal) HerbalistService.ready(w,o,false); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,false,true); else BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+      if(tailor){TailorService.ready(w,o,reportOnly);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
+      if (bakery) { if(herbal) HerbalistService.ready(w,o,reportOnly); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,reportOnly,true); else BakerService.ready(w, o, reportOnly); store(w, source, staff); store(w, destination, staff); }
 
     });
   }

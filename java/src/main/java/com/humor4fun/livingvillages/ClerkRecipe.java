@@ -18,7 +18,7 @@ final class ClerkRecipe {
   }
   static ItemStack paid(ItemStack original,String id,String text) {
     var contents=original.get(DataComponentTypes.BUNDLE_CONTENTS);
-    if(!original.isOf(Items.BUNDLE)||original.getCount()!=1||contents==null)throw new IllegalArgumentException("Put paper, a book and an ink sac inside one real reusable bundle");
+    if(!(original.isOf(Items.BUNDLE)||original.isOf(VillageBlocks.TAILOR_CARRIER))||original.getCount()!=1||contents==null)throw new IllegalArgumentException("Put paper, a book and an ink sac inside one reusable bundle or Tailor Carrier");
     var stacks=new ArrayList<ItemStack>();contents.iterateCopy().forEach(stacks::add);
     for(var ingredient:List.of(Items.PAPER,Items.BOOK,Items.INK_SAC)) {
       var input=stacks.stream().filter(s->s.isOf(ingredient)&&!s.isEmpty()&&ItemStack.areItemsAndComponentsEqual(s,new ItemStack(ingredient))).findFirst().orElseThrow(()->new IllegalArgumentException("Supply one plain "+ingredient.getName().getString()+" inside the writing bundle"));input.decrement(1);

@@ -5,7 +5,7 @@ import {workerDistance} from './worker-catalog.js';
 import {blueprint} from './blueprints.js';
 import {millingSignature} from './miller-signature.js';
 
-export function millerContext({v,r,actor,read,job,go,now}){
+export function millerContext({v,r,actor,read,job,go,now,reportOnly=false}){
  if(r?.role!=='miller'||!r.home||!r.work)throw Error('Assign a housed Miller to a windmill workplace');
  const home=housingSlots(v.completed).find(h=>h.building===r.home.building&&String(h.bed)===String(r.home.bed));
  const bed=home&&{x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};
@@ -18,7 +18,7 @@ export function millerContext({v,r,actor,read,job,go,now}){
  const stand={x:b.origin.x+station.x,y:b.origin.y+station.y,z:b.origin.z+station.z};
  if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!read({...stand,y:stand.y-1})?.isSolid)throw Error('Clear the windmill workstation standing space');
  // Readiness first checks ingredients and output in the adapter. Only then walk.
- if(workerDistance(actor.location,stand)>3){go(job,actor,stand,now);throw Error('Miller walking to the reserved milling workstation');}
+ if(workerDistance(actor.location,stand)>3){if(!reportOnly)go(job,actor,stand,now);throw Error(reportOnly?'Miller must reach the reserved milling workstation':'Miller walking to the reserved milling workstation');}
  const plan=blueprint(b.id,b.variant,b.palette,b.layoutSeed??0,b.decorVersion??0);
  const signature=millingSignature(plan.blocks);
  if(!signature.some(c=>c.type==='minecraft:grindstone'))throw Error('Registered windmill has no milling fixture');
