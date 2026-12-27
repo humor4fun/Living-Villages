@@ -27,12 +27,8 @@ final class RoutePersistence {
   static RouteJournal.Disk disk(ServerWorld world) {
     return disks.computeIfAbsent(world,w->{
       var files=new RouteJournal.Files(w.getServer().getSavePath(WorldSavePath.ROOT).resolve("living-villages-route-wal").resolve(w.getRegistryKey().getValue().toString().replace(':','_')));
-      return new RouteJournal.Disk(){
-        public java.util.List<JsonObject> read() throws IOException {var rows=files.read();rows.stream().sorted(java.util.Comparator.comparingLong(r->r.get("sequence").getAsLong())).forEach(r->ClerkSources.route(w,r));return rows;}
-        public void write(JsonObject r)throws IOException{files.write(r);ClerkSources.route(w,r);}
-        public int count()throws IOException{return files.count();}
-        public long nextSequence()throws IOException{return files.nextSequence();}
-      };
+      files.observe(r -> ClerkSources.route(w,r));
+      return files;
     });
   }
 
