@@ -467,7 +467,7 @@ public final class VillageCommands {
                 HerbalistService.clinic(w,t,stores.get(index));
                 ServiceEngine.enqueue(w,t,staff,IntegerArgumentType.getInteger(c,"slot")-1,recipe,null,stores.get(index));
                 VillageWorkersUI.services(p,t);
-              }))))));
+              })))))));
           for (String action : List.of("servicecancel", "servicearchive"))
             root.then(
                 literal(action)
