@@ -59,9 +59,9 @@ class TailorSchemaTests(unittest.TestCase):
         for name,wanted in expected.items():
             spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
             self.assertEqual(spec,wanted);self.assertEqual(len(closure),112)
-            production_paths={row['path'] for row in spec['files']}
-            self.assertIn('packs/living_villages_bp/scripts/loaded-blocks.js',production_paths)
-            self.assertIn('packs/living_villages_bp/scripts/block-support.js',production_paths)
+            script_paths={row['path'] for row in spec['files']}
+            self.assertIn('tests/native/loaded-blocks.js',script_paths)
+            self.assertIn('packs/living_villages_bp/scripts/block-support.js',script_paths)
             self.assertEqual(len(spec['pack_files']),344)
             self.assertTrue(any(r['path'].endswith('items/tailor_carrier.json') for r in spec['pack_files']))
             self.assertTrue(any('/loot_tables/tailor/banner/' in r['path'] for r in spec['pack_files']))
