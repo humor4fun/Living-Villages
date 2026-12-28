@@ -8,7 +8,7 @@ export function assessDiagnostic(facts){
  if(facts.baselineItems!==0||facts.baselineCargo!==0||facts.baselineDamage!==17)throw Error('contaminated/native-action baseline');
  if(facts.sheared!==true||facts.damage!==18||facts.metadata!==true||facts.sourceOnlyTool!==true)throw Error('actual native action/tool evidence missing');
  if(facts.interference!==false||facts.foreignItems!==0||facts.looseItems!==0||facts.hopperItems!==0||!Number.isSafeInteger(facts.receivedWool)||facts.receivedWool<1||facts.receivedWool>3){
-  const evidence={interference:facts.interference,foreignItems:facts.foreignItems,looseItems:facts.looseItems,hopperItems:facts.hopperItems,receivedWool:facts.receivedWool,animal:facts.animal,spawnCount:facts.nativeSpawnTrace?.length,dropCount:facts.nativeDropTrace?.length,spawns:facts.nativeSpawnTrace?.slice(0,8),drops:facts.nativeDropTrace?.slice(0,8)};
+  const evidence={interference:facts.interference,foreignItems:facts.foreignItems,looseItems:facts.looseItems,hopperItems:facts.hopperItems,receivedWool:facts.receivedWool,animal:facts.animal,spawnCount:facts.nativeSpawnTrace?.length,dropCount:facts.nativeDropTrace?.length,spawns:facts.nativeSpawnTrace?.slice(0,8),drops:facts.nativeDropTrace?.slice(0,8).map(row=>({...row,itemCount:row.items?.length,items:row.items?.slice(0,8)}))};
   throw Error('ambiguous/contaminated/incomplete native custody: '+JSON.stringify(evidence));
  }
  // Even a clean causal fixture does not prove a production producer identity.
