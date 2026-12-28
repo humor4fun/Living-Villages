@@ -39,6 +39,7 @@ public class WorkerEntity extends VillagerEntity {
   NbtCompound legacyFactionReceipts = new NbtCompound();
   private net.minecraft.nbt.NbtElement legacyFactionReceiptData;
   private final SimpleInventory workPack = new FactionPackInventory(this);
+  public NbtCompound pantryPackReceipts = new NbtCompound();
   public NbtCompound routePackReceipts = new NbtCompound();
   public NbtCompound work = new NbtCompound();
 
@@ -77,6 +78,7 @@ public class WorkerEntity extends VillagerEntity {
       throw new IllegalArgumentException("Unknown profession");
     if (role.equals(role())) return;
     FactionCustody.requireIdle(this);
+    if(getWorld() instanceof net.minecraft.server.world.ServerWorld world && HouseholdPantries.assigned(world,this))throw new IllegalArgumentException("Finish retained pantry food custody before changing profession");
     if (work.getBoolean("handoffUncertain")
         || work.getBoolean("roadUncertain")
         || work.getBoolean("fundingUncertain")
@@ -92,8 +94,10 @@ public class WorkerEntity extends VillagerEntity {
     if (role.equals("builder"))
       getAttributeInstance(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE)
           .setBaseValue(96);
+    ClerkSources.worker(this);
     var old = work;
     work = new NbtCompound();
+    for(String key:new String[]{"clerkOrdinal","clerkKey"})if(old.contains(key))work.put(key,old.get(key).copy());
     if (old.contains("store")) work.putLong("store", old.getLong("store"));
     setOffers(new TradeOfferList());
     fillRecipes();
@@ -161,6 +165,7 @@ public class WorkerEntity extends VillagerEntity {
     nbt.putString("living_villages:faction", getDataTracker().get(FACTION));
     nbt.putString("living_villages:settlement", settlement);
     nbt.put("living_villages:work", work.copy());
+    nbt.put(PantryCustody.RECEIPTS, pantryPackReceipts.copy());
     nbt.put(RouteNativeCustody.RECEIPTS, routePackReceipts.copy());
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
     FactionCustody.inside(
@@ -194,6 +199,7 @@ public class WorkerEntity extends VillagerEntity {
     }
     settlement = nbt.getString("living_villages:settlement");
     work = nbt.getCompound("living_villages:work");
+    pantryPackReceipts = nbt.getCompound(PantryCustody.RECEIPTS).copy();
     routePackReceipts = nbt.getCompound(RouteNativeCustody.RECEIPTS).copy();
     var items = DefaultedList.ofSize(18, ItemStack.EMPTY);
     Inventories.readNbt(nbt.getCompound("living_villages:pack"), items, getRegistryManager());
@@ -229,9 +235,11 @@ public class WorkerEntity extends VillagerEntity {
   @Override
   protected void mobTick() {
     if (FactionCustody.busy(this)) {
+      ExplorerMovement.stop(this);
       getNavigation().stop();
       return;
     }
+    ExplorerMovement.tick(this);
     if (!hostile() && !WorkerEngine.FIELD.contains(role())) super.mobTick();
   }
 

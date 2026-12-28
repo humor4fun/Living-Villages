@@ -1,14 +1,30 @@
 # Issue 26 — native moat controls candidate
 
-PR236 remains **draft, incomplete and not merge ready**. Current source was rebased
-onto `0d4b635c290d0ebd1183617a96a9a5670e4d0c69`. Main's merged shared BDS
-runner/protocol/supervisor and native plan tooling are retained. Historical
-plans, failures and limited native qualifications remain historical and are not
-invalidated merely by older bases; they cannot qualify changed source. No fresh
-runtime/cache before-only validity, preparation or execution is asserted.
-Focused offline checks are permitted; full source/npm/native/Gradle/BDS need
-fresh manager admission. Full Bedrock checked payment/world authority is still
-missing; the new API observations below are proposals, not impossibility proof.
+PR236 remains **draft, incomplete and not merge ready**. The second-chat source
+integration adopts main `20c561dfdbf0009ce4caae8d74bcc00567d17c32` by normal
+merge, retaining the published moat ancestry and all merged services/tooling.
+Historical plans, failures and limited native qualifications remain unchanged;
+they cannot qualify this new source. The source-only integration grant permits
+no tests or runtime/cache preparation. All new-head gates are **NOT_RUN** and
+require fresh exact-head admission. Guide/PDF/package generation remains paused.
+
+The six conflict resolutions retain both sets of GameTest registrations and
+canonical test inventory rows; Clerk construction metadata and moat claim hooks;
+Explorer, Clerk and moat imports; and Herbalist plus moat template metadata.
+`NativeStoreCustody` keeps the Tailor return-authority constructor and the moat
+receipt-domain constructor through a shared initializer. Default and Tailor
+custody continue to use the existing service receipt domain; only explicitly
+requested moat custody uses its separate domain. No UUID, canonical building
+geometry, legacy pending-save policy or native metadata format changes are
+introduced by this integration.
+
+Full Bedrock production payment/world authority is still missing. The existing
+preview/private-vessel primitives and proposed authority observations are not
+paid dry/water/lava acceptance. The Java candidate needs compilation, current
+native fixture integration and actual native tests before its contracts can be
+accepted. Full-scope gaps and next-stage requests are recorded in the worker's
+ignored `root-second-chat/HANDOFF.json`; neither safe-disabled paid controls nor
+private diagnostic qualifications complete issue26.
 
 ## Java candidate implementation
 

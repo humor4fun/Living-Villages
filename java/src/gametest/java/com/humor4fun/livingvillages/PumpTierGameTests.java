@@ -189,13 +189,11 @@ public class PumpTierGameTests implements FabricGameTest {
     }
     boolean[] finished = {false}, supplied = {false};
     long[] lastWorldTick = {Long.MIN_VALUE};
-    Runnable releaseTickets = () -> forcedBefore.forEach((pos, wasForced) -> {
-      if (!wasForced) w.setChunkForced(pos.x, pos.z, false);
-    });
+    var acquired = new LinkedHashSet<ChunkPos>();
+    Runnable releaseTickets = () -> acquired.forEach(pos -> w.setChunkForced(pos.x, pos.z, false));
     try {
-      forcedBefore.forEach((pos, wasForced) -> {
-        if (!wasForced) w.setChunkForced(pos.x, pos.z, true);
-      });
+      NativeTestChunkBootstrap.acquireRoots(w, forcedBefore, acquired);
+      NativeTestChunkBootstrap.settleSupport(c, forcedBefore.keySet());
       for (var lane : lanes) {
         w.getChunk(lane.pump); w.getChunk(lane.pump.east(64));
         w.setBlockState(lane.pump.west(), Blocks.BARREL.getDefaultState());

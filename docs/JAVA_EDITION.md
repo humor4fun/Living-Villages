@@ -183,3 +183,6 @@ backups; missing authority or failed storage proof pauses the affected operation
 for repair. This code path has bounded development checks only at authoring;
 full exact-source native/unit/server and mock/source gates remain pending manager
 admission. Guide/PDF rendering and package/release work remain deferred.
+
+
+Town Clerk records: `/livingvillages ledger [page]` reads actual service, construction and work/custody status even without a nearby Clerk. A living housed Clerk at the assigned intact accessible town hall lectern can accept `/livingvillages clerkpriority <normal|attention|first> <record-id>` and `/livingvillages clerkcopy <Clerk number> <writing-bundle slot> <page>`. Report priorities reorder the attention list and copy pages only; they do not schedule production. Each supplied copy spends one plain paper, book and ink sac in a reusable native bundle and needs actual output room. Read [Clerk controls and recovery](TOWN_CLERK.md) and [source/capture boundaries](TOWN_CLERK_SOURCES.md) for confirmed versus unknown work. Authored source and server cases still require fresh exact-head native admission.

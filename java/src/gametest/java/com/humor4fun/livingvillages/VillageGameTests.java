@@ -138,10 +138,12 @@ public class VillageGameTests implements FabricGameTest {
     town.add("stores", stores);
     var state = SettlementState.get(w);
     state.towns.add(town);
+    String[] targetId = {null};
     try {
       var ref =
           new java.util.concurrent.atomic.AtomicReference<>(
               ServiceEngine.enqueue(w, town, staff, 0));
+      targetId[0] = ref.get().get("id").getAsString();
       for (int n = 0; n < 3; n++)
         ServiceOrders.step(
             ref.get(),
@@ -151,7 +153,7 @@ public class VillageGameTests implements FabricGameTest {
               ServiceEngine.save(w, next);
               ref.set(next);
             });
-      for (int n = 0; n < 6; n++) ServiceCustody.reconcile(w);
+      NativeFixtureSupport.state(w, targetId[0], "completed");
       context.assertEquals(
           ServiceEngine.orders(w, town).stream().filter(o -> o.get("id").equals(ref.get().get("id"))).findFirst().orElseThrow().get("state").getAsString(),
           "completed",
@@ -260,6 +262,9 @@ public class VillageGameTests implements FabricGameTest {
       context.assertTrue(
           ItemStack.areEqual(expected, NativeInventories.at(w, destination).getStack(0)),
           "Recovery never rebuilds or duplicates equipment");
+    } catch (RuntimeException | Error failure) {
+      NativeFixtureSupport.failure(failure, w, targetId[0], staff, source, destination);
+      throw failure;
     } finally {
       state
           .serviceOrders
@@ -268,6 +273,91 @@ public class VillageGameTests implements FabricGameTest {
       state.towns.remove(town);
       staff.discard();
     }
+    context.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "services")
+  public void serviceFixtureRepeatsWithUnrelatedTerminalAndPendingNativeHistory(TestContext context) {
+    var w = context.getWorld();
+    var fixtures = new ArrayList<NativeFixtureSupport.Delivery>();
+    try {
+      for (int run = 0; run < 2; run++) {
+        // The second run starts with the first run's terminal projections/physical outputs.
+        var at = context.getAbsolutePos(new BlockPos(1, 2, 1)).up(18 * run);
+        var terminal = new NativeFixtureSupport.Delivery(w, at, 3);
+        fixtures.add(terminal);
+        terminal.start();
+        NativeFixtureSupport.state(w, terminal.id, "completed");
+        var terminalRecord = ServiceCustody.journal(w).get(terminal.id);
+        context.assertTrue(terminalRecord != null && NativeCustody.terminal(terminalRecord),
+            "Retained terminal WAL history was produced by actual native custody");
+        // Keep several blocked peers competing for the global budget throughout target progress.
+        // Stack lanes vertically inside the original horizontal fixture footprint.
+        var peers = new ArrayList<NativeFixtureSupport.Delivery>();
+        for (int peer = 1; peer <= 3; peer++) {
+          var pending = new NativeFixtureSupport.Delivery(w, at.up(3 * peer), 7);
+          fixtures.add(pending);
+          peers.add(pending);
+          pending.start();
+          var blocked = NativeInventories.at(w, pending.destination);
+          for (int slot = 0; slot < blocked.size(); slot++)
+            blocked.setStack(slot, new ItemStack(Items.STONE, 64));
+        }
+        var target = new NativeFixtureSupport.Delivery(w, at.up(12), 5);
+        fixtures.add(target);
+        target.start();
+        context.assertTrue(ServiceCustody.journal(w).get(terminal.id) != null
+                && peers.stream().allMatch(p -> ServiceCustody.journal(w).get(p.id) != null),
+            "Target starts behind retained unrelated terminal and pending WAL");
+        NativeFixtureSupport.state(w, target.id, "completed");
+        context.assertTrue(NativeInventories.at(w, target.source).isEmpty(),
+            "Target extraction has one owner with unrelated history");
+        context.assertTrue(ItemStack.areEqual(target.expected,
+                NativeInventories.at(w, target.destination).getStack(0)),
+            "Repeat target delivers exact native quantity/components to its original destination");
+        context.assertTrue(ItemStack.areEqual(terminal.expected,
+                NativeInventories.at(w, terminal.destination).getStack(0)),
+            "Unrelated terminal native output is never replayed or changed");
+        for (var pending : peers) {
+          var blocked = NativeInventories.at(w, pending.destination);
+          var pendingRecord = ServiceCustody.journal(w).get(pending.id);
+          context.assertTrue(pendingRecord != null && !NativeCustody.terminal(pendingRecord)
+                  && NativeInventories.at(w, pending.source).isEmpty(),
+              "Blocked unrelated payload remains recoverable in checked custody");
+          for (int slot = 0; slot < blocked.size(); slot++)
+            context.assertTrue(blocked.getStack(slot).isOf(Items.STONE)
+                    && blocked.getStack(slot).getCount() == 64,
+                "Target progress cannot overwrite unrelated full output");
+        }
+        // New public supplies cannot authorize a second debit by the completed identity.
+        var fresh = new ItemStack(Items.EMERALD, 6);
+        NativeInventories.at(w, target.source).setStack(0, fresh.copy());
+        try {
+          ServiceEngine.prepare(w, NativeFixtureSupport.order(w, target.id));
+          throw new AssertionError("Completed target identity must never prepare another debit");
+        } catch (IllegalArgumentException expected) {
+          context.assertTrue(expected.getMessage().contains("retired order cannot debit"),
+              "Stale target rejected by checked issuance authority: " + expected.getMessage());
+        }
+        for (var pending : peers) {
+          var cancel = NativeFixtureSupport.order(w, pending.id).deepCopy();
+          cancel.addProperty("cancelRequested", true);
+          ServiceEngine.save(w, cancel);
+          NativeFixtureSupport.state(w, pending.id, "cancelled");
+          context.assertTrue(ItemStack.areEqual(pending.expected,
+                  NativeInventories.at(w, pending.source).getStack(0)),
+              "Unrelated pending native cargo returns exactly once through production cancellation");
+        }
+        context.assertTrue(ItemStack.areEqual(fresh, NativeInventories.at(w, target.source).getStack(0))
+                && ItemStack.areEqual(target.expected,
+                    NativeInventories.at(w, target.destination).getStack(0)),
+            "Further global reconciliation cannot replay a completed target");
+      }
+    } catch (RuntimeException | Error failure) {
+      for (var fixture : fixtures) fixture.diagnose(failure);
+      throw failure; // Preserve recoverable participants/history on failure.
+    }
+    for (var fixture : fixtures) fixture.cleanupTerminal();
     context.complete();
   }
 
@@ -761,77 +851,102 @@ public class VillageGameTests implements FabricGameTest {
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void graveLabelsSurviveLegacyLoadExplosionAndAdjacentRecovery(TestContext context) {
+    // Keep retired tokens and native drops from the first invocation during the second.
+    for (int run = 0; run < 2; run++) graveLabelsInvocation(context, run);
+    context.complete();
+  }
+
+  private static void graveLabelsInvocation(TestContext context, int run) {
     var w = context.getWorld();
-    var first = context.getAbsolutePos(new BlockPos(2, 3, 2));
+    var first = context.getAbsolutePos(new BlockPos(2, 3, 2)).up(8 * run);
     var second = first.east();
     w.setBlockState(first, VillageBlocks.GRAVE.getDefaultState());
     w.setBlockState(second, VillageBlocks.GRAVE.getDefaultState());
     var a = (GraveBlockEntity) w.getBlockEntity(first);
     var b = (GraveBlockEntity) w.getBlockEntity(second);
     a.owner = "§a12345678901234567890";
-    a.token = "label-legacy-a";
+    a.token = "label-legacy-" + UUID.randomUUID();
+    String token = a.token;
     a.ready = true;
     var original = new ItemStack(Items.DIAMOND, 7);
     original.set(
         net.minecraft.component.DataComponentTypes.CUSTOM_NAME,
         net.minecraft.text.Text.literal("label-custody-test"));
     a.setStack(0, original.copy());
-    // Existing owner/items NBT needs no new label key or helper entity migration.
-    var disk = a.createNbt(w.getRegistryManager());
-    a.readNbt(disk, w.getRegistryManager());
-    b.owner = "Second";
-    b.ready = true;
-    b.setStack(0, new ItemStack(Items.EMERALD, 3));
-    context.assertEquals(GraveLabel.lines(a.owner)[1], "9012345…", "Legacy name is bounded");
-    context.assertEquals(
-        b.toInitialChunkDataNbt(w.getRegistryManager()).getString("owner"),
-        "Second",
-        "Adjacent graves synchronize their own identities");
-    context.assertTrue(
-        ItemStack.areEqual(a.getStack(0), original), "Native components survive reload");
-    w.createExplosion(
-        null,
-        first.getX() + .5,
-        first.getY() + .5,
-        first.getZ() + .5,
-        2f,
-        net.minecraft.world.World.ExplosionSourceType.TNT);
-    context.assertTrue(
-        w.getBlockEntity(first) == a && w.getBlockEntity(second) == b,
-        "Explosion preserves both blocks and attached labels");
-    context.assertTrue(
-        ItemStack.areEqual(a.getStack(0), original), "Explosion preserves native custody");
-    w.setBlockState(first.down(), Blocks.STONE.getDefaultState());
-    w.setBlockState(first.up(), Blocks.AIR.getDefaultState());
-    context.assertTrue(GraveService.release(w, a), "Safe native release succeeds");
-    context.assertTrue(
-        w.getBlockEntity(first) == null, "Recovery removes block and renderer together");
-    context.assertTrue(
-        w.getBlockEntity(second) == b && b.owner.equals("Second"),
-        "Adjacent label survives first recovery");
-    w.breakBlock(first, true);
-    int released =
-        w
-            .getEntitiesByClass(
-                net.minecraft.entity.ItemEntity.class,
-                new Box(first).expand(3),
-                e -> ItemStack.areItemsAndComponentsEqual(e.getStack(), original))
-            .stream()
-            .mapToInt(e -> e.getStack().getCount())
-            .sum();
-    context.assertEquals(released, 7, "Native recovery releases exactly one inventory");
-    context.assertTrue(
-        w.getEntitiesByClass(
-                net.minecraft.entity.ItemEntity.class,
-                new Box(first).expand(3),
-                e -> e.getStack().isOf(VillageBlocks.GRAVE.asItem()))
-            .isEmpty(),
-        "No collectible stone drops");
-    w.setBlockState(second.down(), Blocks.STONE.getDefaultState());
-    w.setBlockState(second.up(), Blocks.AIR.getDefaultState());
-    context.assertTrue(GraveService.release(w, b), "Second safe recovery succeeds");
-    context.assertTrue(w.getBlockEntity(second) == null, "Recovery removes the second renderer");
-    context.complete();
+    try {
+      // Existing owner/items NBT needs no new label key or helper entity migration.
+      var disk = a.createNbt(w.getRegistryManager());
+      a.readNbt(disk, w.getRegistryManager());
+      b.owner = "Second";
+      b.ready = true;
+      b.setStack(0, new ItemStack(Items.EMERALD, 3));
+      context.assertEquals(GraveLabel.lines(a.owner)[1], "9012345…", "Legacy name is bounded");
+      context.assertEquals(
+          b.toInitialChunkDataNbt(w.getRegistryManager()).getString("owner"),
+          "Second",
+          "Adjacent graves synchronize their own identities");
+      context.assertTrue(
+          ItemStack.areEqual(a.getStack(0), original), "Native components survive reload");
+      w.createExplosion(
+          null,
+          first.getX() + .5,
+          first.getY() + .5,
+          first.getZ() + .5,
+          2f,
+          net.minecraft.world.World.ExplosionSourceType.TNT);
+      context.assertTrue(
+          w.getBlockEntity(first) == a && w.getBlockEntity(second) == b,
+          "Explosion preserves both blocks and attached labels");
+      context.assertTrue(
+          ItemStack.areEqual(a.getStack(0), original), "Explosion preserves native custody");
+      w.setBlockState(first.down(), Blocks.STONE.getDefaultState());
+      w.setBlockState(first.up(), Blocks.AIR.getDefaultState());
+      context.assertTrue(GraveService.release(w, a), "Safe native release succeeds");
+      context.assertTrue(
+          w.getBlockEntity(first) == null, "Recovery removes block and renderer together");
+      context.assertTrue(
+          w.getBlockEntity(second) == b && b.owner.equals("Second"),
+          "Adjacent label survives first recovery");
+      w.breakBlock(first, true);
+      int released =
+          w
+              .getEntitiesByClass(
+                  net.minecraft.entity.ItemEntity.class,
+                  new Box(first).expand(3),
+                  e -> ItemStack.areItemsAndComponentsEqual(e.getStack(), original))
+              .stream()
+              .mapToInt(e -> e.getStack().getCount())
+              .sum();
+      context.assertEquals(released, 7, "Native recovery releases exactly one inventory");
+      context.assertTrue(
+          w.getEntitiesByClass(
+                  net.minecraft.entity.ItemEntity.class,
+                  new Box(first).expand(3),
+                  e -> e.getStack().isOf(VillageBlocks.GRAVE.asItem()))
+              .isEmpty(),
+          "No collectible stone drops");
+      // Reload the exact stale legacy marker after retirement: it must not become a new source.
+      w.setBlockState(first, VillageBlocks.GRAVE.getDefaultState());
+      var stale = (GraveBlockEntity) w.getBlockEntity(first);
+      stale.readNbt(disk, w.getRegistryManager());
+      context.assertEquals(stale.token, token, "Replay uses the exact retired legacy identity");
+      context.assertTrue(GraveService.release(w, stale), "Retired legacy marker is safely removed");
+      context.assertTrue(w.getBlockEntity(first) == null, "Retired marker cannot be re-adopted");
+      int afterReplay = w.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,
+          new Box(first).expand(3),
+          e -> ItemStack.areItemsAndComponentsEqual(e.getStack(), original)).stream()
+          .mapToInt(e -> e.getStack().getCount()).sum();
+      context.assertEquals(afterReplay, 7, "Retired identity never replays the original seven diamonds");
+      context.assertTrue(GraveService.record(w, token) == null,
+          "Retired identity stays absent from active grave authority");
+      w.setBlockState(second.down(), Blocks.STONE.getDefaultState());
+      w.setBlockState(second.up(), Blocks.AIR.getDefaultState());
+      context.assertTrue(GraveService.release(w, b), "Second safe recovery succeeds");
+      context.assertTrue(w.getBlockEntity(second) == null, "Recovery removes the second renderer");
+    } catch (java.io.IOException | RuntimeException | Error failure) {
+      NativeFixtureSupport.graveFailure(failure, w, token, first, second);
+      throw new AssertionError("Legacy grave invocation " + run + " token=" + token, failure);
+    }
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
@@ -847,6 +962,7 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
     var output = NativeInventories.at(w, chestPos);
     var machine = (MachineBlockEntity) w.getBlockEntity(corner);
+    var fixtureIdentity=QuarryCustody.identity(machine);
     machine.setStack(0, new ItemStack(Items.CHARCOAL));
     var target = corner.add(1, -1, 1);
     w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
@@ -868,6 +984,8 @@ public class VillageGameTests implements FabricGameTest {
     w.setBlockState(corner.east(), Blocks.AIR.getDefaultState());
     machine.cycle(w);
     context.assertEquals(machine.energy, before, "Broken frame takes no fuel");
+    QuarryGameTests.retireFixtureController(context,corner,java.util.Set.of(fixtureIdentity));
+    SettlementState.get(w).checkpoint(w);
     context.complete();
   }
 
@@ -2288,21 +2406,103 @@ public class VillageGameTests implements FabricGameTest {
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
   public void naturalTreeMiningTakesThreeTimesAsLong(TestContext context) {
-    var at = context.getAbsolutePos(new BlockPos(2, 2, 2));
     var w = context.getWorld();
-    w.setBlockState(at.down(), Blocks.DIRT.getDefaultState());
-    w.setBlockState(at, Blocks.OAK_LOG.getDefaultState());
-    w.setBlockState(at.up(), Blocks.OAK_LOG.getDefaultState());
-    for (Direction d : Direction.Type.HORIZONTAL)
-      w.setBlockState(at.up().offset(d), Blocks.OAK_LEAVES.getDefaultState());
-    var player = context.createMockPlayer(GameMode.SURVIVAL);
-    player.getInventory().setStack(0, new ItemStack(Items.DIAMOND_AXE));
-    float tree = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
-    TreeFelling.placed(w, at, player, w.getBlockState(at));
-    float log = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
-    context.assertTrue(
-        Math.abs(log - tree * 3F) < .0001,
-        "Native breaking progress is exactly one third for a whole tree");
+    var origin = context.getAbsolutePos(new BlockPos(2, 2, 2));
+    // Separate from the placed-log fixture (+2097152,+2097152), public-space
+    // fixtures (+3145728,+3145728), and the local/default-batch survey envelopes.
+    var remote = origin.add(4194304, 0, 4194304);
+    var center = new ChunkPos(remote);
+    var at = new BlockPos(center.getStartX() + 8, remote.getY(), center.getStartZ() + 8);
+    // Exact TreeFelling.survey envelope for logs at at and at.up(), including
+    // the production world-height clamp. Never rely on adjacent test chunks.
+    var low = new BlockPos(at.getX() - 12, Math.max(w.getBottomY(), at.getY() - 12), at.getZ() - 12);
+    var high = new BlockPos(at.getX() + 12, Math.min(w.getTopY() - 1, at.getY() + 13), at.getZ() + 12);
+    var tickets = new LinkedHashMap<ChunkPos, Boolean>();
+    var acquired = new HashSet<ChunkPos>();
+    for (int x = new ChunkPos(low).x; x <= new ChunkPos(high).x; x++)
+      for (int z = new ChunkPos(low).z; z <= new ChunkPos(high).z; z++) {
+        var chunk = new ChunkPos(x, z);
+        tickets.put(chunk, w.getForcedChunks().contains(chunk.toLong()));
+      }
+    float tree = Float.NaN, log = Float.NaN;
+    try {
+      context.assertTrue(w.getRegistryKey().equals(net.minecraft.world.World.OVERWORLD),
+          "Natural-tree fixture uses the actual Overworld");
+      context.assertTrue(Math.abs((long) at.getX()) + 12 < 29999984
+          && Math.abs((long) at.getZ()) + 12 < 29999984
+          && at.getY() - 1 >= w.getBottomY() && at.getY() + 1 < w.getTopY(),
+          "Dedicated tree and soil fit native horizontal and vertical world bounds");
+      tickets.forEach((chunk, prior) -> {
+        if (!prior) { w.setChunkForced(chunk.x, chunk.z, true); acquired.add(chunk); }
+        w.getChunk(chunk.getStartPos());
+      });
+      // Check the entire target before any clearing: shared protection and
+      // placement records are evidence to preserve, never fixture state to reset.
+      for (var cell : BlockPos.iterate(low, high)) {
+        context.assertTrue(w.isChunkLoaded(cell), "Complete tree survey envelope is loaded: " + cell);
+        context.assertTrue(!TreeFelling.owned(w, cell) && !SettlementRuntime.protectedAt(w, cell),
+            "Dedicated tree envelope is unplaced and outside construction protection: " + cell);
+      }
+      for (var cell : BlockPos.iterate(low, high)) w.setBlockState(cell, Blocks.AIR.getDefaultState());
+      w.setBlockState(at.down(), Blocks.DIRT.getDefaultState());
+      w.setBlockState(at, Blocks.OAK_LOG.getDefaultState());
+      w.setBlockState(at.up(), Blocks.OAK_LOG.getDefaultState());
+      var canopy = Blocks.OAK_LEAVES.getDefaultState().with(LeavesBlock.PERSISTENT, false);
+      for (Direction d : Direction.Type.HORIZONTAL) w.setBlockState(at.up().offset(d), canopy);
+      context.assertTrue(w.getBlockState(at.down()).isOf(Blocks.DIRT)
+          && w.getBlockState(at).isOf(Blocks.OAK_LOG) && w.getBlockState(at.up()).isOf(Blocks.OAK_LOG),
+          "Actual native soil supports the original two-log tree");
+      int leaves = 0;
+      for (var cell : BlockPos.iterate(low, high))
+        if (w.getBlockState(cell).isOf(Blocks.OAK_LEAVES)
+            && !w.getBlockState(cell).get(LeavesBlock.PERSISTENT)) leaves++;
+      context.assertEquals(leaves, 4, "Exactly four actual nonpersistent native canopy leaves");
+      var survey = TreeFelling.survey(w, at);
+      context.assertTrue(survey != null, "Complete isolated native tree satisfies the actual conservative survey");
+      context.assertTrue(survey.logs().size() == 2 && survey.leaves().size() == 4,
+          "Actual survey retains both logs and all four leaves");
+      context.assertTrue(TreeFelling.natural(w, at), "Actual unplaced tree is naturally classified before measurement");
+      var player = context.createMockPlayer(GameMode.SURVIVAL);
+      player.getInventory().setStack(0, new ItemStack(Items.DIAMOND_AXE));
+      tree = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
+      context.assertTrue(Float.isFinite(tree) && tree > 0, "Natural tree has positive finite native breaking progress");
+      TreeFelling.placed(w, at, player, w.getBlockState(at));
+      context.assertFalse(TreeFelling.natural(w, at), "Actual placement excludes this root from natural-tree timing");
+      log = w.getBlockState(at).calcBlockBreakingDelta(player, w, at);
+      context.assertTrue(Float.isFinite(log) && log > 0, "Placed log has positive finite native breaking progress");
+      context.assertTrue(
+          Math.abs(log - tree * 3F) < .0001,
+          "Native breaking progress is exactly one third for a whole tree");
+    } catch (RuntimeException | Error failure) {
+      try {
+        var detail = new StringBuilder("Tree timing BEFORE ticket cleanup: origin=").append(origin)
+            .append(" root=").append(at).append(" low=").append(low).append(" high=").append(high)
+            .append(" testTick=").append(context.getTick()).append(" worldTick=").append(w.getTime())
+            .append(" soil=").append(w.getBlockState(at.down())).append(" rootState=").append(w.getBlockState(at))
+            .append(" upper=").append(w.getBlockState(at.up())).append(" owned=").append(TreeFelling.owned(w, at))
+            .append(" protected=").append(SettlementRuntime.protectedAt(w, at))
+            .append(" savedPlacedBit=").append(SettlementState.get(w).placedLogs.contains(new com.google.gson.JsonPrimitive(at.asLong())))
+            .append(" surveyValid=").append(TreeFelling.survey(w, at) != null)
+            .append(" natural=").append(TreeFelling.natural(w, at)).append(" treeDelta=").append(tree).append(" logDelta=").append(log);
+        for (Direction d : Direction.Type.HORIZONTAL) {
+          var leaf = at.up().offset(d);var state = w.getBlockState(leaf);
+          detail.append(" leaf[").append(leaf).append("]=").append(state).append(" persistent=")
+              .append(state.isOf(Blocks.OAK_LEAVES) ? state.get(LeavesBlock.PERSISTENT) : "not-oak-leaves");
+        }
+        tickets.forEach((chunk, prior) -> detail.append(" chunk[").append(chunk).append("]=loaded:")
+            .append(w.isChunkLoaded(chunk.getStartPos())).append(",priorForced:").append(prior)
+            .append(",forcedNow:").append(w.getForcedChunks().contains(chunk.toLong())));
+        // Fixed native state/coordinate fields only; cap the snapshot separately
+        // from the original exception and never dump shared placement records.
+        String diagnostic = detail.substring(0, Math.min(detail.length(), 12000));
+        LivingVillages.LOGGER.error(diagnostic, failure);
+        java.nio.file.Files.writeString(w.getServer().getSavePath(net.minecraft.util.WorldSavePath.ROOT)
+            .resolve("tree-timing-fixture-diagnostic.txt"), diagnostic);
+      } catch (Exception diagnosticFailure) { failure.addSuppressed(diagnosticFailure); }
+      throw failure;
+    } finally {
+      acquired.forEach(chunk -> w.setChunkForced(chunk.x, chunk.z, false));
+    }
     context.complete();
   }
 

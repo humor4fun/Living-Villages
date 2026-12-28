@@ -42,6 +42,17 @@ final class RouteJournal {
     private final LinkedHashMap<String, JsonObject> expected = new LinkedHashMap<>();
     private JsonObject expectedIndex;
     private boolean loaded, failed;
+    private java.util.function.Consumer<JsonObject> observer = record -> {};
+
+    void observe(java.util.function.Consumer<JsonObject> callback) {
+      observer = Objects.requireNonNull(callback);
+    }
+
+    private void notifyObserver(JsonObject record) {
+      try { observer.accept(record.deepCopy()); }
+      catch (RuntimeException ignored) { /* Optional reports cannot fail checked custody. */ }
+    }
+
 
     Files(Path directory) {
       this(directory, (name, after) -> {});
@@ -131,6 +142,7 @@ final class RouteJournal {
       var records = new ArrayList<JsonObject>();
       for (var r : expected.values()) records.add(r.deepCopy());
       records.sort(Comparator.comparingLong(r -> r.get("sequence").getAsLong()));
+      records.forEach(this::notifyObserver);
       return records;
     }
 
@@ -159,6 +171,7 @@ final class RouteJournal {
         failed = true;
         throw ex;
       }
+      notifyObserver(record);
     }
 
     private static JsonObject readChecked(Path path) throws IOException {
