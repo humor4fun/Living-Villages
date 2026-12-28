@@ -284,3 +284,17 @@ is stale; no cache verification, copy, repair or execution is requested under an
 inferred read lease. All immutable references remain preserved. Full Bedrock
 milk/feed/birth and source custody gaps above remain open for root's capability
 decision; this continuation does not relabel them as complete.
+
+
+### Closed diagnostic observation failure (096e7f88)
+
+The separate Linux BDS shearing/hopper diagnostic stopped at tick 44 with
+`Failed to get property 'damage'` during its empty-action control. All seven
+outer closing guards passed; the failed native protocol and world are retained.
+This does not establish whether the subsequent sheep action succeeds. The
+observation now keeps an explicit original ItemStack reference while accessing
+its durability component, returns scalar facts, and labels the observation phase
+on failure. Synthetic tests cover retained reads and missing/throwing components;
+new native execution is still required to establish whether this repairs the
+engine failure. No animal, custody, source attribution or no-credit assertion was
+removed. Successful diagnostic facts still cannot authorize production adoption.

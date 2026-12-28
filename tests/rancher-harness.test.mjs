@@ -66,3 +66,16 @@ for(const outcome of ['retained','secondary','loose','duplicate','hidden-bucket'
  if(['retained','secondary'].includes(outcome))await fixture.run();else await assert.rejects(fixture.run,/milk\/bucket conservation/);
  fixture.check();
 });
+
+
+test('Rancher diagnostic reads the retained original tool once and returns scalar evidence',async()=>{
+ const {observeTool}=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});
+ let reads=0,components=0;const original={typeId:'minecraft:shears',amount:1,nameTag:'original',getLore:()=>['protected'],getComponent(name){assert.equal(this,original);assert.equal(name,'minecraft:durability');components++;return {get damage(){assert.equal(reads,1);return 17;}};}};
+ const facts=observeTool({getItem(slot){assert.equal(slot,0);reads++;return original;}},'empty-control');
+ assert.equal(reads,1);assert.equal(components,1);assert.equal(facts.damage,17);assert.equal(facts.name,'original');assert.deepEqual(Array.from(facts.lore),['protected']);
+});
+test('Rancher diagnostic fails closed on missing invalid or throwing native tool observations',async()=>{
+ const {observeTool}=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});
+ const tool={typeId:'minecraft:shears',amount:1,nameTag:'original',getLore:()=>[],getComponent:()=>({damage:17})};
+ for(const item of [undefined,{...tool,typeId:'minecraft:stone'},{...tool,amount:2},{...tool,getComponent:()=>undefined},{...tool,getComponent:()=>({damage:NaN})},{...tool,getComponent:()=>({get damage(){throw Error("Failed to get property 'damage'.");}})}])assert.throws(()=>observeTool({getItem:()=>item},'empty-control'),/empty-control:/);
+});

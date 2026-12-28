@@ -12,6 +12,20 @@ export function assessDiagnostic(facts){
  // In particular Spawned/Loaded causes have no parent/source entity field.
  return {...facts,status:'HELD_UNPROVEN_DIAGNOSTIC_ONLY',productionMayAdopt:false,credited:0};
 }
+// Keep the native ItemStack alive while reading its borrowed component. A
+// chained container.getItem(...).getComponent(...).damage expression loses the
+// explicit owner reference; never interpret a failed getter as zero damage.
+export function observeTool(container,stage){
+ const item=container.getItem(0);
+ if(!item||item.typeId!=='minecraft:shears'||item.amount!==1)throw Error(stage+': original single shears missing');
+ try{
+  const durability=item.getComponent('minecraft:durability');
+  if(!durability)throw Error('native durability component missing');
+  const damage=durability.damage,name=item.nameTag,lore=item.getLore();
+  if(!Number.isSafeInteger(damage)||damage<0)throw Error('invalid native damage');
+  return {type:item.typeId,amount:item.amount,damage,name,lore};
+ }catch(error){throw Error(stage+': native tool observation failed: '+String(error));}
+}
 export async function run(probe){await probe.case('shear_custody_diagnostic',async()=>{
  const d=world.getDimension('overworld'),positions=[];d.runCommand('tickingarea add circle 8 80 8 1 lv_probe_fixture true');
  for(let x=6;x<=11;x++)for(let z=6;z<=10;z++)positions.push({x,y:78,z});
@@ -27,10 +41,9 @@ export async function run(probe){await probe.case('shear_custody_diagnostic',asy
  const slots=c=>Array.from({length:c.size},(_,slot)=>({slot,item:c.getItem(slot)})).filter(r=>r.item).map(r=>({slot:r.slot,type:r.item.typeId,amount:r.item.amount}));
  if(slots(source).length||slots(to).length||slots(via).length)throw Error('native fixture inventory not empty');
  const tool=new ItemStack('minecraft:shears');tool.nameTag='Diagnostic '+probe.identity.probe_uuid;tool.setLore(['actual supplied shears; output held unproven']);tool.getComponent('minecraft:durability').damage=17;source.setItem(0,tool);
- const toolDamage=()=>source.getItem(0)?.getComponent('minecraft:durability')?.damage;
  const pulse=async()=>{if(!block(power).isAir)throw Error('power interference');block(power).setType('minecraft:redstone_block');await wait(20);if(block(power).typeId!=='minecraft:redstone_block')throw Error('pulse interference');block(power).setType('minecraft:air');await wait(4);};
  // Empty native action negative control. No sheep exists during this pulse.
- await pulse();const baselineItems=nearby().length,baselineCargo=slots(to).length+slots(via).length,baselineDamage=toolDamage();
+ await pulse();const baselineItems=nearby().length,baselineCargo=slots(to).length+slots(via).length,baselineDamage=observeTool(source,'empty-control').damage;
  if(baselineItems||baselineCargo||baselineDamage!==17)throw Error('empty control contaminated before sheep action');
  const trace=[],drops=[],timeline=[];let interference=false,animal,observing=false;
  const spawn=event=>{const e=event.entity;if(!observing)return;if(trace.length>=64){interference=true;return;}try{const p=e.location;if(p.x<5||p.x>12||p.z<5||p.z>12||p.y<77||p.y>84)return;const s=e.getComponent('minecraft:item')?.itemStack;trace.push({tick:system.currentTick,id:e.id,type:e.typeId,cause:event.cause,position:p,item:s?{type:s.typeId,amount:s.amount}:null});if(e.typeId!=='minecraft:item')interference=true;}catch(error){interference=true;trace.push({error:String(error)});}};
@@ -45,8 +58,8 @@ export async function run(probe){await probe.case('shear_custody_diagnostic',asy
    if(shell.some(p=>block(p)?.typeId!=='minecraft:glass')||block(hopper)?.typeId!=='minecraft:hopper'||block(receiver)?.typeId!=='minecraft:barrel'||block(dispenser)?.typeId!=='minecraft:dispenser'||!block(power)?.isAir)interference=true;
    const cargo=slots(to),moving=slots(via);timeline.push({tick:system.currentTick,receiver:cargo,hopper:moving,loose:nearby().map(e=>e.id)});await wait(1);
   }
-  const cargo=slots(to),moving=slots(via),loose=nearby(),current=source.getItem(0),isWool=s=>/^minecraft:(?:white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_wool$/.test(s.type);
-  const sourceState=slots(source);const facts={sourceOnlyTool:sourceState.length===1&&sourceState[0].slot===0&&sourceState[0].type==='minecraft:shears'&&sourceState[0].amount===1,animal:animal.id,baselineItems,baselineCargo,baselineDamage,sheared:animal.hasComponent('minecraft:is_sheared'),damage:toolDamage(),metadata:current?.typeId==='minecraft:shears'&&current.nameTag===tool.nameTag&&JSON.stringify(current.getLore())===JSON.stringify(tool.getLore()),interference,foreignItems:cargo.filter(s=>!isWool(s)).length+moving.filter(s=>!isWool(s)).length,looseItems:loose.length,hopperItems:moving.length,receivedWool:cargo.filter(isWool).reduce((n,s)=>n+s.amount,0),receiver,hopper,actualCargo:cargo,nativeSpawnTrace:trace,nativeDropTrace:drops,timeline};
+  const cargo=slots(to),moving=slots(via),loose=nearby(),current=observeTool(source,'after-shearing'),isWool=s=>/^minecraft:(?:white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_wool$/.test(s.type);
+  const sourceState=slots(source);const facts={sourceOnlyTool:sourceState.length===1&&sourceState[0].slot===0&&sourceState[0].type==='minecraft:shears'&&sourceState[0].amount===1,animal:animal.id,baselineItems,baselineCargo,baselineDamage,sheared:animal.hasComponent('minecraft:is_sheared'),damage:current.damage,metadata:current.type==='minecraft:shears'&&current.name===tool.nameTag&&JSON.stringify(current.lore)===JSON.stringify(tool.getLore()),interference,foreignItems:cargo.filter(s=>!isWool(s)).length+moving.filter(s=>!isWool(s)).length,looseItems:loose.length,hopperItems:moving.length,receivedWool:cargo.filter(isWool).reduce((n,s)=>n+s.amount,0),receiver,hopper,actualCargo:cargo,nativeSpawnTrace:trace,nativeDropTrace:drops,timeline};
   return assessDiagnostic(facts);
  }finally{observing=false;world.afterEvents.entitySpawn.unsubscribe(spawn);world.afterEvents.entityItemDrop.unsubscribe(dropped);}
 });}
