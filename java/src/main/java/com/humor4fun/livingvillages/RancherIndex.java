@@ -109,7 +109,10 @@ final class RancherIndex {
   private void put(String staff,NbtCompound row){var next=root.copy();next.getCompound("herds").put(staff,row.copy());write(next);}
   private void write(NbtCompound next){
     if(failed)throw new IllegalArgumentException("Rancher index requires repair/restart");next.putInt("version",2);if(!next.contains("history",10))next.put("history",new NbtCompound());if(!next.contains("deaths",10))next.put("deaths",new NbtCompound());
-    try{validate(next);CustodyJournal.write(path,next);if(!CustodyJournal.read(path).equals(next))throw new IOException("Rancher index readback differs");root=next;rebuild();}
+    // Reject an invalid proposed transition before any durable mutation. A
+    // healthy unchanged index remains usable by every other registered herd.
+    try{validate(next);}catch(IOException invalid){throw new IllegalArgumentException("Checked Rancher registration rejected; original native index unchanged",invalid);}
+    try{CustodyJournal.write(path,next);if(!CustodyJournal.read(path).equals(next))throw new IOException("Rancher index readback differs");root=next;rebuild();}
     catch(IOException ex){failed=true;throw new IllegalArgumentException("Checked Rancher registration failed; preserve native data",ex);}
   }
   static void forget(ServerWorld w){OPEN.remove(w);}

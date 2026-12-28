@@ -270,3 +270,32 @@ and disk evidence. A new actual-ticking regression crosses a settlement callback
 boundary and checks that repeated cleanup preserves an unrelated settlement
 and nearby native entity. The repaired source needs fresh compile, unit and
 full server gates; no passing result transfers to it.
+
+## Shared index rejection and native guard repair
+
+The subsequent exact `ea38dcf9` run completed all 273 registered server cases:
+248 passed and 25 failed. The new fixture lifecycle regression passed and the
+earlier settlement-record crash did not recur. Twenty-three failures reported
+the unavailable Rancher index, one partial-parent case timed out, and one case
+hit the intended public profession-change guard. The unit task had not started
+because Gradle stopped after the failed server task. All thirty captures and
+nine independent final guards completed; the failed XML and world are retained.
+
+Index proposal validation previously shared the durable-I/O exception handler.
+Rejecting a known-dead livestock identity therefore marked an otherwise healthy,
+unchanged world index failed, preventing later recovery and profession checks.
+The repair rejects invalid proposed transitions before any durable write while
+keeping the original sticky failure for real write/readback errors. New unit
+regressions cover dead-identity rejection, duplicate-animal rejection, continued
+use of the same healthy index, unchanged native file bytes, and a genuine I/O
+failure that still requires an explicit reopen after repair.
+
+The native staff-loss case now asserts that ordinary reassignment is refused,
+then exercises the separate native saved-role loading path and checks both
+parent caller orders. It restores the original native staff image afterwards.
+The native death case additionally checks that rejected reauthorization leaves
+the original file and shared index healthy. No public guard, native action,
+input-conservation or recovery assertion is removed. These repairs and new
+regressions require fresh exact-source gates; they are not a passing native or
+device result. Bedrock milk and breeding remain unfinished, and artifacts stay
+paused.

@@ -307,7 +307,9 @@ public class RancherGameTests implements FabricGameTest {
       f.order("milk",1);var holder=f.authority();var dead=f.animals.getFirst();dead.kill();RancherService.recover(c.getWorld(),holder);
       var index=RancherIndex.open(c.getWorld());if(!index.knownDead(dead.getUuid())||RancherService.record(holder).getCompound("animals").contains(dead.getUuidAsString()))throw new AssertionError("Actual native death did not retire stock identity");
       RancherService.retire(c.getWorld(),holder,holder.journal.getUuid("authorizedBy"));
-      refuses(()->index.register(f.worker.getUuidAsString(),f.cart.getUuid(),f.min.asLong(),List.of(dead.getUuidAsString())),"Checked Rancher registration");f.complete();
+      NbtCompound nativeBefore;try{nativeBefore=CustodyJournal.read(index.path);}catch(IOException failure){throw new AssertionError("Cannot read original checked index",failure);}
+      refuses(()->index.register(f.worker.getUuidAsString(),f.cart.getUuid(),f.min.asLong(),List.of(dead.getUuidAsString())),"Checked Rancher registration");
+      try{if(RancherIndex.open(c.getWorld())!=index||!nativeBefore.equals(CustodyJournal.read(index.path))||!index.knownDead(dead.getUuid())||!index.get(f.worker.getUuidAsString()).isEmpty())throw new AssertionError("Rejected dead identity poisoned or changed the original checked native index");}catch(IOException failure){throw new AssertionError("Cannot reread original checked index",failure);}f.complete();
     });
   }
 
@@ -490,7 +492,13 @@ public class RancherGameTests implements FabricGameTest {
       var station=BlockPos.fromLong(f.worker.work.getLong("station"));c.getWorld().setBlockState(station,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"lost station after native payment");c.getWorld().setBlockState(station,Blocks.HAY_BLOCK.getDefaultState());
       var resident=f.town.getAsJsonArray("residents").get(0).getAsJsonObject();var bed=BlockPos.fromLong(resident.get("bed").getAsLong());c.getWorld().setBlockState(bed,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"lost home after native payment");c.getWorld().setBlockState(bed,Blocks.RED_BED.getDefaultState());
       var wall=f.min.add(-1,0,2);c.getWorld().setBlockState(wall,Blocks.AIR.getDefaultState());assertRefusedBothOrders(first,second,holder,"open enclosure after native payment");c.getWorld().setBlockState(wall,Blocks.OAK_FENCE.getDefaultState());
-      f.worker.role("farmer");assertRefusedBothOrders(first,second,holder,"staff reassignment after native payment");f.worker.role("rancher");
+      refuses(()->f.worker.role("farmer"),"Retire or explicitly reassign");
+      if(!f.worker.role().equals("rancher"))throw new AssertionError("Public reassignment guard changed active custody staff");
+      var savedStaff=new NbtCompound();f.worker.writeNbt(savedStaff);var staleStaff=savedStaff.copy();staleStaff.putString("living_villages:role","farmer");
+      // Native saved-data loading deliberately bypasses the public setter. Keep
+      // both guards: normal reassignment refuses, and stale native staff cannot mate.
+      try{f.worker.readNbt(staleStaff);if(!f.worker.role().equals("farmer"))throw new AssertionError("Native stale-role setup did not apply");assertRefusedBothOrders(first,second,holder,"stale native staff assignment after payment");}
+      finally{f.worker.readNbt(savedStaff);}
       f.cart.discard();assertRefusedBothOrders(first,second,holder,"missing recipient after native payment");
       if(holder.journal.contains("nativeBirth")||f.animals.stream().anyMatch(a->!a.isInLove())||privateCount(holder,Items.WHEAT)!=0)throw new AssertionError("Mating refusal replayed native inputs or changed love state");f.complete();
     });

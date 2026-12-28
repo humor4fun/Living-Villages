@@ -56,4 +56,28 @@ class RancherIndexTest {
     assertEquals(2,CustodyJournal.read(file).getInt("version"));assertTrue(CustodyJournal.read(file).contains("history",10));
   }
 
+  @Test void rejectedDeadIdentityLeavesTheSameHealthyIndexAndNativeFileUsable() throws Exception {
+    var file=directory.resolve("healthy-death.nbt");var index=new RancherIndex(file);String staff=UUID.randomUUID().toString();var cart=UUID.randomUUID();var custody=UUID.randomUUID();var dead=UUID.randomUUID();
+    index.register(staff,cart,42,List.of(dead.toString()));index.bindCarrier(staff,cart,custody);
+    var proof=new NbtCompound();proof.putUuid("custody",custody);proof.putUuid("animal",dead);proof.putString("nativeEvidence","AFTER_DEATH");index.dead(staff,custody,dead,proof);index.retire(staff,custody,7);
+    var before=Files.readAllBytes(file);assertThrows(IllegalArgumentException.class,()->index.register(staff,cart,42,List.of(dead.toString())));
+    assertArrayEquals(before,Files.readAllBytes(file));assertTrue(index.knownDead(dead));assertTrue(index.retiredBinding(staff,custody));
+    String another=UUID.randomUUID().toString();var live=UUID.randomUUID();var otherCart=UUID.randomUUID();index.register(another,otherCart,88,List.of(live.toString()));
+    var fresh=new RancherIndex(file);assertEquals(otherCart,fresh.get(another).getUuid("cart"));assertTrue(fresh.knownDead(dead));assertTrue(fresh.retiredBinding(staff,custody));
+  }
+  @Test void rejectedDuplicateAnimalCannotPoisonOtherLiveHerdRegistration() throws Exception {
+    var file=directory.resolve("healthy-conflict.nbt");var index=new RancherIndex(file);String first=UUID.randomUUID().toString(),second=UUID.randomUUID().toString();var animal=UUID.randomUUID();var firstCart=UUID.randomUUID();
+    index.register(first,firstCart,42,List.of(animal.toString()));var before=Files.readAllBytes(file);
+    assertThrows(IllegalArgumentException.class,()->index.register(second,UUID.randomUUID(),88,List.of(animal.toString())));assertArrayEquals(before,Files.readAllBytes(file));
+    index.register(second,UUID.randomUUID(),88,List.of(UUID.randomUUID().toString()));assertEquals(firstCart,index.get(first).getUuid("cart"));assertEquals(2,new RancherIndex(file).entries().size());
+  }
+  @Test void genuineDurableIoFailureStillRequiresExplicitIndexReopenAfterRepair() throws Exception {
+    var file=directory.resolve("io-fault.nbt");var index=new RancherIndex(file);String original=UUID.randomUUID().toString();var cart=UUID.randomUUID();index.register(original,cart,42,List.of(UUID.randomUUID().toString()));
+    var backup=directory.resolve("io-fault-backup.nbt");Files.move(file,backup);Files.createDirectory(file);
+    try{assertThrows(IllegalArgumentException.class,()->index.register(UUID.randomUUID().toString(),UUID.randomUUID(),88,List.of(UUID.randomUUID().toString())));}
+    finally{Files.delete(file);Files.move(backup,file);}
+    assertThrows(IllegalArgumentException.class,()->index.register(UUID.randomUUID().toString(),UUID.randomUUID(),88,List.of(UUID.randomUUID().toString())));
+    var reopened=new RancherIndex(file);assertEquals(cart,reopened.get(original).getUuid("cart"));assertEquals(1,reopened.entries().size());
+  }
+
 }
