@@ -3,7 +3,10 @@
 export const TOPIC_SOURCES={
  villages:['survey-preview','main','domain','economy','storage','journal','block-states','lighting','light-paver','building-lighting','settlement-lighting','streetscape','streetscape-runtime'],
  buildings:['blueprints','architecture','architecture-catalog','architectural-details','architectural-materials','civic','design-index','design-metadata','mega-structures','mega-catalog'],
- defences:['defensive-architecture'],
+ // #moats-and-gardens and #moat-control-status cover the current player controls,
+ // dry commissioning, unpaid legacy claims and PRIVATE custody/journal support.
+ // A support mapping is not a claim that paid Bedrock filling is implemented.
+ defences:['defensive-architecture','moat-claims','moat-commission','moat-controls','moat-journal','moat-native-custody','moat-native-payments','moat-requests','moat-runtime','moat-vessels'],
  interiors:['decorations','room-catalog','room-interiors','room-loot','loot-runtime','building-safety'],
  // Town Clerk capture, priorities and supplied copies: #town-clerk-ledger.
  // Supplied bath eligibility, real water/towel use and interruption: #bath-recovery.
