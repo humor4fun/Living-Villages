@@ -113,13 +113,15 @@ async function naturalFixture(mode){
  const signal=name=>({subscribe:fn=>events.get(name).add(fn),unsubscribe:fn=>events.get(name).delete(fn)});
  const dimension={runCommand:c=>assert.equal(c,'tickingarea add circle 9 80 9 1 lv_probe_fixture true'),getBlock(p){const key=JSON.stringify(p);if(!blocks.has(key))blocks.set(key,{typeId:'minecraft:air',setType(type){this.typeId=type;}});return blocks.get(key);},spawnEntity(type,location){assert.equal(type,'minecraft:chicken','Only the original fixture animal may be created');spawned.push(type);bird={id:'original-chicken',typeId:type,location,hasComponent:()=>false,triggerEvent:event=>assert.equal(event,'minecraft:ageable_grow_up')};return bird;},getEntities(query){assert.equal(query.type,'minecraft:item');return egg?[egg]:[];},spawnItem(){assert.fail('Native harvested output must never be constructed');}};
  const world={getDimension:()=>dimension,getEntity:id=>id===bird?.id&&!(mode==='lost'&&tick>=100)?bird:undefined,afterEvents:{entitySpawn:signal('spawn'),entityItemDrop:signal('drop')}};
- const system={get currentTick(){return tick;},runTimeout(fn,n){tick+=n;if(mode!=='timeout'&&tick>=6000&&!egg){eggTick=tick;egg={id:'native-egg',typeId:'minecraft:item',getComponent:name=>name==='minecraft:item'?{itemStack:{typeId:'minecraft:brown_egg',amount:1}}:undefined};for(const listener of events.get('spawn'))listener({entity:egg,cause:'Spawned'});}if(egg&&!dropSent&&tick>=eggTick+20&&mode!=='missing'){dropSent=true;for(const listener of events.get('drop'))listener({entity:mode==='mismatch'?{id:'foreign',typeId:'minecraft:chicken'}:bird,items:[egg]});}fn();}};
+ const system={get currentTick(){return tick;},runTimeout(fn,n){tick+=n;if(mode!=='timeout'&&tick>=6000&&!egg){eggTick=tick;egg={id:'native-egg',typeId:'minecraft:item',getComponent:name=>name==='minecraft:item'?{itemStack:{typeId:'minecraft:brown_egg',amount:1}}:undefined};for(const listener of events.get('spawn'))listener({entity:egg,cause:'Spawned'});}if(egg&&!dropSent&&tick>=eggTick+20&&mode!=='missing'){dropSent=true;for(const listener of events.get('drop'))listener({entity:mode==='mismatch'?{id:'foreign',typeId:'minecraft:chicken'}:bird,items:mode==='indexed'?{0:egg,length:1}:mode==='hole'?{length:1}:[egg]});}fn();}};
  const mod=await moduleAt('natural-egg',{world,system,ItemStack:class{constructor(){constructions++;throw Error('harvest constructor forbidden');}}});
  return {run:()=>mod.run({case:async(name,fn)=>{assert.equal(name,'native_natural_egg_source');return fn();}}),check(){assert.deepEqual(spawned,['minecraft:chicken']);assert.equal(constructions,0);assert.equal(events.get('spawn').size,0);assert.equal(events.get('drop').size,0);assert(tick<=12400);},get tick(){return tick;}};
 }
 test('Natural egg script waits the full modeled interval and accepts only a deferred native source event',async()=>{
- const f=await naturalFixture('valid');await f.run();f.check();assert.equal(f.tick,6020);
+ for(const mode of ['valid','indexed']){
+  const f=await naturalFixture(mode);await f.run();f.check();assert.equal(f.tick,6020);
+ }
 });
 test('Natural egg script rejects spawn-only evidence, wrong source, lost chicken and timeout without creating output',async()=>{
- for(const mode of ['missing','mismatch','lost','timeout']){const f=await naturalFixture(mode);await assert.rejects(f.run);f.check();}
+ for(const mode of ['missing','mismatch','lost','timeout','hole']){const f=await naturalFixture(mode);await assert.rejects(f.run);f.check();}
 });

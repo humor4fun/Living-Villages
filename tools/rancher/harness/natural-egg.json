@@ -12,7 +12,7 @@
     {
       "path": "tools/rancher/harness/natural-egg.js",
       "target": "natural-egg.js",
-      "sha256": "9586dcc1fe91c35ef6b5f685e8b242cfc6467fcf4c08e25ee5124ea364834773"
+      "sha256": "1d15fd76d257f112e242fb9c01d2549a7ef4aaa966de9e180dbf8bcb0672ac61"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",

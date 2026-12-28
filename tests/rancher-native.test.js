@@ -27,7 +27,7 @@ function fixture(species='chicken'){
  let rancher=createRancher(api);rancher.init();
  const options={species,min,max,station,limit:species==='chicken'?16:12,breedingReserve:2,feedReserve:2};
  const register=()=>rancher.register(player,v,resident,options);
- const drop=(id,type=species==='sheep'?'minecraft:white_wool':'minecraft:egg',amount=1)=>{const e=dimension.spawnEntity('minecraft:item',{x:4,y:64.2,z:4});e.stack={typeId:type,amount,opaque:Symbol('unexposed-native-components')};after.entityItemDrop.emit({entity:all.get(id),items:[e]});return e;};
+ const drop=(id,type=species==='sheep'?'minecraft:white_wool':'minecraft:egg',amount=1)=>{const e=dimension.spawnEntity('minecraft:item',{x:4,y:64.2,z:4});e.stack={typeId:type,amount,opaque:Symbol('unexposed-native-components')};after.entityItemDrop.emit({entity:all.get(id),items:{0:e,length:1}});return e;};
  const owner=id=>all.get(rancher.records.get(id).carrier);
  function pickup(id,item,{emitAfter=true}={}){const c=owner(id),event={entity:c,item,cancel:false};before.entityItemPickup.emit(event);if(event.cancel)return false;assert.equal(c.inventory.slots.size,0);c.inventory.slots.set(0,item.stack);item.isValid=false;if(emitAfter)after.entityItemPickup.emit({entity:c,items:[{...item.stack}]});return true;}
  const reload=()=>{rancher=createRancher(api);rancher.init();return rancher;};

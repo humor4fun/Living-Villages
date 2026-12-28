@@ -28,11 +28,22 @@ export async function run(probe){await probe.case('native_natural_egg_source',as
  const intact=()=>floor.every(p=>d.getBlock(p)?.typeId==='minecraft:stone')&&shell.every(p=>d.getBlock(p)?.typeId==='minecraft:glass');
  const proofs=new Map(),drops=[],spawns=[],errors=[];let chicken;
  const drop=event=>{try{
-  if(drops.length>=64||event.items.length>64){if(!errors.length)errors.push('native source observation overflow');return;}
-  const observed=[];for(const entity of event.items){const stack=entity.getComponent('minecraft:item')?.itemStack;if(!stack)throw Error('drop lacks native item stack');const row={sourceId:event.entity.id,itemId:entity.id,type:stack.typeId,amount:stack.amount};observed.push(row);if(chicken&&event.entity.id===chicken.id&&event.entity.typeId==='minecraft:chicken')proofs.set(entity.id,row);}
+  // Read the native event once. The server can expose indexed entries
+  // without providing the iterator used by for...of.
+  const items=event.items,count=items?.length;
+  if(!Number.isSafeInteger(count)||count<1)throw Error('missing native source items: '+typeof items+', length='+String(count));
+  if(drops.length>=64||count>64){if(!errors.length)errors.push('native source observation overflow');return;}
+  const observed=[],source=event.entity;
+  for(let i=0;i<count;i++){
+   const entity=items[i],stack=entity?.getComponent('minecraft:item')?.itemStack;
+   if(!stack||!entity.id)throw Error('drop lacks native item identity at index '+i);
+   const row={sourceId:source.id,itemId:entity.id,type:stack.typeId,amount:stack.amount};
+   observed.push(row);
+   if(chicken&&source.id===chicken.id&&source.typeId==='minecraft:chicken')proofs.set(entity.id,row);
+  }
   drops.push({sourceId:event.entity.id,items:observed.slice(0,8),itemCount:observed.length});
- }catch(error){if(errors.length<8)errors.push(String(error));}};
- const spawn=event=>{try{const e=event.entity;if(e.typeId!=='minecraft:item')return;if(spawns.length>=64){if(!errors.length)errors.push('native spawn observation overflow');return;}const s=e.getComponent('minecraft:item')?.itemStack;spawns.push({itemId:e.id,type:s?.typeId,amount:s?.amount,cause:event.cause,tick:system.currentTick});}catch(error){if(errors.length<8)errors.push(String(error));}};
+ }catch(error){if(errors.length<8)errors.push("source drop: "+String(error));}};
+ const spawn=event=>{try{const e=event.entity;if(e.typeId!=='minecraft:item')return;if(spawns.length>=64){if(!errors.length)errors.push('native spawn observation overflow');return;}const s=e.getComponent('minecraft:item')?.itemStack;spawns.push({itemId:e.id,type:s?.typeId,amount:s?.amount,cause:event.cause,tick:system.currentTick});}catch(error){if(errors.length<8)errors.push("item spawn: "+String(error));}};
  world.afterEvents.entityItemDrop.subscribe(drop);world.afterEvents.entitySpawn.subscribe(spawn);
  try{
   chicken=d.spawnEntity('minecraft:chicken',center);chicken.triggerEvent('minecraft:ageable_grow_up');

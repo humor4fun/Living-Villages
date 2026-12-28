@@ -111,7 +111,10 @@ export function createRancher(api){
  function dropped(event){
   if(disabled)return;const source=event.entity,base=forAnimal(source.id);if(!base||base.state!=='active'||base.remaining<=0||!valid(source))return;
   let r=current(base.herd.id);ready(r);const f=facts(source,r);requireAuthorizedAnimal(r.herd,f);if(!f.adult)return;
-  for(const item of event.items){
+  const items=event.items,count=items?.length;
+  if(!Number.isSafeInteger(count)||count<1||count>64)throw Error('Invalid native Rancher drop list');
+  for(let index=0;index<count;index++){
+   const item=items[index];
    const stack=valid(item)&&item.getComponent('minecraft:item')?.itemStack;if(!stack||has(r.drops,item.id))continue;
    const nativeEgg=r.action==='eggs'&&r.herd.species==='chicken'&&eggs.has(stack.typeId);
    const nativeWool=r.action==='wool'&&r.operation?.animal===source.id&&r.operation.phase==='entered'&&stack.typeId.endsWith('_wool');
