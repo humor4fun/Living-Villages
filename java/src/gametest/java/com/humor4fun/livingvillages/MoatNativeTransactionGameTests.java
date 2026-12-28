@@ -166,7 +166,7 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
     worldSnapshots.forEach((p,s)->reloadWorld(w,p,s));
     // A player opens the lining. Actual native flow must still not escape claim.
     w.setBlockState(at.south(),Blocks.AIR.getDefaultState());
-    var fluid=w.getFluidState(at);fluid.getFluid().onScheduledTick(w,at,fluid);
+    w.getFluidState(at).onScheduledTick(w,at);
     c.assertTrue(w.getBlockState(at.south()).isAir(),"Native flow into exterior blocked without locking player edits");
     // Lava's override can convert water to stone BEFORE super.flow. Exercise
     // that actual native override as well as the generic scheduled flow path.
