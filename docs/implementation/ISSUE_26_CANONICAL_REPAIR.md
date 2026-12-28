@@ -72,3 +72,24 @@ legacy policy remain issue26 acceptance requirements. This failed-fix increment
 is not full service/readiness. Guide rendering, PDF, assets and releases stay
 paused. Fresh exact-head focused, full source/npm, offline and applicable native
 plans and grants are required before execution.
+
+
+## Production descriptor and complete offline follow-up
+
+The separately preserved offline failure ran all 72 Python methods and stopped
+at the stale Tailor production closure, before the metadata Node suite. The
+source-owned authoring helper was explicitly admitted once to refresh the three
+Tailor descriptors, followed by its read-only verify once. Each now pins all 123
+current BP scripts plus the original five native fixture scripts (128 rows), with
+all 344 original pack rows, route/restart cases and native inspection fields
+retained. The loader/schema/generator and their finite limits are unchanged. The
+existing complete-closure method retains its case identity and original assertions;
+its exact count is 128 and it now explicitly checks all nine Moat modules and
+their relative imports.
+
+The complete offline list is now documented in `tools/bedrock/README.md`: Python
+discovery (72 methods), metadata Node (35 cases), and the separate `--test`
+fixture-area Node file (six cases). The latter is outside both the canonical
+90-file npm inventory and the metadata suite; its source and tests stay unchanged.
+All three need fresh exact-head execution and guards. Descriptor source authoring
+and verification are not test, BDS, native, restart, paid-backend or device passes.
