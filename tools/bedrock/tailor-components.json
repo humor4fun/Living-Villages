@@ -387,7 +387,7 @@
     {
       "path": "packs/living_villages_bp/scripts/rancher.js",
       "target": "packs/living_villages_bp/scripts/rancher.js",
-      "sha256": "c0e667d0fc4e43d5129b727545c4a5e8c9688f8cbf938bbc63ca40a93f93cf34"
+      "sha256": "82e4bef5ae6da98b167a3adc6fe872316748ecb2032fa52910e3781ad853edde"
     },
     {
       "path": "packs/living_villages_bp/scripts/reinforcement-runtime.js",
