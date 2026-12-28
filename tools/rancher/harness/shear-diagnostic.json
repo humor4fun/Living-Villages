@@ -12,7 +12,7 @@
     {
       "path": "tools/rancher/harness/shear-diagnostic.js",
       "target": "shear-diagnostic.js",
-      "sha256": "92767830e2d426d53324247313068d763d93ac398dede161c4513522f3ddba50"
+      "sha256": "4a5f9949dc9ff3064f6d2236746a1117a02b3ebb1e24b12eac8d99f80aab9c96"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",

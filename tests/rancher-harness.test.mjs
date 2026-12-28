@@ -79,3 +79,10 @@ test('Rancher diagnostic fails closed on missing invalid or throwing native tool
  const tool={typeId:'minecraft:shears',amount:1,nameTag:'original',getLore:()=>[],getComponent:()=>({damage:17})};
  for(const item of [undefined,{...tool,typeId:'minecraft:stone'},{...tool,amount:2},{...tool,getComponent:()=>undefined},{...tool,getComponent:()=>({damage:NaN})},{...tool,getComponent:()=>({get damage(){throw Error("Failed to get property 'damage'.");}})}])assert.throws(()=>observeTool({getItem:()=>item},'empty-control'),/empty-control:/);
 });
+
+
+test('Rancher diagnostic custody failure retains bounded actual predicates and original entity evidence',async()=>{
+ const {assessDiagnostic}=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});
+ const facts={sourceOnlyTool:true,baselineItems:0,baselineCargo:0,baselineDamage:17,sheared:true,damage:18,metadata:true,interference:true,foreignItems:0,looseItems:0,hopperItems:0,receivedWool:2,animal:'original-sheep',nativeSpawnTrace:Array.from({length:64},(_,i)=>({id:'spawn-'+i})),nativeDropTrace:[]};
+ assert.throws(()=>assessDiagnostic(facts),error=>{const detail=JSON.parse(error.message.slice(error.message.indexOf('{')));assert.equal(detail.interference,true);assert.equal(detail.receivedWool,2);assert.equal(detail.animal,'original-sheep');assert.equal(detail.spawnCount,64);assert.equal(detail.spawns.length,8);assert.equal(detail.spawns[0].id,'spawn-0');assert.equal(detail.dropCount,0);return true;});
+});

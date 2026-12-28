@@ -298,3 +298,13 @@ on failure. Synthetic tests cover retained reads and missing/throwing components
 new native execution is still required to establish whether this repairs the
 engine failure. No animal, custody, source attribution or no-credit assertion was
 removed. Successful diagnostic facts still cannot authorize production adoption.
+
+
+The subsequent exact `d2479a44` native diagnostic reached the later custody
+guard at tick 168, which rejected ambiguous/contaminated/incomplete custody.
+All seven closing guards passed; the failed native protocol/world are retained.
+The original exception omitted the individual predicate values, so that result
+cannot identify the cause or establish native acceptance. Custody exceptions now
+include the scalar conditions, original sheep identity, total event counts and
+at most eight spawn/drop summaries. All rejection predicates remain unchanged;
+no diagnostic observation authorizes production output credit.
