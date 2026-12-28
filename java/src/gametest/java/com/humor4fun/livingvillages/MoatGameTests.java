@@ -55,32 +55,44 @@ public class MoatGameTests implements FabricGameTest {
     for (var p : List.of(at, source, collector)) w.getChunk(p);
     for (var p : List.of(source, collector)) w.setBlockState(p, Blocks.BARREL.getDefaultState());
     w.setBlockState(at.down(), Blocks.STONE_BRICKS.getDefaultState());
+    var playerBlock = at.south();
+    var flowing = at.south(2);
+    var exterior = at.south(3);
+    w.setBlockState(playerBlock, Blocks.DIAMOND_BLOCK.getDefaultState());
     w.setBlockState(at, Blocks.WATER.getDefaultState());
-    w.setBlockState(at.south(), Blocks.LAVA.getDefaultState().with(FluidBlock.LEVEL, 5));
-    w.setBlockState(at.south(2), Blocks.DIAMOND_BLOCK.getDefaultState());
-    var exterior = at.north();
+    w.setBlockState(flowing, Blocks.LAVA.getDefaultState().with(FluidBlock.LEVEL, 5));
     w.setBlockState(exterior, Blocks.LAVA.getDefaultState());
     var vessel = new ItemStack(Items.LAVA_BUCKET);
     vessel.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Exact original vessel"));
     var custom = new NbtCompound();custom.putString("foreign:component", "preserve opaque value");
     vessel.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(custom));
     NativeInventories.at(w, source).setStack(0, vessel.copy());
+    c.assertTrue(w.getBlockState(at).isOf(Blocks.WATER) && w.getFluidState(at).isStill(),
+        "Fixture water remains an unconverted native source before snapshots");
+    c.assertTrue(w.getBlockState(flowing).isOf(Blocks.LAVA)
+        && w.getBlockState(flowing).get(FluidBlock.LEVEL) == 5 && !w.getFluidState(flowing).isStill(),
+        "Fixture level-five lava remains native flowing fluid before snapshots");
+    c.assertTrue(w.getBlockState(exterior).isOf(Blocks.LAVA) && w.getFluidState(exterior).isStill(),
+        "Exterior lava remains an unconverted native source before snapshots");
     var sourceSaved = NativeStoreCustody.persist(w, source);
     var worldSaved = NativeStoreCustody.persist(w, at);
     var collectorSaved = NativeStoreCustody.persist(w, collector);
-    var claim = new MoatClaims.Claim("moat:native", at.down(), List.of(at,at.south(),at.south(2)), "legacy-uncredited", 0);
+    var claim = new MoatClaims.Claim("moat:native", at.down(), List.of(at,playerBlock,flowing), "legacy-uncredited", 0);
     var before = MoatClaims.encode(claim);
     var problems = MoatClaims.inspectLegacy(w, MoatClaims.decode(before));
     c.assertEquals(problems.size(), 3, "Native sources, flowing lava and player blocks are all unowned");
+    c.assertEquals(problems.get(0).at(), at, "Water source problem stays at its claimed cell");
     c.assertEquals(problems.get(0).problem(), MoatClaims.Problem.FOREIGN_FLUID, "No legacy water credit");
-    c.assertEquals(problems.get(1).problem(), MoatClaims.Problem.FOREIGN_FLUID, "Flow is not guessed owned");
-    c.assertEquals(problems.get(2).problem(), MoatClaims.Problem.BLOCKED, "Player diamond preserved");
+    c.assertEquals(problems.get(1).at(), playerBlock, "Player obstruction stays between the native fluids");
+    c.assertEquals(problems.get(1).problem(), MoatClaims.Problem.BLOCKED, "Player diamond preserved");
+    c.assertEquals(problems.get(2).at(), flowing, "Flow problem stays at its claimed cell");
+    c.assertEquals(problems.get(2).problem(), MoatClaims.Problem.FOREIGN_FLUID, "Flow is not guessed owned");
     c.assertTrue(ItemStack.areEqual(reconstructed(w,source,sourceSaved).getStack(0), vessel), "Real bucket components survive independent native source serialization");
     c.assertTrue(reconstructed(w,collector,collectorSaved).isEmpty(), "Preview issues no filled or empty vessels");
     c.assertEquals(NativeStoreCustody.persist(w,at), worldSaved, "No fluid/world snapshot changes during preview");
     c.assertTrue(w.getBlockState(exterior).isOf(Blocks.LAVA), "Exterior player lava untouched");
     c.assertEquals(MoatClaims.encode(claim), before, "No invented ownership in saved claim");
-    for (var p : List.of(at,at.south(),at.south(2),exterior,source,collector,at.down())) w.setBlockState(p,Blocks.AIR.getDefaultState());
+    for (var p : List.of(at,playerBlock,flowing,exterior,source,collector,at.down())) w.setBlockState(p,Blocks.AIR.getDefaultState());
     c.complete();
   }
 }
