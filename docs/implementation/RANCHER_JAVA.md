@@ -250,3 +250,23 @@ named cows before bucket debit. They are authored but unrun. Bounded JavaScript
 policy/regression checks do not establish Java compilation or a server pass.
 Bedrock uses the same pure mixed-feed demand plan for future native binding;
 its milk/feed/breeding orders remain unavailable and no parity claim is made.
+# Current native fixture repair
+
+The exact `94211c76` offline Java run completed production and GameTest
+compilation, then crashed in the first native recovery batch. Its Rancher
+fixture had published a settlement without the current `completed`, time and
+construction fields; the next real world tick reached `PublicSpaces.names`
+and failed. Gradle had not started the unit task, and no complete server case
+report exists. The failed world, crash report and all thirty closed captures
+remain in the manager's evidence directory; all nine independent final guards
+passed. This is a failed native gate, not an animal-action pass.
+
+The repaired fixture uses the merged native chunk support bootstrap and waits
+for actual ticking readiness and original UUID visibility before publishing a
+complete, construction-paused settlement. Native actions, original assertions
+and the untouched natural egg window remain. Its cleanup removes its known
+live actors, settlement and newly acquired tickets while retaining journals
+and disk evidence. A new actual-ticking regression crosses a settlement callback
+boundary and checks that repeated cleanup preserves an unrelated settlement
+and nearby native entity. The repaired source needs fresh compile, unit and
+full server gates; no passing result transfers to it.

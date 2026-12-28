@@ -27,24 +27,51 @@ import net.minecraft.util.math.*;
  */
 public class RancherGameTests implements FabricGameTest {
   record Fixture(TestContext c,WorkerEntity worker,ChestMinecartEntity cart,
-      JsonObject town,List<AnimalEntity> animals,BlockPos min,BlockPos max,Runnable[] later) {
+      JsonObject town,List<AnimalEntity> animals,BlockPos min,BlockPos max,Runnable[] later,
+      Set<ChunkPos> acquired,Set<UUID> nativeIds,boolean[] published,boolean[] cleaned) {
     void order(String action,int count){RancherService.order(c.getWorld(),town,worker,action,count);}
     void step(){RancherService.step(c.getWorld(),town,worker);}
-    RancherCustodyEntity authority(){return RancherService.custody(c.getWorld(),worker);}
+    RancherCustodyEntity authority(){var owner=RancherService.custody(c.getWorld(),worker);nativeIds.add(owner.getUuid());return owner;}
     int count(Item item){return RancherService.inside(()->NativeInventories.count(cart,item));}
     void eachTick(Runnable task){later[0]=task;}
-    void complete(){var chunk=new ChunkPos(min);c.getWorld().setChunkForced(chunk.x,chunk.z,false);c.complete();}
+    void spawn(Entity entity){c.assertTrue(c.getWorld().spawnEntity(entity),"Native world accepts fixture entity");nativeIds.add(entity.getUuid());}
+    void cleanup(){
+      if(cleaned[0])return;cleaned[0]=true;var world=c.getWorld();var state=SettlementState.get(world);
+      // Retain checked journals/disk images for failure inspection. Remove only
+      // this fixture's live town, known spawned/registered entities and tickets.
+      var pointer=((AttachmentTarget)cart).getAttached(RancherService.HERD);
+      if(pointer!=null&&pointer.containsUuid("custody"))nativeIds.add(pointer.getUuid("custody"));
+      for(var id:new ArrayList<>(nativeIds))if(world.getEntity(id) instanceof RancherCustodyEntity owner)
+        for(var animal:owner.journal.getCompound("animals").getKeys())nativeIds.add(UUID.fromString(animal));
+      try{state.towns.remove(town);state.markDirty();}
+      finally{try{for(var id:nativeIds){var entity=world.getEntity(id);if(entity!=null)entity.discard();}}
+        finally{for(var chunk:acquired)world.setChunkForced(chunk.x,chunk.z,false);}}
+    }
+    void complete(){cleanup();c.complete();}
   }
   private static int nextFixture;
   static void await(Fixture f,Runnable initial){
     boolean[] initialized={false};f.c.runAtEveryTick(()->{
-      if(!initialized[0]){try{RouteEntityIO.validate(f.c.getWorld(),f.cart);}catch(IOException loading){return;}initialized[0]=true;initial.run();return;}
-      if(f.later[0]!=null)f.later[0].run();
+      if(f.cleaned[0])return;
+      try{
+        if(!initialized[0]){
+          f.c.assertTrue(f.c.getTick()<160,"Actual Rancher fixture entity-ticking readiness timed out");
+          var world=f.c.getWorld();var chunk=new ChunkPos(f.min);
+          if(!world.shouldTickEntity(chunk.getStartPos())||!world.getChunkManager().isTickingFutureReady(chunk.toLong())||
+              world.getEntity(f.cart.getUuid())!=f.cart||world.getEntity(f.worker.getUuid())!=f.worker||
+              f.animals.stream().anyMatch(a->world.getEntity(a.getUuid())!=a))return;
+          try{RouteEntityIO.validate(world,f.cart);}catch(IOException loading){return;}
+          SettlementState.get(world).towns.add(f.town);f.published[0]=true;initialized[0]=true;initial.run();return;
+        }
+        if(f.later[0]!=null)f.later[0].run();
+      }catch(RuntimeException|Error failure){try{f.cleanup();}catch(RuntimeException|Error cleanupFailure){failure.addSuppressed(cleanupFailure);}throw failure;}
     });
   }
   static Fixture fixture(TestContext c,String species,int number){
     var w=c.getWorld();var chunk=new ChunkPos(c.getAbsolutePos(new BlockPos(1,2,1)).east(160000+(nextFixture++)*64));
-    w.setChunkForced(chunk.x,chunk.z,true);w.getChunk(chunk.x,chunk.z);
+    var prior=Map.of(chunk,w.getForcedChunks().contains(chunk.toLong()));var acquired=new LinkedHashSet<ChunkPos>();var nativeIds=new LinkedHashSet<UUID>();
+    try{
+    NativeTestChunkBootstrap.acquireRoots(w,prior,acquired);NativeTestChunkBootstrap.settleSupport(c,prior.keySet());
     var min=chunk.getStartPos().withY(c.getAbsolutePos(new BlockPos(1,2,1)).getY()).add(2,0,2);var max=min.add(7,0,7);
     for(int x=-1;x<=8;x++)for(int z=-1;z<=8;z++){
       var p=min.add(x,0,z);w.setBlockState(p.down(),Blocks.GRASS_BLOCK.getDefaultState());w.setBlockState(p.up(),Blocks.AIR.getDefaultState());
@@ -52,18 +79,21 @@ public class RancherGameTests implements FabricGameTest {
     }
     var exact=RancherService.bounds(min,max.add(1,2,1));
     if(exact.minX!=min.getX()||exact.minY!=min.getY()||exact.minZ!=min.getZ()||exact.maxX!=max.getX()+1||exact.maxY!=max.getY()+2||exact.maxZ!=max.getZ()+1)throw new AssertionError("Supported Box form widened exact registered enclosure bounds");
-    var cart=EntityType.CHEST_MINECART.create(w);cart.refreshPositionAndAngles(min.getX()+2.5,min.getY(),min.getZ()+2.5,0,0);cart.setNoGravity(true);w.spawnEntity(cart);
-    var worker=VillageEntities.WORKER.create(w);worker.role("rancher");worker.refreshPositionAndAngles(min.getX()+3.5,min.getY(),min.getZ()+3.5,0,0);worker.setAiDisabled(true);w.spawnEntity(worker);
-    var town=new JsonObject();town.addProperty("id",UUID.randomUUID().toString());var residents=new JsonArray();var resident=new JsonObject();resident.addProperty("uuid",worker.getUuidAsString());var bed=min.add(0,0,10);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());residents.add(resident);town.add("residents",residents);worker.membership(town);SettlementState.get(w).towns.add(town);
+    var cart=EntityType.CHEST_MINECART.create(w);cart.refreshPositionAndAngles(min.getX()+2.5,min.getY(),min.getZ()+2.5,0,0);cart.setNoGravity(true);c.assertTrue(w.spawnEntity(cart),"Native world accepts original Rancher cart");nativeIds.add(cart.getUuid());
+    var worker=VillageEntities.WORKER.create(w);worker.role("rancher");worker.refreshPositionAndAngles(min.getX()+3.5,min.getY(),min.getZ()+3.5,0,0);worker.setAiDisabled(true);c.assertTrue(w.spawnEntity(worker),"Native world accepts original Rancher worker");nativeIds.add(worker.getUuid());
+    var town=JsonParser.parseString("{\"residents\":[],\"completed\":[],\"stores\":[],\"paused\":true,\"blocked\":true,\"workersPaused\":true,\"bank\":0,\"age\":0,\"builder\":\"\",\"credit\":{}}").getAsJsonObject();
+    town.addProperty("id",UUID.randomUUID().toString());town.addProperty("name","Native Rancher fixture");town.addProperty("x",min.getX());town.addProperty("y",min.getY());town.addProperty("z",min.getZ());town.addProperty("last",w.getTime());town.addProperty("project",NativeCatalog.find("cottage",null).get("file").getAsString());
+    var resident=new JsonObject();resident.addProperty("uuid",worker.getUuidAsString());resident.addProperty("role","rancher");var bed=min.add(0,0,10);w.setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());town.getAsJsonArray("residents").add(resident);worker.membership(town);
     var station=min.add(1,0,10);w.setBlockState(station,Blocks.HAY_BLOCK.getDefaultState());worker.work.putLong("station",station.asLong());worker.work.putString("stationType","minecraft:hay_block");
     var animals=new ArrayList<AnimalEntity>();var ids=new NbtCompound();
     for(int i=0;i<number;i++){
       AnimalEntity a=switch(species){case "sheep"->EntityType.SHEEP.create(w);case "chicken"->EntityType.CHICKEN.create(w);case "pig"->EntityType.PIG.create(w);default->EntityType.COW.create(w);};
-      a.refreshPositionAndAngles(min.getX()+3+i,min.getY(),min.getZ()+3,0,0);a.setBreedingAge(0);a.setPersistent();w.spawnEntity(a);animals.add(a);ids.putBoolean(a.getUuidAsString(),true);
+      a.refreshPositionAndAngles(min.getX()+3+i,min.getY(),min.getZ()+3,0,0);a.setBreedingAge(0);a.setPersistent();c.assertTrue(w.spawnEntity(a),"Native world accepts original livestock");nativeIds.add(a.getUuid());animals.add(a);ids.putBoolean(a.getUuidAsString(),true);
     }
     var n=new NbtCompound();n.putInt("version",1);n.putUuid("staff",worker.getUuid());n.putUuid("authorizedBy",UUID.randomUUID());n.putString("village",town.get("id").getAsString());n.putLong("min",min.asLong());n.putLong("max",max.asLong());n.putString("species",species);n.putInt("limit",species.equals("chicken")?16:12);n.putInt("stockReserve",2);n.putInt("feedReserve",2);n.putString("state","ready");n.putBoolean("actionComplete",true);n.putInt("remaining",0);n.putString("action","none");n.put("animals",ids);n.put("births",new NbtCompound());
     ((AttachmentTarget)cart).setAttached(RancherService.HERD,n);RancherIndex.open(w).register(worker.getUuidAsString(),cart.getUuid(),min.asLong(),ids.getKeys());worker.work.putUuid("ranchCart",cart.getUuid());
-    return new Fixture(c,worker,cart,town,animals,min,max,new Runnable[1]);
+    return new Fixture(c,worker,cart,town,animals,min,max,new Runnable[1],acquired,nativeIds,new boolean[1],new boolean[1]);
+    }catch(RuntimeException|Error failure){try{for(var id:nativeIds){var entity=w.getEntity(id);if(entity!=null)entity.discard();}}finally{for(var owned:acquired)w.setChunkForced(owned.x,owned.z,false);}throw failure;}
   }
   static void refuses(Runnable action,String text){try{action.run();throw new AssertionError("Expected native refusal: "+text);}catch(IllegalArgumentException expected){if(!expected.getMessage().contains(text))throw expected;}}
   static NbtCompound image(Fixture f){var n=new NbtCompound();f.cart.writeNbt(n);return n;}
@@ -79,6 +109,30 @@ public class RancherGameTests implements FabricGameTest {
   static NbtCompound diskEntity(Fixture f,UUID id){
     for(var raw:disk(f).getList("Entities",10)){var n=(NbtCompound)raw;if(n.containsUuid("UUID")&&n.getUuid("UUID").equals(id))return n.copy();}
     throw new AssertionError("Actual stored native participant is missing: "+id);
+  }
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-fixture",tickLimit=400)
+  public void rancherFixtureSurvivesActualSettlementTickAndCleansOnlyOwnedLiveState(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      var world=c.getWorld();var state=SettlementState.get(world);long boundary=(Math.floorDiv(world.getTime(),100)+1)*100;
+      var unrelated=f.town.deepCopy();unrelated.addProperty("id",UUID.randomUUID().toString());unrelated.getAsJsonArray("residents").asList().clear();state.towns.add(unrelated);
+      var witness=EntityType.ARMOR_STAND.create(world);witness.refreshPositionAndAngles(f.min.getX()+.5,f.min.getY(),f.min.getZ()+.5,0,0);
+      c.assertTrue(world.spawnEntity(witness),"Native world accepts unrelated cleanup witness");
+      f.eachTick(()->{
+        if(world.getTime()<boundary)return;
+        try{
+          c.assertTrue(f.published[0]&&state.towns.asList().contains(f.town),"Complete fixture stays published across actual 100-tick settlement/public-space callbacks");
+          c.assertTrue(f.town.get("last").getAsLong()>=boundary,"Actual settlement callback observed the complete fixture schema");
+          f.cleanup();f.cleanup();
+          c.assertTrue(!state.towns.asList().contains(f.town)&&state.towns.asList().contains(unrelated),"Idempotent cleanup removes only this fixture town");
+          c.assertTrue(world.getEntity(witness.getUuid())==witness,"Cleanup never removes an unrelated nearby native entity");
+          c.assertTrue(f.nativeIds.stream().noneMatch(id->world.getEntity(id)!=null),"Every known fixture-owned live actor was removed");
+          c.assertTrue(f.acquired.stream().noneMatch(pos->world.getForcedChunks().contains(pos.toLong())),"Only newly acquired fixture tickets are released");
+        }finally{state.towns.remove(unrelated);witness.discard();state.markDirty();}
+        c.complete();
+      });
+    });
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native",tickLimit=400)
@@ -119,7 +173,7 @@ public class RancherGameTests implements FabricGameTest {
     var f=fixture(c,"cow",2);
     await(f,()->{f.cart.setStack(0,new ItemStack(Items.WHEAT,4));
     var n=RancherService.record(f.cart);n.putInt("limit",3);((AttachmentTarget)f.cart).setAttached(RancherService.HERD,n);f.order("breed",1);
-    var calf=EntityType.COW.create(c.getWorld());calf.setBreedingAge(-24000);calf.refreshPositionAndAngles(f.min.getX()+5.5,f.min.getY(),f.min.getZ()+5.5,0,0);c.getWorld().spawnEntity(calf);
+    var calf=EntityType.COW.create(c.getWorld());calf.setBreedingAge(-24000);calf.refreshPositionAndAngles(f.min.getX()+5.5,f.min.getY(),f.min.getZ()+5.5,0,0);f.spawn(calf);
     refuses(f::step,"population limit");if(f.count(Items.WHEAT)!=4||f.animals.stream().anyMatch(AnimalEntity::isInLove))throw new AssertionError("Local baby cap spent feed");
     calf.discard();f.cart.setStack(0,new ItemStack(Items.WHEAT,3));refuses(f::step,"feed reserve");if(f.count(Items.WHEAT)!=3)throw new AssertionError("Feed reserve was not physical");f.complete();
     });
@@ -162,7 +216,7 @@ public class RancherGameTests implements FabricGameTest {
       f.worker.discard();RancherService.recover(c.getWorld(),holder);RancherService.recover(c.getWorld(),holder);
       if(f.count(Items.BUCKET)!=2||f.count(Items.MILK_BUCKET)!=1||RancherService.locked(f.cart))throw new AssertionError("Recovery repeated an action or lost retained cargo");
       f.cart.removeStack(NativeInventories.slot(f.cart,Items.MILK_BUCKET));RancherService.checkpoint(c.getWorld(),holder,RancherService.record(holder));
-      var savedCart=diskEntity(f,f.cart.getUuid());var original=f.cart.getUuid();f.cart.discard();var fresh=EntityType.CHEST_MINECART.create(c.getWorld());fresh.readNbt(savedCart);c.getWorld().spawnEntity(fresh);RancherService.recover(c.getWorld(),holder);
+      var savedCart=diskEntity(f,f.cart.getUuid());var original=f.cart.getUuid();f.cart.discard();var fresh=EntityType.CHEST_MINECART.create(c.getWorld());fresh.readNbt(savedCart);f.spawn(fresh);RancherService.recover(c.getWorld(),holder);
       if(!fresh.getUuid().equals(original)||NativeInventories.count(fresh,Items.MILK_BUCKET)!=0||NativeInventories.count(fresh,Items.BUCKET)!=2)throw new AssertionError("Fresh recipient reconstruction replayed picked-up milk");f.complete();
     });
   }
@@ -175,7 +229,7 @@ public class RancherGameTests implements FabricGameTest {
     var saved=diskEntity(f,original.getUuid());original.discard();
     RancherService.forgetRuntimeForRestart(f.c.getWorld());
     if(!RancherService.locked(f.animals.getFirst())||!RancherService.locked(f.cart))throw new AssertionError("Participants exposed before original saved holder loads");
-    var fresh=VillageEntities.RANCHER_CUSTODY.create(f.c.getWorld());fresh.readNbt(saved);f.c.getWorld().spawnEntity(fresh);
+    var fresh=VillageEntities.RANCHER_CUSTODY.create(f.c.getWorld());fresh.readNbt(saved);f.spawn(fresh);
     if(fresh.validated||!RancherService.locked(f.animals.getFirst()))throw new AssertionError("Loaded holder exposed unvalidated cargo");return fresh;
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-recovery",tickLimit=400)
@@ -229,11 +283,11 @@ public class RancherGameTests implements FabricGameTest {
       // An absent recipient never becomes a new empty cart with replay rights.
       f.worker.kill();RancherService.recover(c.getWorld(),holder);
       if(privateCount(holder,Items.MILK_BUCKET)!=1||privateCount(holder,Items.BUCKET)!=1)throw new AssertionError("Missing staff/cart lost actual native inventory");
-      var replacement=EntityType.CHEST_MINECART.create(c.getWorld());replacement.refreshPositionAndAngles(f.min.getX()+2.5,f.min.getY(),f.min.getZ()+2.5,0,0);replacement.setNoGravity(true);c.getWorld().spawnEntity(replacement);
+      var replacement=EntityType.CHEST_MINECART.create(c.getWorld());replacement.refreshPositionAndAngles(f.min.getX()+2.5,f.min.getY(),f.min.getZ()+2.5,0,0);replacement.setNoGravity(true);f.spawn(replacement);
       refuses(()->RancherService.bindRecipient(c.getWorld(),holder,replacement,UUID.randomUUID()),"authorizing player");
       RancherService.bindRecipient(c.getWorld(),holder,replacement,authorizer);RancherService.recover(c.getWorld(),holder);
       if(NativeInventories.count(replacement,Items.MILK_BUCKET)!=1||NativeInventories.count(replacement,Items.BUCKET)!=1||!holder.cargoEmpty())throw new AssertionError("Explicit recipient transfer repeated/lost output");
-      var successor=VillageEntities.WORKER.create(c.getWorld());successor.role("rancher");successor.refreshPositionAndAngles(f.worker.getX(),f.worker.getY(),f.worker.getZ(),0,0);successor.setAiDisabled(true);c.getWorld().spawnEntity(successor);
+      var successor=VillageEntities.WORKER.create(c.getWorld());successor.role("rancher");successor.refreshPositionAndAngles(f.worker.getX(),f.worker.getY(),f.worker.getZ(),0,0);successor.setAiDisabled(true);f.spawn(successor);
       var resident=new JsonObject();resident.addProperty("uuid",successor.getUuidAsString());var bed=f.min.add(2,0,10);c.getWorld().setBlockState(bed,Blocks.RED_BED.getDefaultState());resident.addProperty("bed",bed.asLong());f.town.getAsJsonArray("residents").add(resident);successor.membership(f.town);
       refuses(()->RancherService.reassign(c.getWorld(),f.town,successor,holder,authorizer),"station");
       successor.work.putLong("station",f.worker.work.getLong("station"));successor.work.putString("stationType","minecraft:hay_block");
@@ -271,9 +325,9 @@ public class RancherGameTests implements FabricGameTest {
       var stored=disk(f).getList("Entities",10).copy();
       for(var entity:c.getWorld().getEntitiesByClass(Entity.class,RancherService.chunkBox(holder),Entity::isAlive))entity.discard();
       RancherService.forgetRuntimeForRestart(c.getWorld());RancherCustodyEntity fresh=null;ChestMinecartEntity recipient=null;var animals=new ArrayList<AnimalEntity>();NbtCompound savedHolder=null;
-      for(var raw:stored){var n=(NbtCompound)raw;if(n.getUuid("UUID").equals(holderId)){savedHolder=n;continue;}var entity=Registries.ENTITY_TYPE.get(Identifier.of(n.getString("id"))).create(c.getWorld());entity.readNbt(n);c.getWorld().spawnEntity(entity);if(entity.getUuid().equals(cartId))recipient=(ChestMinecartEntity)entity;if(entity instanceof AnimalEntity a)animals.add(a);}
+      for(var raw:stored){var n=(NbtCompound)raw;if(n.getUuid("UUID").equals(holderId)){savedHolder=n;continue;}var entity=Registries.ENTITY_TYPE.get(Identifier.of(n.getString("id"))).create(c.getWorld());entity.readNbt(n);f.spawn(entity);if(entity.getUuid().equals(cartId))recipient=(ChestMinecartEntity)entity;if(entity instanceof AnimalEntity a)animals.add(a);}
       if(savedHolder==null||recipient==null||animals.size()!=2||!RancherService.locked(recipient)||animals.stream().anyMatch(a->!RancherService.locked(a)))throw new AssertionError("Reload ordering lost persisted hold or physical participants");
-      fresh=VillageEntities.RANCHER_CUSTODY.create(c.getWorld());fresh.readNbt(savedHolder);c.getWorld().spawnEntity(fresh);
+      fresh=VillageEntities.RANCHER_CUSTODY.create(c.getWorld());fresh.readNbt(savedHolder);f.spawn(fresh);
       RancherService.recover(c.getWorld(),fresh);RancherService.recover(c.getWorld(),fresh);
       int buckets=NativeInventories.count(recipient,Items.BUCKET)+privateCount(fresh,Items.BUCKET),milk=NativeInventories.count(recipient,Items.MILK_BUCKET)+privateCount(fresh,Items.MILK_BUCKET);
       if(buckets+milk!=2||milk>1||RancherService.locked(recipient)||fresh.journal.contains("operation"))throw new AssertionError("Whole-region recovery duplicated/lost actual buckets or replayed milk");
@@ -331,7 +385,7 @@ public class RancherGameTests implements FabricGameTest {
     await(f,()->f.eachTick(()->{
       if(checked[0])return;try{RouteEntityIO.validate(c.getWorld(),foreign.cart);}catch(IOException loading){return;}checked[0]=true;
       f.cart.setStack(0,new ItemStack(Items.WHEAT,6));foreign.cart.setStack(0,new ItemStack(Items.WHEAT,6));f.order("breed",1);foreign.order("breed",1);f.step();foreign.step();
-      var holder=f.authority();var other=foreign.authority();var original=f.animals.getFirst();var outside=EntityType.COW.create(c.getWorld());outside.setBreedingAge(0);outside.refreshPositionAndAngles(original.getX(),original.getY(),original.getZ()+1,0,0);c.getWorld().spawnEntity(outside);realFixtureFeed(c.getWorld(),outside,f.min);
+      var holder=f.authority();var other=foreign.authority();var original=f.animals.getFirst();var outside=EntityType.COW.create(c.getWorld());outside.setBreedingAge(0);outside.refreshPositionAndAngles(original.getX(),original.getY(),original.getZ()+1,0,0);f.spawn(outside);realFixtureFeed(c.getWorld(),outside,f.min);
       assertRefusedBothOrders(outside,original,holder,"unmanaged player-fed first/second parent");
       var foreignParent=foreign.animals.getFirst();foreignParent.refreshPositionAndAngles(original.getX(),original.getY(),original.getZ()+1,0,0);
       assertRefusedBothOrders(foreignParent,original,holder,"foreign managed first/second parent");
@@ -339,7 +393,7 @@ public class RancherGameTests implements FabricGameTest {
       // A missing loaded holder is still managed according to the checked
       // index. Neither caller direction may treat it as an unmanaged pair.
       other.discard();assertRefusedBothOrders(foreignParent,foreign.animals.get(1),holder,"missing original managed holder");
-      var chunk=new ChunkPos(foreign.min);c.getWorld().setChunkForced(chunk.x,chunk.z,false);f.complete();
+      foreign.cleanup();f.complete();
     }));
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-pair-guards",tickLimit=400)
