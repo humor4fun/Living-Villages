@@ -16,3 +16,28 @@ test('Real player preview reports exact two-water/two-forty-lava prices and acti
 test('Missing native inventory is an actionable survey problem, never an invented item or false paid status',async()=>{
  const f=context();f.player.getComponent=()=>{throw Error('Original inventory unloaded');};await showMoatPreview(f);assert.match(f.screens[0].text,/Original inventory unloaded/);assert.match(f.screens[0].text,/takes no items and changes no blocks/);
 });
+
+// New public controls leave the old migration preview intact. Awaited choices
+// must call the coordinator again; displayed prices are never payment permits.
+import {showMoatControls} from '../packs/living_villages_bp/scripts/moat-controls.js';
+function controls(selection,values){
+ const f=context(),calls=[],village={id:'original-village'};f.player.location={x:0,y:81,z:0};let shows=0;
+ class ActionFormData extends f.ActionFormData {show(player){super.show(player);return Promise.resolve(shows++===0?{selection}:{canceled:true});}}
+ class ModalFormData {title(){return this;}textField(){return this;}show(){return Promise.resolve({formValues:values});}}
+ const report={claim:f.building.moatClaim,costs:{dry:0,water:2,lava:2},supplies:{water:{available:2},lava:{available:0}},problems:['10, 81, 0: Load this basin cell'],paidAvailable:false};
+ const requests={inspect(...args){calls.push(['inspect',...args]);return report;},request(...args){calls.push(['request',...args]);return {reason:'Refused before payment: zero supplies changed'};},approveCollector(...args){calls.push(['approve',...args]);return {reason:'Live consent only'};},forgetCollector(...args){calls.push(['forget',...args]);return {reason:'Approval removed, no items changed'};}};
+ return {...f,ActionFormData,ModalFormData,requests,calls,village,report};
+}
+for(const [selection,mode] of [[0,'dry'],[1,'water'],[2,'lava']])test(`Public UI ${mode} revalidates a real request and displays its no-payment outcome`,async()=>{
+ const f=controls(selection);await showMoatControls(f);assert.deepEqual(f.calls[1],['request',f.player,f.village.id,f.building,mode]);
+ assert.match(f.screens[0].text,/Water: 2 filled water buckets/);assert.match(f.screens[0].text,/Lava: 2 filled lava buckets/);assert.match(f.screens[0].text,/10, 81, 0: Load/);assert.match(f.screens[0].text,/Paid filling remains unavailable/);assert.match(f.screens[1].text,/zero supplies changed/);
+});
+test('Refund consent UI passes only explicit integer coordinates and current player/building, never native payment booleans',async()=>{
+ const f=controls(3,['-10','80','2']);await showMoatControls(f);assert.deepEqual(f.calls[1],['approve',f.player,f.village.id,f.building,{x:-10,y:80,z:2}]);
+ const bad=controls(3,['0','80.5','2']);await showMoatControls(bad);assert.equal(bad.calls.length,1);assert.match(bad.screens[1].text,/whole refund-store coordinates/);
+});
+test('Public UI reports a stale async selection without granting payment and keeps forget separate from refunds',async()=>{
+ const f=controls(1);f.requests.request=()=>{throw Error('Original building changed while form was open');};await showMoatControls(f);assert.match(f.screens[1].text,/building changed/);
+ const forget=controls(4);await showMoatControls(forget);assert.equal(forget.calls[1][0],'forget');
+ const close=controls(5);await showMoatControls(close);assert.equal(close.calls.length,1);assert.equal(close.screens.length,1);
+});

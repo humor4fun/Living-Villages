@@ -350,5 +350,13 @@
   {
     "path": "tests/moat-ui.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-requests.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-runtime.test.js",
+    "weight": 1
   }
 ]

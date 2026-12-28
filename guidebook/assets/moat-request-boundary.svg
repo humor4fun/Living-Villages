@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" role="img" aria-labelledby="title desc">
+ <title id="title">Bedrock moat requests: current no-payment boundary</title>
+ <desc id="desc">Actual player inventory containing original filled buckets in separate reusable native bundles, saved basin and player consent are inspected. Paid requests refuse before items or blocks change while checked publication, edit ownership and flow containment remain unproved.</desc>
+ <rect width="960" height="300" rx="12" fill="#f5f1e7"/>
+ <g font-family="sans-serif" fill="#20323b" text-anchor="middle">
+  <text x="480" y="32" font-size="21" font-weight="bold">Implemented controls · unfinished paid backend</text>
+  <rect x="20" y="58" width="270" height="142" rx="10" fill="#d9e9ef" stroke="#466976"/>
+  <text x="155" y="86" font-size="18" font-weight="bold">Actual requester</text>
+  <text x="155" y="115" font-size="16">One filled original per bundle</text>
+  <text x="155" y="140" font-size="16">Water 2 · Lava ceil(cells/20)</text>
+  <text x="155" y="174" font-size="16">Items stay in player inventory</text>
+  <path d="M300 126H332m-9-7 9 7-9 7" fill="none" stroke="#466976" stroke-width="3"/>
+  <rect x="342" y="58" width="276" height="142" rx="10" fill="#e3ead4" stroke="#66764b"/>
+  <text x="480" y="86" font-size="18" font-weight="bold">Read-only checks</text>
+  <text x="480" y="115" font-size="16">Original village / saved basin</text>
+  <text x="480" y="140" font-size="16">Loaded cells · living builder</text>
+  <text x="480" y="174" font-size="16">Your expiring endpoint consent</text>
+  <path d="M628 126H660m-9-7 9 7-9 7" fill="none" stroke="#466976" stroke-width="3"/>
+  <rect x="670" y="58" width="270" height="142" rx="10" fill="#f5dfcf" stroke="#985b38"/>
+  <text x="805" y="86" font-size="18" font-weight="bold">Refuse before payment</text>
+  <text x="805" y="115" font-size="16">Publication not proved</text>
+  <text x="805" y="140" font-size="16">ABA / flow not contained</text>
+  <text x="805" y="174" font-size="16">No item or block writes</text>
+  <text x="480" y="237" font-size="17">Dry is free · no empty bucket issuance · no invented legacy refund</text>
+  <text x="480" y="270" font-size="16">Historical native diagnostics do not qualify paid filling or device behavior.</text>
+ </g>
+</svg>

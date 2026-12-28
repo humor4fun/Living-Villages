@@ -26,6 +26,19 @@ accepted. Full-scope gaps and next-stage requests are recorded in the worker's
 ignored `root-second-chat/HANDOFF.json`; neither safe-disabled paid controls nor
 private diagnostic qualifications complete issue26.
 
+## Stage3 public request boundary (new-head gates NOT_RUN)
+
+See [the stage3 source and next-probe contract](ISSUE_26_STAGE3_REQUEST_BOUNDARY.md).
+Plaques and actual-player script-event commands now reach caller-bound inspection,
+read-only native per-vessel supply survey and explicit expiring collector consent.
+All paid requests refuse before any item/block write while native publication,
+complete edit ownership and flow containment remain unproved. Free unpaid dry
+preserves legacy/player fluid; unknown paid records require original recovery.
+A forged native receipt `raw` member can no longer override canonical bytes during
+participant validation. Authored regressions and new-head gates remain NOT_RUN.
+This is incremental source, not paid backend completion. The historical829
+focused/generic/authority audits retain their exact narrower source-bound scope.
+
 ## Stage2 source increment (NOT_RUN)
 
 See [the bounded next-native request](ISSUE_26_STAGE2_NATIVE_REQUEST.md) for the

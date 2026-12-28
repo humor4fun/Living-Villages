@@ -27,7 +27,7 @@
     {
       "path": "packs/living_villages_bp/scripts/moat-native-payments.js",
       "target": "moat-native-payments.js",
-      "sha256": "f4776d9e5be159ad1df467951154e51e125b6ebf2fb91cb4b0577fb79b346a00"
+      "sha256": "a53da48e76cdae33baaacbb146fa1c35ea506e8db558fa983428e8f0630d254b"
     },
     {
       "path": "packs/living_villages_bp/scripts/moat-claims.js",

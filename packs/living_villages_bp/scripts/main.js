@@ -1,5 +1,7 @@
+import {createMoatRequests} from './moat-requests.js';
+import {installMoatCommands} from './moat-runtime.js';
 import {moatCommissionPlan,completedMoatClaim} from './moat-commission.js';
-import {buildingMoatClaim,showMoatPreview} from "./moat-controls.js";
+import {buildingMoatClaim,showMoatControls} from "./moat-controls.js";
 import {installExplorerReportReader} from './explorer-report.js';
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
@@ -90,6 +92,8 @@ function prepareStyle(v) {
 const nearby = v => world.getAllPlayers().filter(p => p.dimension.id === "minecraft:overworld" && distance2(p.location,v.center)<96**2);
 const announce = (v,text) => nearby(v).forEach(p => say(p,text));
 const blockAt = p => { try {return dim().getBlock(p);} catch {return undefined;} };
+const moatRequests=createMoatRequests({getVillages:()=>state?.villages,read:blockAt,
+ entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},now:()=>system.currentTick,paused:()=>disabled});
 const villagersAt = (where, radius) => dim().getEntities({type:"minecraft:villager_v2",location:where,maxDistance:radius});
 const waitTicks = ticks => new Promise(resolve=>system.runTimeout(resolve,ticks));
 const MARKER = "living_villages:construction_site";
@@ -795,8 +799,8 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
       information.button('Close');
       const choice=await information.show(player);
       if(moat&&!choice.canceled&&choice.selection===0&&player.isValid&&v.faction!=='pillager')
-        await showMoatPreview({player,building:b,read:blockAt,save,ActionFormData});
-    } catch(error){console.warn("[Living Villages] Building information: "+error);}
+        await showMoatControls({player,village:v,building:b,requests:moatRequests,ActionFormData,ModalFormData});
+    } catch(error){say(player,error.message??String(error));console.warn("[Living Villages] Building information: "+error);}
     finally{forms.delete(player.id);}
   });
 });
@@ -826,6 +830,8 @@ world.afterEvents.entityDie.subscribe(event=>{
     village.residents=village.residents.filter(r=>r.id!==id);if(changed)save();
   }
 });
+installMoatCommands({system,getVillages:()=>state?.villages,paused:()=>disabled,closestVillage,
+ requests:moatRequests,forms,say,ActionFormData,ModalFormData});
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if(event.id!=="living_villages:status" || event.sourceEntity?.typeId!=="minecraft:player") return;
   const player=event.sourceEntity;

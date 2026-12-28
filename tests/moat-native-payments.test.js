@@ -111,3 +111,16 @@ for(const name of ['set','move'])for(const post of [false,true])test(`Refund ${n
  returnMoatNativePayment(f.i,f.resolve,{published:[false,false]});verify(f,'collector');
  assert.equal(f.stores.collector.items.filter(Boolean).length,2);assert.ok(f.stores.escrow.items.every(x=>!x));
 });
+
+test('A forged receipt raw member cannot replace canonical bytes and borrow another intent authority',()=>{
+ const f=fixture();stageMoatNativePayment(prepareMoatNativePayment(f.i,f.resolve));retainMoatNativePayment(f.i,f.resolve);
+ const item=f.stores.escrow.items[0],raw=item.getDynamicProperty(MOAT_VESSEL_RECEIPT),forged={...JSON.parse(raw),source:'foreign-player-store',raw};
+ item.setDynamicProperty(MOAT_VESSEL_RECEIPT,JSON.stringify(forged));
+ assert.throws(()=>inspectMoatNativePayment(f.i,f.resolve),/changed moat intent/);
+ assert.throws(()=>returnMoatNativePayment(f.i,f.resolve,{published:[false,false]}),/changed moat intent/);
+ assert.equal(f.stores.escrow.items.filter(Boolean).length,2);assert.equal(f.stores.collector.items.filter(Boolean).length,0);
+ assert.equal(item.getDynamicProperty(MOAT_VESSEL_RECEIPT),JSON.stringify(forged));
+});
+test('Null intent slot is rejected as an unsupported intent before any native inventory access',()=>{
+ const f=fixture();f.i.slots[0]=null;assert.throws(()=>prepareMoatNativePayment(f.i,()=>assert.fail('No resolution of malformed intent')),/Unsupported native moat payment/);
+});

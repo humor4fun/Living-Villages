@@ -30,10 +30,9 @@ function packageInventory(item,mode){
  if(!found)throw Error('Original filled vessel missing; no refund can be made from a receipt');
  return {inv,...found};
 }
-const token=(i,n)=>`${i.id}/${n}`;
 export function validateMoatPayment(i){
  if(!i||i.version!==1||typeof i.id!=='string'||!/^[-\w:]{1,120}$/.test(i.id)||!['water','lava'].includes(i.mode)||
-  i.cost!==moatCost(i.mode,i.cells)||!Array.isArray(i.slots)||i.slots.length!==i.cost||
+  i.cost!==moatCost(i.mode,i.cells)||!Array.isArray(i.slots)||i.slots.length!==i.cost||i.slots.some(s=>!s||typeof s!=='object')||
   !['source','escrow','collector'].every(k=>typeof i[k]==='string'&&/^[-\w:,]{1,160}$/.test(i[k]))||
   new Set([i.source,i.escrow,i.collector]).size!==3||
   !['source','escrow','collector'].every(k=>new Set(i.slots.map(s=>s[k])).size===i.cost)||
@@ -62,7 +61,7 @@ function readReceipt(item){
  if(typeof raw!=='string'||raw.length>2048)throw Error('Unknown native moat vessel receipt; preserve item');
  let r;try{r=JSON.parse(raw);}catch{throw Error('Malformed native moat vessel receipt; preserve item');}
  if(!r||r.version!==1||typeof r.id!=='string'||!Number.isSafeInteger(r.part)||!['escrow','refund'].includes(r.phase))throw Error('Unsupported native moat vessel receipt; preserve item');
- return {raw,...r};
+ return {...r,raw};
 }
 function observe(i,p){
  const found=Array.from({length:i.cost},()=>[]);
@@ -204,4 +203,22 @@ export function retireMoatNativeReceipts(intent,resolve,{cancel=false,published=
   }
   return {state:'native-marker-retirement-uncommitted',retiredParts:retired};
  });
+}
+
+/** Read-only native package survey for public controls. No item payload, receipt
+ * write, clone or movement; the actual player inventory remains authoritative.
+ */
+export function surveyMoatNativePackages(source,mode,cells){
+ const cost=moatCost(mode,cells);
+ if(mode==='dry')return {cost:0,available:0,shortage:0,slots:[],reserved:0};
+ inventory(source);const slots=[];let reserved=0;
+ for(let n=0;n<source.size;n++){
+  const item=source.getItem(n);if(!item)continue;
+  try{packageInventory(item,mode);}catch{continue;}
+  // A native package from any unfinished/unknown receipt remains reserved for
+  // its original operation; normal access to every inventory slot stays free.
+  if(item.getDynamicProperty?.(MOAT_VESSEL_RECEIPT)!==undefined){reserved++;continue;}
+  slots.push(n);
+ }
+ return {cost,available:slots.length,shortage:Math.max(0,cost-slots.length),slots:slots.slice(0,cost),reserved};
 }
