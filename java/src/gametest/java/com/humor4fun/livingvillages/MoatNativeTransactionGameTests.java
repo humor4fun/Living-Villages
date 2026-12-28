@@ -107,9 +107,17 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
         new StorageKey("moat-test",w.getRegistryKey(),"chunk"),new ChunkPos(p),saved);
     if(!(parsed instanceof WrapperProtoChunk wrapper))throw new AssertionError("Expected native full chunk reconstruction");
     var fresh=wrapper.getWrappedChunk();var live=w.getWorldChunk(p);
+    var savedAttachments=saved.get(AttachmentTarget.NBT_ATTACHMENT_KEY);
+    if(savedAttachments!=null&&!(savedAttachments instanceof NbtCompound))
+      throw new AssertionError("Malformed saved native attachments must not become absent ownership");
+    var savedLedger=savedAttachments instanceof NbtCompound attachments?attachments.get(MoatWorld.LEDGER_ID):null;
+    var restoredLedger=((AttachmentTarget)fresh).getAttached(MoatWorld.LEDGER);
+    if(savedLedger!=null&&(!(savedLedger instanceof NbtCompound)||!savedLedger.equals(restoredLedger))
+        ||savedLedger==null&&restoredLedger!=null)
+      throw new AssertionError("Native reconstruction must preserve exact present ownership or saved absence");
     System.arraycopy(fresh.getSectionArray(),0,live.getSectionArray(),0,fresh.getSectionArray().length);
     // Reconstruct native persisted ownership separately from the process map.
-    ((AttachmentTarget)live).setAttached(MoatWorld.LEDGER,saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(MoatWorld.LEDGER_ID).copy());
+    ((AttachmentTarget)live).setAttached(MoatWorld.LEDGER,restoredLedger==null?null:restoredLedger.copy());
   }
   private static void reloadStore(ServerWorld w,BlockPos p,NbtCompound saved){
     var fresh=(BlockEntity)inventory(w,p,saved);w.removeBlockEntity(p);w.addBlockEntity(fresh);
@@ -216,9 +224,15 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
       // Saved stage may exist or be replaced by an ordinary save of still-empty
       // live cells. Both restart prefixes are safe; exercise the latter here.
       var emptySaved=NativeStoreCustody.persist(w,at);reloadWorld(w,at,emptySaved);
+      c.assertTrue(!emptySaved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).contains(MoatWorld.LEDGER_ID)
+          &&((AttachmentTarget)w.getWorldChunk(at)).getAttached(MoatWorld.LEDGER)==null,
+          "Clean absent ownership stays absent after actual native reconstruction; no empty tag is fabricated");
       for(int n=0;n<10&&!MoatWorld.apply(w,"moat:2",f.claim(),MoatClaims.Mode.LAVA,false,(name,post)->{});n++){}
       c.assertTrue(w.getBlockState(at).isOf(Blocks.LAVA),"Fresh checked admission resumes after absent receipt prefix");
       var staged=NativeStoreCustody.persist(w,at);reloadWorld(w,at,staged);
+      c.assertEquals(((AttachmentTarget)w.getWorldChunk(at)).getAttached(MoatWorld.LEDGER),
+          staged.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(MoatWorld.LEDGER_ID),
+          "Existing native ownership is restored byte-exact without replacing its version or receipts");
       w.setBlockState(at,Blocks.DIAMOND_BLOCK.getDefaultState());
       MoatWorld.apply(w,"moat:2",f.claim(),MoatClaims.Mode.LAVA,false,(name,post)->{});
       c.assertTrue(w.getBlockState(at).isOf(Blocks.DIAMOND_BLOCK),"Saved fill receipt prevents re-admission over player pickup/edit");
