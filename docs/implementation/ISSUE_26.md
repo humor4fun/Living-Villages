@@ -4,7 +4,7 @@ PR236 remains **draft, incomplete and not merge ready**. The second-chat source
 integration adopts main `20c561dfdbf0009ce4caae8d74bcc00567d17c32` by normal
 merge, retaining the published moat ancestry and all merged services/tooling.
 Historical plans, failures and limited native qualifications remain unchanged;
-they cannot qualify this new source. The source-only integration grant permits
+they cannot qualify this new source. The source-only integration and stage2 authoring grants permit
 no tests or runtime/cache preparation. All new-head gates are **NOT_RUN** and
 require fresh exact-head admission. Guide/PDF/package generation remains paused.
 
@@ -25,6 +25,18 @@ native fixture integration and actual native tests before its contracts can be
 accepted. Full-scope gaps and next-stage requests are recorded in the worker's
 ignored `root-second-chat/HANDOFF.json`; neither safe-disabled paid controls nor
 private diagnostic qualifications complete issue26.
+
+## Stage2 source increment (NOT_RUN)
+
+See [the bounded next-native request](ISSUE_26_STAGE2_NATIVE_REQUEST.md) for the
+concrete source call paths, authored tests and remaining barrier/world-authority
+gaps. `moat-native-payments.js` implements native per-vessel package staging,
+retention, refund movement and pre-fill partial cancellation. Its receipt/status
+readbacks are **not checked durability or public fill authority**. No production
+paid fluid is admitted by this source increment. The actual plaque now opens the
+cost/problem preview; it takes no supplies. No implemented-paid-backend claim is
+made. Java recovery tests use current native root/support/readiness helpers and
+independent native participant rereads; they still require admitted actual gates.
 
 ## Java candidate implementation
 

@@ -37,7 +37,8 @@
       "com.humor4fun.livingvillages.TailorDeliveryGameTests",
       "com.humor4fun.livingvillages.TailorReturnGameTests",
       "com.humor4fun.livingvillages.MoatGameTests",
-      "com.humor4fun.livingvillages.MoatNativeTransactionGameTests"
+      "com.humor4fun.livingvillages.MoatNativeTransactionGameTests",
+      "com.humor4fun.livingvillages.MoatRecoveryGameTests"
     ]
   },
   "depends": {

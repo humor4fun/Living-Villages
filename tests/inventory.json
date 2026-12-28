@@ -342,5 +342,13 @@
   {
     "path": "tests/moat-native-probe.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/moat-native-payments.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-ui.test.js",
+    "weight": 1
   }
 ]

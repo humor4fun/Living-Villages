@@ -256,7 +256,17 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,tickLimit=300,batchId="moat-native")
-  public void moatMultiplayerSinglePaymentAndDeadBuilderBrokenStoreRecoverToExplicitNewNativeStore(TestContext c)throws Exception{
+  public void moatMultiplayerSinglePaymentAndDeadBuilderBrokenStoreRecoverToExplicitNewNativeStore(TestContext c){
+    var origin=c.getAbsolutePos(new BlockPos(1,20,1)).east(260000);
+    var scenario=new MoatFixtureBootstrap.Step[1];
+    var dispose=new java.util.concurrent.atomic.AtomicReference<Runnable>(()->{});
+    MoatFixtureBootstrap.tickingSteps(c,List.of(origin.west(64),origin,origin.east(96),origin.east(80),origin.north(16)),()->{
+      if(scenario[0]==null){scenario[0]=multiplayerRecovery(c,dispose::set);return false;}
+      return scenario[0].run();
+    },()->dispose.getAndSet(()->{}).run());
+  }
+
+  private static MoatFixtureBootstrap.Step multiplayerRecovery(TestContext c,java.util.function.Consumer<Runnable> dispose)throws Exception{
     var f=fixture(c,260000);var w=f.world();var at=f.claim().cells().getFirst();
     var collector=at.east(80);var recovery=at.north(16);
     for(var p:List.of(f.source(),collector,recovery)){
@@ -273,7 +283,8 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
     var original=inventory(w,f.source(),NativeStoreCustody.persist(w,f.source()));
     var builder=net.minecraft.entity.EntityType.VILLAGER.create(w);
     if(builder==null)throw new AssertionError("Native builder unavailable");
-    builder.refreshPositionAndAngles(at.getX(),at.getY()+1,at.getZ()+4,0,0);w.spawnEntity(builder);
+    dispose.accept(builder::discard);
+    builder.refreshPositionAndAngles(at.getX(),at.getY()+1,at.getZ()+4,0,0);c.assertTrue(w.spawnEntity(builder),"Actual native builder spawn accepted");
     var town=new com.google.gson.JsonObject();town.addProperty("id","moat-multiplayer-native");town.addProperty("faction","friendly");
     town.addProperty("builder",builder.getUuidAsString());var buildings=new com.google.gson.JsonArray();var b=new com.google.gson.JsonObject();
     var origin=f.claim().origin();b.addProperty("x",origin.getX());b.addProperty("y",origin.getY());b.addProperty("z",origin.getZ());
@@ -282,7 +293,16 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
       var row=new com.google.gson.JsonArray();row.add(p.getX()-origin.getX());row.add(p.getY()-origin.getY());row.add(p.getZ()-origin.getZ());cells.add(row);
     }basin.add("cells",cells);b.add("moatBasin",basin);buildings.add(b);town.add("completed",buildings);
     SettlementState.get(w).towns.add(town);
-    var first=c.createMockCreativeServerPlayerInWorld();var second=c.createMockCreativeServerPlayerInWorld();
+    Runnable removeTown=()->SettlementState.get(w).towns.remove(town);
+    dispose.accept(()->MoatFixtureBootstrap.cleanup(removeTown,builder::discard));
+    var first=c.createMockCreativeServerPlayerInWorld();
+    dispose.accept(()->MoatFixtureBootstrap.cleanup(removeTown,first::discard,builder::discard));
+    var second=c.createMockCreativeServerPlayerInWorld();
+    dispose.accept(()->MoatFixtureBootstrap.cleanup(removeTown,first::discard,second::discard,builder::discard));
+    first.refreshPositionAndAngles(at.getX(),at.getY()+1,at.getZ()+4,0,0);
+    second.refreshPositionAndAngles(at.getX(),at.getY()+1,at.getZ()+4,0,0);
+    return ()->{
+    if(w.getEntity(builder.getUuid())!=builder)return false; // Actual UUID publication, no guessed fixed wait.
     try{
       NativeMoats.request(first,town,1,MoatClaims.Mode.LAVA,f.source(),collector);
       boolean refused=false;try{NativeMoats.request(second,town,1,MoatClaims.Mode.LAVA,f.source(),collector);}
@@ -307,8 +327,10 @@ public class MoatNativeTransactionGameTests implements FabricGameTest {
       for(var p:f.claim().cells())c.assertTrue(w.getBlockState(p).isAir(),"Cancelled payment admits no uncharged fill");
       c.assertTrue(NativeInventories.at(w,collector).isEmpty(),"Unadmitted original collector receives no duplicate refund");
     }finally{
-      SettlementState.get(w).towns.remove(town);first.discard();second.discard();builder.discard();
+      MoatFixtureBootstrap.cleanup(removeTown,first::discard,second::discard,builder::discard);
+      dispose.accept(()->{});
     }
-    c.complete();
+    return true;
+    };
   }
 }
