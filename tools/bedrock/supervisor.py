@@ -7,7 +7,8 @@ import signal
 import subprocess
 import time
 from pathlib import Path
-from .protocol import EvidenceError
+from .profiles import NATURAL_EGG_CASE, NATURAL_EGG_STAGE, NATURAL_EGG_TICKS, limits_for
+from .protocol import EvidenceError, Protocol
 from .native_directories import validate_native_directories
 from .native_output import inspect_native_output
 
@@ -102,7 +103,16 @@ def supervise(argv, cwd, log, protocol, start_command, limits, allow_existing_na
     inspect_native_output(cwd, require_absent=not allow_existing_native_output)
     validate_native_directories(cwd)
     wall, rss, maxlog = limits["wall_seconds"], limits["rss_kib"], limits["log_bytes"]
-    if not (0 < wall <= 600 and 0 < rss <= 4 * 1024 * 1024 and 0 < maxlog <= 16 * 1024 * 1024):
+    wall_ceiling = 600
+    if isinstance(protocol, Protocol) and protocol.identity.get("stage") == NATURAL_EGG_STAGE:
+        profile = limits_for(NATURAL_EGG_STAGE)
+        if (limits != profile or any(type(value) is not int for value in limits.values())
+                or protocol.phase != "initial" or protocol.expected != {NATURAL_EGG_CASE}
+                or protocol.max_ticks != NATURAL_EGG_TICKS or allow_existing_native_output
+                or start_command != "scriptevent lv_probe:driver initial"):
+            raise EvidenceError("invalid natural egg launch profile")
+        wall_ceiling = profile["wall_seconds"]
+    if not (0 < wall <= wall_ceiling and 0 < rss <= 4 * 1024 * 1024 and 0 < maxlog <= 16 * 1024 * 1024):
         raise EvidenceError("invalid finite resource limits")
     cpus = limits.get("cpus", 2)
     if type(cpus) is not int or not 1 <= cpus <= 2:

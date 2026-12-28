@@ -1,9 +1,12 @@
 """Offline profile/protocol checks only; no native engine or timer qualification."""
 import copy
 import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-from tools.bedrock import runner
+from tools.bedrock import runner, supervisor
+from tools.bedrock.native_directories import prepare_native_directories
 from tools.bedrock.probe import load_probe
 from tools.bedrock.profiles import NATURAL_EGG_STAGE, NATURAL_EGG_CASE, NATURAL_EGG_TICKS
 from tools.bedrock.protocol import EvidenceError, Protocol
@@ -25,6 +28,36 @@ class NaturalEggProfileTests(unittest.TestCase):
         self.assertEqual(natural['overall_alarm_seconds'], 900)
         self.assertEqual({k: v for k, v in natural.items() if k not in ('wall_seconds', 'overall_alarm_seconds')},
                          {k: v for k, v in standard.items() if k not in ('wall_seconds', 'overall_alarm_seconds')})
+
+    def test_supervisor_admits_the_declared_natural_window_before_spawn(self):
+        protocol = Protocol({'stage': NATURAL_EGG_STAGE}, '1.26.71.1', [NATURAL_EGG_CASE],
+                            'initial', NATURAL_EGG_TICKS)
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+                supervisor.subprocess, 'Popen', side_effect=OSError('spawn sentinel')) as spawn:
+            prepare_native_directories(directory)
+            with self.assertRaisesRegex(OSError, 'spawn sentinel'):
+                supervisor.supervise(['bedrock_server'], directory, Path(directory)/'initial.log',
+                                     protocol, 'scriptevent lv_probe:driver initial',
+                                     runner.runtime_limits(NATURAL_EGG_STAGE))
+            spawn.assert_called_once()
+
+    def test_supervisor_rejects_borrowed_or_modified_natural_window_before_spawn(self):
+        natural = Protocol({'stage': NATURAL_EGG_STAGE}, '1.26.71.1', [NATURAL_EGG_CASE],
+                           'initial', NATURAL_EGG_TICKS)
+        other = Protocol({'stage': 'feature'}, '1.26.71.1', ['other'], 'initial')
+        limits = runner.runtime_limits(NATURAL_EGG_STAGE)
+        invalid = [(other, limits, 'initial', False), (natural, limits, 'restart', False),
+                   (natural, limits, 'initial', True)]
+        for key, value in limits.items():
+            invalid.append((natural, {**limits, key: value + 1}, 'initial', False))
+        invalid.append((natural, {**limits, 'wall_seconds': 660.0}, 'initial', False))
+        with tempfile.TemporaryDirectory() as directory, patch.object(supervisor.subprocess, 'Popen') as spawn:
+            prepare_native_directories(directory)
+            for protocol, bounds, phase, restart in invalid:
+                with self.subTest(bounds=bounds, phase=phase, restart=restart), self.assertRaises(EvidenceError):
+                    supervisor.supervise(['bedrock_server'], directory, Path(directory)/'initial.log',
+                                         protocol, 'scriptevent lv_probe:driver ' + phase, bounds, restart)
+            spawn.assert_not_called()
 
     def test_actual_manifest_pins_the_closed_two_file_profile(self):
         spec, closure = load_probe(runner.PROJECT, 'tools/rancher/harness/natural-egg.json')
