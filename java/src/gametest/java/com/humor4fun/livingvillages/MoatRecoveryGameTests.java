@@ -77,8 +77,23 @@ public class MoatRecoveryGameTests implements FabricGameTest {
         var restarted=new MoatBucketCustody(w,new CustodyJournal(path));
         boolean done=false;for(int n=0;n<16&&!done;n++)done=restarted.refund(buckets,false);
         c.assertTrue(done,"All checked native refund phases finish after WAL/physical reread");
+        // A failed first admission can reconcile one step later than the second
+        // vessel. Fresh-capacity selection may therefore reverse physical slots;
+        // identity follows each original's checked terminal admission, not n.
+        var refundSlots=new ArrayList<Integer>();var distinctSlots=new HashSet<Integer>();
+        var completed=new CustodyJournal(path);
         for(int n=0;n<2;n++){
-          var actual=NativeInventories.at(w,collector).removeStack(n);
+          var record=completed.get(buckets.getCompound(n).getString("id"));
+          c.assertTrue(record!=null&&record.getString("phase").equals("done")&&record.contains("admission",10),
+              "Original "+n+" needs its own checked terminal admission: "+mode+"/"+boundary+"/"+after);
+          var admission=record.getCompound("admission");int slot=admission.getInt("slot");
+          c.assertTrue(admission.getLong("pos")==collector.asLong()&&slot>=0
+              &&slot<NativeInventories.at(w,collector).size()&&distinctSlots.add(slot),
+              "Each original must have a distinct checked slot in its physical collector");
+          refundSlots.add(slot);
+        }
+        for(int n=0;n<2;n++){
+          var actual=NativeInventories.at(w,collector).removeStack(refundSlots.get(n));
           c.assertTrue(ItemStack.areEqual(actual,originals.get(n)),"Exact native original includes custom and raw/filtered components");
           NativeInventories.at(w,recipient).setStack(n,actual); // separate, real native recipient inventory
         }
