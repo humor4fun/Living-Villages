@@ -1,5 +1,5 @@
 import {surveyMoatVessels} from './moat-vessels.js';
-import {blueprint} from './blueprints.js';
+import {canonicalMoatPlan} from './moat-commission.js';
 import {createMoatClaim,validateMoatClaim,previewMoat} from './moat-claims.js';
 
 // Saved topology and original read-only preview remain compatible. Public request
@@ -7,8 +7,7 @@ import {createMoatClaim,validateMoatClaim,previewMoat} from './moat-claims.js';
 export function buildingMoatClaim(building){
  if(building.moatClaim)return validateMoatClaim(building.moatClaim);
  if(building.id!=='moated_fortress')return null;
- const p=blueprint(building.id,building.variant,building.palette?.theme==='pillager_v1'?{theme:'pillager_v1'}:null,
-  building.layoutSeed??0,building.decorVersion??0);
+ const p=canonicalMoatPlan(building);
  const o=building.origin;
  return createMoatClaim(`moat:${building.id}:${building.variant}:${o.x}:${o.y}:${o.z}`,o,p,building.moatControlsVersion===1?'commissioned-dry':'legacy-uncredited');
 }
