@@ -345,6 +345,9 @@ public class RancherGameTests implements FabricGameTest {
         if(f.animals.stream().anyMatch(AnimalEntity::isInLove))return;
         RancherService.recover(c.getWorld(),holder);var settled=RancherService.record(holder);
         if(!settled.getCompound("births").isEmpty()||RancherService.population(c.getWorld(),settled).size()!=2||f.count(Items.WHEAT)!=5)throw new AssertionError("Native love expiry invented a child/refund");
+        // During the native love timer a cow can nudge the chest cart.
+        // Park the same cart before placing a new order, after checking recovery.
+        f.cart.setVelocity(Vec3d.ZERO);
         f.order("breed",1);f.complete();
       });
     });
