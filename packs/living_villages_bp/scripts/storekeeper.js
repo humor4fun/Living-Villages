@@ -4,7 +4,7 @@ import {workplacesFor} from './jobs.js';
 export const STORE_CATEGORIES=['all','food','wood','stone','metal','equipment','other'];
 export function stockCategory(id){
  const name=id.replace(/^minecraft:/,'');
- if(/wheat|carrot|potato|beetroot|bread|apple|melon|pumpkin|beef|porkchop|chicken|mutton|rabbit|cod|salmon|berry|berries|sugar|egg|seed|hay_block/.test(name))return 'food';
+ if(/flour|wheat|carrot|potato|beetroot|bread|apple|melon|pumpkin|beef|porkchop|chicken|mutton|rabbit|cod|salmon|berry|berries|sugar|egg|seed|hay_block/.test(name))return 'food';
  if(/_log$|_wood$|_planks$|_sapling$|stick$|bamboo$/.test(name))return 'wood';
  if(/stone|deepslate|granite|diorite|andesite|sand|gravel|dirt|brick/.test(name))return 'stone';
  if(/ingot$|nugget$|raw_|_ore$|diamond$|emerald$|coal$|redstone$|lapis_lazuli$/.test(name))return 'metal';

@@ -7,7 +7,7 @@ export function createWorkerQuarries({production,machinery,read,put,go,stores,su
   const t=job.task,at=t.site,frame={minX:at.x,maxX:at.x+6,minZ:at.z,maxZ:at.z+6,y:at.y},fuel={x:at.x-2,y:at.y,z:at.z+1},output={x:at.x-2,y:at.y,z:at.z+3};
   if(!t.built){
    const cells=framePositions(frame).map(p=>({at:p,type:workerKey(p)===workerKey(at)?MACHINE.quarry:MACHINE.frame}));cells.push({at:fuel,type:"minecraft:chest"},{at:output,type:"minecraft:chest"});
-   const c=cells[t.cursor];if(!c){const m=machinery.get("quarry",at,true);if(!m.frame)machinery.detect(m);machinery.put(m,{fuel,output,depth:8,running:true},true);put({...job,task:{...t,built:true,fuel,output}});return;}
+   const c=cells[t.cursor];if(!c){const m=machinery.get("quarry",at,true);if(!m.frame)machinery.detect(m);machinery.put(m,{fuel,output,depth:8,running:true,clerkVillage:v.id,clerkWorker:job.id},true);put({...job,task:{...t,built:true,fuel,output}});return;}
    const stand={x:c.at.x-1,y:c.at.y,z:c.at.z-1};if(!go(job,actor,stand,now))return;
    const b=read(c.at);if(!b||!["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:snow_layer"].includes(b.typeId)||!read({...c.at,y:c.at.y-1})?.isSolid||protect(c.at,job.id))throw Error("Quarry frame or chest site must stay clear and supported");
    production.act(job,{[c.type]:1},[],[production.edit(c.at,c.type)],{task:{...t,cursor:t.cursor+1}});return;

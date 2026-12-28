@@ -31,6 +31,25 @@ class RouteJournalTest {
   }
 
   @Test
+  void optionalObserverCannotMutateOrFailCheckedFileBackedRecovery(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+    var directory=temp.resolve("route-wal");var files=new RouteJournal.Files(directory);var seen=new ArrayList<JsonObject>();
+    files.observe(record->{seen.add(record.deepCopy());record.addProperty("phase","forged");throw new IllegalStateException("Optional report unavailable");});
+    var intent=RouteJournal.prepare(files,new JsonArray(),root(0),root(128));
+    assertEquals(directory,files.directory());assertEquals(1,seen.size());assertEquals(intent,seen.get(0));
+    assertEquals(List.of(intent),files.read());assertEquals(2,seen.size());
+    var cold=new RouteJournal.Files(files.directory());assertEquals(List.of(intent),cold.read());
+    RouteJournal.commit(files,intent,()->{});var reloaded=new RouteJournal.Files(files.directory());assertEquals("committed",reloaded.read().get(0).get("phase").getAsString());
+  }
+
+  @Test
+  void optionalObserverNeverCertifiesAFailedCheckedWrite(@org.junit.jupiter.api.io.TempDir java.nio.file.Path temp) throws Exception {
+    var files=new RouteJournal.Files(temp.resolve("route-wal"),(name,after)->{if(name.equals("route-record-readback")&&after)throw new IOException("Checked write interrupted");});
+    int[] notices={0};files.observe(record->notices[0]++);
+    assertThrows(IOException.class,()->RouteJournal.prepare(files,new JsonArray(),root(0),root(128)));
+    assertEquals(0,notices[0]);assertThrows(IOException.class,files::read);
+  }
+
+  @Test
   void uncheckedPreparationNeverCallsNativeMutation() {
     var disk = new Memory();
     disk.fail = true;

@@ -1,3 +1,4 @@
+import {createExplorerExpeditions} from './explorer-expedition.js';
 import {validateTrail,validateFoundingSite} from "./worker-validation.js";
 import {WORKER,workerKey,workerDistance} from "./worker-catalog.js";
 import {hash} from "./domain.js";
@@ -7,6 +8,7 @@ const cardinal=[[0,-1],[1,0],[0,1],[-1,0]];
 export function createWorkerExploration(api){
  const {world,read,put,go,production,protect,surface,getVillages,roads,stores,supplyAddresses,SignSide}=api,trails=new Map(),sites=new Map();
  const saveTrail=t=>{validateTrail(t);if(t.points.length>WORKER.trailLength)throw Error("Trail survey budget reached");const raw=JSON.stringify(t);if(raw.length>30000)throw Error("Trail record full");world.setDynamicProperty(PREFIX+t.id,raw);trails.set(t.id,t);return t;};
+ const expeditions=createExplorerExpeditions({...api,saveTrail,considerSite:(...args)=>considerSite(...args),trailsFor:id=>[...trails.values()].filter(t=>t.from===id),getTrail:id=>trails.get(id)});
  const saveSite=s=>{validateFoundingSite(s);world.setDynamicProperty(CANDIDATE+s.id,JSON.stringify(s));sites.set(s.id,s);return s;};
  function init(){for(const key of world.getDynamicPropertyIds())if(key.startsWith(PREFIX)||key.startsWith(CANDIDATE)){
   const raw=JSON.parse(world.getDynamicProperty(key));if(raw.version!==1||typeof raw.id!=="string")throw Error("Unsupported exploration record; preserving data");
@@ -94,5 +96,5 @@ export function createWorkerExploration(api){
  function waypoints(r){const t=trails.get(r.trail);if(!t)return;return t.points.map(toPoint);}
  function goal(r){const points=waypoints(r);if(!points?.length||!r.started)return r.goal;const end=roadEnd(r);let index=0,best=Infinity;for(let i=0;i<points.length;i++){const d=workerDistance(points[i],end);if(d<best){best=d;index=i;}}return index>=points.length-4?r.goal:points[Math.min(points.length-1,index+12)];}
  const trailAt=p=>[...trails.values()].some(t=>t.points.some(q=>p.x===q[0]&&p.z===q[2]&&p.y>=q[1]-1&&p.y<=q[1]+1))||[...sites.values()].some(s=>s.marker&&workerKey(s.marker)===workerKey(p));
- return {trailAt,init,trail,recoverAppend,mark,roadCrew,trailsFor,getTrail:id=>trails.get(id),waypoints,goal,sites:()=>[...sites.values()],saveSite,toPoint,roadsFor,writeSign};
+ return {expeditions,trailAt,init,trail,recoverAppend,mark,roadCrew,trailsFor,getTrail:id=>trails.get(id),waypoints,goal,sites:()=>[...sites.values()],saveSite,toPoint,roadsFor,writeSign};
 }

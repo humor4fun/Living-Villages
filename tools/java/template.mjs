@@ -1,3 +1,4 @@
+import {herbalSiteFacts} from '../../packs/living_villages_bp/scripts/herbalist-sites.js';
 import {blueprint,constructionOrder} from '../../packs/living_villages_bp/scripts/blueprints.js';
 import {workplacesFor} from '../../packs/living_villages_bp/scripts/jobs.js';
 import {PALETTES,selectPalette} from '../../packs/living_villages_bp/scripts/palettes.js';
@@ -25,7 +26,7 @@ export function nativeTemplate(input) {
  const needs=Object.fromEntries(Object.entries(contributionCost(p,special)).map(([k,v])=>[k==='logs'?'minecraft:oak_log':k==='wool'?'minecraft:white_wool':k,v]));
  const workplaces=workplacesFor({id,variant,layoutSeed,decorVersion}).map(j=>({...j,stationType:javaItem(j.stationType)}));
  const bill=billOfMaterials(p),reinforcement={points:p.blocks.filter(b=>!['minecraft:air','minecraft:water','minecraft:flowing_water'].includes(b.type)).length,needs:Object.fromEntries(['logs','minecraft:cobblestone'].map(k=>[k,Math.floor((bill[k]??0)*.1+1e-8)]).filter(([,n])=>n>0))};
- return JSON.stringify({id,variant,layoutSeed,decorVersion,width:p.width,depth:p.depth,height:p.height,entry:p.entry,beds:p.beds,workplaces,exits:p.exits??[],terrain:p.terrainMode??'flat',rooms:p.roomDesigns??[],needs,reinforcement,palette:types,blocks,containers:(p.containers??[]).map(c=>({...c,items:roomLoot({id,variant,palette,layoutSeed},c,villageId).map(i=>({...i,typeId:javaItem(i.typeId)}))})) ,sourcePalette:palette,nativeSnapshot:1});
+ return JSON.stringify({id,variant,layoutSeed,decorVersion,...(["doctor","greenhouse"].includes(id)?{herbalSites:herbalSiteFacts({id,variant,layoutSeed,decorVersion})}:{}),width:p.width,depth:p.depth,height:p.height,entry:p.entry,beds:p.beds,workplaces,exits:p.exits??[],terrain:p.terrainMode??'flat',rooms:p.roomDesigns??[],needs,reinforcement,palette:types,blocks,containers:(p.containers??[]).map(c=>({...c,items:roomLoot({id,variant,palette,layoutSeed},c,villageId).map(i=>({...i,typeId:javaItem(i.typeId)}))})) ,sourcePalette:palette,nativeSnapshot:1});
 }
 
 // Use the actual shared compositions and whole crafting batches, including all

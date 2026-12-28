@@ -92,6 +92,27 @@ final class ServiceCustody {
     }
   }
 
+  // Supply observation must not open/create/migrate a WAL or issue authority.
+  static boolean observedIssued(ServerWorld w, JsonObject order) {
+    var journal=JOURNALS.get(w);return journal!=null&&!FAILED.containsKey(w)&&issued(journal,order);
+  }
+
+  /** Checked WAL authority serializes new milling debits while output remains unresolved.
+   * Include horizontal neighbours conservatively: a split/unloaded double chest can
+   * be restored before paid delivery. This reserves no public inventory slots. */
+  static void millingOutputAvailable(ServerWorld w, JsonObject order) {
+    var target=BlockPos.fromLong(order.get("destination").getAsLong());
+    var journal=journal(w);
+    for(String id:journal.ids()){
+      if(id.equals(order.get("id").getAsString()))continue;
+      var r=journal.get(id);NativeCustody.require(r);
+      if(!r.getString("recipe").equals(BakerRecipe.MILL)||NativeCustody.terminal(r))continue;
+      var owed=BlockPos.fromLong(r.getCompound("destination").getLong("pos"));
+      if(owed.getY()==target.getY()&&owed.getManhattanDistance(target)<=1)
+        throw new IllegalArgumentException("Shared flour output has unresolved checked milling custody; restore/finish that batch before another debit");
+    }
+  }
+
   static void begin(ServerWorld w, JsonObject order, int output) {
     var journal = journal(w);
     String id = order.get("id").getAsString();
@@ -106,6 +127,7 @@ final class ServiceCustody {
     // before another Gardener acquired checked WAL authority. No yield follows.
     if (order.has("gardenDemand") && order.get("gardenDemand").getAsBoolean())
       ServiceEngine.ready(w, order);
+    if(order.get("service").getAsString().equals(BakerRecipe.MILL))millingOutputAvailable(w,order);
     var adapter = new NativeStoreCustody(w, id, journal);
     try {
       var record =
@@ -114,15 +136,38 @@ final class ServiceCustody {
               order.get("slot").getAsInt(),
               BlockPos.fromLong(order.get("destination").getAsLong()),
               output, order.get("service").getAsString().equals("storekeeper_sort"));
-      if (order.get("service").getAsString().equals(BakerRecipe.ID)) {
+      if (BakerRecipe.service(order.get("service").getAsString())) {
         ServiceEngine.ready(w, order);
-        BakerService.ready(w, order, true);
-        BakerRecipe.prepare(w, record);
+        if(order.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,true); else BakerService.ready(w, order, true);
+        BakerRecipe.prepareBatch(w, record, order.get("service").getAsString());
       }
+      if(order.get("service").getAsString().equals(ClerkRecipe.ID)){ServiceEngine.ready(w,order);ClerkService.ready(w,order);ClerkRecipe.prepare(w,record,id,order.get("clerkText").getAsString());}
+      if(HerbalRecipe.supports(order.get("service").getAsString())){
+        ServiceEngine.ready(w,order);HerbalistService.ready(w,order,true);
+        HerbalRecipe.prepare(w,record,order.get("service").getAsString());
+      }
+      if(order.get("service").getAsString().equals(TailorRecipe.ID)){ServiceEngine.ready(w,order);TailorService.ready(w,order,true);TailorRecipe.prepare(w,record,order);}
+
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
     }
+  }
+
+  /** Seven paid-work turns per maintenance turn, each fairly rotated within its class. */
+  static List<String> schedulingOrder(Map<String,net.minecraft.nbt.NbtCompound> records,int turn) {
+    var active=new ArrayList<String>();var maintenance=new ArrayList<String>();var waiting=new ArrayList<String>();
+    for(String id:records.keySet().stream().sorted().toList()){
+      var r=records.get(id);
+      if(PantryCustody.is(r)&&PantryRecovery.awaitingDelegate(r,records::get))waiting.add(id);
+      else if(!NativeCustody.terminal(r)||PantryRecovery.pending(r))active.add(id);
+      else maintenance.add(id);
+    }
+    boolean serviceMaintenance=!maintenance.isEmpty()&&(active.isEmpty()||Math.floorMod(turn,8)==7);
+    var first=serviceMaintenance?maintenance:active;var second=serviceMaintenance?active:maintenance;
+    long index=active.isEmpty()||maintenance.isEmpty()?turn:serviceMaintenance?Math.floorDiv(turn,8):(long)turn-Math.floorDiv((long)turn+1,8);
+    if(!first.isEmpty())Collections.rotate(first,-(int)Math.floorMod(index,first.size()));
+    var result=new ArrayList<String>(first);result.addAll(second);result.addAll(waiting);return result;
   }
 
   static void reconcile(ServerWorld w) {
@@ -140,14 +185,12 @@ final class ServiceCustody {
         break;
       }
     }
-    var ids = new ArrayList<>(journal.ids().stream().sorted().toList());
-    if (!ids.isEmpty()) {
-      int cursor = Math.floorMod(CURSOR.getOrDefault(w, 0), ids.size());
-      Collections.rotate(ids, -cursor);
-      CURSOR.put(w, cursor + 1);
-    }
+    var observed=new LinkedHashMap<String,net.minecraft.nbt.NbtCompound>();
+    for(String id:journal.ids()){var r=journal.get(id);if(r!=null)observed.put(id,r);}
+    int turn=CURSOR.getOrDefault(w,0);var ids=schedulingOrder(observed,turn);
+    CURSOR.put(w,turn==Integer.MAX_VALUE?0:turn+1);
     for (String id : ids) {
-      var r = journal.get(id);
+      var r = journal.get(id);if(r==null)continue;
       var order =
           SettlementState.get(w).serviceOrders.asList().stream()
               .filter(ServiceEngine::supported)
@@ -155,6 +198,16 @@ final class ServiceCustody {
               .filter(o -> o.get("id").getAsString().equals(id))
               .findFirst()
               .orElse(null);
+      if(PantryCustody.is(r)) {
+        // Keep the one-step budget for the child that can actually advance.
+        // The parent's unchanged ownership guard still rechecks before any write.
+        if(!advanced&&!PantryRecovery.awaitingDelegate(r,journal)) {
+          advanced=true;
+          try { PantryCustody.reconcile(w,id,r); }
+          catch(IOException | IllegalArgumentException ex) { status(w,order,"prepared","Pantry custody retained: "+ex.getMessage()); }
+        }
+        continue;
+      }
       if (!NativeCustody.terminal(r) && !advanced) {
         advanced = true;
         try {
@@ -163,9 +216,16 @@ final class ServiceCustody {
           if (r.contains("recipe") && r.getString("phase").equals("owned")
               && !r.getBoolean("returning")
               && !(order != null && order.has("cancelRequested") && order.get("cancelRequested").getAsBoolean())) {
-            if (order == null) throw new IllegalArgumentException("Bakery order missing; preserve custody and restore order or cancel");
+            if (order == null) throw new IllegalArgumentException("Production order missing; preserve custody and restore order or cancel");
             ServiceEngine.ready(w, order);
-            BakerService.ready(w, order, true);
+            // A paid Miller can be displaced while its station/output is
+            // unavailable. Request approach again without starting a new debit;
+            // the same attendance check still gates publishing retained flour.
+            if(TailorCustodyProtocol.present(r)){if(!r.contains("tailorDelivery"))TailorService.ready(w,order,true);} else if(HerbalRecipe.supports(r.getString("recipe"))) HerbalistService.ready(w,order,false); else if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
+          }
+          if(r.contains("clerk")&&r.getString("phase").equals("owned")&&!r.getBoolean("returning")&&!(order!=null&&order.has("cancelRequested")&&order.get("cancelRequested").getAsBoolean())){
+            if(order==null)throw new IllegalArgumentException("Clerk order missing; preserve custody and restore the order or cancel");
+            ServiceEngine.ready(w,order);ClerkService.ready(w,order);
           }
           NativeCustody.recover(
               id,
@@ -201,7 +261,8 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : r.contains("recipe") ? "Food order completed: 3 wheat paid, 1 bread delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("clerk") ? "Writing supplies paid; ledger copy bundle delivered; checked receipt" : TailorCustodyProtocol.present(r) ? TailorRecipe.design(r).receipt()+(r.contains("tailorDelivery")?"; delivered to selected "+r.getCompound("tailorDelivery").getString("kind")+" at "+BlockPos.fromLong(r.getCompound("tailorDelivery").getLong("at")).toShortString():"; legacy local output")+"; checked native receipt" : HerbalRecipe.supports(r.getString("recipe")) ? "Clinic demand fulfilled: paid native recipe kit delivered; checked receipt" : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

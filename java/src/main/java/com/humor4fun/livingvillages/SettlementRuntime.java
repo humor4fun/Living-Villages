@@ -258,6 +258,7 @@ public final class SettlementRuntime {
     if (t.get("project").getAsString().equals(p.get("file").getAsString())) return;
     if (t.has("job") && t.getAsJsonObject("job").has("request"))
       NativeBlueprints.cancel(t.getAsJsonObject("job").get("request").getAsString());
+    ClerkSources.cancelConstruction(w,t);
     t.remove("job");
     t.addProperty("layoutSeed", Integer.toUnsignedLong(w.random.nextInt()));
     t.addProperty("project", p.get("file").getAsString());
@@ -907,6 +908,7 @@ public final class SettlementRuntime {
       b.add("sourcePalette", template.get("sourcePalette").deepCopy());
     b.add("beds", template.get("beds").deepCopy());
     b.add("workplaces", template.get("workplaces").deepCopy());
+    if(template.has("herbalSites"))b.add("herbalSites",template.get("herbalSites").deepCopy());
     if (template.has("layoutSeed")) {
       b.add("layoutSeed", template.get("layoutSeed"));
       b.add("decorVersion", template.get("decorVersion"));
@@ -934,6 +936,7 @@ public final class SettlementRuntime {
     b.add("stocked", t.getAsJsonObject("job").get("stocked").deepCopy());
     b.add("palette", t.getAsJsonObject("job").get("palette").deepCopy());
     PublicSpaces.uniqueName(w,t,b);
+    ClerkSources.completeConstruction(t,b);
     t.getAsJsonArray("completed").add(b);
     if (NativeFactions.hostile(t)) {
       if (!t.has("stores")) t.add("stores", new JsonArray());

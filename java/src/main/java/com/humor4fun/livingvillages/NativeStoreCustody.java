@@ -27,6 +27,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   private final String id;
   private final CustodyJournal journal;
   private final CustodyJournal.IOHook hook;
+  private final TailorReturn.Authority playerReturn;
 
   public NativeStoreCustody(ServerWorld world, String id, CustodyJournal journal) {
     this(world, id, journal, (name, after) -> {});
@@ -34,10 +35,16 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   NativeStoreCustody(
       ServerWorld world, String id, CustodyJournal journal, CustodyJournal.IOHook hook) {
+    this(world, id, journal, hook, null);
+  }
+
+  NativeStoreCustody(ServerWorld world, String id, CustodyJournal journal,
+      CustodyJournal.IOHook hook, TailorReturn.Authority playerReturn) {
     this.hook = hook;
     this.world = world;
     this.id = id;
     this.journal = journal;
+    this.playerReturn = playerReturn;
   }
 
   public static void initialize() {
@@ -124,6 +131,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   static ItemStack payload(ServerWorld world, NbtCompound r) {
     BakerRecipe.validate(world, r);
+    ClerkRecipe.validate(world, r);
     var raw = r.getCompound("payload");
     var stack =
         ItemStack.fromNbt(world.getRegistryManager(), raw)
@@ -137,7 +145,7 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   }
 
   private String key(String side) {
-    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : side.equals("sortBase") ? "base" : "credit");
+    return id + "/" + (side.equals("source") ? "debit" : side.equals("remainder") ? "remainder" : side.equals("sortBase") ? "base" : side.equals(PantryRecovery.RETURN) ? "pantry-return" : "credit");
   }
 
   private NbtCompound receipts(BlockPos at) {
@@ -189,6 +197,14 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
   @Override
   public boolean beforeAdmission(String operation, NbtCompound r, boolean cancel, NativeCustody.Journal writer)
       throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery")) {
+      if(playerReturn!=null)playerReturn.require(id, r, cancel);
+      else TailorDelivery.arrival(world,r,cancel);
+    }
+    if (TailorCustodyProtocol.present(r) || HerbalRecipe.supports(r.getString("recipe"))) {
+      BakerRecipe.validate(world, r); // Whole-kit recipes have no legacy stack remainder.
+      return false;
+    }
     return r.contains("recipe") && BakerStoreCustody.advance(world, operation, r, cancel, writer, this);
   }
 
@@ -214,10 +230,15 @@ public final class NativeStoreCustody implements NativeCustody.Adapter {
 
   @Override
   public void admit(NbtCompound r) throws IOException {
+    if(TailorCustodyProtocol.present(r)&&r.contains("tailorDelivery")) {
+      if(playerReturn!=null)playerReturn.require(id, r, r.getBoolean("returning"));
+      else TailorDelivery.arrival(world,r,r.getBoolean("returning"));
+    }
     admitStack(r, "admission", credit(r));
   }
 
   private ItemStack credit(NbtCompound r) {
+    if(r.contains("clerk"))return ClerkRecipe.credit(world,r);
     return r.contains("recipe") ? BakerRecipe.credit(world, r) : StorekeeperMerge.cargo(world, this, r);
   }
 

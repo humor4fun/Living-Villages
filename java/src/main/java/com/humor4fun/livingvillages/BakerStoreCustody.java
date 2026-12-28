@@ -11,6 +11,7 @@ final class BakerStoreCustody {
   static boolean advance(ServerWorld w, String id, NbtCompound r, boolean cancel,
       NativeCustody.Journal journal, NativeStoreCustody adapter) throws IOException {
     BakerRecipe.validate(w, r);
+    if (BakeryBatchRecipe.supports(r.getString("recipe"))) return false;
     var original = NativeStoreCustody.payload(w, r);
     if (original.getCount() == 3) return false;
     String stage = r.getString("recipeStage");

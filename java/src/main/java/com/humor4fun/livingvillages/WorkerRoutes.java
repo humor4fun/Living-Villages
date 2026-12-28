@@ -189,16 +189,21 @@ public final class WorkerRoutes {
         throw new IllegalArgumentException(
             "Route changed or protected; preserve original blocks and stores");
     }
-    var changes = RouteInventoryPlan.plan(w, a, cost, !edits.isEmpty(), output, outputAt, slot);
     var state = SettlementState.get(w);
     var before = RoutePersistence.capture(state);
+    boolean initialReport=order.has("survey")&&text(order.getAsJsonObject("survey"),"stage").equals("preparing");
     JsonObject after;
+    int reportRevision=order.has("survey")?(order.getAsJsonObject("survey").has("reportRevision")?number(order.getAsJsonObject("survey"),"reportRevision"):0)+1:0;
     try {
       finish.run();
+      if(order.has("survey"))order.getAsJsonObject("survey").addProperty("reportRevision",reportRevision);
       after = RoutePersistence.capture(state);
     } finally {
       RoutePersistence.restore(state, before);
     }
+    String reportPayload=null;
+    if(order.has("survey"))reportPayload=ExplorerReport.encode(ExplorerReport.build(after.getAsJsonObject("routes").getAsJsonObject("trails").getAsJsonObject(text(order,"id")),w.getRegistryKey().getValue().toString()));
+    var changes=RouteInventoryPlan.plan(w,a,cost,!edits.isEmpty(),output,outputAt,slot,order.has("survey")?text(order,"id"):null,reportPayload,initialReport);
     try {
       var record =
           RouteJournal.prepare(RoutePersistence.disk(w), edits, before, after, text(order, "id"));
@@ -216,7 +221,7 @@ public final class WorkerRoutes {
   }
 
   static boolean ownsDuty(ServerWorld w, JsonObject town, WorkerEntity worker) {
-    if (reserved(w, worker.getUuidAsString())) return true;
+    if (reserved(w, worker.getUuidAsString()) || worker.role().equals("explorer") && ExplorerExpeditions.active(w,worker)!=null) return true;
     if (!worker.role().equals("road_builder") || NativeFactions.hostile(town)) return false;
     return rows(w, "roads").asList().stream()
             .anyMatch(e -> text(e.getAsJsonObject(), "staff").equals(worker.getUuidAsString()))
@@ -246,7 +251,7 @@ public final class WorkerRoutes {
       WorkerEngine.status(a, "Walking with the Pioneer team");
       return;
     }
-    if (a.role().equals("explorer")) explore(w, town, a);
+    if (a.role().equals("explorer")) ExplorerExpeditions.step(w, town, a);
     else if (a.role().equals("road_builder")) road(w, town, a);
     else WorkerEngine.status(a, "Use Routes to send this Pioneer to a marked survey site");
   }
@@ -1206,9 +1211,10 @@ public final class WorkerRoutes {
                     + (r.has("stage") ? " · " + r.get("stage") : "")),
             false);
       }
+    ExplorerExpeditions.show(p,town);
     p.sendMessage(
         Text.literal(
-            "Supply Explorer: shovel. Road Builder: shovel, pickaxe, cobblestone, oak logs. Pioneer"
+            "Supply Explorer: shovel, compass, writable book, 9 bread, 5 torches, paper and ink sac. Road Builder: shovel, pickaxe, cobblestone, oak logs. Pioneer"
                 + " kit: "
                 + RouteRules.KIT
                 + ". Assemble nearby Farmer, Lumberjack, Miner and Arborist. Use /livingvillages"

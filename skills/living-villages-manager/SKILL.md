@@ -25,6 +25,24 @@ transport contract's issue #243 section before use; do not adopt live before
 independent review, full exact-source validation and merge. Failed terminal
 metadata alone never means idle, stopped, task success or authorization.
 
+`archive` is the separate completed-worker action; read the transport contract's
+issue #291 section. Require explicit human manager authorization for the selected
+registry/socket/CWD/owner binding, a fresh operation UUID, exclusive **sender and
+executor** control, `--expected-terminal-turn` and exact positive
+`--expected-completed-at`. No message file is accepted. Only repeated unchanged
+exact idle or notLoaded runtime plus metadata-only newest **completed** turn,
+empty unloaded items and no observed selected-thread notification permit one
+`thread/archive` with only the selected UUID. Active/waiting/unknown, private
+in-progress, stale or unavailable metadata always stop. The existing shared lock
+and fsynced write-ahead ambiguity receipt precede delivery. Only `{}` is an ACK;
+`archived` records acknowledgement, not task success. Timeout/error/nonempty ACK
+stays ambiguous; never automatically retry, even with a new operation ID. The
+server may also archive spawned descendants; the helper does not enumerate them.
+Root verifies the ACK and separately owns any authorized Git/worktree cleanup.
+No filesystem cleanup, resume, interrupt, delete, unarchive, config override or
+global history is supported. Do not adopt live before independent review, full
+own/combined exact-source gates and normal merge.
+
 Keep the configured model, sandbox and approval reviewer. Start sends only thread ID, the authorized text and medium effort. The manager confirmed new CLI creation with `--approve-for-me` yielded `on-request` plus `auto_review`; continue that established route, never bypass flags or global configuration edits. Confirm effective `on-request` automatic review in the worker before protected Git/network work. If it unexpectedly remains `never`, stop and report the mismatch; do not weaken isolation.
 
 Read the private durable receipt after every mutation. `queued` means CLI-reported enqueue; `resumed` means loading was acknowledged and does not imply a new turn; `started` means a start acknowledgement; neither proves completed work. `ambiguous`, empty or interrupted receipts prohibit automatic resend, including with a new operation ID. Reconcile only the selected worker's source, PR and frozen test evidence, then obtain a fresh explicit manager decision before any further delivery. Do not use an app send-message call merely to acknowledge when that connector is stalled.

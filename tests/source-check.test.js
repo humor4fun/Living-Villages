@@ -58,6 +58,9 @@ test('Source gate defers only guide artifacts and retains source, manifest and c
   edit(runtime,s=>s+'\nconst invalid = ;\n',()=>rejects(/SyntaxError/));
   edit(runtime,s=>s+'\nimport {missing} from "./missing-source-check.js";\n',()=>rejects(/Missing import/));
   edit('packs/living_villages_bp/blocks/quarry.json',s=>{const block=JSON.parse(s);block['minecraft:block'].components['minecraft:geometry']='geometry.missing_source_check';return JSON.stringify(block);},()=>rejects(/Missing custom block geometry/));
+  edit('packs/living_villages_bp/blocks/hostile_spawn_site.json',s=>{const block=JSON.parse(s);block['minecraft:block'].description.states['living_villages:identity'].values.max=16;return JSON.stringify(block);},()=>rejects(/Block state .*must declare 1 to 16 values/));
+  edit('packs/living_villages_bp/blocks/hostile_spawn_site.json',s=>{const block=JSON.parse(s);block['minecraft:block'].description.states['living_villages:identity']=Array.from({length:17},(_,i)=>String(i));return JSON.stringify(block);},()=>rejects(/Block state .*must declare 1 to 16 values/));
+  edit('packs/living_villages_bp/recipes/light_paver.json',s=>{const recipe=JSON.parse(s);delete recipe['minecraft:recipe_shaped'].unlock;return JSON.stringify(recipe);},()=>rejects(/Modern crafting recipe requires unlock data/));
   const manifest='packs/living_villages_bp/manifest.json';
   edit(manifest,s=>{const m=JSON.parse(s);m.header.version=[999,0,0];return JSON.stringify(m);},()=>rejects(/deepStrictEqual/));
   edit(manifest,s=>{const m=JSON.parse(s);m.modules[0].uuid=m.header.uuid;return JSON.stringify(m);},()=>rejects(/Duplicate pack\/module UUID/));
@@ -77,17 +80,29 @@ test('Source fixture retains only registered authored illustration inputs in the
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'living-villages-authored-fixture-'));
  try{
   const {authored,assetInventory}=copySourceFixture(root);
+  // A future CLOSED registry entry must join the real source closure without a
+  // second hardcoded path edit. Mutate only this disposable source fixture.
+  const registry=path.join(root,'tools/guidebook/illustrations.mjs'),registered='guidebook/assets/fixture-registered.svg';
+  const registryText=fs.readFileSync(registry,'utf8'),opening='export const authoredIllustrations=Object.freeze([';
+  assert(registryText.includes(opening));
+  fs.writeFileSync(registry,registryText.replace(opening,opening+"\n Object.freeze({key:'fixture-registered',file:'fixture-registered.svg',source:'"+registered+"',kind:'schematic'}),"));
+  fs.writeFileSync(path.join(root,registered),'<svg xmlns="http://www.w3.org/2000/svg"><title>Source fixture</title></svg>');
+  const expected=[...authored,registered].sort();
   // Read the actual fixture's source closure. No cwd/argv mutation can leak into
   // the canonical serial runner while its next test module is importing.
   const {renderSourcePaths,renderSourceBytes}=await import(pathToFileURL(path.join(root,'tools/guidebook/data.mjs')).href);
-  assert.deepEqual(renderSourcePaths().filter(p=>p.startsWith('guidebook/assets/')),authored,'Render provenance includes precisely the registered authored assets');
-  assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),authored);
+  assert.deepEqual(renderSourcePaths().filter(p=>p.startsWith('guidebook/assets/')),expected,'Render provenance includes precisely registered authored assets');
+  assert(renderSourceBytes().length>0);assert.deepEqual(assetInventory(),expected);
+  const unregistered='guidebook/assets/fixture-unregistered.svg';fs.writeFileSync(path.join(root,unregistered),'<svg/>');
+  try{assert(!renderSourcePaths().includes(unregistered),'Unregistered SVGs are not source inputs');}
+  finally{fs.unlinkSync(path.join(root,unregistered));}
   for(const file of ['index.html','manifest.json','print-proof.json','Living-Villages-Field-Guide.pdf'])assert(!fs.existsSync(path.join(root,'guidebook',file)),file);
   // A registered authored input is required source, never deferred generated art.
-  for(const source of authored){
+  for(const source of expected){
    const input=path.join(root,source),bytes=fs.readFileSync(input);fs.unlinkSync(input);
-   try{assert.throws(()=>renderSourceBytes(),/ENOENT/,source);}finally{fs.writeFileSync(input,bytes);}
+   try{assert.throws(()=>renderSourceBytes(),error=>error.code==='ENOENT'&&error.path===input,'Missing registered source must fail: '+source);}
+   finally{fs.writeFileSync(input,bytes);}
   }
-  assert.deepEqual(assetInventory(),authored);
+  assert.deepEqual(assetInventory(),expected);
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
