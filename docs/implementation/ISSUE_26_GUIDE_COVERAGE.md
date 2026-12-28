@@ -65,3 +65,31 @@ flow containment. Preserve native original items, containers and unknown pending
 records. Old automatic water has no invented paid refund credit. The Java paid
 candidate still needs compilation, unit/server and recovery gates. Neither a
 coverage mapping nor a private diagnostic completes both-edition issue26.
+
+
+## Authored illustration binding follow-up
+
+The complete main-to-issue guide delta adds exactly one asset:
+`guidebook/assets/moat-request-boundary.svg`. Its existing bytes, caption and
+no-payment meaning are preserved. It is now an explicit sixth `schematic` entry
+in the closed `authoredIllustrations` registry; the five earlier entries and all
+verifier logic remain unchanged. The sole real figure carries its matching
+`data-diagram-key` and no biome badge. The existing `renderSourcePaths` consumes
+that registry, so the same asset also joins source fingerprints without a new
+renderer or generated output.
+
+The authored fortress regression exercises the actual mechanics page and rejects
+missing/foreign binding, a biome badge, an unknown SVG and a wrong file suffix.
+It also preserves the current no-payment caption and source fingerprint path.
+Existing test bodies/assertions remain intact. The full-delta audit caught the
+older fortress instruction's `dry ditch` phrase; the truthful new-commission
+sentence retains that description instead of weakening the old assertion.
+
+The remaining unchanged source-only contract was read through its end: command
+messages/catalogs, module/entity/recipe topics, anchors/lookups/contents, illustration
+source/badge rules, comparison models, building/job/room/special-role directories
+and cover/supply metadata. This repair changes no IDs, page order, lookups, source
+model recipes, biome badges or catalog counts. The static review found no further
+issue-added asset or affected lookup to register. This is a source audit, not
+execution of those checks or a guarantee that all runtime gates pass. All new-head
+tests/source/native gates remain **NOT_RUN**; rendered freshness remains paused.

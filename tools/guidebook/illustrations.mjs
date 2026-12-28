@@ -8,7 +8,8 @@ export const authoredIllustrations=Object.freeze([
  Object.freeze({key:'bath-recovery',file:'bath-recovery.svg',source:'guidebook/assets/bath-recovery.svg',kind:'schematic'}),
  Object.freeze({key:'gardener-plot',file:'gardener-plot.svg',source:'guidebook/assets/gardener-plot.svg',kind:'schematic'}),
  Object.freeze({key:'miller-flow',file:'miller-flow.svg',source:'guidebook/assets/miller-flow.svg',kind:'schematic'}),
- Object.freeze({key:'herbalist-orders',file:'herbalist-orders.svg',source:'guidebook/assets/herbalist-orders.svg',kind:'schematic'})
+ Object.freeze({key:'herbalist-orders',file:'herbalist-orders.svg',source:'guidebook/assets/herbalist-orders.svg',kind:'schematic'}),
+ Object.freeze({key:'moat-request-boundary',file:'moat-request-boundary.svg',source:'guidebook/assets/moat-request-boundary.svg',kind:'schematic'})
 ]);
 const diagrams=new Map(authoredIllustrations.map(s=>[s.key,s]));
 const keyOf=file=>file.replace(/^assets\//,'').replace(/\.(?:png|svg)$/,'');
