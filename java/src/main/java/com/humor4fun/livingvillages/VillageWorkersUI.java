@@ -157,6 +157,8 @@ public final class VillageWorkersUI {
         Text.literal("Service orders · /livingvillages bakerybread, bakerycookies, bakerypie, bakerycake <worker> <slot>: one coal plus recipe ingredients in a reusable shulker. Intact smoker required."), false);
     p.sendMessage(
         Text.literal("Service orders · Milling: 3 wheat → 3 flour. Bread: 3 wheat or 3 flour → 1 bread."), false);
+    link(p,"[Town Clerk ledger and shortages]","/livingvillages ledger");
+
     int n = 0;
     for (var o : ServiceEngine.orders(p.getServerWorld(), town)) {
       if(BakeryBatchRecipe.supports(o.get("service").getAsString()))p.sendMessage(Text.literal(BakeryBatchRecipe.description(o.get("service").getAsString())),false);
@@ -234,8 +236,7 @@ public final class VillageWorkersUI {
     if (archive) {
       if (!Set.of("completed", "cancelled").contains(o.get("state").getAsString()))
         throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
-      SettlementState.get(p.getServerWorld()).serviceOrders.remove(o);
-      SettlementState.get(p.getServerWorld()).checkpoint(p.getServerWorld());
+      ServiceEngine.archive(p.getServerWorld(),o);
     } else {
       if(o.get("service").getAsString().equals("household_pantry")){
         var retained=ServiceCustody.journal(p.getServerWorld()).get(id);
@@ -243,6 +244,7 @@ public final class VillageWorkersUI {
       }
       ServiceOrders.cancel(o, next -> ServiceEngine.save(p.getServerWorld(), next));
     }
+
     ServiceCustody.reconcile(p.getServerWorld());
     services(p, town);
   }

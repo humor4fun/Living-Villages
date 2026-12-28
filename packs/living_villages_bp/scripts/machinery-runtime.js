@@ -1,3 +1,4 @@
+import {machineSources} from './clerk-sources.js';
 import {pumpTier,pumpSpeed} from "./pump-tiers.js";
 import {createQuarryVisuals} from "./quarry-visuals.js";
 import {createPumpPackets} from "./pump-packets.js";
@@ -6,7 +7,7 @@ import {designMetadata} from "./design-metadata.js";
 const PREFIX="living_villages:machine_";
 const containers=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
 const machineId=(kind,at)=>PREFIX+(kind==="quarry" ? "q_" : "p_")+`${at.x}_${at.y}_${at.z}`;
-export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages,isRoadProtected=()=>false,inventoryLocked=()=>false}) {
+export function installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages,observeWork=()=>{},isRoadProtected=()=>false,inventoryLocked=()=>false}) {
   const clocks=new Map(),flights=new Map(),workFaces=new Map(),debits=new WeakSet();
   const records=new Map(),status=new Map(),forms=new Set(),links=new Map();let halted=false,loaded=false,qTurn=0,pTurn=0;
   const dim=()=>world.getDimension("overworld");
@@ -15,9 +16,9 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   const key=m=>machineId(m.kind,m.at);
   function put(m,patch={},config=false) {
     if(config&&m.kind==="quarry")clocks.set(key(m),system.currentTick);
-    const next={...m,...patch,rev:m.rev+(config ? 1 : 0)};validateMachine(next);
+    let next={...m,...patch,rev:m.rev+(config ? 1 : 0)};validateMachine(next);if(JSON.stringify(next).length>28000){const core={...next};for(const field of ['clerkSource','clerkGeneration','clerkMachineOutcome','clerkVillage','clerkWorker'])delete core[field];if(JSON.stringify(core).length>28000)throw Error("Machinery record is too large");next=core;}let events=[];try{let projected=next;if(!next.clerkGeneration){const n=world.getDynamicProperty("living_villages:clerkMachineSequence")??0;if(!Number.isSafeInteger(n)||n<0||n>=Number.MAX_SAFE_INTEGER)throw Error("Machine report identity unavailable");world.setDynamicProperty("living_villages:clerkMachineSequence",n+1);projected={...next,clerkGeneration:n+1};}const result=machineSources(m,projected),candidate={...projected,clerkSource:result.meta};if(JSON.stringify(candidate).length<=28000){next=candidate;events=result.events;}}catch{/* Source stays authoritative when reporting is unavailable. */}
     const raw=JSON.stringify(next);if(raw.length>28000)throw new Error("Machinery record is too large");
-    world.setDynamicProperty(key(m),raw);Object.assign(m,next);records.set(key(m),m);return m;
+    world.setDynamicProperty(key(m),raw);Object.assign(m,next);records.set(key(m),m);try{observeWork(m,events);}catch{}return m;
   }
   const visuals=createQuarryVisuals({world,system});
   const resetClock=m=>clocks.set(key(m),system.currentTick);
@@ -28,7 +29,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
     if(item&&item.typeId!==DRILL_BIT)throw Error("Upgrade slot 1 needs Upgrade Drill Bits or must be empty");
     return item?.amount??0;
   }
-  function remove(m){visuals.clear(key(m));clocks.delete(key(m));flights.delete(key(m));world.setDynamicProperty(key(m),undefined);records.delete(key(m));status.delete(key(m));}
+  function remove(m){try{observeWork(m,m.clerkSource?machineSources(m,m).events:[]);}catch{}visuals.clear(key(m));clocks.delete(key(m));flights.delete(key(m));world.setDynamicProperty(key(m),undefined);records.delete(key(m));status.delete(key(m));}
   function get(kind,at,create=false) {
     const id=machineId(kind,at);if(records.has(id))return records.get(id);if(!create)return;
     if([...records.values()].filter(m=>m.kind===kind).length>=LIMITS[kind==="quarry" ? "quarries" : "pumps"])throw new Error("World machinery limit reached");
@@ -114,7 +115,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
       if(age<5){status.set(key(m),"Lifting native harvest");return;}
     }
     applyChanges(fuel,t.fuel);applyChanges(output,t.output);
-    put(m,{cursor:t.nextCursor,fuelCredit:t.credit,pending:null,running:m.running && read(m.at)?.typeId===MACHINE.quarry});
+    put(m,{cursor:t.nextCursor,fuelCredit:t.credit,pending:null,clerkMachineOutcome:{state:"committed",id:m.clerkSource?.active?.pending?.id},running:m.running && read(m.at)?.typeId===MACHINE.quarry});
     flights.delete(key(m));workFaces.delete(key(m));resetClock(m);
     try {dim().playSound("dig.stone",t.at);}catch{/* Cosmetic only. */}
   }
@@ -181,6 +182,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   }
   function tick(includePumps=true,includeQuarries=true) {
     if(halted || !loaded)return;
+    if(system.currentTick%20===0)for(const m of records.values())try{if(m.clerkSource)observeWork(m,machineSources(m,m).events);}catch{}
     if(includePumps)for(const m of records.values())if(m.kind==="pump")pumpVisual(m,m.packet||m.running?"waiting":"idle");
     for(const m of records.values())if(m.kind==="quarry"&&(!active(m)||!m.running&&!m.pending)){resetClock(m);visuals.clear(key(m));}
     for(const m of records.values())if(!m.pending && !m.packet && active(m)) {
@@ -292,7 +294,7 @@ export function installMachinery({world,system,ItemStack,BlockPermutation,Action
   system.run(()=>{
     try {
       for(const id of world.getDynamicPropertyIds().filter(id=>id.startsWith(PREFIX))) {
-        const m=validateMachine(JSON.parse(world.getDynamicProperty(id)));if(key(m)!==id)throw new Error("Machine save key mismatch");records.set(id,m);resetClock(m);
+        const m=validateMachine(JSON.parse(world.getDynamicProperty(id)));if(key(m)!==id)throw new Error("Machine save key mismatch");records.set(id,m);resetClock(m);try{observeWork(m,m.clerkSource?machineSources(m,m).events:[]);}catch{}
       }
       for(const kind of ["quarry","pump"])if([...records.values()].filter(m=>m.kind===kind).length>LIMITS[kind==="quarry" ? "quarries" : "pumps"])throw new Error("Too many saved machines");
       loaded=true;

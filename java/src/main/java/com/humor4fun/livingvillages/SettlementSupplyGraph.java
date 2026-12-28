@@ -171,6 +171,7 @@ public final class SettlementSupplyGraph {
       if(intact)equipmentMembers.computeIfAbsent("equipment:workstation:"+role,k->new HashSet<>()).add(Long.toString(worker.work.getLong("station")));
       boolean stock=intact&&worker.getOffers().stream().anyMatch(offer->!offer.isDisabled());
       service(s,"service:trade:"+role,stock,intact?"Native shop stock exhausted; restocking and payment remain native trade checks.":"Needs an intact assigned workstation.",uuid,null);
+      if(role.equals("clerk")){boolean operational=false;String reason=null;try{ClerkService.ready(world,town,worker);operational=true;}catch(RuntimeException ex){reason=ex.getMessage();}service(s,"service:clerk_records",operational,reason,uuid,null);}
       if(role.equals("storekeeper")){
         boolean operational=false;String reason=null;
         try { StorekeeperService.ready(world,town,worker);operational=true; }

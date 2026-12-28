@@ -84,10 +84,10 @@ export function clinicDestination(v,destination,read,entity){
  }
  throw Error('Link a public clinic chest/barrel within eight blocks of an intact treatment station attended by a living Healer');
 }
-export function herbalContext({v,job,actor,read,go,now,o,entity}){
+export function herbalContext({v,job,actor,read,go,now,o,entity,reportOnly=false}){
  if(!actor?.isValid||(actor.getComponent('minecraft:health')?.currentValue??0)<=0)throw Error('Load the living Herbalist');
  const {at,stand}=herbalStation(v,job,read);clinicDestination(v,o.destination,read,entity);
- if(workerDistance(actor.location,stand)>3){go(job,actor,stand,now);throw Error('Herbalist walking to preparation station');}
+ if(workerDistance(actor.location,stand)>3){if(!reportOnly)go(job,actor,stand,now);throw Error(reportOnly?'Herbalist must reach the preparation station':'Herbalist walking to preparation station');}
  if([o.source,o.destination].some(p=>workerDistance(actor.location,p)>8))throw Error('Keep input and clinic output within eight blocks of attended Herbalist');
  return at;
 }

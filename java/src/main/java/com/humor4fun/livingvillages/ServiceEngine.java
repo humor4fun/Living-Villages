@@ -26,9 +26,20 @@ public final class ServiceEngine {
       if (supported(state.serviceOrders.get(i))
           && state.serviceOrders.get(i).getAsJsonObject().get("id").equals(order.get("id")))
         index = i;
+    if(index<0&&Set.of("completed","cancelled").contains(order.get("state").getAsString())&&!order.has("clerkAudit"))throw new IllegalArgumentException("Finished order lacks its original source receipt; do not recreate archived work");
+    // Preserve the existing live order reference; audit metadata shares its saved image.
+    if(index>=0){var previous=state.serviceOrders.get(index).getAsJsonObject();if(previous.has("clerkAudit"))order.add("clerkAudit",previous.get("clerkAudit").deepCopy());}
     if (index < 0) state.serviceOrders.add(order);
     else state.serviceOrders.set(index, order);
+    try{ClerkEvents.capture(w,order);}catch(RuntimeException ex){LivingVillages.LOGGER.warn("Order retained for audit recovery; native goods unchanged",ex);}
     state.checkpoint(w);
+  }
+
+  static void archive(ServerWorld w,JsonObject requested){
+    var state=SettlementState.get(w);var order=state.serviceOrders.asList().stream().filter(ServiceEngine::supported).map(JsonElement::getAsJsonObject).filter(o->o.get("id").equals(requested.get("id"))).findFirst().orElseThrow(()->new IllegalArgumentException("Unknown service order"));
+    if(!Set.of("completed","cancelled").contains(order.get("state").getAsString()))throw new IllegalArgumentException("Only completed or cancelled orders can be archived");
+    ClerkEvents.capture(w,order); // Same saved image retains the event before removing source detail.
+    state.serviceOrders.remove(order);state.checkpoint(w);
   }
 
   public static List<JsonObject> orders(ServerWorld w, JsonObject town) {
@@ -73,14 +84,23 @@ public final class ServiceEngine {
     return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,null);
   }
   static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery){
-    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service) && !HerbalRecipe.supports(service) && !service.equals(TailorRecipe.ID)
+    return enqueue(w,town,staff,slot,service,source,destination,gardenDemand,commission,delivery,null);
+  }
+  static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,String clerkText){
+    return enqueue(w,town,staff,slot,service,source,destination,false,null,null,clerkText);
+  }
+  private static JsonObject enqueue(ServerWorld w,JsonObject town,WorkerEntity staff,int slot,String service,BlockPos source,BlockPos destination,boolean gardenDemand,JsonObject commission,JsonObject delivery,String clerkText){
+    if (!Set.of("native_delivery", "storekeeper_sort").contains(service) && !BakerRecipe.service(service) && !HerbalRecipe.supports(service) && !service.equals(TailorRecipe.ID) && !service.equals(ClerkRecipe.ID)
         || BakerRecipe.service(service) && !service.equals(BakerRecipe.MILL) && !staff.role().equals("baker")
         || service.equals(BakerRecipe.MILL) && !staff.role().equals("miller")
         || HerbalRecipe.supports(service) && !staff.role().equals("herbalist")
         || service.equals(TailorRecipe.ID) && !staff.role().equals("tailor")
-        || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper"))
+        || service.equals("storekeeper_sort") && !staff.role().equals("storekeeper")
+        || service.equals(ClerkRecipe.ID) && !staff.role().equals("clerk"))
       throw new IllegalArgumentException("Choose assigned staff for the selected service");
     if(service.equals(TailorRecipe.ID)){var check=new JsonObject();check.add("commission",commission);TailorRecipe.design(check);}
+    if(service.equals(ClerkRecipe.ID)){ClerkService.ready(w,town,staff);ClerkRecipe.lines("issued:9223372036854775807",clerkText);}
+
     ServiceCustody.journal(
         w); // Surface unavailable/corrupt native custody before accepting more work.
     if (SettlementState.get(w).serviceOrders.size() >= 256)
@@ -127,6 +147,7 @@ public final class ServiceEngine {
     o.addProperty("progress", 0);
     o.addProperty("state", "queued");
     o.addProperty("reason", "Waiting for assigned staff");
+    if(service.equals(ClerkRecipe.ID))o.addProperty("clerkText",clerkText);
     save(w, o);
     return o;
   }
@@ -207,23 +228,33 @@ public final class ServiceEngine {
     throw new IllegalArgumentException("Output storage full; paid goods will not be recreated");
   }
 
-  public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) {
+  public static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o) { return prepare(w,o,false); }
+
+  /** Same current recipe/attendance checks, without dispatch or native admission. */
+  static void diagnose(ServerWorld w, JsonObject o) {
+    ready(w,o);prepare(w,o,true).attend().run();
+  }
+
+  private static ServiceOrders.Plan prepare(ServerWorld w, JsonObject o, boolean reportOnly) {
     var staff = (WorkerEntity) w.getEntity(UUID.fromString(o.get("staff").getAsString()));
     var source = BlockPos.fromLong(o.get("source").getAsLong());
     var destination = BlockPos.fromLong(o.get("destination").getAsLong());
     if (o.has("gardenDemand") && o.get("gardenDemand").getAsBoolean())
       ServiceCustody.requireGardenDestinationIdle(w, destination);
     if (o.get("service").getAsString().equals("storekeeper_sort")) {
-      var move = StorekeeperService.validate(w, o, staff);
+      var move = StorekeeperService.validate(w, o, staff, reportOnly);
       if(move==null)throw new IllegalArgumentException("Storekeeper is walking to the assigned station; no goods extracted");
       return new ServiceOrders.Plan(
           move.output(), () -> ServiceCustody.begin(w, o, move.output()), true);
     }
+    boolean clerk=o.get("service").getAsString().equals(ClerkRecipe.ID);
+    if(clerk)ClerkService.ready(w,o);
     boolean tailor=o.get("service").getAsString().equals(TailorRecipe.ID);
     boolean herbal = HerbalRecipe.supports(o.get("service").getAsString());
     boolean bakery = BakerRecipe.service(o.get("service").getAsString()) || herbal;
     var from = store(w, source, staff, !(bakery||tailor));
     var to = store(w, destination, staff, !(bakery||tailor));
+
     // Double chest instances are wrappers; adjacent halves are conservatively aliases.
     if (source.equals(destination)
         || from == to
@@ -254,13 +285,16 @@ public final class ServiceEngine {
     if (!BakerRecipe.service(o.get("service").getAsString()) && from.getStack(input).getCount() > to.getMaxCount(from.getStack(input)))
       throw new IllegalArgumentException(
           "Native stack exceeds output capacity; original remains in source");
+    if(clerk)ClerkRecipe.paid(from.getStack(input),o.get("id").getAsString(),o.get("clerkText").getAsString());
     if (!ServiceCustody.issued(ServiceCustody.journal(w), o))
       throw new IllegalArgumentException(
           "Legacy/unissued or retired order cannot debit; archive/cancel and create a new order");
     int reserved = output;
     return new ServiceOrders.Plan(output, () -> ServiceCustody.begin(w, o, reserved), true, () -> {
-      if(tailor){TailorService.ready(w,o,false);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
-      if (bakery) { if(herbal) HerbalistService.ready(w,o,false); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,false,true); else BakerService.ready(w, o, false); store(w, source, staff); store(w, destination, staff); }
+      if(clerk)ClerkService.ready(w,o);
+      if(tailor){TailorService.ready(w,o,reportOnly);store(w,source,staff);if(o.has("delivery")){TailorDelivery.resolve(w,o);store(w,destination,staff,false);}else store(w,destination,staff);}
+      if (bakery) { if(herbal) HerbalistService.ready(w,o,reportOnly); else if(o.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,o,reportOnly,true); else BakerService.ready(w, o, reportOnly); store(w, source, staff); store(w, destination, staff); }
+
     });
   }
 
@@ -305,6 +339,7 @@ public final class ServiceEngine {
             .filter(o -> !ServiceOrders.TERMINAL.contains(o.get("state").getAsString()))
             .filter(o -> journal.get(o.get("id").getAsString()) == null)
             .toList();
+    ClerkService.tick(w);
     if (active.isEmpty()) return;
     var o = active.get(Math.floorMod((int) (w.getTime() / 20), active.size()));
     if (o.get("version").getAsInt() == 2 && !journal.reserved(o.get("id").getAsString())) {

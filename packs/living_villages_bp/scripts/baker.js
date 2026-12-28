@@ -4,7 +4,7 @@ import {workerDistance} from './worker-catalog.js';
 
 export {prepareBread} from './baker-custody.js';
 
-export function bakerContext({v,r,actor,read,job,go,now,heat=false}){
+export function bakerContext({v,r,actor,read,job,go,now,heat=false,reportOnly=false}){
  if(r?.role!=='baker'||!r.home||!r.work)throw Error('Assign a housed Baker to a bakery workplace');
  const home=housingSlots(v.completed).find(h=>h.building===r.home.building&&String(h.bed)===String(r.home.bed));
  const bed=home&&{x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};
@@ -21,6 +21,6 @@ export function bakerContext({v,r,actor,read,job,go,now,heat=false}){
   if(!oven)throw Error('Restore/load a smoker within four blocks of the assigned bakery workstation');
  }
  // Readiness first checks ingredients and output in the adapter. Only then walk.
- if(workerDistance(actor.location,stand)>3){go(job,actor,stand,now);throw Error('Baker walking to the reserved bread workstation');}
+ if(workerDistance(actor.location,stand)>3){if(!reportOnly)go(job,actor,stand,now);throw Error(reportOnly?'Baker must reach the reserved bread workstation':'Baker walking to the reserved bread workstation');}
  return at;
 }

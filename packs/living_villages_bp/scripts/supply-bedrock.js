@@ -1,7 +1,9 @@
 import {gardenStation,GARDEN_PLANTS} from './gardener.js';
+import {clerkContext} from './clerk.js';
 import {processingStock} from './miller-plan.js';
 import {storekeeperStation} from './storekeeper.js';
 import {pantryHome} from './household-pantry.js';
+
 
 import {farmerHoused} from './farmer-plan.js';
 import {CROP} from './worker-catalog.js';
@@ -49,7 +51,9 @@ export function observeBedrockSupply(v,{world,read,workforce,caravans,ItemStack,
    }catch(e){reason=e.message;}
    service('service:gardener_orders',!reason,reason,r.id);
   }
+  if(r.role==='clerk'){let ready=false,reason;try{if(!workforce.config(v).enabled)throw Error('Enable settlement work at the Mayor');clerkContext({v,r,actor:e,read});ready=true;}catch(error){reason=String(error.message??error);}service('service:clerk_records',ready,reason,r.id);}
   if(r.role==='miller'||r.role==='baker')for(const recipe of r.role==='miller'?['miller_flour']:['baker_bread','baker_flour']){const observed=workforce.processingObservation?.(v,r,recipe)??{ready:false,reason:'No processing observation'};const site=v.completed.find(b=>key(b)===r.work?.building),building=site?key(site)+':'+site.origin.x+','+site.origin.y+','+site.origin.z:undefined;service('service:'+recipe,observed.ready,observed.reason,r.id,building);if(recipe==='miller_flour')service('service:windmill_flour',observed.ready,observed.reason,r.id,building);if(recipe==='baker_bread')service('service:bakery_bread',observed.ready,observed.reason,r.id,building);}
+
   if(r.role==='storekeeper'){
    let ready=false,reason='Needs housed staff at an intact assigned station and explicit public links';
    try{workforce.stockReady(v,r,e);ready=workforce.config(v).public.length>0;}catch(error){reason=String(error.message??error);}

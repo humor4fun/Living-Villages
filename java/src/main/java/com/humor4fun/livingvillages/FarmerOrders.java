@@ -44,7 +44,7 @@ public final class FarmerOrders {
   private static final Map<ServerWorld,Integer> RECOVERY_CURSOR=new WeakHashMap<>();
   static void recoverOwned(ServerWorld w,String owner,BlockPos site) {
     if(!w.isChunkLoaded(site))return; // Never force-load an absent owner or field.
-    var entry=FarmerFieldCustody.get(w,site,owner);if(!entry.contains("pending"))return;
+    var entry=FarmerFieldCustody.get(w,site,owner);ClerkSources.field(w,owner,entry);if(!entry.contains("pending"))return;
     try{FarmerFieldCustody.recover(w,site,owner,entry,(name,post)->{});}
     catch(IOException ex){throw new IllegalArgumentException("Retained field custody needs storage repair",ex);}
   }

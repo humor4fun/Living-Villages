@@ -72,6 +72,8 @@ public final class ServiceOrders {
     if(o.has("customer") && text(o,"customer").length()>64)throw new IllegalArgumentException("Invalid service customer");
     for (String key : Set.of("village", "staff", "role", "service", "reason")) text(o, key);
     if(o.get("service").getAsString().equals(BakerRecipe.MILL))for(String key:Set.of("seedReserve","grainReserve","flourTarget"))MillerPlan.count(o,key,key.equals("flourTarget")?64:16);
+    if(text(o,"service").equals(ClerkRecipe.ID))ClerkRecipe.lines(text(o,"id"),text(o,"clerkText"));
+
     return o;
   }
 
@@ -94,6 +96,7 @@ public final class ServiceOrders {
         NativeCatalog.index()
             .getAsJsonObject("services")
             .getAsJsonObject(o.get("service").getAsString());
+    if(o.get("service").getAsString().equals(ClerkRecipe.ID)){definition=new JsonObject();definition.addProperty("version",1);definition.addProperty("steps",2);}
     if (definition == null
         || definition.get("version").getAsLong() != o.get("definition").getAsLong())
       return write(o, save, "paused", "Service definition unavailable; supplies untouched");

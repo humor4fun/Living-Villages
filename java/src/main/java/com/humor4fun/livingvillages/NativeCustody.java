@@ -52,6 +52,8 @@ public final class NativeCustody {
     BakerCustodyProtocol.require(r);
     if(r.contains("pantryLeg"))PantryCustody.validate(r);
     TailorCustodyProtocol.require(r);
+    ClerkRecipe.require(r);
+
     for (String side : new String[] {"source", "destination"}) requireAddress(r.getCompound(side));
     if (!Set.of("done", "aborted").contains(r.getString("phase")) && !r.contains("payload", 10))
       throw new IllegalStateException("Missing exact native payload; preserve record");
@@ -90,6 +92,7 @@ public final class NativeCustody {
     next.putString("phase", phase);
     if (Set.of("done", "aborted").contains(phase)) {
       next.remove("payload");
+      next.remove("clerkOutput");
       if (next.contains("recipe")) {
         next.remove("inputSnapshot");
         next.remove("creditPayload");

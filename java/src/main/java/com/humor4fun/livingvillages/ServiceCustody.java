@@ -141,11 +141,13 @@ final class ServiceCustody {
         if(order.get("service").getAsString().equals(BakerRecipe.MILL)) MillerService.ready(w,order,true,true); else BakerService.ready(w, order, true);
         BakerRecipe.prepareBatch(w, record, order.get("service").getAsString());
       }
+      if(order.get("service").getAsString().equals(ClerkRecipe.ID)){ServiceEngine.ready(w,order);ClerkService.ready(w,order);ClerkRecipe.prepare(w,record,id,order.get("clerkText").getAsString());}
       if(HerbalRecipe.supports(order.get("service").getAsString())){
         ServiceEngine.ready(w,order);HerbalistService.ready(w,order,true);
         HerbalRecipe.prepare(w,record,order.get("service").getAsString());
       }
       if(order.get("service").getAsString().equals(TailorRecipe.ID)){ServiceEngine.ready(w,order);TailorService.ready(w,order,true);TailorRecipe.prepare(w,record,order);}
+
       NativeCustody.begin(id, record, journal::put, adapter);
     } catch (IOException ex) {
       throw fail(w, ex);
@@ -221,6 +223,10 @@ final class ServiceCustody {
             // the same attendance check still gates publishing retained flour.
             if(TailorCustodyProtocol.present(r)){if(!r.contains("tailorDelivery"))TailorService.ready(w,order,true);} else if(HerbalRecipe.supports(r.getString("recipe"))) HerbalistService.ready(w,order,false); else if(r.getString("recipe").equals(BakerRecipe.MILL)) MillerService.ready(w,order,false,false); else BakerService.ready(w, order, true);
           }
+          if(r.contains("clerk")&&r.getString("phase").equals("owned")&&!r.getBoolean("returning")&&!(order!=null&&order.has("cancelRequested")&&order.get("cancelRequested").getAsBoolean())){
+            if(order==null)throw new IllegalArgumentException("Clerk order missing; preserve custody and restore the order or cancel");
+            ServiceEngine.ready(w,order);ClerkService.ready(w,order);
+          }
           NativeCustody.recover(
               id,
               r,
@@ -255,7 +261,8 @@ final class ServiceCustody {
             r.getBoolean("returning") ? "cancelled" : "completed",
             r.getBoolean("returning")
                 ? "Native stack returned with checked physical receipt"
-                : TailorCustodyProtocol.present(r) ? TailorRecipe.design(r).receipt()+(r.contains("tailorDelivery")?"; delivered to selected "+r.getCompound("tailorDelivery").getString("kind")+" at "+BlockPos.fromLong(r.getCompound("tailorDelivery").getLong("at")).toShortString():"; legacy local output")+"; checked native receipt" : HerbalRecipe.supports(r.getString("recipe")) ? "Clinic demand fulfilled: paid native recipe kit delivered; checked receipt" : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+                : r.contains("clerk") ? "Writing supplies paid; ledger copy bundle delivered; checked receipt" : TailorCustodyProtocol.present(r) ? TailorRecipe.design(r).receipt()+(r.contains("tailorDelivery")?"; delivered to selected "+r.getCompound("tailorDelivery").getString("kind")+" at "+BlockPos.fromLong(r.getCompound("tailorDelivery").getLong("at")).toShortString():"; legacy local output")+"; checked native receipt" : HerbalRecipe.supports(r.getString("recipe")) ? "Clinic demand fulfilled: paid native recipe kit delivered; checked receipt" : r.contains("recipe") ? "Processing completed: exact recipe paid and output delivered; checked receipt" : "Delivered one whole native stack; physical receipt confirmed");
+
       else if (r.getString("phase").equals("aborted"))
         status(
             w,

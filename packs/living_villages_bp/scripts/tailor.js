@@ -77,7 +77,7 @@ export function prepareTextile({o,from,to,slot,ready,...api}){
  if(typeof from.moveItem!=='function')throw Error('Native bundle movement unavailable; supplies untouched');
  return {reservation:{slot},commit(){ready();if(to.getItem(slot))throw Error('Output slot changed; supplies untouched');const paid=textilePackage(o,from.getItem(o.slot),api);from.setItem(o.slot,paid);if(o.delivery)return {state:'prepared',reason:'Paid native carrier awaits pickup'};return recoverTextile(o,{from,to,validate:ready});}};
 }
-export function tailorContext({v,r,actor,read,job,go,now}){
+export function tailorContext({v,r,actor,read,job,go,now,reportOnly=false}){
  if(r?.role!=='tailor'||!r.home||!r.work)throw Error('Assign a living housed Tailor to a loom');
  const home=housingSlots(v.completed).find(h=>h.building===r.home.building&&String(h.bed)===String(r.home.bed));
  const bed=home&&{x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};
@@ -87,5 +87,5 @@ export function tailorContext({v,r,actor,read,job,go,now}){
  const at={x:b.origin.x+s.station.x,y:b.origin.y+s.station.y,z:b.origin.z+s.station.z},stand={x:b.origin.x+s.x,y:b.origin.y+s.y,z:b.origin.z+s.z};
  if(read(at)?.typeId!=='minecraft:loom')throw Error('Restore/load the assigned loom');
  if(!read(stand)?.isAir||!read({...stand,y:stand.y+1})?.isAir||!hasStandingSupport(read({...stand,y:stand.y-1})))throw Error('Clear the loom standing space');
- if(workerDistance(actor.location,stand)>3){go(job,actor,stand,now);throw Error('Tailor walking to the loom');}return at;
+ if(workerDistance(actor.location,stand)>3){if(!reportOnly)go(job,actor,stand,now);throw Error(reportOnly?'Tailor must reach the loom':'Tailor walking to the loom');}return at;
 }
