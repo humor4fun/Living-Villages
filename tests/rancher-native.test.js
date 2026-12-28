@@ -118,10 +118,10 @@ test('Rancher native port: original authorizer can release missing drop claims w
 
 test('Rancher UI port: original herd recovery survives removal of dead staff from the living roster',async()=>{
  const s=fixture(),id=s.register();s.rancher.order(s.player,id,'eggs',1);const item=s.drop(s.animals[0].id);s.rancher.step({id:s.actor.id},s.v,s.actor,0);assert(s.pickup(id,item));s.cart.isValid=false;s.actor.isValid=false;s.after.entityDie.emit({deadEntity:s.actor});s.v.residents=[];
- const replacement=s.dimension.spawnEntity('minecraft:chest_minecart',{x:4,y:64,z:5}),answers=[11,0,2],titles=[];
- class Form{title(t){titles.push(t);return this;}body(){return this;}button(){return this;}async show(){return {canceled:false,selection:answers.shift()};}}
+ const replacement=s.dimension.spawnEntity('minecraft:chest_minecart',{x:4,y:64,z:5}),answers=['Rancher herds / recovery after staff loss',0,2],titles=[],menus=[];
+ class Form{constructor(){this.buttons=[];}title(t){titles.push(t);return this;}body(){return this;}button(label){this.buttons.push(label);return this;}async show(){menus.push([...this.buttons]);const answer=answers.shift(),selection=typeof answer==='string'?this.buttons.indexOf(answer):answer;assert(selection>=0,'Requested recovery control is present');return {canceled:false,selection};}}
  s.player.sendMessage=()=>{};const workforce={rancher:s.rancher,refreshBudget:()=>{},isDisabled:()=>false,config:()=>({enabled:true,automatic:false,quarryLicense:false})};
- const ui=createWorkforceUI({world:s.world,system:{},ActionFormData:Form,ModalFormData:Form,workforce,getVillages:()=>[s.v]});await ui.menu(s.player,s.v);assert.equal(answers.length,0);assert(titles.some(t=>t.includes('retained cargo')));s.rancher.reconcile();assert.equal(replacement.inventory.slots.size,1);assert.equal(s.rancher.records.get(id).recipient,replacement.id);
+ const ui=createWorkforceUI({world:s.world,system:{},ActionFormData:Form,ModalFormData:Form,workforce,getVillages:()=>[s.v]});await ui.menu(s.player,s.v);assert.equal(answers.length,0);assert(menus[0].includes('Household pantries / food orders'));assert(menus[0].includes('Town Clerk ledger and shortages'));assert(titles.some(t=>t.includes('retained cargo')));s.rancher.reconcile();assert.equal(replacement.inventory.slots.size,1);assert.equal(s.rancher.records.get(id).recipient,replacement.id);
 });
 
 for(const after of [false,true])test('Rancher native port: authoritative owner journal tolerates '+(after?'after':'before')+' native property-write failure without recreating cargo',()=>{
