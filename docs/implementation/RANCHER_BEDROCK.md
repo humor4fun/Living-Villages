@@ -308,3 +308,14 @@ cannot identify the cause or establish native acceptance. Custody exceptions now
 include the scalar conditions, original sheep identity, total event counts and
 at most eight spawn/drop summaries. All rejection predicates remain unchanged;
 no diagnostic observation authorizes production output credit.
+
+
+Exact `e9a349f6` raw failure evidence identifies the original fixture sheep's own
+`Spawned` event as interference: its ID equals the deliberately created sheep.
+The bounded observations recorded two black wool in the receiver and zero
+foreign, loose or in-transit items; no source drop event was recorded. The
+fixture now recognizes at most one `Spawned` event for that exact original sheep.
+A duplicate, foreign identity, wrong species, missing identity or different
+initialization cause still flags interference. This recognizes fixture setup;
+it does not prove an animal-to-item source relationship or authorize production
+credit. The corrected native diagnostic has not yet run on this source.

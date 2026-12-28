@@ -86,3 +86,14 @@ test('Rancher diagnostic custody failure retains bounded actual predicates and o
  const facts={sourceOnlyTool:true,baselineItems:0,baselineCargo:0,baselineDamage:17,sheared:true,damage:18,metadata:true,interference:true,foreignItems:0,looseItems:0,hopperItems:0,receivedWool:2,animal:'original-sheep',nativeSpawnTrace:Array.from({length:64},(_,i)=>({id:'spawn-'+i})),nativeDropTrace:Array.from({length:64},(_,i)=>({source:'source-'+i,items:Array.from({length:64},(_,j)=>({id:'item-'+j}))}))};
  assert.throws(()=>assessDiagnostic(facts),error=>{const detail=JSON.parse(error.message.slice(error.message.indexOf('{')));assert.equal(detail.interference,true);assert.equal(detail.receivedWool,2);assert.equal(detail.animal,'original-sheep');assert.equal(detail.spawnCount,64);assert.equal(detail.spawns.length,8);assert.equal(detail.spawns[0].id,'spawn-0');assert.equal(detail.dropCount,64);assert.equal(detail.drops.length,8);assert.equal(detail.drops[0].itemCount,64);assert.equal(detail.drops[0].items.length,8);return true;});
 });
+
+
+test('Rancher diagnostic exempts only one original fixture sheep spawn and retains foreign interference',async()=>{
+ const {classifySpawn}=await moduleAt('shear-diagnostic',{world:{},system:{},ItemStack:class{},BlockPermutation:{}});
+ const own={id:'original-sheep',type:'minecraft:sheep',cause:'Spawned'};
+ assert.equal(classifySpawn(own,'original-sheep',false),'fixture');
+ assert.equal(classifySpawn(own,'original-sheep',true),'foreign');
+ assert.equal(classifySpawn(own,undefined,false),'foreign');
+ for(const patch of [{id:'foreign-sheep'},{type:'minecraft:cow'},{cause:'Loaded'},{cause:'Born'},{cause:undefined}])assert.equal(classifySpawn({...own,...patch},'original-sheep',false),'foreign');
+ assert.equal(classifySpawn({id:'native-wool',type:'minecraft:item',cause:'Spawned'},'original-sheep',true),'item');
+});

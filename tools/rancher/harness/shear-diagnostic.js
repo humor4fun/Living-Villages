@@ -29,6 +29,12 @@ export function observeTool(container,stage){
   return {type:item.typeId,amount:item.amount,damage,name,lore};
  }catch(error){throw Error(stage+': native tool observation failed: '+String(error));}
 }
+// This exemption identifies only the entity deliberately created by this
+// fixture. It establishes no relationship between that animal and item drops.
+export function classifySpawn(row,originalId,originalSeen){
+ if(row.type==='minecraft:item')return 'item';
+ return !originalSeen&&typeof originalId==='string'&&row.id===originalId&&row.type==='minecraft:sheep'&&row.cause==='Spawned'?'fixture':'foreign';
+}
 export async function run(probe){await probe.case('shear_custody_diagnostic',async()=>{
  const d=world.getDimension('overworld'),positions=[];d.runCommand('tickingarea add circle 8 80 8 1 lv_probe_fixture true');
  for(let x=6;x<=11;x++)for(let z=6;z<=10;z++)positions.push({x,y:78,z});
@@ -48,8 +54,8 @@ export async function run(probe){await probe.case('shear_custody_diagnostic',asy
  // Empty native action negative control. No sheep exists during this pulse.
  await pulse();const baselineItems=nearby().length,baselineCargo=slots(to).length+slots(via).length,baselineDamage=observeTool(source,'empty-control').damage;
  if(baselineItems||baselineCargo||baselineDamage!==17)throw Error('empty control contaminated before sheep action');
- const trace=[],drops=[],timeline=[];let interference=false,animal,observing=false;
- const spawn=event=>{const e=event.entity;if(!observing)return;if(trace.length>=64){interference=true;return;}try{const p=e.location;if(p.x<5||p.x>12||p.z<5||p.z>12||p.y<77||p.y>84)return;const s=e.getComponent('minecraft:item')?.itemStack;trace.push({tick:system.currentTick,id:e.id,type:e.typeId,cause:event.cause,position:p,item:s?{type:s.typeId,amount:s.amount}:null});if(e.typeId!=='minecraft:item')interference=true;}catch(error){interference=true;trace.push({error:String(error)});}};
+ const trace=[],drops=[],timeline=[];let interference=false,animal,observing=false,originalSpawnSeen=false;
+ const spawn=event=>{const e=event.entity;if(!observing)return;if(trace.length>=64){interference=true;return;}try{const p=e.location;if(p.x<5||p.x>12||p.z<5||p.z>12||p.y<77||p.y>84)return;const s=e.getComponent('minecraft:item')?.itemStack;const row={tick:system.currentTick,id:e.id,type:e.typeId,cause:event.cause,position:p,item:s?{type:s.typeId,amount:s.amount}:null};trace.push(row);const kind=classifySpawn(row,animal?.id,originalSpawnSeen);if(kind==='fixture')originalSpawnSeen=true;else if(kind==='foreign')interference=true;}catch(error){interference=true;trace.push({error:String(error)});}};
  const dropped=event=>{if(!observing)return;if(drops.length>=64){interference=true;return;}drops.push({tick:system.currentTick,source:event.entity.id,items:event.items.map(e=>({id:e.id,type:e.getComponent('minecraft:item')?.itemStack?.typeId,amount:e.getComponent('minecraft:item')?.itemStack?.amount}))});};
  world.afterEvents.entitySpawn.subscribe(spawn);world.afterEvents.entityItemDrop.subscribe(dropped);
  try{
