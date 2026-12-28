@@ -101,3 +101,8 @@ test('Moat commands accept explicit actions/integers only, never caller costs, o
  assert.deepEqual(parseMoatCommand('collector 1 -10 80 2'),{action:'collector',index:1,at:{x:-10,y:80,z:2}});
  for(const raw of ['water 1 0','dry 0','dry -1','water 1 {"published":true}','collector 1 0 1','collector 1 0 80.5 2','collector 1 0 Infinity 2','{"owner":"actual-player"}','preview 9007199254740992','water 1\u0000'])assert.throws(()=>parseMoatCommand(raw));
 });
+
+test('Explicit list payload supports native command syntax while preserving internal empty-message compatibility',()=>{
+ for(const raw of ['list','  list  ','','   '])assert.deepEqual(parseMoatCommand(raw),{action:'list'});
+ for(const raw of ['list 1','list {"owner":"actual-player"}','list\u0000','LIST'])assert.throws(()=>parseMoatCommand(raw));
+});

@@ -42,6 +42,11 @@ conservatively and is never promoted to an ABA guarantee. Approvals expire after
 consent even when the final capability boundary refuses. Forget removes only this
 player's live consent; no custody/legacy record or item is removed.
 
+The native command help example uses `/scriptevent living_villages:moat list`:
+Bedrock requires a nonempty message. The explicit `list` alias reaches the same
+read-only list as an internal empty message; existing empty-message callers remain
+compatible. Parser and runtime regressions are authored; new-head gates are unrun.
+
 The public coordinator imports only the native inventory helper's **read-only
 survey**. There is no payment prepare/stage/retain/return call in its path. It
 refuses before payment because checked participant/world publication, complete
@@ -85,8 +90,8 @@ exact-committed-head ordinary grant for those files plus `moat-requests.test.js`
 and `moat-runtime.test.js`, serial only, and five separate syntax checks for
 `main.js`, `moat-controls.js`, `moat-native-payments.js`, `moat-requests.js` and
 `moat-runtime.js`. Source-derived expected cases: native-payments21, UI7,
-requests20, runtime4, controls15, vessels21, commission5, barriers4,
-native-probe5:102 total. These are authored expectations, not runtime results.
+requests21, runtime5, controls15, vessels21, commission5, barriers4,
+native-probe5:104 total. These are authored expectations, not runtime results.
 Use root's current pinned runtime/host checks, <=60s/384MiB per focused primary,
 Node heap256MiB, independent final guards and immutable source. No execution or
 runtime-input traversal is authorized by this document.

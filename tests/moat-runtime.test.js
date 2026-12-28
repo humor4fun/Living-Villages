@@ -26,3 +26,10 @@ test('Queued command rechecks pause/death/hostility and always releases only its
 test('List is read-only and uses saved completed building numbers without opening paid operations',async()=>{
  const f=fixture();f.send('');await f.flush();assert.equal(f.calls.length,0);assert.match(f.messages[0][1],/2: Original fortress/);assert.match(f.messages[0][1],/paid requests take no supplies/);
 });
+
+test('Nonempty native list payload reaches the real player read-only list path without payment or consent calls',async()=>{
+ for(const message of ['list','  list  ']){
+  const f=fixture();f.send(message);await f.flush();assert.equal(f.calls.length,0);assert.equal(f.forms.size,0);
+  assert.equal(f.messages.length,1);assert.equal(f.messages[0][0],f.player);assert.match(f.messages[0][1],/2: Original fortress/);assert.match(f.messages[0][1],/paid requests take no supplies/);
+ }
+});

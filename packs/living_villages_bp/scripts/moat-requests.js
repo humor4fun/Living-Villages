@@ -118,9 +118,11 @@ export function createMoatRequests({getVillages,read,entity,now,paused=()=>false
 
 export function parseMoatCommand(raw){
  if(typeof raw!=='string'||raw.length>160)throw Error('Moat command is too long');
- const words=raw.trim().split(/\s+/);if(words.length===1&&words[0]==='')return {action:'list'};
+ // Native /scriptevent requires a nonempty message. Keep the internal empty
+ // message compatible while giving real player commands an explicit list alias.
+ const words=raw.trim().split(/\s+/);if(words.length===1&&['','list'].includes(words[0]))return {action:'list'};
  const [action,number,...rest]=words;
- if(!['preview','dry','water','lava','collector','clear'].includes(action)||!/^\d+$/.test(number??'')||Number(number)<1||!Number.isSafeInteger(Number(number)))throw Error('Use moat preview|dry|water|lava|clear N, or moat collector N X Y Z');
+ if(!['preview','dry','water','lava','collector','clear'].includes(action)||!/^\d+$/.test(number??'')||Number(number)<1||!Number.isSafeInteger(Number(number)))throw Error('Use moat list, moat preview|dry|water|lava|clear N, or moat collector N X Y Z');
  if(action==='collector'){
   if(rest.length!==3||rest.some(v=>! /^-?\d+$/.test(v)))throw Error('Refund coordinates must be three whole numbers');
   const [x,y,z]=rest.map(Number);if(!storePoint({x,y,z}))throw Error('Refund coordinates are out of range');return {action,index:Number(number),at:{x,y,z}};
