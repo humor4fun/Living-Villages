@@ -97,6 +97,17 @@ public class RancherGameTests implements FabricGameTest {
   }
   static void refuses(Runnable action,String text){try{action.run();throw new AssertionError("Expected native refusal: "+text);}catch(IllegalArgumentException expected){if(!expected.getMessage().contains(text))throw expected;}}
   static NbtCompound image(Fixture f){var n=new NbtCompound();f.cart.writeNbt(n);return n;}
+  static boolean movingOriginalRecipient(Fixture f){
+    // This is only a transient native-motion pause. Escaped, replaced, mounted
+    // or unloaded recipients must still fail the long-running acceptance case.
+    var cart=f.cart;
+    return f.c.getWorld().getEntity(cart.getUuid())==cart&&cart.isAlive()&&
+        new ChunkPos(cart.getBlockPos()).equals(new ChunkPos(f.min))&&
+        cart.getX()>=f.min.getX()&&cart.getX()<f.max.getX()+1&&
+        cart.getY()>=f.min.getY()&&cart.getY()<f.min.getY()+2&&
+        cart.getZ()>=f.min.getZ()&&cart.getZ()<f.max.getZ()+1&&
+        !cart.hasVehicle()&&!cart.hasPassengers()&&cart.getVelocity().lengthSquared()>.001;
+  }
   static int privateCount(RancherCustodyEntity c,Item item){
     int count=0;var inv=c.actor().getInventory();for(int i=0;i<inv.size();i++)if(inv.getStack(i).isOf(item))count+=inv.getStack(i).getCount();
     if(c.transit.isOf(item))count+=c.transit.getCount();if(c.bridge.isOf(item))count+=c.bridge.getCount();return count;
@@ -194,13 +205,60 @@ public class RancherGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-natural-egg-long-grant",tickLimit=12400)
   public void rancherCollectsANaturallyLaidEggWithoutResettingTheNativeLayTimer(TestContext c){
     var f=fixture(c,"chicken",2);
-    await(f,()->{f.order("eggs",1);var start=image(f);
+    await(f,()->{boolean[] ordered={false};
     // Do not set eggLayTime, call tickMovement manually, spawn an egg, or
     // replace the native laying event. This intentionally waits for vanilla.
     f.eachTick(()->{
+      if(!ordered[0]){
+        try{f.order("eggs",1);ordered[0]=true;}
+        catch(IllegalArgumentException waiting){
+          if(waiting.getMessage().equals("Keep the registered recipient stopped inside its original paddock")&&movingOriginalRecipient(f))return;
+          throw waiting;
+        }
+      }
       if(f.count(Items.EGG)>0){var receipt=RancherService.record(f.cart).getCompound("lastAction");if(!receipt.getString("action").equals("eggs")||!receipt.containsUuid("chicken")||!receipt.containsUuid("egg"))throw new AssertionError("Missing actual laying/item identity proof");f.complete();return;}
-      try{f.step();}catch(IllegalArgumentException waiting){if(!waiting.getMessage().contains("Waiting for a real"))throw waiting;}
+      try{f.step();}catch(IllegalArgumentException waiting){
+        if(waiting.getMessage().contains("Waiting for a real"))return;
+        // Livestock can nudge a physical minecart during the vanilla laying
+        // window. Production must refuse it while moving; retry on later real
+        // ticks without stopping/teleporting the cart or resetting the hen.
+        if(waiting.getMessage().equals("Keep the registered recipient stopped inside its original paddock")&&movingOriginalRecipient(f))return;
+        throw waiting;
+      }
     });
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-recipient-rest",tickLimit=400)
+  public void rancherMovingRecipientRefusesBeforePaymentThenResumesAfterNativeFriction(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      f.cart.setStack(0,new ItemStack(Items.BUCKET));Vec3d[] start={null};
+      f.eachTick(()->{
+        if(start[0]==null){
+          try{f.order("milk",1);}catch(IllegalArgumentException waiting){
+            if(waiting.getMessage().equals("Keep the registered recipient stopped inside its original paddock")&&movingOriginalRecipient(f))return;
+            throw waiting;
+          }
+          start[0]=f.cart.getPos();
+          // One deliberate invalid condition after admission, never a per-tick repair.
+          f.cart.setVelocity(.08,0,0);
+          c.assertTrue(movingOriginalRecipient(f),"Original recipient is genuinely moving inside its paddock");
+          refuses(()->f.order("milk",2),"Keep the registered recipient stopped");
+          refuses(f::step,"Keep the registered recipient stopped");
+          if(f.count(Items.BUCKET)!=1||f.count(Items.MILK_BUCKET)!=0||RancherService.record(f.cart).getInt("remaining")!=1)throw new AssertionError("Moving-recipient refusal spent supplies or replaced the admitted order");
+          return;
+        }
+        if(movingOriginalRecipient(f)){
+          refuses(f::step,"Keep the registered recipient stopped");
+          if(f.count(Items.BUCKET)!=1||f.count(Items.MILK_BUCKET)!=0||RancherService.record(f.cart).getInt("remaining")!=1)throw new AssertionError("Waiting for native rest changed physical supplies or the admitted order");
+          return;
+        }
+        c.assertTrue(f.cart.getPos().squaredDistanceTo(start[0])>1e-6,"Actual native ticks moved the cart before it stopped");
+        // The production checks still reject every other invalid condition.
+        f.step();
+        if(f.count(Items.BUCKET)!=0||f.count(Items.MILK_BUCKET)!=1||RancherService.record(f.cart).getInt("remaining")!=0)throw new AssertionError("Naturally stopped recipient did not receive exactly one native paid milk action");
+        f.complete();
+      });
     });
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-recovery",tickLimit=400)

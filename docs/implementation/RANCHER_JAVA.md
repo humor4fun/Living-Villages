@@ -299,3 +299,40 @@ input-conservation or recovery assertion is removed. These repairs and new
 regressions require fresh exact-source gates; they are not a passing native or
 device result. Bedrock milk and breeding remain unfinished, and artifacts stay
 paused.
+
+## Native recipient motion during the natural egg window
+
+Exact source `24831a27` passed the source-only repository check, all 3,434 npm
+cases and the complete offline Bedrock harness (34 Python and 35 synthetic Node
+cases). Its Java production and GameTest compilation completed. The server
+reported all 273 required identities exactly once: 272 passed and the natural
+egg case failed on the existing stopped-recipient guard. The earlier shared-index,
+partial-parent and public reassignment failures did not recur. The unit task did
+not start. All thirty captures closed with complete output and cleanup, unchanged
+source/input bindings and all nine independent final guards passing. These are
+historical results for that exact source, not a pass for its repair.
+
+A physical recipient can be nudged by livestock during the long vanilla laying
+window. The egg test now retries only a stopped-recipient refusal accompanied by
+actual excessive native velocity while the same live, unmounted original remains
+inside its registered chunk and bounds. Every other invalid recipient condition
+still fails. The production guard is unchanged. The test never resets velocity,
+teleports an actor, changes the native laying timer, manufactures an egg or extends
+the original 12,400-tick deadline. Completion still requires the real native egg
+and chicken identities in the delivered receipt.
+
+A separate actual-ticking case deliberately starts a moving original recipient,
+requires both order-replacement and action refusal without changing its admitted
+order or spending its real bucket, and waits for native friction without resetting
+motion. It then requires exactly one native
+milk action and delivery. This regression and the repaired egg case are authored,
+not yet executed. If a different recipient condition caused the original failure,
+the strict retry predicate will continue to reject it.
+
+The Gradle `check` graph now explicitly orders `runGameTest` after `test`, matching
+the existing documented intent. Both tasks remain required; neither case inventory
+nor the server gate is reduced. This gives unit failures a chance to stop the run
+before a long native server session, and preserves unit results when a later server
+case fails. Fresh exact-source compile/unit/server, npm and source gates are still
+required. Full Bedrock vanilla milk/breeding and other native qualification gaps
+remain, and guide/release artifacts remain paused.
