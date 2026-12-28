@@ -40,15 +40,16 @@ not enable VM modules. Full canonical npm/source/native gates remain required.
 
 ## Remaining adapter work and complete acceptance
 
-The merged interface places declared files inside the private **scripts**
-directory; it does not install a data module/entity definition. Therefore the
-original production private carrier pickup probe and additive pinned cow
-`eat_carried_item` hypothesis need a separately reviewed harness data-asset
-extension. Merely listing an entity JSON as script data will not install it.
-Do not silently swap the carrier for a vanilla cart and claim private pickup.
-The custody manifest above names its narrower native move/reload scope honestly.
-Native cow patch bytes/pin and old action source remain tracked for that review;
-no vanilla overwrite or production feed capability is enabled here.
+The current merged runner supports explicit, hash-bound entity and data assets
+through schema2 `pack_files`, as the complete Tailor fixtures demonstrate.
+Rancher's current schema1 hypotheses still install scripts only: listing an
+entity JSON as script data does not apply the old additive pinned cow patch.
+Any separate private cow/native feeding experiment needs its own reviewed
+schema2 manifest and exact data closure, retaining the vanilla native mating,
+eligibility and cooldown definitions. No production override, forced love,
+scripted milk conversion or scripted offspring fallback is enabled. Do not
+replace the private carrier with a vanilla cart and claim equivalent pickup.
+The custody manifest names only its narrower actual move/reload scope.
 
 A naturally laid egg needs the untouched300–600s vanilla window. It cannot fit
 1200ticks/90s and needs a separately reviewed bounded longer profile/grant;
@@ -93,3 +94,21 @@ script-created milk stack nor a player action substitutes for the native pulse.
 Offline ports exercise retained/secondary-slot output, loose and duplicate milk,
 hidden input, ejected input and absent output; they do not prove native milking.
 The original adult-cow/native-bucket action and finite harness limits remain.
+
+## Current dispenser-milk hypothesis: failed, retained
+
+At source `ff62e6e14aca81c23a8611f7fc43b011da0a5eec`, the exact
+`milk.json` fixture ran on official Linux BDS1.26.71.1 / stable server2.9.0
+after a fresh three-case generic smoke. At tick44 the original conservation
+assertion emitted a fatal failure: retained milk0, loose milk0, surviving input
+bucket1. The test remains failed. It excludes only that fixture/action; it does
+not establish universal impossibility or production Rancher qualification.
+The raw log SHA256 is
+`2a8dd30c4cacad40dc8aa26a5239353e724ea6b21764415c9c76bb4beee5b556`;
+result SHA256 and all capture/guard bindings remain in the master's preserved
+failure packet. All15 outer captures and7 independent closing guards completed;
+the owned native group was empty and process exit was0 after console-stop.
+Native stdout-EOF and clean-stop-wait flags were false following the fatal
+protocol rejection, so this is not a complete or passing native acceptance trace.
+No retry, relaxed assertion or synthetic output was used. The user explicitly
+requires vanilla animal actions; custom scripted harvest/birth is not a fallback.
