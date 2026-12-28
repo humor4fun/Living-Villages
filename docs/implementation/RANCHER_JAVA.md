@@ -336,3 +336,39 @@ before a long native server session, and preserves unit results when a later ser
 case fails. Fresh exact-source compile/unit/server, npm and source gates are still
 required. Full Bedrock vanilla milk/breeding and other native qualification gaps
 remain, and guide/release artifacts remain paused.
+
+## Actual native walking and isolated quarry fixture
+
+Exact source `2e5d4787` passed all 206 Java unit cases and completed all 274
+server identities: 272 passed, the natural-egg case timed out at its unchanged
+12,400-tick limit, and the existing quarry fuel/storage case failed its first
+mining assertion. Production and GameTest compilation completed. All 30 captures
+closed with complete output/cleanup and unchanged input/source bindings; all nine
+independent final guards passed. Its full source-only check, 3,434 npm cases and
+34 Python/35 synthetic Node offline cases had also passed. This remains a failed
+full native gate, with the raw XML, complete world and earlier failures retained.
+
+Read-only inspection of the positively stopped world found the original worker
+at its starting position with native `NoAI: 1` and a walking status, alongside an
+actual tagged naturally laid egg away from that worker. The recipient still had
+one egg outstanding. The common custody fixture intentionally disables AI; the
+long egg acceptance case now enables native worker AI after real chunk/entity
+readiness. A separate server regression requires the original worker to walk to
+a distant in-paddock target on actual ticks. No teleport, manual movement tick,
+manufactured egg, laying-timer change or deadline extension is used. The paused
+town still prevents ambient task dispatch; the production navigation and Rancher
+action paths perform the work.
+
+The stopped quarry retained its original charcoal, zero energy, zero cursor and
+status `Preserving an inventory or settlement structure`. This is an end-state
+observation, not a failure-time snapshot. The fixture now uses a separate owned,
+fully ticking site outside neighboring test structures, verifies the work face
+has no settlement protection, and retains the same eight cycles, native diamond,
+1,400 energy, full-output and broken-frame assertions. Failure messages include
+actual machine status. Only captured controller identity may be retired on
+success, and only tickets acquired by this fixture are released. Production
+protection is unchanged. These repairs and the additional native walking case
+need fresh exact-source gates; no passing result transfers to this source.
+
+Bedrock vanilla milk/breeding and other previously disclosed native acceptance
+gaps remain unresolved. Guides, PDF generation and release artifacts stay paused.

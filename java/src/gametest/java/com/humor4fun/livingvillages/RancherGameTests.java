@@ -206,6 +206,9 @@ public class RancherGameTests implements FabricGameTest {
   public void rancherCollectsANaturallyLaidEggWithoutResettingTheNativeLayTimer(TestContext c){
     var f=fixture(c,"chicken",2);
     await(f,()->{boolean[] ordered={false};
+    // Other custody fixtures deliberately keep the worker stationary. This
+    // acceptance case must actually walk to whichever egg vanilla produces.
+    f.worker.setAiDisabled(false);
     // Do not set eggLayTime, call tickMovement manually, spawn an egg, or
     // replace the native laying event. This intentionally waits for vanilla.
     f.eachTick(()->{
@@ -226,6 +229,21 @@ public class RancherGameTests implements FabricGameTest {
         throw waiting;
       }
     });
+    });
+  }
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-navigation",tickLimit=400)
+  public void rancherWalksToDistantPaddockWorkWithActualNativeNavigation(TestContext c){
+    var f=fixture(c,"cow",2);
+    await(f,()->{
+      var original=f.worker.getPos();var target=f.min.add(7,0,7);
+      f.worker.setAiDisabled(false);
+      c.assertTrue(!WorkerEngine.go(f.worker,target),"Distant original work target requires walking");
+      f.eachTick(()->{
+        if(!WorkerEngine.go(f.worker,target))return;
+        c.assertTrue(f.worker.getPos().squaredDistanceTo(original)>1,"Native entity ticks physically moved the original worker");
+        c.assertTrue(c.getWorld().getEntity(f.worker.getUuid())==f.worker,"Original worker reached work without replacement");
+        f.complete();
+      });
     });
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="rancher-native-recipient-rest",tickLimit=400)
