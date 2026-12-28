@@ -3,6 +3,7 @@ import re
 import subprocess
 from pathlib import Path
 from .protocol import EvidenceError, structured_payload
+from .profiles import STANDARD_STAGES, NATURAL_EGG_STAGE, NATURAL_EGG_CASE, NATURAL_EGG_TICKS
 
 
 def load_probe(project, name):
@@ -16,12 +17,17 @@ def load_probe(project, name):
     if version==2:fields |= {'pack_files','native_inspection'}
     if set(spec) != fields or type(version) is not int or version not in (1,2):
         raise EvidenceError('unknown/missing probe schema fields')
-    if spec['stage'] not in ('smoke', 'feature', 'restart') or not re.fullmatch(r'\d+\.\d+\.\d+', spec['api']):
+    if spec['stage'] not in (*STANDARD_STAGES, NATURAL_EGG_STAGE) or not re.fullmatch(r'\d+\.\d+\.\d+', spec['api']):
         raise EvidenceError('invalid stage/API declaration')
     if (not isinstance(spec['min_engine'], list) or len(spec['min_engine']) != 3
         or any(type(n) is not int or not 0 <= n <= 999 for n in spec['min_engine'])):
         raise EvidenceError('invalid minimum engine declaration')
-    if type(spec['max_ticks']) is not int or not 1 <= spec['max_ticks'] <= 1200:
+    natural = spec['stage'] == NATURAL_EGG_STAGE
+    if natural and (version != 1 or spec['api'] != '2.9.0' or spec['min_engine'] != [1,26,40]
+                    or spec['entry'] != 'natural-egg.js' or spec['cases'] != [NATURAL_EGG_CASE]
+                    or spec['restart_cases'] != []):
+        raise EvidenceError('invalid closed natural-egg profile')
+    if type(spec['max_ticks']) is not int or (spec['max_ticks'] != NATURAL_EGG_TICKS if natural else not 1 <= spec['max_ticks'] <= 1200):
         raise EvidenceError('invalid finite tick limit')
     for field in ('cases', 'restart_cases'):
         cases = spec[field]
@@ -53,6 +59,11 @@ def load_probe(project, name):
     entry = str(relative(spec['entry']))
     if entry not in targets or not entry.endswith('.js') or not re.fullmatch(r'[a-zA-Z0-9_./-]+', entry):
         raise EvidenceError('entry must be a declared safe JavaScript file')
+    if natural and {(r['path'],r['target']) for r in rows} != {
+        ('tools/rancher/harness/natural-egg.js','natural-egg.js'),
+        ('tools/bedrock/templates/fixture-blocks.js','fixture-blocks.js')
+    }:
+        raise EvidenceError('natural-egg profile requires its exact two-file closure')
     extra=[]
     if version==2:
         pack_files=spec['pack_files']

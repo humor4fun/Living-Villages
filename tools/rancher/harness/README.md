@@ -112,3 +112,13 @@ Native stdout-EOF and clean-stop-wait flags were false following the fatal
 protocol rejection, so this is not a complete or passing native acceptance trace.
 No retry, relaxed assertion or synthetic output was used. The user explicitly
 requires vanilla animal actions; custom scripted harvest/birth is not a fallback.
+
+
+The candidate `natural-egg.json`/`natural-egg.js` probe uses the dedicated closed
+natural-egg profile. It creates only the original native chicken, applies the
+native age-up event to make its fixture adult, and leaves the default laying
+timer unchanged. It waits for an actual white/brown/blue egg and requires the
+original chicken-to-item `entityItemDrop` association; a spawn/proximity/timing
+observation alone fails. The source/item IDs, original adult and enclosure must
+still match. No item is reconstructed, moved or credited by the probe. Its native
+execution and long-profile qualification remain pending.

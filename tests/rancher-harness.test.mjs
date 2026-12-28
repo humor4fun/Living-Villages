@@ -8,7 +8,7 @@ const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 async function moduleAt(name,exports){const context=vm.createContext({});const native=new vm.SyntheticModule(Object.keys(exports),function(){for(const [key,value] of Object.entries(exports))this.setExport(key,value);},{context});const fixture=new vm.SyntheticModule(['waitForBlocks'],function(){this.setExport('waitForBlocks',async()=>[]);},{context});const mod=new vm.SourceTextModule(read('tools/rancher/harness/'+name+'.js'),{context});await mod.link(spec=>spec==='@minecraft/server'?native:fixture);await mod.evaluate();return mod.namespace;}
 const actions=()=>moduleAt('actions',{world:{},system:{},ItemStack:class{},BlockPermutation:{},EntityInitializationCause:{}});
 test('Rancher harness manifests seal exact current closure and finite existing interface',()=>{
- for(const name of ['shear','milk','feed','custody','shear-diagnostic']){const spec=JSON.parse(read('tools/rancher/harness/'+name+'.json'));assert.deepEqual(Object.keys(spec).sort(),['schema','stage','api','min_engine','entry','files','cases','restart_cases','max_ticks'].sort());assert.equal(spec.api,'2.9.0');assert.deepEqual(spec.min_engine,[1,26,40]);assert(spec.max_ticks<=1200);for(const file of spec.files)assert.equal(createHash('sha256').update(read(file.path)).digest('hex'),file.sha256);assert.equal(spec.stage==='restart',spec.restart_cases.length>0);}
+ for(const name of ['shear','milk','feed','custody','shear-diagnostic','natural-egg']){const spec=JSON.parse(read('tools/rancher/harness/'+name+'.json'));assert.deepEqual(Object.keys(spec).sort(),['schema','stage','api','min_engine','entry','files','cases','restart_cases','max_ticks'].sort());assert.equal(spec.api,'2.9.0');assert.deepEqual(spec.min_engine,[1,26,40]);if(name==='natural-egg'){assert.equal(spec.stage,'natural-egg');assert.equal(spec.max_ticks,12400);assert.deepEqual(spec.cases,['native_natural_egg_source']);}else assert(spec.max_ticks<=1200);for(const file of spec.files)assert.equal(createHash('sha256').update(read(file.path)).digest('hex'),file.sha256);assert.equal(spec.stage==='restart',spec.restart_cases.length>0);}
 });
 test('Rancher shear assertion requires real fleece, source items, durability and metadata together',async()=>{
  const {assertShear}=await actions(),good={sheared:true,wool:2,damage:18,metadata:true,proven:true};assertShear(good);
@@ -96,4 +96,30 @@ test('Rancher diagnostic exempts only one original fixture sheep spawn and retai
  assert.equal(classifySpawn(own,undefined,false),'foreign');
  for(const patch of [{id:'foreign-sheep'},{type:'minecraft:cow'},{cause:'Loaded'},{cause:'Born'},{cause:undefined}])assert.equal(classifySpawn({...own,...patch},'original-sheep',false),'foreign');
  assert.equal(classifySpawn({id:'native-wool',type:'minecraft:item',cause:'Spawned'},'original-sheep',true),'item');
+});
+
+
+const naturalFacts=type=>({chickenId:'original-chicken',itemId:'native-egg',type,amount:1,elapsedTicks:6020,originalAdultPresent:true,shellIntact:true,itemCount:1,errors:[],sourceProof:{sourceId:'original-chicken',itemId:'native-egg',type,amount:1}});
+test('Natural egg assertion preserves every native egg variant and requires exact source/item evidence',async()=>{
+ const {assertNaturalEgg}=await moduleAt('natural-egg',{world:{},system:{}});
+ for(const type of ['minecraft:egg','minecraft:brown_egg','minecraft:blue_egg']){const result=assertNaturalEgg(naturalFacts(type));assert.equal(result.type,type);assert.equal(result.productionMayAdopt,false);assert.equal(result.credited,0);}
+});
+test('Natural egg assertion rejects short timers, ambiguous source, altered items and lost originals',async()=>{
+ const {assertNaturalEgg}=await moduleAt('natural-egg',{world:{},system:{}}),good=naturalFacts('minecraft:egg');
+ for(const patch of [{elapsedTicks:5999},{elapsedTicks:12041},{elapsedTicks:NaN},{type:'minecraft:stone'},{amount:2},{originalAdultPresent:false},{shellIntact:false},{itemCount:2},{errors:['lost observation']},{errors:undefined},{sourceProof:undefined},{sourceProof:{...good.sourceProof,sourceId:'foreign'}},{sourceProof:{...good.sourceProof,itemId:'other'}},{sourceProof:{...good.sourceProof,type:'minecraft:brown_egg'}}])assert.throws(()=>assertNaturalEgg({...good,...patch}),/native natural egg\/source proof failed/);
+});
+async function naturalFixture(mode){
+ let tick=0,bird,egg,eggTick,dropSent=false,constructions=0;const blocks=new Map(),spawned=[],events=new Map([['spawn',new Set()],['drop',new Set()]]);
+ const signal=name=>({subscribe:fn=>events.get(name).add(fn),unsubscribe:fn=>events.get(name).delete(fn)});
+ const dimension={runCommand:c=>assert.equal(c,'tickingarea add circle 9 80 9 1 lv_probe_fixture true'),getBlock(p){const key=JSON.stringify(p);if(!blocks.has(key))blocks.set(key,{typeId:'minecraft:air',setType(type){this.typeId=type;}});return blocks.get(key);},spawnEntity(type,location){assert.equal(type,'minecraft:chicken','Only the original fixture animal may be created');spawned.push(type);bird={id:'original-chicken',typeId:type,location,hasComponent:()=>false,triggerEvent:event=>assert.equal(event,'minecraft:ageable_grow_up')};return bird;},getEntities(query){assert.equal(query.type,'minecraft:item');return egg?[egg]:[];},spawnItem(){assert.fail('Native harvested output must never be constructed');}};
+ const world={getDimension:()=>dimension,getEntity:id=>id===bird?.id&&!(mode==='lost'&&tick>=100)?bird:undefined,afterEvents:{entitySpawn:signal('spawn'),entityItemDrop:signal('drop')}};
+ const system={get currentTick(){return tick;},runTimeout(fn,n){tick+=n;if(mode!=='timeout'&&tick>=6000&&!egg){eggTick=tick;egg={id:'native-egg',typeId:'minecraft:item',getComponent:name=>name==='minecraft:item'?{itemStack:{typeId:'minecraft:brown_egg',amount:1}}:undefined};for(const listener of events.get('spawn'))listener({entity:egg,cause:'Spawned'});}if(egg&&!dropSent&&tick>=eggTick+20&&mode!=='missing'){dropSent=true;for(const listener of events.get('drop'))listener({entity:mode==='mismatch'?{id:'foreign',typeId:'minecraft:chicken'}:bird,items:[egg]});}fn();}};
+ const mod=await moduleAt('natural-egg',{world,system,ItemStack:class{constructor(){constructions++;throw Error('harvest constructor forbidden');}}});
+ return {run:()=>mod.run({case:async(name,fn)=>{assert.equal(name,'native_natural_egg_source');return fn();}}),check(){assert.deepEqual(spawned,['minecraft:chicken']);assert.equal(constructions,0);assert.equal(events.get('spawn').size,0);assert.equal(events.get('drop').size,0);assert(tick<=12400);},get tick(){return tick;}};
+}
+test('Natural egg script waits the full modeled interval and accepts only a deferred native source event',async()=>{
+ const f=await naturalFixture('valid');await f.run();f.check();assert.equal(f.tick,6020);
+});
+test('Natural egg script rejects spawn-only evidence, wrong source, lost chicken and timeout without creating output',async()=>{
+ for(const mode of ['missing','mismatch','lost','timeout']){const f=await naturalFixture(mode);await assert.rejects(f.run);f.check();}
 });

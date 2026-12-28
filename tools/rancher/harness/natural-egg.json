@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "stage": "natural-egg",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "natural-egg.js",
+  "files": [
+    {
+      "path": "tools/rancher/harness/natural-egg.js",
+      "target": "natural-egg.js",
+      "sha256": "9586dcc1fe91c35ef6b5f685e8b242cfc6467fcf4c08e25ee5124ea364834773"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "native_natural_egg_source"
+  ],
+  "restart_cases": [],
+  "max_ticks": 12400
+}

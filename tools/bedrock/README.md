@@ -344,3 +344,22 @@ No provider import, DB copy, engine/native job or runtime/cache traversal is par
 of the focused source/schema/parser tests. Full own/combined, Java, BDS, native
 component and graphical/device acceptance remain separate. Guides/releases stay
 paused; no artifact/version generation is required for these source manifests.
+
+
+### Natural egg profile (candidate; native qualification pending)
+
+`natural-egg` is a separate closed schema 1 profile for the single
+`native_natural_egg_source` case and its exact two-file closure. It allows
+12,400 ticks, a 660-second native phase and 900-second overall alarm so an adult
+chicken can use its unchanged 300–600-second laying timer. All existing smoke,
+feature and restart profiles keep their 90/240-second limits. Both profiles keep
+2 CPUs, 4 GiB native RSS, 2 MiB logs, 128 MiB private disk and 10-second owned stop bounds.
+No arbitrary duration argument, additional long case, restart or schema 2 pack is
+accepted through this profile. Preparation/execution still requires fresh
+exact-source manager admission, same-source smoke, immutable guards, namespace
+isolation and independent closing checks. Never retarget an old plan.
+
+The candidate must pass complete own and exact combined gates and independent
+review before normal adoption. Offline profile tests do not qualify a native
+run. A natural source observation also does not qualify Rancher pickup/recovery,
+production credit or platform acceptance.

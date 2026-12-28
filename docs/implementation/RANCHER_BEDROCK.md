@@ -319,3 +319,17 @@ A duplicate, foreign identity, wrong species, missing identity or different
 initialization cause still flags interference. This recognizes fixture setup;
 it does not prove an animal-to-item source relationship or authorize production
 credit. The corrected native diagnostic has not yet run on this source.
+
+
+### Natural egg source probe candidate
+
+The public [Mojang chicken sample](https://raw.githubusercontent.com/Mojang/bedrock-samples/main/behavior_pack/entities/chicken.json)
+(format 1.26.50) declares a 300–600-second adult spawn-item timer and native normal,
+brown and blue egg variants. This is source research, not evidence for the pinned
+installed engine or a minimum-version/device pass. The dedicated candidate
+natural-egg profile waits within that unchanged timer instead of altering animal
+components or creating harvested items. It requires a native source/drop event
+linking the original adult chicken to the exact original egg entity, plus retained
+eligibility and enclosure observations. Missing source evidence fails even if an
+egg exists. The native test has not run on this candidate, and no production
+capability is enabled by these source-only changes.
