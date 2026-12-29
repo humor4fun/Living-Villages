@@ -85,11 +85,11 @@ if links:
   parent=parents[topic]
   if p.get('indexKind'):
    kind=p['indexKind']
-   if kind not in index_parents:index_parents[kind]=writer.add_outline_item({'buildings':'Buildings','professions':'Professions and special roles','blocks':'New blocks'}[kind],p['number']-1,parent=parent)
+   if kind not in index_parents:index_parents[kind]=writer.add_outline_item({'buildings':'Buildings','professions':'Professions and special roles','blocks':'New blocks','glossary':'Glossary'}[kind],p['number']-1,parent=parent)
    parent=index_parents[kind]
    writer.add_outline_item(p['title']+' · '+str(p['number']),p['number']-1,parent=parent)
    for entry in manifest.get('lookups',{}).get(kind,[]):
-    if kind!='buildings' or entry.get('indexPage')==p['number']:writer.add_outline_item(entry['name'],entry['page']-1,parent=parent)
+    if entry.get('indexPage')==p['number'] or ('indexPage' not in entry and p['number']==next(s['number'] for s in manifest['pages'] if s.get('indexKind')==kind)):writer.add_outline_item(entry['name'],entry['page']-1,parent=parent)
   elif p.get('category'):
    key=p['category']
    if key not in categories:categories[key]=writer.add_outline_item(p['title'],p['number']-1,parent=parent)
