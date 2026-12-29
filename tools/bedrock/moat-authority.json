@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "moat-authority.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/moat-authority.js",
+      "target": "moat-authority.js",
+      "sha256": "4e5806f72689b092f2e60aae46990d841a65024063cd267bc12911cbcec9795a"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-area.js",
+      "target": "fixture-area.js",
+      "sha256": "ab5dfe49e93cd86f12a89b1c3bd99011a265fc8ee718657d13e7b20fcae5a68c"
+    }
+  ],
+  "cases": [
+    "save_command_access",
+    "command_and_permutation_aba",
+    "native_flow_lining_break"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}

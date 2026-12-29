@@ -187,7 +187,7 @@
     {
       "path": "packs/living_villages_bp/scripts/domain.js",
       "target": "packs/living_villages_bp/scripts/domain.js",
-      "sha256": "54b451cce54fad1020d56a591cf5d054a6e3404083a7cd03a9f9df2f4ec07560"
+      "sha256": "6035e04317e9ae3263dbecf34cf8167043be88ef05c94f8c6d154cfc3766866c"
     },
     {
       "path": "packs/living_villages_bp/scripts/economy.js",
@@ -317,7 +317,7 @@
     {
       "path": "packs/living_villages_bp/scripts/main.js",
       "target": "packs/living_villages_bp/scripts/main.js",
-      "sha256": "646d360c576061ebd782071859bebb2dc5b40ba97bc1913416f11bd8cad271bc"
+      "sha256": "8e3031ddb35fcbbb9f33ffcaf71038682850039d687b44f61e24164341b9cdc6"
     },
     {
       "path": "packs/living_villages_bp/scripts/mega-catalog.js",
@@ -343,6 +343,51 @@
       "path": "packs/living_villages_bp/scripts/miller.js",
       "target": "packs/living_villages_bp/scripts/miller.js",
       "sha256": "a667494c77e12471719a1e9bda11f031b33645791fe1ab4b0f7a4b6b947b2d47"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-claims.js",
+      "target": "packs/living_villages_bp/scripts/moat-claims.js",
+      "sha256": "8c3e3b8428b4f42bf4bf42580db1b533971002c0de9b5433c6e5205eb93ed77d"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-commission.js",
+      "target": "packs/living_villages_bp/scripts/moat-commission.js",
+      "sha256": "c84d65348e108cd30a35e8f392982272cb2226636dff961fbbff54a402608b8c"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-controls.js",
+      "target": "packs/living_villages_bp/scripts/moat-controls.js",
+      "sha256": "bcee92e9caa8444403911a7779d271787bdfb376d9f248f27f90a586d7645b55"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-journal.js",
+      "target": "packs/living_villages_bp/scripts/moat-journal.js",
+      "sha256": "dd7024cec7b4d633fa3e8720f0094910714f6543efef760a1661a24679e30615"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-native-custody.js",
+      "target": "packs/living_villages_bp/scripts/moat-native-custody.js",
+      "sha256": "90557e348deaf8e360ff283924e1df48831fd3b7c1d2e75977e38378d76eca14"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-native-payments.js",
+      "target": "packs/living_villages_bp/scripts/moat-native-payments.js",
+      "sha256": "a53da48e76cdae33baaacbb146fa1c35ea506e8db558fa983428e8f0630d254b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-requests.js",
+      "target": "packs/living_villages_bp/scripts/moat-requests.js",
+      "sha256": "2a7e6bd33ee427c2ed5064afa36ef6e27bac1dc7e817ed8b729d744bf5b0ed20"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-runtime.js",
+      "target": "packs/living_villages_bp/scripts/moat-runtime.js",
+      "sha256": "0238adda512c4d7aae181b0a2d90795d8b4ded3c0ebb21264928dfbc408d4e5f"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-vessels.js",
+      "target": "packs/living_villages_bp/scripts/moat-vessels.js",
+      "sha256": "824e8ba006bf079fb50023a53bba6e9bf2980e2dc29199abbdc0baf272b802dc"
     },
     {
       "path": "packs/living_villages_bp/scripts/networks.js",

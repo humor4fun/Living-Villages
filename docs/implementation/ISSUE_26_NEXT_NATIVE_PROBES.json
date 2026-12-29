@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "status": "SOURCE_PLAN_ONLY_NOT_EXECUTED_NOT_AN_ADMISSION",
+  "qualified_api": {
+    "source_head": "0dc36347136582515b108dc6be6bd7b81d407904",
+    "engine_version": "1.26.71.1",
+    "qualification_sha256": "5f83814dbed1e10b31cf9d9f37c5e63cb8f4786f4ac07d9397258d7f38db3140",
+    "scope": "stable2.9 import/console-null-actor/native named water bucket clone only",
+    "previous_1481": "failed preparation before Popen, not an engine run",
+    "new_source_is_not_qualified_by_old_result": true
+  },
+  "production_target": {
+    "server": "2.9.0",
+    "server_ui": "2.0.0",
+    "minimum_engine": [
+      1,
+      26,
+      40
+    ],
+    "minimum_engine_acceptance": "NOT_RUN;1.26.71.1 result does not qualify minimum"
+  },
+  "closure": {
+    "source": "manager seals exact new committed head/tree before preparation",
+    "helper_files": [
+      "tools/bedrock/runner.py",
+      "tools/bedrock/protocol.py",
+      "tools/bedrock/supervisor.py",
+      "tools/bedrock/native_directories.py",
+      "tools/bedrock/native_output.py",
+      "tools/bedrock/ns_exec.py",
+      "tools/bedrock/structure.py",
+      "tools/bedrock/layout_probe.py",
+      "tools/bedrock/templates/manifest.json",
+      "tools/bedrock/templates/server.properties",
+      "tools/bedrock/templates/stable.js",
+      "tools/bedrock/templates/gametest.js",
+      "tests/bedrock/moat-capacity-fixture.js",
+      "packs/living_villages_bp/scripts/moat-vessels.js",
+      "packs/living_villages_bp/scripts/moat-claims.js",
+      "packs/living_villages_bp/scripts/moat-native-custody.js",
+      "tools/bedrock/templates/fixture-area.js"
+    ],
+    "runtime": "same official complete extracted file+directory inventory, binary/README/archive hashes; readonly engine assets, namespace Python/bwrap/runner Python/kernel binding",
+    "prepared_inputs": "new UUID/config/scripts/helper hashes, exact8directory tree, empty world activation hash, exact bwrap/native argv and policy/limits",
+    "execution": "separate root grant bound to actual prepared plan hash, no retry/host fallback"
+  },
+  "probes": [
+    {
+      "stage": "capacity",
+      "required_cases": [
+        "capacity",
+        "native_vessel_staging"
+      ],
+      "module_dependencies": [
+        {
+          "module_name": "@minecraft/server",
+          "version": "2.9.0"
+        }
+      ],
+      "methods": [
+        "ItemStack.clone",
+        "ItemInventoryComponent.container",
+        "Container.addItem",
+        "Container.getItem"
+      ],
+      "world_edits": "none beyond engine disposable world startup",
+      "native_samples": "water/lava named/lore/custom-property filled vessels; combined bundle versus one independent bundle per vessel;1/20/21/40 production stage helper costs",
+      "actor_or_beta_required": false,
+      "console_driver": "scriptevent lv26:driver start",
+      "bounds": {
+        "phase_seconds": 90,
+        "overall_alarm_seconds": 90,
+        "cleanup_reserve_seconds": 30,
+        "cpus": 2,
+        "sampled_rss_gib": 4,
+        "script_ticks": 1200,
+        "console_mib": 2,
+        "private_disk_mib": 128
+      },
+      "evidence": "record actual acceptance/remainder/exception/weights/rules/metadata observations and source unchanged; no forced capacity assumption or paid admission proof",
+      "required_failure_policy": "Unsupported native storage API or failed independent vessel staging emits actual OBS diagnostics then fails stage; no qualification from all-error observations."
+    },
+    {
+      "stage": "custody-reload",
+      "required_cases": [
+        "native_custody_checkpoint",
+        "native_custody_reload"
+      ],
+      "prerequisite": "Explicit manager+independent capacity packet hashes and raw protocol replay, rechecked pre/post execution; new exact committed source/plan and separate grant",
+      "module_dependencies": [
+        {
+          "module_name": "@minecraft/server",
+          "version": "2.9.0"
+        }
+      ],
+      "methods": [
+        "Dimension.runCommand",
+        "Block.setPermutation",
+        "BlockInventoryComponent.container",
+        "Container.moveItem",
+        "Container.setItem",
+        "ItemInventoryComponent.container",
+        "World.setDynamicProperty"
+      ],
+      "actor_or_beta_required": false,
+      "fixtures": {
+        "source": [
+          8,
+          84,
+          48
+        ],
+        "escrow": [
+          40,
+          84,
+          48
+        ],
+        "collector": [
+          8,
+          84,
+          8
+        ],
+        "world_sample": [
+          20,
+          81,
+          20
+        ],
+        "native_created_original_vessels": 14,
+        "sample_sizes": [
+          1,
+          20,
+          21,
+          40
+        ],
+        "water_cost": 2,
+        "lava_cost": "ceil(N/20)",
+        "empty_vessels_issued": 0
+      },
+      "console_driver": [
+        "scriptevent lv26:driver start",
+        "scriptevent lv26:driver resume"
+      ],
+      "restart": "console stop then wait actual zero exit; hash SAME WHOLE WORLD; restart unmodified checkpoint, no mixed backup images or forced crash",
+      "bounds": {
+        "phase_seconds": 120,
+        "overall_alarm_seconds": 300,
+        "cleanup_reserve_seconds": 60,
+        "cpus": 2,
+        "sampled_rss_gib": 4,
+        "script_ticks": 2400,
+        "console_mib": 8,
+        "private_disk_mib": 256
+      },
+      "evidence": "Actual native source removal, physical nested independent storage retention, same-world clean restart metadata+stone sentinel, live native collector extraction, empty-shell writeback/readback, repeated extraction rejection. No production checked barriers or collector durability after extraction.",
+      "admission": "NOT_GRANTED; fresh exact head/world/plan required; old1f920 never reused",
+      "fixture_area": {
+        "initial": "Fixed named area creation, checked successCount1, persisted probe/stage/dimension/bounds/preload identity readback",
+        "restart": "Exact persisted identity plus query-only named preload and16required chunk centers; all loaded within80ticks; never re-add or create fallback",
+        "native_geometry_readback": false,
+        "geometry_provenance": "fixed initial command plus identity/required coverage/unchanged same-whole-world checkpoint",
+        "native_query_semantics": "NOT_RUN new source; strict successCount1 requirement subject to actual native observations"
+      }
+    }
+  ],
+  "later_world_authority": "Existing native stage probes command/setPermutation ABA,1/20/21/40 basins, liner/two-source/collision/piston/unload observations. A real player or separately qualified GameTest actor is required for genuine player bucket actions/event coverage; console null sourceEntity is not a capability impossibility result.",
+  "gametest": "No guessed module version or Beta activation. Exact matching module+legitimate experimental fixture is separate manager work. SimulatedPlayer item events may differ from physical players per primary docs.",
+  "references": [
+    "https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/itemstack?view=minecraft-bedrock-stable",
+    "https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/iteminventorycomponent?view=minecraft-bedrock-stable",
+    "https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/container?view=minecraft-bedrock-stable",
+    "https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server-gametest/simulatedplayer?view=minecraft-bedrock-experimental"
+  ],
+  "not_claimed": [
+    "paid service/world ownership",
+    "independent crash-prefix safety",
+    "player ABA protection",
+    "minimum-version/Beta/GameTest/device acceptance"
+  ],
+  "latest_capacity_attempt": {
+    "source": "f984cf7d160b525668ecdf59e9075c02cb12d12c",
+    "handle": 56072,
+    "status": "FAILED_CLI1_NATIVE0_NO_AGGREGATE_PASS",
+    "failure_packet_sha256": "0276ca260ce6fcb2c833c60d254c66c02f38a676a1602de6b9c5341fbfb2b4b0",
+    "diagnosis_sha256": "73f478ccd29f3c96ebd08a5c63931a98eedea4a778dcd0d96abe25be9ef3fa11",
+    "framing": "Exactly one leading NUL before native WARN staging CASE_START; originalrawbyteoffset10697. No causal threshold/script/multiline conclusion.",
+    "next": "Preserved FAILED56072; subsequent separate90919 qualified limited capacity/staging only."
+  },
+  "qualified_capacity": {
+    "head": "4895d2afe3c6eb1c8e339f4dbfcdd7435fd1fab6",
+    "handle": 90919,
+    "status": "QUALIFIED_CAPACITY_NATIVE_VESSEL_STAGING_ONLY",
+    "qualification_sha256": "36358c9ec9a968422419fa1e5df9ccd2247fe61e211ce9f77d6315f602f36153",
+    "independent_sha256": "53d0c4d3edc7f47a4e9044cc3b868d2f6f94435988203eec216fa26dc41d1747",
+    "raw_log_sha256": "2343fe0c80533694bcc35e0e0e6677d1a00a5dd0e534171cf5cb0504a8965b39",
+    "scope": "capacity and private staging only; no reload/payment/refund/flow/ABA acceptance"
+  },
+  "current_source_policy": {
+    "base": "0d4b635c290d0ebd1183617a96a9a5670e4d0c69",
+    "runner": "tools/bedrock/runner.py merged main unchanged",
+    "current_manifests": [
+      "tools/bedrock/smoke.json",
+      "tools/bedrock/moat-capacity.json",
+      "tools/bedrock/moat-custody-reload.json",
+      "tools/bedrock/moat-authority.json"
+    ],
+    "preparation": "NOT_GRANTED; do not inspect/lease native caches or reuse before-only data. Fresh exact-source manager preparation admission required.",
+    "execution": "NOT_GRANTED; same-source smoke then separately admitted observations; all historical plans preserved",
+    "request": "docs/implementation/ISSUE_26_AUTHORITY_PROBE_REQUEST.md"
+  }
+}
