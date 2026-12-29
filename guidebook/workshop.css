@@ -23,3 +23,33 @@
 .paver-output .block-figure img { height: 112px; width: 112px; }
 .inline-art[data-recipe] .block-figure img { height: 112px; width: 112px; }
 .stump-profile figcaption { font-family: FieldDisplay; text-align: center; color: var(--ink); }
+
+/* Allow the full seven-object directory to stay on its printed index page. */
+#useful-objects .workshop-objects { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+#useful-objects .workshop-object { grid-template-columns: 78px minmax(0,1fr); gap: 2px 10px; padding: 8px; }
+#useful-objects .workshop-object figure { grid-row: span 3; width: 78px; margin: 0; align-self: center; }
+#useful-objects .workshop-object figure img { width: 78px; height: 82px; object-fit: contain; }
+#useful-objects .workshop-object h3 { margin: 0 0 2px; font-size: 15px; }
+#useful-objects .workshop-object p { margin: 0 0 4px; }
+#useful-objects .workshop-object:nth-last-child(-n+3) { grid-column: 1 / -1; }
+#quarry-upgrades .quarry-controls, #quarry-upgrades .quarry-recovery {
+ display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px;
+}
+#quarry-upgrades .recipe-grid { grid-template-columns: minmax(0,1fr); margin: 0; }
+#quarry-upgrades .quarry-controls { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+#quarry-upgrades .recipe-crafting { display: grid; grid-template-columns: 134px 15px minmax(0,1fr); gap: 6px; align-items: center; }
+#quarry-upgrades .recipe-output { margin: 0; min-width: 0; }
+#quarry-upgrades .recipe-grid .recipe { min-height: 0; height: auto; }
+#quarry-upgrades .recipe-output img { max-height: 126px; width: 126px; }
+#quarry-upgrades .steps { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 0; height: auto; align-self: center; }
+#quarry-upgrades .steps li { gap: 8px; margin: 0; padding: 0; }
+#quarry-upgrades .steps p { margin: 2px 0 8px; }
+#quarry-upgrades .steps h3 { margin: 0; font-size: 16px; }
+#quarry-upgrades .recipe { min-height: 0; padding: 10px; }
+#quarry-upgrades .quarry-controls p, #quarry-upgrades .page-content > p, #quarry-upgrades .callout p {
+ font-size: 14px; line-height: 1.36;
+}
+#quarry-upgrades .quarry-recovery .callout { margin: 0; }
+#quarry-upgrades table { width: 100%; margin: 8px 0; }
+#quarry-upgrades .page-content > p { margin: 6px 0 12px; }
+#quarry-upgrades th, #quarry-upgrades td { padding: 8px; }

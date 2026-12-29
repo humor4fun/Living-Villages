@@ -5,7 +5,6 @@ const breaks = {
   builder: [3],
   'supply-graph': [3],
   'worker-stores': [2, 4, 6, 7, 8],
-  'quarry-upgrades': [2,4],
   'straight-pipes': [3],
   'pump-tiers': [2],
   'mining-crews': [2],
@@ -67,11 +66,6 @@ function spread(id, body) {
       const [plot,tools,stock] = group(rows[8].replace(' id="gardener-public-plots"',''),[3,5]);
       return [first,orders,supplies+third+rows[3]+rows[4],rows.slice(5,8).join(''),
         plot.replace('<div>','<div id="gardener-public-plots">'),tools,stock+rows[9]];
-    }
-    case 'useful-objects': {
-      const [heading,grid] = blocks(first.slice(first.indexOf('>')+1,-10));
-      const [tools,markers] = group(grid,[4]);
-      return [first.slice(0,first.indexOf('>')+1)+heading+tools+'</section>',markers+second+third];
     }
     case 'moats-and-gardens': {
       const [cost,care] = group(second,[4]);
