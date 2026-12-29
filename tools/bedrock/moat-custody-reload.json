@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/moat-custody.js",
       "target": "moat-custody.js",
-      "sha256": "1a999b0ad3bf3d456a7784960158d09f4325d0a06ba7c2e6eed5af9f526bcb4a"
+      "sha256": "b07cbca5116b6f6c46d420186be4fd30e3f1c7fe137db5da0236f548d5438564"
     },
     {
       "path": "tools/bedrock/templates/fixture-area.js",

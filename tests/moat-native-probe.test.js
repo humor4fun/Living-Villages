@@ -13,13 +13,29 @@ async function fixture(){
   .replace("import {loadFixtureArea} from './fixture-area.js';","const {loadFixtureArea}=globalThis.__lv26_native_probe;")
   .replace("'./moat-native-custody.js'",JSON.stringify(new URL('../packs/living_villages_bp/scripts/moat-native-custody.js',import.meta.url).href))
   .replace("'./moat-capacity-fixture.js'",JSON.stringify(new URL('./bedrock/moat-capacity-fixture.js',import.meta.url).href));
- const module=await import('data:text/javascript;base64,'+Buffer.from(source+'\n// '+sequence).toString('base64'));delete globalThis.__lv26_native_probe;
+ const module=await import('data:text/javascript;base64,'+Buffer.from(source+'\nexport {sole as inspectOwnedShell};\n// '+sequence).toString('base64'));delete globalThis.__lv26_native_probe;
  const run=async phase=>{const rows=[];await module.run({phase,case:async(name,fn)=>rows.push({name,result:await fn()})});return rows;};
- f.run=run;return f;
+ f.run=run;f.inspectOwnedShell=module.inspectOwnedShell;return f;
 }
 test('Generic shared-harness custody probe retains14 native originals across ordinary mock restart and extracts without reconstruction',async()=>{
  const f=await fixture(),before=await f.run('initial');assert.equal(before[0].name,'native_custody_checkpoint');assert.equal(f.buckets,14);
  const originals=Array.from({length:14},(_,i)=>f.escrow().getItem(i).bag.getItem(0));assert.ok(originals.every(x=>x[opaque]));
+ // Exercise the real helper with a container whose lease ends with its owners.
+ // Passing this owning item to the former sole(container) helper fails on size.
+ const item=f.escrow().getItem(0),bag=item.bag;let live=true,componentReads=0,componentChecks=0;
+ const leased=new Proxy(bag,{get(target,prop){assert(live,'Nested handle used after owner lease ended');return Reflect.get(target,prop);}});
+ const component={get container(){assert(live);componentReads++;return leased;},get typeId(){assert(live);componentChecks++;return 'minecraft:inventory';}};
+ const owner={typeId:'minecraft:bundle',amount:1,getComponent:()=>component,
+  get size(){throw Error('Owning stack is not a naked nested container');}};
+ const observed=f.inspectOwnedShell(owner,'limited owner lease');
+ assert.equal(componentReads,1,'Never reread container for wrapper identity');
+ assert(componentChecks>0,'Owning component remains live after nested access');
+ live=false;assert.throws(()=>leased.size,/lease ended/);
+ assert.equal(observed.typeId,'minecraft:water_bucket','Only detached observation crosses owner boundary');
+ assert.throws(()=>f.inspectOwnedShell(undefined,'missing owner'),/missing owner/);
+ for(const size of [NaN,Infinity,0,257,1.5]){const old=bag.size;bag.size=size;try{assert.throws(()=>f.inspectOwnedShell(item,'invalid size'),/invalid native nested size/);}finally{bag.size=old;}}
+ bag.isValid=false;try{assert.throws(()=>f.inspectOwnedShell(item,'expired nested'),/native nested inventory invalid|ownership\/handle changed/);}finally{bag.isValid=true;}
+
  const after=await f.run('restart');assert.equal(after[0].name,'native_custody_reload');assert.equal(after[0].result.repeatRejected,true);assert.equal(f.buckets,14);
  for(let i=0;i<14;i++){assert.equal(f.collector().getItem(i),originals[i]);assert.equal(f.source().getItem(i),undefined);assert.equal(f.escrow().getItem(i).bag.getItem(0),undefined);}
  await assert.rejects(f.run('restart'),/empty physical/);assert.equal(f.buckets,14);
