@@ -1,0 +1,36 @@
+{
+  "revision": "28b0fa23bb40de28c6ee0711d5689be9bd531149",
+  "status": "source inspection only; no native action executed",
+  "sources": [
+    {
+      "path": "creator/ScriptAPI/minecraft/server/EntityInitializationCause.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/ScriptAPI/minecraft/server/EntityInitializationCause.md",
+      "sha256": "cac1cd53769f6f15a13eaa012d534c138c86bedd44944a2e299ae0c4b93eae84"
+    },
+    {
+      "path": "creator/ScriptAPI/minecraft/server/EntitySpawnAfterEvent.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/ScriptAPI/minecraft/server/EntitySpawnAfterEvent.md",
+      "sha256": "8efcd3129645eb5c2e40f62ab426c130fd24dea26df1109e2a29e6759c31742e"
+    },
+    {
+      "path": "creator/ScriptAPI/minecraft/server/PlayerInteractWithEntityAfterEvent.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/ScriptAPI/minecraft/server/PlayerInteractWithEntityAfterEvent.md",
+      "sha256": "6859de9fa669e140b1cfb291a4911a330480016a61b9419149ab4ede47059f93"
+    },
+    {
+      "path": "creator/Reference/Content/EntityReference/Examples/EntityComponents/minecraftComponent_breedable.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/Reference/Content/EntityReference/Examples/EntityComponents/minecraftComponent_breedable.md",
+      "sha256": "4fb361039154ffc3e6bb72e55122e2fb372551f840bc417c3175286c9ecbda23"
+    },
+    {
+      "path": "creator/Reference/Content/EntityReference/Examples/EntityGoals/minecraftBehavior_eat_carried_item.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/Reference/Content/EntityReference/Examples/EntityGoals/minecraftBehavior_eat_carried_item.md",
+      "sha256": "ccc1d620b3ec3871cc27f39bfb69c67b9ec914d0ae561966ddb16ea08f3f2d52"
+    },
+    {
+      "path": "creator/Reference/Content/EntityReference/Examples/EntityGoals/minecraftBehavior_make_love.md",
+      "url": "https://github.com/MicrosoftDocs/minecraft-creator/blob/28b0fa23bb40de28c6ee0711d5689be9bd531149/creator/Reference/Content/EntityReference/Examples/EntityGoals/minecraftBehavior_make_love.md",
+      "sha256": "04bf52a920fe9f2bb9fd5961dfedf0eeb2ccce2b6b15d294349c5b66935e2f44"
+    }
+  ]
+}

@@ -425,6 +425,16 @@
       "sha256": "d0586879ba5287fead332a23e11e8f7980931f2014f7a254e27e75ded21f2095"
     },
     {
+      "path": "packs/living_villages_bp/scripts/rancher-policy.js",
+      "target": "packs/living_villages_bp/scripts/rancher-policy.js",
+      "sha256": "6a84b4e25b194d93cfb62c7c160d81dca80bda929757d8195b5fd4998154378b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/rancher.js",
+      "target": "packs/living_villages_bp/scripts/rancher.js",
+      "sha256": "82e4bef5ae6da98b167a3adc6fe872316748ecb2032fa52910e3781ad853edde"
+    },
+    {
       "path": "packs/living_villages_bp/scripts/reinforcement-runtime.js",
       "target": "packs/living_villages_bp/scripts/reinforcement-runtime.js",
       "sha256": "8a37f0ee431d08c469191610e1856de651ffa227a4e95f4b4414f629ac3648f5"
@@ -592,7 +602,7 @@
     {
       "path": "packs/living_villages_bp/scripts/worker-production.js",
       "target": "packs/living_villages_bp/scripts/worker-production.js",
-      "sha256": "44d127d529ebd90559b3f9f263d796316b1fb05d9172a2f0b34ae64d991a324c"
+      "sha256": "7090ff1ec72b8715966bf58b58644d3d7557e96927c801aad740b1ec9938537e"
     },
     {
       "path": "packs/living_villages_bp/scripts/worker-quarries.js",
@@ -617,12 +627,12 @@
     {
       "path": "packs/living_villages_bp/scripts/workforce-runtime.js",
       "target": "packs/living_villages_bp/scripts/workforce-runtime.js",
-      "sha256": "0fb77ffa3bafa18abfded522996a74c48409f732f40e2c1b248bf5bd87e7effc"
+      "sha256": "9f90a26aff4d19f427ff31a6243c32de6d35f340e9b78c637b92135708e4fdff"
     },
     {
       "path": "packs/living_villages_bp/scripts/workforce-ui.js",
       "target": "packs/living_villages_bp/scripts/workforce-ui.js",
-      "sha256": "919da2c1b1df75ce424a95f4bd96c0de8e582dba949fb12a3db6f88c2d48aead"
+      "sha256": "913951ba9b392840186c587db3f0b5ed114b1a22b8e640f385ee083b60fe5daf"
     },
     {
       "path": "tests/native/loaded-blocks.js",
@@ -855,6 +865,11 @@
       "path": "packs/living_villages_bp/entities/quarry_load.json",
       "target": "behavior/entities/quarry_load.json",
       "sha256": "76c0abc06a2965465a16d193a301a093ee4f25810bf60cbae5fd9cd370eb62ab"
+    },
+    {
+      "path": "packs/living_villages_bp/entities/rancher_custody.json",
+      "target": "behavior/entities/rancher_custody.json",
+      "sha256": "c9944188a7245ac44a00ca85d7181767edb3501dc9e6bc89783ad8d4d9af92bb"
     },
     {
       "path": "packs/living_villages_bp/entities/resident.json",
@@ -1710,6 +1725,11 @@
       "path": "packs/living_villages_rp/entity/quarry_load.entity.json",
       "target": "resource/entity/quarry_load.entity.json",
       "sha256": "ccf5c1ef4d519a38d271789e9918bb196bf2b14c0c55211aa533267dd71d8484"
+    },
+    {
+      "path": "packs/living_villages_rp/entity/rancher_custody.entity.json",
+      "target": "resource/entity/rancher_custody.entity.json",
+      "sha256": "46b9b7ce54a166690419d0ca26de79b06e48de5dcd25666602016230283c8b89"
     },
     {
       "path": "packs/living_villages_rp/entity/resident.entity.json",

@@ -18,6 +18,7 @@ import uuid
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.bedrock.protocol import EvidenceError, Protocol, structured_payload
+from tools.bedrock.profiles import limits_for
 from tools.bedrock.supervisor import supervise
 from tools.bedrock.native_directories import TREE as NATIVE_DIRECTORY_TREE, prepare_native_directories, validate_native_directories
 from tools.bedrock.native_output import NAMES as NATIVE_OUTPUTS, POLICIES as OUTPUT_POLICIES, inspect_native_output
@@ -27,11 +28,10 @@ TOOLS = Path(__file__).resolve().parent
 
 
 def runtime_limits(stage):
-    if stage not in ("smoke", "feature", "restart"):
-        raise EvidenceError("unknown probe stage")
-    return {"wall_seconds": 90, "overall_alarm_seconds": 240,
-            "rss_kib": 4*1024*1024, "cpus": 2, "log_bytes": 2*1024*1024,
-            "stop_seconds": 10, "disk_bytes": 128*1024*1024}
+    try:
+        return limits_for(stage)
+    except ValueError as exc:
+        raise EvidenceError(str(exc)) from exc
 
 
 def digest(path):

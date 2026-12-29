@@ -35,7 +35,16 @@
     "PublicDropHopperMixin",
     "MoatMutationMixin",
     "MoatFlowMixin",
-    "MoatLavaFlowMixin"
+    "MoatLavaFlowMixin",
+    "RancherChickenMixin",
+    "RancherBreedingMixin",
+    "RancherItemMixin",
+    "RancherMobMixin",
+    "RancherCartMixin",
+    "RancherVehicleDamageMixin",
+    "RancherExperienceMixin",
+    "RancherChickenStateAccessor",
+    "RancherSheepMixin"
   ],
   "injectors": {
     "defaultRequire": 1

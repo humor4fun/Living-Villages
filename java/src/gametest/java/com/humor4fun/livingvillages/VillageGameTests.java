@@ -949,44 +949,73 @@ public class VillageGameTests implements FabricGameTest {
     }
   }
 
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "quarry-storage-fuel-fixture", tickLimit = 400)
   public void quarryChargesFuelOnlyWhenOutputFits(TestContext context) {
     var w = context.getWorld();
-    var corner = context.getAbsolutePos(new BlockPos(1, 3, 1));
-    for (int x = 0; x < 5; x++)
-      for (int z = 0; z < 5; z++)
-        if (x == 0 || x == 4 || z == 0 || z == 4)
-          w.setBlockState(corner.add(x, 0, z), VillageBlocks.FRAME.getDefaultState());
-    w.setBlockState(corner, VillageBlocks.QUARRY.getDefaultState());
-    var chestPos = corner.west();
-    w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
-    var output = NativeInventories.at(w, chestPos);
-    var machine = (MachineBlockEntity) w.getBlockEntity(corner);
-    var fixtureIdentity=QuarryCustody.identity(machine);
-    machine.setStack(0, new ItemStack(Items.CHARCOAL));
-    var target = corner.add(1, -1, 1);
-    w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
-    for(int tick=0;tick<8;tick++) machine.cycle(w);
-    context.assertTrue(w.getBlockState(target).isAir(), "Proper drill mines the ore after two seconds including lift");
-    context.assertEquals(
-        NativeInventories.count(output, Items.DIAMOND), 1, "Correct native ore drop is preserved");
-    context.assertEquals(machine.energy, 1400, "Charcoal powers eight blocks, with one used");
-    var next = corner.add(2, -1, 1);
-    w.setBlockState(next, Blocks.STONE.getDefaultState());
-    for (int slot = 0; slot < output.size(); slot++)
-      output.setStack(slot, new ItemStack(Items.DIRT, 64));
-    int before = machine.energy, progress = machine.cursor;
-    machine.cycle(w);
-    context.assertEquals(machine.energy, before, "Full storage takes no fuel");
-    context.assertEquals(machine.cursor, progress, "Full storage does not advance");
-    context.assertTrue(
-        w.getBlockState(next).isOf(Blocks.STONE), "Full storage preserves the block");
-    w.setBlockState(corner.east(), Blocks.AIR.getDefaultState());
-    machine.cycle(w);
-    context.assertEquals(machine.energy, before, "Broken frame takes no fuel");
-    QuarryGameTests.retireFixtureController(context,corner,java.util.Set.of(fixtureIdentity));
-    SettlementState.get(w).checkpoint(w);
-    context.complete();
+    // A neighboring construction fixture can legitimately protect the default
+    // template location. Give this drill its own fully ticking physical site.
+    var root = new net.minecraft.util.math.ChunkPos(
+        context.getAbsolutePos(new BlockPos(1, 3, 1)).west(640000));
+    var prior = java.util.Map.of(root, w.getForcedChunks().contains(root.toLong()));
+    var acquired = new java.util.LinkedHashSet<net.minecraft.util.math.ChunkPos>();
+    try {
+      NativeTestChunkBootstrap.acquireRoots(w, prior, acquired);
+      NativeTestChunkBootstrap.settleSupport(context, prior.keySet());
+    } catch (RuntimeException | Error failure) {
+      for (var chunk : acquired) w.setChunkForced(chunk.x, chunk.z, false);
+      throw failure;
+    }
+    var corner = root.getStartPos().withY(context.getAbsolutePos(new BlockPos(1, 3, 1)).getY()).add(2, 0, 2);
+    boolean[] finished = {false};
+    context.runAtEveryTick(() -> {
+      if (finished[0]) return;
+      try {
+        context.assertTrue(context.getTick() < 160, "Owned quarry fixture entity-ticking readiness timed out");
+        if (!w.shouldTickEntity(root.getStartPos()) || !w.getChunkManager().isTickingFutureReady(root.toLong())) return;
+        context.assertTrue(!SettlementRuntime.protectedAt(w, corner.add(1, -1, 1)),
+            "Isolated quarry work face has no unrelated settlement protection");
+        for (int x = 0; x < 5; x++)
+          for (int z = 0; z < 5; z++)
+            if (x == 0 || x == 4 || z == 0 || z == 4)
+              w.setBlockState(corner.add(x, 0, z), VillageBlocks.FRAME.getDefaultState());
+        w.setBlockState(corner, VillageBlocks.QUARRY.getDefaultState());
+        var chestPos = corner.west();
+        w.setBlockState(chestPos, Blocks.CHEST.getDefaultState());
+        var output = NativeInventories.at(w, chestPos);
+        var machine = (MachineBlockEntity) w.getBlockEntity(corner);
+        var fixtureIdentity=QuarryCustody.identity(machine);
+        machine.setStack(0, new ItemStack(Items.CHARCOAL));
+        var target = corner.add(1, -1, 1);
+        w.setBlockState(target, Blocks.DIAMOND_ORE.getDefaultState());
+        for(int tick=0;tick<8;tick++) machine.cycle(w);
+        context.assertTrue(w.getBlockState(target).isAir(), "Proper drill mines the ore after two seconds including lift; actual status=" + machine.status);
+        context.assertEquals(
+            NativeInventories.count(output, Items.DIAMOND), 1, "Correct native ore drop is preserved");
+        context.assertEquals(machine.energy, 1400, "Charcoal powers eight blocks, with one used");
+        var next = corner.add(2, -1, 1);
+        w.setBlockState(next, Blocks.STONE.getDefaultState());
+        for (int slot = 0; slot < output.size(); slot++)
+          output.setStack(slot, new ItemStack(Items.DIRT, 64));
+        int before = machine.energy, progress = machine.cursor;
+        machine.cycle(w);
+        context.assertEquals(machine.energy, before, "Full storage takes no fuel");
+        context.assertEquals(machine.cursor, progress, "Full storage does not advance");
+        context.assertTrue(
+            w.getBlockState(next).isOf(Blocks.STONE), "Full storage preserves the block");
+        w.setBlockState(corner.east(), Blocks.AIR.getDefaultState());
+        machine.cycle(w);
+        context.assertEquals(machine.energy, before, "Broken frame takes no fuel");
+        QuarryGameTests.retireFixtureController(context,corner,java.util.Set.of(fixtureIdentity));
+        SettlementState.get(w).checkpoint(w);
+        finished[0] = true;
+        context.complete();
+      } catch (RuntimeException | Error failure) {
+        finished[0] = true;
+        throw failure;
+      } finally {
+        if (finished[0]) for (var chunk : acquired) w.setChunkForced(chunk.x, chunk.z, false);
+      }
+    });
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "packets")

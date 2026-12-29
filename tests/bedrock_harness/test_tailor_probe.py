@@ -54,11 +54,19 @@ def native_fixture():
 def raw(root):return b'\x0a\0\0'+encoded(root)
 
 class TailorSchemaTests(unittest.TestCase):
+    def test_production_script_limit_rejects_a_131st_file(self):
+        name, spec = next(iter(manifests().items()))
+        self.assertEqual(len(spec['files']), 130)
+        oversized = dict(spec, files=spec['files'] + [spec['files'][0]])
+        with patch('tools.bedrock.probe.structured_payload', return_value=oversized):
+            with self.assertRaisesRegex(EvidenceError, 'finite explicit script/data closure required'):
+                load_probe(PROJECT, 'tools/bedrock/' + name)
+
     def test_actual_tracked_v2_manifests_pin_complete_production_bytes_and_preserve_case_ids(self):
         expected=manifests()
         for name,wanted in expected.items():
             spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
-            self.assertEqual(spec,wanted);self.assertEqual(len(closure),128)
+            self.assertEqual(spec,wanted);self.assertEqual(len(closure),130)
             script_paths={row['path'] for row in spec['files']}
             self.assertIn('tests/native/loaded-blocks.js',script_paths)
             self.assertIn('packs/living_villages_bp/scripts/block-support.js',script_paths)
@@ -74,7 +82,7 @@ class TailorSchemaTests(unittest.TestCase):
                     if imported.startswith('.'):
                         self.assertIn(posixpath.normpath(posixpath.join(posixpath.dirname(row['target']),imported)),targets,(path,imported))
                     else:self.assertEqual(imported,'@minecraft/server')
-            self.assertEqual(len(spec['pack_files']),344)
+            self.assertEqual(len(spec['pack_files']),346)
             self.assertTrue(any(r['path'].endswith('items/tailor_carrier.json') for r in spec['pack_files']))
             self.assertTrue(any('/loot_tables/tailor/banner/' in r['path'] for r in spec['pack_files']))
             self.assertTrue(any(r['path'].endswith('entities/resident.json') for r in spec['pack_files']))
@@ -82,6 +90,22 @@ class TailorSchemaTests(unittest.TestCase):
         self.assertEqual(len(expected['tailor-restart.json']['restart_cases']),2)
         self.assertEqual(expected['tailor-restart.json']['native_inspection']['structures'],['living_villages:'+name for name in LIFECYCLE_NAMES])
         self.assertIsNotNone(expected['tailor-components.json']['native_inspection'])
+    def test_complete_native_fixtures_include_rancher_imports_and_internal_carrier_definitions(self):
+        scripts={'packs/living_villages_bp/scripts/rancher.js','packs/living_villages_bp/scripts/rancher-policy.js'}
+        entities={'packs/living_villages_bp/entities/rancher_custody.json','packs/living_villages_rp/entity/rancher_custody.entity.json'}
+        for name in manifests():
+            spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
+            self.assertTrue(scripts.issubset({r['path'] for r in spec['files']}))
+            self.assertTrue(entities.issubset({r['path'] for r in spec['pack_files']}))
+            body=(PROJECT/'packs/living_villages_bp/scripts/workforce-runtime.js').read_text()
+            self.assertIn('./rancher.js',source_imports(body))
+            for row in spec['files']:
+                if row['path'] in scripts:
+                    targets={r['target'] for r in spec['files']}
+                    for imported in source_imports((PROJECT/row['path']).read_text()):
+                        if imported.startswith('.'):
+                            self.assertIn(posixpath.normpath(posixpath.join(posixpath.dirname(row['target']),imported)),targets)
+
     def test_actual_tracked_clerk_manifest_pins_current_native_copy_closure(self):
         spec,closure=load_probe(PROJECT,'tools/bedrock/clerk-copy.json')
         self.assertEqual(spec['cases'],['clerk_native_book_bundle_recovery'])
