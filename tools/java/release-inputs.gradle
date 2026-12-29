@@ -33,14 +33,16 @@ tasks.named('processResources') {
         evidence('empty', ['--input', destinationDir.absolutePath])
     }
     eachFile { details ->
-        resourceDetails.add(details)
+        // Gradle stops exposing file after a filter (including expand).
+        // Keep the actual input here and resolve any renamed target at doLast.
+        resourceDetails.add([entry: details, inputPath: details.file.absolutePath])
     }
     doLast {
         def resourcePaths = [:]
-        resourceDetails.each { details ->
-            def name = details.relativePath.pathString
+        resourceDetails.each { row ->
+            def name = row.entry.relativePath.pathString
             if (resourcePaths.containsKey(name)) throw new GradleException('Duplicate release resource path')
-            resourcePaths[name] = details.file.absolutePath
+            resourcePaths[name] = row.inputPath
         }
         evidence('snapshot', ['--kind', 'resources', '--entries', jsonFile('resource-paths.json', resourcePaths)])
     }

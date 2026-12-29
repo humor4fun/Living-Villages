@@ -1373,624 +1373,624 @@
         "id": "stable",
         "name": "Animal stable",
         "target": "building-stable",
-        "page": 121,
-        "indexPage": 245
+        "page": 118,
+        "indexPage": 242
       },
       {
         "id": "apartment",
         "name": "Apartment building",
         "target": "building-apartment",
-        "page": 151,
-        "indexPage": 245
+        "page": 148,
+        "indexPage": 242
       },
       {
         "id": "armory",
         "name": "Armory",
         "target": "building-armory",
-        "page": 179,
-        "indexPage": 245
+        "page": 176,
+        "indexPage": 242
       },
       {
         "id": "bakery",
         "name": "Bakery",
         "target": "building-bakery",
-        "page": 34,
-        "indexPage": 245
+        "page": 33,
+        "indexPage": 242
       },
       {
         "id": "bathhouse",
         "name": "Bathhouse",
         "target": "building-bathhouse",
-        "page": 87,
-        "indexPage": 245
+        "page": 84,
+        "indexPage": 242
       },
       {
         "id": "blacksmith",
         "name": "Blacksmith",
         "target": "building-blacksmith",
-        "page": 68,
-        "indexPage": 245
+        "page": 65,
+        "indexPage": 242
       },
       {
         "id": "mega_petra",
         "name": "Carved treasury monument",
         "target": "building-mega_petra",
-        "page": 186,
-        "indexPage": 245
+        "page": 183,
+        "indexPage": 242
       },
       {
         "id": "castle",
         "name": "Castle",
         "target": "building-castle",
-        "page": 179,
-        "indexPage": 245
+        "page": 176,
+        "indexPage": 242
       },
       {
         "id": "cathedral",
         "name": "Cathedral",
         "target": "building-cathedral",
-        "page": 151,
-        "indexPage": 245
+        "page": 148,
+        "indexPage": 242
       },
       {
         "id": "house_chalet",
         "name": "Chalet",
         "target": "building-house_chalet",
-        "page": 121,
-        "indexPage": 245
+        "page": 118,
+        "indexPage": 242
       },
       {
         "id": "church",
         "name": "Church",
         "target": "building-church",
-        "page": 152,
-        "indexPage": 245
+        "page": 149,
+        "indexPage": 242
       },
       {
         "id": "mega_alhambra",
         "name": "Court of arches palace",
         "target": "building-mega_alhambra",
-        "page": 186,
-        "indexPage": 245
+        "page": 183,
+        "indexPage": 242
       },
       {
         "id": "house_courtyard",
         "name": "Courtyard house",
         "target": "building-house_courtyard",
-        "page": 35,
-        "indexPage": 245
+        "page": 34,
+        "indexPage": 242
       },
       {
         "id": "wall",
         "name": "Defensive wall",
         "target": "building-wall",
-        "page": 180,
-        "indexPage": 245
+        "page": 177,
+        "indexPage": 242
       },
       {
         "id": "doctor",
         "name": "Doctor's clinic",
         "target": "building-doctor",
-        "page": 88,
-        "indexPage": 245
+        "page": 85,
+        "indexPage": 242
       },
       {
         "id": "mega_empire",
         "name": "Empire skyline tower",
         "target": "building-mega_empire",
-        "page": 187,
-        "indexPage": 245
+        "page": 184,
+        "indexPage": 242
       },
       {
         "id": "enchanter",
         "name": "Enchanter's lodge",
         "target": "building-enchanter",
-        "page": 69,
-        "indexPage": 245
+        "page": 66,
+        "indexPage": 242
       },
       {
         "id": "mega_neuschwanstein",
         "name": "Fairytale ridge castle",
         "target": "building-mega_neuschwanstein",
-        "page": 187,
-        "indexPage": 245
+        "page": 184,
+        "indexPage": 242
       },
       {
         "id": "cottage",
         "name": "Family cottage",
         "target": "building-cottage",
-        "page": 37,
-        "indexPage": 245
+        "page": 36,
+        "indexPage": 242
       },
       {
         "id": "house_farmhouse",
         "name": "Farmhouse",
         "target": "building-house_farmhouse",
-        "page": 31,
-        "indexPage": 245
+        "page": 30,
+        "indexPage": 242
       },
       {
         "id": "fletcher",
         "name": "Fletcher",
         "target": "building-fletcher",
-        "page": 69,
-        "indexPage": 245
+        "page": 66,
+        "indexPage": 242
       },
       {
         "id": "mega_chichen",
         "name": "Four stair step temple",
         "target": "building-mega_chichen",
-        "page": 188,
-        "indexPage": 245
+        "page": 185,
+        "indexPage": 242
       },
       {
         "id": "house_garden",
         "name": "Garden house",
         "target": "building-house_garden",
-        "page": 89,
-        "indexPage": 245
+        "page": 86,
+        "indexPage": 242
       },
       {
         "id": "granary",
         "name": "Granary",
         "target": "building-granary",
-        "page": 32,
-        "indexPage": 245
+        "page": 31,
+        "indexPage": 242
       },
       {
         "id": "mega_clock",
         "name": "Grand bell clock tower",
         "target": "building-mega_clock",
-        "page": 188,
-        "indexPage": 245
+        "page": 185,
+        "indexPage": 242
       },
       {
         "id": "mega_stadium",
         "name": "Grand football stadium",
         "target": "building-mega_stadium",
-        "page": 189,
-        "indexPage": 245
+        "page": 186,
+        "indexPage": 242
       },
       {
         "id": "mega_versailles",
         "name": "Grand garden palace",
         "target": "building-mega_versailles",
-        "page": 189,
-        "indexPage": 245
+        "page": 186,
+        "indexPage": 242
       },
       {
         "id": "mega_pantheon",
         "name": "Grand oculus rotunda",
         "target": "building-mega_pantheon",
-        "page": 190,
-        "indexPage": 245
+        "page": 187,
+        "indexPage": 242
       },
       {
         "id": "mega_colosseum",
         "name": "Grand ring amphitheatre",
         "target": "building-mega_colosseum",
-        "page": 190,
-        "indexPage": 245
+        "page": 187,
+        "indexPage": 242
       },
       {
         "id": "mega_arc",
         "name": "Grand triumphal arch",
         "target": "building-mega_arc",
-        "page": 191,
-        "indexPage": 245
+        "page": 188,
+        "indexPage": 242
       },
       {
         "id": "mega_crystal",
         "name": "Great glass exhibition hall",
         "target": "building-mega_crystal",
-        "page": 191,
-        "indexPage": 245
+        "page": 188,
+        "indexPage": 242
       },
       {
         "id": "mega_sphinx",
         "name": "Great guardian sphinx",
         "target": "building-mega_sphinx",
-        "page": 192,
-        "indexPage": 245
+        "page": 189,
+        "indexPage": 242
       },
       {
         "id": "mega_hagia",
         "name": "Great pendentive hall",
         "target": "building-mega_hagia",
-        "page": 192,
-        "indexPage": 245
+        "page": 189,
+        "indexPage": 242
       },
       {
         "id": "mega_pyramid",
         "name": "Great pyramid monument",
         "target": "building-mega_pyramid",
-        "page": 193,
-        "indexPage": 245
+        "page": 190,
+        "indexPage": 242
       },
       {
         "id": "mega_opera",
         "name": "Great sail opera house",
         "target": "building-mega_opera",
-        "page": 193,
-        "indexPage": 245
+        "page": 190,
+        "indexPage": 242
       },
       {
         "id": "greenhouse",
         "name": "Greenhouse",
         "target": "building-greenhouse",
-        "page": 31,
-        "indexPage": 245
+        "page": 30,
+        "indexPage": 242
       },
       {
         "id": "guard_station",
         "name": "Guard station",
         "target": "building-guard_station",
-        "page": 180,
-        "indexPage": 245
+        "page": 177,
+        "indexPage": 242
       },
       {
         "id": "mega_parthenon",
         "name": "High column temple",
         "target": "building-mega_parthenon",
-        "page": 194,
-        "indexPage": 245
+        "page": 191,
+        "indexPage": 242
       },
       {
         "id": "house_hillside",
         "name": "Hillside house",
         "target": "building-house_hillside",
-        "page": 70,
-        "indexPage": 245
+        "page": 67,
+        "indexPage": 242
       },
       {
         "id": "hut",
         "name": "Hut",
         "target": "building-hut",
-        "page": 122,
-        "indexPage": 245
+        "page": 119,
+        "indexPage": 242
       },
       {
         "id": "mega_forbidden",
         "name": "Imperial axial palace",
         "target": "building-mega_forbidden",
-        "page": 194,
-        "indexPage": 245
+        "page": 191,
+        "indexPage": 242
       },
       {
         "id": "tavern",
         "name": "Juice house",
         "target": "building-tavern",
-        "page": 35,
-        "indexPage": 245
+        "page": 34,
+        "indexPage": 242
       },
       {
         "id": "kennel",
         "name": "Kennel",
         "target": "building-kennel",
-        "page": 152,
-        "indexPage": 245
+        "page": 149,
+        "indexPage": 242
       },
       {
         "id": "mega_pisa",
         "name": "Leaning arcade tower",
         "target": "building-mega_pisa",
-        "page": 195,
-        "indexPage": 245
+        "page": 192,
+        "indexPage": 242
       },
       {
         "id": "library",
         "name": "Library",
         "target": "building-library",
-        "page": 153,
-        "indexPage": 245
+        "page": 150,
+        "indexPage": 242
       },
       {
         "id": "lookout",
         "name": "Lookout tower",
         "target": "building-lookout",
-        "page": 181,
-        "indexPage": 246
+        "page": 178,
+        "indexPage": 243
       },
       {
         "id": "mansion",
         "name": "Mansion",
         "target": "building-mansion",
-        "page": 153,
-        "indexPage": 246
+        "page": 150,
+        "indexPage": 243
       },
       {
         "id": "mega_basil",
         "name": "Many domes cathedral",
         "target": "building-mega_basil",
-        "page": 195,
-        "indexPage": 246
+        "page": 192,
+        "indexPage": 243
       },
       {
         "id": "market",
         "name": "Market stalls",
         "target": "building-market",
-        "page": 122,
-        "indexPage": 246
+        "page": 119,
+        "indexPage": 243
       },
       {
         "id": "mini_mansion",
         "name": "Mini-mansion",
         "target": "building-mini_mansion",
-        "page": 154,
-        "indexPage": 246
+        "page": 151,
+        "indexPage": 243
       },
       {
         "id": "moated_fortress",
         "name": "Moated fortress",
         "target": "building-moated_fortress",
-        "page": 181,
-        "indexPage": 246
+        "page": 178,
+        "indexPage": 243
       },
       {
         "id": "house_modern",
         "name": "Modern house",
         "target": "building-house_modern",
-        "page": 123,
-        "indexPage": 246
+        "page": 120,
+        "indexPage": 243
       },
       {
         "id": "mega_taj",
         "name": "Moon garden mausoleum",
         "target": "building-mega_taj",
-        "page": 196,
-        "indexPage": 246
+        "page": 193,
+        "indexPage": 243
       },
       {
         "id": "mega_cn",
         "name": "Needle observation tower",
         "target": "building-mega_cn",
-        "page": 196,
-        "indexPage": 246
+        "page": 193,
+        "indexPage": 243
       },
       {
         "id": "observatory",
         "name": "Observatory",
         "target": "building-observatory",
-        "page": 154,
-        "indexPage": 246
+        "page": 151,
+        "indexPage": 243
       },
       {
         "id": "pet_store",
         "name": "Pet store",
         "target": "building-pet_store",
-        "page": 155,
-        "indexPage": 246
+        "page": 152,
+        "indexPage": 243
       },
       {
         "id": "post_office",
         "name": "Post office",
         "target": "building-post_office",
-        "page": 123,
-        "indexPage": 246
+        "page": 120,
+        "indexPage": 243
       },
       {
         "id": "mega_chrysler",
         "name": "Radiant crown skyscraper",
         "target": "building-mega_chrysler",
-        "page": 197,
-        "indexPage": 246
+        "page": 194,
+        "indexPage": 243
       },
       {
         "id": "repair",
         "name": "Repair shop",
         "target": "building-repair",
-        "page": 70,
-        "indexPage": 246
+        "page": 67,
+        "indexPage": 243
       },
       {
         "id": "restaurant",
         "name": "Restaurant",
         "target": "building-restaurant",
-        "page": 36,
-        "indexPage": 246
+        "page": 35,
+        "indexPage": 243
       },
       {
         "id": "mega_space",
         "name": "Saucer observation tower",
         "target": "building-mega_space",
-        "page": 197,
-        "indexPage": 246
+        "page": 194,
+        "indexPage": 243
       },
       {
         "id": "sawmill",
         "name": "Sawmill",
         "target": "building-sawmill",
-        "page": 68,
-        "indexPage": 246
+        "page": 65,
+        "indexPage": 243
       },
       {
         "id": "school",
         "name": "School",
         "target": "building-school",
-        "page": 155,
-        "indexPage": 246
+        "page": 152,
+        "indexPage": 243
       },
       {
         "id": "shed",
         "name": "Shed",
         "target": "building-shed",
-        "page": 71,
-        "indexPage": 246
+        "page": 68,
+        "indexPage": 243
       },
       {
         "id": "mega_brandenburg",
         "name": "Six passage ceremonial gate",
         "target": "building-mega_brandenburg",
-        "page": 198,
-        "indexPage": 246
+        "page": 195,
+        "indexPage": 243
       },
       {
         "id": "mega_eiffel",
         "name": "Sky lattice monument",
         "target": "building-mega_eiffel",
-        "page": 198,
-        "indexPage": 246
+        "page": 195,
+        "indexPage": 243
       },
       {
         "id": "mega_spiral",
         "name": "Spiral gallery museum",
         "target": "building-mega_spiral",
-        "page": 199,
-        "indexPage": 246
+        "page": 196,
+        "indexPage": 243
       },
       {
         "id": "spire",
         "name": "Spire",
         "target": "building-spire",
-        "page": 182,
-        "indexPage": 246
+        "page": 179,
+        "indexPage": 243
       },
       {
         "id": "mega_burj",
         "name": "Stepped desert supertower",
         "target": "building-mega_burj",
-        "page": 199,
-        "indexPage": 246
+        "page": 196,
+        "indexPage": 243
       },
       {
         "id": "house_stone",
         "name": "Stone house",
         "target": "building-house_stone",
-        "page": 156,
-        "indexPage": 246
+        "page": 153,
+        "indexPage": 243
       },
       {
         "id": "survival_vault",
         "name": "Survival vault",
         "target": "building-survival_vault",
-        "page": 182,
-        "indexPage": 246
+        "page": 179,
+        "indexPage": 243
       },
       {
         "id": "tailor",
         "name": "Tailor",
         "target": "building-tailor",
-        "page": 74,
-        "indexPage": 246
+        "page": 71,
+        "indexPage": 243
       },
       {
         "id": "mega_angkor",
         "name": "Temple mountain complex",
         "target": "building-mega_angkor",
-        "page": 200,
-        "indexPage": 246
+        "page": 197,
+        "indexPage": 243
       },
       {
         "id": "mega_mont",
         "name": "Terraced abbey citadel",
         "target": "building-mega_mont",
-        "page": 200,
-        "indexPage": 246
+        "page": 197,
+        "indexPage": 243
       },
       {
         "id": "mega_borobudur",
         "name": "Terraced stupa sanctuary",
         "target": "building-mega_borobudur",
-        "page": 201,
-        "indexPage": 246
+        "page": 198,
+        "indexPage": 243
       },
       {
         "id": "house_timber",
         "name": "Timber-frame house",
         "target": "building-house_timber",
-        "page": 71,
-        "indexPage": 246
+        "page": 68,
+        "indexPage": 243
       },
       {
         "id": "house_tower",
         "name": "Tower house",
         "target": "building-house_tower",
-        "page": 156,
-        "indexPage": 246
+        "page": 153,
+        "indexPage": 243
       },
       {
         "id": "town_hall",
         "name": "Town hall",
         "target": "building-town_hall",
-        "page": 157,
-        "indexPage": 246
+        "page": 154,
+        "indexPage": 243
       },
       {
         "id": "town_square",
         "name": "Town square",
         "target": "building-town_square",
-        "page": 157,
-        "indexPage": 246
+        "page": 154,
+        "indexPage": 243
       },
       {
         "id": "house_townhouse",
         "name": "Townhouse",
         "target": "building-house_townhouse",
-        "page": 158,
-        "indexPage": 246
+        "page": 155,
+        "indexPage": 243
       },
       {
         "id": "trader",
         "name": "Trader",
         "target": "building-trader",
-        "page": 124,
-        "indexPage": 246
+        "page": 121,
+        "indexPage": 243
       },
       {
         "id": "mega_flatiron",
         "name": "Triangular city tower",
         "target": "building-mega_flatiron",
-        "page": 201,
-        "indexPage": 246
+        "page": 198,
+        "indexPage": 243
       },
       {
         "id": "mega_notre",
         "name": "Twin bell cathedral",
         "target": "building-mega_notre",
-        "page": 202,
-        "indexPage": 246
+        "page": 199,
+        "indexPage": 243
       },
       {
         "id": "mega_bridge",
         "name": "Twin tower raised viaduct",
         "target": "building-mega_bridge",
-        "page": 202,
-        "indexPage": 246
+        "page": 199,
+        "indexPage": 243
       },
       {
         "id": "bunker",
         "name": "Underground bunker",
         "target": "building-bunker",
-        "page": 183,
-        "indexPage": 246
+        "page": 180,
+        "indexPage": 243
       },
       {
         "id": "inn",
         "name": "Village inn",
         "target": "building-inn",
-        "page": 124,
-        "indexPage": 246
+        "page": 121,
+        "indexPage": 243
       },
       {
         "id": "well",
         "name": "Village well",
         "target": "building-well",
-        "page": 125,
-        "indexPage": 246
+        "page": 122,
+        "indexPage": 243
       },
       {
         "id": "mega_himeji",
         "name": "White tiered mountain keep",
         "target": "building-mega_himeji",
-        "page": 203,
-        "indexPage": 246
+        "page": 200,
+        "indexPage": 243
       },
       {
         "id": "windmill",
         "name": "Windmill",
         "target": "building-windmill",
-        "page": 33,
-        "indexPage": 246
+        "page": 32,
+        "indexPage": 243
       }
     ],
     "professions": [
@@ -1998,275 +1998,275 @@
         "id": "arborist",
         "name": "Arborist",
         "target": "profession-arborist",
-        "page": 42
+        "page": 41
       },
       {
         "id": "archivist",
         "name": "Archivist",
         "target": "profession-archivist",
-        "page": 128
+        "page": 125
       },
       {
         "id": "armorer",
         "name": "Armorer",
         "target": "profession-armorer",
-        "page": 47
+        "page": 46
       },
       {
         "id": "astronomer",
         "name": "Astronomer",
         "target": "profession-astronomer",
-        "page": 129
+        "page": 126
       },
       {
         "id": "baker",
         "name": "Baker",
         "target": "profession-baker",
-        "page": 21
+        "page": 20
       },
       {
         "id": "bath_attendant",
         "name": "Bath Attendant",
         "target": "profession-bath_attendant",
-        "page": 76
+        "page": 73
       },
       {
         "id": "blacksmith",
         "name": "Blacksmith",
         "target": "profession-blacksmith",
-        "page": 46
+        "page": 45
       },
       {
         "id": "caravan_crew",
         "name": "Caravan Crew",
         "target": "role-caravan_crew",
         "special": true,
-        "page": 149
+        "page": 146
       },
       {
         "id": "caravan_guard",
         "name": "Caravan Guard",
         "target": "profession-caravan_guard",
-        "page": 169
+        "page": 166
       },
       {
         "id": "carpenter",
         "name": "Carpenter",
         "target": "profession-carpenter",
-        "page": 48
+        "page": 47
       },
       {
         "id": "cleric",
         "name": "Cleric",
         "target": "profession-cleric",
-        "page": 77
+        "page": 74
       },
       {
         "id": "cook",
         "name": "Cook",
         "target": "profession-cook",
-        "page": 22
+        "page": 21
       },
       {
         "id": "courier",
         "name": "Courier",
         "target": "profession-courier",
-        "page": 99
+        "page": 96
       },
       {
         "id": "engineer",
         "name": "Engineer",
         "target": "profession-engineer",
-        "page": 49
+        "page": 48
       },
       {
         "id": "explorer",
         "name": "Explorer",
         "target": "profession-explorer",
-        "page": 50
+        "page": 49
       },
       {
         "id": "farmer",
         "name": "Farmer",
         "target": "profession-farmer",
-        "page": 18
+        "page": 17
       },
       {
         "id": "fletcher",
         "name": "Fletcher",
         "target": "profession-fletcher",
-        "page": 51
+        "page": 50
       },
       {
         "id": "gardener",
         "name": "Gardener",
         "target": "profession-gardener",
-        "page": 23
+        "page": 22
       },
       {
         "id": "healer",
         "name": "Healer",
         "target": "profession-healer",
-        "page": 78
+        "page": 75
       },
       {
         "id": "herbalist",
         "name": "Herbalist",
         "target": "profession-herbalist",
-        "page": 79
+        "page": 76
       },
       {
         "id": "innkeeper",
         "name": "Innkeeper",
         "target": "profession-innkeeper",
-        "page": 80
+        "page": 77
       },
       {
         "id": "librarian",
         "name": "Librarian",
         "target": "profession-librarian",
-        "page": 130
+        "page": 127
       },
       {
         "id": "lumberjack",
         "name": "Lumberjack",
         "target": "profession-lumberjack",
-        "page": 45
+        "page": 44
       },
       {
         "id": "mayor",
         "name": "Mayor",
         "target": "profession-mayor",
-        "page": 100
+        "page": 97
       },
       {
         "id": "miller",
         "name": "Miller",
         "target": "profession-miller",
-        "page": 20
+        "page": 19
       },
       {
         "id": "miner",
         "name": "Miner",
         "target": "profession-miner",
-        "page": 43
+        "page": 42
       },
       {
         "id": "citizen",
         "name": "Ordinary Resident",
         "target": "role-citizen",
         "special": true,
-        "page": 149
+        "page": 146
       },
       {
         "id": "petkeeper",
         "name": "Pet Keeper",
         "target": "profession-petkeeper",
-        "page": 81
+        "page": 78
       },
       {
         "id": "foreman",
         "name": "Pillager Foreman",
         "target": "role-foreman",
         "special": true,
-        "page": 149
+        "page": 146
       },
       {
         "id": "pioneer",
         "name": "Pioneer",
         "target": "profession-pioneer",
-        "page": 52
+        "page": 51
       },
       {
         "id": "quarry_operator",
         "name": "Quarry Operator",
         "target": "profession-quarry_operator",
-        "page": 44
+        "page": 43
       },
       {
         "id": "quartermaster",
         "name": "Quartermaster",
         "target": "profession-quartermaster",
-        "page": 101
+        "page": 98
       },
       {
         "id": "raider",
         "name": "Raider",
         "target": "profession-raider",
-        "page": 170
+        "page": 167
       },
       {
         "id": "rancher",
         "name": "Rancher",
         "target": "profession-rancher",
-        "page": 19
+        "page": 18
       },
       {
         "id": "ranger",
         "name": "Ranger",
         "target": "profession-ranger",
-        "page": 171
+        "page": 168
       },
       {
         "id": "repairer",
         "name": "Repairer",
         "target": "profession-repairer",
-        "page": 53
+        "page": 52
       },
       {
         "id": "road_builder",
         "name": "Road Builder",
         "target": "profession-road_builder",
-        "page": 54
+        "page": 53
       },
       {
         "id": "stablehand",
         "name": "Stablehand",
         "target": "profession-stablehand",
-        "page": 82
+        "page": 79
       },
       {
         "id": "storekeeper",
         "name": "Storekeeper",
         "target": "profession-storekeeper",
-        "page": 102
+        "page": 99
       },
       {
         "id": "tailor",
         "name": "Tailor",
         "target": "profession-tailor",
-        "page": 73
+        "page": 70
       },
       {
         "id": "teacher",
         "name": "Teacher",
         "target": "profession-teacher",
-        "page": 131
+        "page": 128
       },
       {
         "id": "clerk",
         "name": "Town Clerk",
         "target": "profession-clerk",
-        "page": 103
+        "page": 100
       },
       {
         "id": "town_guard",
         "name": "Town Guard",
         "target": "profession-town_guard",
-        "page": 172
+        "page": 169
       },
       {
         "id": "trader",
         "name": "Trader",
         "target": "profession-trader",
-        "page": 104
+        "page": 101
       },
       {
         "id": "builder",
         "name": "Village Builder",
         "target": "role-builder",
         "special": true,
-        "page": 149
+        "page": 146
       }
     ],
     "blocks": [
@@ -2292,7 +2292,7 @@
         "id": "construction_site",
         "name": "Construction marker",
         "target": "object-construction_site",
-        "page": 7
+        "page": 6
       },
       {
         "id": "dark_oak_stump",
@@ -2310,43 +2310,43 @@
         "id": "item_pump_tier2",
         "name": "Directional Item Pump · Tier 2 · 2 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier3",
         "name": "Directional Item Pump · Tier 3 · 3 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier4",
         "name": "Directional Item Pump · Tier 4 · 5 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier5",
         "name": "Directional Item Pump · Tier 5 · 6 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier6",
         "name": "Directional Item Pump · Tier 6 · 8 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier7",
         "name": "Directional Item Pump · Tier 7 · 10 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "item_pump_tier8",
         "name": "Directional Item Pump · Tier 8 · 15 blocks/s",
         "target": "pump-tiers",
-        "page": 64
+        "page": 61
       },
       {
         "id": "quarry",
@@ -2364,7 +2364,7 @@
         "id": "hostile_spawn_site",
         "name": "Hostile Spawn Site",
         "target": "object-hostile_spawn_site",
-        "page": 7
+        "page": 6
       },
       {
         "id": "pillager_standard",
@@ -2406,7 +2406,7 @@
         "id": "victory_monument",
         "name": "Permanent Victory Monument",
         "target": "object-victory_monument",
-        "page": 7
+        "page": 6
       },
       {
         "id": "quarry_frame",
@@ -2453,8 +2453,8 @@
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
   "version": "0.30.0",
-  "sourceDigest": "3005dfc582409c2489e3e52af72be2e52dc3294ba65057866768f08bab878297",
-  "pageCount": 249,
+  "sourceDigest": "67843497eb8b2fbc7ff9ccd13907accd67f56cf4487cacef611cc97dc3d5d4dd",
+  "pageCount": 246,
   "buildings": [
     {
       "id": "greenhouse",
@@ -2466,7 +2466,7 @@
       ],
       "example": "glasshouse",
       "theme": "jungle",
-      "page": 31
+      "page": 30
     },
     {
       "id": "house_farmhouse",
@@ -2478,7 +2478,7 @@
       ],
       "example": "low",
       "theme": "dark_forest",
-      "page": 31
+      "page": 30
     },
     {
       "id": "granary",
@@ -2490,7 +2490,7 @@
       ],
       "example": "raised_granary",
       "theme": "birch",
-      "page": 32
+      "page": 31
     },
     {
       "id": "windmill",
@@ -2502,7 +2502,7 @@
       ],
       "example": "post_mill",
       "theme": "plains",
-      "page": 33
+      "page": 32
     },
     {
       "id": "bakery",
@@ -2514,7 +2514,7 @@
       ],
       "example": "hearth_bakery",
       "theme": "savanna",
-      "page": 34
+      "page": 33
     },
     {
       "id": "house_courtyard",
@@ -2526,7 +2526,7 @@
       ],
       "example": "low",
       "theme": "desert",
-      "page": 35
+      "page": 34
     },
     {
       "id": "tavern",
@@ -2538,7 +2538,7 @@
       ],
       "example": "taproom",
       "theme": "taiga",
-      "page": 35
+      "page": 34
     },
     {
       "id": "restaurant",
@@ -2550,7 +2550,7 @@
       ],
       "example": "bistro",
       "theme": "dark_forest",
-      "page": 36
+      "page": 35
     },
     {
       "id": "cottage",
@@ -2562,7 +2562,7 @@
       ],
       "example": "parlor",
       "theme": "plains",
-      "page": 37
+      "page": 36
     },
     {
       "id": "sawmill",
@@ -2574,7 +2574,7 @@
       ],
       "example": "timber_yard",
       "theme": "badlands",
-      "page": 68
+      "page": 65
     },
     {
       "id": "blacksmith",
@@ -2586,7 +2586,7 @@
       ],
       "example": "forge",
       "theme": "jungle",
-      "page": 68
+      "page": 65
     },
     {
       "id": "enchanter",
@@ -2598,7 +2598,7 @@
       ],
       "example": "legacy",
       "theme": "cherry",
-      "page": 69
+      "page": 66
     },
     {
       "id": "fletcher",
@@ -2610,7 +2610,7 @@
       ],
       "example": "workshop",
       "theme": "birch",
-      "page": 69
+      "page": 66
     },
     {
       "id": "house_hillside",
@@ -2622,7 +2622,7 @@
       ],
       "example": "low",
       "theme": "taiga",
-      "page": 70
+      "page": 67
     },
     {
       "id": "repair",
@@ -2634,7 +2634,7 @@
       ],
       "example": "workshop",
       "theme": "savanna",
-      "page": 70
+      "page": 67
     },
     {
       "id": "shed",
@@ -2646,7 +2646,7 @@
       ],
       "example": "tool_shed",
       "theme": "snowy",
-      "page": 71
+      "page": 68
     },
     {
       "id": "house_timber",
@@ -2658,7 +2658,7 @@
       ],
       "example": "low",
       "theme": "taiga",
-      "page": 71
+      "page": 68
     },
     {
       "id": "tailor",
@@ -2670,7 +2670,7 @@
       ],
       "example": "workshop",
       "theme": "mangrove",
-      "page": 74
+      "page": 71
     },
     {
       "id": "bathhouse",
@@ -2682,7 +2682,7 @@
       ],
       "example": "village_baths",
       "theme": "pale",
-      "page": 87
+      "page": 84
     },
     {
       "id": "doctor",
@@ -2694,7 +2694,7 @@
       ],
       "example": "clinic",
       "theme": "desert",
-      "page": 88
+      "page": 85
     },
     {
       "id": "house_garden",
@@ -2706,7 +2706,7 @@
       ],
       "example": "low",
       "theme": "cherry",
-      "page": 89
+      "page": 86
     },
     {
       "id": "stable",
@@ -2718,7 +2718,7 @@
       ],
       "example": "pony_barn",
       "theme": "desert",
-      "page": 121
+      "page": 118
     },
     {
       "id": "house_chalet",
@@ -2730,7 +2730,7 @@
       ],
       "example": "low",
       "theme": "badlands",
-      "page": 121
+      "page": 118
     },
     {
       "id": "hut",
@@ -2742,7 +2742,7 @@
       ],
       "example": "round_hut",
       "theme": "cherry",
-      "page": 122
+      "page": 119
     },
     {
       "id": "market",
@@ -2754,7 +2754,7 @@
       ],
       "example": "legacy",
       "theme": "taiga",
-      "page": 122
+      "page": 119
     },
     {
       "id": "house_modern",
@@ -2766,7 +2766,7 @@
       ],
       "example": "low",
       "theme": "desert",
-      "page": 123
+      "page": 120
     },
     {
       "id": "post_office",
@@ -2778,7 +2778,7 @@
       ],
       "example": "postal_cottage",
       "theme": "taiga",
-      "page": 123
+      "page": 120
     },
     {
       "id": "trader",
@@ -2791,7 +2791,7 @@
       ],
       "example": "stall",
       "theme": "snowy",
-      "page": 124
+      "page": 121
     },
     {
       "id": "inn",
@@ -2803,7 +2803,7 @@
       ],
       "example": "legacy",
       "theme": "cherry",
-      "page": 124
+      "page": 121
     },
     {
       "id": "well",
@@ -2815,7 +2815,7 @@
       ],
       "example": "open",
       "theme": "badlands",
-      "page": 125
+      "page": 122
     },
     {
       "id": "apartment",
@@ -2827,7 +2827,7 @@
       ],
       "example": "walkup",
       "theme": "birch",
-      "page": 151
+      "page": 148
     },
     {
       "id": "cathedral",
@@ -2839,7 +2839,7 @@
       ],
       "example": "basilica",
       "theme": "snowy",
-      "page": 151
+      "page": 148
     },
     {
       "id": "church",
@@ -2851,7 +2851,7 @@
       ],
       "example": "chapel",
       "theme": "cherry",
-      "page": 152
+      "page": 149
     },
     {
       "id": "kennel",
@@ -2863,7 +2863,7 @@
       ],
       "example": "kennel_row",
       "theme": "taiga",
-      "page": 152
+      "page": 149
     },
     {
       "id": "library",
@@ -2875,7 +2875,7 @@
       ],
       "example": "reading_hall",
       "theme": "dark_forest",
-      "page": 153
+      "page": 150
     },
     {
       "id": "mansion",
@@ -2887,7 +2887,7 @@
       ],
       "example": "grand_estate",
       "theme": "snowy",
-      "page": 153
+      "page": 150
     },
     {
       "id": "mini_mansion",
@@ -2899,7 +2899,7 @@
       ],
       "example": "garden_villa",
       "theme": "cherry",
-      "page": 154
+      "page": 151
     },
     {
       "id": "observatory",
@@ -2911,7 +2911,7 @@
       ],
       "example": "sky_dome",
       "theme": "cherry",
-      "page": 154
+      "page": 151
     },
     {
       "id": "pet_store",
@@ -2923,7 +2923,7 @@
       ],
       "example": "pet_gallery",
       "theme": "plains",
-      "page": 155
+      "page": 152
     },
     {
       "id": "school",
@@ -2935,7 +2935,7 @@
       ],
       "example": "schoolhouse",
       "theme": "mangrove",
-      "page": 155
+      "page": 152
     },
     {
       "id": "house_stone",
@@ -2947,7 +2947,7 @@
       ],
       "example": "low",
       "theme": "savanna",
-      "page": 156
+      "page": 153
     },
     {
       "id": "house_tower",
@@ -2959,7 +2959,7 @@
       ],
       "example": "low",
       "theme": "plains",
-      "page": 156
+      "page": 153
     },
     {
       "id": "town_hall",
@@ -2971,7 +2971,7 @@
       ],
       "example": "council_hall",
       "theme": "plains",
-      "page": 157
+      "page": 154
     },
     {
       "id": "town_square",
@@ -2983,7 +2983,7 @@
       ],
       "example": "bell",
       "theme": "desert",
-      "page": 157
+      "page": 154
     },
     {
       "id": "house_townhouse",
@@ -2995,7 +2995,7 @@
       ],
       "example": "low",
       "theme": "birch",
-      "page": 158
+      "page": 155
     },
     {
       "id": "armory",
@@ -3007,7 +3007,7 @@
       ],
       "example": "storehouse",
       "theme": "taiga",
-      "page": 179
+      "page": 176
     },
     {
       "id": "castle",
@@ -3021,7 +3021,7 @@
       ],
       "example": "spiral_keep",
       "theme": "snowy",
-      "page": 179
+      "page": 176
     },
     {
       "id": "wall",
@@ -3034,7 +3034,7 @@
       ],
       "example": "palisade",
       "theme": "plains",
-      "page": 180
+      "page": 177
     },
     {
       "id": "guard_station",
@@ -3046,7 +3046,7 @@
       ],
       "example": "post",
       "theme": "dark_forest",
-      "page": 180
+      "page": 177
     },
     {
       "id": "lookout",
@@ -3059,7 +3059,7 @@
       ],
       "example": "timber",
       "theme": "pale",
-      "page": 181
+      "page": 178
     },
     {
       "id": "moated_fortress",
@@ -3071,7 +3071,7 @@
       ],
       "example": "water_ring_hall",
       "theme": "mangrove",
-      "page": 181
+      "page": 178
     },
     {
       "id": "spire",
@@ -3084,7 +3084,7 @@
       ],
       "example": "wizard",
       "theme": "savanna",
-      "page": 182
+      "page": 179
     },
     {
       "id": "survival_vault",
@@ -3096,7 +3096,7 @@
       ],
       "example": "seed_vault",
       "theme": "badlands",
-      "page": 182
+      "page": 179
     },
     {
       "id": "bunker",
@@ -3108,7 +3108,7 @@
       ],
       "example": "buried_shelter",
       "theme": "snowy",
-      "page": 183
+      "page": 180
     },
     {
       "id": "mega_petra",
@@ -3120,7 +3120,7 @@
       ],
       "example": "mega_petra_heritage",
       "theme": "mangrove",
-      "page": 186
+      "page": 183
     },
     {
       "id": "mega_alhambra",
@@ -3132,7 +3132,7 @@
       ],
       "example": "mega_alhambra_heritage",
       "theme": "taiga",
-      "page": 186
+      "page": 183
     },
     {
       "id": "mega_empire",
@@ -3144,7 +3144,7 @@
       ],
       "example": "mega_empire_heritage",
       "theme": "birch",
-      "page": 187
+      "page": 184
     },
     {
       "id": "mega_neuschwanstein",
@@ -3156,7 +3156,7 @@
       ],
       "example": "mega_neuschwanstein_heritage_roof2",
       "theme": "plains",
-      "page": 187
+      "page": 184
     },
     {
       "id": "mega_chichen",
@@ -3168,7 +3168,7 @@
       ],
       "example": "mega_chichen_heritage",
       "theme": "birch",
-      "page": 188
+      "page": 185
     },
     {
       "id": "mega_clock",
@@ -3180,7 +3180,7 @@
       ],
       "example": "mega_clock_heritage",
       "theme": "savanna",
-      "page": 188
+      "page": 185
     },
     {
       "id": "mega_stadium",
@@ -3192,7 +3192,7 @@
       ],
       "example": "mega_stadium_heritage",
       "theme": "savanna",
-      "page": 189
+      "page": 186
     },
     {
       "id": "mega_versailles",
@@ -3204,7 +3204,7 @@
       ],
       "example": "mega_versailles_heritage",
       "theme": "pale",
-      "page": 189
+      "page": 186
     },
     {
       "id": "mega_pantheon",
@@ -3216,7 +3216,7 @@
       ],
       "example": "mega_pantheon_heritage",
       "theme": "plains",
-      "page": 190
+      "page": 187
     },
     {
       "id": "mega_colosseum",
@@ -3228,7 +3228,7 @@
       ],
       "example": "mega_colosseum_heritage",
       "theme": "dark_forest",
-      "page": 190
+      "page": 187
     },
     {
       "id": "mega_arc",
@@ -3240,7 +3240,7 @@
       ],
       "example": "mega_arc_heritage",
       "theme": "dark_forest",
-      "page": 191
+      "page": 188
     },
     {
       "id": "mega_crystal",
@@ -3252,7 +3252,7 @@
       ],
       "example": "mega_crystal_heritage",
       "theme": "desert",
-      "page": 191
+      "page": 188
     },
     {
       "id": "mega_sphinx",
@@ -3264,7 +3264,7 @@
       ],
       "example": "mega_sphinx_heritage",
       "theme": "desert",
-      "page": 192
+      "page": 189
     },
     {
       "id": "mega_hagia",
@@ -3276,7 +3276,7 @@
       ],
       "example": "mega_hagia_heritage",
       "theme": "desert",
-      "page": 192
+      "page": 189
     },
     {
       "id": "mega_pyramid",
@@ -3288,7 +3288,7 @@
       ],
       "example": "mega_pyramid_heritage",
       "theme": "badlands",
-      "page": 193
+      "page": 190
     },
     {
       "id": "mega_opera",
@@ -3300,7 +3300,7 @@
       ],
       "example": "mega_opera_heritage",
       "theme": "plains",
-      "page": 193
+      "page": 190
     },
     {
       "id": "mega_parthenon",
@@ -3312,7 +3312,7 @@
       ],
       "example": "mega_parthenon_heritage",
       "theme": "pale",
-      "page": 194
+      "page": 191
     },
     {
       "id": "mega_forbidden",
@@ -3324,7 +3324,7 @@
       ],
       "example": "mega_forbidden_heritage",
       "theme": "dark_forest",
-      "page": 194
+      "page": 191
     },
     {
       "id": "mega_pisa",
@@ -3336,7 +3336,7 @@
       ],
       "example": "mega_pisa_heritage",
       "theme": "cherry",
-      "page": 195
+      "page": 192
     },
     {
       "id": "mega_basil",
@@ -3348,7 +3348,7 @@
       ],
       "example": "mega_basil_heritage",
       "theme": "snowy",
-      "page": 195
+      "page": 192
     },
     {
       "id": "mega_taj",
@@ -3360,7 +3360,7 @@
       ],
       "example": "mega_taj_heritage",
       "theme": "taiga",
-      "page": 196
+      "page": 193
     },
     {
       "id": "mega_cn",
@@ -3372,7 +3372,7 @@
       ],
       "example": "mega_cn_heritage",
       "theme": "snowy",
-      "page": 196
+      "page": 193
     },
     {
       "id": "mega_chrysler",
@@ -3384,7 +3384,7 @@
       ],
       "example": "mega_chrysler_heritage",
       "theme": "birch",
-      "page": 197
+      "page": 194
     },
     {
       "id": "mega_space",
@@ -3396,7 +3396,7 @@
       ],
       "example": "mega_space_heritage",
       "theme": "jungle",
-      "page": 197
+      "page": 194
     },
     {
       "id": "mega_brandenburg",
@@ -3408,7 +3408,7 @@
       ],
       "example": "mega_brandenburg_heritage",
       "theme": "badlands",
-      "page": 198
+      "page": 195
     },
     {
       "id": "mega_eiffel",
@@ -3420,7 +3420,7 @@
       ],
       "example": "mega_eiffel_heritage",
       "theme": "plains",
-      "page": 198
+      "page": 195
     },
     {
       "id": "mega_spiral",
@@ -3432,7 +3432,7 @@
       ],
       "example": "mega_spiral_heritage",
       "theme": "taiga",
-      "page": 199
+      "page": 196
     },
     {
       "id": "mega_burj",
@@ -3444,7 +3444,7 @@
       ],
       "example": "mega_burj_heritage",
       "theme": "savanna",
-      "page": 199
+      "page": 196
     },
     {
       "id": "mega_angkor",
@@ -3456,7 +3456,7 @@
       ],
       "example": "mega_angkor_heritage",
       "theme": "jungle",
-      "page": 200
+      "page": 197
     },
     {
       "id": "mega_mont",
@@ -3468,7 +3468,7 @@
       ],
       "example": "mega_mont_heritage",
       "theme": "desert",
-      "page": 200
+      "page": 197
     },
     {
       "id": "mega_borobudur",
@@ -3480,7 +3480,7 @@
       ],
       "example": "mega_borobudur_heritage",
       "theme": "savanna",
-      "page": 201
+      "page": 198
     },
     {
       "id": "mega_flatiron",
@@ -3492,7 +3492,7 @@
       ],
       "example": "mega_flatiron_heritage",
       "theme": "mangrove",
-      "page": 201
+      "page": 198
     },
     {
       "id": "mega_notre",
@@ -3504,7 +3504,7 @@
       ],
       "example": "mega_notre_heritage",
       "theme": "cherry",
-      "page": 202
+      "page": 199
     },
     {
       "id": "mega_bridge",
@@ -3516,7 +3516,7 @@
       ],
       "example": "mega_bridge_heritage",
       "theme": "pale",
-      "page": 202
+      "page": 199
     },
     {
       "id": "mega_himeji",
@@ -3528,7 +3528,7 @@
       ],
       "example": "mega_himeji_heritage",
       "theme": "badlands",
-      "page": 203
+      "page": 200
     }
   ],
   "jobs": [
@@ -3707,76 +3707,69 @@
       "number": 6,
       "title": "Useful village objects",
       "topic": "workshop",
-      "bookmarkTitle": "Workshop objects / Quality of life · Part 1 of 2"
-    },
-    {
-      "id": "useful-objects-part-2",
-      "number": 7,
-      "title": "Useful village objects",
-      "topic": "workshop",
-      "bookmarkTitle": "Workshop objects / Quality of life · Part 2 of 2"
+      "bookmarkTitle": "Workshop objects / Quality of life"
     },
     {
       "id": "first-village",
-      "number": 8,
+      "number": 7,
       "title": "Your first living village",
       "topic": "villages"
     },
     {
       "id": "growth",
-      "number": 9,
+      "number": 8,
       "title": "From hamlet to thriving town",
       "topic": "villages"
     },
     {
       "id": "builder",
-      "number": 10,
+      "number": 9,
       "title": "Commission a new building",
       "topic": "villages",
       "bookmarkTitle": "Commission a new building · Part 1 of 2"
     },
     {
       "id": "builder-part-2",
-      "number": 11,
+      "number": 10,
       "title": "Commission a new building",
       "topic": "villages",
       "bookmarkTitle": "Commission a new building · Part 2 of 2"
     },
     {
       "id": "population",
-      "number": 12,
+      "number": 11,
       "title": "A town needs homes and work",
       "topic": "people"
     },
     {
       "id": "professions-intro",
-      "number": 13,
+      "number": 12,
       "title": "What a worker brings to town",
       "topic": "people"
     },
     {
       "id": "atlas",
-      "number": 14,
+      "number": 13,
       "title": "Your next big build",
       "topic": "buildings"
     },
     {
       "id": "supply-graph",
-      "number": 15,
+      "number": 14,
       "title": "Follow a settlement’s supply chain",
       "topic": "supplies",
       "bookmarkTitle": "Follow a settlement’s supply chain · Part 1 of 2"
     },
     {
       "id": "supply-graph-part-2",
-      "number": 16,
+      "number": 15,
       "title": "Follow a settlement’s supply chain",
       "topic": "supplies",
       "bookmarkTitle": "Follow a settlement’s supply chain · Part 2 of 2"
     },
     {
       "id": "economy-food",
-      "number": 17,
+      "number": 16,
       "title": "Food and farming",
       "topic": "buildings",
       "supplyGroup": "food",
@@ -3784,7 +3777,7 @@
     },
     {
       "id": "professions-food-1",
-      "number": 18,
+      "number": 17,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Farmer",
@@ -3792,7 +3785,7 @@
     },
     {
       "id": "professions-food-2",
-      "number": 19,
+      "number": 18,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Rancher",
@@ -3800,7 +3793,7 @@
     },
     {
       "id": "professions-food-3",
-      "number": 20,
+      "number": 19,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Miller",
@@ -3808,7 +3801,7 @@
     },
     {
       "id": "professions-food-4",
-      "number": 21,
+      "number": 20,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Baker",
@@ -3816,7 +3809,7 @@
     },
     {
       "id": "professions-food-5",
-      "number": 22,
+      "number": 21,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Cook",
@@ -3824,7 +3817,7 @@
     },
     {
       "id": "professions-food-6",
-      "number": 23,
+      "number": 22,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Gardener",
@@ -3832,7 +3825,7 @@
     },
     {
       "id": "field-and-forest",
-      "number": 24,
+      "number": 23,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 1 of 7",
@@ -3840,7 +3833,7 @@
     },
     {
       "id": "field-and-forest-part-2",
-      "number": 25,
+      "number": 24,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 2 of 7",
@@ -3848,7 +3841,7 @@
     },
     {
       "id": "field-and-forest-part-3",
-      "number": 26,
+      "number": 25,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 3 of 7",
@@ -3856,7 +3849,7 @@
     },
     {
       "id": "field-and-forest-part-4",
-      "number": 27,
+      "number": 26,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 4 of 7",
@@ -3864,7 +3857,7 @@
     },
     {
       "id": "field-and-forest-part-5",
-      "number": 28,
+      "number": 27,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 5 of 7",
@@ -3872,7 +3865,7 @@
     },
     {
       "id": "field-and-forest-part-6",
-      "number": 29,
+      "number": 28,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 6 of 7",
@@ -3880,7 +3873,7 @@
     },
     {
       "id": "field-and-forest-part-7",
-      "number": 30,
+      "number": 29,
       "title": "Fields, herds and new forests",
       "topic": "forestry",
       "bookmarkTitle": "Fields, herds and new forests · Part 7 of 7",
@@ -3888,7 +3881,7 @@
     },
     {
       "id": "buildings-food-1",
-      "number": 31,
+      "number": 30,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3896,7 +3889,7 @@
     },
     {
       "id": "buildings-food-3",
-      "number": 32,
+      "number": 31,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3904,7 +3897,7 @@
     },
     {
       "id": "buildings-food-4",
-      "number": 33,
+      "number": 32,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3912,7 +3905,7 @@
     },
     {
       "id": "buildings-food-5",
-      "number": 34,
+      "number": 33,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3920,7 +3913,7 @@
     },
     {
       "id": "buildings-food-6",
-      "number": 35,
+      "number": 34,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3928,7 +3921,7 @@
     },
     {
       "id": "buildings-food-8",
-      "number": 36,
+      "number": 35,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3936,7 +3929,7 @@
     },
     {
       "id": "buildings-food-9",
-      "number": 37,
+      "number": 36,
       "title": "FOOD AND FARMING",
       "topic": "buildings",
       "category": "food",
@@ -3944,7 +3937,7 @@
     },
     {
       "id": "economy-materials",
-      "number": 38,
+      "number": 37,
       "title": "Materials and construction",
       "topic": "buildings",
       "supplyGroup": "materials",
@@ -3952,7 +3945,7 @@
     },
     {
       "id": "building-plaque",
-      "number": 39,
+      "number": 38,
       "title": "Read the plaque. Reinforce the walls.",
       "topic": "reinforcement",
       "bookmarkTitle": "Read the plaque. Reinforce the walls. · Part 1 of 2",
@@ -3960,7 +3953,7 @@
     },
     {
       "id": "building-plaque-part-2",
-      "number": 40,
+      "number": 39,
       "title": "Read the plaque. Reinforce the walls.",
       "topic": "reinforcement",
       "bookmarkTitle": "Read the plaque. Reinforce the walls. · Part 2 of 2",
@@ -3968,14 +3961,14 @@
     },
     {
       "id": "local-materials",
-      "number": 41,
+      "number": 40,
       "title": "One home. Twelve local palettes.",
       "topic": "biomes",
       "supplyGroup": "materials"
     },
     {
       "id": "professions-materials-1",
-      "number": 42,
+      "number": 41,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Arborist",
@@ -3983,7 +3976,7 @@
     },
     {
       "id": "professions-materials-2",
-      "number": 43,
+      "number": 42,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Miner",
@@ -3991,7 +3984,7 @@
     },
     {
       "id": "professions-materials-3",
-      "number": 44,
+      "number": 43,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Quarry Operator",
@@ -3999,7 +3992,7 @@
     },
     {
       "id": "professions-materials-4",
-      "number": 45,
+      "number": 44,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Lumberjack",
@@ -4007,7 +4000,7 @@
     },
     {
       "id": "professions-materials-5",
-      "number": 46,
+      "number": 45,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Blacksmith",
@@ -4015,7 +4008,7 @@
     },
     {
       "id": "professions-materials-6",
-      "number": 47,
+      "number": 46,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Armorer",
@@ -4023,7 +4016,7 @@
     },
     {
       "id": "professions-materials-7",
-      "number": 48,
+      "number": 47,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Carpenter",
@@ -4031,7 +4024,7 @@
     },
     {
       "id": "professions-materials-8",
-      "number": 49,
+      "number": 48,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Engineer",
@@ -4039,7 +4032,7 @@
     },
     {
       "id": "professions-materials-9",
-      "number": 50,
+      "number": 49,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Explorer",
@@ -4047,7 +4040,7 @@
     },
     {
       "id": "professions-materials-10",
-      "number": 51,
+      "number": 50,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Fletcher",
@@ -4055,7 +4048,7 @@
     },
     {
       "id": "professions-materials-11",
-      "number": 52,
+      "number": 51,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Pioneer",
@@ -4063,7 +4056,7 @@
     },
     {
       "id": "professions-materials-12",
-      "number": 53,
+      "number": 52,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Repairer",
@@ -4071,7 +4064,7 @@
     },
     {
       "id": "professions-materials-13",
-      "number": 54,
+      "number": 53,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Road Builder",
@@ -4079,59 +4072,42 @@
     },
     {
       "id": "forestry",
-      "number": 55,
+      "number": 54,
       "title": "Fell the tree. Leave a stump.",
       "topic": "forestry",
       "supplyGroup": "materials"
     },
     {
       "id": "quarry",
-      "number": 56,
+      "number": 55,
       "title": "Build a framed quarry",
       "topic": "machinery",
       "supplyGroup": "materials"
     },
     {
       "id": "quarry-upgrades",
-      "number": 57,
+      "number": 56,
       "title": "Reusable Drill Bits",
       "topic": "machinery",
-      "bookmarkTitle": "Reusable Drill Bits · Part 1 of 3",
-      "supplyGroup": "materials"
-    },
-    {
-      "id": "quarry-upgrades-part-2",
-      "number": 58,
-      "title": "Reusable Drill Bits",
-      "topic": "machinery",
-      "bookmarkTitle": "Reusable Drill Bits · Part 2 of 3",
-      "supplyGroup": "materials"
-    },
-    {
-      "id": "quarry-upgrades-part-3",
-      "number": 59,
-      "title": "Reusable Drill Bits",
-      "topic": "machinery",
-      "bookmarkTitle": "Reusable Drill Bits · Part 3 of 3",
       "supplyGroup": "materials"
     },
     {
       "id": "machine-recipes",
-      "number": 60,
+      "number": 57,
       "title": "Workshop recipes",
       "topic": "machinery",
       "supplyGroup": "materials"
     },
     {
       "id": "fuel-and-pipes",
-      "number": 61,
+      "number": 58,
       "title": "Feed the drill. Move the goods.",
       "topic": "machinery",
       "supplyGroup": "materials"
     },
     {
       "id": "straight-pipes",
-      "number": 62,
+      "number": 59,
       "title": "Two ports. One straight line.",
       "topic": "machinery",
       "bookmarkTitle": "Two ports. One straight line. · Part 1 of 2",
@@ -4139,7 +4115,7 @@
     },
     {
       "id": "straight-pipes-part-2",
-      "number": 63,
+      "number": 60,
       "title": "Two ports. One straight line.",
       "topic": "machinery",
       "bookmarkTitle": "Two ports. One straight line. · Part 2 of 2",
@@ -4147,7 +4123,7 @@
     },
     {
       "id": "pump-tiers",
-      "number": 64,
+      "number": 61,
       "title": "Eight pump speeds",
       "topic": "machinery",
       "bookmarkTitle": "Eight pump speeds · Part 1 of 2",
@@ -4155,7 +4131,7 @@
     },
     {
       "id": "pump-tiers-part-2",
-      "number": 65,
+      "number": 62,
       "title": "Eight pump speeds",
       "topic": "machinery",
       "bookmarkTitle": "Eight pump speeds · Part 2 of 2",
@@ -4163,7 +4139,7 @@
     },
     {
       "id": "mining-crews",
-      "number": 66,
+      "number": 63,
       "title": "A miner’s tools matter",
       "topic": "machinery",
       "bookmarkTitle": "A miner’s tools matter · Part 1 of 2",
@@ -4171,7 +4147,7 @@
     },
     {
       "id": "mining-crews-part-2",
-      "number": 67,
+      "number": 64,
       "title": "A miner’s tools matter",
       "topic": "machinery",
       "bookmarkTitle": "A miner’s tools matter · Part 2 of 2",
@@ -4179,7 +4155,7 @@
     },
     {
       "id": "buildings-materials-1",
-      "number": 68,
+      "number": 65,
       "title": "MATERIALS AND CONSTRUCTION",
       "topic": "buildings",
       "category": "materials",
@@ -4187,7 +4163,7 @@
     },
     {
       "id": "buildings-materials-3",
-      "number": 69,
+      "number": 66,
       "title": "MATERIALS AND CONSTRUCTION",
       "topic": "buildings",
       "category": "materials",
@@ -4195,7 +4171,7 @@
     },
     {
       "id": "buildings-materials-5",
-      "number": 70,
+      "number": 67,
       "title": "MATERIALS AND CONSTRUCTION",
       "topic": "buildings",
       "category": "materials",
@@ -4203,7 +4179,7 @@
     },
     {
       "id": "buildings-materials-7",
-      "number": 71,
+      "number": 68,
       "title": "MATERIALS AND CONSTRUCTION",
       "topic": "buildings",
       "category": "materials",
@@ -4211,7 +4187,7 @@
     },
     {
       "id": "economy-textiles",
-      "number": 72,
+      "number": 69,
       "title": "Textiles and equipment",
       "topic": "buildings",
       "supplyGroup": "textiles",
@@ -4219,7 +4195,7 @@
     },
     {
       "id": "professions-textiles-1",
-      "number": 73,
+      "number": 70,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Tailor",
@@ -4227,7 +4203,7 @@
     },
     {
       "id": "buildings-textiles-1",
-      "number": 74,
+      "number": 71,
       "title": "TEXTILES AND EQUIPMENT",
       "topic": "buildings",
       "category": "textiles",
@@ -4235,7 +4211,7 @@
     },
     {
       "id": "economy-care",
-      "number": 75,
+      "number": 72,
       "title": "Care and hospitality",
       "topic": "buildings",
       "supplyGroup": "care",
@@ -4243,7 +4219,7 @@
     },
     {
       "id": "professions-care-1",
-      "number": 76,
+      "number": 73,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Bath Attendant",
@@ -4251,7 +4227,7 @@
     },
     {
       "id": "professions-care-2",
-      "number": 77,
+      "number": 74,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Cleric",
@@ -4259,7 +4235,7 @@
     },
     {
       "id": "professions-care-3",
-      "number": 78,
+      "number": 75,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Healer",
@@ -4267,7 +4243,7 @@
     },
     {
       "id": "professions-care-4",
-      "number": 79,
+      "number": 76,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Herbalist",
@@ -4275,7 +4251,7 @@
     },
     {
       "id": "professions-care-5",
-      "number": 80,
+      "number": 77,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Innkeeper",
@@ -4283,7 +4259,7 @@
     },
     {
       "id": "professions-care-6",
-      "number": 81,
+      "number": 78,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Pet Keeper",
@@ -4291,7 +4267,7 @@
     },
     {
       "id": "professions-care-7",
-      "number": 82,
+      "number": 79,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Stablehand",
@@ -4299,7 +4275,7 @@
     },
     {
       "id": "bath-recovery",
-      "number": 83,
+      "number": 80,
       "title": "Rest at the supplied bathhouse",
       "topic": "people",
       "bookmarkTitle": "Rest at the supplied bathhouse · Part 1 of 2",
@@ -4307,7 +4283,7 @@
     },
     {
       "id": "bath-recovery-part-2",
-      "number": 84,
+      "number": 81,
       "title": "Rest at the supplied bathhouse",
       "topic": "people",
       "bookmarkTitle": "Rest at the supplied bathhouse · Part 2 of 2",
@@ -4315,21 +4291,21 @@
     },
     {
       "id": "clinic-treatment",
-      "number": 85,
+      "number": 82,
       "title": "Visit the village Healer",
       "topic": "people",
       "supplyGroup": "care"
     },
     {
       "id": "gravestones",
-      "number": 86,
+      "number": 83,
       "title": "Find your way back to your gear",
       "topic": "gravestones",
       "supplyGroup": "care"
     },
     {
       "id": "buildings-care-1",
-      "number": 87,
+      "number": 84,
       "title": "CARE AND HOSPITALITY",
       "topic": "buildings",
       "category": "care",
@@ -4337,7 +4313,7 @@
     },
     {
       "id": "buildings-care-2",
-      "number": 88,
+      "number": 85,
       "title": "CARE AND HOSPITALITY",
       "topic": "buildings",
       "category": "care",
@@ -4345,7 +4321,7 @@
     },
     {
       "id": "buildings-care-3",
-      "number": 89,
+      "number": 86,
       "title": "CARE AND HOSPITALITY",
       "topic": "buildings",
       "category": "care",
@@ -4353,7 +4329,7 @@
     },
     {
       "id": "economy-logistics",
-      "number": 90,
+      "number": 87,
       "title": "Storage, transport and government",
       "topic": "buildings",
       "supplyGroup": "logistics",
@@ -4361,7 +4337,7 @@
     },
     {
       "id": "survey-plots",
-      "number": 91,
+      "number": 88,
       "title": "Surveying your plot",
       "topic": "villages",
       "bookmarkTitle": "Surveying your plot · Part 1 of 2",
@@ -4369,7 +4345,7 @@
     },
     {
       "id": "survey-plots-part-2",
-      "number": 92,
+      "number": 89,
       "title": "Surveying your plot",
       "topic": "villages",
       "bookmarkTitle": "Surveying your plot · Part 2 of 2",
@@ -4377,7 +4353,7 @@
     },
     {
       "id": "building-character",
-      "number": 93,
+      "number": 90,
       "title": "Built with character",
       "topic": "villages",
       "bookmarkTitle": "Built with character · Part 1 of 2",
@@ -4385,7 +4361,7 @@
     },
     {
       "id": "building-character-part-2",
-      "number": 94,
+      "number": 91,
       "title": "Built with character",
       "topic": "villages",
       "bookmarkTitle": "Built with character · Part 2 of 2",
@@ -4393,35 +4369,35 @@
     },
     {
       "id": "village-lighting",
-      "number": 95,
+      "number": 92,
       "title": "Keep the village bright",
       "topic": "villages",
       "supplyGroup": "logistics"
     },
     {
       "id": "streetlights",
-      "number": 96,
+      "number": 93,
       "title": "A brighter kind of street",
       "topic": "villages",
       "supplyGroup": "logistics"
     },
     {
       "id": "paver-orientation",
-      "number": 97,
+      "number": 94,
       "title": "Light floors, walls and ceilings",
       "topic": "villages",
       "supplyGroup": "logistics"
     },
     {
       "id": "street-decorations",
-      "number": 98,
+      "number": 95,
       "title": "Little places to pause",
       "topic": "villages",
       "supplyGroup": "logistics"
     },
     {
       "id": "professions-logistics-1",
-      "number": 99,
+      "number": 96,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Courier",
@@ -4429,7 +4405,7 @@
     },
     {
       "id": "professions-logistics-2",
-      "number": 100,
+      "number": 97,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Mayor",
@@ -4437,7 +4413,7 @@
     },
     {
       "id": "professions-logistics-3",
-      "number": 101,
+      "number": 98,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Quartermaster",
@@ -4445,7 +4421,7 @@
     },
     {
       "id": "professions-logistics-4",
-      "number": 102,
+      "number": 99,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Storekeeper",
@@ -4453,7 +4429,7 @@
     },
     {
       "id": "professions-logistics-5",
-      "number": 103,
+      "number": 100,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Town Clerk",
@@ -4461,7 +4437,7 @@
     },
     {
       "id": "professions-logistics-6",
-      "number": 104,
+      "number": 101,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Trader",
@@ -4469,42 +4445,42 @@
     },
     {
       "id": "roads",
-      "number": 105,
+      "number": 102,
       "title": "Follow the roads beyond town",
       "topic": "roads",
       "supplyGroup": "logistics"
     },
     {
       "id": "infrastructure-upgrades",
-      "number": 106,
+      "number": 103,
       "title": "Better supplies. Better streets.",
       "topic": "roads",
       "supplyGroup": "logistics"
     },
     {
       "id": "caravans",
-      "number": 107,
+      "number": 104,
       "title": "Meet the road company",
       "topic": "caravans",
       "supplyGroup": "logistics"
     },
     {
       "id": "cargo-and-wrecks",
-      "number": 108,
+      "number": 105,
       "title": "Deliveries, ambushes and salvage",
       "topic": "caravans",
       "supplyGroup": "logistics"
     },
     {
       "id": "autonomy",
-      "number": 109,
+      "number": 106,
       "title": "Leave room for the village to surprise you",
       "topic": "autonomy",
       "supplyGroup": "logistics"
     },
     {
       "id": "worker-stores",
-      "number": 110,
+      "number": 107,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 1 of 6",
@@ -4512,7 +4488,7 @@
     },
     {
       "id": "worker-stores-part-2",
-      "number": 111,
+      "number": 108,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 2 of 6",
@@ -4520,7 +4496,7 @@
     },
     {
       "id": "worker-stores-part-3",
-      "number": 112,
+      "number": 109,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 3 of 6",
@@ -4528,7 +4504,7 @@
     },
     {
       "id": "worker-stores-part-4",
-      "number": 113,
+      "number": 110,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 4 of 6",
@@ -4536,7 +4512,7 @@
     },
     {
       "id": "worker-stores-part-5",
-      "number": 114,
+      "number": 111,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 5 of 6",
@@ -4544,7 +4520,7 @@
     },
     {
       "id": "worker-stores-part-6",
-      "number": 115,
+      "number": 112,
       "title": "Keep the village supplied",
       "topic": "people",
       "bookmarkTitle": "Keep the village supplied · Part 6 of 6",
@@ -4552,7 +4528,7 @@
     },
     {
       "id": "explorers-and-crews",
-      "number": 116,
+      "number": 113,
       "title": "Walk, observe, return.",
       "topic": "roads",
       "bookmarkTitle": "Walk, observe, return. · Part 1 of 3",
@@ -4560,7 +4536,7 @@
     },
     {
       "id": "explorers-and-crews-part-2",
-      "number": 117,
+      "number": 114,
       "title": "Walk, observe, return.",
       "topic": "roads",
       "bookmarkTitle": "Walk, observe, return. · Part 2 of 3",
@@ -4568,7 +4544,7 @@
     },
     {
       "id": "explorers-and-crews-part-3",
-      "number": 118,
+      "number": 115,
       "title": "Walk, observe, return.",
       "topic": "roads",
       "bookmarkTitle": "Walk, observe, return. · Part 3 of 3",
@@ -4576,21 +4552,21 @@
     },
     {
       "id": "founding-teams",
-      "number": 119,
+      "number": 116,
       "title": "A new settlement starts here",
       "topic": "people",
       "supplyGroup": "logistics"
     },
     {
       "id": "field-care",
-      "number": 120,
+      "number": 117,
       "title": "When something is waiting",
       "topic": "supplies",
       "supplyGroup": "logistics"
     },
     {
       "id": "buildings-logistics-1",
-      "number": 121,
+      "number": 118,
       "title": "STORAGE, TRANSPORT AND GOVERNMENT",
       "topic": "buildings",
       "category": "logistics",
@@ -4598,7 +4574,7 @@
     },
     {
       "id": "buildings-logistics-3",
-      "number": 122,
+      "number": 119,
       "title": "STORAGE, TRANSPORT AND GOVERNMENT",
       "topic": "buildings",
       "category": "logistics",
@@ -4606,7 +4582,7 @@
     },
     {
       "id": "buildings-logistics-5",
-      "number": 123,
+      "number": 120,
       "title": "STORAGE, TRANSPORT AND GOVERNMENT",
       "topic": "buildings",
       "category": "logistics",
@@ -4614,7 +4590,7 @@
     },
     {
       "id": "buildings-logistics-7",
-      "number": 124,
+      "number": 121,
       "title": "STORAGE, TRANSPORT AND GOVERNMENT",
       "topic": "buildings",
       "category": "logistics",
@@ -4622,7 +4598,7 @@
     },
     {
       "id": "buildings-logistics-9",
-      "number": 125,
+      "number": 122,
       "title": "STORAGE, TRANSPORT AND GOVERNMENT",
       "topic": "buildings",
       "category": "logistics",
@@ -4630,7 +4606,7 @@
     },
     {
       "id": "economy-civic",
-      "number": 126,
+      "number": 123,
       "title": "Knowledge and community",
       "topic": "buildings",
       "supplyGroup": "civic",
@@ -4638,14 +4614,14 @@
     },
     {
       "id": "interiors",
-      "number": 127,
+      "number": 124,
       "title": "Rooms are places to do things",
       "topic": "interiors",
       "supplyGroup": "civic"
     },
     {
       "id": "professions-civic-1",
-      "number": 128,
+      "number": 125,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Archivist",
@@ -4653,7 +4629,7 @@
     },
     {
       "id": "professions-civic-2",
-      "number": 129,
+      "number": 126,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Astronomer",
@@ -4661,7 +4637,7 @@
     },
     {
       "id": "professions-civic-3",
-      "number": 130,
+      "number": 127,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Librarian",
@@ -4669,7 +4645,7 @@
     },
     {
       "id": "professions-civic-4",
-      "number": 131,
+      "number": 128,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Teacher",
@@ -4677,7 +4653,7 @@
     },
     {
       "id": "bread-food-orders",
-      "number": 132,
+      "number": 129,
       "title": "Order bread and pastries",
       "topic": "people",
       "bookmarkTitle": "Order bread and pastries · Part 1 of 3",
@@ -4685,7 +4661,7 @@
     },
     {
       "id": "bread-food-orders-part-2",
-      "number": 133,
+      "number": 130,
       "title": "Order bread and pastries",
       "topic": "people",
       "bookmarkTitle": "Order bread and pastries · Part 2 of 3",
@@ -4693,7 +4669,7 @@
     },
     {
       "id": "bread-food-orders-part-3",
-      "number": 134,
+      "number": 131,
       "title": "Order bread and pastries",
       "topic": "people",
       "bookmarkTitle": "Order bread and pastries · Part 3 of 3",
@@ -4701,7 +4677,7 @@
     },
     {
       "id": "miller-flour",
-      "number": 135,
+      "number": 132,
       "title": "Mill grain. Keep your reserves.",
       "topic": "people",
       "bookmarkTitle": "Mill grain. Keep your reserves. · Part 1 of 3",
@@ -4709,7 +4685,7 @@
     },
     {
       "id": "miller-flour-part-2",
-      "number": 136,
+      "number": 133,
       "title": "Mill grain. Keep your reserves.",
       "topic": "people",
       "bookmarkTitle": "Mill grain. Keep your reserves. · Part 2 of 3",
@@ -4717,7 +4693,7 @@
     },
     {
       "id": "miller-flour-part-3",
-      "number": 137,
+      "number": 134,
       "title": "Mill grain. Keep your reserves.",
       "topic": "people",
       "bookmarkTitle": "Mill grain. Keep your reserves. · Part 3 of 3",
@@ -4725,7 +4701,7 @@
     },
     {
       "id": "herbalist-clinic-supplies",
-      "number": 138,
+      "number": 135,
       "title": "Prepare real clinic supplies",
       "topic": "people",
       "bookmarkTitle": "Prepare real clinic supplies · Part 1 of 3",
@@ -4733,7 +4709,7 @@
     },
     {
       "id": "herbalist-clinic-supplies-part-2",
-      "number": 139,
+      "number": 136,
       "title": "Prepare real clinic supplies",
       "topic": "people",
       "bookmarkTitle": "Prepare real clinic supplies · Part 2 of 3",
@@ -4741,7 +4717,7 @@
     },
     {
       "id": "herbalist-clinic-supplies-part-3",
-      "number": 140,
+      "number": 137,
       "title": "Prepare real clinic supplies",
       "topic": "people",
       "bookmarkTitle": "Prepare real clinic supplies · Part 3 of 3",
@@ -4749,7 +4725,7 @@
     },
     {
       "id": "tailor-commissions",
-      "number": 141,
+      "number": 138,
       "title": "Commission woven goods",
       "topic": "people",
       "bookmarkTitle": "Commission woven goods · Part 1 of 4",
@@ -4757,7 +4733,7 @@
     },
     {
       "id": "tailor-commissions-part-2",
-      "number": 142,
+      "number": 139,
       "title": "Commission woven goods",
       "topic": "people",
       "bookmarkTitle": "Commission woven goods · Part 2 of 4",
@@ -4765,7 +4741,7 @@
     },
     {
       "id": "tailor-commissions-part-3",
-      "number": 143,
+      "number": 140,
       "title": "Commission woven goods",
       "topic": "people",
       "bookmarkTitle": "Commission woven goods · Part 3 of 4",
@@ -4773,7 +4749,7 @@
     },
     {
       "id": "tailor-commissions-part-4",
-      "number": 144,
+      "number": 141,
       "title": "Commission woven goods",
       "topic": "people",
       "bookmarkTitle": "Commission woven goods · Part 4 of 4",
@@ -4781,7 +4757,7 @@
     },
     {
       "id": "town-clerk-ledger",
-      "number": 145,
+      "number": 142,
       "title": "Read the Town Clerk’s ledger",
       "topic": "people",
       "bookmarkTitle": "Read the Town Clerk’s ledger · Part 1 of 3",
@@ -4789,7 +4765,7 @@
     },
     {
       "id": "town-clerk-ledger-part-2",
-      "number": 146,
+      "number": 143,
       "title": "Read the Town Clerk’s ledger",
       "topic": "people",
       "bookmarkTitle": "Read the Town Clerk’s ledger · Part 2 of 3",
@@ -4797,7 +4773,7 @@
     },
     {
       "id": "town-clerk-ledger-part-3",
-      "number": 147,
+      "number": 144,
       "title": "Read the Town Clerk’s ledger",
       "topic": "people",
       "bookmarkTitle": "Read the Town Clerk’s ledger · Part 3 of 3",
@@ -4805,14 +4781,14 @@
     },
     {
       "id": "working-town",
-      "number": 148,
+      "number": 145,
       "title": "Give every worker a purpose",
       "topic": "people",
       "supplyGroup": "civic"
     },
     {
       "id": "special-roles",
-      "number": 149,
+      "number": 146,
       "title": "Four roles beyond the profession list",
       "topic": "people",
       "bookmarkTitle": "Four roles beyond the profession list · Part 1 of 2",
@@ -4820,7 +4796,7 @@
     },
     {
       "id": "special-roles-part-2",
-      "number": 150,
+      "number": 147,
       "title": "Four roles beyond the profession list",
       "topic": "people",
       "bookmarkTitle": "Four roles beyond the profession list · Part 2 of 2",
@@ -4828,7 +4804,7 @@
     },
     {
       "id": "buildings-civic-1",
-      "number": 151,
+      "number": 148,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4836,7 +4812,7 @@
     },
     {
       "id": "buildings-civic-3",
-      "number": 152,
+      "number": 149,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4844,7 +4820,7 @@
     },
     {
       "id": "buildings-civic-5",
-      "number": 153,
+      "number": 150,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4852,7 +4828,7 @@
     },
     {
       "id": "buildings-civic-7",
-      "number": 154,
+      "number": 151,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4860,7 +4836,7 @@
     },
     {
       "id": "buildings-civic-9",
-      "number": 155,
+      "number": 152,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4868,7 +4844,7 @@
     },
     {
       "id": "buildings-civic-11",
-      "number": 156,
+      "number": 153,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4876,7 +4852,7 @@
     },
     {
       "id": "buildings-civic-13",
-      "number": 157,
+      "number": 154,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4884,7 +4860,7 @@
     },
     {
       "id": "buildings-civic-15",
-      "number": 158,
+      "number": 155,
       "title": "KNOWLEDGE AND COMMUNITY",
       "topic": "buildings",
       "category": "civic",
@@ -4892,35 +4868,35 @@
     },
     {
       "id": "rooms-1",
-      "number": 159,
+      "number": 156,
       "title": "A few rooms worth a closer look",
       "topic": "rooms",
       "supplyGroup": "civic"
     },
     {
       "id": "room-descriptions-1",
-      "number": 160,
+      "number": 157,
       "title": "More spaces for village life",
       "topic": "rooms",
       "supplyGroup": "civic"
     },
     {
       "id": "room-descriptions-2",
-      "number": 161,
+      "number": 158,
       "title": "More spaces for village life",
       "topic": "rooms",
       "supplyGroup": "civic"
     },
     {
       "id": "room-descriptions-3",
-      "number": 162,
+      "number": 159,
       "title": "More spaces for village life",
       "topic": "rooms",
       "supplyGroup": "civic"
     },
     {
       "id": "economy-defense",
-      "number": 163,
+      "number": 160,
       "title": "Defence and refuge",
       "topic": "buildings",
       "supplyGroup": "defense",
@@ -4928,14 +4904,14 @@
     },
     {
       "id": "underground-refuges",
-      "number": 164,
+      "number": 161,
       "title": "Build below the village",
       "topic": "defences",
       "supplyGroup": "defense"
     },
     {
       "id": "moats-and-gardens",
-      "number": 165,
+      "number": 162,
       "title": "Cross the moat. Enter the grounds.",
       "topic": "defences",
       "bookmarkTitle": "Cross the moat. Enter the grounds. · Part 1 of 3",
@@ -4943,7 +4919,7 @@
     },
     {
       "id": "moats-and-gardens-part-2",
-      "number": 166,
+      "number": 163,
       "title": "Cross the moat. Enter the grounds.",
       "topic": "defences",
       "bookmarkTitle": "Cross the moat. Enter the grounds. · Part 2 of 3",
@@ -4951,7 +4927,7 @@
     },
     {
       "id": "moats-and-gardens-part-3",
-      "number": 167,
+      "number": 164,
       "title": "Cross the moat. Enter the grounds.",
       "topic": "defences",
       "bookmarkTitle": "Cross the moat. Enter the grounds. · Part 3 of 3",
@@ -4959,14 +4935,14 @@
     },
     {
       "id": "door-controls",
-      "number": 168,
+      "number": 165,
       "title": "Open the door without inviting a mob",
       "topic": "defences",
       "supplyGroup": "defense"
     },
     {
       "id": "professions-defense-1",
-      "number": 169,
+      "number": 166,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Caravan Guard",
@@ -4974,7 +4950,7 @@
     },
     {
       "id": "professions-defense-2",
-      "number": 170,
+      "number": 167,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Raider",
@@ -4982,7 +4958,7 @@
     },
     {
       "id": "professions-defense-3",
-      "number": 171,
+      "number": 168,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Ranger",
@@ -4990,7 +4966,7 @@
     },
     {
       "id": "professions-defense-4",
-      "number": 172,
+      "number": 169,
       "title": "People, work and supplies",
       "topic": "people",
       "bookmarkTitle": "Town Guard",
@@ -4998,14 +4974,14 @@
     },
     {
       "id": "factions",
-      "number": 173,
+      "number": 170,
       "title": "Friendly villages. Hostile settlements.",
       "topic": "factions",
       "supplyGroup": "defense"
     },
     {
       "id": "pillager-life",
-      "number": 174,
+      "number": 171,
       "title": "People behind the gray banners",
       "topic": "factions",
       "bookmarkTitle": "People behind the gray banners · Part 1 of 2",
@@ -5013,7 +4989,7 @@
     },
     {
       "id": "pillager-life-part-2",
-      "number": 175,
+      "number": 172,
       "title": "People behind the gray banners",
       "topic": "factions",
       "bookmarkTitle": "People behind the gray banners · Part 2 of 2",
@@ -5021,7 +4997,7 @@
     },
     {
       "id": "hostile-sites",
-      "number": 176,
+      "number": 173,
       "title": "Silence the spawn sites",
       "topic": "factions",
       "bookmarkTitle": "Silence the spawn sites · Part 1 of 2",
@@ -5029,7 +5005,7 @@
     },
     {
       "id": "hostile-sites-part-2",
-      "number": 177,
+      "number": 174,
       "title": "Silence the spawn sites",
       "topic": "factions",
       "bookmarkTitle": "Silence the spawn sites · Part 2 of 2",
@@ -5037,14 +5013,14 @@
     },
     {
       "id": "defensive-professions",
-      "number": 178,
+      "number": 175,
       "title": "Protect the town and the road",
       "topic": "people",
       "supplyGroup": "defense"
     },
     {
       "id": "buildings-defense-1",
-      "number": 179,
+      "number": 176,
       "title": "DEFENCE AND REFUGE",
       "topic": "buildings",
       "category": "defense",
@@ -5052,7 +5028,7 @@
     },
     {
       "id": "buildings-defense-3",
-      "number": 180,
+      "number": 177,
       "title": "DEFENCE AND REFUGE",
       "topic": "buildings",
       "category": "defense",
@@ -5060,7 +5036,7 @@
     },
     {
       "id": "buildings-defense-5",
-      "number": 181,
+      "number": 178,
       "title": "DEFENCE AND REFUGE",
       "topic": "buildings",
       "category": "defense",
@@ -5068,7 +5044,7 @@
     },
     {
       "id": "buildings-defense-7",
-      "number": 182,
+      "number": 179,
       "title": "DEFENCE AND REFUGE",
       "topic": "buildings",
       "category": "defense",
@@ -5076,7 +5052,7 @@
     },
     {
       "id": "buildings-defense-9",
-      "number": 183,
+      "number": 180,
       "title": "DEFENCE AND REFUGE",
       "topic": "buildings",
       "category": "defense",
@@ -5084,7 +5060,7 @@
     },
     {
       "id": "economy-landmarks",
-      "number": 184,
+      "number": 181,
       "title": "Landmarks and visitors",
       "topic": "buildings",
       "supplyGroup": "landmarks",
@@ -5092,14 +5068,14 @@
     },
     {
       "id": "landmarks",
-      "number": 185,
+      "number": 182,
       "title": "Build something worth travelling for",
       "topic": "buildings",
       "supplyGroup": "landmarks"
     },
     {
       "id": "buildings-landmarks-1",
-      "number": 186,
+      "number": 183,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5107,7 +5083,7 @@
     },
     {
       "id": "buildings-landmarks-3",
-      "number": 187,
+      "number": 184,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5115,7 +5091,7 @@
     },
     {
       "id": "buildings-landmarks-5",
-      "number": 188,
+      "number": 185,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5123,7 +5099,7 @@
     },
     {
       "id": "buildings-landmarks-7",
-      "number": 189,
+      "number": 186,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5131,7 +5107,7 @@
     },
     {
       "id": "buildings-landmarks-9",
-      "number": 190,
+      "number": 187,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5139,7 +5115,7 @@
     },
     {
       "id": "buildings-landmarks-11",
-      "number": 191,
+      "number": 188,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5147,7 +5123,7 @@
     },
     {
       "id": "buildings-landmarks-13",
-      "number": 192,
+      "number": 189,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5155,7 +5131,7 @@
     },
     {
       "id": "buildings-landmarks-15",
-      "number": 193,
+      "number": 190,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5163,7 +5139,7 @@
     },
     {
       "id": "buildings-landmarks-17",
-      "number": 194,
+      "number": 191,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5171,7 +5147,7 @@
     },
     {
       "id": "buildings-landmarks-19",
-      "number": 195,
+      "number": 192,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5179,7 +5155,7 @@
     },
     {
       "id": "buildings-landmarks-21",
-      "number": 196,
+      "number": 193,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5187,7 +5163,7 @@
     },
     {
       "id": "buildings-landmarks-23",
-      "number": 197,
+      "number": 194,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5195,7 +5171,7 @@
     },
     {
       "id": "buildings-landmarks-25",
-      "number": 198,
+      "number": 195,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5203,7 +5179,7 @@
     },
     {
       "id": "buildings-landmarks-27",
-      "number": 199,
+      "number": 196,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5211,7 +5187,7 @@
     },
     {
       "id": "buildings-landmarks-29",
-      "number": 200,
+      "number": 197,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5219,7 +5195,7 @@
     },
     {
       "id": "buildings-landmarks-31",
-      "number": 201,
+      "number": 198,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5227,7 +5203,7 @@
     },
     {
       "id": "buildings-landmarks-33",
-      "number": 202,
+      "number": 199,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5235,7 +5211,7 @@
     },
     {
       "id": "buildings-landmarks-35",
-      "number": 203,
+      "number": 200,
       "title": "LANDMARKS AND VISITORS",
       "topic": "buildings",
       "category": "landmarks",
@@ -5243,14 +5219,14 @@
     },
     {
       "id": "editions",
-      "number": 204,
+      "number": 201,
       "title": "Choose your edition",
       "topic": "editions",
       "appendix": true
     },
     {
       "id": "bedrock-install",
-      "number": 205,
+      "number": 202,
       "title": "Install on Bedrock",
       "topic": "editions",
       "bookmarkTitle": "Install on Bedrock · Part 1 of 2",
@@ -5258,7 +5234,7 @@
     },
     {
       "id": "bedrock-install-part-2",
-      "number": 206,
+      "number": 203,
       "title": "Install on Bedrock",
       "topic": "editions",
       "bookmarkTitle": "Install on Bedrock · Part 2 of 2",
@@ -5266,21 +5242,21 @@
     },
     {
       "id": "java-install",
-      "number": 207,
+      "number": 204,
       "title": "Install on Java",
       "topic": "editions",
       "appendix": true
     },
     {
       "id": "java-macos",
-      "number": 208,
+      "number": 205,
       "title": "Prepare a Mac for Fabric",
       "topic": "editions",
       "appendix": true
     },
     {
       "id": "java-preview",
-      "number": 209,
+      "number": 206,
       "title": "What you can do in Java",
       "topic": "editions",
       "bookmarkTitle": "What you can do in Java · Part 1 of 5",
@@ -5288,7 +5264,7 @@
     },
     {
       "id": "java-preview-part-2",
-      "number": 210,
+      "number": 207,
       "title": "What you can do in Java",
       "topic": "editions",
       "bookmarkTitle": "What you can do in Java · Part 2 of 5",
@@ -5296,7 +5272,7 @@
     },
     {
       "id": "java-preview-part-3",
-      "number": 211,
+      "number": 208,
       "title": "What you can do in Java",
       "topic": "editions",
       "bookmarkTitle": "What you can do in Java · Part 3 of 5",
@@ -5304,7 +5280,7 @@
     },
     {
       "id": "java-preview-part-4",
-      "number": 212,
+      "number": 209,
       "title": "What you can do in Java",
       "topic": "editions",
       "bookmarkTitle": "What you can do in Java · Part 4 of 5",
@@ -5312,7 +5288,7 @@
     },
     {
       "id": "java-preview-part-5",
-      "number": 213,
+      "number": 210,
       "title": "What you can do in Java",
       "topic": "editions",
       "bookmarkTitle": "What you can do in Java · Part 5 of 5",
@@ -5320,21 +5296,21 @@
     },
     {
       "id": "commands-bedrock",
-      "number": 214,
+      "number": 211,
       "title": "Bedrock commands & menus",
       "topic": "commands",
       "appendix": true
     },
     {
       "id": "commands-bedrock-biomes",
-      "number": 215,
+      "number": 212,
       "title": "Bedrock: custom biome options",
       "topic": "commands",
       "appendix": true
     },
     {
       "id": "commands-java-build",
-      "number": 216,
+      "number": 213,
       "title": "Java: building commands",
       "topic": "commands",
       "bookmarkTitle": "Java: building commands · Part 1 of 2",
@@ -5342,7 +5318,7 @@
     },
     {
       "id": "commands-java-build-part-2",
-      "number": 217,
+      "number": 214,
       "title": "Java: building commands",
       "topic": "commands",
       "bookmarkTitle": "Java: building commands · Part 2 of 2",
@@ -5350,7 +5326,7 @@
     },
     {
       "id": "commands-java-workers",
-      "number": 218,
+      "number": 215,
       "title": "Java: people & supplies",
       "topic": "commands",
       "bookmarkTitle": "Java: people & supplies · Part 1 of 2",
@@ -5358,7 +5334,7 @@
     },
     {
       "id": "commands-java-workers-part-2",
-      "number": 219,
+      "number": 216,
       "title": "Java: people & supplies",
       "topic": "commands",
       "bookmarkTitle": "Java: people & supplies · Part 2 of 2",
@@ -5366,7 +5342,7 @@
     },
     {
       "id": "commands-java-settlement",
-      "number": 220,
+      "number": 217,
       "title": "Java: settlement planning",
       "topic": "commands",
       "bookmarkTitle": "Java: settlement planning · Part 1 of 4",
@@ -5374,7 +5350,7 @@
     },
     {
       "id": "commands-java-settlement-part-2",
-      "number": 221,
+      "number": 218,
       "title": "Java: settlement planning",
       "topic": "commands",
       "bookmarkTitle": "Java: settlement planning · Part 2 of 4",
@@ -5382,7 +5358,7 @@
     },
     {
       "id": "commands-java-settlement-part-3",
-      "number": 222,
+      "number": 219,
       "title": "Java: settlement planning",
       "topic": "commands",
       "bookmarkTitle": "Java: settlement planning · Part 3 of 4",
@@ -5390,7 +5366,7 @@
     },
     {
       "id": "commands-java-settlement-part-4",
-      "number": 223,
+      "number": 220,
       "title": "Java: settlement planning",
       "topic": "commands",
       "bookmarkTitle": "Java: settlement planning · Part 4 of 4",
@@ -5398,14 +5374,14 @@
     },
     {
       "id": "commands-java-victory",
-      "number": 224,
+      "number": 221,
       "title": "Java: claim an uncredited victory",
       "topic": "commands",
       "appendix": true
     },
     {
       "id": "commands-java-orders",
-      "number": 225,
+      "number": 222,
       "title": "Java: field work orders",
       "topic": "commands",
       "bookmarkTitle": "Java: field work orders · Part 1 of 5",
@@ -5413,7 +5389,7 @@
     },
     {
       "id": "commands-java-orders-part-2",
-      "number": 226,
+      "number": 223,
       "title": "Java: field work orders",
       "topic": "commands",
       "bookmarkTitle": "Java: field work orders · Part 2 of 5",
@@ -5421,7 +5397,7 @@
     },
     {
       "id": "commands-java-orders-part-3",
-      "number": 227,
+      "number": 224,
       "title": "Java: field work orders",
       "topic": "commands",
       "bookmarkTitle": "Java: field work orders · Part 3 of 5",
@@ -5429,7 +5405,7 @@
     },
     {
       "id": "commands-java-orders-part-4",
-      "number": 228,
+      "number": 225,
       "title": "Java: field work orders",
       "topic": "commands",
       "bookmarkTitle": "Java: field work orders · Part 4 of 5",
@@ -5437,7 +5413,7 @@
     },
     {
       "id": "commands-java-orders-part-5",
-      "number": 229,
+      "number": 226,
       "title": "Java: field work orders",
       "topic": "commands",
       "bookmarkTitle": "Java: field work orders · Part 5 of 5",
@@ -5445,7 +5421,7 @@
     },
     {
       "id": "commands-java-public-spaces",
-      "number": 230,
+      "number": 227,
       "title": "Java: protect and light your village",
       "topic": "commands",
       "bookmarkTitle": "Java: protect and light your village · Part 1 of 3",
@@ -5453,7 +5429,7 @@
     },
     {
       "id": "commands-java-public-spaces-part-2",
-      "number": 231,
+      "number": 228,
       "title": "Java: protect and light your village",
       "topic": "commands",
       "bookmarkTitle": "Java: protect and light your village · Part 2 of 3",
@@ -5461,7 +5437,7 @@
     },
     {
       "id": "commands-java-public-spaces-part-3",
-      "number": 232,
+      "number": 229,
       "title": "Java: protect and light your village",
       "topic": "commands",
       "bookmarkTitle": "Java: protect and light your village · Part 3 of 3",
@@ -5469,7 +5445,7 @@
     },
     {
       "id": "commands-java-public-furnishings",
-      "number": 233,
+      "number": 230,
       "title": "Java: supplied street furnishings",
       "topic": "commands",
       "bookmarkTitle": "Java: supplied street furnishings · Part 1 of 2",
@@ -5477,7 +5453,7 @@
     },
     {
       "id": "commands-java-public-furnishings-part-2",
-      "number": 234,
+      "number": 231,
       "title": "Java: supplied street furnishings",
       "topic": "commands",
       "bookmarkTitle": "Java: supplied street furnishings · Part 2 of 2",
@@ -5485,7 +5461,7 @@
     },
     {
       "id": "commands-java-services",
-      "number": 235,
+      "number": 232,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 1 of 7",
@@ -5493,7 +5469,7 @@
     },
     {
       "id": "commands-java-services-part-2",
-      "number": 236,
+      "number": 233,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 2 of 7",
@@ -5501,7 +5477,7 @@
     },
     {
       "id": "commands-java-services-part-3",
-      "number": 237,
+      "number": 234,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 3 of 7",
@@ -5509,7 +5485,7 @@
     },
     {
       "id": "commands-java-services-part-4",
-      "number": 238,
+      "number": 235,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 4 of 7",
@@ -5517,7 +5493,7 @@
     },
     {
       "id": "commands-java-services-part-5",
-      "number": 239,
+      "number": 236,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 5 of 7",
@@ -5525,7 +5501,7 @@
     },
     {
       "id": "commands-java-services-part-6",
-      "number": 240,
+      "number": 237,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 6 of 7",
@@ -5533,7 +5509,7 @@
     },
     {
       "id": "commands-java-services-part-7",
-      "number": 241,
+      "number": 238,
       "title": "Java: depot delivery orders",
       "topic": "commands",
       "bookmarkTitle": "Java: depot delivery orders · Part 7 of 7",
@@ -5541,7 +5517,7 @@
     },
     {
       "id": "glossary-1",
-      "number": 242,
+      "number": 239,
       "title": "Village words, explained",
       "topic": "index",
       "appendix": true,
@@ -5549,7 +5525,7 @@
     },
     {
       "id": "glossary-2",
-      "number": 243,
+      "number": 240,
       "title": "Village words, explained",
       "topic": "index",
       "appendix": true,
@@ -5557,7 +5533,7 @@
     },
     {
       "id": "glossary-3",
-      "number": 244,
+      "number": 241,
       "title": "Village words, explained",
       "topic": "index",
       "appendix": true,
@@ -5565,7 +5541,7 @@
     },
     {
       "id": "index-1",
-      "number": 245,
+      "number": 242,
       "title": "Find a building",
       "topic": "index",
       "appendix": true,
@@ -5573,7 +5549,7 @@
     },
     {
       "id": "index-2",
-      "number": 246,
+      "number": 243,
       "title": "Find a building",
       "topic": "index",
       "appendix": true,
@@ -5581,7 +5557,7 @@
     },
     {
       "id": "profession-index",
-      "number": 247,
+      "number": 244,
       "title": "Find a profession or role",
       "topic": "index",
       "appendix": true,
@@ -5589,7 +5565,7 @@
     },
     {
       "id": "block-index",
-      "number": 248,
+      "number": 245,
       "title": "Find a new block",
       "topic": "index",
       "appendix": true,
@@ -5597,7 +5573,7 @@
     },
     {
       "id": "edition-notes",
-      "number": 249,
+      "number": 246,
       "title": "Keep exploring. Keep building.",
       "topic": "welcome"
     }
@@ -7499,7 +7475,7 @@
   "sources": [
     {
       "path": "guidebook/letter-pages.mjs",
-      "hash": "f45621000312024391ad206325348c2cc1198348668470c606c8f768f4e6e0b0"
+      "hash": "7d19f40f8b5c6522b30c74a9684e92f2b85c060c0434f4909a16705a8f9918d6"
     },
     {
       "path": "guidebook/special-roles.mjs",
@@ -7507,7 +7483,7 @@
     },
     {
       "path": "guidebook/content.mjs",
-      "hash": "312d5b9b269b796796516659c34f75a7933edbd9a540dff1162fb85b5599aef0"
+      "hash": "9c898badedb430da2c80cad9e54920a48fb5d9d68619563f93f0b2829b5faf93"
     },
     {
       "path": "guidebook/java.mjs",
@@ -9335,7 +9311,7 @@
     },
     {
       "path": "guidebook/workshop.css",
-      "hash": "64815996e7e58f295a9479b34cf3c255c178160c8b6d74ae3fc95bb37dc48940"
+      "hash": "e7e62198b5029e8693a2b44f5b8a60477e80c80a8f753bacda399c254319842f"
     },
     {
       "path": "guidebook/supply.mjs",
