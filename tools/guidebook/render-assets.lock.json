@@ -278,6 +278,11 @@
       "sha256": "1d63fbf012ce3ef342beb987938a0e4cd1322ec85bde3c553adf84e5bcc3585e"
     },
     {
+      "path": "resource_pack/textures/blocks/diamond_block.png",
+      "blob": "be41339457976a74e6294455e7bb471cedd65ba9",
+      "sha256": "d0fe64ca6fa0dd6d68a3693cd942454725082b928ca27fed9551dd658fa23eeb"
+    },
+    {
       "path": "resource_pack/textures/blocks/diamond_ore.png",
       "blob": "5182e1cdc2b88516e135ee56075ee537fc171ad6",
       "sha256": "59f7d8669fd1ec14b95910986d686cd4f792b94a2274967e377812a958004778"
@@ -1316,6 +1321,11 @@
       "path": "resource_pack/textures/items/diamond_pickaxe.png",
       "blob": "7181c989ddb76c8a1da2f95a4f14dbcd7173a1a3",
       "sha256": "33937596b8e6c77af014757802ff58583c46b5975757fb48a6bac3b013f604e6"
+    },
+    {
+      "path": "resource_pack/textures/items/diamond.png",
+      "blob": "077f6a53d72a940f776a113b0ab142d682ebf73e",
+      "sha256": "996f80148a6909588d8f83d462ddbea5302402ba644f8e7d2e5bf0b69119b862"
     },
     {
       "path": "resource_pack/textures/items/iron_ingot.png",
