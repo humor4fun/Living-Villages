@@ -51,6 +51,7 @@ tasks.register('jar', Jar) {
     from('licenses') { into 'META-INF/living-villages-licenses' }
 }
 tasks.register('processIncludeJars') {
+    inputs.files configurations.include
     ext.outputDirectory=layout.buildDirectory.dir('nested')
     doLast { put('build/nested/pinned-1.jar','transformed fixture dependency') }
 }
