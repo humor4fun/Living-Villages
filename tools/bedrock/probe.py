@@ -40,7 +40,10 @@ def load_probe(project, name):
     if spec['stage'] == 'smoke' and spec['cases'] != ['stable_import', 'stackable_property_rejection', 'nonstackable_property_clone']:
         raise EvidenceError('smoke requires stable import, paper rejection and nonstackable clone cases')
     files = spec['files']
-    if not isinstance(files, list) or not 1 <= len(files) <= 128:
+    # The complete v2 production fixture imports 130 scripts. Keep the legacy
+    # fixture limit and the independent 16 MiB production byte limit.
+    max_files = 130 if version == 2 else 128
+    if not isinstance(files, list) or not 1 <= len(files) <= max_files:
         raise EvidenceError('finite explicit script/data closure required')
     rows = []; targets = set(); sources = set();script_bytes=0
     for row in files:

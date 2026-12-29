@@ -13,6 +13,7 @@ final class SeededConstruction {
     input.addProperty("faction", NativeFactions.faction(town));
     input.add("variant", project.get("variant"));
     input.add("layoutSeed", job.get("layoutSeed"));
+    if (job.has("moatControlsVersion")) input.add("moatControlsVersion", job.get("moatControlsVersion"));
     input.addProperty("decorVersion", 3);
     input.add("villageId", town.get("id"));
     input.addProperty("special", project.has("special") && project.get("special").getAsBoolean());

@@ -54,16 +54,34 @@ def native_fixture():
 def raw(root):return b'\x0a\0\0'+encoded(root)
 
 class TailorSchemaTests(unittest.TestCase):
+    def test_production_script_limit_rejects_a_131st_file(self):
+        name, spec = next(iter(manifests().items()))
+        self.assertEqual(len(spec['files']), 130)
+        oversized = dict(spec, files=spec['files'] + [spec['files'][0]])
+        with patch('tools.bedrock.probe.structured_payload', return_value=oversized):
+            with self.assertRaisesRegex(EvidenceError, 'finite explicit script/data closure required'):
+                load_probe(PROJECT, 'tools/bedrock/' + name)
+
     def test_actual_tracked_v2_manifests_pin_complete_production_bytes_and_preserve_case_ids(self):
         expected=manifests()
         for name,wanted in expected.items():
             spec,closure=load_probe(PROJECT,'tools/bedrock/'+name)
-            self.assertEqual(spec,wanted);self.assertEqual(len(closure),121)
+            self.assertEqual(spec,wanted);self.assertEqual(len(closure),130)
             script_paths={row['path'] for row in spec['files']}
             self.assertIn('tests/native/loaded-blocks.js',script_paths)
             self.assertIn('packs/living_villages_bp/scripts/block-support.js',script_paths)
             for module in ['clerk','clerk-copy','clerk-events','clerk-ledger','clerk-reports','clerk-runtime','clerk-sources']:
                 self.assertIn('packs/living_villages_bp/scripts/'+module+'.js',script_paths)
+            targets={row['target'] for row in spec['files']}
+            for module in ['moat-claims','moat-commission','moat-controls','moat-journal','moat-native-custody','moat-native-payments','moat-requests','moat-runtime','moat-vessels']:
+                path='packs/living_villages_bp/scripts/'+module+'.js'
+                self.assertIn(path,script_paths)
+                row=next(row for row in spec['files'] if row['path']==path)
+                self.assertEqual(row['target'],path)
+                for imported in source_imports((PROJECT/path).read_text()):
+                    if imported.startswith('.'):
+                        self.assertIn(posixpath.normpath(posixpath.join(posixpath.dirname(row['target']),imported)),targets,(path,imported))
+                    else:self.assertEqual(imported,'@minecraft/server')
             self.assertEqual(len(spec['pack_files']),346)
             self.assertTrue(any(r['path'].endswith('items/tailor_carrier.json') for r in spec['pack_files']))
             self.assertTrue(any('/loot_tables/tailor/banner/' in r['path'] for r in spec['pack_files']))

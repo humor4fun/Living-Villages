@@ -92,7 +92,8 @@ version), `min_engine` (three integers; declaration only), `entry`, `files`,
 `cases`, `restart_cases`, `max_ticks` (1–1200). `files` is an explicit closed list
 of tracked `{path,target,sha256}` script/data inputs. Targets are relative to the
 private script directory, cannot traverse or replace reserved driver/config files,
-and are capped at 128 files/1MiB each. List all relative imports/data; closure
+and are capped at 128 files of 1 MiB each for v1. The full v2 pack fixture admits
+up to 130 files of 8 MiB each, with a 16 MiB total script cap. List all relative imports/data; closure
 completeness and script behavior require source review, not an inferred import
 scan. No external imports except the declared `@minecraft/server` API. Other
 modules/GameTest need a future separately reviewed adapter; declarations do not
@@ -214,12 +215,31 @@ or STARTED receipt alone is never a pass.
 
 ## Pending gates and Moat migration
 
-Offline test command, only after manager admission:
-`python3 -m unittest discover -s tests/bedrock_harness -p 'test_*.py'`.
-The preflight plan also includes targeted synthetic probe assertions:
-`node --experimental-vm-modules tests/bedrock_harness/item-metadata.test.mjs`.
-These use API doubles to detect weakened assertions, wrong exception handling,
-clone/reload metadata loss and JSON reconstruction; they cannot prove BDS support.
+The complete offline invocation list, only after fresh exact-source manager
+admission, is three separate unfiltered suites:
+
+```sh
+python3.14 -B -m unittest discover -s tests/bedrock_harness -p 'test_*.py'
+node --experimental-vm-modules tests/bedrock_harness/item-metadata.test.mjs
+node --test tests/bedrock_harness/fixture-area.test.mjs
+```
+
+Current source declares 72 Python methods, 35 metadata cases and six fixture-area
+cases. Observe actual counts and complete results at execution; declarations and
+historical passes are not new-head approval. The two `.mjs` suites are outside the
+90-file canonical npm inventory, so neither full npm nor the metadata suite
+substitutes for the fixture-area suite. Freeze the actual approved pinned Python
+and Node executable paths, not an ambient executable selection. Run the original
+runtime and qualified-host before checks, then independently attempt both final
+guards after owned cleanup even after failure, revocation or a prior closer's
+failure. A new head needs new bindings and grants.
+The older `preflight-plan.json` example does not include the fixture-area command;
+it is not the complete offline contract. New admitted plans must explicitly
+include all three suites above; retain historical freezes unchanged.
+
+These suites use fake processes/API doubles to detect weakened assertions, wrong
+exception handling, clone/reload metadata loss, JSON reconstruction and incorrect
+same-world fixture-area allocation/query behavior; they cannot prove BDS support.
 Full `npm test`, approved source-only checks and any applicable native checks
 also require exact-source grants. No guide/PDF/package/publication runs are needed
 under the artifact pause. Record commands, start/end, exits, log SHA256 and exact
@@ -248,8 +268,11 @@ The tracked `tailor-delivery.json`, `tailor-restart.json` and
 `tailor-components.json` are portable **source configurations**, not preparation
 or engine receipts. `tailor_manifests.py verify` checks their exact source bytes;
 `write` is an explicit authoring action when those sources change. Each declares
-all 106 production scripts plus four native entries/helpers and 344 production
-behavior/resource files. Relative production imports retain their original paths.
+all 123 production scripts plus five native entries/helpers (128 script rows) and
+344 production behavior/resource files. The complete closure includes all nine
+Moat modules, even though the Tailor entry does not run the public Moat service.
+The finite 128-file bound is unchanged. Relative production imports retain their
+original paths.
 Native carrier definitions, actor/guide AI, native loot and resources are copied
 from those exact authored sources into a fresh private probe pack only during a
 separately granted preparation. No production pack UUID or source manifest is
