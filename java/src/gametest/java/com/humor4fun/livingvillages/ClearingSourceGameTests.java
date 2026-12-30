@@ -145,7 +145,13 @@ public class ClearingSourceGameTests implements FabricGameTest {
     return ((StorageIoWorker) w.getChunkManager().getChunkIoWorker()).readChunkData(new ChunkPos(at)).join().orElseThrow();
   }
 
+  /** Whole-chunk preservation cases need a distinct neighbor in THAT participant image. */
+  private static BlockPos sameParticipantNeighbor(BlockPos at) {
+    return (at.getX()&15)==15?at.west():at.east();
+  }
+
   private static Inventory inventory(TestContext c, BlockPos at, NbtCompound image) {
+    c.assertTrue(image.contains("xPos",3)&&image.contains("zPos",3)&&image.getInt("xPos")== (at.getX()>>4)&&image.getInt("zPos")== (at.getZ()>>4),"Saved native inventory image must belong to its actual collector chunk");
     for (var raw : image.getList("block_entities", 10)) {
       var n = (NbtCompound) raw;
       if (n.getInt("x") == at.getX() && n.getInt("y") == at.getY() && n.getInt("z") == at.getZ())
@@ -156,7 +162,9 @@ public class ClearingSourceGameTests implements FabricGameTest {
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE, batchId="clearing-source", tickLimit=400)
   public void privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives(TestContext c) throws Exception {
-    var w = c.getWorld(); var at = c.getAbsolutePos(new BlockPos(3,2,3)); var foreign = at.east();
+    var w = c.getWorld(); var at = c.getAbsolutePos(new BlockPos(3,2,3)); var foreign=sameParticipantNeighbor(at);
+    try(var chunks=new ClearingFixtureJobs.Chunks(w,at,foreign)){
+    c.assertTrue(new ChunkPos(at).equals(new ChunkPos(foreign))&&!at.equals(foreign),"Foreign preservation witness belongs to the same native source image");
     w.setBlockState(at, Blocks.DIAMOND_ORE.getDefaultState()); w.setBlockState(foreign, Blocks.BARREL.getDefaultState());
     var keepsake = new ItemStack(Items.DIAMOND_AXE); keepsake.setDamage(31); keepsake.set(DataComponentTypes.CUSTOM_NAME, Text.literal("Foreign family axe"));
     ((Inventory) w.getBlockEntity(foreign)).setStack(0, keepsake);
@@ -183,11 +191,14 @@ public class ClearingSourceGameTests implements FabricGameTest {
       c.assertTrue(ItemStack.areEqual(keepsake,inventory(c,foreign,fresh).getStack(0)),"Fresh foreign native inventory is preserved");
     }
     Files.delete(file); c.complete();
+    }
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-source",tickLimit=400)
   public void durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage(TestContext c) throws Exception {
-    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var foreign=at.east();
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var foreign=sameParticipantNeighbor(at);
+    try(var chunks=new ClearingFixtureJobs.Chunks(w,at,foreign)){
+    c.assertTrue(new ChunkPos(at).equals(new ChunkPos(foreign))&&!at.equals(foreign),"Foreign preservation witness belongs to the same native source image");
     w.setBlockState(at,Blocks.STONE.getDefaultState());w.setBlockState(foreign,Blocks.DIRT.getDefaultState());
     var rewards=ClearingAfterimage.rewards(w,at,w.getBlockState(at),new ItemStack(Items.IRON_PICKAXE),c.createMockPlayer(GameMode.SURVIVAL));
     boolean[] changed={false};
@@ -200,8 +211,12 @@ public class ClearingSourceGameTests implements FabricGameTest {
     var saved=read(w,at);
     c.assertFalse(ClearingAfterimage.escrow(saved).contains("clearing:9993"),"Stale source afterimage never replaced the newer native file");
     // Requiring the old foreign state in this saved snapshot must fail; it really contains glass.
+    // Positive native palette validation prevents an unrelated wrong-chunk/read
+    // error from masquerading as proof that the newer foreign glass survived.
+    ClearingAfterimage.remove(saved,foreign,NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState())); // Unpublished copy only.
     boolean refused=false;try{ClearingAfterimage.remove(saved,foreign,NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState()));}catch(java.io.IOException expected){refused=true;}
     c.assertTrue(refused,"Actual independently read native snapshot preserves foreign glass");ClearingRecovery.recoverSource(w,"clearing:9993",at,Blocks.STONE.getDefaultState(),rewards);c.complete();
+    }
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-source",tickLimit=400)

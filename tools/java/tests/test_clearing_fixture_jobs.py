@@ -139,6 +139,25 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertEqual([tuple(n+o for n,o in zip(at,origin)) for at in shifted], tree)
         source = body(self.sources['ClearingSourceGameTests.java'], 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
         self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
+        for method in ['privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
+                       'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage']:
+            witness=body(self.sources['ClearingSourceGameTests.java'],method)
+            self.assertIn('var foreign=sameParticipantNeighbor(at)',witness)
+            self.assertIn('try(var chunks=new ClearingFixtureJobs.Chunks(w,at,foreign))',witness)
+            self.assertIn('new ChunkPos(at).equals(new ChunkPos(foreign))',witness)
+        neighbor=body(self.sources['ClearingSourceGameTests.java'],'sameParticipantNeighbor')
+        self.assertIn('(at.getX()&15)==15?at.west():at.east()',neighbor)
+        for x in [*range(-33,34),4717900+3]:
+            with self.subTest(x=x):
+                adjacent=x-1 if (x&15)==15 else x+1
+                self.assertNotEqual(adjacent,x);self.assertEqual(adjacent>>4,x>>4)
+        self.assertNotEqual((4717900+3)>>4,(4717900+3+1)>>4,'Observed old east-neighbor assumption crosses actual chunk boundary')
+        inventory=body(self.sources['ClearingSourceGameTests.java'],'inventory')
+        for required in ['image.contains("xPos",3)','image.contains("zPos",3)','image.getInt("xPos")== (at.getX()>>4)','image.getInt("zPos")== (at.getZ()>>4)']:
+            self.assertIn(required,inventory)
+        foreign=body(self.sources['ClearingSourceGameTests.java'],'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage')
+        self.assertLess(foreign.index('NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState())'),foreign.index('NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState())'))
+
         self.assertIn('new ClearingFixtureJobs.Chunks(w,source,trunk,output)', source)
         self.assertNotIn('w.getChunk(trunk.add(x,0,z))', source)
         self.assertIn('w.getForcedChunks().contains(new ChunkPos(participant).toLong())', source)
