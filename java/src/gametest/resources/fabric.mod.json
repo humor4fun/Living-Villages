@@ -40,7 +40,8 @@
       "com.humor4fun.livingvillages.MoatGameTests",
       "com.humor4fun.livingvillages.MoatNativeTransactionGameTests",
       "com.humor4fun.livingvillages.MoatRecoveryGameTests",
-      "com.humor4fun.livingvillages.RancherGameTests"
+      "com.humor4fun.livingvillages.RancherGameTests",
+      "com.humor4fun.livingvillages.CaravanGameTests"
     ]
   },
   "depends": {

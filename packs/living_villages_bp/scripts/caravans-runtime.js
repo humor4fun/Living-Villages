@@ -1,5 +1,5 @@
 import {GRAVE_STORAGE} from "./gravestones-runtime.js";
-import {CARAVAN,CREW,PACK,GUIDE,ROSTER,memberFamily,aggressorTag,seedFor,chestCount,cargoPool,cargoSlot,cargoTotals,routePath,validateCaravan} from "./caravans.js";
+import {CARAVAN,CREW,PACK,GUIDE,ROSTER,memberFamily,aggressorTag,seedFor,chestCount,cargoPool,cargoSlot,physicalCargoTotals,routePath,validateCaravan} from "./caravans.js";
 import {MAX_BUILDINGS,distance2} from "./domain.js";
 const PREFIX="living_villages:convoy_",ROUTES="living_villages:commerce_",META="living_villages:convoy_part";
 const active=v=>v?.initialized && !v.defeated && v.autonomy?.enabled!==false;
@@ -91,7 +91,12 @@ export function createCaravans({world,system,ItemStack,BlockPermutation,SignSide
   const target=(getVillages() ?? []).find(v=>v.id===r.target);if(!target)return;
   if(r.phase!=="delivering"){if(target.defeated){wreck(r);return;}if(!active(target))return;r.phase="delivering";put(r);}
   const receiptKey=r.legs[0],previous=target.caravanReceived?.[receiptKey] ?? 0;
-  if(previous<r.sequence){const totals=cargoTotals(r);if(Object.entries(totals).some(([id,n])=>!Number.isSafeInteger((target.donations[id] ?? 0)+n)))throw new Error("Settlement resource store is full");for(const [id,n] of Object.entries(totals))target.donations[id]=(target.donations[id] ?? 0)+n;target.caravanReceived={...target.caravanReceived,[receiptKey]:r.sequence};}
+  if(previous<r.sequence){
+   // Only loaded original native bags can be consumed. Recipe expectations never refund a missing
+   // or changed stack. Delivery already owns this shipment, so cleanup cannot publish a wreck.
+   const stacks=[];
+   for(let i=0;i<r.bags.length;i++){const e=part(r,r.bags[i],"bag"+i,GRAVE_STORAGE),inv=e && inventory(e);if(!inv)return;for(let slot=0;slot<27;slot++)stacks.push(inv.getItem(slot));}
+   const totals=physicalCargoTotals(r.palette,stacks);if(Object.entries(totals).some(([id,n])=>!Number.isSafeInteger((target.donations[id] ?? 0)+n)))throw new Error("Settlement resource store is full");for(const [id,n] of Object.entries(totals))target.donations[id]=(target.donations[id] ?? 0)+n;target.caravanReceived={...target.caravanReceived,[receiptKey]:r.sequence};}
   // Receipt + resources share the destination's saved village record. If save
   // throws, retain this in-memory receipt and retry persistence before cleanup.
   save();

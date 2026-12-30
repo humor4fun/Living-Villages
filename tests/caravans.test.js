@@ -182,3 +182,28 @@ test("Caravans: pending chest protection is local to its dimension and filters e
 test("Caravans: survivors regroup behind the next living leader without resetting their professions",()=>{
  const s=setup(),g=s.api.records()[0];s.die(0);s.die(4);s.tick({move:true});const leader=s.r.entities.find(e=>e.id===g.members[1].entity),afterGuard=s.r.entities.find(e=>e.id===g.members[5].entity);assert.equal(leader.events.at(-1),`living_villages:follow_${g.channel}_0`);assert.equal(afterGuard.events.at(-1),`living_villages:follow_${g.channel}_4`);const before=leader.events.filter(e=>e.includes(":route_")).length;s.reload();s.tick({move:true});assert.equal(leader.events.filter(e=>e.includes(":route_")).length,before);s.arrive();assert.equal(s.api.status(g.id),"delivered");
 });
+
+
+test("Caravans: changed or missing physical cargo is never refunded from nominal recipe totals",()=>{
+ const s=setup(),g=s.api.records()[0],bag=s.r.entities.find(e=>e.id===g.bags[0].entity);
+ const before=cargoTotals(g),removed=bag.inventory.getItem(0),changed=bag.inventory.getItem(1);
+ bag.inventory.setItem(0,undefined);bag.inventory.setItem(1,new ItemStack("minecraft:diamond",3));
+ const expected={...before};
+ const normalize=type=>type.endsWith("_log") ? "logs" : ["minecraft:cobblestone","minecraft:stone_bricks"].includes(type) ? "minecraft:cobblestone" : type==="minecraft:white_wool" ? "wool" : type;
+ for(const stack of [removed,changed]){const key=normalize(stack.typeId);expected[key]-=stack.amount;if(expected[key]===0)delete expected[key];}
+ expected["minecraft:diamond"]=(expected["minecraft:diamond"]??0)+3;
+ s.arrive();assert.deepEqual(s.villages[1].donations,expected);
+ assert.notDeepEqual(s.villages[1].donations,before);s.reload();s.tick();assert.deepEqual(s.villages[1].donations,expected);
+});
+
+test("Caravans: ordinary recipe production needs no source depot and never takes room loot",()=>{
+ const s=setup({start:false});s.villages[0].stores=[];s.villages[1].stores=[];
+ const loot=s.r.dimension.getBlock({x:1,y:64,z:8});loot.setType("minecraft:chest");
+ const inv=loot.getComponent("minecraft:inventory").container;inv.setItem(0,new ItemStack("minecraft:diamond",7));
+ s.tick();const g=s.api.records()[0];assert(g);s.tick();assert.equal(g.phase,"travelling");
+ assert.equal(inv.getItem(0).amount,7);assert.equal(g.bags.length,chestCount(g.seed));
+ for(let b=0;b<g.bags.length;b++)for(let slot=0;slot<27;slot++){
+  const actual=s.r.entities.find(e=>e.id===g.bags[b].entity).inventory.getItem(slot),expected=cargoSlot(g,b,slot);
+  assert.equal(actual.typeId,expected.type);assert.equal(actual.amount,expected.amount);
+ }
+});

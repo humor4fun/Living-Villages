@@ -1,5 +1,6 @@
 import {beginGenerated,writeGenerated,finishGenerated} from './generated-output.mjs';
 import fs from 'node:fs';
+import {caravanFixtures} from './caravan-parity.mjs';
 import {routeFixtures} from './route-parity.mjs';
 import {SERVICE_DEFINITIONS} from '../../packs/living_villages_bp/scripts/service-orders.js';
 import zlib from 'node:zlib';
@@ -31,7 +32,7 @@ for(const [id,variants] of Object.entries(CATALOG_VARIANTS))for(const variant of
 for(const [id,variants] of Object.entries(HISTORICAL_MEGA_VARIANTS))for(const variant of variants)writeLayout(id,variant,historicalLayouts);
 
 const reverse={oak_door:'wooden_door',white_bed:'bed',note_block:'noteblock',cobweb:'web',lily_pad:'waterlily'},recipes={};for(const type of types){const id=type.split('[')[0],short=id.replace('minecraft:',''),recipe=materialRecipe(reverse[short]??id);if(recipe)recipes[id]=recipe;}
-write('index.json',JSON.stringify({supplyGraph:SUPPLY_GRAPH,roleCatalog:ROLE_CATALOG,services:SERVICE_DEFINITIONS,recipes,masonry:MASONRY,schema:1,sourceVersion:JSON.parse(fs.readFileSync('package.json')).version,edition:'java-1.21.1',layouts:index,historicalLayouts,professions:Object.entries(JOBS).map(([id,j])=>({id,name:j.name,offers:j.offers,stations:j.stations}))}));
+write('index.json',JSON.stringify({caravans:caravanFixtures(),supplyGraph:SUPPLY_GRAPH,roleCatalog:ROLE_CATALOG,services:SERVICE_DEFINITIONS,recipes,masonry:MASONRY,schema:1,sourceVersion:JSON.parse(fs.readFileSync('package.json')).version,edition:'java-1.21.1',layouts:index,historicalLayouts,professions:Object.entries(JOBS).map(([id,j])=>({id,name:j.name,offers:j.offers,stations:j.stations}))}));
 write('states.json',JSON.stringify([...types].sort()));
 await import('./assets.mjs');
 finishGenerated();

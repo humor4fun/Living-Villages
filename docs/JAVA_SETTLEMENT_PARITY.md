@@ -104,9 +104,7 @@ intact sword within 26 blocks. The guard follows and defends the trader. Both
 stores and every visited road tile must be loaded/intact. Cargo stays on the
 resident through unload/restart; death drops its native pack. Source and output
 containers stay accessible. Opposing or defeated towns cannot exchange supplies.
-This is a small native convoy, not Bedrock’s spawned ten-member crew/llama train,
-procedural cargo recipe, roadside cargo or multi-leg network. Those differences
-remain explicitly unimplemented rather than being called parity.
+This resident transport remains separate from the issue 8 company-convoy worker draft. The latter adds independent crew/llamas, physical cargo, multi-leg walking and roadside recovery, with native gates still pending. Its real linked-store cargo differs explicitly from Bedrock’s procedural production recipe; see [the source/evidence ledger](implementation/NATIVE_CARAVANS.md).
 
 Native inventory handoffs and road payment use a forced native NBT WAL and
 co-serialized chunk, entity and town receipts. Each native receipt is flushed and
