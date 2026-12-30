@@ -1,8 +1,9 @@
+import {inspectReservedFace} from './miner.js';
 // Native inventory owns every stack. JSON contains intent/receipts, never an
 // item codec or permission to recreate a missing/previously delivered payload.
 const TYPE='living_villages:farmer_custody',KEY='living_villages:farmer_batch',OWNER='living_villages:farmer_staff',INDEX='living_villages:farmer_owner_',OFFSET=27;
 const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
-export function createFarmerCustody({world,read,entity,put,getJob,container,describe,BlockPermutation,observe=()=>{}}){
+export function createFarmerCustody({world,read,entity,put,getJob,container,describe,BlockPermutation,mineAllowed,observe=()=>{}}){
  let reservationClock=-1,reservedCells=new Set();
  const cell=p=>`${p.x},${p.y},${p.z}`;
  const dimension=()=>world.getDimension('overworld');
@@ -79,14 +80,19 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
    // While reserved, production protects this work face against player break,
    // placement and explosions. Unexpected terrain changes abort without edits.
    for(const b of r.blocks){const current=read(b.at);if(!current||!current.permutation.matches(b.before.type,b.before.states)){r=save(e,{...r,phase:'aborting'});return recoverEntity(e,job);}}
+   if(r.job.role==='miner')inspectReservedFace(r,entity,read,mineAllowed);
    r=save(e,{...r,phase:'world'});
   }
   if(r.phase==='world'){
+   if(r.job.role==='miner')inspectReservedFace(r,entity,read,mineAllowed);
    for(const b of r.blocks){
     const current=read(b.at);if(!current)throw Error('Load the reserved Farmer work face');
     if(current.typeId===b.after.type)continue; // Native growth/moisture may advance after a successful write.
     if(!current.permutation.matches(b.before.type,b.before.states))throw Error('Reserved field changed; native batch retained without overwriting player edits');
-    try{current.setPermutation(BlockPermutation.resolve(b.after.type,b.after.states));}
+    try{
+     current.setPermutation(BlockPermutation.resolve(b.after.type,b.after.states));
+     if(r.job.role==='miner'&&read(b.at)?.typeId!==b.after.type)throw Error('Native mine edit resisted the authorized write');
+    }
     catch(error){
      // Native write may throw after the block changed. Retain native payload
      // and inspect the actual engine result; never discard a paid harvest.
@@ -121,7 +127,7 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
   if(!world||!candidates||candidates.length!==slots.length||slots.length>27)throw Error('Native Farmer staging requires exact live native candidates');
   // A surviving public depot is needed if carried staff die or unload. It is
   // kept freely accessible and is never overwritten to complete a credit.
-  const fallback=job.store;if(!fallback)throw Error('Link a Farmer chest/barrel for native recovery before working');participant(fallback);
+  const fallback=job.store;if(!fallback)throw Error('Link a '+(job.role==='miner'?'Miner':'Farmer')+' chest/barrel for native recovery before working');participant(fallback);
   const e=owner(job),inv=inventory(e);if(typeof inv.moveItem!=='function')throw Error('Native Farmer custody requires whole-stack inventory moves before work can debit');let previous;
   if(e.getDynamicProperty(KEY)!==undefined){previous=ledger(e);if(previous.phase!=='done')return recoverEntity(e,job);if((job.farmReceipt??0)<previous.sequence)return put(previous.projection);}
   for(let n=0;n<inv.size;n++)if(inv.getItem(n))throw Error('Unclaimed native Farmer custody; preserve carrier');

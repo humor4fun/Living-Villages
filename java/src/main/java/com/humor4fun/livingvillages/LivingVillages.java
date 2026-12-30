@@ -12,6 +12,7 @@ public final class LivingVillages implements ModInitializer {
   public void onInitialize() {
     NativeStoreCustody.initialize();
     FarmerFieldCustody.initialize();
+    MineCustody.initialize();
     GardenerOrders.initialize();
     QuarryCustody.initialize();
     ClearingAfterimage.initialize();
