@@ -25,7 +25,7 @@ public final class VillageBlocks {
   private static Block register(String id, Block block) {
     Identifier key = Identifier.of(LivingVillages.ID, id);
     Registry.register(Registries.BLOCK, key, block);
-    Registry.register(Registries.ITEM, key, new BlockItem(block, new Item.Settings()));
+    Registry.register(Registries.ITEM, key, block instanceof PipeBlock ? new PipeBlock.PipeItem(block) : new BlockItem(block, new Item.Settings()));
     return block;
   }
 

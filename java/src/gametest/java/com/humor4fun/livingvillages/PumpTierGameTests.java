@@ -85,6 +85,61 @@ public class PumpTierGameTests implements FabricGameTest {
       c.assertTrue(((MachineBlockEntity)w.getBlockEntity(pump)).pumpPaused,"Return pauses before another extraction");
       w.setBlockState(pump,Blocks.AIR.getDefaultState());
     }
+    // Exercise a vertical S with the same native inventory and durable receipt path.
+    var offset = pump.east(2).up(2);
+    var bridge = pump.east().up();
+    var pipe = VillageBlocks.PIPE.getDefaultState();
+    var lower = pipe.with(PipeBlock.BEND, PipeBlock.ELBOWS.indexOf(
+        java.util.List.of(Direction.UP, Direction.WEST)) + 1);
+    var upper = pipe.with(PipeBlock.BEND, PipeBlock.ELBOWS.indexOf(
+        java.util.List.of(Direction.DOWN, Direction.EAST)) + 1);
+    c.assertTrue(PipeBlock.ports(lower).containsAll(java.util.List.of(Direction.WEST, Direction.UP))
+        && PipeBlock.ports(upper).containsAll(java.util.List.of(Direction.DOWN, Direction.EAST)),
+        "Offset accepts the eastbound item, lifts it, and exits east");
+    w.setBlockState(pump.east(), lower);
+    w.setBlockState(bridge, pipe.with(PipeBlock.AXIS, Direction.Axis.Y));
+    w.setBlockState(pump.east().up(2), upper);
+    w.setBlockState(offset, Blocks.BARREL.getDefaultState());
+    var from = NativeInventories.at(w, source);
+    var output = NativeInventories.at(w, offset);
+    var blade = new ItemStack(Items.DIAMOND_SWORD);
+    blade.setDamage(41);
+    for (boolean back : new boolean[] {false, true}) {
+      w.setBlockState(pump, VillageBlocks.PUMPS[3].getDefaultState().with(MachineBlock.FACING, Direction.EAST));
+      from.clear(); output.clear(); from.setStack(0, blade.copy());
+      var controller = (MachineBlockEntity) w.getBlockEntity(pump);
+      for (int i = 0; i < output.size(); i++) output.setStack(i, new ItemStack(Items.DIRT, 64));
+      // Direct cycles expose the refusal that the scheduled tick reports as waiting.
+      VillageGameTests.expectEmptyOrFullInjectionRefusal(c, () -> controller.cycle(w));
+      c.assertTrue(PumpPackets.describe(w, pump) == null, "Full storage creates no custody record");
+      c.assertTrue(ItemStack.areEqual(from.getStack(0), blade), "Full storage prevents debit");
+      output.clear();
+      controller.cycle(w);
+      PumpPackets.flushCompleted(w);
+      var cargo = PumpPackets.carrier(w, pump);
+      for (int n = 0; n < 5; n++) cargo.tick();
+      c.assertEquals(cargo.distanceUnits, 25, "Five ticks reach the first turn");
+      c.assertTrue(cargo.getPos().squaredDistanceTo(Vec3d.ofCenter(pump.east()).add(0,.25,0)) < .000001,
+          "Projection follows the rising segment");
+      PacketJournal.checkpoint(w);
+      cargo.discard();
+      var restored = PumpPackets.carrier(w, pump);
+      c.assertEquals(restored.distanceUnits, 25, "Reload preserves the fractional turn");
+      if (back) PumpPackets.requestReturn(w, pump);
+      w.setBlockState(bridge, Blocks.AIR.getDefaultState());
+      restored.tick();
+      c.assertEquals(restored.distanceUnits, 25, "Broken bridge pauses both directions");
+      w.setBlockState(pump.east(), lower);
+      w.setBlockState(pump.east().up(2), upper);
+      w.setBlockState(bridge, pipe.with(PipeBlock.AXIS, Direction.Axis.Y));
+      for (int tick = 0; tick < 100 && PumpPackets.describe(w, pump) != null; tick++) {
+        restored.tick();
+        PumpPackets.flushCompleted(w);
+      }
+      c.assertTrue(ItemStack.areEqual((back ? from : output).getStack(0), blade)
+          && (back ? output : from).isEmpty(), "One exact native owner after offset traversal");
+      w.setBlockState(pump, Blocks.AIR.getDefaultState());
+    }
     c.complete();
   }
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "pump_tiers")

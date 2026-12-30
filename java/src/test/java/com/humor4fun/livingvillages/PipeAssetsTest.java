@@ -42,9 +42,9 @@ class PipeAssetsTest {
           "#metal",
           element.getAsJsonObject("faces").getAsJsonObject(face).get("texture").getAsString());
     var variants = resource("blockstates/item_pipe.json").getAsJsonObject("variants");
-    assertEquals(3, variants.size());
+    assertEquals(15, variants.size());
     for (String axis : new String[] {"x", "y", "z"}) {
-      var variant = variants.getAsJsonObject("axis=" + axis);
+      var variant = variants.getAsJsonObject("axis=" + axis + ",bend=0");
       int x = variant.has("x") ? variant.get("x").getAsInt() : 0;
       int y = variant.has("y") ? variant.get("y").getAsInt() : 0;
       double[] min = {100, 100, 100}, max = {-100, -100, -100};
