@@ -628,7 +628,7 @@ public class CaravanGameTests implements FabricGameTest {
     CaravanJournal journal;
     String id;
     List<UUID> roster;
-    boolean loaded, outputPaused, casualty;
+    boolean loaded, outputPaused, casualty, routeRevisionChecked;
 
     Journey(TestContext c, boolean fullOutput) throws Exception {
       this.c = c;
@@ -1024,6 +1024,26 @@ public class CaravanGameTests implements FabricGameTest {
                   var f = holder[0];
                   f.observe();
                   var m = Caravans.manifest(f.journal);
+                  if (!f.routeRevisionChecked && m.getString("phase").equals("travelling")) {
+                    // Same points do not authorize a different recipient identity.
+                    var road = f.roads.getLast();
+                    String originalTarget = road.get("to").getAsString();
+                    var before = m.copy();
+                    road.addProperty("to", UUID.randomUUID().toString());
+                    try {
+                      try {
+                        Caravans.travel(f.w, f.journal);
+                        throw new AssertionError("Changed endpoint with unchanged waypoints must pause");
+                      } catch (IOException expected) {
+                        c.assertTrue(expected.getMessage().contains("recipient changed"),
+                            "Route identity change reports an actionable restore instruction");
+                      }
+                      c.assertTrue(before.equals(Caravans.manifest(f.journal)),
+                          "Rejected route cannot advance cursors or change original cargo ownership");
+                      f.retainPhysicalAndPrivateOriginals(false);
+                    } finally { road.addProperty("to", originalTarget); }
+                    f.routeRevisionChecked = true;
+                  }
                   if (!f.outputPaused && m.getString("phase").equals("delivering")) {
                     c.assertTrue(
                         f.loaded && f.intermediate.containsAll(f.roster),
@@ -1044,7 +1064,8 @@ public class CaravanGameTests implements FabricGameTest {
                     f.outputPaused = true;
                   }
                   if (m.getBoolean("cleaned")) {
-                    c.assertTrue(f.outputPaused, "Real full output paused before resuming");
+                    c.assertTrue(f.outputPaused && f.routeRevisionChecked,
+                        "Changed recipient paused, original route resumed, and full output paused before arrival");
                     f.finishProof(false);
                     f.cleanup();
                     c.complete();

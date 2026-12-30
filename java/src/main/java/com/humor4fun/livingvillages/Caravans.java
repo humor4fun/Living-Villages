@@ -497,6 +497,8 @@ public final class Caravans {
     var m = manifest(j);
     var ids = m.getList("legs", 8).stream().map(NbtElement::asString).toList();
     var path = CaravanItinerary.connect(WorkerRoutes.rows(w, "roads"), ids, m.getString("origin"));
+    if (!m.getString("target").equals(path.target()))
+      throw new IOException("Original route recipient changed; restore the original route before resuming");
     if (!Arrays.equals(
         m.getLongArray("points"), path.points().stream().mapToLong(BlockPos::asLong).toArray()))
       throw new IOException(
