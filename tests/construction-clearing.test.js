@@ -148,3 +148,31 @@ test('Shared final inspection resumes bounded work and invalidates already check
  while(v.clearing.state!=='clear'){const before=reads;controls.step(v,project,plan);assert(reads-before<=32);assert(++count<6);}
  assert.equal(v.clearing.binding,clearingBinding(project,plan,project.site));assert.equal(v.pending,null);
 });
+
+
+test('Yielding review cannot bind earlier preimages to a changed design or overwrite another approval',()=>{
+ for(const change of ['plan','site','project','pending','other-order']){
+  const project={id:'frozen',site:{x:0,y:64,z:0}},plan={blocks:Array.from({length:65},(_,x)=>({x,y:1,z:0}))};
+  let saves=0;const reads=[],v={id:'town',residents:[]};
+  const controls=createClearingControls({world:{},save(){saves++;},read(p){reads.push({...p});return {typeId:'minecraft:stone'};},protectedAt:()=>false,placedAt:()=>false,entity(){}});
+  const review=controls.review(v,project,plan);assert.equal(review.next().done,false);
+  if(change==='plan')plan.blocks[40].x=900;
+  if(change==='site')project.site.x=700;
+  if(change==='project')project.id='different commission';
+  if(change==='pending')v.pending={cursor:17,original:'untouched'};
+  if(change==='other-order')v.clearing=approveClearing(order(),'other-worker','miner');
+  const concurrent=v.clearing,pending=v.pending;
+  assert.throws(()=>{let r;do{r=review.next();}while(!r.done);},/changed during review/);
+  assert.equal(saves,0);assert.equal(v.clearing,concurrent);assert.equal(v.pending,pending);
+  assert(reads.every(p=>p.x<65),'Reads use the original immutable design and origin');
+ }
+});
+
+test('Unchanged multi-turn review publishes the exact original frozen binding once',()=>{
+ const project={id:'original',site:{x:-20,y:64,z:3}},plan={width:70,height:2,depth:1,blocks:Array.from({length:70},(_,x)=>({x,y:1,z:0}))};
+ let saves=0;const v={id:'town',residents:[]},binding=clearingBinding(project,plan,project.site);
+ const controls=createClearingControls({world:{},save(){saves++;},read:()=>({typeId:'minecraft:stone'}),protectedAt:()=>false,placedAt:()=>false,entity(){}});
+ const it=controls.review(v,project,plan);let r,turns=0;do{r=it.next();turns++;}while(!r.done);
+ assert(turns>2);assert.equal(saves,1);assert.equal(r.value,v.clearing);assert.equal(v.clearing.binding,binding);
+ assert.equal(v.clearing.cells.length,70);assert.deepEqual(v.clearing.cells[69].at,{x:49,y:65,z:3});
+});

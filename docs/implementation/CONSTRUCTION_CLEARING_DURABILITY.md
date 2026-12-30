@@ -716,3 +716,10 @@ The source regression guards cover these dispatch/namespace boundaries. They
 require fresh admitted execution, SDK compilation and native behavior validation
 on the integrated head; prior source/npm/native evidence does not transfer.
 Release input hooks and the current main release version remain unchanged.
+
+
+Bedrock review binds a detached commissioned plan and origin before its first
+yield. Before publishing the review it rechecks the live binding, pending
+construction and clearing-order identity; a concurrent design edit or approval
+requires another review and does not replace that order. This protects planning
+identity only. Native destructive producer/restart qualification remains pending.

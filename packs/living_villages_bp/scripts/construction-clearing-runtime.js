@@ -63,9 +63,14 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
   review:function*(v,project,plan){
    if(v.pending||!project?.site)throw Error('Finish a frozen plot survey before reviewing clearing');
    if(v.clearing&&!['cancelled','clear'].includes(validateClearing(v.clearing).state))return v.clearing;
-   const cells=yield* surveyClearing({plan,origin:project.site,read,protectedAt:p=>protectedAt(p,v),placedAt});
-   const binding=clearingBinding(project,plan,project.site);
-   const order=newClearing({id:uuid(),village:v.id,binding,origin:project.site,cells});
+   // A review can yield across many ticks. Bind the commissioned inputs before
+   // its first read, rather than attaching a later design to earlier preimages.
+   const previous=v.clearing,binding=clearingBinding(project,plan,project.site);
+   const frozenPlan=JSON.parse(canonical(plan)),origin={...project.site};
+   const cells=yield* surveyClearing({plan:frozenPlan,origin,read,protectedAt:p=>protectedAt(p,v),placedAt});
+   if(v.pending||v.clearing!==previous||!project.site||binding!==clearingBinding(project,plan,project.site))
+    throw Error('Construction or clearing approval changed during review; keep the current order and review again');
+   const order=newClearing({id:uuid(),village:v.id,binding,origin,cells});
    return put(v,order);
   },
   approve(v,staff,role){return put(v,approveClearing(v.clearing,staff,role));},
