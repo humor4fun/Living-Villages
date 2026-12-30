@@ -33,14 +33,16 @@ tasks.named('processResources') {
         evidence('empty', ['--input', destinationDir.absolutePath])
     }
     eachFile { details ->
-        resourceDetails.add(details)
+        // Gradle stops exposing file after a filter (including expand).
+        // Keep the actual input here and resolve any renamed target at doLast.
+        resourceDetails.add([entry: details, inputPath: details.file.absolutePath])
     }
     doLast {
         def resourcePaths = [:]
-        resourceDetails.each { details ->
-            def name = details.relativePath.pathString
+        resourceDetails.each { row ->
+            def name = row.entry.relativePath.pathString
             if (resourcePaths.containsKey(name)) throw new GradleException('Duplicate release resource path')
-            resourcePaths[name] = details.file.absolutePath
+            resourcePaths[name] = row.inputPath
         }
         evidence('snapshot', ['--kind', 'resources', '--entries', jsonFile('resource-paths.json', resourcePaths)])
     }
@@ -70,7 +72,9 @@ def namedEvidence = tasks.register('lvVerifyReleaseNamedJar') {
 tasks.named('processIncludeJars') {
     mustRunAfter tasks.named('clean')
     doFirst {
-        evidence('pins', ['--entries', jsonFile('included-dependencies.json', configurations.include.files.collect { it.absolutePath }.sort())])
+        // Loom's include bucket is declarative only. Bind what this task
+        // actually consumes; native.py requires the entire pinned set.
+        evidence('pins', ['--entries', jsonFile('included-dependencies.json', inputs.files.files.collect { it.absolutePath }.sort())])
     }
 }
 def nestedEvidence = tasks.register('lvVerifyReleaseNestedJars') {

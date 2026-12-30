@@ -51,6 +51,7 @@ tasks.register('jar', Jar) {
     from('licenses') { into 'META-INF/living-villages-licenses' }
 }
 tasks.register('processIncludeJars') {
+    inputs.files configurations.include
     ext.outputDirectory=layout.buildDirectory.dir('nested')
     doLast { put('build/nested/pinned-1.jar','transformed fixture dependency') }
 }
@@ -63,6 +64,11 @@ tasks.register('remapJar', Jar) {
 }
 tasks.register('build') { dependsOn 'remapJar' }
 apply from: project.property('fixtureHook')
+// Same filtered-copy ordering as the actual mod. A late details.file access
+// would throw UnsupportedOperationException even for this harmless expansion.
+tasks.named('processResources') {
+    filesMatching('data/fixture.json') { expand(version: 'test') }
+}
 if (findProperty('fixtureInject') in ['resources','compiler']) {
     def kind=property('fixtureInject')
     tasks.register('injectUnknownFixture') {
