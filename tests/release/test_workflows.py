@@ -65,6 +65,32 @@ class WorkflowGraphTests(unittest.TestCase):
                     if name != 'resolve':
                         self.assertEqual(step['with']['ref'], '${{ needs.resolve.outputs.commit }}')
 
+    def test_pr_receipt_is_lookup_only_and_bound_to_the_same_pr_and_base(self):
+        dev = workflow('verify.yml')['jobs']['development']
+        steps = dev['steps']
+        lookup = next(s for s in steps if s.get('id') == 'previous')
+        publish = next(s for s in steps if s.get('uses') == 'actions/cache/save@v4')
+        self.assertEqual(lookup['uses'], 'actions/cache/restore@v4')
+        self.assertEqual(lookup['with']['lookup-only'], 'true')
+        self.assertNotIn('restore-keys', lookup['with'])
+        self.assertIn('synchronize', lookup['if'])
+        for step in (lookup, publish):
+            self.assertIn("github.event_name == 'pull_request'", step['if'])
+            self.assertIn("env.SCOPE == 'auto'", step['if'])
+            self.assertIn('!inputs.ref', step['if'])
+        self.assertIn('success()', publish['if'])
+        self.assertIn('pull_request', publish['if'])
+        self.assertEqual(steps[-1], publish)
+        self.assertEqual(lookup['with']['path'], publish['with']['path'])
+        key = lookup['with']['key']
+        self.assertEqual(publish['with']['key'], key.replace(
+            'github.event.before', 'github.event.pull_request.head.sha'))
+        for binding in ('runner.os', 'github.event.number', 'env.BASE', 'github.event.before',
+                        'tools/workflow/development.py', '.github/workflows/verify.yml'):
+            self.assertIn(binding, key)
+        self.assertEqual([step['env']['PR_VERIFIED'] for step in steps if 'tools/workflow/development.py' in step.get('run', '')],
+                         ['${{ steps.previous.outputs.cache-hit }}'] * 2)
+
     def test_development_uses_one_targeted_runner_without_release_artifacts(self):
         verify = workflow('verify.yml')
         jobs = verify['jobs']
