@@ -32,6 +32,7 @@ public final class LivingVillages implements ModInitializer {
     RancherService.initialize();
     PantryRecovery.initialize();
     WorkerEngine.initialize();
+    Caravans.initialize();
     NativeHostileSites.initialize();
     LOGGER.info("Living Villages Java preview loaded for Minecraft 1.21.1");
   }

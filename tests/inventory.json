@@ -374,5 +374,9 @@
   {
     "path": "tests/guidebook-routes.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/java-caravans.test.js",
+    "weight": 1
   }
 ]

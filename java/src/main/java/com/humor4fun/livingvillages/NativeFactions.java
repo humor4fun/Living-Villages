@@ -67,7 +67,10 @@ public final class NativeFactions {
   }
 
   public static boolean enemy(WorkerEntity worker, LivingEntity target) {
-    if (target == worker || !target.isAlive()) return false;
+    if (target == worker
+        || !target.isAlive()
+        || target instanceof CaravanCrewEntity
+        || target instanceof CaravanPackEntity) return false;
     if (target instanceof WorkerEntity other) return worker.hostile() != other.hostile();
     if (target instanceof PlayerEntity player)
       return worker.hostile() && !player.isCreative() && !player.isSpectator();
