@@ -5,6 +5,12 @@ description: Inspect explicitly registered Living Villages worker status and del
 
 ## Development checks and release checks
 
+On a development PR update, reuse the last passing development scope only when
+the exact previous head is in the short first-parent history and the PR,
+base, OS, workflow and selector still match. Missing evidence means run the
+affected checks for the entire PR. Test the current merge checkout each time.
+Keep integration and release verification independent of this shortcut.
+
 During development, start with **one affected test on one OS**. Use Linux by
 default. Choose Windows or macOS for a platform-specific problem. Stop at the
 first failure and send its exact commit, command and log to the owner. A small
