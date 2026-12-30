@@ -4,6 +4,9 @@
   "version": "1",
   "name": "Living Villages native tests",
   "environment": "server",
+  "mixins": [
+    "living_villages_test.mixins.json"
+  ],
   "entrypoints": {
     "fabric-gametest": [
       "com.humor4fun.livingvillages.VillageGameTests",
@@ -24,6 +27,19 @@
       "com.humor4fun.livingvillages.HostileSitesGameTests",
       "com.humor4fun.livingvillages.PublicSpaceGameTests",
       "com.humor4fun.livingvillages.GardenerGameTests",
+      "com.humor4fun.livingvillages.ClerkGameTests",
+      "com.humor4fun.livingvillages.BathhouseGameTests",
+      "com.humor4fun.livingvillages.ExplorerGameTests",
+      "com.humor4fun.livingvillages.HouseholdPantryGameTests",
+      "com.humor4fun.livingvillages.MillerGameTests",
+      "com.humor4fun.livingvillages.HerbalistGameTests",
+      "com.humor4fun.livingvillages.TailorGameTests",
+      "com.humor4fun.livingvillages.TailorDeliveryGameTests",
+      "com.humor4fun.livingvillages.TailorReturnGameTests",
+      "com.humor4fun.livingvillages.MoatGameTests",
+      "com.humor4fun.livingvillages.MoatNativeTransactionGameTests",
+      "com.humor4fun.livingvillages.MoatRecoveryGameTests",
+      "com.humor4fun.livingvillages.RancherGameTests",
       "com.humor4fun.livingvillages.CaravanGameTests"
     ]
   },

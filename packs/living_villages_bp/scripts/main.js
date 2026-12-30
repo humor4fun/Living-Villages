@@ -1,6 +1,12 @@
+import {createMoatRequests} from './moat-requests.js';
+import {installMoatCommands} from './moat-runtime.js';
+import {moatCommissionPlan,completedMoatClaim} from './moat-commission.js';
+import {buildingMoatClaim,showMoatControls} from "./moat-controls.js";
+import {installExplorerReportReader} from './explorer-report.js';
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
 import {createClinic} from './clinic.js';
+import {createBathhouse} from './bathhouse.js';
 import {installLightPaver} from './light-paver.js';
 import {createCaravans} from "./caravans-runtime.js";
 import {createRoads} from "./roads-runtime.js";
@@ -10,7 +16,7 @@ import {paletteForFaction,PILLAGER_STANDARD} from "./pillager-style.js";
 import {hostile,builderType,PILLAGER_BUILDER,PILLAGER_RESIDENT,outpostAnchor} from "./factions.js";
 import {createAutonomy} from "./autonomy.js";
 import {MEGAS} from "./mega-catalog.js";
-import { world, system, BlockPermutation,ItemStack,SignSide } from "@minecraft/server";
+import { world, system, BlockPermutation,ItemStack,SignSide,InputButton,ButtonState } from "@minecraft/server";
 import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
 import { PROJECTS,MAX_VILLAGES,MAX_BUILDINGS, stage, createVillage, closestVillage, nextProject, ready, donationPlan, visitorDue, distance2, remainingCredit,availableProjects,chooseProject,buildingKey,hash,projectFor } from "./domain.js";
 import { blueprint, inspectSite, candidateSites, overlaps,isBuildableGround,siteBlockAllowed,constructionOrder,constructionBatches } from "./blueprints.js";
@@ -39,6 +45,7 @@ import {createSettlementLighting} from "./settlement-lighting.js";
 import {createBuildingLighting} from "./building-lighting.js";
 import {createStreetscape} from "./streetscape-runtime.js";
 
+installExplorerReportReader({world,system,ActionFormData,InputButton,ButtonState});
 installLightPaver({system,world});
 const resolve=createBlockResolver(BlockPermutation);
 const VANILLA = new Set(["minecraft:villager_v2", "minecraft:villager"]);
@@ -46,12 +53,12 @@ let state;
 let disabled = false;
 let constructing = false;
 let constructingVillage=null;
-let workforce,workforceUI,clinic;
+let workforce,workforceUI,clinic,bathhouse;
 const forms = new Set();
 const greeted = new Map();
 const say = (player, text) => { if(player?.isValid) player.sendMessage(`§6[Living Villages]§r ${text}`); };
 const saveCache=new Map();
-const save = () => saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);
+const save = () => {saveState(state,(id,value)=>world.setDynamicProperty(id,value),saveCache);try{workforce.observeConstruction();}catch{/* Original source save already succeeded; reporting is advisory. */}};
 let network;
 const autonomy=createAutonomy({save,getSupport:v=>network?.getSupport(v) ?? []});
 const dim = () => world.getDimension("overworld");
@@ -74,7 +81,7 @@ const roads=createRoads({world,BlockPermutation,
   surveyGoal:r=>workforce?.exploration.goal(r)??r.goal,
   reserved:p=>settlementReserved(p)||!!workforce?.protectedAt(p)
 });
-const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,
+const caravans=createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled ? undefined : state?.villages,roads,save,observeWork:r=>{try{workforce.observeCaravan(r);}catch{}},
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}})});
 network=createNetworks({world,getVillages:()=>state?.villages,roads,transport:caravans});
 function prepareStyle(v) {
@@ -85,6 +92,8 @@ function prepareStyle(v) {
 const nearby = v => world.getAllPlayers().filter(p => p.dimension.id === "minecraft:overworld" && distance2(p.location,v.center)<96**2);
 const announce = (v,text) => nearby(v).forEach(p => say(p,text));
 const blockAt = p => { try {return dim().getBlock(p);} catch {return undefined;} };
+const moatRequests=createMoatRequests({getVillages:()=>state?.villages,read:blockAt,
+ entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},now:()=>system.currentTick,paused:()=>disabled});
 const villagersAt = (where, radius) => dim().getEntities({type:"minecraft:villager_v2",location:where,maxDistance:radius});
 const waitTicks = ticks => new Promise(resolve=>system.runTimeout(resolve,ticks));
 const MARKER = "living_villages:construction_site";
@@ -239,7 +248,7 @@ async function buildWithBuilder(v,builder,origin,plan) {
     released=true;
   };
   try {
-    v.pending={id:plan.id,variant:plan.variant,palette:plan.palette ?? null,layoutSeed:plan.layoutSeed ?? 0,decorVersion:plan.decorVersion ?? 0,origin,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
+    v.pending={id:plan.id,variant:plan.variant,palette:plan.palette ?? null,layoutSeed:plan.layoutSeed ?? 0,decorVersion:plan.decorVersion ?? 0,origin,moatControlsVersion:plan.moatControlsVersion??0,phase:"walking",marker:at,markerBefore:[markerBefore.type.id,markerBefore.getAllStates()],builderId:builder.id};
     save();
     blockAt(at).setPermutation(marker);
     builder.setDynamicProperty("living_villages:on_duty",true);
@@ -402,7 +411,7 @@ async function roster(player,v) {
 
 async function recoverConstruction(v) {
   const pending=v.pending;
-  const plan=blueprint(pending.id,pending.variant,pending.palette,pending.layoutSeed ?? 0,pending.decorVersion ?? 0);
+  const plan=moatCommissionPlan(blueprint(pending.id,pending.variant,pending.palette,pending.layoutSeed ?? 0,pending.decorVersion ?? 0),pending.moatControlsVersion??0);
   const marker=pending.marker ? blockAt(pending.marker) : undefined;
   if(pending.marker && !marker) return false;
   if(pending.phase!=="walking") {
@@ -419,7 +428,7 @@ async function recoverConstruction(v) {
   if(marker?.typeId===MARKER) marker.setPermutation(resolve(...pending.markerBefore));
   const builder=builderFor(v);
   if(builder?.isValid) {builder.triggerEvent("living_villages:finish");builder.setDynamicProperty("living_villages:on_duty",false);}
-  v.project={id:pending.id,variant:pending.variant,palette:pending.palette ?? null,layoutSeed:pending.layoutSeed ?? 0,decorVersion:pending.decorVersion ?? 0,site:pending.origin};
+  v.project={id:pending.id,variant:pending.variant,palette:pending.palette ?? null,layoutSeed:pending.layoutSeed ?? 0,decorVersion:pending.decorVersion ?? 0,moatControlsVersion:pending.moatControlsVersion??0,site:pending.origin};
   v.pending=null;v.blocked=false;
   try {save();} catch(error) {v.pending=pending;throw error;}
   announce(v,"The builder is resuming the saved project. All delivered materials are still available.");
@@ -471,12 +480,13 @@ async function build(v, player, initial=false, catchUp=false) {
           return;
         }
       }
+      plan=moatCommissionPlan(plan,project.moatControlsVersion??1);
       // Recheck the site after the search's last yield and before mutation.
       if(!await clearPlot(origin,plan,v))throw new Error("The building site changed during surveying");
       if(initial || catchUp) {
         const edits=await work(captureEdits(origin,plan,undefined,v.groundTypes));
         const terrain=await work(snapshotSteps(edits.map(edit=>edit.before)));
-        v.pending={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,phase:"initial",terrain};
+        v.pending={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,moatControlsVersion:plan.moatControlsVersion??0,phase:"initial",terrain};
         save();durablePending=v.pending;
         rollback=await placeBuilding(origin,plan,edits);
       } else {
@@ -487,6 +497,9 @@ async function build(v, player, initial=false, catchUp=false) {
       arrivals=spawnArrivals(v,plan,origin);
       release?.();
       const building={id:project.id,variant:project.variant,palette:project.palette,layoutSeed:project.layoutSeed ?? 0,decorVersion:project.decorVersion ?? 0,origin,reinforcement:newReinforcement()};
+      const moatClaim=completedMoatClaim(plan,origin,`moat:${building.id}:${building.variant}:${origin.x}:${origin.y}:${origin.z}`);
+      if(moatClaim){building.moatControlsVersion=1;building.moatClaim=moatClaim;}
+      if(v.clerkConstruction){building.clerkConstruction={...v.clerkConstruction};v.clerkConstruction.closed=true;}
       v.completed.push(building);
       ensureBuildingNames(state.villages);
       const home=buildingKey(building);
@@ -616,7 +629,7 @@ async function reinforcementsMenu(player,v) {
   }
 }
 
-const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.find(v=>v.id===id),observe:v=>observeBedrockSupply(v,{world,read:blockAt,workforce,caravans,ItemStack}),valid:(p,v)=>p.dimension.id==="minecraft:overworld"&&distance2(p.location,v.center)<=128**2});
+const supplyUI=createSupplyUI({ActionFormData,getVillage:id=>state?.villages.find(v=>v.id===id),observe:v=>observeBedrockSupply(v,{world,read:blockAt,workforce,caravans,ItemStack,bathhouse}),valid:(p,v)=>p.dimension.id==="minecraft:overworld"&&distance2(p.location,v.center)<=128**2});
 
 async function menu(player,v) {
   if(hostile(v)) {
@@ -780,13 +793,20 @@ world.beforeEvents.playerInteractWithBlock.subscribe(event=>{
     try {
       const p=projectFor(b.id,b.variant,b.palette,b.layoutSeed ?? 0,b.decorVersion ?? 0),r=reinforcementInfo(b),o=b.origin;
       const needs=Object.entries(remainingReinforcement(b)).map(([id,n])=>`${resourceName(id)}: ${n} still needed (${r.donations[id] ?? 0}/${r.needs[id]} delivered)`).join("\n");
-      await new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nAppearance: ${b.palette?.theme==="pillager_v1" ? "Pillager" : "Original village style"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} functional rooms · ${p.floors} floors\n${p.beds} bed spaces${p.decorVersion>=2 ? " · "+p.exits.length+" exits · "+p.suites.length+" master suites" : ""}\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`).button("Close").show(player);
-    } catch(error){console.warn("[Living Villages] Building information: "+error);}
+      const information=new ActionFormData().title(b.name).body(`${p.name}: ${p.designName}\nVillage: ${v.name}\nLocation: ${o.x}, ${o.y}, ${o.z}\nMaterials: ${b.palette?.id ?? "original palette"}\nAppearance: ${b.palette?.theme==="pillager_v1" ? "Pillager" : "Original village style"}\nSource biome: ${b.palette?.source?.biomeId ?? "legacy / unrecorded"}\n${p.rooms} functional rooms · ${p.floors} floors\n${p.beds} bed spaces${p.decorVersion>=2 ? " · "+p.exits.length+" exits · "+p.suites.length+" master suites" : ""}\n\nReinforcement level ${r.level}\nBlast durability: ${r.durability}/${r.maxDurability}\nThis is extra explosion protection, not a measurement of remaining structural blocks. Player mining stays normal.\n\nNext reinforcement adds ${r.points} blast durability.\n${needs}\n\nOn the sign: R = reinforcement level, B = remaining blast durability percentage, L = logs still needed, M = common masonry still needed. Large sign values are rounded down; exact values appear here.\n\nTalk to the village builder and choose this same name under Reinforce existing building to deliver supplies.`);
+      const moat=hostile(v)?null:buildingMoatClaim(b);
+      if(moat)information.button('Moat controls and exact costs');
+      information.button('Close');
+      const choice=await information.show(player);
+      if(moat&&!choice.canceled&&choice.selection===0&&player.isValid&&v.faction!=='pillager')
+        await showMoatControls({player,village:v,building:b,requests:moatRequests,ActionFormData,ModalFormData});
+    } catch(error){say(player,error.message??String(error));console.warn("[Living Villages] Building information: "+error);}
     finally{forms.delete(player.id);}
   });
 });
 
 world.beforeEvents.playerInteractWithEntity.subscribe(event => {
+  if(bathhouse?.entityInteraction(event))return;
   if(clinic?.entityInteraction(event))return;
   if(workforceUI?.entityInteraction(event))return;
   if(disabled || !state || (!VANILLA.has(event.target.typeId) && !["living_villages:builder","living_villages:merchant",CUSTOM_RESIDENT,PILLAGER_BUILDER,PILLAGER_RESIDENT].includes(event.target.typeId))) return;
@@ -810,6 +830,8 @@ world.afterEvents.entityDie.subscribe(event=>{
     village.residents=village.residents.filter(r=>r.id!==id);if(changed)save();
   }
 });
+installMoatCommands({system,getVillages:()=>state?.villages,paused:()=>disabled,closestVillage,
+ requests:moatRequests,forms,say,ActionFormData,ModalFormData});
 system.afterEvents.scriptEventReceive.subscribe(event => {
   if(event.id!=="living_villages:status" || event.sourceEntity?.typeId!=="minecraft:player") return;
   const player=event.sourceEntity;
@@ -832,7 +854,7 @@ const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,ge
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
-const workerMachines=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,inventoryLocked:p=>workforce?.inventoryLocked(p)??false,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p,null,{machinery:true}) || !!workforce?.exploration.trailAt(p)});
+const workerMachines=installMachinery({observeWork:(m,events)=>{try{workforce.observeMachine(m,events);}catch{}},world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>disabled ? undefined : state?.villages,inventoryLocked:p=>workforce?.inventoryLocked(p)??false,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p,null,{machinery:true}) || !!workforce?.exploration.trailAt(p)});
 function workerDiscovery(at,source){
   if(!state||disabled)return;const known=closestVillage(state.villages,at,64);if(known)return known.id===source?.id?undefined:known;
   const villagers=dim().getEntities({type:"minecraft:villager_v2",location:at,maxDistance:40});
@@ -880,7 +902,11 @@ world.beforeEvents.explosion.subscribe(event=>{
   system.run(()=>{if(!disabled && state)for(const at of affected)roads.invalidate(at);});
 });
 
-clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+clinic=createClinic({world,system,ActionFormData,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled,requestSupplies:(player,v)=>workforceUI.services(player,v)});
+bathhouse=createBathhouse({world,system,ActionFormData,ItemStack,getVillages:()=>state?.villages,read:blockAt,disabled:()=>disabled});
+system.runInterval(()=>bathhouse.tick(),1);
+world.afterEvents.entityDie.subscribe(({deadEntity})=>bathhouse.stop(deadEntity.id));
+world.afterEvents.playerLeave.subscribe(({playerId})=>bathhouse.stop(playerId));
 
 // Stable interaction hook also guards placement/seed use into the one reserved
 // work face. Public chests and all unreserved field cells stay accessible.

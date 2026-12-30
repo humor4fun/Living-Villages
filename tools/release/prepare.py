@@ -1,6 +1,7 @@
 """Validate one source commit and assemble its deterministic public release files."""
 from __future__ import annotations
 import argparse
+import base64
 from io import BytesIO
 import hashlib
 import importlib.util
@@ -155,6 +156,23 @@ def capture(root, kind, platform, output):
     (output / file.name).write_bytes(file.read_bytes())
     write_inventory(output, {"kind": kind, "commit": commit, "version": meta["version"], "javaVersion": meta["javaVersion"], "platform": platform, "runId": os.environ.get("GITHUB_RUN_ID", "local"), "runAttempt": os.environ.get("GITHUB_RUN_ATTEMPT", "local")})
 
+def validate_offline_links(public, guide):
+    # Outfit swatches in inline SVG reference the real pack PNG twice (front
+    # and back). Accept only exact worker textures from the sealed inventory.
+    workers = {row["hash"] for row in guide.get("pack", [])
+               if re.fullmatch(r"packs/living_villages_rp/textures/entity/workers/[a-z0-9_]+\.png", row["path"])}
+    prefix = "data:image/png;base64,"
+    for relative in re.findall(r'(?:src|href)="([^"#]+)"', public["index.html"].decode()):
+        if relative.startswith(("https:", "http:", "#")):
+            continue
+        if relative.startswith(prefix):
+            png = base64.b64decode(relative[len(prefix):], validate=True)
+            require(png.startswith(b'\x89PNG\r\n\x1a\n') and sha256(png) in workers,
+                    "Embedded insignia is not a pinned worker texture")
+            continue
+        require(relative in public, "Offline guide link is missing: " + relative[:140])
+
+
 def validate_guide(folder, commit, metadata):
     manifest, files = load_inventory(folder, commit, metadata["version"])
     guide = json.loads(files["guidebook/manifest.json"])
@@ -178,10 +196,7 @@ def validate_guide(folder, commit, metadata):
         require(relative in allowed or relative.startswith("assets/") or ("/" not in relative and PurePosixPath(relative).suffix in {".css", ".js"}), "Unexpected public guide file: " + relative)
         public[relative] = data
     require({"index.html", "guide.css", "showcase.css", "guide.js", "Living-Villages-Field-Guide.pdf", "manifest.json", "print-proof.json"} <= set(public), "Missing offline guide files")
-    for relative in re.findall(r'(?:src|href)="([^"#]+)"', public["index.html"].decode()):
-        if relative.startswith(("https:", "http:", "#")):
-            continue
-        require(relative.split("#")[0] in public, "Offline guide link is missing: " + relative)
+    validate_offline_links(public, guide)
     return manifest, guide, public
 
 def restore_guide(root, folder, commit):

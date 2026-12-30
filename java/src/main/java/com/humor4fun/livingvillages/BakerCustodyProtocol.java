@@ -11,17 +11,20 @@ final class BakerCustodyProtocol {
       "recipe", "recipeCustody", "inputSnapshot", "creditPayload", "recipeStage", "remainder");
 
   static boolean present(NbtCompound r) {
-    return r != null && FIELDS.stream().anyMatch(r::contains);
+    return r != null && !TailorCustodyProtocol.present(r) && FIELDS.stream().anyMatch(r::contains);
   }
 
   static void require(NbtCompound r) {
     if (!present(r)) return;
-    check(r.contains("recipe", 8) && r.getString("recipe").equals("baker_bread")
-        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == 2,
+    boolean batch = BakeryBatchRecipe.supports(r.getString("recipe"));
+    boolean herbal = HerbalRecipe.supports(r.getString("recipe"));
+    check(r.contains("recipe", 8) && (Set.of("baker_bread", "miller_flour", "baker_flour").contains(r.getString("recipe")) || batch || herbal)
+        && r.contains("recipeCustody", 3) && r.getInt("recipeCustody") == (herbal ? 1 : batch ? 3 : 2),
         "Unsupported Baker recipe authority");
     for (String key : Set.of("sortBase", "sortInput", "sortMerge", "sortBaseSkipped"))
       check(!r.contains(key), "Baker and sorting authority cannot be combined");
     String phase = r.getString("phase"), stage = r.getString("recipeStage");
+    check(!(batch || herbal) || !r.contains("recipeStage") && !r.contains("remainder"), "Packaged batch cannot carry legacy wheat remainder");
     check(!r.contains("recipeStage") || r.contains("recipeStage", 8)
         && Set.of("remainder_admit", "remainder_done").contains(stage), "Unknown Baker stage");
     check(r.contains("remainder") == !stage.isEmpty(), "Incomplete Baker remainder intent");
@@ -39,11 +42,21 @@ final class BakerCustodyProtocol {
       check(r.contains("inputSnapshot", 10) && r.contains("creditPayload", 10)
           && r.contains("payload", 10), "Missing Baker input/output authority");
       var input = r.getCompound("inputSnapshot");
-      plain(input, "minecraft:wheat", 3, 64);
-      plain(r.getCompound("creditPayload"), "minecraft:bread", 1, 1);
+      if (herbal) {
+        for (var payload : java.util.List.of(input, r.getCompound("creditPayload")))
+          check(payload.contains("id", 8) && (payload.getString("id").equals("minecraft:bundle") || payload.getString("id").equals("minecraft:shulker_box") || payload.getString("id").matches("minecraft:(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_shulker_box")) && payload.contains("count", 3) && payload.getInt("count") == 1 && payload.contains("components", 10), "Herbal batch must retain one native kit");
+      } else if (batch) {
+        check(BakeryBatchRecipe.bake(input,r.getString("recipe")).equals(r.getCompound("creditPayload")),
+            "Packaged bakery output differs from exact recipe");
+      } else {
+        String recipe = r.getString("recipe");
+        plain(input, recipe.equals("baker_flour") ? "living_villages:flour" : "minecraft:wheat", 3, 64);
+        boolean milling = recipe.equals("miller_flour");
+        plain(r.getCompound("creditPayload"), milling ? "living_villages:flour" : "minecraft:bread", milling ? 3 : 1, milling ? 3 : 1);
+      }
       check(input.equals(r.getCompound("payload")), "Baker original payload changed");
       check(stage.isEmpty() || input.getInt("count") > 3, "Three wheat needs no remainder");
-      if (phase.equals("admit"))
+      if (!batch && !herbal && phase.equals("admit"))
         check(r.getBoolean("returning") || input.getInt("count") == 3
             || stage.equals("remainder_done"), "Bread requires proved remainder phase");
     }
@@ -125,7 +138,7 @@ final class BakerCustodyProtocol {
         check(terminal.equals(after), "Baker terminal cleanup changed authority");
       } else throw new IllegalStateException("Unsupported Baker custody transition");
       return false;
-    } catch (IllegalStateException ex) {
+    } catch (IllegalStateException | IllegalArgumentException ex) {
       throw new IOException("Illegal Baker custody transition; preserve committed operation", ex);
     }
   }

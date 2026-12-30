@@ -9,7 +9,10 @@ import net.minecraft.world.PersistentState;
 public final class SettlementState extends PersistentState {
   private static final Type<SettlementState> TYPE =
       new Type<>(SettlementState::new, SettlementState::read, null);
+  public JsonObject workReports = new JsonObject();
+  public JsonObject workReportGaps = new JsonObject();
   public JsonObject clinicCooldowns = new JsonObject();
+  public JsonObject bathReceipts = new JsonObject();
   public JsonArray towns = new JsonArray();
   public JsonArray placedLogs = new JsonArray();
   public JsonObject routeReceipts = new JsonObject();
@@ -49,8 +52,11 @@ public final class SettlementState extends PersistentState {
             "Unknown Living Villages save version; world data preserved");
       result.towns = root.getAsJsonArray("towns");
       for (var town : result.towns) SettlementPopulation.validate(town.getAsJsonObject());
+      if(root.has("workReports"))result.workReports=root.getAsJsonObject("workReports");
+      if(root.has("workReportGaps"))result.workReportGaps=root.getAsJsonObject("workReportGaps");
       if (root.has("clinicCooldowns"))
         result.clinicCooldowns = root.getAsJsonObject("clinicCooldowns");
+      if (root.has("bathReceipts")) result.bathReceipts = root.getAsJsonObject("bathReceipts");
       if (root.has("placedLogs")) result.placedLogs = root.getAsJsonArray("placedLogs");
       if (root.has("routeReceipts")) result.routeReceipts = root.getAsJsonObject("routeReceipts");
       if (root.has("routes")) {
@@ -72,7 +78,9 @@ public final class SettlementState extends PersistentState {
     nbt.put("machineZones", machineZones.copy());
     root.addProperty("schema", 1);
     root.add("towns", towns);
+    root.add("workReports",workReports);root.add("workReportGaps",workReportGaps);
     root.add("clinicCooldowns", clinicCooldowns);
+    root.add("bathReceipts", bathReceipts);
     root.add("placedLogs", placedLogs);
     root.add("serviceOrders", serviceOrders);
     root.add("routes", routes);
@@ -80,9 +88,7 @@ public final class SettlementState extends PersistentState {
     // NBT strings use a 65,535-byte modified UTF limit. Large construction
     // journals must be byte arrays; the native persistent-state file compresses them.
     nbt.remove("towns");
-    nbt.putByteArray(
-        "townsData",
-        NativeCatalog.JSON.toJson(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    nbt.putByteArray("townsData", SettlementJson.encode(root));
     return nbt;
   }
 
@@ -124,6 +130,9 @@ public final class SettlementState extends PersistentState {
   }
 
   public void checkpoint(ServerWorld world) {
+    for(var town:towns)try{
+      ClerkSources.construction(world,town.getAsJsonObject());ClerkSources.savedOrders(world,town.getAsJsonObject());
+    }catch(RuntimeException ignored){ClerkSources.gap(world,ClerkSources.UNATTRIBUTED,"Some source records cannot be observed; original checkpoint remains authoritative.");}
     markDirty();
     world.getPersistentStateManager().save();
   }

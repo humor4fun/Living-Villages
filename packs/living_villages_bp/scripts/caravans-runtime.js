@@ -8,17 +8,17 @@ const atKey=p=>`${p.x},${p.y},${p.z}`,center=p=>({x:p.x+.5,y:p.y,z:p.z+.5});
 const inventory=e=>e.getComponent("minecraft:inventory")?.container;
 const read=(o,k)=>{const raw=o.getDynamicProperty(k);return typeof raw==="string" ? JSON.parse(raw) : undefined;};
 const hazard=id=>/lava|fire|magma|cactus|campfire|portal|powder_snow/.test(id);
-export function createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages,roads,save,sourcePalette}) {
+export function createCaravans({world,system,ItemStack,BlockPermutation,SignSide,getVillages,roads,save,sourcePalette,observeWork=()=>{}}) {
  const records=new Map(),routes=new Map(),paths=new Map();let disabled=false,initialized=false,reads=0;
  const dim=()=>world.getDimension("overworld");
- const put=r=>{validateCaravan(r);const raw=JSON.stringify(r);if(raw.length>30000)throw new Error("Caravan record too large");world.setDynamicProperty(PREFIX+r.id,raw);records.set(r.id,r);return r;};
+ const put=r=>{validateCaravan(r);const raw=JSON.stringify(r);if(raw.length>30000)throw new Error("Caravan record too large");world.setDynamicProperty(PREFIX+r.id,raw);records.set(r.id,r);try{if(r.phase==='delivered'&&r.bags.every(b=>b.removed)){const ledger=routes.get(r.legs[0]);if(ledger){const next={...ledger,clerkLast:{id:r.id,sequence:r.sequence,origin:r.origin,target:r.target,legs:r.legs,bags:r.bags.map(b=>({removed:b.removed})),phase:r.phase}};if(JSON.stringify(next).length<30000)putRoute(next);}}observeWork(r);}catch{}return r;};
  const putRoute=r=>{world.setDynamicProperty(ROUTES+r.id,JSON.stringify(r));routes.set(r.id,r);return r;};
  const warn=e=>console.warn("[Living Villages] Caravans: "+e);
  const attempt=fn=>{try{return fn();}catch(e){warn(e);}};
  const block=p=>{if(++reads>4096)return undefined;try{return dim().getBlock(p);}catch{return undefined;}};
  function init(){if(initialized)return;try{
-  for(const key of world.getDynamicPropertyIds().filter(k=>k.startsWith(PREFIX))){const r=validateCaravan(JSON.parse(world.getDynamicProperty(key)));if(key!==PREFIX+r.id || records.size>=CARAVAN.maxRecords)throw new Error("Invalid caravan key/count");records.set(r.id,r);}
-  for(const key of world.getDynamicPropertyIds().filter(k=>k.startsWith(ROUTES))){const r=JSON.parse(world.getDynamicProperty(key));if(!r || r.version!==1 || typeof r.id!=="string" || key!==ROUTES+r.id || !Number.isSafeInteger(r.sequence) || r.sequence<0 || !Number.isSafeInteger(r.last) || r.last<0 || routes.size>=276)throw new Error("Invalid commerce record");routes.set(r.id,r);}
+  for(const key of world.getDynamicPropertyIds().filter(k=>k.startsWith(PREFIX))){const r=validateCaravan(JSON.parse(world.getDynamicProperty(key)));if(key!==PREFIX+r.id || records.size>=CARAVAN.maxRecords)throw new Error("Invalid caravan key/count");records.set(r.id,r);try{observeWork(r);}catch{}}
+  for(const key of world.getDynamicPropertyIds().filter(k=>k.startsWith(ROUTES))){const r=JSON.parse(world.getDynamicProperty(key));if(!r || r.version!==1 || typeof r.id!=="string" || key!==ROUTES+r.id || !Number.isSafeInteger(r.sequence) || r.sequence<0 || !Number.isSafeInteger(r.last) || r.last<0 || routes.size>=276)throw new Error("Invalid commerce record");routes.set(r.id,r);if(r.clerkLast)try{observeWork(r.clerkLast);}catch{}}
   const channels=[...records.values()].filter(r=>!r.cleaned).map(r=>r.channel);if(new Set(channels).size!==channels.length)throw new Error("Overlapping caravan channels");initialized=true;
   for(const r of records.values()){if(!routes.has(r.legs[0]) || routes.get(r.legs[0]).sequence<r.sequence)throw new Error("Missing caravan route allocation");r.chainMask=-1;}
  }catch(e){disabled=true;console.error("[Living Villages] Caravan data paused: "+e);}}

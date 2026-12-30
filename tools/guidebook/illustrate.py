@@ -1,5 +1,5 @@
 """Textured 3D renders from real pack cells, cuboids, UVs and pinned Bedrock assets."""
-import json,hashlib,os,sys,time
+import json,hashlib,os,sys,time,subprocess
 from pathlib import Path
 from PIL import Image
 from render_materials import ROOT,LOCK,CACHE
@@ -8,8 +8,12 @@ from render_raster import render
 from render_scene import scene_faces
 from render_options import model_render_options
 OUT=ROOT/'guidebook/assets';OUT.mkdir(parents=True,exist_ok=True)
-SOURCE_NAMES=['tools/guidebook/render-catalog.mjs','tools/guidebook/environment.mjs','tools/guidebook/setup.mjs','tools/guidebook/requirements.lock','tools/guidebook/package-lock.json','tools/guidebook/node-version','tools/guidebook/python-version','packs/living_villages_bp/scripts/streetscape.js','packs/living_villages_bp/scripts/infrastructure.js','packs/living_villages_bp/scripts/road-materials.js']+['tools/guidebook/'+n for n in ['illustrate.py','render_geometry.py','render_materials.py','render_raster.py','render_options.py','render-assets.lock.json','render-themes.mjs','render-scenes.mjs','supply-flow.mjs','render_scene.py']]
-for directory in ['packs/living_villages_bp/blocks','packs/living_villages_rp/models','packs/living_villages_rp/entity','packs/living_villages_rp/render_controllers','packs/living_villages_rp/textures']:SOURCE_NAMES.extend(str(p.relative_to(ROOT)) for p in (ROOT/directory).rglob('*') if p.is_file())
+# Use the exact same ordered inputs as the checker, including hand-drawn
+# diagrams. Keep just one list when new illustration types are introduced.
+SOURCE_NAMES=json.loads(subprocess.check_output([
+ 'node','--input-type=module','-e',
+ "import {renderSourcePaths} from './tools/guidebook/data.mjs'; console.log(JSON.stringify(renderSourcePaths()));"
+],cwd=ROOT,text=True))
 SOURCE=b''.join(n.encode()+b'\0'+(ROOT/n).read_bytes() for n in sorted(SOURCE_NAMES))
 for entry in LOCK['assets']:
  file=CACHE/entry['path']

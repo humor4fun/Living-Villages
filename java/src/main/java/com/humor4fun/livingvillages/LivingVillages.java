@@ -14,6 +14,8 @@ public final class LivingVillages implements ModInitializer {
     FarmerFieldCustody.initialize();
     GardenerOrders.initialize();
     QuarryCustody.initialize();
+    MoatWorld.initialize();
+    NativeMoats.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
     PumpPackets.initialize();
@@ -26,6 +28,8 @@ public final class LivingVillages implements ModInitializer {
     GraveService.initialize();
     RouteNativeCustody.initialize();
     PublicSpaces.initialize();
+    RancherService.initialize();
+    PantryRecovery.initialize();
     WorkerEngine.initialize();
     Caravans.initialize();
     NativeHostileSites.initialize();

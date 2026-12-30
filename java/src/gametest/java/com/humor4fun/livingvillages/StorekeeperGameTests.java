@@ -31,22 +31,15 @@ public class StorekeeperGameTests implements FabricGameTest {
           var pos = new ChunkPos(center.x + dx, center.z + dz);
           forcedBefore.putIfAbsent(pos, w.getForcedChunks().contains(pos.toLong()));
         }
+    var acquired = new LinkedHashSet<ChunkPos>();
+    var earlyActors = new ArrayList<WorkerEntity>();
+    var registeredCleanup = new Runnable[1];
+    Runnable releaseTickets = () -> acquired.forEach(pos -> w.setChunkForced(pos.x, pos.z, false));
     try {
-      forcedBefore.forEach((pos, wasForced) -> {
-        if (!wasForced) w.setChunkForced(pos.x, pos.z, true);
-      });
-      w.getChunk(a);
-      w.getChunk(b);
-      // Include the far waiting position, not just the stores and arrival cell.
-      for (int x = -1; x <= 14; x++)
-        for (int z = -1; z <= 6; z++) {
-          w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
-          w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
-          w.setBlockState(a.add(x, 1, z), Blocks.AIR.getDefaultState());
-        }
-      for (var at : List.of(a, b, station)) w.setBlockState(at, Blocks.BARREL.getDefaultState());
-      w.setBlockState(bed, Blocks.RED_BED.getDefaultState());
+      NativeTestChunkBootstrap.acquireRoots(w, forcedBefore, acquired);
+      NativeTestChunkBootstrap.settleSupport(c, forcedBefore.keySet());
       var staff = VillageEntities.WORKER.create(w);
+      earlyActors.add(staff);
       staff.role("storekeeper");
       staff.refreshPositionAndAngles(a.getX() + 2.5, a.getY(), a.getZ() + .5, 0, 0);
       staff.work.putLong("store", a.asLong());
@@ -83,10 +76,10 @@ public class StorekeeperGameTests implements FabricGameTest {
       var spawned = new java.util.concurrent.atomic.AtomicBoolean();
       Runnable cleanup = () -> {
         if (!finished.compareAndSet(false, true)) return;
-        SettlementState.get(w).towns.remove(town);
-        staff.discard();
-        restoreFixtureTickets(w, forcedBefore);
+        try { SettlementState.get(w).towns.remove(town); }
+        finally { try { staff.discard(); } finally { releaseTickets.run(); } }
       };
+      registeredCleanup[0] = cleanup;
       // Register once at test start. Never mutate the GameTest tick map from a
       // waitAndRun/runAtEveryTick callback (the native scheduler iterates that map).
       c.runAtEveryTick(() -> {
@@ -102,6 +95,16 @@ public class StorekeeperGameTests implements FabricGameTest {
                 .allMatch(pos -> w.shouldTickEntity(pos.getStartPos())
                     && w.getChunkManager().isTickingFutureReady(pos.toLong()));
             if (!ticking) return;
+            // Build native participants only after every requested border chunk is ticking.
+            // Include the far waiting position, not just the stores and arrival cell.
+            for (int x = -1; x <= 14; x++)
+              for (int z = -1; z <= 6; z++) {
+                w.setBlockState(a.add(x, -1, z), Blocks.STONE.getDefaultState());
+                w.setBlockState(a.add(x, 0, z), Blocks.AIR.getDefaultState());
+                w.setBlockState(a.add(x, 1, z), Blocks.AIR.getDefaultState());
+              }
+            for (var at : List.of(a, b, station)) w.setBlockState(at, Blocks.BARREL.getDefaultState());
+            w.setBlockState(bed, Blocks.RED_BED.getDefaultState());
             c.assertTrue(w.spawnEntity(staff), "Native spawnEntity must accept the Storekeeper");
             spawned.set(true);
             return; // Entity manager registration can complete on the next native tick.
@@ -236,12 +239,16 @@ public class StorekeeperGameTests implements FabricGameTest {
           c.complete();
         } catch (RuntimeException | Error failure) {
           NativeFixtureSupport.failure(failure, w, targetId[0], staff, a, b, station);
-          cleanup.run();
+          try { cleanup.run(); } catch (RuntimeException | Error cleanupFailure) { failure.addSuppressed(cleanupFailure); }
           throw failure;
         }
       });
     } catch (RuntimeException | Error setupFailure) {
-      restoreFixtureTickets(w, forcedBefore);
+      try {
+        if (registeredCleanup[0] != null) registeredCleanup[0].run();
+        else try { for (var actor : earlyActors) if (actor != null) actor.discard(); }
+          finally { releaseTickets.run(); }
+      } catch (RuntimeException | Error cleanupFailure) { setupFailure.addSuppressed(cleanupFailure); }
       throw setupFailure;
     }
   }

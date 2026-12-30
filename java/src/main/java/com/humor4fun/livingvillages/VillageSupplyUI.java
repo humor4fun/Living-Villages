@@ -70,6 +70,7 @@ public final class VillageSupplyUI {
       var n=SettlementSupplyGraph.node(selector);
       var state=states.getAsJsonObject(selector);
       text(player,n.get("name").getAsString()+" · "+(state.get("planned").getAsBoolean()?"PLANNED · ":"")+state.get("state").getAsString()+" · "+state.get("count").getAsInt()+" recorded/observed · "+state.get("operational").getAsInt()+" operational");
+      if(selector.equals("role:explorer")||selector.equals("service:work:explorer")||selector.equals("service:explorer_surveys"))ExplorerExpeditions.show(player,town);
       if(n.has("description"))text(player,n.get("description").getAsString());
       if(n.has("issue"))text(player,"Proposed service; presence does not implement it.");
       if(n.has("requirements"))for(var e:n.getAsJsonObject("requirements").entrySet()){

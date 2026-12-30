@@ -1,3 +1,4 @@
+import {herbalStation} from './herbalist.js';
 import {nativeCapacity,stockCategory} from './storekeeper.js';
 import {farmerHoused} from './farmer-plan.js';
 import {workplacesFor} from './jobs.js';
@@ -32,6 +33,7 @@ export function gardenDelivery(job,report,aliases){
  }
 }
 export function gardenStation(v,job,read){
+ if(job.role==='herbalist')return herbalStation(v,job,read).at;
  const r=v.residents.find(r=>r.id===job.id),b=v.completed.find(b=>b.id+':'+b.variant===r?.work?.building);
  if(!farmerHoused(v,job.id,read))throw Error('Gardener needs a loaded intact assigned home bed');
  if(!b||!['house_garden','greenhouse'].includes(b.id))throw Error('Assign Gardener to a completed garden house or greenhouse');
@@ -46,8 +48,9 @@ export function createGardener(api){
  const {world,read,put,stores,protect,go,stepBudget}=api;
  const approach=at=>[[1,0],[-1,0],[0,1],[0,-1]].map(([x,z])=>({x:at.x+x,y:at.y,z:at.z+z})).find(p=>read(p)?.isAir&&read({...p,y:p.y+1})?.isAir&&read({...p,y:p.y-1})?.isSolid);
  function register(job,v,site,plant,reserve=8){
-  if(job.role!=='gardener'||job.pending||job.garden||job.haul||job.infraReceipt||job.birth||job.colony)throw Error('Choose an idle Gardener with no registered garden');
+  if(!['gardener','herbalist'].includes(job.role)||job.pending||job.garden||job.haul||job.infraReceipt||job.birth||job.colony)throw Error('Choose an idle Gardener with no registered garden');
   const station=gardenStation(v,job,read);if(workerDistance(site,station)>16)throw Error('Select garden cells within sixteen blocks of the assigned workstation');
+  if(job.role==='herbalist'&&!['poppy','dandelion'].includes(plant))throw Error('Herbalist cultivates poppy or dandelion; supply native mushrooms and honey separately');
   if(!GARDEN_PLANTS[plant])throw Error('Choose a supported garden plant');
   if(!job.store)throw Error('Link an accessible Gardener recovery chest/barrel first');stores.container(job.store);
   const cells=[];for(let x=0;x<3;x+=2)for(let z=0;z<3;z+=2){
@@ -68,7 +71,7 @@ export function createGardener(api){
   const current=api.getJob?.(job.id);if(current&&JSON.stringify(current)!==JSON.stringify(job))throw Error('Garden claim changed; reload the current worker journal');
   const g=validateGarden(job.garden),station=gardenStation(v,job,read);
   if(job.pending)throw Error('Finish native garden custody first');
-  if(!actor?.isValid)throw Error('Load the living Gardener');
+  if(!actor?.isValid||(actor.getComponent('minecraft:health')?.currentValue??1)<=0)throw Error('Load the living Gardener or Herbalist');
   if(workerDistance(actor.location,station)>20){go(job,actor,station,now);return;}
   const index=g.cursor%g.cells.length,c=g.cells[index],at=c.at,spec=GARDEN_PLANTS[c.plant],b=read(at),soil=read({...at,y:at.y-1});
   if(!b||!soil||!read({...at,y:at.y+1}))throw Error('Load the garden plot and original recovery store');

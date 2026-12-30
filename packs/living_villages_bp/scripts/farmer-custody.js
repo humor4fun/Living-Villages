@@ -2,7 +2,7 @@
 // item codec or permission to recreate a missing/previously delivered payload.
 const TYPE='living_villages:farmer_custody',KEY='living_villages:farmer_batch',OWNER='living_villages:farmer_staff',INDEX='living_villages:farmer_owner_',OFFSET=27;
 const same=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
-export function createFarmerCustody({world,read,entity,put,getJob,container,describe,BlockPermutation}){
+export function createFarmerCustody({world,read,entity,put,getJob,container,describe,BlockPermutation,observe=()=>{}}){
  let reservationClock=-1,reservedCells=new Set();
  const cell=p=>`${p.x},${p.y},${p.z}`;
  const dimension=()=>world.getDimension('overworld');
@@ -12,7 +12,7 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
   const raw=JSON.stringify(r);try{e.setDynamicProperty(KEY,raw);}catch(error){
    if(e.getDynamicProperty(KEY)!==raw)e.setDynamicProperty(KEY,raw);
   }
-  reservationClock=-1;const actual=ledger(e);if(!same(actual,r))throw Error('Native Farmer receipt write did not commit');return actual;
+  reservationClock=-1;const actual=ledger(e);if(!same(actual,r))throw Error('Native Farmer receipt write did not commit');try{observe(actual,e.id);}catch{/* Reporting has no custody authority. */}return actual;
  };
  function find(job){
   const id=job.farmOwner??world.getDynamicProperty(INDEX+job.id);
@@ -44,8 +44,8 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
   const actor=entity(address.entity);return actor?.isValid?participant(address):participant(r.fallback);
  }
  function finish(e,r,job,aborted){
-  const projection={...job,...(aborted?{}:r.next),pending:null,farmOwner:e.id,farmReceipt:r.sequence};
-  r=save(e,{...r,phase:'done',projection});
+  const projection={...job,...(aborted?{}:r.next),pending:null,farmOwner:e.id,farmReceipt:r.sequence};delete projection.clerkSource;delete projection.clerkOutcome;delete projection.clerkCancelWork;
+  r=save(e,{...r,phase:'done',reportOutcome:aborted?'cancelled':'committed',projection});
   return put(projection);
  }
  function recoverEntity(e,job){
@@ -127,7 +127,8 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
   for(let n=0;n<inv.size;n++)if(inv.getItem(n))throw Error('Unclaimed native Farmer custody; preserve carrier');
   const sequence=(previous?.sequence??0)+1;
   const pending={slots,blocks,next,nativeFarmer:{owner:e.id,sequence}};
-  const record={version:1,staff:job.id,sequence,phase:'preparing',slots,blocks,next,fallback,job:{...job,farmOwner:e.id},pending};
+  const sourceJob={...job,farmOwner:e.id};delete sourceJob.clerkSource;delete sourceJob.clerkOutcome;delete sourceJob.clerkCancelWork;
+  const record={version:1,staff:job.id,sequence,phase:'preparing',slots,blocks,next,fallback,job:sourceJob,pending};
   save(e,record);job=put({...job,farmOwner:e.id,pending});
   try{
    for(let n=0;n<candidates.length;n++)if(candidates[n])inv.setItem(OFFSET+n,candidates[n]);
@@ -143,7 +144,7 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
  function recover(job){const e=entity(job.pending?.nativeFarmer?.owner??job.farmOwner);if(!e?.isValid)throw Error('Load the native Farmer custody carrier');return recoverEntity(e,job);}
  let cursor=0;
  function reconcile(){
-  const list=dimension().getEntities({type:TYPE}).filter(e=>{if(e.getDynamicProperty(KEY)===undefined)return false;const r=ledger(e),job=getJob?.(r.staff);return r.phase!=='done'||!!job?.pending?.nativeFarmer||(job?.farmReceipt??0)<r.sequence;});if(!list.length)return;
+  const list=dimension().getEntities({type:TYPE}).filter(e=>{if(e.getDynamicProperty(KEY)===undefined)return false;const r=ledger(e),job=getJob?.(r.staff);try{observe(r,e.id);}catch{}return r.phase!=='done'||!!job?.pending?.nativeFarmer||(job?.farmReceipt??0)<r.sequence;});if(!list.length)return;
   const e=list[cursor++%list.length];try{recoverEntity(e);}catch{/* Real native custody stays loaded/unloaded until space or terrain permits recovery. */}
  }
  function reservedAt(at){

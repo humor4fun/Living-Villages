@@ -21,6 +21,8 @@ public final class VillageClient implements ClientModInitializer {
   @SuppressWarnings({"rawtypes", "unchecked"})
   public void onInitializeClient() {
     EntityRendererRegistry.register(VillageEntities.PUMP_PACKET, PumpPacketRenderer::new);
+    EntityRendererRegistry.register(VillageEntities.RANCHER_CUSTODY, EmptyEntityRenderer::new);
+
     EntityRendererRegistry.register(
         VillageEntities.CARAVAN_CREW, context -> (EntityRenderer) new CompanyRenderer(context));
     EntityRendererRegistry.register(

@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "moat-capacity.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/moat-capacity.js",
+      "target": "moat-capacity.js",
+      "sha256": "3ea38d8b2980e18b306819a8c899ceae34ce5978e85b0bb751ffff80288dfdd2"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-native-custody.js",
+      "target": "moat-native-custody.js",
+      "sha256": "90557e348deaf8e360ff283924e1df48831fd3b7c1d2e75977e38378d76eca14"
+    },
+    {
+      "path": "tests/bedrock/moat-capacity-fixture.js",
+      "target": "moat-capacity-fixture.js",
+      "sha256": "3d9bf2711d47d24de2c3cf969c1c0cecc653f7b9fdc6f2fdb222c468b2f10f9b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-vessels.js",
+      "target": "moat-vessels.js",
+      "sha256": "824e8ba006bf079fb50023a53bba6e9bf2980e2dc29199abbdc0baf272b802dc"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-claims.js",
+      "target": "moat-claims.js",
+      "sha256": "8c3e3b8428b4f42bf4bf42580db1b533971002c0de9b5433c6e5205eb93ed77d"
+    }
+  ],
+  "cases": [
+    "capacity",
+    "native_vessel_staging"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}
