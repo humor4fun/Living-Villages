@@ -514,7 +514,9 @@ public final class Caravans {
       return;
     }
     boolean reached = true;
+    int arrivalIndex = 0;
     for (var e : members) {
+      int berth = arrivalIndex++;
       var member = (NbtCompound) e;
       if (member.getBoolean("dead")) continue;
       var actor = (MobEntity) w.getEntity(member.getUuid("uuid"));
@@ -536,10 +538,18 @@ public final class Caravans {
           actor.squaredDistanceTo(Vec3d.ofBottomCenter(arrival)))) {
         if (!walkable(w, arrival))
           throw new IOException("Load/repair clear supported recipient arrival area");
-        // Ten native bodies cannot occupy one center. Stop finished members in the original
-        // four-block arrival area rather than having them obstruct the last animal's approach.
-        member.putInt("cursor", path.points().size() - 1);
-        actor.getNavigation().stop();
+        // Clear the shared approach: ten bodies need separate native staging positions.
+        var offset = CaravanRules.arrivalOffset(berth);
+        var stage = arrival.add(offset[0], 0, offset[1]);
+        if (!walkable(w, stage)) stage = arrival; // Narrow roads retain their original arrival point.
+        if (actor.squaredDistanceTo(Vec3d.ofBottomCenter(stage)) > .64) {
+          reached = false;
+          if (!actor.getNavigation().startMovingTo(stage.getX() + .5, stage.getY(), stage.getZ() + .5, .7))
+            throw new IOException("Clear supported convoy staging space beside the recipient approach");
+        } else {
+          member.putInt("cursor", path.points().size() - 1);
+          actor.getNavigation().stop();
+        }
         continue;
       }
       if (actor.squaredDistanceTo(Vec3d.ofBottomCenter(target)) <= 2.25) {

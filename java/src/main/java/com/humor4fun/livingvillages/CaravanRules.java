@@ -70,5 +70,10 @@ public final class CaravanRules {
         && Double.isFinite(squaredDistance) && squaredDistance >= 0 && squaredDistance <= 16;
   }
 
+  static int[] arrivalOffset(int member) {
+    if (member < 0 || member >= ROSTER.size()) throw new IllegalArgumentException("Invalid convoy member");
+    return new int[] {member % 5 - 2, member < 5 ? -2 : 2};
+  }
+
   private CaravanRules() {}
 }

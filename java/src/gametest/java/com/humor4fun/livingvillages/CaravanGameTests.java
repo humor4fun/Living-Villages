@@ -1202,6 +1202,7 @@ public class CaravanGameTests implements FabricGameTest {
     Journey[] holder = {null};
     cleanupJourneyAtDeadline(c, holder, 4000);
     boolean[] loaded = {false};
+    boolean[] creditCapacityPaused = {false};
     long firstTick = c.getTick() + 10;
     // Register at test start, never from another scheduled callback.
     c.runAtEveryTick(() -> checkedJourney(holder, () -> {
@@ -1213,6 +1214,13 @@ public class CaravanGameTests implements FabricGameTest {
         f.a.remove("stores"); f.target.remove("stores");
         holder[0] = f;
         f.begin(true);
+        // Active settlements earn unrelated growth credit while the convoy walks. Hold delivery
+        // at the real capacity boundary, then isolate its accounting in one server-thread call.
+        var issue = Caravans.manifest(f.journal).getCompound("issuance");
+        var palette = com.google.gson.JsonParser.parseString(issue.getString("palette")).getAsJsonObject();
+        for (var type : com.google.gson.JsonParser.parseString(issue.getString("pool")).getAsJsonArray())
+          f.target.getAsJsonObject("credit").addProperty(
+              CaravanEconomy.resource(palette, type.getAsString()), Integer.MAX_VALUE);
       }
       var f = holder[0]; var m = Caravans.manifest(f.journal);
       if (!m.getBoolean("cleaned")) {
@@ -1234,7 +1242,20 @@ public class CaravanGameTests implements FabricGameTest {
         f.same(f.nativeStore(f.source), f.originalStacks, "Company production never debits player depot");
         loaded[0] = true;
       }
+      if (!creditCapacityPaused[0] && m.getString("phase").equals("delivering")) {
+        c.assertTrue(loaded[0] && f.intermediate.containsAll(f.roster) && f.crossedRelay.containsAll(f.roster),
+            "Capacity pause follows actual full-roster native relay walking");
+        var pendingOps = f.disk().getCompound("operations");
+        c.assertTrue(pendingOps.getKeys().stream().anyMatch(id ->
+            id.startsWith("unload-") && pendingOps.getCompound(id).getString("phase").equals("admit")),
+            "Full builder capacity retains the physical consumption in pending admission");
+        f.target.add("credit", new com.google.gson.JsonObject());
+        creditCapacityPaused[0] = true;
+        Caravans.deliver(f.w, f.journal);
+        m = Caravans.manifest(f.journal);
+      }
       if (m.getBoolean("cleaned")) {
+        c.assertTrue(creditCapacityPaused[0], "Actual full builder credit paused and resumed before completion");
         c.assertTrue(loaded[0] && f.intermediate.containsAll(f.roster) && f.crossedRelay.containsAll(f.roster),
             "Full roster really walked A through full B to growing C");
         var expected = new com.google.gson.JsonObject();

@@ -104,4 +104,14 @@ class CaravanRulesTest {
     assertFalse(CaravanRules.arrivalZone(0, 0, 0));
   }
 
+  @Test void allTenArrivalBerthsAreDistinctInsideTheExistingPhysicalArrivalRadius() {
+    var occupied = new HashSet<String>();
+    for (int i = 0; i < 10; i++) {
+      var at = CaravanRules.arrivalOffset(i);
+      assertTrue(occupied.add(Arrays.toString(at)));
+      assertTrue(at[0] * at[0] + at[1] * at[1] <= 16);
+    }
+    assertThrows(IllegalArgumentException.class, () -> CaravanRules.arrivalOffset(10));
+  }
+
 }
