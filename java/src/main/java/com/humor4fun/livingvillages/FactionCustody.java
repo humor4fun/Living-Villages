@@ -288,6 +288,12 @@ public final class FactionCustody {
 
   public static boolean removalPending(net.minecraft.world.World world, BlockPos at) {
     if(world instanceof ServerWorld clearingWorld&&!ClearingRecovery.mayChange(clearingWorld,at))return true;
+    return factionRemovalPending(world,at);
+  }
+  public static boolean removalPending(net.minecraft.world.chunk.WorldChunk chunk,BlockPos at) {
+    return !ClearingRecovery.mayChange(chunk,at)||factionRemovalPending(chunk.getWorld(),at);
+  }
+  private static boolean factionRemovalPending(net.minecraft.world.World world,BlockPos at) {
     if (internal.get() || !(world instanceof ServerWorld w) || !roots.containsKey(w)) return false;
     for (var e : roots.get(w).getList("operations", 10))
       for (var entry : ((NbtCompound) e).getList("actions", 10)) {

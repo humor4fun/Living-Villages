@@ -130,6 +130,13 @@ class EntityDispatchTests(unittest.TestCase):
         self.assertIn('setAttached(RECEIPTS,root)', callback)
         self.assertNotIn('getWorldChunk', callback)
         self.assertNotIn('receipts(w,', callback)
+        recovery = (SOURCE.parent/'ClearingRecovery.java').read_text()
+        self.assertIn('!all.contains(id,10)||!all.getCompound(id).equals(expected)', recovery)
+        self.assertIn('publicReceipt(chunk,entry.getKey(),p)', recovery)
+        supplied = recovery.split('private static boolean publicReceipt(net.minecraft.world.chunk.WorldChunk chunk',1)[1].split('/** Native serializer hook',1)[0]
+        self.assertNotIn('getWorldChunk', supplied)
+        self.assertIn('sourceReceipt(p.at,p.before,p.rewards):p.receipt', supplied)
+
         serializer = (SOURCE.parent/'mixin/ClearingChunkSerializerMixin.java').read_text()
         self.assertIn('@WrapMethod(method="serialize")', serializer)
         self.assertIn('var current=original.call(w,chunk)', serializer)

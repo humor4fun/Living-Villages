@@ -335,4 +335,22 @@ class ClearingJournalTest {
     var inactive=j.batchWork(order,0);assertEquals(0,inactive.getInt("progress"));assertTrue(inactive.getCompound("completed").getBoolean("2"));assertFalse(inactive.getCompound("completed").getBoolean("1"));assertEquals(2,j.surveyBatch(order,0).size());assertEquals(0,j.batchWork(order,1).getInt("progress"));assertEquals(1,j.plan(order).getInt("batch"));
   }
 
+
+  @Test void publicReceiptMustMatchCompleteTypedRetainedProofBeforeSkippingProjection() {
+    String id="clearing:17:0";var expected=new NbtCompound();expected.putString("operation","clearing:17");expected.putInt("index",0);var payload=new NbtCompound();payload.putString("id","minecraft:diamond");payload.putInt("count",1);expected.put("payload",payload);
+    assertFalse(ClearingRecovery.exactPublicReceipt(null,id,expected));
+    assertFalse(ClearingRecovery.exactPublicReceipt(new NbtCompound(),id,expected));
+    var all=new NbtCompound();all.put(id,expected.copy());var before=all.copy();
+    assertTrue(ClearingRecovery.exactPublicReceipt(all,id,expected));assertEquals(before,all);
+    for(String field:java.util.List.of("operation","index","payload","extra")){
+      var bad=expected.copy();if(field.equals("index"))bad.putInt(field,1);else bad.putString(field,"foreign");
+      var receipts=new NbtCompound();receipts.put(id,bad);var original=receipts.copy();
+      assertThrows(IllegalStateException.class,()->ClearingRecovery.exactPublicReceipt(receipts,id,expected));assertEquals(original,receipts);
+    }
+    var wrongType=new NbtCompound();wrongType.putString(id,"foreign");
+    assertThrows(IllegalStateException.class,()->ClearingRecovery.exactPublicReceipt(wrongType,id,expected));
+    var source=new NbtCompound();source.putInt("version",1);source.putLong("source",18);source.put("before",new NbtCompound());source.put("loot",new net.minecraft.nbt.NbtList());
+    var sourceReceipts=new NbtCompound();sourceReceipts.put("clearing:17",source.copy());var moved=source.copy();moved.putLong("source",19);
+    assertThrows(IllegalStateException.class,()->ClearingRecovery.exactPublicReceipt(sourceReceipts,"clearing:17",moved));
+  }
 }

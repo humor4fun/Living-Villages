@@ -60,11 +60,15 @@ public final class ClearingRecovery {
   static boolean publishAir(ServerWorld w,BlockPos at) {
     var previous=PUBLISH.get();PUBLISH.set(at);try{return w.setBlockState(at,Blocks.AIR.getDefaultState(),Block.NOTIFY_ALL);}finally{PUBLISH.set(previous);}
   }
-  public static boolean mayChange(ServerWorld w,BlockPos at) {
+  public static boolean mayChange(ServerWorld w,BlockPos at) { return mayChange(w,null,at); }
+  public static boolean mayChange(net.minecraft.world.chunk.WorldChunk chunk,BlockPos at) {
+    return !(chunk.getWorld() instanceof ServerWorld w)||mayChange(w,chunk,at);
+  }
+  private static boolean mayChange(ServerWorld w,net.minecraft.world.chunk.WorldChunk chunk,BlockPos at) {
     if(at.equals(PUBLISH.get()))return true;
     var authority=AUTHORITIES.get(w);if(authority!=null&&!authority.capacity(at.asLong(),-1).isEmpty())return false;
     var all=PENDING.get(w);if(all==null)return true;
-    for(var e:all.entrySet())if(e.getValue().at.equals(at)&&!e.getKey().equals(OWNER.get())&&!publicReceipt(w,e.getKey(),e.getValue()))return false;
+    for(var e:all.entrySet())if(e.getValue().at.equals(at)&&!e.getKey().equals(OWNER.get())&&!(chunk==null?publicReceipt(w,e.getKey(),e.getValue()):publicReceipt(chunk,e.getKey(),e.getValue())))return false;
     return true;
   }
   static boolean reserved(net.minecraft.inventory.Inventory inventory,int slot) {
@@ -82,9 +86,19 @@ public final class ClearingRecovery {
   }
   private static boolean publicReceipt(ServerWorld w,String id,Pending p) {
     if(!w.isChunkLoaded(p.at))return false;
-    var chunk=(AttachmentTarget)w.getWorldChunk(p.at);
-    var all=chunk.getAttached(p.before!=null?ClearingAfterimage.ESCROW:ClearingStoreAdmission.RECEIPTS);
-    return all!=null&&all.contains(id)&&(p.before==null||p.restored||w.getBlockState(p.at).isAir()); // Exact payload comparison occurs before settlement.
+    return publicReceipt(w.getWorldChunk(p.at),id,p);
+  }
+  static boolean exactPublicReceipt(NbtCompound all,String id,NbtCompound expected) {
+    if(all==null||!all.contains(id))return false;
+    if(!all.contains(id,10)||!all.getCompound(id).equals(expected))
+      throw new IllegalStateException("Live clearing receipt differs from retained native proof; preserve both before ordinary save");
+    return true;
+  }
+  private static boolean publicReceipt(net.minecraft.world.chunk.WorldChunk chunk,String id,Pending p) {
+    if(!chunk.getPos().equals(new ChunkPos(p.at)))throw new IllegalArgumentException("Receipt is from a different native chunk");
+    var all=((AttachmentTarget)chunk).getAttached(p.before!=null?ClearingAfterimage.ESCROW:ClearingStoreAdmission.RECEIPTS);
+    var expected=p.before!=null?sourceReceipt(p.at,p.before,p.rewards):p.receipt;
+    return exactPublicReceipt(all,id,expected)&&(p.before==null||p.restored||chunk.getBlockState(p.at).isAir());
   }
   /** Native serializer hook: only the owned face/credit is projected into the current image. */
   public static NbtCompound project(ServerWorld w,net.minecraft.world.chunk.WorldChunk chunk,NbtCompound current) {
@@ -93,7 +107,7 @@ public final class ClearingRecovery {
     try {
       var result=current;
       for(var entry:List.copyOf(all.entrySet())) {
-        var p=entry.getValue();if(!chunk.getPos().equals(new ChunkPos(p.at))||publicReceipt(w,entry.getKey(),p))continue;
+        var p=entry.getValue();if(!chunk.getPos().equals(new ChunkPos(p.at))||publicReceipt(chunk,entry.getKey(),p))continue;
         var physical=disk(w,p.at);String id=entry.getKey();
         if(p.before!=null) {
           var expected=sourceReceipt(p.at,p.before,p.rewards);

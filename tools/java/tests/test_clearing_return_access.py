@@ -57,6 +57,7 @@ class ReturnAccessTests(unittest.TestCase):
     def test_production_binds_before_dispatch_and_checks_exact_retained_stance(self):
         orders = (JAVA/'ClearingOrders.java').read_text()
         self.assertLess(orders.index('j.bindReturnStand(uuid,'), orders.index('producer.begin(uuid,'))
+        self.assertIn('Searching supported access to remaining frozen faces; keep commissioned supports intact, restore a dry approach or cancel', orders)
         access = (JAVA/'ClearingAccess.java').read_text()
         self.assertIn('if(p.equals(dock)&&actual.visible(worker,p,output))', access)
         self.assertIn('Previsit the real output store', access)

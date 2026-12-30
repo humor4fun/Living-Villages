@@ -740,3 +740,11 @@ source/collector afterimages onto that actual returned NBT. This replaces relian
 on mutation of a RETURN callback's borrowed object and does not cancel Fabric
 serialization. Exact source and collector ordinary-save/foreign-edit native
 assertions are retained; the wrapper requires fresh SDK/native qualification.
+
+
+Live clearing receipts must now match the complete typed retained source or
+collector proof before ordinary-save projection may be skipped. A same-ID
+wrong payload/type fails before save, retaining accepted disk bytes and foreign
+live metadata. Serializer and native mutation callbacks use their supplied chunk
+for this check rather than reacquiring a publishing chunk. Authored unit/native
+negative and recovery tests require fresh admission; no activation follows.

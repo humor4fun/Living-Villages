@@ -489,4 +489,30 @@ public class ClearingSourceGameTests implements FabricGameTest {
     }catch(Exception ex){throw new RuntimeException(ex);}finally{worker.discard();item.discard();}});
   }
 
+
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-receipt-identity",tickLimit=400)
+  public void mismatchedLiveReceiptCannotEraseAcceptedNativeCollectorAndCorrectRecoveryRemainsPossible(TestContext c)throws Exception {
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));w.setBlockState(at,Blocks.BARREL.getDefaultState());
+    var store=(Inventory)w.getBlockEntity(at);store.clear();var address=ClearingStoreAdmission.address(w,at);var chunk=(AttachmentTarget)w.getWorldChunk(at);
+    String operation="clearing:9223372036854775000",id=operation+":0";var item=new ItemStack(Items.DIAMOND);item.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Exact private native receipt result"));
+    var proof=new NbtCompound();proof.putString("operation",operation);proof.putInt("index",0);proof.put("payload",item.encode(w.getRegistryManager()));
+    boolean injected=false;try{ClearingStoreAdmission.admit(w,id,address,item,proof,(name,after)->{if(after&&name.equals("collector-forced-proof"))throw new java.io.IOException("owned receipt identity cutpoint");});}catch(java.io.IOException fault){if(!fault.getMessage().equals("owned receipt identity cutpoint"))throw fault;injected=true;}
+    c.assertTrue(injected&&store.isEmpty(),"Real checked collector proof exists before public native inventory publication");
+    var accepted=ClearingRecovery.disk(w,at);c.assertTrue(accepted.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).getCompound(id).equals(proof),"Actual forced private receipt contains the exact native payload");
+    var prior=chunk.getAttached(ClearingStoreAdmission.RECEIPTS);var foreign=prior==null?new NbtCompound():prior.copy();var mismatch=proof.copy();mismatch.putInt("index",1);foreign.put(id,mismatch);chunk.setAttached(ClearingStoreAdmission.RECEIPTS,foreign);
+    boolean repaired=false;try{
+    boolean refused=false;try{NativeStoreCustody.persist(w,at);}catch(IllegalStateException unsupported){if(!unsupported.getMessage().contains("Live clearing receipt differs"))throw unsupported;refused=true;}
+    c.assertTrue(refused&&store.isEmpty(),"Mismatched same-ID live proof fails before ordinary save or speculative credit");
+    c.assertTrue(ClearingRecovery.disk(w,at).equals(accepted)&&chunk.getAttached(ClearingStoreAdmission.RECEIPTS).equals(foreign),"Accepted native file and foreign live metadata both remain unchanged on refusal");
+    if(prior==null)chunk.removeAttached(ClearingStoreAdmission.RECEIPTS);else chunk.setAttached(ClearingStoreAdmission.RECEIPTS,prior);
+    repaired=true;ClearingRecovery.recoverOutput(w,id);c.assertTrue(ItemStack.areEqual(store.getStack(address.getInt("slot")),item),"Corrected native participant settles the original opaque result once");
+    var retained=ClearingRecovery.disk(w,at);c.assertTrue(retained.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).getCompound(id).equals(proof),"Actual corrected collector file retains exact receipt after recovery");
+    c.complete();
+    }catch(Exception|Error failure){
+      // Restore only this fixture's deliberate bad live entry; retain original
+      // files and settle its actual accepted stack to avoid poisoning later cases.
+      if(!repaired){if(prior==null)chunk.removeAttached(ClearingStoreAdmission.RECEIPTS);else chunk.setAttached(ClearingStoreAdmission.RECEIPTS,prior);}
+      try{ClearingRecovery.recoverOutput(w,id);}catch(Exception|Error cleanup){failure.addSuppressed(cleanup);}throw failure;
+    }
+  }
 }

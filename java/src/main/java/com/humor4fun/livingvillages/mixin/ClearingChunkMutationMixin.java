@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ClearingChunkMutationMixin {
   @Inject(method="setBlockState",at=@At("HEAD"),cancellable=true)
   private void livingVillages$preservePrivateFace(BlockPos at,BlockState next,boolean moved,CallbackInfoReturnable<BlockState> ci){
-    var chunk=(WorldChunk)(Object)this;if(chunk.getWorld() instanceof ServerWorld w&&!ClearingRecovery.mayChange(w,at))ci.setReturnValue(null);
+    var chunk=(WorldChunk)(Object)this;if(chunk.getWorld() instanceof ServerWorld w&&!ClearingRecovery.mayChange(chunk,at))ci.setReturnValue(null);
   }
   @Inject(method="setBlockState",at=@At("RETURN"))
   private void livingVillages$invalidateInspectedCell(BlockPos at,BlockState next,boolean moved,CallbackInfoReturnable<BlockState> ci){
