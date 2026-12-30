@@ -31,6 +31,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
   private String id;
   private int ticks;
   private boolean ready,complete;
+  private String lastWait="none",lastBoundary="none";
   private final Set<ChunkPos> fixtureTickets=new LinkedHashSet<>();
 
   @Override public void onInitializeServer() {
@@ -39,7 +40,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     ServerTickEvents.END_SERVER_TICK.register(server->{if(complete)return;try{tick(server);}catch(Exception ex){throw new IllegalStateException("Native clearing restart fixture failed",ex);}});
   }
   private void tick(MinecraftServer server) throws Exception {
-    if(++ticks>1200)throw new IOException("Native restart fixture timed out without terminal physical proof");
+    if(++ticks>1200)throw new IOException("Native restart fixture timed out without terminal physical proof; phase="+(journal==null||id==null?"unissued":journal.get(id).getString("phase"))+" lastWait="+lastWait+" lastBoundary="+lastBoundary);
     var w=server.getOverworld();folder=Path.of(System.getenv("LV_CLEARING_RESTART_EVIDENCE"));
     Files.createDirectories(folder);wal=server.getSavePath(WorldSavePath.ROOT).resolve("living_villages/restart-fixture/clearing.nbt");
     holdNativeInputs(w);
@@ -54,11 +55,11 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     }
     var actor=w.getEntity(control.getUuid("worker"));
     if(phase.equals("seed")&&!control.getBoolean("departed")&&!(actor instanceof WorkerEntity))return;
-    if(phase.equals("seed")&&actor instanceof WorkerEntity worker)try{RouteEntityIO.validate(w,worker);}catch(IOException loading){return;}
+    if(phase.equals("seed")&&actor instanceof WorkerEntity worker)try{RouteEntityIO.validate(w,worker);}catch(IOException loading){lastWait="Native entity: "+loading.getMessage();return;}
     if(phase.equals("seed")&&journal.get(id).getString("phase").equals("issued")&&!control.getBoolean("baseline")) {
       RouteEntityIO.persistPhysical(w,(WorkerEntity)actor,(a,b)->{},null);control.putBoolean("baseline",true);CustodyJournal.write(folder.resolve("control.nbt"),control);
     }
-    try{producer.step(id,phase.equals("resume")&&scenario.equals("worker-death"),phase.equals("resume"));}catch(ClearingHarvest.Wait loading){return;}
+    try{producer.step(id,phase.equals("resume")&&scenario.equals("worker-death"),phase.equals("resume"));}catch(ClearingHarvest.Wait loading){lastWait=loading.getMessage();return;}
     var r=journal.get(id);
     if(phase.equals("seed")) {
       if(scenario.equals("worker-death")&&r.getString("phase").equals("tool")) {
@@ -108,11 +109,24 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     w.getChunk(chunk.getStartPos());
   }
 
+  /** Deterministic private seed geometry, never applied to a resumed native world. */
+  private void prepareFixtureVolume(ServerWorld w) throws IOException {
+    // Real previsit/return rays and body space must not depend on a random tree
+    // canopy in this fresh world. Retain a supported walking route, not an island.
+    for(int dx=-1;dx<=3;dx++)for(int dz=-1;dz<=1;dz++)clearFixtureColumn(w,source.add(dx,0,dz));
+    for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)clearFixtureColumn(w,collectorAt.add(dx,0,dz));
+  }
+  private static void clearFixtureColumn(ServerWorld w,BlockPos feet)throws IOException {
+    if(!w.isChunkLoaded(feet.down())||!w.isChunkLoaded(feet.up(2)))throw new IOException("Load the exact disposable fixture column before setup");
+    w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());
+    for(int dy=0;dy<=2;dy++)w.setBlockState(feet.up(dy),Blocks.AIR.getDefaultState());
+  }
+
   private void seed(ServerWorld w) throws Exception {
     if(Files.exists(folder.resolve("control.nbt"))||Files.exists(wal))throw new IOException("Seed requires a fresh disposable native world; no restart backups are selected");
     for(var at:List.of(source,output,collectorAt))w.getChunk(at);
-    for(var d:Direction.values())w.setBlockState(source.offset(d),Blocks.AIR.getDefaultState());
-    w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(source.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(source.west().up(),Blocks.AIR.getDefaultState());
+    prepareFixtureVolume(w);
+    w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());
     w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(collectorAt,Blocks.BARREL.getDefaultState());
     ((Inventory)w.getBlockEntity(output)).clear();((Inventory)w.getBlockEntity(collectorAt)).clear();
     var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);w.spawnEntity(worker);
@@ -132,6 +146,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
   }
   private void nativeBoundary(String name,boolean after) throws IOException {
     if(!phase.equals("seed")||id==null||control==null||!control.getBoolean("baseline"))return;
+    lastBoundary=name+":"+after+"@"+journal.get(id).getString("phase");
     String selected=System.getenv("LV_CLEARING_RESTART_NATIVE_PHASE");if(selected!=null&&!journal.get(id).getString("phase").equals(selected))return;
     String stage=System.getenv("LV_CLEARING_RESTART_STAGE");
     if(stage==null)stage=switch(scenario){case "tool-private"->"tool-forced-proof";case "source-private"->"source-forced-proof";case "collector-private"->"collector-forced-proof";case "return-private"->"return-entity-region-force-read";default->"disabled";};
@@ -140,6 +155,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
   }
   private void walBoundary(String name,boolean after) throws IOException {
     if(!phase.equals("seed")||id==null||control==null||!control.getBoolean("baseline"))return;
+    lastBoundary="wal-"+name+":"+after+"@"+journal.get(id).getString("phase");
     String selected=System.getenv("LV_CLEARING_RESTART_NATIVE_PHASE");if(selected!=null&&!journal.get(id).getString("phase").equals(selected))return;
     if(("wal-"+name).equals(System.getenv("LV_CLEARING_RESTART_STAGE"))&&after!= "before".equals(System.getenv("LV_CLEARING_RESTART_EDGE")))halt("wal-"+name,after);
   }

@@ -88,6 +88,33 @@ class RestartPlanTests(unittest.TestCase):
         self.assertNotIn('setStructureReferences',inputs)
         self.assertNotIn('setStructureStarts',inputs)
         self.assertNotIn('fixtureNatural',inputs)
+        seed=fixture.split('private void seed(',1)[1].split('private void load(',1)[0]
+        self.assertLess(seed.index('Seed requires a fresh disposable native world'),seed.index('prepareFixtureVolume(w)'))
+        self.assertLess(seed.index('prepareFixtureVolume(w)'),seed.index('Blocks.DIAMOND_ORE'))
+        resume=fixture.split('private void load(',1)[1].split('private void nativeBoundary(',1)[0]
+        self.assertNotIn('prepareFixtureVolume',resume)
+        volume=fixture.split('private void prepareFixtureVolume(',1)[1].split('private void seed(',1)[0]
+        self.assertIn('dx=-1;dx<=3;dx++',volume)
+        self.assertIn('clearFixtureColumn(w,source.add(dx,0,dz))',volume)
+        self.assertIn('clearFixtureColumn(w,collectorAt.add(dx,0,dz))',volume)
+        self.assertIn('dy=0;dy<=2;dy++',volume)
+        self.assertIn('feet.down(),Blocks.STONE.getDefaultState()',volume)
+        self.assertIn('lastWait=loading.getMessage()',fixture)
+        self.assertIn('lastBoundary=',fixture)
+        # Source and collector persist use the same actual native IO sequence;
+        # selecting read-before must still halt before the native read, after force.
+        native=(java/'main/java/com/humor4fun/livingvillages/NativeStoreCustody.java').read_text()
+        io=native.split('static NbtCompound persistSnapshot(',1)[1].split('public void retire(',1)[0]
+        boundaries=['hook.boundary("write", false)','worker.setResult(pos, snapshot)',
+                    'hook.boundary("sync", false)','hook.boundary("directory-force", true)',
+                    'hook.boundary("read", false)','readChunkData(pos)','hook.boundary("read", true)']
+        offsets=[io.index(part) for part in boundaries]
+        self.assertEqual(offsets,sorted(offsets))
+        for filename in ['ClearingAfterimage.java','ClearingStoreAdmission.java']:
+            producer=(java/'main/java/com/humor4fun/livingvillages'/filename).read_text()
+            self.assertIn('NativeStoreCustody.persistSnapshot(',producer)
+            self.assertIn('ClearingAfterimage.unchanged' if filename=='ClearingStoreAdmission.java' else 'unchanged(w, at, baseline, hook)',producer)
+
         protection=(java/'main/java/com/humor4fun/livingvillages/ClearingProtection.java').read_text()
         ownership=protection.split('static String structureReason(',1)[1].split('static NbtCompound remember(',1)[0]
         self.assertIn('if(!w.isChunkLoaded(probe))return "Load referenced native structure-start chunk ',ownership)
