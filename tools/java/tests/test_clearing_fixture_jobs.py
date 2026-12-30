@@ -135,6 +135,18 @@ class FixtureJobsTests(unittest.TestCase):
                 self.assertNotIn('towns.remove',text)
             else:self.assertIn('try(var fixture=ClearingFixtureJobs.publish(c,town))',text)
         self.assertIn('@Override public void close(){cleanup(world,town,workers);}',helper)
+        producer = body(self.sources['ClearingSourceGameTests.java'], 'equippedNativeWorkerToolOreAndCollectedStoreSettleAcrossFreshWalObjectsThenRetire')
+        self.assertIn('List.of(source,output,collectorAt)', producer)
+        self.assertIn('if(!w.getForcedChunks().contains(chunk.toLong()))', producer)
+        self.assertIn('acquired.add(chunk);w.setChunkForced(chunk.x,chunk.z,true)', producer)
+        self.assertLess(producer.index('w.setChunkForced(chunk.x,chunk.z,true)'), producer.index('backend.begin('))
+        self.assertIn('for(var chunk:acquired)w.setChunkForced(chunk.x,chunk.z,false);acquired.clear()', producer)
+        self.assertEqual(producer.count('finally{release.run();}'), 3)
+        self.assertIn('catch(Exception|Error setupFailure)', producer)
+        self.assertIn('catch(Exception|Error ex){complete[0]=true', producer)
+        native = (ROOT/'java/src/main/java/com/humor4fun/livingvillages/NativeStoreCustody.java').read_text()
+        self.assertIn('if (!world.isChunkLoaded(at)) throw new IOException("Custody chunk unloaded")', native)
+
         self.assertIn('++ticks[0]<(blocked?1100:2800)',self.sources['ClearingSupportGameTests.java'])
 
 

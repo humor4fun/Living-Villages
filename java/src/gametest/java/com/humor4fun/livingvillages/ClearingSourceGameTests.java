@@ -138,12 +138,21 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void equippedNativeWorkerToolOreAndCollectedStoreSettleAcrossFreshWalObjectsThenRetire(TestContext c) throws Exception {
     var w=c.getWorld();var base=c.getAbsolutePos(new BlockPos(3,2,3));
     var source=new BlockPos((base.getX()>>4)*16+15,base.getY(),base.getZ());var output=source.east(2);var collectorAt=output.east(32);
-    w.getChunk(source);w.getChunk(output);w.getChunk(collectorAt);
+    // getChunk alone is not a ticket across native ticks. Own every participant
+    // and the worker's bounded neighboring approach chunks until terminal proof.
+    var requiredChunks=new LinkedHashSet<ChunkPos>();
+    for(var at:List.of(source,output,collectorAt)){var center=new ChunkPos(at);for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)requiredChunks.add(new ChunkPos(center.x+dx,center.z+dz));}
+    var acquired=new LinkedHashSet<ChunkPos>();
+    Runnable release=()->{for(var chunk:acquired)w.setChunkForced(chunk.x,chunk.z,false);acquired.clear();};
+    WorkerEntity worker=VillageEntities.WORKER.create(w);
+    try {
+    for(var chunk:requiredChunks){if(!w.getForcedChunks().contains(chunk.toLong())){acquired.add(chunk);w.setChunkForced(chunk.x,chunk.z,true);}w.getChunk(chunk.getStartPos());}
+    c.assertTrue(List.of(source,output,collectorAt).stream().allMatch(w::isChunkLoaded),"All actual source/entity/output/collector participants are held loaded by fixture tickets");
     w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(source.west().down(),Blocks.STONE.getDefaultState());
     w.setBlockState(source.west(),Blocks.AIR.getDefaultState());w.setBlockState(source.west().up(),Blocks.AIR.getDefaultState());
     w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(collectorAt,Blocks.BARREL.getDefaultState());
     var collector=(Inventory)w.getBlockEntity(collectorAt);collector.clear();((Inventory)w.getBlockEntity(output)).clear();
-    var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.role("miner");w.spawnEntity(worker);
+    worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.role("miner");w.spawnEntity(worker);
     var nativeTool=new ItemStack(Items.DIAMOND_PICKAXE);nativeTool.setDamage(12);nativeTool.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Commission tool"));
     var opaque=new NbtCompound();opaque.putByteArray("foreign:payload",new byte[]{1,-1,37});
     nativeTool.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));worker.pack().setStack(0,nativeTool);
@@ -183,9 +192,10 @@ public class ClearingSourceGameTests implements FabricGameTest {
         var restarted=new ClearingJournal(file,(n,p)->{});c.assertTrue(restarted.retired(id),"Checked monotonic retirement");
         boolean refused=false;try{restarted.issue(order,worker.getUuid(),new ClearingJournal.BlockPosData(source.asLong(),"minecraft:diamond_ore"),0,(NbtCompound)nativeTool.encode(w.getRegistryManager()),destination);}catch(java.io.IOException expected){refused=true;}
         c.assertTrue(refused,"Stale source/order projection never reissues collected harvest");
-        complete[0]=true;worker.discard();w.setBlockState(output,Blocks.AIR.getDefaultState());w.setBlockState(collectorAt,Blocks.AIR.getDefaultState());c.complete();
-      }catch(Exception ex){throw new RuntimeException(ex);}
+        complete[0]=true;try{ClearingFrontier.reset(worker);worker.discard();w.setBlockState(output,Blocks.AIR.getDefaultState());w.setBlockState(collectorAt,Blocks.AIR.getDefaultState());}finally{release.run();}c.complete();
+      }catch(Exception|Error ex){complete[0]=true;try{ClearingFrontier.reset(worker);worker.discard();}finally{release.run();}throw new RuntimeException(ex);}
     });
+    }catch(Exception|Error setupFailure){try{ClearingFrontier.reset(worker);worker.discard();}finally{release.run();}throw setupFailure;}
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-worker-1",tickLimit=400)
   public void interruptedToolProofThenRemovedWorkerSettlesExactOriginalToolWithoutHarvest(TestContext c) throws Exception {
