@@ -615,6 +615,29 @@ public class CaravanGameTests implements FabricGameTest {
   }
 
   /** Production-owned fixture: no crew/pack spawning, dead flags, phase or cursor writes. */
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE)
+  public void malformedCompletedOriginIsPreservedWithoutNamingAtDefaultCoordinates(TestContext c) {
+    var state = SettlementState.get(c.getWorld());
+    var town = new com.google.gson.JsonObject();
+    town.addProperty("id", UUID.randomUUID().toString());
+    town.addProperty("faction", "friendly");
+    town.addProperty("x", c.getAbsolutePos(BlockPos.ORIGIN).getX());
+    town.addProperty("y", c.getAbsolutePos(BlockPos.ORIGIN).getY());
+    town.addProperty("z", c.getAbsolutePos(BlockPos.ORIGIN).getZ());
+    var completed = new com.google.gson.JsonArray();
+    var malformed = new com.google.gson.JsonObject();
+    malformed.addProperty("foreign:keep", "original damaged record");
+    completed.add(malformed); town.add("completed", completed);
+    var before = town.deepCopy();
+    state.towns.add(town);
+    try {
+      PublicSpaces.names(c.getWorld());
+      c.assertTrue(before.equals(town), "Malformed origin preserved, never named at invented zero coordinates");
+      c.assertTrue(!PublicSpaces.positioned(malformed), "Malformed record remains explicitly unpositioned");
+    } finally { state.towns.remove(town); state.markDirty(); }
+    c.complete();
+  }
+
   static final class Journey {
     final TestContext c;
     final net.minecraft.server.world.ServerWorld w;
@@ -693,7 +716,22 @@ public class CaravanGameTests implements FabricGameTest {
       t.add("credit", new com.google.gson.JsonObject());
       t.add("residents", new com.google.gson.JsonArray());
       var completed = new com.google.gson.JsonArray();
-      for (int i = 0; i < (full ? 64 : 4); i++) completed.add(new com.google.gson.JsonObject());
+      var layout = NativeCatalog.find("cottage", null);
+      for (int i = 0; i < (full ? 64 : 4); i++) {
+        var building = new com.google.gson.JsonObject();
+        // Historical completed records with explicit origins/dimensions, never empty placeholders.
+        // Keep their footprints off the actual journey corridor and stores.
+        building.addProperty("x", start.getX() - 4 + (i % 8) * 4);
+        building.addProperty("y", start.getY() + 100);
+        building.addProperty("z", start.getZ() - 9 + (i / 8) * 2);
+        building.addProperty("w", layout.get("width").getAsInt());
+        building.addProperty("h", layout.get("height").getAsInt());
+        building.addProperty("d", layout.get("depth").getAsInt());
+        building.addProperty("file", layout.get("file").getAsString());
+        building.addProperty("name", "Journey historical cottage " + i);
+        building.add("beds", new com.google.gson.JsonArray());
+        completed.add(building);
+      }
       t.add("completed", completed);
       var stores = new com.google.gson.JsonArray();
       stores.add(store.asLong());
@@ -1003,6 +1041,21 @@ public class CaravanGameTests implements FabricGameTest {
     }
   }
 
+  static void checkedJourney(Journey[] holder, Checked task) {
+    try { task.run(); }
+    catch (Exception | AssertionError failure) {
+      if (holder[0] != null) try { holder[0].cleanup(); }
+      catch (Exception cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+      throw new RuntimeException(failure);
+    }
+  }
+
+  static void cleanupJourneyAtDeadline(TestContext c, Journey[] holder, int ticks) {
+    c.waitAndRun(ticks - 1, () -> checked(() -> {
+      if (holder[0] != null) holder[0].cleanup();
+    }));
+  }
+
   @GameTest(
       templateName = "living_villages_test:caravan_journey",
       batchId = "caravan_lifecycle",
@@ -1011,10 +1064,11 @@ public class CaravanGameTests implements FabricGameTest {
       TestContext c) {
     // Pre-register before GameTestState iterates ticksByRunnables; callbacks never add tasks.
     Journey[] holder = {null};
+    cleanupJourneyAtDeadline(c, holder, 2000);
     long firstTick = c.getTick() + 10;
     c.runAtEveryTick(
         () ->
-            checked(
+            checkedJourney(holder,
                 () -> {
                   if (c.getTick() < firstTick) return;
                   if (holder[0] == null) {
@@ -1081,10 +1135,11 @@ public class CaravanGameTests implements FabricGameTest {
       TestContext c) {
     // Pre-register before GameTestState iterates ticksByRunnables; callbacks never add tasks.
     Journey[] holder = {null};
+    cleanupJourneyAtDeadline(c, holder, 2000);
     long firstTick = c.getTick() + 10;
     c.runAtEveryTick(
         () ->
-            checked(
+            checkedJourney(holder,
                 () -> {
                   if (c.getTick() < firstTick) return;
                   if (holder[0] == null) {
@@ -1128,10 +1183,11 @@ public class CaravanGameTests implements FabricGameTest {
       batchId = "caravan_lifecycle", tickLimit = 4000)
   public void declaredSupportProductionWithoutDepotWalksFullRelayAndCreditsOnlyConsumedCargo(TestContext c) {
     Journey[] holder = {null};
+    cleanupJourneyAtDeadline(c, holder, 4000);
     boolean[] loaded = {false};
     long firstTick = c.getTick() + 10;
     // Register at test start, never from another scheduled callback.
-    c.runAtEveryTick(() -> checked(() -> {
+    c.runAtEveryTick(() -> checkedJourney(holder, () -> {
       if (c.getTick() < firstTick) return;
       if (holder[0] == null) {
         var f = new Journey(c, false);
@@ -1225,6 +1281,7 @@ public class CaravanGameTests implements FabricGameTest {
         town.add("credit", new com.google.gson.JsonObject());
         town.add("pending", com.google.gson.JsonNull.INSTANCE);
         SettlementState.get(f.w).towns.add(town);
+        try {
         var m = Caravans.manifest(f.journal); m.putString("target", town.get("id").getAsString());
         Caravans.manifest(f.journal, m);
         f.custody.issue("load-0", 0, CaravanCustody.packAddress(f.pack, 0)); finish(f.custody, "load-0");
@@ -1260,7 +1317,10 @@ public class CaravanGameTests implements FabricGameTest {
         c.assertTrue(savedTown.has("pending") && savedTown.get("pending").isJsonNull(),
             "Actual detached builder credit preserves explicit pending null in the native save");
         c.assertTrue(saved.equals(CaravanEconomy.persistCredit(f.w)), "Actual native settlement readback contains receipt and credit");
-        SettlementState.get(f.w).towns.remove(town); SettlementState.get(f.w).markDirty(); c.complete();
+        } finally {
+          SettlementState.get(f.w).towns.remove(town); SettlementState.get(f.w).markDirty();
+        }
+        c.complete();
       }
     }));
   }
@@ -1268,8 +1328,9 @@ public class CaravanGameTests implements FabricGameTest {
   @GameTest(templateName = "living_villages_test:caravan_journey",
       batchId = "caravan_lifecycle", tickLimit = 1000)
   public void cancelledInitialSupportIssuanceRecoversOriginalDeclarationWithoutRefundingBank(TestContext c) {
-    Journey[] holder = {null}; long firstTick = c.getTick() + 10;
-    c.runAtEveryTick(() -> checked(() -> {
+    Journey[] holder = {null};
+    cleanupJourneyAtDeadline(c, holder, 1000); long firstTick = c.getTick() + 10;
+    c.runAtEveryTick(() -> checkedJourney(holder, () -> {
       if (c.getTick() < firstTick) return;
       if (holder[0] == null) {
         var f = new Journey(c,false); f.a.remove("stores"); f.target.remove("stores");

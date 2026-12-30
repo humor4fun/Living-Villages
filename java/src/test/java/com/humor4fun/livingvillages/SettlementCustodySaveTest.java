@@ -106,4 +106,17 @@ class SettlementCustodySaveTest {
     assertEquals(before, original);
   }
 
+  @Test
+  void publicBuildingOriginRejectsMissingNullFractionAndOverflowWithoutDefaults() {
+    for (String raw : java.util.List.of("{}", "{\"x\":null,\"y\":0,\"z\":0}",
+        "{\"x\":0.5,\"y\":0,\"z\":0}", "{\"x\":2147483648,\"y\":0,\"z\":0}")) {
+      var building = com.google.gson.JsonParser.parseString(raw).getAsJsonObject();
+      var before = building.deepCopy();
+      assertFalse(PublicSpaces.positioned(building));
+      assertEquals(before, building);
+    }
+    assertTrue(PublicSpaces.positioned(com.google.gson.JsonParser.parseString(
+        "{\"x\":-12,\"y\":64,\"z\":0}").getAsJsonObject()));
+  }
+
 }
