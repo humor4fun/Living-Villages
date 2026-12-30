@@ -106,6 +106,14 @@ class PriorPullRequestTests(unittest.TestCase):
                 self.assertEqual(files.call_args.args, (base,))
             git('checkout', '-q', 'feature')
             self.assertIn('java/service.java', dev.edit_paths(base, head, before, 'true'))
+            # A very old pass must not prune checks even with a complete local
+            # history. Hosted PR fetches deliberately have a bounded depth.
+            for n in range(2):
+                (dev.ROOT / 'README.md').write_text('another edit ' + str(n))
+                tip = commit('More documentation')
+            git('checkout', '-q', '--detach', base)
+            git('merge', '--no-ff', '-qm', 'Updated PR merge', tip)
+            self.assertIn('java/service.java', dev.edit_paths(base, tip, before, 'true'))
 
     def test_plan_and_execution_pick_the_same_affected_suite(self):
         scope = dict(BASE='1' * 40, PR_HEAD='2' * 40, PR_BEFORE='3' * 40,
