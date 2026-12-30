@@ -92,7 +92,8 @@ version), `min_engine` (three integers; declaration only), `entry`, `files`,
 `cases`, `restart_cases`, `max_ticks` (1–1200). `files` is an explicit closed list
 of tracked `{path,target,sha256}` script/data inputs. Targets are relative to the
 private script directory, cannot traverse or replace reserved driver/config files,
-and are capped at 128 files/1MiB each. List all relative imports/data; closure
+and are capped at 128 files of 1 MiB each for v1. The full v2 pack fixture admits
+up to 130 files of 8 MiB each, with a 16 MiB total script cap. List all relative imports/data; closure
 completeness and script behavior require source review, not an inferred import
 scan. No external imports except the declared `@minecraft/server` API. Other
 modules/GameTest need a future separately reviewed adapter; declarations do not
@@ -214,12 +215,31 @@ or STARTED receipt alone is never a pass.
 
 ## Pending gates and Moat migration
 
-Offline test command, only after manager admission:
-`python3 -m unittest discover -s tests/bedrock_harness -p 'test_*.py'`.
-The preflight plan also includes targeted synthetic probe assertions:
-`node --experimental-vm-modules tests/bedrock_harness/item-metadata.test.mjs`.
-These use API doubles to detect weakened assertions, wrong exception handling,
-clone/reload metadata loss and JSON reconstruction; they cannot prove BDS support.
+The complete offline invocation list, only after fresh exact-source manager
+admission, is three separate unfiltered suites:
+
+```sh
+python3.14 -B -m unittest discover -s tests/bedrock_harness -p 'test_*.py'
+node --experimental-vm-modules tests/bedrock_harness/item-metadata.test.mjs
+node --test tests/bedrock_harness/fixture-area.test.mjs
+```
+
+Current source declares 72 Python methods, 35 metadata cases and six fixture-area
+cases. Observe actual counts and complete results at execution; declarations and
+historical passes are not new-head approval. The two `.mjs` suites are outside the
+90-file canonical npm inventory, so neither full npm nor the metadata suite
+substitutes for the fixture-area suite. Freeze the actual approved pinned Python
+and Node executable paths, not an ambient executable selection. Run the original
+runtime and qualified-host before checks, then independently attempt both final
+guards after owned cleanup even after failure, revocation or a prior closer's
+failure. A new head needs new bindings and grants.
+The older `preflight-plan.json` example does not include the fixture-area command;
+it is not the complete offline contract. New admitted plans must explicitly
+include all three suites above; retain historical freezes unchanged.
+
+These suites use fake processes/API doubles to detect weakened assertions, wrong
+exception handling, clone/reload metadata loss, JSON reconstruction and incorrect
+same-world fixture-area allocation/query behavior; they cannot prove BDS support.
 Full `npm test`, approved source-only checks and any applicable native checks
 also require exact-source grants. No guide/PDF/package/publication runs are needed
 under the artifact pause. Record commands, start/end, exits, log SHA256 and exact
@@ -241,3 +261,128 @@ CLI flags are not provided here; preserve those qualification requirements in
 an explicitly reviewed owner adapter rather than weaken generic admission.
 Run90919 on source4895/BDS1.26.71.1/API2.9 proves only its recorded capacity/private
 staging scope. It qualifies neither this extraction, restart nor minimum1.26.40.
+
+## Tailor schema-2 acceptance source (#48)
+
+The tracked `tailor-delivery.json`, `tailor-restart.json` and
+`tailor-components.json` are portable **source configurations**, not preparation
+or engine receipts. `tailor_manifests.py verify` checks their exact source bytes;
+`write` is an explicit authoring action when those sources change. Each declares
+all 123 production scripts plus five native entries/helpers (128 script rows) and
+344 production behavior/resource files. The complete closure includes all nine
+Moat modules, even though the Tailor entry does not run the public Moat service.
+The finite 128-file bound is unchanged. Relative production imports retain their
+original paths.
+Native carrier definitions, actor/guide AI, native loot and resources are copied
+from those exact authored sources into a fresh private probe pack only during a
+separately granted preparation. No production pack UUID or source manifest is
+changed. The helper registers the real Light Paver component needed by the full
+production data closure, without importing the public add-on main/UI entry.
+
+Schema 1 and its old limits/fields remain unchanged. Schema 2 adds only explicit
+`pack_files` and `native_inspection`. Script closure limits are 128 files, 8 MiB
+per script and 16 MiB total (the real production design index is 4.17 MB); pack
+data are limited to 512 files, 4 MiB each and 32 MiB total. Targets must correspond
+to their tracked behavior/resource source paths; no scripts or manifests can be
+injected as pack data. Script/data hashes, safe paths, duplicates and the native
+inspector policy fail closed. Long existing Tailor case identities are retained
+within a 96-character schema-2 bound; schema 1 keeps its 64-character bound.
+The existing 1,200-tick limit and owned engine/runtime/resource guards remain.
+
+The route manifest retains all four original arrival, endpoint reinitialization/
+replacement, full-target and cancellation-return cases. The restart manifest uses
+the harness's actual initial-process stop and new-process restart: the initial
+case checkpoints a real paid native carrier inside the original moving worker;
+the restarted case loads that same UUID/inventory, requires endpoint reapproval,
+delivers once and verifies collection cannot replay. JSON holds addresses and
+expectations only, never item payloads. A separate real death case kills a worker
+in transit and requires recovery of the unchanged native batch in actual native
+hopper inventory, no surviving original actor, no extra drop and no source refund
+or phantom destination output. It does not spawn replacement staff/items. Missing
+native inventory/drop behavior fails, rather than assuming items were preserved.
+
+The component manifest produces all sixteen bed colors and forty-eight banner
+designs through the actual attended production service, then uses whole native
+moves to retain those exact output carriers in three fixture barrels. It calls
+[`StructureManager.createFromWorld`](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structuremanager?view=minecraft-bedrock-stable)
+with `includeBlocks: true`, `includeEntities: false` and
+[`StructureSaveMode.World`](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structuresavemode?view=minecraft-bedrock-stable)
+as documented by the stable [creation options](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/structurecreateoptions?view=minecraft-bedrock-stable).
+This persists an actual native world structure, not a script-described pattern.
+The BDS result explicitly leaves `native_components_qualified` false and records
+the mandatory independent inspection policy. A native observation is not pattern
+proof.
+
+`tailor_nbt.py` is the separately admitted, independent stopped-world reader. It
+replays the original hashed native protocol log, requires positive owned stop,
+EOF/empty-group and all postguards, pins the original world directory/inventory,
+and verifies a **root-approved** reader runtime closure using the existing input
+verifier. It never installs or discovers a provider. The optional established
+Amulet `leveldb.LevelDB(path)` backend is imported only after its module origin
+and complete declared support closure verify; it opens only a fresh bounded
+private database copy under the run's evidence directory. The original is never
+opened by that backend. Reader close, exact source/head/tree, approved-runtime and original-world closing
+guards run independently even after failure. Copies, raw structure bytes, hashes,
+parser failures and closing outcomes remain retained.
+
+The restart manifest also requires independent inspection of four actual native
+world structures: `tailor_transit_before`, `tailor_transit_after`,
+`tailor_death_before` and `tailor_death_after` in the `living_villages` namespace.
+The initial snapshot contains the real carried entity inventory; later snapshots
+contain the real target/hopper block inventories. The typed reader compares the
+complete carrier NBT before/after each lifecycle, normalizing only the outer
+physical `Slot` address. All nested/unknown native fields and native list order
+must remain equal, and the actual blue/black-border banner must still have the
+correct native damage and layer. Missing/changed metadata fails; it is never
+reconstructed from checkpoint JSON. Both lifecycle and component policies leave
+BDS-only observations unqualified until their separate reader result succeeds.
+
+The raw `structuretemplate_living_villages:tailor_native_components` value is
+parsed as bounded typed little-endian NBT. The inspector requires exactly 64
+nonce-named actual native carriers, exactly one matching native output in each,
+correct native `Count` and `Damage`, and exact native banner `Patterns`/`Color`
+values, including distinct `cr` white diagonal cross and `bo` black border. It
+never derives proof from labels, lore, loot JSON or mock API facets; unknown
+formats, missing/duplicate outputs and unexpected layers fail. No nested native
+item is reconstructed or rewritten. Serialization references are the primary
+[Geyser item mapping](https://github.com/GeyserMC/mappings/blob/master/items.json),
+[banner native conversion](https://github.com/GeyserMC/Geyser/blob/master/core/src/main/java/org/geysermc/geyser/item/type/BannerItem.java),
+[pattern identifiers](https://github.com/GeyserMC/Geyser/blob/master/core/src/main/java/org/geysermc/geyser/inventory/item/BannerPattern.java)
+and the independent [native structure extraction implementation](https://github.com/destruc7i0n/extract-mcstructure/blob/master/run.py).
+Synthetic NBT unit fixtures validate this parser only; they are never BDS evidence.
+
+A future exact-source N1/data grant must bind the engine, API, three probe plans,
+reader/provider runtime, closed world and all actual argv before either preparation
+or execution. The following is an **unrun interface**, not permission:
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 tools/bedrock/tailor_nbt.py \
+  --plan ABS_NATIVE_PLAN --plan-sha256 ROOT_BOUND_PLAN_SHA \
+  --result ABS_ACTUAL_BDS_RESULT --result-sha256 ACTUAL_RESULT_SHA \
+  --reader-manifest ABS_ROOT_APPROVED_RUNTIME --reader-manifest-sha256 ROOT_RUNTIME_SHA \
+  --output ABS_RUN/evidence/FRESH_INSPECTION
+```
+
+No provider import, DB copy, engine/native job or runtime/cache traversal is part
+of the focused source/schema/parser tests. Full own/combined, Java, BDS, native
+component and graphical/device acceptance remain separate. Guides/releases stay
+paused; no artifact/version generation is required for these source manifests.
+
+
+### Natural egg profile (candidate; native qualification pending)
+
+`natural-egg` is a separate closed schema 1 profile for the single
+`native_natural_egg_source` case and its exact two-file closure. It allows
+12,400 ticks, a 660-second native phase and 900-second overall alarm so an adult
+chicken can use its unchanged 300–600-second laying timer. All existing smoke,
+feature and restart profiles keep their 90/240-second limits. Both profiles keep
+2 CPUs, 4 GiB native RSS, 2 MiB logs, 128 MiB private disk and 10-second owned stop bounds.
+No arbitrary duration argument, additional long case, restart or schema 2 pack is
+accepted through this profile. Preparation/execution still requires fresh
+exact-source manager admission, same-source smoke, immutable guards, namespace
+isolation and independent closing checks. Never retarget an old plan.
+
+The candidate must pass complete own and exact combined gates and independent
+review before normal adoption. Offline profile tests do not qualify a native
+run. A natural source observation also does not qualify Rancher pickup/recovery,
+production credit or platform acceptance.

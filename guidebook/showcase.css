@@ -129,3 +129,10 @@ figure[data-render-key]{position:relative}
  .growth-timeline figure img,.autonomy-chart figure img{height:66px}
  .growth-timeline p,.autonomy-chart p{font-size:14px}
 }
+
+/* Leave room for the longest supply lists and category descriptions. */
+#contents .adventure-contents { gap: 5px 8px; }
+#contents .toc-card { min-height: 54px; padding: 6px 10px; }
+.structure-profile[data-building="bakery"] { grid-template-columns: 35% 1fr; }
+[id^="commands-java-public-spaces"] .two-column figure img { max-height: 510px; object-fit: contain; }
+article[id^="moats-and-gardens-"] .fortress-site-notes p { font-size: 12px; line-height: 1.4; margin: 8px 0; }

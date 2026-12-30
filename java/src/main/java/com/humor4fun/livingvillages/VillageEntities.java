@@ -27,6 +27,10 @@ public final class VillageEntities {
               .build("living_villages:pump_packet"));
 
   public static final EntityType<WorkerEntity> PILLAGER_RESIDENT = hostile("pillager_resident");
+  public static final EntityType<RancherCustodyEntity> RANCHER_CUSTODY = Registry.register(
+      Registries.ENTITY_TYPE,Identifier.of(LivingVillages.ID,"rancher_custody"),
+      EntityType.Builder.create(RancherCustodyEntity::new,SpawnGroup.MISC)
+          .dimensions(.01F,.01F).maxTrackingRange(4).build("living_villages:rancher_custody"));
   public static final EntityType<WorkerEntity> PILLAGER_BUILDER = hostile("pillager_builder");
 
   private static EntityType<WorkerEntity> hostile(String id) {

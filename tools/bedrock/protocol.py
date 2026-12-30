@@ -1,6 +1,7 @@
 """Strict LV26 console protocol; observations never become executable commands."""
 import json
 import re
+from .profiles import NATURAL_EGG_STAGE, NATURAL_EGG_CASE, NATURAL_EGG_TICKS
 
 PREFIX = "[LV26] "
 # Deliberately finite transport grammar. These wrappers are candidates for the
@@ -37,8 +38,11 @@ def structured_payload(text):
 class Protocol:
     def __init__(self, identity, version, cases, phase, max_ticks=6000):
         self.identity, self.version, self.phase = identity, version, phase
+        natural = identity.get('stage') == NATURAL_EGG_STAGE
+        tick_bound = (cases == [NATURAL_EGG_CASE] and phase == 'initial' and max_ticks == NATURAL_EGG_TICKS
+                      if natural else 1 <= max_ticks <= 6000) if type(max_ticks) is int else False
         if (not cases or len(set(cases)) != len(cases) or phase not in ("initial", "restart")
-            or type(max_ticks) is not int or not 1 <= max_ticks <= 6000):
+            or not tick_bound):
             raise EvidenceError("invalid expected cases/phase/tick bound")
         self.max_ticks = max_ticks
         self.expected = set(cases)

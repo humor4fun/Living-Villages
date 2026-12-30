@@ -4,8 +4,8 @@ import com.humor4fun.livingvillages.mixin.*;
 import java.io.IOException;
 import java.nio.channels.FileChannel;
 import java.nio.file.*;
-import net.minecraft.nbt.*;
 import net.minecraft.entity.Entity;
+import net.minecraft.nbt.*;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.WorldSavePath;
@@ -14,7 +14,7 @@ import net.minecraft.world.storage.*;
 
 /** Checked entity-region IO; serializes ALL native entities in the fully loaded chunk. */
 final class RouteEntityIO {
-  static void validate(ServerWorld world, WorkerEntity worker) throws IOException {
+  static void validate(ServerWorld world, Entity worker) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     if (!world.getServer().isOnThread()
         || !world.isChunkLoaded(worker.getBlockPos())
@@ -32,6 +32,14 @@ final class RouteEntityIO {
   static NbtCompound persist(ServerWorld world, WorkerEntity worker, CustodyJournal.IOHook hook)
       throws IOException {
     return persist(world, worker, hook, null);
+  }
+
+  // Rancher actions bind a native storage cart, animals and their receipts in
+  // this same complete entity-region image. Existing route callers keep their
+  // original overload and detached worker-pack projection.
+  static NbtCompound persist(ServerWorld world, Entity anchor, CustodyJournal.IOHook hook)
+      throws IOException {
+    return persist(world, anchor, hook, null);
   }
 
   static NbtCompound admit(
@@ -56,9 +64,19 @@ final class RouteEntityIO {
         });
   }
 
+  static NbtCompound admitPantry(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, String id, NbtCompound after, NbtCompound address)
+      throws IOException {
+    return persist(world, worker, hook, nbt -> {
+      var pack=after.copy();pack.remove("size");nbt.put("living_villages:pack",pack);
+      var receipts=nbt.getCompound(PantryCustody.RECEIPTS).copy();
+      receipts.put(id+"/credit",address.copy());nbt.put(PantryCustody.RECEIPTS,receipts);
+    });
+  }
+
   static NbtCompound persist(
       ServerWorld world,
-      WorkerEntity worker,
+      Entity worker,
       CustodyJournal.IOHook hook,
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {
@@ -70,7 +88,7 @@ final class RouteEntityIO {
     return persist(world, worker, hook, detached, true);
   }
 
-  private static NbtCompound persist(ServerWorld world, WorkerEntity worker,
+  private static NbtCompound persist(ServerWorld world, Entity worker,
       CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     validate(world, worker);
     return persistEntity(world,worker,hook,detached,physical);
@@ -128,6 +146,48 @@ final class RouteEntityIO {
     var snapshot = NbtHelper.putDataVersion(new NbtCompound());
     snapshot.put("Entities", entities);
     snapshot.putIntArray("Position", new int[] {pos.x, pos.z});
+    var saved=writeSnapshot(world,pos,snapshot,hook,physical);
+    return saved.getList("Entities",10).stream().map(e->(NbtCompound)e)
+        .filter(e->e.containsUuid("UUID")&&e.getUuid("UUID").equals(worker.getUuid()))
+        .findFirst().orElseThrow(()->new IOException("Saved worker receipt entity missing"));
+  }
+
+  /** Complete checked native entity image after an OBSERVED permanent removal.
+   * Missing/unloaded lookup alone never authorizes this operation. The caller's
+   * immutable pantry loss WAL binds the observed UUID and every known IO chunk.
+   */
+  static void persistAbsent(ServerWorld world, java.util.UUID uuid, ChunkPos pos,
+      CustodyJournal.IOHook hook) throws IOException {
+    var manager=((RouteWorldEntityAccessor)world).livingVillages$routeEntityManager();
+    if(!world.getServer().isOnThread()||!world.isChunkLoaded(pos.getStartPos())||!manager.isLoaded(pos.toLong()))
+      throw new IOException("Load complete original pantry entity receipt chunks for checked removal");
+    for(var dimension:world.getServer().getWorlds())if(dimension.getEntity(uuid)!=null)
+      throw new IOException("Original pantry actor is still registered; removal is not proven");
+    var entities=new NbtList();
+    var all=((RouteEntityManagerAccessor)manager).livingVillages$routeEntityCache()
+        .getTrackingSections(pos.toLong()).flatMap(section->section.stream()).toList();
+    if(all.stream().anyMatch(e->e.getUuid().equals(uuid)))
+      throw new IOException("Wait for permanent pantry removal from native entity cache");
+    for(var entity:all){var nbt=new NbtCompound();if(entity.saveNbt(nbt))entities.add(nbt);}
+    var snapshot=NbtHelper.putDataVersion(new NbtCompound());snapshot.put("Entities",entities);
+    snapshot.putIntArray("Position",new int[]{pos.x,pos.z});
+    var saved=writeSnapshot(world,pos,snapshot,hook);
+    if(saved.getList("Entities",10).stream().map(e->(NbtCompound)e)
+        .anyMatch(e->e.containsUuid("UUID")&&e.getUuid("UUID").equals(uuid)))
+      throw new IOException("Original pantry actor survived checked removal proof");
+  }
+
+  private static NbtCompound writeSnapshot(ServerWorld world, ChunkPos pos,
+      NbtCompound snapshot, CustodyJournal.IOHook hook) throws IOException {
+    return writeSnapshot(world, pos, snapshot, hook, false);
+  }
+
+  private static NbtCompound writeSnapshot(ServerWorld world, ChunkPos pos,
+      NbtCompound snapshot, CustodyJournal.IOHook hook, boolean physical) throws IOException {
+    var manager=((RouteWorldEntityAccessor)world).livingVillages$routeEntityManager();
+    var access=((RouteEntityManagerAccessor)manager).livingVillages$routeDataAccess();
+    if(!(access instanceof EntityChunkDataAccess))throw new IOException("Unsupported native entity storage");
+    var storage=((RouteEntityStorageAccessor)access).livingVillages$routeEntityStorage();
     try {
       hook.boundary("entity-write", false);
       storage.set(pos, snapshot).join();
@@ -169,11 +229,7 @@ final class RouteEntityIO {
           throw new IOException("Complete forced native entity-region bytes differ from detached snapshot");
         hook.boundary("entity-region-force-read", true);
       }
-      return saved.getList("Entities", 10).stream()
-          .map(e -> (NbtCompound) e)
-          .filter(e -> e.containsUuid("UUID") && e.getUuid("UUID").equals(worker.getUuid()))
-          .findFirst()
-          .orElseThrow(() -> new IOException("Saved worker receipt entity missing"));
+      return saved;
     } catch (java.util.concurrent.CompletionException ex) {
       throw new IOException("Checked entity write/sync/read failed", ex);
     }

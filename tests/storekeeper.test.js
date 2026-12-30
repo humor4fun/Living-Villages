@@ -76,7 +76,7 @@ test('Supply graph marks Storekeeper, Farmer and bread orders implemented while 
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:storekeeping').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:farmer_orders').planned,false);
  assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:baker_bread').planned,false);
- assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:planned:profession:miller').planned,true);
+ assert.equal(SUPPLY_GRAPH.nodes.find(n=>n.id==='service:miller_flour').planned,false);
 });
 
 // Shared server-ui adapter is also used by both actual main.js loaders.
@@ -119,9 +119,13 @@ test('Blank native item changes category only and preserves targets',async()=>{
 
 import fs from 'node:fs';
 import * as engine from './fixtures.mjs';
+import {createMoatNativeFixture,bindMoatNativeImports} from './bedrock/moat-native-fixture.js';
 test('Every direct Minecraft loader maps main native imports to real fixture exports',()=>{
  const loaders=fs.readdirSync(new URL('.',import.meta.url)).filter(n=>/\.(js|mjs)$/.test(n)).filter(n=>fs.readFileSync(new URL(n,import.meta.url),'utf8').includes('data:text/'+'javascript;base64'));
- assert.deepEqual(loaders.sort(),['runtime.test.js','survey-preview.test.js']);
+ assert.deepEqual(loaders.sort(),['moat-native-probe.test.js','runtime.test.js','survey-preview.test.js']);
  const main=fs.readFileSync(new URL('../packs/living_villages_bp/scripts/main.js',import.meta.url),'utf8');
- for(const match of main.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server(?:-ui)?["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof engine[name],name==='world'||name==='system'||name==='BlockPermutation'||name==='SignSide'?'object':'function',name);
+ for(const match of main.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server(?:-ui)?["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof engine[name],name==='world'||name==='system'||name==='BlockPermutation'||name==='SignSide'||name==='InputButton'||name==='ButtonState'?'object':'function',name);
+ const probe=fs.readFileSync(new URL('../tools/bedrock/templates/moat-custody.js',import.meta.url),'utf8'),native=createMoatNativeFixture().native;
+ const bound=bindMoatNativeImports(probe,native);assert(!bound.includes("from '@minecraft/server'"));
+ for(const match of probe.matchAll(/import\s*\{([^}]+)\}\s*from\s*["']@minecraft\/server["']/g))for(const name of match[1].split(',').map(x=>x.trim()))assert.equal(typeof native[name],name==='ItemStack'?'function':'object',name);
 });

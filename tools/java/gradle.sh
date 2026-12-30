@@ -7,8 +7,11 @@ if [[ -z "${JAVA_HOME:-}" && -d "$root_dir/.build-cache/toolchains" ]]; then
     done
 fi
 export GRADLE_USER_HOME="${GRADLE_USER_HOME:-$root_dir/.build-cache/gradle}"
+root_dir="${LV_NATIVE_PROJECT:-$root_dir}"
 cd "$root_dir/java"
-if [[ -f "$root_dir/.build-cache/toolchains/gradle-8.12.1/bin/gradle" ]]; then
+if [[ -n "${LV_NATIVE_GRADLE:-}" ]]; then
+    exec bash "$LV_NATIVE_GRADLE" "$@"
+elif [[ -f "$root_dir/.build-cache/toolchains/gradle-8.12.1/bin/gradle" ]]; then
     exec bash "$root_dir/.build-cache/toolchains/gradle-8.12.1/bin/gradle" "$@"
 elif [[ -f ./gradlew ]]; then
     exec bash ./gradlew "$@"

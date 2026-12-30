@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    40
+  ],
+  "entry": "moat-payment-reload.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/moat-payment-reload.js",
+      "target": "moat-payment-reload.js",
+      "sha256": "995f75ab2b209bcf30862449c4de7697236c4f016c65e7634977ae7c24f603b4"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-area.js",
+      "target": "fixture-area.js",
+      "sha256": "ab5dfe49e93cd86f12a89b1c3bd99011a265fc8ee718657d13e7b20fcae5a68c"
+    },
+    {
+      "path": "tests/bedrock/moat-capacity-fixture.js",
+      "target": "moat-capacity-fixture.js",
+      "sha256": "3d9bf2711d47d24de2c3cf969c1c0cecc653f7b9fdc6f2fdb222c468b2f10f9b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-native-payments.js",
+      "target": "moat-native-payments.js",
+      "sha256": "a53da48e76cdae33baaacbb146fa1c35ea506e8db558fa983428e8f0630d254b"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/moat-claims.js",
+      "target": "moat-claims.js",
+      "sha256": "8c3e3b8428b4f42bf4bf42580db1b533971002c0de9b5433c6e5205eb93ed77d"
+    }
+  ],
+  "cases": [
+    "native_payment_actual_source_escrow_and_collector",
+    "native_payment_checkpoint_identity"
+  ],
+  "restart_cases": [
+    "native_payment_same_whole_world_reload"
+  ],
+  "max_ticks": 1200
+}

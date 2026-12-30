@@ -1,3 +1,5 @@
+import {validateMoatClaim} from "./moat-claims.js";
+import {constructionRequest} from './clerk-sources.js';
 import {EXTERIOR_VERSION} from "./architectural-details.js";
 import {validateClearing} from './construction-clearing.js';
 import {paletteForFaction} from "./pillager-style.js";
@@ -53,6 +55,7 @@ export function chooseProject(village,id,variant) {
   const project=availableProjects(village).find(p=>p.id===id && p.variant===variant);
   if(!project) return false;
   if(village.project?.id===id && village.project?.variant===variant && village.project?.decorVersion===EXTERIOR_VERSION)return true;
+  try{const old=constructionRequest(village);if(old){village.clerkConstructionLast={...old,state:'cancelled',reason:'Player or planner replaced this saved request before construction'};village.clerkConstruction.closed=true;}}catch{/* Advisory identities never gate project selection. */}
   village.project={id,variant,palette:paletteForFaction(village.palette,village.faction) ?? null,layoutSeed:Math.floor(Math.random()*0x100000000),decorVersion:EXTERIOR_VERSION};village.blocked=false;
   return true;
 }
@@ -80,7 +83,7 @@ export function createVillage(center) {
 }
 export function nextProject(village) {
   if(village.completed.length>=MAX_BUILDINGS) return undefined;
-  if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site};
+  if(village.project)return {...projectFor(village.project.id,village.project.variant,village.pending ? village.pending.palette : village.project.palette,village.project.layoutSeed ?? 0,village.project.decorVersion ?? 0),site:village.project.site,...(village.project.moatControlsVersion===undefined?{}:{moatControlsVersion:village.project.moatControlsVersion})};
   if(!village.initialized&&village.founding){const p=village.founding.queue[village.completed.length];if(p)return projectFor(p.id,p.variant,paletteForFaction(village.palette,village.faction),0,EXTERIOR_VERSION);}
   const definition=PROJECTS.find(p=>!village.completed.some(b=>b.id===p.id));
   return definition ? projectFor(definition.id,definition.variant,paletteForFaction(village.palette,village.faction),0,1) : undefined;
@@ -163,6 +166,9 @@ export function parseState(raw) {
         typeof v.blocked !== "boolean" || (v.builderId!==null && typeof v.builderId!=="string") || !validPending(v,nextProject(v)?.id)) {
       throw new Error("Invalid or interrupted village save; inspect before continuing");
     }
+    for(const record of [...v.completed,v.project,v.pending].filter(Boolean)){
+      if(record.moatControlsVersion!==undefined&&![0,1].includes(record.moatControlsVersion))throw Error('Unsupported moat commission version; preserve village save');
+    }
     if(v.workforceEnabled!==undefined&&typeof v.workforceEnabled!=="boolean")throw Error("Invalid workforce flag");
     if(v.founding&&(v.founding.version!==1||typeof v.founding.token!=="string"||v.founding.token.length>200||typeof v.founding.from!=="string"||!Array.isArray(v.founding.queue)||v.founding.queue.length!==3||JSON.stringify(v.founding.queue)!==JSON.stringify([{id:"cottage",variant:"parlor"},{id:"cottage",variant:"gable"},{id:"market",variant:"row"}])))throw Error("Invalid founding plan");
     if(v.project && (!VARIANTS[v.project.id]?.includes(v.project.variant) || v.completed.some(b=>buildingKey(b)===buildingKey(v.project)))) throw new Error("Invalid selected project");
@@ -173,6 +179,7 @@ export function parseState(raw) {
     validateAutonomy(v.autonomy);
     validateResidents(v.completed,v.residents);
     v.completed.forEach(validateReinforcement);
+    for(const b of v.completed)if(b.moatClaim){validateMoatClaim(b.moatClaim);if(["x","y","z"].some(k=>b.origin[k]!==b.moatClaim.origin[k]))throw new Error("Moat claim origin mismatch");}
     v.completed.forEach(b=>validateBuildingIdentity(b,buildingNames));
     for(const b of [...v.completed,v.project,v.pending].filter(Boolean))if(b.layoutSeed!==undefined && (!Number.isInteger(b.layoutSeed) || b.layoutSeed<0 || b.layoutSeed>0xffffffff))throw new Error("Invalid layout seed");
     for(const item of [v,...v.completed,v.project,v.pending].filter(Boolean))if(item.palette)validatePalette(item.palette);

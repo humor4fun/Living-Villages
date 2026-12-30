@@ -17,7 +17,7 @@ function harness({active=false}={}){
 const rewards=r=>r.entities.filter(e=>e.isValid&&e.typeId===HOSTILE_MARKER&&JSON.parse(e.getDynamicProperty(MARKER_META)??'null')?.kind==='reward');
 test('Reward provenance: reservation failure before publish then live foreign lookalike is preserved, never adopted',()=>{
  const h=harness();h.fail(true);assert.throws(()=>h.api.reward(h.v));const at=h.v.hostileSites.reward.at;
- const foreign=h.r.dimension.getBlock(at);foreign.setPermutation(permutation(VICTORY,{'living_villages:identity':h.v.hostileSites.slot}));
+ const foreign=h.r.dimension.getBlock(at);foreign.setPermutation(permutation(VICTORY,{'living_villages:identity':h.v.hostileSites.slot%16,'living_villages:identity_high':Math.floor(h.v.hostileSites.slot/16)}));
  h.fail(false);for(let n=0;n<4;n++)h.api.reward(h.v);
  assert.equal(foreign.typeId,VICTORY);assert.equal(rewards(h.r).length,1);
  assert.notDeepEqual(h.v.hostileSites.reward.at,at);assert.match(rewards(h.r)[0].nameTag,/Permanent victory!/);
@@ -43,7 +43,7 @@ test('Automatic inscription: one keyed native label persists through disconnect,
 test('Site provenance: missing known native UUID cannot adopt a foreign block lookalike or prove destruction',()=>{
  const h=harness({active:true});const site=h.v.hostileSites.sites[0];
  for(const e of h.api.markers.find('site',site.id,h.v.id))e.remove();
- h.r.dimension.getBlock(site.at).setPermutation(permutation(SPAWN_SITE,{'living_villages:identity':h.v.hostileSites.slot}));
+ h.r.dimension.getBlock(site.at).setPermutation(permutation(SPAWN_SITE,{'living_villages:identity':h.v.hostileSites.slot%16,'living_villages:identity_high':Math.floor(h.v.hostileSites.slot/16)}));
  h.v.defeated=false;h.v.founders=['survivor'];h.api.inspect(h.v);
  assert.equal(site.phase,'intact');assert.equal(h.r.dimension.getBlock(site.at).typeId,SPAWN_SITE);assert.equal(h.api.markers.find('site',site.id,h.v.id).length,0);
 });

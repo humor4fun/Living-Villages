@@ -23,7 +23,7 @@ def block(code, start):
 def methods(source):
     code, _ = views.java_views(source)
     result = {}
-    for match in re.finditer(r'static\s+NbtCompound\s+(persistEntity|persistPhysical|persist|admitItem)\s*'
+    for match in re.finditer(r'static\s+(?:NbtCompound|void)\s+(persistEntity|persistPhysical|persist|admitItem|writeSnapshot|persistAbsent|admitPantry)\s*'
                              r'\(([^)]*)\)\s*throws\s+IOException\s*\{', code):
         params = match[2].split(',')
         body, _ = block(code, match.end() - 1)
@@ -64,8 +64,12 @@ class EntityDispatchTests(unittest.TestCase):
         self.assertIn('nbt.copyFrom(after)', re.sub(r'\s+', '', item[3]))
 
     def test_default_and_clearing_worker_overloads_keep_distinct_explicit_policies(self):
+        for kind, name in [('WorkerEntity', 'worker'), ('Entity', 'anchor')]:
+            self.assertRegex(self.code, r'persist\(ServerWorld world, ' + kind + ' ' + name
+                             + r', CustodyJournal.IOHook hook\)\s*throws IOException\s*\{\s*return persist\(world, '
+                             + name + r', hook, null\);')
         self.assertEqual(arguments(self.methods['persist', 3][1], 'persist'),
-                         ['world', 'worker', 'hook', 'null'])
+                         ['world', 'anchor', 'hook', 'null'])
         self.assertEqual(arguments(self.methods['persist', 4][1], 'persist'),
                          ['world', 'worker', 'hook', 'detached', 'false'])
         self.assertEqual(arguments(self.methods['persistPhysical', 4][1], 'persist'),
@@ -74,7 +78,11 @@ class EntityDispatchTests(unittest.TestCase):
         self.assertLess(worker.index('validate(world, worker)'), worker.index('persistEntity'))
 
     def test_force_read_cannot_disappear_or_escape_its_parameter_scope(self):
-        core = self.methods['persistEntity', 5][1]
+        params, core = self.methods['writeSnapshot', 5]
+        self.assertRegex(params[-1], r'\bboolean\s+physical\b')
+        entity = self.methods['persistEntity', 5][1]
+        self.assertIn('writeSnapshot(world,pos,snapshot,hook,physical)', re.sub(r'\s+', '', entity))
+        self.assertIn('return saved.getList', entity)
         guard = re.search(r'if\s*\(physical\)\s*\{', core)
         self.assertIsNotNone(guard)
         proof, end = block(core, guard.end() - 1)
@@ -82,10 +90,32 @@ class EntityDispatchTests(unittest.TestCase):
         self.assertIn('!GraveDisk.chunk(world,pos,true).equals(snapshot)', compact)
         self.assertIn('thrownewIOException(', compact)
         self.assertNotIn('GraveDisk.chunk', core[:guard.start()] + core[end + 1:])
-        self.assertLess(end, core.index('return saved.getList'))
+        self.assertLess(end, core.index('return saved;'))
+        self.assertNotIn('worker.getUuid()', core)
         self.assertIn('entity-region-force-read", false', self.source)
         self.assertIn('entity-region-force-read", true', self.source)
         self.assertIn('if (!saved.equals(snapshot))', self.source)
+
+    def test_pantry_and_rancher_keep_generic_entity_dispatch_and_whole_image_removal(self):
+        params, _ = self.methods['persist', 5]
+        self.assertRegex(params[1], r'\bEntity\s+worker\b')
+        pantry = self.methods['admitPantry', 6][1]
+        self.assertIn('PantryCustody.RECEIPTS', pantry)
+        self.assertIn('persist(world, worker, hook', pantry)
+        self.assertEqual(arguments(self.methods['writeSnapshot', 4][1], 'writeSnapshot'),
+                         ['world', 'pos', 'snapshot', 'hook', 'false'])
+        absent = self.methods['persistAbsent', 4][1]
+        self.assertIn('writeSnapshot(world,pos,snapshot,hook)', re.sub(r'\s+', '', absent))
+        self.assertIn('saved.getList', absent)
+
+    def test_moat_namespace_and_clearing_reservation_survive_shared_helper_extraction(self):
+        native = (SOURCE.parent / 'NativeStoreCustody.java').read_text()
+        self.assertRegex(native, r'creditImage\(world, at, snapshot, output.index\(\), item,\s*receiptId, key\(side\), r.getCompound\(side\)\)')
+        self.assertIn('attachments.contains(attachment, 10)', native)
+        custody = (SOURCE.parent / 'FactionCustody.java').read_text()
+        body = custody[custody.index('public static boolean reserved(Inventory'):]
+        self.assertLess(body.index('RancherService.locked(cart)'), body.index('ClearingRecovery.reserved'))
+        self.assertLess(body.index('ClearingRecovery.reserved'), body.index('if(internal.get())return false'))
 
 
 if __name__ == '__main__':

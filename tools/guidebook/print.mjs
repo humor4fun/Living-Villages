@@ -30,7 +30,17 @@ try{
  }));
  await page.emulateMedia({media:'print'});
  const audit=await measureLayout();
- const bookLinks=await page.evaluate(()=>[...document.querySelectorAll('.sheet a[href^="#"]')].flatMap(a=>{const sheet=a.closest('.sheet'),paper=sheet.getBoundingClientRect(),target=a.getAttribute('href').slice(1);return [...a.getClientRects()].filter(r=>r.width&&r.height).map(r=>[Number(sheet.dataset.page)-1,[(r.left-paper.left)*.75,792-(r.bottom-paper.top)*.75,(r.right-paper.left)*.75,792-(r.top-paper.top)*.75],target]);}));
+ // The web can jump to a glossary term or object within a sheet. A PDF
+ // destination is the containing physical page, including continuation pages.
+ const bookLinks=await page.evaluate(()=>[...document.querySelectorAll('.sheet a[href^="#"]')].flatMap(a=>{
+  const sheet=a.closest('.sheet'),paper=sheet.getBoundingClientRect();
+  const anchor=a.getAttribute('href').slice(1);
+  const destination=document.getElementById(anchor)?.closest('.sheet');
+  if(!destination?.id)throw Error('Missing printable destination: '+anchor);
+  return [...a.getClientRects()].filter(r=>r.width&&r.height).map(r=>[
+   Number(sheet.dataset.page)-1,[(r.left-paper.left)*.75,792-(r.bottom-paper.top)*.75,
+    (r.right-paper.left)*.75,792-(r.top-paper.top)*.75],destination.id]);
+ }));
  const bad=audit.filter(p=>Math.abs(p.width-816)>.2||Math.abs(p.height-1056)>.2||p.overflow>2||p.outside.length);
  fs.mkdirSync(qaDir,{recursive:true});fs.writeFileSync(path.join(qaDir,'layout.json'),JSON.stringify(audit,null,2));
  if(errors.length)throw Error(errors.join('\n'));

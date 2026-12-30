@@ -702,3 +702,17 @@ prove Minecraft scheduling/isolation or replace fresh native execution. Geometry
 whole-plot access/dock relocation, all original restart objectives and both-edition
 acceptance remain pending. `VERIFIED=false`; no player behavior or release
 qualification is claimed by this fixture repair.
+
+
+### Current-main source integration after PR312
+
+The history-preserving integration retains Moat's separate custody receipt
+namespace, Rancher's generic entity anchor and private cart lock, and Pantry's
+checked complete-image removal path. Clearing's physical entity writer carries
+its explicit force-read policy into the shared image writer before extracting
+the matching entity receipt. Ordinary entity writes retain their original policy;
+no clearing approval or destructive verification flag is enabled by integration.
+The source regression guards cover these dispatch/namespace boundaries. They
+require fresh admitted execution, SDK compilation and native behavior validation
+on the integrated head; prior source/npm/native evidence does not transfer.
+Release input hooks and the current main release version remain unchanged.

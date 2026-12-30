@@ -1,1086 +1,1162 @@
 {
   "apartment--walkup": {
-    "input": "b1a3466ce53e7dcd78fe203f31a833fab4f3120524dd442f2dfba3f3fa183975",
+    "input": "b3a99b02ae5140f70a0640a0a52bb0258d9a09c35abfba4c33349bc266e90b2b",
     "output": "5c7008d3021fb7a36249e6e1bbbf2206f1b22987c04d3b6909830aae75ccfcd1"
   },
+  "armory--reinforced": {
+    "input": "4946566e013f63a911c8765d1d08afe2a35d46c26f7005ee62de8f2f58e27ff5",
+    "output": "ed2e770573fb68fbae7d24b528a0db640108af9a58e8129f6865b45ff680ce23"
+  },
   "armory--storehouse": {
-    "input": "007b433156553212156852025604006e494d115aa481acadb3e5c99f5838b763",
+    "input": "b8e7c812389423ab39c49a5732050dcc60dd48d8dc645baa2e5eeeb8365340fe",
     "output": "675835c5e00261994b2016869f1da778f333fd059d10481a5aa9a0be524d422a"
   },
   "bakery--hearth_bakery": {
-    "input": "e1fd2fc672ac3451ce85a9efaaf15920c7d854614c4cdd98c99ca10b53e63c91",
+    "input": "4bd6f5a7ca8b941aeed394a29ceb5e7878df283bf6ad48f373a30122438200f4",
     "output": "e354e412c68917d6fce97317abf9834861c1466eadbee5e614f64e59a8885321"
   },
   "bathhouse--village_baths": {
-    "input": "3bb9004de7af1fddf4ccf03419815ec24337a44e356150239b1175d19a20d83a",
+    "input": "c884288d267ba57a2c4cd54a5e40a7cc4a9d0bf5e5a5319843555e0a434bd9bf",
     "output": "535f23df63497d4aadae24c5ad7e42a864690c4b8484aa871a3dd25cc4dd78e2"
   },
   "biome--badlands": {
-    "input": "99f67ac77aa1dd8e0241cc6234a8c3fe9eee392f08047067602463ee86740e6d",
+    "input": "1e13446f585bde2d4173e4c83f016ab476f1d2085ed83cbe4ffb3e2d6f2d6bca",
     "output": "3cc18bb308d1f5cfcbce8f73365e2502b370b6655b0005a8ca0123a80f0aec84"
   },
   "biome--birch": {
-    "input": "2add2fd4fbc58f52500d07e34d309488ec0f57a46171e1dae68c9282783ee2f9",
+    "input": "213b2c78173ae3c6c4c9da59bdc05d59f8a2422049e5c6e245892781ae4f3a2f",
     "output": "731460b9f673d9436c707e41b260d0c03e07ac2df23b7a6c1a956eb0dc7b9547"
   },
   "biome--cherry": {
-    "input": "970fff42b33e66b14a4d6a4348aa9d4ba0a7b800512d0fcf34f56d2a29297d48",
+    "input": "389389782d23836cb273ac72740c0935d8dfadefd08f0d65839b0d700d2c23f8",
     "output": "518c26ab6e42cd6929624ebc798fae26b0c011ec58cc38b083448398789f0deb"
   },
   "biome--dark_forest": {
-    "input": "0158df676cb837fecf4d0d150954ddc93cf0fdbac3597429391bb89b629c3b90",
+    "input": "6676e886ffbf4f33e3a48fa0e786b3fbacf0b0a2b63f99f8399fc649c564f1cb",
     "output": "5758e7c3bc9133a9848515514d7c7264264f9bfa27bd53f13a5e8e40bb4a99a3"
   },
   "biome--desert": {
-    "input": "637742590fa70150fb13111a71ad78df53f4afaf24095e50d94a4c6670606adc",
+    "input": "27bfa454bd5818dd2c5760a656db479997be20f5b5b85731a8b5233c3485059b",
     "output": "8808d31685f114c681621a9b872e201af6768e1341cb2d33e229719960ca1d9f"
   },
   "biome--jungle": {
-    "input": "852c7d2ff7b4bc079876bcc1017d8d408053c03abccd4c9ac0941b8d692e3e89",
+    "input": "a8412629c68bbf467bb4cc916e72d8aad1eccd3a90a809087df98ce7c0da781d",
     "output": "72f0c2622e793e4b51c7e4e6c11e1482103aaf9ab2c9744a6cbbace245dd64f2"
   },
   "biome--mangrove": {
-    "input": "079543049191608347517da72d0e41de4ca1817e95816172987f3a60de92b03f",
+    "input": "2a7fb412ad14b544d930bf18181281a88df7be88c8dcfca141bff89aa04bf215",
     "output": "d5f562a5c603c42491c6ffd83d298c0e1155d30bcb05380b7cd1ac6c0eee4777"
   },
   "biome--pale": {
-    "input": "8e49198c95dd9933c4448d9284a4594b1a227913ef94f236c6bc82e61d96bc17",
+    "input": "7169186c3a5153e08872e214d3518d64cd502a6d17275031d565d8687d3fab90",
     "output": "7557f7df4a50d5a442ec71329aae8973474e96fb05f74a43ba6d5d106667e827"
   },
   "biome--plains": {
-    "input": "838196e69d78e14e4b7346cd25a562ee3710279fa0702356b4b52a9b35902c1e",
+    "input": "34eb6eaa47f3dbcf214edd7698f13c76cdd33a2ecf559fe280e8ff5c13c41784",
     "output": "63bea353320d8198b3f24b1d81c1b0c3b76fadc938365c03608ed52542f20aeb"
   },
   "biome--savanna": {
-    "input": "0372e976d90875aaf3a651d6133292eb793ca160759af9dca9237cc2d3fc38d4",
+    "input": "4b6fe08c2e66be94ed8dd1f2da26c9ec3314936b2a23ca1968178040394d260a",
     "output": "1df506f27efd25fb9622f440f03df0010e6278c699bd45cf9ba508668a7ce8f2"
   },
   "biome--snowy": {
-    "input": "32746dc63b4d74b0f3de4e8a3377771845583b99b82142147cbf10a955de9e36",
+    "input": "aee215c9e17f1721bc0a3bef7b882c47f3df773db212e08b0c2e14150e8e52f7",
     "output": "6e78388742b1cc2f6e9d3628d2a5766c598eaad49bc8338c36f9ae7fd85a5b36"
   },
   "biome--taiga": {
-    "input": "00375e9168af5f3571d49df6c019e625df6c3ac7e11b6eed5695f55497815a63",
+    "input": "1e4ffb81a1a34cbb398349e060305b53b86bf9c069f4ede59622d778a5b25a78",
     "output": "f739336ab2496b4b524c9351fb7fc829d98645b462b92ebe8594931988e13abc"
   },
   "blacksmith--forge": {
-    "input": "db59dc8a5d4563d82ce534d1b839877d1312769a4dbdea7d72c36d14292e8b8f",
+    "input": "3568e03d02ab5bc63e868125cf5477cfad2df099c276a12ccacf492c5dc6eb40",
     "output": "8879877f15bfa258d7a1909add759d2027318be4d794247320c20d493c05913a"
   },
   "block--construction_site": {
-    "input": "29b0cfb551825b55f58798fe255f95630816c23429901b5c9cb931ab430718f6",
+    "input": "85e23710bb4c88f0bdd92c0c7f95e7c0469777cf9c5461777fcab2c42d9801d6",
     "output": "55a9c184f54421bfd785a15f7c8a2f45c4e7d2ae8a6a4877ba9ca72736ade8b5"
   },
   "block--gravestone": {
-    "input": "729b22469142426fbbd742d56fb6d82de0f371e0360a16c8d500f48864b4eb77",
+    "input": "241b7e8ff0516dc3b454a3b401c671e6a04e38c3c4265d23980bce03cef1e441",
     "output": "36a40ba92fc9010c2b7893d4d9987babe892a9d56f278b85a127ea1f06809622"
   },
   "block--item_pipe": {
-    "input": "7a9157ff575477251a0b4c5e5ef644609aa4924243f2ba97c117dab3cf3835dc",
-    "output": "5dddaacf8b381a235718e3892cad1d8b5dcdff7c0a5334df6ea9bf634ee5d40c"
+    "input": "8a312949ba86e4d85d35bb9d15b7785354bc8a401ac7b9795e58a382200c0405",
+    "output": "e4a57f09cb0db531626a966fa90d485643e884fd1d5e07f8237d14b2b9048222"
   },
   "block--item_pump": {
-    "input": "79fceada135f636028b525b0f984e492451d96457a8949f5c99fba902393b63a",
-    "output": "bf8f337d221538464739d85e52ed76caae653a7550b4572554abda064988f647"
+    "input": "0f18dd8504820cb2a958f297263d711aec039362616c2801f2dd3dfbde0a9b48",
+    "output": "9666314ca339a23c70211840449f3a567430c4dbe8e3a78bc2eb548a11a4f072"
   },
   "block--light_paver": {
-    "input": "b18e6462b3719a3132df489d7c818c744744cc06bc0a02514765ff244fe38c1d",
+    "input": "e5a25e07cfeb90fed65facc2023f552a1656cfb9a986141235ae29836d39b83e",
     "output": "c716c6e4c2e70e57049bbdbd1e36c27240f8f560a39ac8299c793424759d7e95"
   },
   "block--oak_stump": {
-    "input": "190dbd55a43b1ba368ba57bab270b7663e52ebbc4213a5d507ccbb55c319fc7b",
+    "input": "1120be862d4ecff37132da3c5a893518a45b00adb646f7c9729faf7b90b8cdb3",
     "output": "a6fe2f4018f8f4462fb79af795cee983a33522854a264c715907935e0aeba02b"
   },
   "block--pillager_standard": {
-    "input": "3827df5b5b3baad480b6a2bc700eefe9bec4d6a02186c5bdd3cdd526c2afaa3f",
+    "input": "9f8f9f797b9428ff6db9d924b730d54b150ab8caf5999982be47116160373472",
     "output": "62bea9018f0d76838dda85d5b9be5c5467fae832b054b7efc415389992767b6c"
   },
   "block--quarry": {
-    "input": "1e72f388e2bd0544337e3ae0143957cba7b623135c2f5be905e6ff92c59f34c4",
+    "input": "6a710f57d0befff9760ede8e60c5d26a50c94ca1d92c04cac24e9eb09769dbd9",
     "output": "b42dfbf8c40ff1cf6faa972fa09babfc3e0195f37dfbb32dd5620501b36adaee"
   },
   "block--quarry_frame": {
-    "input": "a8ff9eb76e5504b22946c20c3448c59dfeb562031445768756f102902eff7ef6",
+    "input": "820f7e950b4a045089e478d21873482ef5ee983b2efd6a5f8b79046c8fccbd52",
     "output": "9904b5c00349faae21d94645bd4ced50534e636ab84253faf05dda4046aa5b6c"
   },
+  "block--upgrade_drill_bit": {
+    "input": "7e38f222f1c703e38ed39a5e4572c76ae22a3c818a9cd5cbb34f6ec1415706bf",
+    "output": "642c3bcc862a9a549169969ddab3c6c798615ad1e0bd04325f150a6545524bf4"
+  },
+  "bridge--ocean": {
+    "input": "ba5599be6a2368eeb365881bc717e2d81ed2a16aa732add831b1d89c06707766",
+    "output": "c82a32e2c47de7d5352ebae3b67b431a60544f3a1ae1032d386f482268dea4a9"
+  },
+  "bridge--pillager": {
+    "input": "54358c84c37c5b77d1f5a1f1a6b657b383b9f3101dcb7a3b0ab5e1dc295b3ba0",
+    "output": "88f20068783fee5487a914e218bf802918e1bcf59676d0d338b954fe8aad0a4b"
+  },
+  "bridge--ravine": {
+    "input": "fe841d4d37a30c69360c10c6624d01ee3b42cdc03d81fea8177c9fdcc449e5c8",
+    "output": "d8d77f8539dd60672b9d53c027dd42fdcf005e55f39c75bef6e69eb9b6927189"
+  },
   "bunker--buried_shelter": {
-    "input": "6d03a6f089cea074cab3826cf429b8a4627e9d99b82c8c455ff6c0c1620bbfda",
+    "input": "4ea1f3392c97b5d7a35d691ed0c515eac30e18059f550504a1f5456945042a2b",
     "output": "06f184440b0700f51683305244db914080aba96e77ee89eb48838faf02132764"
   },
   "buried--bunker": {
-    "input": "a3ff0b5e15084186a9b2e5e33c8b1fb1d3b17450cfb2a917ed212d30e3e2f3c0",
-    "output": "4f3073b45d9ac6b0d441c21bf5d4149e632c1e9e9ec8e35343d391a5379888ff"
+    "input": "c4da832c6c7a956a7b9ada1fc292767e42a21a1e3c60f70947fee63830fa8e4d",
+    "output": "0c0af892a9d4faac743d143406f0ce7819ae7fd3118a71a7c8e4a8e609dbf8fc"
   },
   "buried--survival_vault": {
-    "input": "29cae03b295898cebf2cb117d88ca3ddbd3be2b5c370ad913eff46688575d9d7",
-    "output": "8a6474eb79beceb6fac8e875ec040d8d9ae227059f9ef10fae8c3792a9477da8"
+    "input": "2ed6113cf2de8d6eed46a6fc5347ed73c0e7bb5a6d596af2154b5d23ba707fb9",
+    "output": "fa75510fd5761faf196b1b2a36c67d147a1b29fe18b8934700f3e8f72232dce8"
   },
   "castle--pillager": {
-    "input": "1dae81e506a8dc74967a7a0e04ed98e1be984013a112bf7e6f022cee5b31f898",
+    "input": "049f7ff4fc5a8c06fe8540bb9062a7163193498d2a5352777354846e8729d4dc",
     "output": "95e8d8e805ca023f0e7b41498c541a8297a65f3c69dc5b8e200011be6d26aa76"
   },
   "castle--spiral_keep": {
-    "input": "dcac2e6f836e07a4d07074823892e22d5c033a4419f0ff28f182bb73b78d2cd7",
+    "input": "d79007ba30954e19ec73c0282c7309d4b6cf1f206562d6f313440b50d1082ef1",
     "output": "24aa7cd822cc482d8731f78dc6d6cef6cee85faf71f9e14e5d19035062989898"
   },
   "cathedral--basilica": {
-    "input": "b6950d5126f4e9cc736f7ebb8cec1036ff5447807a1ee557bf408f1c538d991e",
+    "input": "8971ccb9746f2e74f1f65129553f6ee057c78e2cf53d0ea81f13506b67b90f03",
     "output": "e3fa84f25954e052a173302f3596c9d2ebc5dbda148ff28b38ee7e416445b27b"
   },
+  "character--house_modern": {
+    "input": "97b3c997638b0ad26090fbc169c328d97ef7a33e78f5db66b4f9da9ee9910dad",
+    "output": "90eaad254062da40d4f216e24cbf34406cdfbc7307960aa42289c2f43b97bfd0"
+  },
+  "character--house_timber": {
+    "input": "cde98c02673b856db71653392f7495f613513a2d5ac697dfd2fdc80a46545838",
+    "output": "8a505a5d97830c8cdf86a71cdb6f0b0a54f20b2667a0fba8ecff39be3ed2735d"
+  },
   "church--chapel": {
-    "input": "45a31510d86063130408d0a1f56438834bc0b77128579b8e9173782b0522fb15",
+    "input": "4f0edea8c8b87470a20de1958a282a3a4737e9c0deb77d2d529fc7e25bc3ec99",
     "output": "7b7efee69fdcc1ff1fb8c006bb80386ec54922a1f410feddc4bc0d6862415017"
   },
   "cottage--parlor": {
-    "input": "a9ee3e4a09c270ba3a822f79c7ea27162b35d2979f8b31687763ad81286f0d8b",
+    "input": "d11b4f23718c515feaa02213ebae0f606ae90a6787723602b9b540adb227e2dd",
     "output": "63bea353320d8198b3f24b1d81c1b0c3b76fadc938365c03608ed52542f20aeb"
   },
   "cottage--pillager": {
-    "input": "4084a9defeaba18770357351e15bcab8ede51943a2f93267a3ef256d019eeb57",
+    "input": "6da8edb4fae5a983a3d4ad51b58ab76b18a7a8fbe864b7e2cc01411b0ff50f75",
     "output": "20b8a45e039561c14748c0f24f12dc26bf4735255c6d80cc1ed36333d6775dce"
   },
   "doctor--clinic": {
-    "input": "c337c93cf7d4acb008cd1042340ddc6126835be4b3ef6e70646152a5398afa84",
+    "input": "d13f94e9d64698e4cdb389d18ec0f39f0ad70e63bb02e2e60f78c5421de27aea",
     "output": "3674a466835af91f64b9f9c818ca6d7f28cab4bde0fe7478b6d0fa09f366880e"
   },
   "enchanter--legacy": {
-    "input": "dd2df8b9401e5baedd94d6796eedbed22d6e95c58c84732def9f6cc31608e8f1",
+    "input": "d983aea24ccf8bc8e57eb1e60b37c2d78c1aeb87d80018c7bff8ba921cb6f7b0",
     "output": "0e1f84ba7953d62f8fd001f4ceaa9d79783b9955a316fb934ea513abe859b4ca"
   },
   "estate--cutaway": {
-    "input": "1e2129151b4b5639d804c8dc8ba1bfbc6725d48c2ff6b4ae1479e9ebf7927b6d",
-    "output": "dccc2f383e344e377d87c9a56df304a05416fa3a32bf1571959f2ae5d741c00e"
+    "input": "8dc03fff7e5a10f29b401fa774a12a6faf57557ec40c865ad517e2c7ef9d9c18",
+    "output": "c7708ba219b808b47ffe24dda0f3b29277e3125923340ac0b264322dc3c0929f"
   },
   "fletcher--workshop": {
-    "input": "794ba5105dccc469711fac3ed33823599a2a5d4d47e55330065add21feecedd8",
+    "input": "98bbf121c219d5efcb5efbef1107999879abb347934f3058baf5ed7b43d2d0ec",
     "output": "c621b20a6f34cefdf808748babe1333b77eea4005a0b3080d8cbb2fb7a47d206"
   },
+  "fortress--front-entrance": {
+    "input": "57c2a3cc237377cc2c406c55c68f7d561e35907cf87163f7148430eed8b1d821",
+    "output": "724070076e7e629a4de28a1deacc1ab89061621a7b7193b4a94df840a20d99f9"
+  },
+  "fortress--whole-site": {
+    "input": "4964db34458711cc7566928577e0f6050b2f11a9c0991ecc7de402a301010c54",
+    "output": "a79f952c1c89ea6a8aa5640082eb0c1849ed8e7d3e66c4b3d723b4e23401cbdb"
+  },
   "granary--raised_granary": {
-    "input": "5677cc34582aa1dd8b1eb33dd18a6cfd807e18cea2886a3bf833fd052e6ab520",
+    "input": "b01896a6576a10dfc09fe5ed83f55237c8add4bc9a4ce09cd963133e8b9da93b",
     "output": "bf8bdfebca63bbb3ae9a72c3e3be5aefe8a010c87683aeef04c545f00b2bb159"
   },
   "greenhouse--glasshouse": {
-    "input": "bbee550359ec57c55be8f245851e7e1a625a3879ed7f6525746e87a11ff29b4f",
+    "input": "44d9d2e2f7d209145bdda1bd38f88cd216001011cf4dee97d705fa682fd2802f",
     "output": "13c9032dd570c3440fc926716733e0e183e1db34d0d0b035da1a41f3e3d5ddd7"
   },
   "guard_station--post": {
-    "input": "d39bc17811aa555ea3288601edb02fc3b34cd8d42c3ed96dd58b928f46641a23",
+    "input": "5837bb43674e7972ffce27d8ced33cbeeefb76ac550830f1ce78c89bb60396e1",
     "output": "aee04e4250a049293fa52aa9338e31ffc85887b281476cb0a64c29d1afd60657"
   },
   "house_chalet--low": {
-    "input": "723c6052978656e68f04cd62b38051f747028d40e5d3374bb259f4edb2a8bbaa",
+    "input": "e75f05161f499a4036982385362363497c1b26adab1cc6f9ecd0a717af89cf35",
     "output": "6a27cf03b7389117d8f916a64fcf1792b7b0eb070c7d725c4ac0d24588320636"
   },
   "house_courtyard--low": {
-    "input": "0097f3255b83a1bac4f317d421146f8c2f2c3caf7075427de96ceb56226efac6",
+    "input": "30e823470bbdadbcdbff69700e1a8fb7a4407e6519e63b0e80856fca09674909",
     "output": "603791d2ed8138b0a6170130290368a12c1d147bee9205d80097cff44ffd883e"
   },
   "house_farmhouse--low": {
-    "input": "f2280a6c019a6846378deac9b7e9fdee1b14f7d92affec015bed14ffc077d868",
+    "input": "d466795a26236d0a6468e6928a6bce5c5d1f0b1827b8c85ce9b0be9c6e582900",
     "output": "74d969a9d795fe27dde746d0be71379f8b78d55ef0204f387d38880c39836f5d"
   },
   "house_garden--low": {
-    "input": "315b3f91cf33225ad37c3d1318d6b1856f09b55ef85f4cd891345f84b43f82af",
+    "input": "fcf1d42e55aed1789157a21224b601057dbf7e39f1d544465c72c55ba43b8faf",
     "output": "b2a3a19805509bdc1bf59bfc5035144a60a1d7e2527570a576220627d9151719"
   },
   "house_hillside--low": {
-    "input": "78e077216136ac5cdc574702e9cc2c3ad5d49cb1ac4b1db296790d2a98620fd4",
+    "input": "0c4b53c2d78764696b53f546a1f2708cad0bdd1ec23c9fd085d4b90d8403dc26",
     "output": "cae8fe2b4bc753b693f330b75ce28b835d2025abb254518a935ba7fa15134664"
   },
   "house_modern--low": {
-    "input": "fb198a9d609cc8204d0ede6a3b448bf1fd716ad7fdc86b1a89e0c0fb6eb93ead",
+    "input": "3fdd2b18927ed6c75f03224b9aef31ea0a6fcfec8ac47bd01a212adf29ffd6cb",
     "output": "90eaad254062da40d4f216e24cbf34406cdfbc7307960aa42289c2f43b97bfd0"
   },
   "house_stone--low": {
-    "input": "e43f99d67753b8d22414dc95619205a333825642a33ad2711f731d824e7e2329",
+    "input": "6b4e4440e3f5789f4c78c2d0459df73d675ce126a34d0c1ceb973e948dec2c6d",
     "output": "0cf76d0b7e53d4931ccb31cb48f48adbf6aa0f36d52a4ce8d080dc975ae03805"
   },
   "house_timber--low": {
-    "input": "eed04e18cace924c6d3e9785d79cbe5f73f38aa402fe50582592468705014677",
+    "input": "0b4bccbdc9b71cc28d19524f934d44a82e1e44d83f3c24781760aa280f0425a8",
     "output": "ab8481a3834f2ec877660e7933b32fafa4ee46589e5ba62518f1ffd9d529a312"
   },
   "house_tower--low": {
-    "input": "2309189262e82640e543a8ea41235e3ddcb79d30e96579a97e74028751c9ba98",
+    "input": "24636d5dc9d9d3d75ee3ab20685c43515215434844eb75c39f384852f9f64219",
     "output": "334a46d24814267bf5ab1a9a34b12165409ab8b32721be8e2dc68b1eae34567c"
   },
   "house_townhouse--low": {
-    "input": "cc36eabe941895491e78bc16bce7c62dcdd3001968daf0b07e3662dbf7800b0b",
+    "input": "9dad6b0036baa7c52ca535ad4bab1da424ae1caf11439c071e31b4d582d041ae",
     "output": "803a2255c163017281e7089204baf5c046e49e643fa2563821f99bbef1c9e50b"
   },
   "hut--round_hut": {
-    "input": "7278ba12e3d940af70cd1d01cd701665d5d9de7159e07f8b8a1a42cfbbb10963",
+    "input": "b8a86af737887886f2a82c0e5b6f20bbf01b847bcf197498ba06a6ba561d6cf7",
     "output": "8a11bfda7f6c6f20b4540d19464fc255a8fd52a4ccb5bc08af9b242b0ca68b6b"
   },
+  "ingredient--diamond_block": {
+    "input": "732c8905b0de4d47b2a46356039fcf9b1d9dfa5ca95dd7709578d11c5ab404fe",
+    "output": "f4f7976eb3e90dcd3f5148bc1302d4c70f8a26910cbe675cf6de75e3c308c133"
+  },
   "ingredient--diamond_pickaxe": {
-    "input": "b6b8bf6320d62742dba9cb78ce7ea7a4def7a954998e27fa8ec51bb72b8d85f3",
+    "input": "8455488456ea87e6eec26432f398744162680fdcc638a6dd396153c4635ab011",
     "output": "3436b7d7e45c67cc313851a1c6c60908aceb4f107b226c7b73e3ded1b8b0d74e"
   },
   "ingredient--furnace": {
-    "input": "922a22dbcd2cd8fb74a0769735912d23981227e6d6931daaf1da03352f2f1418",
+    "input": "2169ae385c6265d5a922ec8e2ffaa84fbb163fcb830e11721a0a06c010f2533e",
     "output": "0f35e683c59df8abb7192b4b42ac86244aa9d160aa864d63f4815e998614e921"
   },
   "ingredient--glass": {
-    "input": "e51b5b4d6ef86f04a8f49fc5bb0acd147f3ba1f5b583bdf2ee1b4664dc752de6",
+    "input": "4f7499065a035ba7611c8784dd0bb2e5467ebf59195cc8619f4c4ddb3752dd10",
     "output": "7e75d4ab8bcd1c708020d85f45a82adb1569203967d29aa2d01d9ebee7ee95dd"
   },
   "ingredient--glowstone": {
-    "input": "f1501ec772c3ac11afe3a00355480fe9f175b00a63bee0c670706ef32fe79882",
+    "input": "801f47ba7289c7d4eef0e0f27b1a8be7fcefc48956d3e7d81b9bc979cd7aa67f",
     "output": "a9805c62600fdfef75fd3ef0bc6a5cb9cb7ef6e00172e409a5e3525286404ce5"
   },
   "ingredient--iron_ingot": {
-    "input": "67b3bb800a14788e452042dfaa58bab8e57b51ccc57c901739bdf8192f4b1350",
+    "input": "0d557c36260f53a5e6b33b4cd546ab12f57e63f297a7a25b148b2ea832d92b31",
     "output": "929ec0fb87d7b6b1e82484a2ff1335b27eccf5ba776fd2e52c7cec6913bb2b85"
   },
   "ingredient--iron_nugget": {
-    "input": "ad82ae25f1bf17a8b73715300f4dfcdc5da2534b7be8fbd2a6492d7d4dff2e26",
+    "input": "c90e4c4f26513f57d98026d83000c54bff0aa0f5c9d31d65a5a76a37c2f0d3d1",
     "output": "a08a9e6a9d3492465944c7d182c6f7cf413fac0bde28dba367bc5e33ccd9f502"
   },
   "ingredient--piston": {
-    "input": "4c36ea9462e6cdf33f5fd16ec3e84a4b0a308894c5c34629461aef96df558a85",
+    "input": "5ba996675df8450a16a7bbd3cc1c8d0ef20f873b8f043f12e0d0d40725fe8102",
     "output": "3b800559efb61a51ae69282451dc76565ec35e1ebfd06c0d08da2d4758ca9dc2"
   },
   "ingredient--redstone": {
-    "input": "2c1dfa13776f2fb6d47522cee9cd2eb84e82f84b7e1781e9c0ab63f8ad076428",
+    "input": "240c44f36ed32793d6cf4e88adb5719aaafe6ae5f0f6a7a6da6d16a3ed9be3cb",
     "output": "9e3fa3857b0b39e5629f395556dafa2c48f821123f58c3f97ccbaf4101635d6f"
   },
   "ingredient--stick": {
-    "input": "992efa38fe75b4292a937feaeaef28074a50fdaff0a35ecfa7c409559ce39474",
+    "input": "2d38c7b0381c4de6d8b3af8edc47dd0f141d3e1de085294af82072071c25ce03",
     "output": "895f7caa632b2ecdfb4ff7e172b7485e98c637043ea6c2940556aa3d6a174108"
   },
   "ingredient--stone_bricks": {
-    "input": "3df7f79e4d8896937fa7c8bdbaaad1933194ce473b6e8039075cc2c4abdfc9ec",
+    "input": "c4d75adb258605b9cc5429c9876140d8464ef185479f31d70a9a502d903618fc",
     "output": "3f15904c95296cda2a797042716bd1df26e8cf9d8e31c997a79d10e200585368"
   },
   "inn--legacy": {
-    "input": "b4f7708eb8f0224624a9f6128e7ceca33b0cb056c88cc47ca6c4293e9c05eece",
+    "input": "d68c52a7684b8f330d1e11e0e8f92d38bfbca159889a095c3d9ae36c196489cb",
     "output": "270b151c7e06a3dcc787a4723029e4404694b874756831ffb941691153ced7ab"
   },
   "kennel--kennel_row": {
-    "input": "9e1cd96dd2d5fce9051611e81da8716ac776226ac1c434aaabb1433e304b60e3",
+    "input": "bde643c3f82786944251553214bd2f8fd504f446f081396157232807f20f1678",
     "output": "fc7bc87004b5bbd9f63e57bc64d3c2375e8190cb28fe407932156a447f221593"
   },
   "layout--0": {
-    "input": "956cc2f7b7f76a9fc3cbc734adf80c30d841b804a4f7a93b09bfb17a1e4ce903",
+    "input": "547eac4b6a90370a0cd833a821f69a19998ef6b158ba075690ffcce39a04726a",
     "output": "70e2353a6e133ac046a8597b9422158bb86a69ccca8b232b9b4c20fefb757d96"
   },
   "layout--1": {
-    "input": "f40d580a3de4aea85a96db188326cbac8dc842e2cf289f7a7e601534f5981453",
+    "input": "9f38a0e19c87413e10d1d721d0e536918122d4ac4fc89e2e8d019a4c8f6d12c6",
     "output": "9686850822064568ce6fa43a5d81bebe308b437487499f66bf6d32b5dfefa46b"
   },
   "layout--2": {
-    "input": "184fcd896ed1d26f6efd0269cf6589077bac189607369fab863a7f6045840e5a",
+    "input": "6eff5583b83fc4319ab776841576cb18ae3825e7fd6fde983c843c4422d423bd",
     "output": "e3b9b9f696dc88c6cf32543aabe80d5d4782c51f63d21e9cce85857dfe8b3a3c"
   },
   "layout--3": {
-    "input": "0b8249c9bf5b7f49dce90277e48e8968051c550ab55c431b3e658aafff8dd0cd",
+    "input": "b671a029c9efac81d5c2eeb162d5627a02b8fe70fdeb84d9b843441f8acb7643",
     "output": "c2e2ad5695b2bbab8ce27ad5fa6bf88038afa224b4b4ba3fd9063d9553540537"
   },
   "layout--4": {
-    "input": "faa8d683d7d39a22c73337ee37d2ded69134fac9a3d5161ce6acdecb6017b0c2",
+    "input": "44bf469d407df78d772cbe428d8048a68d5c530de0d372fc3589e9d1d0013217",
     "output": "9d20673049b8272c895903b5d2ef038d3bd672e241489ecdc18fa5fcc64eddc8"
   },
   "layout--5": {
-    "input": "e860fae5cfc1401b52698c77406f19bc5e119dcf3deb6e8d61f082c29cfbbf25",
+    "input": "6c713abe1cf50730512d1434c0d9ef75aee2d2a7957d3216b574ca2ebe7ce4f5",
     "output": "9626ad4377634eccb09802fce09c1a68c61bf93989e0052a7da989505c4e3299"
   },
   "layout--6": {
-    "input": "77fbf846f9fb30ce2eaae9f8f9b2e1f594f485083ba620b5451b031d96477446",
+    "input": "4d3aadddc80efd9811fef41446369869c6e067c654c015134f652734a252f58d",
     "output": "995611a506ff8f20165f761dbcd1f92694ba9ad70d2f7f47d655fe982766b589"
   },
   "layout--7": {
-    "input": "fbb616ff0a020eaf2feae18ae0bf8d39950dd8ebdb5e6495ddd148d2d7e4e292",
+    "input": "3565d1a1379f5eee9af675cbbb3c52a65f03d1024d81c8d03ca0ab4959aa6977",
     "output": "4b83d8142f517e7e5639dc63ffa3a9728438db796c4d0ff01e67d29206316fc9"
   },
   "library--reading_hall": {
-    "input": "4eec5ccdec8cb25b13cf8eb5a45ce53978b9d6fa75419e251d45598e0e4e2153",
+    "input": "891a84aa2b54d808c256d254cb04db4c480cfbf27713e6f53f033d363f125906",
     "output": "784e037ccd111a5b10dbce6cabcadd1e2ce81ce1cfdd1d3421ed397146a1e286"
   },
   "llama": {
-    "input": "06acfe7dcb1c94dfbf4c8207ee9e977f7d19483fc0e7fe2beb172ef94d8620b2",
+    "input": "606a4b86a187d73d08dfab2a01edac6b9864fb9f4e93c6f5066b13aa946abd62",
     "output": "443af81b5ce61b644c93f7f09994d1b0d8102dfbe063c993ed8d0292a0f1a7ef"
   },
   "llama--pillager": {
-    "input": "92b0cca4aa79a8dd43d934460840f7d447f1e9c7ed75ceb768e27a108346a30b",
+    "input": "2e70507c4f5b1a7f46c3b25e82f8364d6e4fa717fa20782b96c1c54047b17733",
     "output": "2eb61a7a9fa751bc4ba4a08c1c7b64e8a2e0aca4213fdd3cd0db44bddefece87"
   },
   "lookout--timber": {
-    "input": "7e110941d393dd3e380a171100b19d5a7625e7baf149c85f9f4297bc84b79e7b",
+    "input": "7e0b3b6eb741562b9f59582404c2cfabc246fc5a0802593d0be86544ef3f5fed",
     "output": "6287fc3aa016ce0c836a2d2b9babaad5227253fce0d52309917303c4bcf28b28"
   },
   "mansion--grand_estate": {
-    "input": "4c7aab97b7208aafe8eb97f3213c2dc0112874f8374a0457c5402cc77a73312f",
+    "input": "29a9bf86a0e60eb903c5f3d4d9392f9929e54ac6b0c7661d38141808a3f9fed6",
     "output": "b9cbd281315fdc3665e548723473737d51eb1f0298ba146b05c19684daf5ba72"
   },
   "market--legacy": {
-    "input": "7b1f6ff7dcdcefa31e01c43399d22237e838edab10452e6a980421900a07e7fd",
+    "input": "a4aa0c6f061c272942a79b0095d9bb3c1c6ab910a28c5a6cf1bac41f796dbac5",
     "output": "c9545e261930d7ebf0957f1e07e8e9147ff2b4f0bbeeb438de7851e1328b39cf"
   },
   "market--pillager": {
-    "input": "97423874f756825e87032608ab6d7db179aaa017b1f42ce76b7693eddc99ab52",
+    "input": "3738c006513b348769035dbf3e8ff32b279c2c8e4d9582b302975ff90c67dad0",
     "output": "818c757b64978e3cee56002901ce9bbc5433689971c0f49d841c991855049869"
   },
   "mega_alhambra--mega_alhambra_heritage": {
-    "input": "ad37db2f4497c87e8b6bee822fc76b4dc0839bab028cea64e9cf9d83a42a094a",
+    "input": "bd1557c90056642223211f9da067fe2789a8d6b24a38c4733c7a990dda799df0",
     "output": "b837a434ce5c705eaebaa0c9fa1b6b22d99ca3eef9a429c704861bec57fed0d7"
   },
   "mega_angkor--mega_angkor_heritage": {
-    "input": "76c4dd8d51710d0c571e38a3507dac553ee5251efb9b49be66a4ad213011107b",
+    "input": "538bc26af13880806d5679db7d1ce8be7f07652fe91c2accc78f3da460629c15",
     "output": "8c951c89d086c8412f5583093b36892956d8867b6c2c5b6f2f80055332f664d6"
   },
   "mega_arc--mega_arc_heritage": {
-    "input": "6e2ee2f948a549e077146930d5d78ba62237321f738f98384fc1088fcf52f63b",
+    "input": "16ff2e2d8d50b917200eb045a86edf53f598232c053cefdff556293cab5f9e3f",
     "output": "fcdf5dc3bf3e6f7e617556f727086f7f4ab82a6001d0dd38da7e0aa5d6296c97"
   },
   "mega_basil--mega_basil_heritage": {
-    "input": "6bf0930f3e2ce087073f3c8ab4b5f542e597567492a026fe4a232f2b3dff719c",
+    "input": "aad9e84e9118ae53f67cb2ad39e593e0086d21f05090bc94efa168184bf96f5c",
     "output": "40949610c60edde17282e9e78eb2a999c6196b2c16f4c45d4303e98d10cff031"
   },
   "mega_borobudur--mega_borobudur_heritage": {
-    "input": "628d4593eb1c14e7edd810fa04e883b96406ad72c1591607fcb905510fabb935",
+    "input": "ac0fab23ac317ae9196d40cbff9cbbe1548849375020e920e336e1faacb4f555",
     "output": "004e4a45f80a5f0326656b370bb7a4cb2c91cdfd5a730b58b905848e943c9508"
   },
   "mega_brandenburg--mega_brandenburg_heritage": {
-    "input": "054465c9418aeda42d0e3132047c9c4a593ea0347a18196c92aefcb59961c149",
+    "input": "2a980fa68dc2003e1940804155190852fd2e8de69cdf9dc4ca5867cfd8a8dced",
     "output": "fb8a2c7f731bd446b917cf1feb38d96a453c94abe4ab6276fc1da34e4d641a5f"
   },
   "mega_bridge--mega_bridge_heritage": {
-    "input": "9624ff42cc3082cc96f766b666eb0eac38efd879ab0e84cccba0e374ebcea91f",
+    "input": "4d9b426d32b7a8512c7fcfa2658f14695d76b30f197bad01f0fb682805a3a49b",
     "output": "01d9d7e92bda8407697ba927e03b5cbd3622d74ffef4b4b18f2d5073dc959b4b"
   },
   "mega_burj--mega_burj_heritage": {
-    "input": "8b28ff22ccb62ed486a0a4a263a3f0117989be587fd6146036a7b7c7d5d76c37",
+    "input": "dd0a5776c46fdbbfb8b19381876f8305efea7052c0757df8f9a0b42d39633cac",
     "output": "0b142143a2439c449cdb0463773fa13857ce2fc117c3929ea7a0f1c6c0cc6eae"
   },
   "mega_chichen--mega_chichen_heritage": {
-    "input": "588ccccb30277f539764d97376f5cb90eb55950100d6ac0cb4c4a7595521e4f6",
+    "input": "2dd5a767f70a5dd8df24136b49d524f6144658e3511d84641d18e78867434a55",
     "output": "b9b1d02604acb062f3328cb373d3e755b22fc8cd51e3fc5959087fd2e62b98b7"
   },
   "mega_chrysler--mega_chrysler_heritage": {
-    "input": "ccaa6e3e2522ebe01eff3e8ba1b190eda6e13458bab51d7e4d8e57ae59102405",
+    "input": "4d387241ccef0911df207342469e286d059d18a307d2754429081d63ca509588",
     "output": "d62df2c1846f46824016690a720e164c5312eabd1d00bf5178de663dfaecd7b4"
   },
   "mega_clock--mega_clock_heritage": {
-    "input": "bb476770924617d144bb7e0d4d93b984154a06083799dccd3e4fc200bb1cbb15",
+    "input": "d6c63f0aec4df2c2d4b59038f23fa494de6128fa98d102faae48fe8ddb2fa93c",
     "output": "7847c1027854a47b0d66b177c982c0d5a38f872f693eefc13db150bbfcc0c0ac"
   },
   "mega_cn--mega_cn_heritage": {
-    "input": "254954daaa6f624b5fb668b8d9d61286e05352392763e5b8ad6f6a9abe9f8ea2",
+    "input": "d14d1b7b577445b991dfb5aebb4330c33529ab4c42f2004b71ed4bb95075f8b3",
     "output": "545cc23b45ce312f5b31508dce7e673c30e4415975516fb1436bd9d6b5e87630"
   },
   "mega_colosseum--mega_colosseum_heritage": {
-    "input": "15e9befae8ea5747260c7a094faf5168f438b243f8e96a97e3a66cb5879cef2f",
+    "input": "6b2678743ce4865a2a29be73855b248ee5bd0f5504cb07480d4b7f1b9794789a",
     "output": "b8f366cd4d2f98516281acc70ea5daadd5c2c50bad75e82557335c168c111f56"
   },
   "mega_crystal--mega_crystal_heritage": {
-    "input": "75f3e3d9ed6645aa351a0a2db0b2904d55f4c89446dca693447c91bf17a8a5bb",
+    "input": "227dcd14da34bc46d6e7ddc74bc70b5ffcfe04e1bdd479b855ae6500acb63062",
     "output": "1084fd8975ecf10fa424c1355c30b105130b8c087ff4962ffa7469eba6777d6d"
   },
   "mega_eiffel--mega_eiffel_heritage": {
-    "input": "5adb80316827f35ab601b26c179a57031ad0540e05a1d7e7181aa51e3b710375",
+    "input": "561ec7d9810244745aa4db93af978f566e483fa23d302e2f707f3623d60bef9c",
     "output": "03de723c8b7f1a18a4f576d816c28aeeac5ef042ce21e1f41b2e76c4e04210b3"
   },
   "mega_empire--mega_empire_heritage": {
-    "input": "f60efe4beff9bd62c471351b18207cddd1a23c79bdb8b52032aac40b8e2e380f",
+    "input": "a12a3323c80ed9d12a5868ef9b5c8b52cb4e6943ed599aed36b09bd1549be70a",
     "output": "0aee39d6c68a6c6fef1185f6ca0e0fd7fde6564e21fba18d7a29ef5b535e8803"
   },
   "mega_flatiron--mega_flatiron_heritage": {
-    "input": "5495cc54f928bc5ab941a06d10d4d476add40524b675c3a4895f2a7f72f85da2",
+    "input": "a87d6b6119e30aca307908d6fc143b52c43dcb6e841f2e534f012af1f543ee31",
     "output": "161bb78be0b9e93925043ba37e4f8c6e31b084c774c33b22eab5e60dfa2aa1cf"
   },
   "mega_forbidden--mega_forbidden_heritage": {
-    "input": "ef201431e306b187cc7549b2ca8acd2894b61ac0d80f0bd1d4a4bda5bc281473",
+    "input": "dd3601679992ea0960d6c640d8dc9c55ebec4f8cc098fad6a622fb8202a902cf",
     "output": "e7af9be005190189332ebfaf74f81c78db80c0220c54b192f76961f1400fb23c"
   },
   "mega_hagia--mega_hagia_heritage": {
-    "input": "62a4c322a7fbafdc357c3596140d8433f2e3dc0d25cbab9b3a0e25393f984b7b",
+    "input": "48f2be628c5e0edb88cce2e7b45e3ee6ae7b78004bffa438c854d5c1ec435b34",
     "output": "f9d6b26381c59c42f6d63e10ed480ad047c4121255386bc09bbcdf2cc16c8a7d"
   },
   "mega_himeji--mega_himeji_heritage": {
-    "input": "f2f2bd7dac6874d30df4978fff68640f3926c3e9623cd85c8665b331414d0d5b",
+    "input": "8efec2db669ae1269e8df436ffec1c62184076c404784a9b6a6b31660efb7863",
     "output": "2b75e16dac50b9dfe49b854698dbad96305cccda035efb20de3375d2bf1c7329"
   },
   "mega_mont--mega_mont_heritage": {
-    "input": "85b54eedd56decfbd0311d148c7b37cc3b143ecba53e8918769b906136f5b628",
+    "input": "242a35a3b96812d2a803e4cbefc8388762c87a92f6539f220ac90b50cc99163e",
     "output": "9a60f66ef0689f62ba3aebca2abed3dd344730283f2b50385d4c4f7c6e80fa75"
   },
-  "mega_neuschwanstein--mega_neuschwanstein_heritage": {
-    "input": "c02d7b847362b49f230756c1b68d4cb93eb8fe41288f5f777a8917c52d531e11",
-    "output": "b908ab8473940b75572e4c01bd03e2b1f17ef6a79b147a8cfe83f58233fa0d73"
+  "mega_neuschwanstein--mega_neuschwanstein_heritage_roof2": {
+    "input": "7b9565cef7ed7eba83c208c76a6d69845e8239ba92e01fc2d8dfe5dd8c4984ad",
+    "output": "29af57035fcfd77e1d1428c335e967a59898374772f1ceefd220e02fe3f0541f"
   },
   "mega_notre--mega_notre_heritage": {
-    "input": "14b5ccca065483e04f3fe653dc9156521fde1199f67480b14891ce379263c119",
+    "input": "fd1ee85886b17dc3e5d2eaacc3ad596fdb9b5b5593f00d8a51591ffab09701fd",
     "output": "0d2f1ccb194020f6ba9f032b66685d1469e332ba32807d03f1cb7cb5623603ec"
   },
   "mega_opera--mega_opera_heritage": {
-    "input": "28946f55d1e72dbf65463bb0d63bba8a234020cb636b96409e8d85de0e9a67e3",
+    "input": "925fdd60d153804fc1c3d150186211d09339730af69160af2d606a0589b42f6e",
     "output": "88929315326ccf72a19b864dee32f3417239f63ed433c1920eb8390c82a21b32"
   },
   "mega_pantheon--mega_pantheon_heritage": {
-    "input": "f783cdaeae8f5f5a36c13a0f3450cfea3c9357e4a34a4105aa879e011e19cc8e",
+    "input": "6d65cf130603d2f130c60f4a60680eb655c9da03f456ee05fbe0a64e6251e527",
     "output": "0b126fbb1f3c6fc5157d9a62ca2f88b954fe0c9cdc6a25028fb72ba1aa70136b"
   },
   "mega_parthenon--mega_parthenon_heritage": {
-    "input": "97c2ef53c2e519b0d5dd4d614739cb05a2a33ba58b7d2c11ece83d17d0e4ce5c",
+    "input": "db309ea57137ae228ccbef4b9c261020b9f1fecfc6ef68df29a1eeca48396e39",
     "output": "c920af5a9eabd55814b361ade22c131e20a7f45c47663e826504a1bbe344281b"
   },
   "mega_petra--mega_petra_heritage": {
-    "input": "8717bf2366a5c1b79a276abce0b964fb62f6bbf13522c91fbd356c4572962199",
+    "input": "0d48514958fb4ad85abed4471f641b3ca2c447ad9432f6310ebedc32bb24dd85",
     "output": "59f43635aa866d6fd384ec947bb7eea9b15021decf12c8ee49736ed9bbdf456e"
   },
   "mega_pisa--mega_pisa_heritage": {
-    "input": "e616b74665d1dd4db39e1dbc2c969221b7fe52bb4293f96c945c60f9d83973c0",
+    "input": "c761282f23f3aae601c51bf4945229fae28d52c6c0532dcc0a735f9c38d2f92a",
     "output": "e9a2a014a0c6e5f6fe74d3bfa0242ac0ae1f779f833da5011cc326cc18c1bc4b"
   },
   "mega_pyramid--mega_pyramid_heritage": {
-    "input": "b530523429eeda058b03949afc4911581cfa3ca4322d7877edda74de26a8b87a",
+    "input": "9eb351f65b16db4f2b99e482924bc0b0f4a44935c8752ba4957c911183cce7cb",
     "output": "4a26832501229a535545a0f40df97320b353e9f9a8c7831c72fff829c45618cb"
   },
   "mega_space--mega_space_heritage": {
-    "input": "25692d15c2c363fa6bdeb0f530540b810ffec08e0889d160c0817d5dff90675a",
+    "input": "ad85c32fa473784331ab5bbd8567b91745349dff77e61c54ce8cf5f4a2dab8f3",
     "output": "afafeff17331d74766cf12f65970d3c89e8bc7a3a299f0cd2e5895108ef6fb33"
   },
   "mega_sphinx--mega_sphinx_heritage": {
-    "input": "fdc979e1f25f25c135bbfcf52fa9c2382f61e9cfbce52e9332751c96d4effe23",
+    "input": "d7ccd69ed65c4e7b2fe69660d581fe55bf2f6b97318fc237271fc825574ef991",
     "output": "7b0778431d4a85fa1a22d467583d3f1fca8196ee10a8383a7fb44cf0af06b426"
   },
   "mega_spiral--mega_spiral_heritage": {
-    "input": "5a63e44bbacb7e92936b1cbdcc1a01cbfa5d62e8df0d4b3bf3859bb259c02e6f",
+    "input": "ef122a1983998b3b183a8d0d705fd9b64472aeca769297481097980dcb60de22",
     "output": "296e4a3fe8116737a629651733775d074836d0ab15eaf95038cdd6a3d25fccf5"
   },
   "mega_stadium--mega_stadium_heritage": {
-    "input": "1c986a235f5b63cbbeeb272501b03ff918d1c35f7cbd42a7b2c38ec1c7837bea",
+    "input": "f3ac094c22bd0c8e2d84c8cabcfc9801b246543e31ff6d0c03b68d53aff9b45e",
     "output": "c17cc15f980548abf3cae4b9f9b8d574006a822454d2bd3283b5ede52bf8d56a"
   },
   "mega_taj--mega_taj_heritage": {
-    "input": "202b92c940854d6cb46bee89ca424b96cb6139bbfb74b30a0df1b721e5095d9e",
+    "input": "d75f49be7c4c6d9056671241acee3f8e0f9de3ad953255eb0f19552d1777837f",
     "output": "59f0fcd9221a44459eb8d69cd324107096278cf084a6494d0f1d2800a4662bda"
   },
   "mega_versailles--mega_versailles_heritage": {
-    "input": "e51cc8557117e4117308c6aaea3ceadcd7b06befbd7bc9fd5b64c9648b59f84a",
+    "input": "4c7dd273a2a2932a898ae0e06fd1924af9ffce6edd816f17b1711ebc01fc5c3c",
     "output": "5fc100e97789457bac6ee08a373d56deee030817e599e00af9b9d797cf4f13aa"
   },
   "mini_mansion--garden_villa": {
-    "input": "5811306ca10059b7b161516a477b6c48fd3e9b26e7adfcb3bbfd6050a95b2087",
+    "input": "1881d9185412d5b7516016978d511d5b4f3ef0584fa1223a523a286757ab1da1",
     "output": "c9dc7dddae91ccd88767a2561703963a4f6f6d750281d86d5373f5660d8d040e"
   },
+  "moated_fortress--garden_citadel": {
+    "input": "447418a5e314a7496e22e765950a15b1aaa3965a14c85feb407fa90ef96a49c6",
+    "output": "ba081c67da6f2021764727adb2582fffb660c35762af4065e0b46cd85d99c7d7"
+  },
+  "moated_fortress--twin_bridge_refuge": {
+    "input": "e6eafe1e2d76f5996b081030cb270dcb6f44717730e145be63d198abb3d2239b",
+    "output": "b27508b34e85f1397990d45a3d63bf3f3134755e603e857af85ff3db668963c1"
+  },
   "moated_fortress--water_ring_hall": {
-    "input": "e9b5e9119f976703b024783a2d07e4bd35cea300e5806893daf651e4feaf2526",
+    "input": "6dede8fea34b3087cf1d184f478e40a961a6a862e28c455a825885b320774fb5",
     "output": "a32d82b803854012b0f12e10e2509927fa8770e23b818ea73cef1a87337adbb4"
   },
   "observatory--sky_dome": {
-    "input": "b01e117c30be601e3f90dd2a7367c1b7276a0bfb01ac193f68c3f7451d2d8c6f",
+    "input": "75e877a626fdcf47b5d369a2228150bc3d6d3e909c37fc258d9008385ba18045",
     "output": "75541edd6af9c5a456ba75bb22f04282af3a5e58526ab42f4dabab1389953a62"
   },
+  "paver--down": {
+    "input": "d5439cbd9c5828d0304cfbd3335ba0c090f2d5928efe1b973429abf1c64ef323",
+    "output": "778564e7b23f2a470f076f39335e53c4603c7955f8ac926a5a11823b0202ae6b"
+  },
+  "paver--east": {
+    "input": "fc23d15a775b0659aadffdafe92a5f3acdcb897e24d68080470a21ca6661dacf",
+    "output": "5ddf9b012017c0d863760e6bfabe27f6ee906a986a50b2b69bba7a2e463d4921"
+  },
+  "paver--north": {
+    "input": "c7efa003428c59638524377e66724f6382374874eec78dac2ee9ad1ae4c4feb3",
+    "output": "7a1fc2d290f51d68787023fd94e9be7b6dc6b85569e66ae4a8d47d1d40f67276"
+  },
+  "paver--south": {
+    "input": "4d148c082a4d27e7dc594f453c0f6c01a023c792749461cbbacfb80e8fe96f42",
+    "output": "4ea759dcb4e84cd9cf4d8462f337620ff0d82a75f59a38dfd181c7e1b3dbd467"
+  },
+  "paver--up": {
+    "input": "20f52f1951cb5b1c01a980bdde81848db83c98b1717ec22b39fd913da09e9e46",
+    "output": "508f48763c435f042e1a0c73f0f5194a8b4563627efc95f180b068294fe2b4ef"
+  },
+  "paver--west": {
+    "input": "9725f24376f707991c09a27ff9591eb76bd0b083b860672a08d426f2ff5f438b",
+    "output": "13d56014f858fba8dea814f321c233248c48fb94ea57b69b85cb1308919ab7f5"
+  },
   "person--arborist": {
-    "input": "7f95ed092912d61557896f85d7e0711e2302739114b2078304bcd548ca07be27",
+    "input": "0b379be8d350a460c60a1c769234ecff8162e48ef0dbf680a43f4ffc798a1abf",
     "output": "a6e356e914c8f5d665be045ad6220e76b08b9a9c2bf70a518b203350d8337273"
   },
   "person--archivist": {
-    "input": "1207111aa627becd58461fe42423ebeff0676a838a33be58e9d1968c329cb22d",
+    "input": "3e0ba5e1eafd0e60b8aad7e532737fcc6ed88389d7fd6f4241fd3be285fb00bd",
     "output": "1be998aca2c061cc608e89c0c6034473b99ecc8096de4c138d8340e394969760"
   },
   "person--armorer": {
-    "input": "20a206fcd708c279693e49cae5f7b2b262c1c32e62e42f25d5b341e49f170069",
+    "input": "a3157514605c04c755ab9c6af0bb179aa6fe2639b5717c0096fdebb42f7e5a24",
     "output": "1c94d165585c00fce92adb0718d78ef645417ae78e4a49254910016a5ff94097"
   },
   "person--astronomer": {
-    "input": "9d6db160a4e7a3a36e93d3c89a5586425d0ca1e67d036a6996e4e25dccebc2bf",
+    "input": "aecb4d58ebedfd2e6cc9d4b16a882bdae5d8812213c382d4b8eda5589a8a7125",
     "output": "8e9f1a2236279a8bfae979ebaab86164975e5d194eb2a6d4c77bc3d3dcd25502"
   },
   "person--baker": {
-    "input": "77e60eac7840fa2a6937a4af316b73d30b32112a75bc7148079862f205b8db38",
+    "input": "52e7f89999e38a2c5927e1ccb29ea4d0681720abba23a356fdc0e4d37f83f4ae",
     "output": "54ebee40823e81312f3669b437dca9a532738f6a45ddf0189f314dfed8b2f989"
   },
   "person--bath_attendant": {
-    "input": "582f99f169e9a9476beeb5c09a8cc67fa9710af96bbbd540cf89027138d496fb",
+    "input": "2c5da6dce3fbb021fec0c66650cc2e598da51fb8b0833aa56cd9df40129a0b65",
     "output": "97452793d7eea676926b480c92d81deedeb9a9f4fbb4eb5dca2d51ac2106248e"
   },
   "person--blacksmith": {
-    "input": "227490a9c75c885890e58e8602fa724cd65c78a664e4fa9b497d3f727094df90",
+    "input": "537390c6f677ba020cafa376f61042cac0cd66ba00829ea2c69a818ae0d371d9",
     "output": "ecbdf4676e08795688fe7310fbd83d8548c83bef812df0b97e49a5baa98f0c1f"
   },
   "person--builder": {
-    "input": "6e1f6bf01a541b9dd714e33052c7b1e7cfaeba70d1bc2f489c6e82b2021a8a77",
+    "input": "dafe5cb6b54ca6be88eff15e8e8c841d86b892a8073576aec1a7621851654f52",
     "output": "dc1df720e6b95446ac69aeac75e73e078e0225002d70d0276411a6d663dde662"
   },
   "person--caravan_blacksmith": {
-    "input": "21a33d251260aaff8a914fa546c2c8c91e0485aa71474d96b324a38005044bfe",
-    "output": "43902d808690640807ee125111190b2dcaf6d11d9e62f867956fbd81f411ac3c"
+    "input": "1bcc6378c3539cb4ef2a74826519c8a18851ff853838f5431b5098b26b9f3fdc",
+    "output": "2e2d5d4fac03628ea0ccc289509cf34f2172cab6d1c7f008bcf4f70c05ca946b"
   },
   "person--caravan_farmer": {
-    "input": "857adf49bab551310fcfe6c1ca6044ccaa1ca62c93ef1e2635b3a49ebc66bcad",
-    "output": "540dbb4b3406f56cc2c2f9bff03dc1f64392c8fb4d83a21564f5a140672c94d4"
+    "input": "66959a82d4202ba390b7cce7161fe4e3d1a69986c9d7d8a0022620363ca56c49",
+    "output": "28623be395360a29b2980e19376818e9f8dd3bd560cde299a1098a83e830d293"
   },
   "person--caravan_guard": {
-    "input": "28b824bd6b71ee9ea76ae4df7501b675d8c198afff3dcac2f854fe8ef96d96af",
+    "input": "2257cca4d42d51f992aad3d277e84bfa1a891987d1ba65faf7ed74ac17eeb100",
     "output": "ac31e803ce21bdbfc62102212725752db732dd9f7eecb7c094ddcd9a1f710470"
   },
   "person--caravan_trader": {
-    "input": "2f4f62424c2c0522048cf90b2836ef4bbbd41cd7212023602993f54f24d8b26d",
-    "output": "2c874d2316750c7c1f59f283dc4e50c118216253f3612b6dfeb7fc3f73028899"
+    "input": "e06ea682781c0ae60c1ae6d58c6957cb93fcc2c320dd8bcf5623b8d7f2fa599e",
+    "output": "2e2d5d4fac03628ea0ccc289509cf34f2172cab6d1c7f008bcf4f70c05ca946b"
   },
   "person--carpenter": {
-    "input": "abf0b6bb241cb41bd102a8a3845f0547d5bd593cc42cd4e9eafdf8d06649216b",
+    "input": "8f62494042ccdb1bcccdb852f33e1fbcedb4a3c0cc30c7c1da5eb0fafdd1a9d0",
     "output": "5d38a2d7f8f4f6726907e3138e083a9c693840f33f70f96e7b5002303eaa1a02"
   },
   "person--charter_trader": {
-    "input": "410db2c6303ae7afa3158067eaf26e38240b3eec1ae48f4ec881613e8aaf611d",
-    "output": "9d4570a69edeee3c58937e0a55924f76a9dc2bc2b8bc24882dd15bb6504e2df7"
+    "input": "906dc55562c9ee71aacf9c186ef6fbd133d0410570b8f5be8e87c1c035c9154e",
+    "output": "479989b528f08cf4d52cd2a2956f4ea32861c0dbc6f1b11534ce84816cdba385"
   },
   "person--citizen": {
-    "input": "51d9cabf1bc41df57a61a2e94e4f5c472ff6087d92b13bb910f6303e70eb408a",
-    "output": "8b5ec6d2c8bf9169a399ada8b4deab78dfc6d3b52e6fbfe8df34b22ee9fa4c05"
+    "input": "812278199a40bbd71088a4754d4f541fc800c8e6363e226e0244700204099dab",
+    "output": "2e2d5d4fac03628ea0ccc289509cf34f2172cab6d1c7f008bcf4f70c05ca946b"
   },
   "person--cleric": {
-    "input": "c77f468c4ef72419e1ed9680238966717339761e0211d4dee6f32e8716d72937",
+    "input": "7b92de6931256f155ec3204f98d4ced6566331115f0cf7d2393fbe9aef51ad7e",
     "output": "c28199a4605a3dae44de4a08d870fd8e40811ccd32606f87661e05af23b80c06"
   },
   "person--clerk": {
-    "input": "aeb801fa8ae2f90a1629f70cf14c0fda5ce44d4791326ee9db30c966b739f75c",
+    "input": "9d6cd631943b7cc462f10d4f23c458dc009ba743d24d145298d1a03c340fd758",
     "output": "a0b204dc130632c4f991a3031516ea4ed60489083fb189eb4e5c510808d54e11"
   },
   "person--cook": {
-    "input": "7813c2db63762bfe0f4f92cee9d1a1e2a0735f408730f1c7d965a9b02c8980d2",
+    "input": "b47c952cc41c9ce4755bfe2f2f5862356cefc7e2df57a502aa7c517493f5a9ff",
     "output": "d5d97e5cb8a064d9a268d7f9026d146c4a6ed79772bcb5b85f6cc9d7ae87ebb3"
   },
   "person--courier": {
-    "input": "ec23e853ce574d0c381baa38d132ca05cbffb449d25b68c478c48f2974d963fd",
+    "input": "95ce35ca5857e8f27bd60fc4dcfef716f09d493bd8b2e0a496131826a6fd8f77",
     "output": "9804b52db7673697e4a6f0cf50397827361d83959dc82d7f9f80be58faf802f1"
   },
   "person--engineer": {
-    "input": "1220ddeecb2a475d13b98fbf50fe90f62d505dc77d96bbebeaecb51840fd3ed6",
+    "input": "f39240fbbaf5ceeccce6c073911316a37a7acbe299b8681d5f41780ab6e1c8ae",
     "output": "d4bf4f3040f5e2a5ea15b6fb9ea0530429fc738838bcc1bf67822b1493f48ab3"
   },
   "person--explorer": {
-    "input": "16f077538a9a8340cdb042452a8186a24ec02e088f8b2db71a668d287dc4bc54",
+    "input": "5ddd4efdcb6d183d42fcce53da3258245ae1961f82b137b58156160ef4dbf4a7",
     "output": "0dece859d7f65db6a077cfd921d167b5673ab47a84bae1e6d4e3db6ed540ae92"
   },
   "person--farmer": {
-    "input": "5644f4ad9c4a6e8b0d848d8992245abb094847f6126327a827411521b983e1b9",
+    "input": "191bb46ea0f5742c19ca3bae2c72a1fd89c2bc6f67cfdddc1d93aefdff008d80",
     "output": "256c0a74d50fa5a546a255372b7b1d4ccd0958a5514a5168080c4a30b6a34ee3"
   },
   "person--fletcher": {
-    "input": "19a98a33be9c12dd8279cc944ee2da2d6a21dcfe45e598c67d68cd6d2ba26ff0",
+    "input": "9b42f718ffc2e02a37eec02ea8c6738fbd262a8e7f4a3f2a68f7e2ca163a9e93",
     "output": "18b5955901949c09e80ba9cc2ed7378e8c90506d57491e9dc94c5b4f2377bbbd"
   },
   "person--foreman": {
-    "input": "1bad541463e496cba4c9bda42a2343223c6417872089596d022e2bf7c2ab43e5",
+    "input": "cd0905f238cb4aa1f8ad56574048d4c872141d545504a8e4100a744511b8317d",
     "output": "9ddf023a5337611ec50cd849fab1bbac184234019b5d37c08f72a8b2cc878266"
   },
   "person--gardener": {
-    "input": "7fa8b0f3c36769c3c3ce17cbc3bb42ed3f6cb3604812555c3ffee93704fc0a33",
+    "input": "24d40b586319e9a14be1439f0aadde7b896ec561e12d4a2d23cb0317373997b5",
     "output": "ec0fd5fd5bcd0b034ecd47ebc2fcdbea088621bd4b8f6d7d781d78bb5db2a3df"
   },
   "person--guard": {
-    "input": "316dd1bfebb51872fd9f7142dce38947f2bde2384b0b2703698f8cdcd99cfc45",
-    "output": "c150cc12d475fa949dfb95da7c3515950b6040384412dd7572257b45bcd6856b"
+    "input": "52a29bf708e76b38feb61f67fb28c76a0744041ccad0f40c17cb65e371c6db13",
+    "output": "2e2d5d4fac03628ea0ccc289509cf34f2172cab6d1c7f008bcf4f70c05ca946b"
   },
   "person--healer": {
-    "input": "484fe7f1ce8a4c378931f16fcca248ff889d5317a59176e69909df2ae34609d8",
+    "input": "f4de4c6a48383a9304fe5b3d9b277b0cdff9137a6eeb2edd00c5f33003ca7cfd",
     "output": "3135267dbcef4bfa43cd38fb29980eecb87f34df87275a85acf0803bad3d4fe3"
   },
   "person--herbalist": {
-    "input": "087aa86098a74b851e0d2c51cf69a4b68935db5ad8f9be9809e04e4c3af9e82b",
+    "input": "8fc7443ea0cb07112081e2a3f55c7982ac01eb31067651541e4a5a9c6ec0a100",
     "output": "3631b8700aade09ba914c354a190cd85b0e274de3860511e427305d7c5769eb9"
   },
   "person--innkeeper": {
-    "input": "b59937256cc33b31d61bd8236c8294ce01ba708cc6da2e56cd0d29850c1ea5f5",
+    "input": "a78f7e1171094cdeee785e11ac5b646df71158367d67fcb91bf83c59f664e2ce",
     "output": "d8840fece1aea773f81bf906d7686a0e4546381346d968e352660daa5a35412e"
   },
   "person--librarian": {
-    "input": "e7868533ccf712726578c3f8e48251e4aeb2dd58eac6dea464b7ac1cda446a52",
+    "input": "ac18216bd07e85e4f40191d34bff237d7cc58f9f563cd066671b457a180ba0e3",
     "output": "2e2ad2c1252a5f8ef010118d2f30396b71144d2b7d337125a47225e9ced88d88"
   },
   "person--lumberjack": {
-    "input": "b89dc5454aaef1c340ebb68283d7d8a0e3a49ce4c3dde8e44b268ae07deeb08e",
+    "input": "dc794e5ce5684bb9c007743ef09aff2922311670cb158f461d330764228cfef3",
     "output": "77de2d7a5e01b6bcb6f2189673705dbbd98591567200dea991ca5ab98ed9bab6"
   },
   "person--mayor": {
-    "input": "5efd0ff9b051fd080031878eec745f6dceff24ab4472124f20483499f763ac96",
+    "input": "28b472df1a44ddf23cfbf95f17bc9c31faa22ef7e1a0c39a370b238b704af0a1",
     "output": "1ba8b1398d7b9c1a37f4f4f4a2893f654c13b45fe4caa3cb5372b9a695ba8312"
   },
   "person--miller": {
-    "input": "b392096d6d5cdd574b8145e173e3c84b2028ca5e35ebb39a6aa34b32fa378fa8",
+    "input": "d9dabed7f8fe5d80f3bcb4fff7e9e2c88c5766a16c0e684ae3fc5d6f759380a3",
     "output": "7189d10972d1b997b527ccb78b8737a5c81e872852858fc3232f328709bf3ba1"
   },
   "person--miner": {
-    "input": "1b2373d278b7f3fb007813c1640a87143ceb86a3b1cefb262927fd5e52037dde",
+    "input": "0473fc23918b7c9903f4063ed2e12566e9c9e2dec1017f5a93b3d856182521c3",
     "output": "d5ee1f16e26ecb3b5da34d6f49deb2734a69af2e6c784b87943bac65e0974773"
   },
   "person--petkeeper": {
-    "input": "34ab15516759928560cabb49a40bd42ef1b3c90049cc179a22bb95e1e7642b37",
+    "input": "a44be2d89c4fd9b9aa16b84eb330bbf3aa75d0db4d2b884ca11e9fc25b135c05",
     "output": "5f4d54af3c61d8dde608811db27d9fbdaf41db2cbb642113950284a93e0793fb"
   },
   "person--pioneer": {
-    "input": "2792d25b108fec177b0cbec455c4118c3213fe343110636dab5877be83de542a",
+    "input": "84b9cfa547f77de9b4f8d801df1276ea12e9b69387b0ef155753185a26c199ad",
     "output": "3695dd16e15df0a2a0deca1168f09f8ffb185339eccc7e6834cb6ef7903b35c1"
   },
   "person--quarry_operator": {
-    "input": "be3dfbc439fcab84fab9e01bf2ccc717a92f4f5482cee0cf0ada0b8164d28f7c",
+    "input": "741c56c60c6134c0142b6dda51d5080ec87901b11d823a5a2c30ad2990e795a8",
     "output": "9fc772b2f8d66219b0ff8d8e2afb459c6796dc408fe69a255f3c0e0b1987032b"
   },
   "person--quartermaster": {
-    "input": "b145d57d20b47e9910faaaa14056d40143c8e2100f54dda9fc9633fdcc52f8ec",
+    "input": "dd32e821a4b3d1d69fd4799df59de2f334a65691e5090387fff6478bfd7c6ded",
     "output": "40a0f2c6bd978edfdcfb1b3956b4722f42d41672f3848b4f5f9fe589c296aa41"
   },
   "person--raider": {
-    "input": "502bed4df36294feea15cff103951b4cdb13a057d967be2e793b3ad975b408dd",
+    "input": "884c1761bbabb6142412f09349e8eae5507ef509b7d18e9b935c12591c57c81d",
     "output": "ae0b99ed3d5f8650c34403703c95ef7935395ef03ee44e31743a5fd5460d6d85"
   },
   "person--rancher": {
-    "input": "925a5b410228bc491522113337da21799cd73440a425cea5aef82f0ef8dfc438",
+    "input": "87dc2ded0e5f9b281a5a991e2d676383827dcd1610e253e839ae8483d40ffbd5",
     "output": "f994eee76ccb495d312bae197fbbc43f517d6fcb3e5cfd5bba4d3304da1bb50e"
   },
   "person--ranger": {
-    "input": "f8ee67f5cdcff05649fd384aae903dd40e58579bb1eb9c451e022d7935a74e13",
+    "input": "715d2e8adf524137023c75ccb6fb397a2868671b0da05c7dc541a246361d1339",
     "output": "2b62ebe338d1e76039b3f5e0751e8be4afc6ce13a44338a78fa19ce614168905"
   },
   "person--repairer": {
-    "input": "2fffee4d9f781ab7bb1fdaeeba12985a73995d91d56fdb8f02ec3349ff957cd0",
+    "input": "436a4d6f80ea4389759f4f7bab5f71a523356b47630b32eb11fafc28d15f2c8e",
     "output": "b55ba7647dc81f29d7d43a89bf31d587d9a91468c2b67596c792c7a8b8d3dfcb"
   },
   "person--road_builder": {
-    "input": "2f6aa8b6784e9ada06acac5a758ab5fbae0de429431dde8cd98ad65a5e5c9ae9",
+    "input": "a630165bb0d11226194a5bc0ed90923b12c2ff9909631f3cba9e83d9ac0325ba",
     "output": "ceca2ddf4180a91ec7d62fc842366ef0ecb34f62f8583de601afde864fb49a78"
   },
   "person--settler": {
-    "input": "134ced00278b78d5095d622a1b7df83cb80c3000acc5050e430a25d6c59233f8",
+    "input": "a670fff9ea5aa440f6828b84739ae20edba88a8c2bb51d188db2b4e07ec40f98",
     "output": "9d495dff27e7e1f1bef0423a59646dc9ade385df2086456ddfded3838da7250c"
   },
   "person--stablehand": {
-    "input": "0b53877af8050c8ef013b31e8a9fbbd023e472bd3bc7e5b010cf88cfefc97bb4",
+    "input": "ae9e954bc2851cd4eaccf30893c6262089b7803ac076d37c5fc0d35f3cd1aa72",
     "output": "52c7fa909bc3ef2603b2ae7d2af5fa1abf9a0c374330c36ab5771bd91209e43b"
   },
   "person--storekeeper": {
-    "input": "4fc7741bbb9009c7c07324a8c4abd22fe7c5312f57ac21f19a776fdcbe5f717a",
+    "input": "136bbbfddf5564970f2a8a526dd327e86706e0f65ff800952fc8342adc54d010",
     "output": "9a0da960ccaf04327e21e93620d97ca06ece88b936e2ba5d7f70cfeba1102d90"
   },
   "person--tailor": {
-    "input": "7e29960eea3572169ae07f807613aa9d132cb720caa2ef1b50b22fef99d0348c",
+    "input": "bfa90f87a1de7c0c7e3a92cb0c44f9a22b936476d67220850253bcceb4257606",
     "output": "3200ae56b0509f68cef5180605d244c859345237cda5cb025ccb6f08eeb6c414"
   },
   "person--teacher": {
-    "input": "81122af5607305c53871046867f3e886e123f3b0816fa52dd1d2983b0044b0fb",
+    "input": "d1230b793ac04d0dff27663fff428c4d1805a13d890675761f06170e3076d4d0",
     "output": "3b14cf6983a5bdcc044ebf02ffa3af0c1194299bb99b28dde56f94c660143709"
   },
   "person--town_guard": {
-    "input": "199e9c752476c4ef40f4861ba597827aeab94c71d3dafc58a1f9b6a379067391",
+    "input": "feb105ded6c19d979d0478130d0ea8940fd160c10424fd11954c3d0b544cfc8c",
     "output": "9cfc38b8eb5e682dd620185c77f737dde664556a5b9a2de896ad4b2d69b37ce7"
   },
   "person--trader": {
-    "input": "6aa128fc5b7636c24a316b793c8de8013c854395b59a7dc0fcd19c6bf605c54d",
+    "input": "f9898e80b06ff8173d3d8354bcbe9cbc777c8345bf66080a948745e9dd383b75",
     "output": "49ede6ad288ae6a9a0d509a0a09722099e14c4900d5d8ab67d9906e53764f2d5"
   },
   "person--worker": {
-    "input": "99a4ff6eb3de3395f9db878237ef9adec7cd5f2d053750f63d63af60d5256ea7",
-    "output": "89f49784e277be1c8d743e3ebfa0d2590c99f562d52b5b63466030ad12b307f3"
+    "input": "109b589583dbc8826944a32143e4f8cced4e8b235c8dbf2f21f072b2257ea3df",
+    "output": "2e2d5d4fac03628ea0ccc289509cf34f2172cab6d1c7f008bcf4f70c05ca946b"
   },
   "pet_store--pet_gallery": {
-    "input": "43a790362c5a52a1906d7e57249bae3543e239c8be731adb1a53c2a0cbcdc3fc",
+    "input": "611a101b0578e69ad65a2007f2bdf208e2d6eda9fcaf38ad39232fbcd72e8c21",
     "output": "8dccc98a1093e34b5a000f1f97937001773f83a6c98c2be677781b97e7b373fb"
   },
   "post_office--postal_cottage": {
-    "input": "d3cd5ae86d4bb7e4bb77af3d99a168959909a1fffd467c2270f9edd74e01af7d",
+    "input": "7921f18353b6bd8a5af4c7a5c4dfbefb3ce9458ce18643dadff0373ac667ec4b",
     "output": "885babb52f4715f7ec19368ab49bfddad7c985b1c9e8be7aedec159770dd78ec"
   },
   "repair--workshop": {
-    "input": "ad8a239bb45e9c17a61625e7cf98a0a53eb56e1548dffcaede4ed1dacf3a70ed",
+    "input": "330ff639ecec320658bc3c7dfe012a15c0fd7673950a36bb2c196865bf661717",
     "output": "4d203bdf04f8fea3eb7216b1645431b4ac18abde5e9f0ea4a3b2d24a0f6508ec"
   },
   "restaurant--bistro": {
-    "input": "69a20fa99929665b1c8e11bd1fdb1d2d9438eecae955ee1151a09d5f3909c6fa",
+    "input": "999321d04c0d361ccee5ec96582d4e9e6ac60e6ddb949b35bd49c333c0ad52ba",
     "output": "d6fcc62b5cc5a25b4bd357723caf355918f1115bae3dbb706c04242c79812700"
   },
   "room--alchemy_lab": {
-    "input": "831d1b645f4d9edb9e14cdbe2a3a6d16df4836733502ed7810a89ccf2836b3ed",
+    "input": "3831c22b0f38aaa9832ecb242f0a0b21e5d1cc4878155b8aae48106c61b4f650",
     "output": "ae9bc36d23bb0e3ab085f0cfa2537217ae8f070303b79b9be613418d1faf8552"
   },
   "room--art_studio": {
-    "input": "df3fad759842b42c9cfed252d4a4cb98b8d4a9573637cc76068917564fdcde74",
+    "input": "9e360461caec58427f9c31c692ef41db5a4111f8c4dfaed75aaa36d3d77ea1ac",
     "output": "e12d2493721432a4dea9f9da2ade8bf77577eb1c92948eaf33e6217517e787b0"
   },
   "room--banquet_hall": {
-    "input": "618aa2c7841c90d25906962789b074c608a970860143ca10733a4c0e3543abc8",
+    "input": "67fb69817bea83757d864d5ed461b0b289a0f1217caf5a1a12524bd815a4ca12",
     "output": "2484a02400ecc051c92ddc2217cc756e1b96144efcacb4e723d26fd6a61e30ae"
   },
   "room--bathroom": {
-    "input": "c9fb13725800f9ab299f968775eb26353ad129885be2d71c32d5c2f33028ba9a",
+    "input": "34ff496c091273780291baf614b61a1cb3f35098788694b7eb9cf5550aa9f39f",
     "output": "1157995adfee2e9680bb77b15c3b56806ba0d24ba1f6312bb01d46b45720c1e6"
   },
   "room--bedroom": {
-    "input": "442e0ac48c9d81dfd1686135269f4641ca27640ce40097950ea7a6ba63370966",
+    "input": "1343ba634747a063c210a589a6c42bb966f06935d1c0008d3e87690667209580",
     "output": "70e2353a6e133ac046a8597b9422158bb86a69ccca8b232b9b4c20fefb757d96"
   },
   "room--boot_room": {
-    "input": "dc1f518a68b520c4bd6f575da0d05de3fb0c4e87ba8e77f079204b944463ede1",
+    "input": "f0fc2233e6b35b43d63df155460ae02c355624adf0b7da18b319a529f27f54f2",
     "output": "43a29c5c467959ecdfd29b4acde294a01a93dcfa3ec5b5f92cff4223b2127583"
   },
   "room--breakfast_room": {
-    "input": "57ba130bd78fd28527292bfebe923f2dd2c9a5f1c83d5f191c01ce8200719199",
+    "input": "ad5b0536f42fe1957daf87135aeda4f19f756544afe8680b84a6d241d5c7cf02",
     "output": "88451c804bb90de45c0ed723937ba705eb836335193753aa44dc0f08671fb833"
   },
   "room--butlers_pantry": {
-    "input": "b092033646e80462b58aba6fd9ed65417c0c7056d3d560aa28efe0732eeb99b2",
+    "input": "0a31dfaabc6e588fb8498db1274347c7d6540e4f28f032a42477e0edd97b8999",
     "output": "ade218aa93c28fb6fd84b4318467bbf66b7c4da9213ade2a614046682b33d5dd"
   },
   "room--carpentry_workshop": {
-    "input": "d5bbad581cbfe5c876076d4cfc4123d79c0413324900435d19e663acfa6675af",
+    "input": "ac6fcd7834ec733c4eeeb7170ccbcba2f618b889be4bfa5c454747420530beb3",
     "output": "14080c79b48f30f1fad74e36e977e3d434e3097b3db232a4d95b45ed5f4b820f"
   },
   "room--cartography_studio": {
-    "input": "6d87d852742b07120bb11ea0e02cb44af788febf3ec82ee13ed6748ee9988814",
+    "input": "a87a884c6e969d2240958bcf7ac6793ed2ed4573b3b463f9b421c7e2dc58e92d",
     "output": "f518a2420c38f5dea17ca250c17083c85b4fb3ebd4a6939d7aed1d2eb91e1500"
   },
   "room--cistern_room": {
-    "input": "d64ce86d8f1ac0cc19ea5f7535ccb48ab2a1f0c6a24db33abf88d828d95e8cd0",
+    "input": "a7b128cf106722ba307fa7dd914d1dfb9b232519c2e5d581bea094b09bcee194",
     "output": "ad7a009a2a47d8b7dd671f61fe49a106bd4a1e2cb02a64be6aec3109dde8b09a"
   },
   "room--cloakroom": {
-    "input": "cfb0aced6f2dabb4c86bb0411f2d8b4c772aede6ad902bcbe2f56f61a0ac5b66",
+    "input": "c73f8303753b79984ed02972937a0773be6bf134ddf0df9ce95b9ceba76e1c84",
     "output": "5ff864130185828bcf28ea02c0004ebff61da5451df08c1b0008567cbdd989af"
   },
   "room--cold_store": {
-    "input": "5fb4c4fa9860162d3d5b66988c815e6c505187334b43291a9cd27079d239bebc",
+    "input": "95eb461136f18d3bb72c0119c37345497e45eb5ac5decb580e6f819bf6d6923e",
     "output": "427339cedad6e0224d11486b32cb0fcc1f74984ce5da297a4ec5d42c16f2e012"
   },
   "room--conservatory": {
-    "input": "e843e773c53e44c717711db29e26bf36ffc4c63f3950a01718a1b1c300f78771",
+    "input": "c99373776b5666876869c6fbc2975dad14c57bc795580dcd9400610fb25c73fd",
     "output": "bfe41f8b10b96087c0353a85c4d68014331e0e5945be7ddce9e8e2e0387f9d75"
   },
   "room--dining_room": {
-    "input": "818a2742e9c068d98a12232fd1f8c086a810c2b8563cda4ef729eac5ec9eb24d",
+    "input": "ec7aa0d28f059ba1d4aebd8d62bc722fff84765bebe954ee3c05fff48742ba98",
     "output": "199e03e6053149178e2656c1e8817a5f61eb19ec980339705c7294e45ebe67d1"
   },
   "room--dispatch_room": {
-    "input": "54cf78f814a651ff39d54f88e739d09df86838391f7172db37eb51632f8309ed",
+    "input": "69e21f7db304d843f85b29656acfdc860d36ccdacb761e3ec4a9d98657b22eb2",
     "output": "36849b865f3e2c408f96531c430b3400435fdb23bf1fbd80d7f50658476841bb"
   },
   "room--dressing_room": {
-    "input": "20760453cf54683399a5edad65ce6cfd4ec483b96fa0a2f5dc51edead58c3ea2",
+    "input": "7e04c88448c4b46e1425c0b1933e025ab5531776de8a0ba3414254f9f7100e53",
     "output": "8fe1761e78ee79cc323b9487ba717cf4b971ea4f32087033f3649ab861b74506"
   },
   "room--enchanting_study": {
-    "input": "67ffd0411c3a475097f31a88e36879ffabe449beb3320ea15ca58cf616868dfc",
+    "input": "550bd8e3401917e0fca96d54f62d13825bd7cca17ccf9fbfaab657533d46a208",
     "output": "9ebbc4688c799ec3a201b79ba1144db2f44bf4e36da73633c4c746dab7dcf868"
   },
   "room--family_lounge": {
-    "input": "b6a597d6d1bd87835ad2e7754f1248c4a99459853f770b95c4ff63eb0aebbcf6",
+    "input": "91b066cc6980b3c07d75a06f1fe6356b3a9771a919f9bf5cec4d4482e91ff655",
     "output": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
   },
   "room--first_aid_room": {
-    "input": "b9db0fb607645195e49fc39dc9ed1c563851132d175142191bdd1c67c360e088",
+    "input": "0dac6cf756efd34f35eff5678b701125b0b24f834bca78325a4ce8ba9d7d7723",
     "output": "9eed4aed4a945d6b77872be15c4ad80896e15882d29df0e57d57a1ce99e03a69"
   },
   "room--foyer": {
-    "input": "df4369ec37223fb95f3debc8c18d0f0a24f83c124066c1277f7d6fef0ca26f98",
+    "input": "4471a71f4cd3b6029643da119e2d83f4669c466d90acb7c4c15600c9830c5ebe",
     "output": "88451c804bb90de45c0ed723937ba705eb836335193753aa44dc0f08671fb833"
   },
   "room--furnace_room": {
-    "input": "a2e3b16e7327fc968d1cee7730154ba25dc09f17dc3784f1e884b90b06636253",
+    "input": "fb317186954e465778fed131d229219a21510c730f40d8b93aed87a2a82f4942",
     "output": "622805d28721a7d7f59a294ef0dc1a7ae8f654029052ea0d577d3a5da24fb05d"
   },
   "room--game_room": {
-    "input": "f989e27f214a8942afab387e859fd31615d7f5a0e2efadf285e2fd0ccf7e6474",
+    "input": "36cbdf443ed58da95454fa9741d3d5923f26155d2036e1cb22c48335fb70c1b7",
     "output": "ac5469d967d4528b14281d7a36575f955fbf62ebeb3e70264feaa0ffbaa9ca7e"
   },
   "room--guard_break_room": {
-    "input": "c116734d9f534eef90be281fa6f8218b98403be8d793c6e53c702218ced7727d",
+    "input": "d84d98e4bbf7caf3e81eec7529d0e631422702ed212e27f9f47a8c30529c1338",
     "output": "199e03e6053149178e2656c1e8817a5f61eb19ec980339705c7294e45ebe67d1"
   },
   "room--guest_bedroom": {
-    "input": "4d6ff7d22c894685d1cc190f54fa817f6dbc4d7d17efbb683f5422575f4320e1",
+    "input": "f1ca5cd4052dc284c14309e4602172ac91a213bb1ecf9e3e3e5f883808ae0232",
     "output": "07b559d0aa96a3949a5c5e5f72130304a2380364d530861a29b076766d5125a3"
   },
   "room--guest_lounge": {
-    "input": "f5e4bd628c79879db26042701d707d9a8db916b952039011a1a46e998711bc07",
+    "input": "105f16fe13dde9303536df97fe85e7ad324420f4b2767411f3330a612d0ebb9e",
     "output": "6597a3e7884369f90bdf488f4bab83d9fc8fa6ef7221225201dd8f691f926a0b"
   },
   "room--infirmary": {
-    "input": "b151b246f1f1f76a396cc723c5f23f23201b7ae809dbae789ba695d32d5805d0",
+    "input": "65b1c7955771a21aca648ba5e115c2a7b4f6b2b8da6fd21770fbe79a828fb23e",
     "output": "7ed25ccc7e8186f31a0c431c806ec89dee4b0904ea4c0763558c4d649643da00"
   },
   "room--kitchen": {
-    "input": "72b341d1f0ee2dfa2efa92cd21272584d705e8a83e8155c7c4822892949666ad",
+    "input": "d16440f108f6678081cada0162698a74c5a645765f58450953b097fcdf661d50",
     "output": "ea85cbdb44c947203b7d1dea799078a895d033f9d8679955143ef23471167db6"
   },
   "room--laundry": {
-    "input": "7ba7e40261e5ef80447c69885ba01e9ca3b371d4acf03891c0bd97f8f2bdace3",
+    "input": "eba25f1b64309214197591833819ada26426372fc7c552868be3e00868f4c9a2",
     "output": "bae69c50eda0f8ffe912c2c6b5a75d91b2490234385cec3e09a7f3f8c467c8cd"
   },
   "room--library": {
-    "input": "1af611134d78dc0d2582318a7695f0a8e97d47f2829ded178cfb2e71eb6e90a0",
+    "input": "bc4d84ae581f780cfae2c7b7a1ada4d20bfbdde7bd49e9c2aa5706a91485fba0",
     "output": "1752479fda7c66b53185252a92e9b4687daa23dd268a6fede3df3b06cf27b930"
   },
   "room--linen_closet": {
-    "input": "90d8ec72a422e0a5cc923fd5b55f74b0879a4856dab586e765dd92b8031d5a40",
+    "input": "a4ad2e64309df4f2b1ca6439a07325fbc82b5c6acee04879c8df511810ed611a",
     "output": "81518c42f63a0763438cb9ce2908d492179d882de02334dcfef8eab65d15420a"
   },
   "room--living_kitchen": {
-    "input": "a1caa414dbeb359fccc55997206e6139c64385197f3a79fba1a401d9630c4abb",
+    "input": "1f5af15d97e5c158d2ed228876bf3a29c3a0035c6a2cd6048fece85a36710699",
     "output": "82ea0e05d8332619f54073353be000647ea0eb41f132f44e3a49b98ed596833c"
   },
   "room--living_room": {
-    "input": "7e5ac8839d68d8e6b7af481b4f1cc9baf3ec1017114c40d4dc3922ba325b004f",
+    "input": "0c70b7d809e4ec7d0b13a933b87f28d9ef368545b06ddda1337a2bd65715aa52",
     "output": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
   },
   "room--map_room": {
-    "input": "b50729e4d3b72c09f62206323fbb799701c48f52802590d3d98446c629c18945",
+    "input": "a5fb967507b51fb28943fc29309fb6cc59640e9adcdad2d620a3dfc4c4a18027",
     "output": "9c21a3c98847ef7ea1e7d948745f168004dd4cf019f11843e8959c39bc5443a7"
   },
   "room--master_bedroom": {
-    "input": "b6b2b82cca45dab6074f506b99655432457d48c17c02cde3983a0dea7a3339a4",
+    "input": "243f7552ab86e43ca181feacda1151210b358aed1566add199975fb6489b264a",
     "output": "80caa0dcafc1ff37a58a67876e4232c3d6ce25c7bbadab8f7ed6f406f436cd30"
   },
   "room--meditation_room": {
-    "input": "c2ce9adde1f8fc627bbcfd7ad30c5abf8d1b1bc7639fdebc1838a1beaab3b0c7",
+    "input": "56b6d40d34cdda9be82cdc611d73102a33562d9aef354dcb60aed7f9bf547138",
     "output": "a5897fcef8cb066c259842f09fd5bf5fa983f78e9762e4b0e0126789f5c4b7d9"
   },
   "room--mudroom": {
-    "input": "cb8949e65aa363b155a46b037a31aebdd785ca5d921212346e9dc4ba76ed59fc",
+    "input": "137c0b590cdae59690aec19c7f7507ce8467d93ebafa2dbe74deaebc2d1c1986",
     "output": "a19a5857c257bbfae6151cc1bc4ae11680fa017e06bf9ae543cb3a8c8ea6090c"
   },
   "room--music_room": {
-    "input": "bcb6616e04281342883ba799e7b99eee4b8ca8960e7ce67160f961888d8dea18",
+    "input": "ac46225e7398bcd444932ac277b5279bbf6a00a9f7d1a0ddee438592585733b4",
     "output": "53a52e3c5dc07183f6e57aac0d40a39cfc21108e81e1af12e3e9715a85e84a09"
   },
   "room--nursery": {
-    "input": "fb7491633d2f4a1376d651c65d602cb8068c53fef9f1ebf985fbc329d5a4ba34",
+    "input": "23d20c1b9db7f10dbc45622546e31aca7e74e6754b33486020d57d7cf559bbce",
     "output": "9cfdec36b075825d73f9b94671354da6f26f3932d53562af643aed696f704f15"
   },
   "room--pantry": {
-    "input": "6fb3847ef8e7c10fbe9f7408c36c98db617097d04f2f9f5b280e3cf9f98a522e",
+    "input": "c32cb36d54bdf900c7bce40dc9ecf10d96aaf9acdf3ecf81a75ba6bc286bd2d7",
     "output": "6ad47724b457d0cf0a2f9ea0cff56d0fad94221b863bd996efd6554967ccf7c9"
   },
   "room--playroom": {
-    "input": "ce5350054aad48966df0a4587d809726d939803fc596787704745b45bdcfe897",
+    "input": "e9156d25c4d7d018cd84d686305534e287b6fe55bb610fd214d34a49ff426e4a",
     "output": "a9a3191003a90a4d2f22b064dbc48fbc6c9345d2eee87721d7154b1f6239929f"
   },
   "room--pottery_studio": {
-    "input": "987f230c1558b2d9e6cce1043afd8f144d7e88e3f9b8502e59c68d7b6215512f",
+    "input": "a9ea8c3329b86024a9cca6c1e87343d158d244783d8f3286d9569fbe1fea268a",
     "output": "cbb2c4ed450fb3873259c72da79cab53931fcdccc0edfb06a1c64a6a95e778f3"
   },
   "room--practice_room": {
-    "input": "6f9df986ef186d764432e8a252195b98369f0c62259bd9f66bc994bf14ab184f",
+    "input": "fe4efd570e463aa793ebe64b72201a01daca7f49d8d8fb4e2d8a6fd91ff1ddff",
     "output": "9dd7ce292a720aca96960d8e508bad9d936156ab0ce289765d5a689631656fb1"
   },
   "room--preserves_room": {
-    "input": "bbb25ffdd9df2bb65d424495476e3966c920efedf8029cd17b90d06e7162020b",
+    "input": "8e53cb94e955bcf7a3cdbe7ca86cffdda1cf1c1829ea699147ffde9384b6a2e5",
     "output": "f74f99e4a83395675687662dea573ddc74ff44d1898632d457cc8edf7c92f6ca"
   },
   "room--private_chapel": {
-    "input": "351c481f855ade2595d6df2ee19a75aafbcd43980cdb28f9a7576a62399de4bf",
+    "input": "d975c434fd895f3fe1481078f04493d911391def03b6c139ff6476ce6be2b45e",
     "output": "5ba610ae5886797f26ad5f62751ba23b0d1a7c87958f61975a4f1230b1233001"
   },
   "room--private_sitting_room": {
-    "input": "f52d94de6de5f5a86e4d64b41493ba7a10e612710ac8b6386df1a00c1e4a99e8",
+    "input": "69eaeb1ddfd29ae0e8fb96408ea1e593db3a1917c8c48e72794af219b30fcb12",
     "output": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
   },
   "room--pump_room": {
-    "input": "27df8de084b56ee156e470eb4505278f1a3dd02fb851c5d565c4c214c006d0a0",
+    "input": "31264809b693a398d1ace4d2445b5f18dcd4720c9a99e7de62c4c26828fbe33e",
     "output": "689d7ddb78086698e2cebcd2e06ad08d170e0dea19893b5bbb8adc391990556f"
   },
   "room--reading_nook": {
-    "input": "39f0117d3c99916f153c4911d7aad8c71d2458ce5564dbc45b57a7c5c385377a",
+    "input": "d8572146a58b7dcfc32cf77315ade2501a3c2c087f6656987729d34cae2c2cf7",
     "output": "c783c7692dc8c255794a2779bdf280614e78894b47b2d8236ae056f1ec300f28"
   },
   "room--root_cellar": {
-    "input": "8984db34b23ff21bf791f2d64b65b2b5f9f2acef4bd980d71e7a9bab4768da13",
+    "input": "8cc6b6df31db8f7731c79c6f1256a8cc4065da94f5fefd1f89c93c8ccb6e24b3",
     "output": "3c17b5acff667081c6110a15fd38e699e725e0dcbb8698f91e17cd17def3ded4"
   },
   "room--scullery": {
-    "input": "e0fc730c24f57a86ec28476571f34134227649f8168a8c29e5611cedd6c55a75",
+    "input": "2da8bb9c15f2799d54f772c75e78d40c431d05f057449266dfdd5186fa1e9742",
     "output": "17c724aaebe5aa58071b4debc40fdc1092f33281fcf09835cec05501c7778765"
   },
   "room--sculpture_gallery": {
-    "input": "2c1c57cfe6b70b6536ac968174b7d0cfee27595e77823113bf9a658bda0db242",
+    "input": "7d9d6d726edb7d6704bdb0dd9705233cfaf8774efa6a680f2cee38d070feaa3c",
     "output": "24c38cf7cbbf9afe227e0aa28f9bf475b8600bfe3198a6032f6364e60065ec43"
   },
   "room--servants_hall": {
-    "input": "6ee2ce3964d1b4e4b4460b5abab6cdbb3c1115507b53053cbb3b23758427a451",
+    "input": "0213ff970b12fc4b5f81d00c53e5db3a9ad4430993a31c6177cd08790a05e12d",
     "output": "ecf493fa6f590914249f09212fd476b2ef6dd2c4c8c21ad3597460b9fae8a1d4"
   },
   "room--sitting_room": {
-    "input": "06e6a7b1f5319195a463cffedf057a996261c17983eab8d4867380d6e1727519",
+    "input": "5726841581b0d85c19cdede1e1119af63fcab61d68afe03002c2d8cafd945b48",
     "output": "8d96dbf5fe177d1105e76e9886fd62f55ba5f8462d3ac44af46d252f52d9b57f"
   },
   "room--smithing_workshop": {
-    "input": "fc2ea282cee98a81ceb00c3aa3fb624479011958e7c50222b6e197cc4f076f03",
+    "input": "a6882fb1f4e710d351bed94646f2bea9d4dde520c5862523c048e13301b589f1",
     "output": "14ab3c7f6a69025b77f451183b043c3b3445bd3a0a1dfcc4f0dc41534e1f734e"
   },
   "room--storage_room": {
-    "input": "504d9459b186d6bd5f271c143e3592acd82289139ec34f74649a40e54e8349f2",
+    "input": "279b485aa7e2cc3735f83d565bcda7d2d2cc24a75cf4b2d8f9425bb35f43f0a0",
     "output": "408d00fa2297157ace93ce6128eeba489333f591e279045f50b1d9e78257da2e"
   },
   "room--study": {
-    "input": "042d0745c562463b6fcdcc902703a03b3b41219505352910b4bff64882d381df",
+    "input": "05234e5cfd7598a0b1107d08cbaa14b82fbe8a74014c485edfdaee2ac5fdbf80",
     "output": "5eef3e6a6b3f8dad1d5a1f01c3e828e8e0388184c3dc78a750777b6ecf8e314c"
   },
   "room--sunroom": {
-    "input": "c20069a220c90c9e249839cf1ccdae2c25a5b1c8d09feb16530da547f03dde08",
+    "input": "2ab1663ce2977e4c200a4c3c10ecb5c889c58c3291727c1785c711c11b61972a",
     "output": "ea1be7e459b0f5b152de2a2a33c923f323e84a6718f8913c7c4dbd6a0ca61066"
   },
   "room--tea_room": {
-    "input": "c8f72707b4e18a837557c874d3eb9e36d79ae4762d322df0c8f45fb0607612ae",
+    "input": "87ec506878fbff65f259e7a4755f8742a97116e365f408157b81f64a3bad2734",
     "output": "6537f07c4b96204460f22b3e0da3e7df0eb6ddf202ef03d158bb27d3bce9c3ed"
   },
   "room--trophy_room": {
-    "input": "754780edb7e3d9fca228476aa1cc5994be10962aa402ed9ea0cca25f55f07be1",
+    "input": "2017b299e3d639a7841b1afe7151e97205d728f8c5d8644e676eed7bef38fef8",
     "output": "1aa4cd7742dce5e3c1b5b37a760fae70a17b3e0476cc234daa7f0de76e248d49"
   },
   "room--utility_closet": {
-    "input": "da1abb2ddf1ca6ab686e2fe302d1289347fabc5c21901de26211e602830d75bb",
+    "input": "6549af3e2f762084dc46d05ecfb3204d26f77bc098076220c929fab680a0c0f4",
     "output": "20e06ecf90044100a8858922f27780f1ee2d446d6579e1e594efc344dc9992a2"
   },
   "room--walk_in_wardrobe": {
-    "input": "8fdc023f9324e3b879f16464a5349dbfc72bd0897710af299c3db3db0ca3c9b7",
+    "input": "9949ce1876e98132347416b1ad3b548804745195ba81e9218c225d48349b40a1",
     "output": "6c14e50c9314061f51f23cb2acc3a440125086df35993aa6162b2a41a69ee891"
   },
   "room--washroom": {
-    "input": "c287f10bb6e8ceffb5f55924ee872f0e228d8b765c5bbd59b9b110b30c9d8188",
+    "input": "c681695f3dbda97724cd9404c6965a19d71b45b6c7036bbc7afb451aebda1c82",
     "output": "280a0707fb6342d82a8b1f7a00fd1048932b9763f59873dfb2753e65efc28bef"
   },
   "room--weaving_room": {
-    "input": "e1cf6ba84d483968001149bc76581295a9f652a581c4bdc24a95e511860c2f0a",
+    "input": "7fa1262501e4fa77c1587725449da3e20a944bd159b64948859753130faa62bf",
     "output": "0025978bcd58a32d246af3533639b03d922de3d30b676bf6ef160192c97271bb"
   },
   "room--wine_cellar": {
-    "input": "e6ec6caaa30fc3fd422fc32955d83be4be199e3d6f290beb983ed70279e5267f",
+    "input": "a29628c3b55302efa00c54e04744a07c9b5e791f233b9ad706376af039fe5718",
     "output": "f74f99e4a83395675687662dea573ddc74ff44d1898632d457cc8edf7c92f6ca"
   },
   "room--writing_room": {
-    "input": "7556058c6fda6bc23a6a91bf5919f71d194c08ecc95928bfa376c3661b80fdc3",
+    "input": "670290692ad96e7c1882e03f850e299a6e7e801eaf0f95968e5be98355395342",
     "output": "5eef3e6a6b3f8dad1d5a1f01c3e828e8e0388184c3dc78a750777b6ecf8e314c"
   },
   "sawmill--timber_yard": {
-    "input": "8856203768026e01f01848b28073dc291fc1edc83d3056be4516311919d73106",
+    "input": "09c4730bacb6bb0c79e4869a9162b40a00caf4e527cd76a3b8261cfc249ccaa3",
     "output": "407df1b11b4ceefd8f6012b4a277339cf2c0f2d3abf254dd3f1bdd63d1e25aa1"
   },
   "scene--caravan": {
-    "input": "cdcfbd799abad9fe3df8aa4c48e9a9438c4664e7bb1455b08c8495ae873d3982",
-    "output": "baf3635f7541ba171ac04d482e4843efe83b09763de8a0d5810d7dab0e4fba0e"
+    "input": "d9c90df434725ee265e8922f5a6897e71816b728407a4a81f1f8945968ecdce1",
+    "output": "abab86e0ec7017072dad8545fea95234b67ee751eadce5b8bb05510b5034c0dd"
   },
   "scene--infrastructure": {
-    "input": "63f7515f41c704731a750a09f62a59fe23e42f64a6340e8164d6b586530bd36e",
+    "input": "bed5f91c4916aa7bfa1333965e218f95bdc003ec2d2beab8c54c23e63d0091e4",
     "output": "75ede7b219771d4bf184f26fa83ef8eb6be00d4bd8cb35c8900fb1f709cebd0c"
   },
   "scene--pillager-caravan": {
-    "input": "16f1824b4828f0008a0b9cd95e9a515082a0aaeb1c98f9cd02be8e46a2069324",
-    "output": "4ef37aaecbd51ad00b9b452b750c75cb61a32932841e76fa5e15afdc249d21a5"
+    "input": "03b96be3cbefa0ffcfc3839857fb061c7fb8f05451c741ad5c480904bedfdb19",
+    "output": "6fa3d0d1595dc9c17205d5b4799f5d77a1b4a771b4515c4282b397faa5dd22ad"
   },
   "scene--quarry": {
-    "input": "594905d06a3d427a02b4d3b5a5cb5597ae251a95fbacba6b814157f208341462",
-    "output": "869848945e4877b3fa19e077f4dd4e2f5243d1b2ca5d4e52e976aec40e4e7633"
+    "input": "53dfb09c6ef21f60a6385689c9dbac968e1b663172206027b37d80f0b0e7a945",
+    "output": "b960d5a668d059bd2d42a5abdaa406d218ad2f2764b95ded7f525138e2e9fcc8"
+  },
+  "scene--supply-flow": {
+    "input": "c93974f66b91e7c59202fb8f63b86b26c0af382040948b547c293791ce9dd23f",
+    "output": "6467afc762e6ca29046091b5e895ff9d6b7dd13067d72ef266e614f65960c15e"
   },
   "scene--village": {
-    "input": "1788b90c1963533bf65167137a662573c71739969d6ca1d6662649bc848c3783",
+    "input": "14e65c314857067cc7368d6ed9bd27128d187478b8863607bae4d9e62dc8ef2f",
     "output": "8a5fb7fef487a020837754be334094ef3543145d01d5b07a876697deb579a93c"
   },
   "school--schoolhouse": {
-    "input": "738612a8bd8d793443c41c577fcd7f124d2dd2d64b86c4b0ebc1cb945a92cc78",
+    "input": "e3a4c5a4bff949b504daa29a52b25f94fde9c1c6d39b7f73528788118f165e61",
     "output": "24105e84a3fb1e68ddc4a548e0146ed0b0647274eb43e793b84323af1a1c6aed"
   },
   "shed--tool_shed": {
-    "input": "faf88776bc61ab4c30402cda63aa3d9cb4143e939a208e1674dbe2d0f002c92e",
+    "input": "db73283129c4206bff3dc9d269ff2648272b098dcb3bc90c9d67cc9d7447735f",
     "output": "69c82a8a9e16c0b0b6a873029a6880fc3caf24d5e4333c71b19f39fc928d131f"
   },
   "spire--wizard": {
-    "input": "3d038746e68749d904866a6d84db5cc803225e8e78c7dc9715705340bee873a3",
+    "input": "923f733535afedf07330eeb4a9d092f745c362f2bd3b27a9e8e79ad8e283409a",
     "output": "d9d3c7f8fef5326d1ddabe18c7f0eb0820bcadb30671ae2fb46bad497b1279ef"
   },
   "stable--pony_barn": {
-    "input": "d777ad193ad0a3f54925533df44ce71402f5b8563d20d6f8840ccecbc36255a0",
+    "input": "8468c895f6836b21ca3d4d19a5533a12d7425c2c5713f59b57940871c946968c",
     "output": "e73f2be58718e77a1206062e24f5eae3c7421745bf146c98b6574a456e4f3151"
   },
   "streetscape--beacon": {
-    "input": "264c05d4fbba9a29910c3c9c15539d89d1226b2d5b0081ac73520e4115035be9",
-    "output": "80caa54975332966e4e3bc70b848b66b875400304186548b6cea73c87077c66e"
+    "input": "6b23e2a1607da3fb317372b3e03a48587665c8c7edcbd961999920cf34c8c3b5",
+    "output": "5c652a73e465393dc5cc91ad1fdb9d8a146c1ed7249d7f5489ad3b7553886729"
   },
   "streetscape--bench": {
-    "input": "481de65ab4fe4bc3e2ad23b86ec0bf05f6f0e0920c8bf39d03bd6847dcb107ca",
-    "output": "23eeb421e8cc976dfb8730fd74dbfdfbc3156da6d342bb28835e6086ab1bcddd"
+    "input": "8cbebc145e0bbed602e77303bc9e9ebb86693c952cdcc41b3fae5263e3299e37",
+    "output": "41c8cbe279863ed659e1dfac9b65fec207cf860405d9c0e03c39eb382d3d4776"
   },
   "streetscape--cairn": {
-    "input": "3cf465592e43000bd6fefd4fc9df84c9327dde31a601287ed62e1d3e7766c883",
-    "output": "0f2933536d82ed88f006550b6b2a66c22a2e15d1adffadc4abd7a78d9187b350"
+    "input": "ddd806133dcad0604e922670390231a6e7bfc9297c18dd80d2f87c01072199f8",
+    "output": "683df13217374ea97d4b56318ce7cdebb4a11eb700a1230f43dfa8d2bbd97c3a"
   },
   "streetscape--cart": {
-    "input": "7adccafe8bcd01c4450c40d0eb47f363a0430f8701e9ab921a36a41d631abdbb",
-    "output": "7b64b4041706f4eccb778a2db759a275d040ee05897c03cc0988407abb12c24d"
+    "input": "735a408d96016ea5099123e500f2f77b25f8c779c43e9412041ffac407ebe9a5",
+    "output": "d64b150444a6f03c5cc4cdebd13eadf10987b833853cbe9e33a021a4140b367e"
   },
   "streetscape--crook": {
-    "input": "b2e0d8735cfe18b4ed486ae860a040b0db614ad4b0f99086a6ea0102452ae3a2",
-    "output": "f2f063087271c38a8d68063704c833aaa398212703b0873f38cd2900fe4677ac"
+    "input": "40d2006254a241e43b2ed42f697ea153f10828bff8e4a03e3ce4f984c22bca63",
+    "output": "6a188eb8695173a7fe8a0045abc65374a949333d684b41066ae0c6294850388c"
   },
   "streetscape--garden": {
-    "input": "183d78ee0a7fd5964718dba1b7de10f4d34aca5acb2aaf6b64073db4a5f72fe0",
-    "output": "c91752abb3c3287f1de43ab7cd551d8c324330411d45a44f69775b45f3761dfa"
+    "input": "afbba186c1a461e1cad585097b14cc424cd6063a1417aa81850e48352d8486dd",
+    "output": "c6fbd6a98a98f73a77f5dbb3df20f04f829815b2e3d035b6750fd5b8327d97b9"
   },
   "streetscape--noticeboard": {
-    "input": "87191af147bf2dbda26ee2623244666fdd375c0d60ca75a16ade99cdda613291",
-    "output": "155cd846fde2e64068c8a6f12e37fb670a9c080b7188b82f5efd6e14ea6e2b71"
+    "input": "2517578a0057b4d9c802ef3edf13019a507f04ccd320fb637727e2fe6a8bccb6",
+    "output": "031ccfd9539eaf503078da18d2a01ccf2bc236202f6b29e1a836d292932c1dab"
   },
   "streetscape--pagoda": {
-    "input": "a7326ebc69433f5936fd4c756cc2f7a6fea4c9cad297f5ca49f7d9ea1705aef4",
-    "output": "74d4a23ea7a0caab32017ff9111cf015359af1d478a521a69f600d07b638de29"
+    "input": "a3ce4290c401099363048e23c076bd225a8c40aa1d882187f78a4e94226a09c7",
+    "output": "09ad357ff1ad8ce1c7548539c42e3472341415677dcf9d17694b607f5982e98c"
   },
   "streetscape--pennant": {
-    "input": "4decb12a841cdc10d9d5e99eb0a00d0442de7ac71d982af6fe01f0c0850a89fb",
-    "output": "90ec807bcfcc39ee5331b5df101309125de427cfa213a6d84f10d659c2beb948"
+    "input": "7e60693f0a2f7a8fb85bd6ae6ec47c924c68fabfbbb9d7febe94b5773d46a981",
+    "output": "34934f4698b8993575de348acba549637c0e8aad377373ece241ab79d402dc5d"
   },
   "streetscape--pillager": {
-    "input": "6587a43c003ec223819a5b061a1a37213ed160df63f71509df5a449c1a675e10",
+    "input": "e984b24b96d3fa8736d6492d3865b82e69770cf6389bb11756e0eaa8be63e6fc",
     "output": "6a3a212b24c807ec0068ebf6d6089d547c3a0e3b1199fe62300d0487312fb979"
   },
   "streetscape--trellis": {
-    "input": "a92decc32c123018c34b63521c865a3af7c01aca01177b4016e295cd7b8a5571",
-    "output": "b9095d5a71be54f256ef4beb52e571606d525a3fb21cd86552b86baefa9f5622"
+    "input": "f2d063ddc3500db07671cdd0bfb2a901f389f22a02d171bf5e7b9d07628aaa92",
+    "output": "eb7a1ac1a59a9f5179f4f394aa2a9d64a627036d8f362cd7976149094ee7910a"
   },
   "streetscape--trough": {
-    "input": "52b68eba2d9b097f0e06f694f3ac99d3161c71111f99aca1032878b32dec322c",
-    "output": "05a45d66fd5d98f7d617b8328aa71473970ad4e8a5287508f746ec74fe752371"
+    "input": "3a0e9cd5f000012f6a9d0e322c723136ab5cab78a835d9172f6daa6e1171aef0",
+    "output": "85d2aa2d56f71d1aacd63a3a8282e01ce0c836a04f7fb06f341bfa77f90c7f9c"
   },
   "streetscape--twins": {
-    "input": "1fe446327978c1b2facf855a638bb07e0b59e3d85f1ff4a2994e838c525a5a00",
-    "output": "504f44208f66d7619bd27f56539b7f58007f967cd98e2230ef15a37332fd55a4"
+    "input": "4e9924a6d0085d2d32a9f82976204f4aba8f69f550ce8d9096ecbc83085f5e3b",
+    "output": "72dda95c8a1e0152782bdfc5fc9b2f38a7ffe69c26a98a6f7c2e14d51e963d3e"
   },
   "survival_vault--seed_vault": {
-    "input": "331b2e7708254770853c7905328a33618eec91ac43dc862340af5303b7254e1a",
+    "input": "51e2e8c46ff311f88005ff140251347922a2580d1a62be9f77777a88147baaa5",
     "output": "e4fea64c892e24c894a2064bde24ab475fc379f57fc17f70c63e4e1a5a4da901"
   },
   "tailor--workshop": {
-    "input": "93126af07cd6d9be23dfe3e44e0ba67bd7c61cf76d13596a54a1d526d4972f5d",
+    "input": "ec51ef07c46b6682516834dedd32bc9a90074d88e357be43c2504049c84ddb1d",
     "output": "e66ff86d387894c79b200fbc335509d0cb3aa7c0639fc044bc1f036db5827bdd"
   },
   "tavern--taproom": {
-    "input": "cb110bb49e3558adb3ffa9e8029a446976b6d9c93263cba43bc423d27c28977c",
+    "input": "cba8177a9a53685e85148c5ef6277abb5b5940926c056f991db6f3082a90598d",
     "output": "1de71a32c622b153e9fb5bf894a66b72f64a59921683210a2af3e752b3362b24"
   },
   "town_hall--council_hall": {
-    "input": "892399c8041fd1cd0b954239bee958aad973dad81a1748041b575465488f02a0",
+    "input": "c5f3d13c0d069b6095cbd16a1017215846e765cbe3e7c3741b8029e1591a69fd",
     "output": "17b830a7cf9d668c0b10303a69a2c22d9a94b3409537dc90b3f28ab5c00f0e33"
   },
   "town_square--bell": {
-    "input": "5a7d933d37995a3f93908010145630f25e763881725af39e82604dd0bf2280b2",
+    "input": "a4c619e05bccb91af2a4ebeb514d5dd635aab378f220b8db0ae3d67cb887434c",
     "output": "9347a81734e65a463cbefb3c9650bc2f2be4200ab335b42f06a117f8e04aab70"
   },
   "trader--stall": {
-    "input": "7527ce27c8e954ad7635461f8e9bd8f25edb7cb5bdd592225ed124f5edcf16f0",
+    "input": "664cd7cd1d4bcdf4c5765127439978dabb58fd63148d4328509ca898b1bfc1e1",
     "output": "26c48af0fa36c650fa17a93bcfb513be61c24cea821e68dd213af1d5e7219055"
   },
   "tree": {
-    "input": "b71c3a3030d844c9eb4b305cd378be577406c27ebd890c8af724a14528e98b94",
+    "input": "55cd022ce0dc2807c0ca408507b80806f240d9218f7877e743d2b65cffad971f",
     "output": "a7ea098893e40deaf45f8b626cee75808506069dcb8b2fd2fc300fc384ba2610"
   },
   "wall--palisade": {
-    "input": "4dbcc3e6fbc1150591efe1531234198663638cdcbd1696c8772f5f40a753a67d",
+    "input": "3af611ba165a6586f979f630c92283e150d27c29ae55dd0a1631e9072deddf65",
     "output": "e5d9e01ec481add9bea1c0e1c9095ae4425f4882b0de6a900591e2c236631aa9"
   },
   "well--open": {
-    "input": "d2195a6884ff4485f1eed7953baac59f1fe18855a63ec055ec458fe0cc57d8db",
+    "input": "86a2024b2cf9f3c478212449f2c8c1b2ce6eec80cca73ed28f896869e8509ccb",
     "output": "e323bd67c02cfa08d97f5b7a181d0e3299684150849d26926211876c7ccc60b9"
   },
   "windmill--post_mill": {
-    "input": "2d72dd859abafdffa41afe274abab8d5dbcde54967b2bfb0ad48caa287a6aaab",
+    "input": "b556577582695eb0d42d1eb3f2f9a28f800264a0b32b536cf453b6f936b4b55f",
     "output": "fd11e45040601af412244199f32937f0073dc5b17f14618eb82d4ecc4b1e222e"
   }
 }

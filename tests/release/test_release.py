@@ -227,6 +227,20 @@ class ReleaseTests(unittest.TestCase):
         with ZipFile(f.output / ('LivingVillages-Field-Guide-' + VERSION + '.zip')) as z:
             self.assertIn('LivingVillages-Field-Guide/appendices.css', z.namelist())
 
+    def test_offline_insignia_requires_the_exact_worker_png(self):
+        import base64
+        source = next((ROOT / "packs/living_villages_rp/textures/entity/workers").glob("*.png"))
+        png = source.read_bytes()
+        pack = {"pack": [{"path": source.relative_to(ROOT).as_posix(), "hash": release.sha256(png)}]}
+        def link(url):
+            release.validate_offline_links({"index.html": b'<image href="' + url + b'"/>'}, pack)
+        prefix = b"data:image/png;base64,"
+        link(prefix + base64.b64encode(png))
+        for bad in [prefix + base64.b64encode(png + b"extra"), prefix + b"bad!",
+                    b"data:text/html;base64,SGk=", b"assets/missing.png"]:
+            with self.subTest(url=bad[:25]), self.assertRaises(ValueError):
+                link(bad)
+
     def test_hidden_guide_settings_are_not_published(self):
         f = self.fixture; folder = f.inputs / 'living-villages-guide'
         hidden = folder / 'guidebook/.openai/hosting.json'; hidden.parent.mkdir(); hidden.write_text('{}')

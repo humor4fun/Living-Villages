@@ -211,7 +211,7 @@ class WebSocket:
             fragmented = True
 
     def rpc(self, method, params):
-        require(method in {'initialize', 'thread/read', 'thread/turns/list', 'thread/resume', 'turn/start'}, 'method outside allowlist')
+        require(method in {'initialize', 'thread/read', 'thread/turns/list', 'thread/resume', 'turn/start', 'thread/archive'}, 'method outside allowlist')
         self.serial += 1
         request = self.serial
         self.send({'id': request, 'method': method, 'params': params})
@@ -286,6 +286,62 @@ def terminal_turn(ws, target, expected, *, failed_only=False):
 def verify_binding(args, target, ws):
     require(selected(args.root, args.registry, args.worker) == target, 'ownership changed during status check')
     require(trusted_socket(ws.path) == ws.identity, 'socket changed before mutation')
+
+
+def archive_authorization(args):
+    """Archive has no message and cannot implicitly become a start/queue action."""
+    require(args.authorized_manager and args.authorization and args.authorization.strip() and
+            len(args.authorization) <= 512 and args.operation,
+            'archive requires explicit human manager authorization and fresh operation UUID')
+    owners.owner_id(args.operation)
+    require(args.exclusive_control, 'archive requires exclusive sender/executor control')
+    owners.owner_id(args.expected_terminal_turn)
+    require(type(args.expected_completed_at) is int and args.expected_completed_at > 0,
+            'archive requires --expected-completed-at positive integer')
+    require(args.message_file is None, 'archive does not accept a message')
+
+
+def archive_snapshot(ws, target):
+    reply = ws.rpc('thread/read', {'threadId': target['thread_id'], 'includeTurns': False})
+    result = thread_snapshot(reply, target)
+    require(reply['thread']['status'] in ({'type': 'idle'}, {'type': 'notLoaded'}),
+            'archive requires exact idle or positively completed not-loaded runtime')
+    return result
+
+
+def archive_completed(args, target, ws, first):
+    """Once-only archive under the existing worker lock; never resume or retry."""
+    archive_authorization(args)
+    operation = owners.owner_id(args.operation)
+    expected = {'id': owners.owner_id(args.expected_terminal_turn), 'status': 'completed',
+                'completedAt': args.expected_completed_at}
+    with ledger(target, operation) as (save, receipt_path):
+        receipt = {'version': 1, 'operation': operation, 'action': 'archive',
+                   'worker': target['worker'], 'thread_id': target['thread_id'], 'cwd': target['cwd'],
+                   'authorization': args.authorization, 'terminal_turn': expected,
+                   'outcome': 'not-sent', 'completed_work': False, 'time': time.time()}
+        save(receipt)
+        try:
+            # Repeated exact metadata/state/binding checks remain under the shared lock.
+            # An external executor cannot be locked by this daemon: exclusivity is essential.
+            for _ in range(2):
+                verify_binding(args, target, ws)
+                require(archive_snapshot(ws, target) == first, 'worker changed before archive')
+                require(terminal_turn(ws, target, expected['id']) == expected,
+                        'archive requires exact newest completed turn UUID and timestamp')
+            require(target['thread_id'] not in ws.observed,
+                    'selected worker activity observed; no archive sent')
+            verify_binding(args, target, ws)
+            receipt.update(outcome='ambiguous', stage='archive')
+            save(receipt)
+            reply = ws.rpc('thread/archive', {'threadId': target['thread_id']})
+            require(type(reply) is dict and reply == {}, 'archive requires empty acknowledgement; no retry')
+            receipt.update(outcome='archived', archive_acknowledged=True)
+            save(receipt)
+        except BaseException:
+            save(receipt)
+            raise
+        return {**receipt, 'receipt_path': receipt_path}
 
 
 def failed_runtime(ws, target):
@@ -465,7 +521,7 @@ def mutate(args, target, ws, first):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['status', 'queue', 'start', 'resume-start', 'recover-failed-start'], nargs='?', default='status')
+    parser.add_argument('action', choices=['status', 'queue', 'start', 'resume-start', 'recover-failed-start', 'archive'], nargs='?', default='status')
     parser.add_argument('--root', type=Path, default=Path.cwd())
     parser.add_argument('--registry', type=Path, required=True)
     parser.add_argument('--worker', required=True, help='exact key in repository workers registry')
@@ -476,21 +532,27 @@ def main(argv=None):
     parser.add_argument('--exclusive-control', action='store_true', help='attest no competing sender/executor can act on this worker during invocation')
     parser.add_argument('--operation', help='new UUID; existing receipts are never retried')
     parser.add_argument('--message-file', type=Path)
-    parser.add_argument('--expected-terminal-turn', help='exact newest terminal turn UUID for resume-start or recover-failed-start (failed only)')
+    parser.add_argument('--expected-terminal-turn', help='exact newest terminal turn UUID for recovery or archive (completed only)')
+    parser.add_argument('--expected-completed-at', type=int, help='archive only: exact positive newest completedAt timestamp')
     args = parser.parse_args(argv)
     ws = None
     try:
         if args.action == 'status':
             require(not any([args.authorized_manager, args.authorization, args.exclusive_control, args.operation, args.message_file,
-                             args.expected_terminal_turn]),
+                             args.expected_terminal_turn, args.expected_completed_at is not None]),
                     'status does not accept mutation options')
+        elif args.action == 'archive':
+            archive_authorization(args)
         else:
+            require(args.expected_completed_at is None, 'completion timestamp is only valid for archive')
             require(args.authorized_manager and args.authorization and args.operation and args.message_file,
                     'explicit manager authorization and message required')
         target = selected(args.root, args.registry, args.worker)
         ws = WebSocket(args.socket, args.timeout)
-        first = snapshot(ws, target, failed_recovery=args.action == 'recover-failed-start')
-        result = first if args.action == 'status' else mutate(args, target, ws, first)
+        first = (archive_snapshot(ws, target) if args.action == 'archive' else
+                 snapshot(ws, target, failed_recovery=args.action == 'recover-failed-start'))
+        result = (first if args.action == 'status' else archive_completed(args, target, ws, first)
+                  if args.action == 'archive' else mutate(args, target, ws, first))
         print(json.dumps(result, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:

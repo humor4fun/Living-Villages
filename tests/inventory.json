@@ -160,6 +160,10 @@
     "weight": 1
   },
   {
+    "path": "tests/bathhouse.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/role-catalog.test.js",
     "weight": 1
   },
@@ -268,6 +272,10 @@
     "weight": 1
   },
   {
+    "path": "tests/bakery.test.js",
+    "weight": 1
+  },
+  {
     "path": "tests/hostile-sites.test.js",
     "weight": 1
   },
@@ -289,6 +297,90 @@
   },
   {
     "path": "tests/gardener.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer-report.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/explorer-motion.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/household-pantry.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/miller.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/herbalist.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/herbalist-guide.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/tailor.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/clerk.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/clerk-reports.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-controls.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-barriers.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-vessels.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-commission.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-native-probe.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-native-payments.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-ui.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-requests.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/moat-runtime.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/rancher-policy.test.js",
+    "weight": 1
+  },
+  {
+    "path": "tests/rancher-native.test.js",
     "weight": 1
   }
 ]

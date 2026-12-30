@@ -12,6 +12,13 @@ public final class ServiceOrders {
           + " This order will not replay.";
   public static final Set<String> TERMINAL = Set.of("completed", "cancelled", "paused");
 
+  static boolean blocksDuty(JsonObject order, boolean configuredFarmer) {
+    String state = order.get("state").getAsString();
+    // Paused delivery is an unresolved handoff for a configured field owner.
+    // Do not let crop production alter its source while inspection is pending.
+    return !TERMINAL.contains(state) || configuredFarmer && state.equals("paused");
+  }
+
   public record Plan(int slot, Runnable commit, boolean durable, Runnable attend) {
     public Plan(int slot, Runnable commit, boolean durable) { this(slot, commit, durable, () -> {}); }
     public Plan(int slot, Runnable commit) {
@@ -48,6 +55,7 @@ public final class ServiceOrders {
   public static JsonObject validate(JsonObject o) {
     if (o == null) throw new IllegalArgumentException("Missing service order");
     integer(o, "version", 1, 2);
+    if(o.has("service")&&o.get("service").getAsString().equals(TailorRecipe.ID)){TailorRecipe.design(o);if(o.has("delivery"))TailorDelivery.require(o.getAsJsonObject("delivery"));}
     if(o.has("gardenDemand")&&(!o.get("gardenDemand").isJsonPrimitive()||!o.getAsJsonPrimitive("gardenDemand").isBoolean()))throw new IllegalArgumentException("Invalid garden demand marker");
     integer(o, "slot", 0, 53);
     integer(o, "progress", 0, 2);
@@ -61,7 +69,11 @@ public final class ServiceOrders {
         || !Set.of("queued", "waiting", "working", "prepared", "completed", "cancelled", "paused")
             .contains(text(o, "state")))
       throw new IllegalArgumentException("Unsupported service order; saved record preserved");
+    if(o.has("customer") && text(o,"customer").length()>64)throw new IllegalArgumentException("Invalid service customer");
     for (String key : Set.of("village", "staff", "role", "service", "reason")) text(o, key);
+    if(o.get("service").getAsString().equals(BakerRecipe.MILL))for(String key:Set.of("seedReserve","grainReserve","flourTarget"))MillerPlan.count(o,key,key.equals("flourTarget")?64:16);
+    if(text(o,"service").equals(ClerkRecipe.ID))ClerkRecipe.lines(text(o,"id"),text(o,"clerkText"));
+
     return o;
   }
 
@@ -84,6 +96,7 @@ public final class ServiceOrders {
         NativeCatalog.index()
             .getAsJsonObject("services")
             .getAsJsonObject(o.get("service").getAsString());
+    if(o.get("service").getAsString().equals(ClerkRecipe.ID)){definition=new JsonObject();definition.addProperty("version",1);definition.addProperty("steps",2);}
     if (definition == null
         || definition.get("version").getAsLong() != o.get("definition").getAsLong())
       return write(o, save, "paused", "Service definition unavailable; supplies untouched");
@@ -96,7 +109,7 @@ public final class ServiceOrders {
       if (state.equals("waiting") && o.get("reason").getAsString().equals(reason)) return o;
       return write(o, save, "waiting", reason);
     }
-    if (o.get("service").getAsString().equals(BakerRecipe.ID)) {
+    if (o.get("service").getAsString().equals(TailorRecipe.ID) || BakerRecipe.service(o.get("service").getAsString()) || HerbalRecipe.supports(o.get("service").getAsString())) {
       var reserved = o.deepCopy();reserved.addProperty("outputSlot", plan.slot());save.accept(reserved);o=reserved;
       try { plan.attend().run(); } catch (IllegalArgumentException ex) { return write(o, save, "waiting", ex.getMessage()); }
     }

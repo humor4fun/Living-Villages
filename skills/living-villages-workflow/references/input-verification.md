@@ -135,3 +135,12 @@ publication. Focused offline checks:
 python3 -m unittest discover -s tools/workflow/tests -p test_capture_inputs.py
 python3 -m unittest discover -s tools/workflow/tests -p test_verify_inputs.py
 ```
+
+## Native host metadata
+
+For the separately qualified seventh original-eleven host comparison, see
+[host metadata](../../../tools/workflow/HOST_METADATA.md). Its provisional tracked
+verifier requires both approved policy and legacy snapshot hashes, preserves all
+eleven targets and readable non-executable Gradle, and provides no slot or runtime
+approval. Keep existing feature guards and all raw/ZIP inventories unchanged until
+the new verifier is fully qualified, reviewed and merged.

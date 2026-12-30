@@ -17,6 +17,8 @@ public final class LivingVillages implements ModInitializer {
     ClearingAfterimage.initialize();
     ClearingStoreAdmission.initialize();
     ClearingProtection.initialize();
+    MoatWorld.initialize();
+    NativeMoats.initialize();
     VillageBlocks.initialize();
     VillageEntities.initialize();
     PumpPackets.initialize();
@@ -30,6 +32,8 @@ public final class LivingVillages implements ModInitializer {
     GraveService.initialize();
     RouteNativeCustody.initialize();
     PublicSpaces.initialize();
+    RancherService.initialize();
+    PantryRecovery.initialize();
     WorkerEngine.initialize();
     NativeHostileSites.initialize();
     LOGGER.info("Living Villages Java preview loaded for Minecraft 1.21.1");
