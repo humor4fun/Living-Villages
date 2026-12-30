@@ -12,6 +12,20 @@ function scene(key,w,d,theme){if(sources.get(key)?.theme!==theme.id)throw Error(
 function lamp(id,palette,level=2){return {blocks:postBlocks({design:id,palette,origin:{x:0,y:0,z:0},rotation:0,level}).map(b=>({...b.at,type:b.type,states:b.states}))};}
 export function* showcaseModels(){
  yield supplyFlowModel(sources.get('scene--supply-flow'));
+ // Match the ground, viewpoint and worker position so the widths read at the same scale.
+ const plains=sourceTheme('plains'),[path,paving]=pavingMaterials(themePalette(plains));
+ for(const [key,role,halfWidth,surface] of [['scene--explorer-trail','explorer',0,path],['scene--builder-road','road_builder',1,paving]]){
+  const route=scene(key,7,7,plains);
+  for(let z=0;z<7;z++)for(let x=0;x<7;x++){
+   route.set(x,0,z,Math.abs(x-3)<=halfWidth?surface:plains.ground);
+  }
+  route.entities.push({kind:'resident',role,biome:plains.id,position:[1.5,1,3.5]});
+  if(role==='road_builder'){
+   route.set(5,1,4,paving);
+   route.set(5,1,5,'oak_log');
+  }
+  yield route.finish();
+ }
  for(const t of RENDER_THEMES){const p=blueprint('cottage','parlor',themePalette(t),0,3);yield {...sources.get('biome--'+t.id),width:p.width,depth:p.depth,height:p.height,blocks:p.blocks.filter(b=>b.type!=='minecraft:air').map(b=>[b.x,b.y,b.z,b.type,b.states??{}])};}
  // Fit the complete furnishing, including its native footing, rather than a
  // surrounding presentation lawn. The rasterizer frames all emitted faces.
