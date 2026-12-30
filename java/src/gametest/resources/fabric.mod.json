@@ -22,10 +22,12 @@
       "com.humor4fun.livingvillages.QuarryGameTests",
       "com.humor4fun.livingvillages.StorekeeperGameTests",
       "com.humor4fun.livingvillages.FarmerGameTests",
+      "com.humor4fun.livingvillages.MinerGameTests",
       "com.humor4fun.livingvillages.BakerGameTests",
       "com.humor4fun.livingvillages.PumpTierGameTests",
       "com.humor4fun.livingvillages.HostileSitesGameTests",
       "com.humor4fun.livingvillages.PublicSpaceGameTests",
+      "com.humor4fun.livingvillages.LumberjackGameTests",
       "com.humor4fun.livingvillages.GardenerGameTests",
       "com.humor4fun.livingvillages.ClerkGameTests",
       "com.humor4fun.livingvillages.BathhouseGameTests",
@@ -39,7 +41,8 @@
       "com.humor4fun.livingvillages.MoatGameTests",
       "com.humor4fun.livingvillages.MoatNativeTransactionGameTests",
       "com.humor4fun.livingvillages.MoatRecoveryGameTests",
-      "com.humor4fun.livingvillages.RancherGameTests"
+      "com.humor4fun.livingvillages.RancherGameTests",
+      "com.humor4fun.livingvillages.CaravanGameTests"
     ]
   },
   "depends": {

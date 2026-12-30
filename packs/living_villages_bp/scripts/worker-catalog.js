@@ -22,17 +22,22 @@ export const COMBAT=new Set(["town_guard","caravan_guard","ranger","raider"]);
 export const toolTier=id=>({wooden:1,stone:2,iron:3,diamond:4,netherite:5,golden:1})[id?.replace("minecraft:","").split("_")[0]]??0;
 const stone=new Set(["stone","cobblestone","granite","diorite","andesite","deepslate","cobbled_deepslate","tuff","calcite","netherrack","end_stone","sandstone","red_sandstone"]);
 export function miningTool(type){
- const id=type.replace("minecraft:","");
+ if(typeof type!=="string"||!type.startsWith("minecraft:"))return null;
+ const id=type.slice(10);
  if(["dirt","grass_block","coarse_dirt","rooted_dirt","gravel","sand","red_sand","clay","snow_block","mud"].includes(id))return {kind:"shovel",tier:1};
- if(stone.has(id))return {kind:"pickaxe",tier:1};
- const ore=id.replace(/^deepslate_/,"");
+ if(stone.has(id)||["tuff","calcite","sandstone","red_sandstone"].includes(id))return {kind:"pickaxe",tier:1};
+ const ore=id.replace(/^lit_/,"").replace(/^deepslate_/,"");
  if(["coal_ore","nether_quartz_ore","nether_gold_ore"].includes(ore))return {kind:"pickaxe",tier:1};
  if(["iron_ore","copper_ore","lapis_ore"].includes(ore))return {kind:"pickaxe",tier:2};
  if(["gold_ore","redstone_ore","lit_redstone_ore","diamond_ore","emerald_ore"].includes(ore))return {kind:"pickaxe",tier:3};
  if(["obsidian","crying_obsidian","ancient_debris"].includes(ore))return {kind:"pickaxe",tier:4};
  return null;
 }
-export function suitableTool(type,item){const need=miningTool(type);return !!need && item?.typeId?.endsWith("_"+need.kind) && toolTier(item.typeId)>=need.tier;}
+export function suitableTool(type,item){
+ const need=miningTool(type);
+ return !!need&&/^minecraft:(?:wooden|golden|stone|iron|diamond|netherite)_(?:pickaxe|shovel)$/.test(item?.typeId)
+  &&item.typeId.endsWith('_'+need.kind)&&toolTier(item.typeId)>=need.tier;
+}
 export function mineRoute(origin,pattern="branch",count=48){
  const path=[];let p={...origin};const add=(x,y,z)=>{if(path.length>=count||p.y+y< -58)return false;p={x:p.x+x,y:p.y+y,z:p.z+z};path.push({...p});return true;};
  for(let n=0;n<8;n++)if(!add(1,-1,0))return path;

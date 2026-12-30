@@ -29,7 +29,19 @@ public final class PublicSpaces {
   private static final Set<String> DESIGNS = Set.of("crook", "twins", "pagoda", "beacon", "pennant",
       "garden", "bench", "cart", "noticeboard", "trough", "cairn", "trellis");
 
+  /** Malformed saved origins must never be interpreted as coordinates at zero. */
+  static boolean positioned(JsonObject building) {
+    for (String axis : new String[] {"x", "y", "z"}) {
+      var value = building.get(axis);
+      if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) return false;
+      try { value.getAsBigDecimal().intValueExact(); }
+      catch (ArithmeticException | NumberFormatException invalid) { return false; }
+    }
+    return true;
+  }
+
   static String identity(JsonObject town, JsonObject building) {
+    if (!positioned(building)) throw new IllegalArgumentException("Building origin missing or invalid; preserve saved record");
     return town.get("id").getAsString() + ":" + SettlementRuntime.pos(building).asLong();
   }
 
@@ -139,14 +151,15 @@ public final class PublicSpaces {
     var used = new HashSet<String>();
     var state = SettlementState.get(w);
     for (var t : state.towns) for (var b : t.getAsJsonObject().getAsJsonArray("completed"))
-      if (b.getAsJsonObject().has("name")) used.add(b.getAsJsonObject().get("name").getAsString());
+      if (b.isJsonObject() && b.getAsJsonObject().has("name") && !b.getAsJsonObject().get("name").isJsonNull()) used.add(b.getAsJsonObject().get("name").getAsString());
     boolean changed = false;
     for (var t : state.towns) {
       var town = t.getAsJsonObject();
       int i = 0;
       for (var e : town.getAsJsonArray("completed")) {
+        if (!e.isJsonObject()) continue;
         var b = e.getAsJsonObject(); i++;
-        if (b.has("name")) continue;
+        if (b.has("name") || !positioned(b)) continue;
         int n = Math.floorMod(identity(town, b).hashCode(), 9999) + 1;
         String name;
         do { name = "Amber Willow Hall " + n++; } while (used.contains(name));
@@ -765,8 +778,13 @@ public final class PublicSpaces {
       var entries = new ArrayList<JsonObject[]>();
       for (var te : SettlementState.get(w).towns) {
         var t = te.getAsJsonObject(); if (NativeFactions.defeated(t)) continue;
-        for (var be : t.getAsJsonArray("completed"))
+        for (var be : t.getAsJsonArray("completed")) {
+          if (!be.isJsonObject() || !positioned(be.getAsJsonObject())) {
+            LivingVillages.LOGGER.warn("Public maintenance paused for invalid building origin in settlement {}", t.get("id"));
+            continue;
+          }
           if (w.isChunkLoaded(SettlementRuntime.pos(be.getAsJsonObject()))) entries.add(new JsonObject[]{t,be.getAsJsonObject()});
+        }
       }
       if (entries.isEmpty()) return;
       int cursor = PLAQUE_CURSOR.getOrDefault(w,0);

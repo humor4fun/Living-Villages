@@ -16,7 +16,9 @@ public abstract class IllagerFactionMixin {
       at = @At("HEAD"),
       cancellable = true)
   private void livingVillages$canTarget(LivingEntity other, CallbackInfoReturnable<Boolean> cir) {
-    if (other instanceof WorkerEntity worker && worker.hostile()) cir.setReturnValue(false);
+    if (other instanceof com.humor4fun.livingvillages.CaravanCrewEntity
+        || other instanceof com.humor4fun.livingvillages.CaravanPackEntity
+        || other instanceof WorkerEntity worker && worker.hostile()) cir.setReturnValue(false);
   }
 
   @Inject(method = "isTeammate", at = @At("HEAD"), cancellable = true)

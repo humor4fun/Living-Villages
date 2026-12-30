@@ -1031,6 +1031,61 @@ public class RouteGameTests implements FabricGameTest {
   }
 
   @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
+  public void roadInspectionsFavorObservedDamageAndRotate(TestContext c) {
+    var w = c.getWorld();
+    var p = c.getAbsolutePos(new BlockPos(3, 3, 3));
+    ground(c,p,4);
+    var town = town(c,p);
+    var first = person(c,town,p,"road_builder");
+    var second = person(c,town,p.south(3),"road_builder");
+    var quiet = road(c,town,first,p);
+    var busy = road(c,town,second,p.south(3));
+    first.pack().setStack(0,new ItemStack(Items.COBBLESTONE,3));
+    second.pack().setStack(0,new ItemStack(Items.COBBLESTONE,3));
+    WorkerRoutes.pave(w,first,quiet,p,0,false);
+    WorkerRoutes.pave(w,second,busy,p.south(3),0,false);
+    quiet.addProperty("ready",true);
+    busy.addProperty("ready",true);
+    var actor = person(c,town,p.south(3),"miner");
+    var routes = List.of(quiet,busy);
+    RoadPatrol.observe(w,first,routes);
+    RoadPatrol.observe(w,first,routes);
+    c.assertTrue(!busy.has("traffic"), "Standing still cannot report a pass");
+    var cell=p.south(3).down();
+    w.setBlockState(cell, Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+    w.setBlockState(p.down(), Blocks.AIR.getDefaultState(), Block.FORCE_STATE);
+    RoadPatrol.inspect(w,quiet);
+    RoadPatrol.inspect(w,busy);
+    c.assertTrue(quiet.has("damageAt") && busy.has("damageAt"),"Loaded receipts locate both breaks");
+    actor.refreshPositionAndAngles(cell.getX()+1.5, p.getY(), cell.getZ()+.5, 0, 0);
+    RoadPatrol.observeAt(w, first, routes, w.getTime()+20);
+    c.assertEquals(RoadPatrol.count(busy,"traffic"),1,"Walking to the next saved cell earns a pass");
+    var restored = JsonParser.parseString(busy.toString()).getAsJsonObject();
+    var options = List.of(quiet,restored);
+    c.assertTrue(RoadPatrol.choose(options,0,true)==restored,"Busy damage gets first inspection");
+    c.assertTrue(RoadPatrol.choose(options,3,true)==quiet,"Quiet damage receives a protected turn");
+    c.assertTrue(RoadPatrol.choose(options,0,false)==quiet,"Rotating order respects the player's choice");
+    var order = RoadPatrol.dispatch(w,town,first,quiet);
+    c.assertTrue(order==busy,"Assigned crew goes to the busiest damaged order first");
+    var concurrent = RoadPatrol.dispatch(w,town,second,busy);
+    c.assertTrue(concurrent==quiet,"A second builder takes the open order");
+    var repairer = first;
+    repairer.refreshPositionAndAngles(cell.getX()+.5, p.getY(), cell.getZ()+.5, 0, 0);
+    fails(c,()->WorkerRoutes.audit(w,repairer,busy),"ordinary cobblestone");
+    c.assertTrue(w.getBlockState(cell).isAir(),"Unfunded damage waits");
+    repairer.pack().setStack(0,new ItemStack(Items.COBBLESTONE,2));
+    WorkerRoutes.audit(w,repairer,busy);
+    c.assertTrue(w.getBlockState(cell).isOf(Blocks.DIRT_PATH),"Crew restores its paid missing floor");
+    c.assertEquals(NativeInventories.count(repairer.pack(),Items.COBBLESTONE),1,"One missing cell paid once");
+    WorkerRoutes.audit(w,repairer,busy);
+    c.assertEquals(NativeInventories.count(repairer.pack(),Items.COBBLESTONE),1,"No duplicate repair debit");
+    w.setBlockState(cell, Blocks.DIRT.getDefaultState(), Block.FORCE_STATE);
+    fails(c,()->WorkerRoutes.audit(w,repairer,busy),"preserved");
+    c.assertTrue(w.getBlockState(cell).isOf(Blocks.DIRT),"Ordinary placed dirt is also protected");
+    c.complete();
+  }
+
+  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, batchId = "routes")
   public void roadUpgradesRepairAirAndPauseAtInterference(TestContext c) {
     var w = c.getWorld();
     var p = c.getAbsolutePos(new BlockPos(3, 3, 3));

@@ -128,3 +128,19 @@ test("Bridge audits: save failures close a known-damaged live route even when fl
 test("Bridge repair journals: interrupted maintenance survives reload and finishes before reopening",()=>{
  const s=setup();s.until(()=>s.current.ready);const b=s.roads.bridges()[0],p=bridgePoint(b,16),at={...p,y:p.y-1};s.r.blocks.set(cellKey(at),permutation("minecraft:air"));s.roads.invalidate(at);s.r.failEditAt=s.r.edits+1;s.until(()=>!!s.roads.bridges()[0].pending);assert(s.roads.bridges()[0].pending.repair);assert(!s.current.ready);s.r.failEditAt=-1;const reload=s.build();reload.init();for(let t=s.current.lastTick;t<s.current.lastTick+20000 && !reload.get(s.road.id).ready;t+=100)drain(reload.work(t,[s.road.id]));assert(reload.get(s.road.id).ready);assert.equal(s.r.dimension.getBlock(at).typeId,b.palette.base);
 });
+
+test("Staffed bridge audit holds the route closed for exact replacement stock and preserves a later edit",()=>{
+ const s=setup();s.until(()=>s.current.ready);
+ const road=s.current,id=road.id,b=s.roads.bridges()[0],n=16,p=bridgePoint(b,n),at={...p,y:p.y-1};
+ const crew=createRoads({world,BlockPermutation,reserved:()=>false,crewAt:()=>true});
+ crew.init();crew.assignCrew(id,road.from,null);
+ s.r.blocks.set(cellKey(at),permutation("minecraft:air"));crew.invalidate(at);
+ for(let tick=10000;tick<15000;tick+=100)drain(crew.work(tick,[id]));
+ const span=crew.bridges()[0],read=p=>s.r.dimension.getBlock(p);
+ assert.equal(span.repair.section,n);assert(!crew.get(id).ready);assert(read(at).isAir);
+ const plan=crew.bridgePlan(span,span.pathStart+n,read,()=>false,at=>({at}));
+ assert.deepEqual(plan.inputs,{[b.palette.base]:1});assert.deepEqual(plan.blocks,[{at}]);
+ s.r.blocks.set(cellKey(at),permutation("minecraft:chest"));
+ assert.throws(()=>crew.bridgePlan(span,span.pathStart+n,read,()=>false,at=>({at})),/preserved/);
+ assert.equal(read(at).typeId,"minecraft:chest");
+});

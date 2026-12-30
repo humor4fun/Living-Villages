@@ -1,4 +1,7 @@
 import os
+from pathlib import Path
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -60,3 +63,80 @@ class DevelopmentChecks(unittest.TestCase):
     def test_untrusted_scope_cannot_run_arbitrary_commands(self):
         with self.assertRaises(ValueError):
             dev.select([], 'source; echo injected')
+
+
+class PriorPullRequestTests(unittest.TestCase):
+    def test_only_a_checked_update_can_drop_unchanged_java_work(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(dev, 'ROOT', Path(tmp)):
+            def git(*args):
+                return subprocess.check_output(['git', *args], cwd=tmp, text=True).strip()
+
+            def commit(subject):
+                git('add', '.')
+                git('commit', '-qm', subject)
+                return git('rev-parse', 'HEAD')
+
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'Verification fixture')
+            git('config', 'user.email', 'test@example.invalid')
+            (dev.ROOT / 'README.md').write_text('base')
+            base = commit('base')
+            git('checkout', '-qb', 'feature')
+            (dev.ROOT / 'java').mkdir()
+            (dev.ROOT / 'java/service.java').write_text('class Service {}')
+            before = commit('Java changes already tested')
+            (dev.ROOT / 'tests').mkdir()
+            (dev.ROOT / 'tests/loot.test.js').write_text('assertion')
+            commit('Add a focused script test')
+            (dev.ROOT / 'README.md').write_text('new example')
+            head = commit('Explain the test')
+            git('checkout', '-q', 'main')
+            git('merge', '--no-ff', '-qm', 'PR merge', head)
+            delta = dev.edit_paths(base, head, before, 'true')
+            self.assertEqual(delta, ['README.md', 'tests/loot.test.js'])
+            self.assertEqual(dev.select(delta), [
+                ['node', '--test', '--test-concurrency=1', 'tests/loot.test.js'],
+            ])
+            for previous, tip, hit in [(before, head, 'false'), (before, head, ''),
+                                       (before, head, 'True'), ('-', head, 'true'),
+                                       ('0' * 40, head, 'true'), ('a' * 40, head, 'true'),
+                                       (head, head, 'true'), (before, before, 'true')]:
+                with self.subTest(previous=previous, tip=tip, cache=hit):
+                    self.assertIn(dev.GRADLE + ['test'], dev.select(
+                        dev.edit_paths(base, tip, previous, hit)))
+            # A stale event must select the supplied base, even when that base
+            # happens to have the same files as the earlier PR tip.
+            with patch.object(dev, 'changed_files', wraps=dev.changed_files) as full:
+                dev.edit_paths(before, head, before, 'true')
+                full.assert_called_once_with(before)
+            with patch.object(dev, 'changed_files', return_value=[]) as files:
+                self.assertEqual(dev.edit_paths(base, head, before, 'true'), [])
+                self.assertEqual(files.call_args.args, (base,))
+            git('checkout', '-q', 'feature')
+            self.assertIn('java/service.java', dev.edit_paths(base, head, before, 'true'))
+            # A very old pass must not prune checks even with a complete local
+            # history. Hosted PR fetches deliberately have a bounded depth.
+            for n in range(2):
+                (dev.ROOT / 'README.md').write_text('another edit ' + str(n))
+                tip = commit('More documentation')
+            git('checkout', '-q', '--detach', base)
+            git('merge', '--no-ff', '-qm', 'Updated PR merge', tip)
+            self.assertIn('java/service.java', dev.edit_paths(base, tip, before, 'true'))
+
+    def test_plan_and_execution_pick_the_same_affected_suite(self):
+        scope = dict(BASE='1' * 40, PR_HEAD='2' * 40, PR_BEFORE='3' * 40,
+                     PR_VERIFIED='true', SCOPE='auto')
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / 'flags'
+            with patch.dict(os.environ, dict(scope, GITHUB_OUTPUT=str(output))), \
+                    patch.object(dev, 'edit_paths', return_value=['tests/guidebook-ci.test.js']) as paths, \
+                    patch.object(dev.subprocess, 'run') as run:
+                for phase in ('plan', 'run'):
+                    with patch.object(dev.sys, 'argv', ['development.py', phase]):
+                        dev.main()
+                self.assertEqual(paths.call_count, 2)
+                paths.assert_called_with(scope['BASE'], scope['PR_HEAD'], scope['PR_BEFORE'], 'true')
+                self.assertIn('java=false', output.read_text())
+                run.assert_called_once_with(
+                    ['node', '--test', '--test-concurrency=1', 'tests/guidebook-ci.test.js'],
+                    cwd=dev.ROOT, check=True)

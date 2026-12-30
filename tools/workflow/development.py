@@ -14,18 +14,44 @@ SOURCE = ["npm", "run", "check:source"]
 GRADLE = ["bash", "tools/java/gradle.sh"]
 
 
-def changed_files(base):
+def changed_files(base, tip="HEAD"):
     # A PR tests the synthetic merge against its first parent. Shallow pushes
     # can lack the old tip. Never guess an empty diff in that situation.
     if not re.fullmatch(r"[a-f0-9]{40}", base) or not base.strip("0"):
         return []
     change = subprocess.run(
-        ["git", "diff", "--name-only", "--no-renames", "-z", base, "HEAD", "--"],
+        ["git", "diff", "--name-only", "--no-renames", "-z", base, tip, "--"],
         cwd=ROOT, capture_output=True, check=False,
     )
     if change.returncode:
         return []
     return [os.fsdecode(name) for name in change.stdout.split(b"\0") if name]
+
+
+def edit_paths(base, head, previous, verified):
+    """Reuse only an exact prior PR receipt on the same base and runner.
+
+    Checkout includes the merge parents and a short first-parent history.
+    Missing history, rebases, or stale event data fall back to the whole PR.
+    """
+    if verified == "true" and all(
+        re.fullmatch(r"[a-f0-9]{40}", sha) and sha.strip("0")
+        for sha in (base, head, previous)
+    ):
+        parents = subprocess.run(
+            ["git", "rev-parse", "HEAD^1", "HEAD^2"], cwd=ROOT,
+            capture_output=True, text=True, check=False,
+        )
+        if not parents.returncode and parents.stdout.splitlines() == [base, head]:
+            history = subprocess.run(
+                ["git", "rev-list", "--first-parent", "--max-count=4", head],
+                cwd=ROOT, capture_output=True, text=True, check=False,
+            )
+            if not history.returncode and previous in history.stdout.splitlines()[1:]:
+                edited = changed_files(previous, head)
+                if edited:
+                    return edited
+    return changed_files(base)
 
 
 def select(paths, scope="auto"):
@@ -87,7 +113,10 @@ def main():
     parser.add_argument("phase", choices=["plan", "run"])
     args = parser.parse_args()
     scope = os.environ.get("SCOPE", "auto")
-    files = changed_files(os.environ.get("BASE", "")) if scope == "auto" else []
+    files = []
+    if scope == "auto":
+        files = edit_paths(os.getenv("BASE", ""), os.getenv("PR_HEAD", ""),
+                           os.getenv("PR_BEFORE", ""), os.getenv("PR_VERIFIED", ""))
     commands = select(files, scope)
     if args.phase == "plan":
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:

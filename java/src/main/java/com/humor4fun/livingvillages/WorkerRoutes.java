@@ -435,6 +435,17 @@ public final class WorkerRoutes {
 
   public static JsonObject orderRoad(
       ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
+    return orderRoad(w, town, a, destination, false);
+  }
+
+  /** Caravan-only commercial admission; generic resident/faction route guards remain intact. */
+  static JsonObject orderCommercialRoad(
+      ServerWorld w, JsonObject town, WorkerEntity a, String destination) {
+    return orderRoad(w, town, a, destination, true);
+  }
+
+  private static JsonObject orderRoad(
+      ServerWorld w, JsonObject town, WorkerEntity a, String destination, boolean commercial) {
     NativeFactions.requireFriendly(town);
     role(a, "road_builder");
     if (PublicSpaces.assigned(w,a)) throw new IllegalArgumentException("Finish the assigned public work first");
@@ -443,7 +454,12 @@ public final class WorkerRoutes {
     var to = find(SettlementState.get(w).towns, destination);
     if (to == null || to == town)
       throw new IllegalArgumentException("Choose a different surveyed settlement ID from Routes");
-    NativeFactions.requireFriendly(to);
+    if (!commercial) NativeFactions.requireFriendly(to);
+    else if (!CaravanRules.eligible(town)
+        || !CaravanRules.eligible(to)
+        || !SettlementRuntime.pos(town).isWithinDistance(SettlementRuntime.pos(to), 8192))
+      throw new IllegalArgumentException(
+          "Commercial roads need two qualifying towns within the existing route limit");
     var existing =
         rows(w, "roads").asList().stream()
             .map(JsonElement::getAsJsonObject)
@@ -478,6 +494,9 @@ public final class WorkerRoutes {
   }
 
   static void road(ServerWorld w, JsonObject town, WorkerEntity a) {
+    role(a, "road_builder");
+    if (!a.isAlive() || !FarmerOrders.housed(w, town, a))
+      throw new IllegalArgumentException("Restore the Road Builder's assigned bed and load their home");
     tool(a, ShovelItem.class);
     tool(a, PickaxeItem.class);
     var site =
@@ -522,7 +541,22 @@ public final class WorkerRoutes {
       return;
     }
     if (r.get("ready").getAsBoolean()) {
-      audit(w, a, r);
+      var selected = RoadPatrol.dispatch(w, town, a, r);
+      if (selected == null) {
+        WorkerEngine.status(a, "Another Road Builder is already inspecting this order");
+        return;
+      }
+      try {
+        audit(w, a, selected);
+      } catch (IllegalArgumentException blocked) {
+        // Navigation, obstruction and supply failures yield the next shift.
+        if (!selected.has("prepared")) {
+          selected.addProperty("status", blocked.getMessage());
+          if (selected.has("patrol")) RoadPatrol.release(selected);
+          SettlementState.get(w).markDirty();
+        }
+        throw blocked;
+      }
       return;
     }
     var p = BlockPos.fromLong(pts.get(pts.size() - 1).getAsLong());
@@ -615,30 +649,30 @@ public final class WorkerRoutes {
     for (var q : strip(p, prev)) {
       loaded(w, q);
       var ground = w.getBlockState(q.down());
-      boolean owned =
-          r.getAsJsonArray("tiles").asList().stream()
-              .map(JsonElement::getAsJsonObject)
-              .anyMatch(
-                  t ->
-                      point(t, "at").equals(q.down())
-                          && text(t, "after").equals(block(w, q.down())));
-      boolean missingOwned =
-          repair
-              && ground.isAir()
-              && r.getAsJsonArray("tiles").asList().stream()
-                  .map(JsonElement::getAsJsonObject)
-                  .anyMatch(t -> point(t, "at").equals(q.down()));
-      if (!safe(w, q, a)
-          && !((owned || missingOwned)
-              && w.getBlockState(q).isAir()
-              && w.getBlockState(q.up()).isAir()))
+      var receipt = r.getAsJsonArray("tiles").asList().stream()
+          .map(JsonElement::getAsJsonObject)
+          .filter(t -> point(t, "at").equals(q.down())).findFirst().orElse(null);
+      boolean owned = receipt != null && RoadPatrol.matches(w, receipt);
+      if (repair && (receipt == null || receipt.has("bridge"))) continue;
+      if (repair || receipt != null) {
+        if (!(owned || repair && ground.isAir())
+            || w.getBlockEntity(q.down()) != null || !w.getBlockState(q).isAir()
+            || !w.getBlockState(q.up()).isAir() || WorkerEngine.blocked(w, q, a)
+            || WorkerEngine.blocked(w, q.down(), a)
+            || FactionCustody.removalPending(w, q.down()) || FactionCustody.removalPending(w, q))
+          throw new IllegalArgumentException(
+              "Road repair blocked by changed terrain; player edits preserved");
+      } else if (!safe(w, q, a)) {
         throw new IllegalArgumentException(
             "Road strip obstructed, wet or changed; player blocks are preserved");
+      }
       if (ground.isOf(material)) continue;
       if (!w.getBlockState(q).isAir()) edits.add(edit(w, q, Blocks.AIR));
       edits.add(edit(w, q.down(), material));
     }
     if (edits.isEmpty()) {
+      if (repair && r.has("damageAt") && strip(p, prev).stream()
+          .anyMatch(q -> q.down().equals(point(r, "damageAt")))) r.remove("damageAt");
       r.addProperty(repair ? "audit" : "cursor", repair ? number(r, "audit") + 1 : index + 1);
       save(w);
       return;
@@ -661,7 +695,11 @@ public final class WorkerRoutes {
                       old -> old.getAsJsonObject().get("at").equals(e.getAsJsonObject().get("at")));
               cells.add(e.deepCopy());
             }
-          if (repair) rr.addProperty("audit", number(rr, "audit") + 1);
+          if (repair) {
+            if (rr.has("damageAt") && edits.asList().stream().map(JsonElement::getAsJsonObject)
+                .anyMatch(e -> point(e,"at").equals(point(rr,"damageAt")))) rr.remove("damageAt");
+            rr.addProperty("audit", number(rr, "audit") + 1);
+          }
           else rr.addProperty("cursor", index + 1);
         });
     WorkerEngine.status(a, "Supplied three-block road · " + number(r, "cursor"));
@@ -670,25 +708,67 @@ public final class WorkerRoutes {
   static void audit(ServerWorld w, WorkerEntity a, JsonObject r) {
     var pts = r.getAsJsonArray("points");
     int i = number(r, "audit") % pts.size();
+    if (r.has("damageAt")) {
+      var damage = point(r, "damageAt");
+      double nearest = Double.POSITIVE_INFINITY;
+      for (int n = 0; n < pts.size(); n++) {
+        double distance = BlockPos.fromLong(pts.get(n).getAsLong()).getSquaredDistance(damage);
+        if (distance < nearest) {
+          nearest = distance;
+          i = n;
+        }
+      }
+      r.addProperty("audit", i);
+    }
     var p = BlockPos.fromLong(pts.get(i).getAsLong());
-    if (!walk(a, p)) return;
-    if (signpost(w, a, r, p)) return;
+    if (!walk(a, p)) {
+      if (!r.has("damageAt") || !w.getBlockState(p.down()).isAir()) return;
+      // Approach holes from intact neighbors without placing the worker in the gap.
+      for (int step : new int[] {-1, 1}) {
+        if (i + step < 0 || i + step >= pts.size()) continue;
+        var near = BlockPos.fromLong(pts.get(i + step).getAsLong());
+        if (!w.isChunkLoaded(near) || !w.getBlockState(near.down()).isSolidBlock(w,near.down())) continue;
+        walk(a, near);
+        return;
+      }
+      return;
+    }
+    RoadPatrol.release(r);
+    RoadPatrol.increment(r, "inspections", 65535);
+    r.addProperty("status", "Inspecting strip " + i + " of " + pts.size());
+    if (!r.has("damageAt") && signpost(w, a, r, p)) return;
     // Bridge cells retain their own immutable expected states, including guard rails.
     var tiles = r.getAsJsonArray("tiles");
     for (var e : tiles) {
       var t = e.getAsJsonObject();
       var q = point(t, "at");
-      if (!q.isWithinDistance(p, 4)) continue;
+      if (r.has("damageAt") && !point(r, "damageAt").equals(q)) continue;
+      if (!r.has("damageAt") && !q.isWithinDistance(p, 4)) continue;
       loaded(w, q);
-      String now = block(w, q);
-      if (now.equals(text(t, "after"))) continue;
-      if (!w.getBlockState(q).isAir() && !NATURAL.contains(w.getBlockState(q).getBlock()))
+      if (RoadPatrol.matches(w, t)) {
+        if (r.has("damageAt")) r.remove("damageAt");
+        continue;
+      }
+      if (!r.has("damageAt")) {
+        r.addProperty("damageAt", q.asLong());
+        RoadPatrol.increment(r,"damageReports",65535);
+      }
+      if (!w.getBlockState(q).isAir() || w.getBlockEntity(q) != null
+          || FactionCustody.removalPending(w,q) || WorkerEngine.blocked(w,q,a))
         throw new IllegalArgumentException(
             "Road repair blocked by changed player block; preserved");
       if (t.has("bridge")) {
         var edits = new JsonArray();
-        edits.add(edit(w, q, Registries.BLOCK.get(Identifier.of(text(t, "after")))));
-        action(w, r, a, Map.of("cobblestone", 8, "oak_log", 2), edits, () -> {});
+        if (!q.isWithinDistance(a.getBlockPos(), 6))
+          throw new IllegalArgumentException("Bridge repair waits for a nearby work face");
+        var replacement = edit(w, q, Registries.BLOCK.get(Identifier.of(text(t, "after"))));
+        edits.add(replacement);
+        String supply = text(t, "after");
+        if (!Set.of("minecraft:cobblestone","minecraft:oak_fence","minecraft:lantern").contains(supply))
+          throw new IllegalArgumentException("Unrecognized bridge material; preserve the original tile");
+        action(w, r, a, Map.of(supply, 1), edits, () -> {
+          if (r.has("damageAt") && point(r,"damageAt").equals(q)) r.remove("damageAt");
+        });
         return;
       }
     }
@@ -1206,11 +1286,14 @@ public final class WorkerRoutes {
                     + " · "
                     + (r.has("prepared") ? ServiceOrders.RECOVERY : text(r, "status"))
                     + (r.has("cursor") ? " · cursor " + r.get("cursor") : "")
-                    + (r.has("ready") ? " · ready " + r.get("ready") : "")
+                    + (r.has("ready") ? " · ready " + r.get("ready") + RoadPatrol.report(r) : "")
                     + (r.has("marked") ? " · marked " + r.get("marked") : "")
                     + (r.has("stage") ? " · " + r.get("stage") : "")),
             false);
       }
+    p.sendMessage(Text.literal("Road inspections · "
+        + (town.has("busyRoads") && !town.get("busyRoads").getAsBoolean()
+            ? "rotating" : "busy roads first")), false);
     ExplorerExpeditions.show(p,town);
     p.sendMessage(
         Text.literal(
