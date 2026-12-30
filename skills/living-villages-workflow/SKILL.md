@@ -3,6 +3,31 @@ name: living-villages-workflow
 description: Freeze and verify Living Villages local test evidence, resume identical preflights, inspect repository worktree owners, and report the existing worker and GitHub queue. Use for worker readiness, manager status and isolated-fork recovery, not release generation or automatic integration.
 ---
 
+## Development checks and release checks
+
+During development, start with **one affected test on one OS**. Use Linux by
+default. Choose Windows or macOS for a platform-specific problem. Stop at the
+first failure and send its exact commit, command and log to the owner. A small
+test edit needs a focused rerun. Keep independent work moving while the manager
+queues applicable code reviews. Avoid duplicating the same gate on every host.
+
+- Run a changed Node test with `node --test tests/example.test.js` using its
+  repository path. Use the affected Java unit task for Java code, and a matching
+  native fixture for server behavior. Use release-tool fixtures for CI changes.
+- On PRs and pushes to main, `verify.yml` runs one Ubuntu job. Changed test
+  files run directly. Source changes select the applicable source, fixture and
+  Java unit checks. A mixed diff runs its selected checks serially, stopping
+  on the first error. Optional inputs on **Run workflow** select one OS and
+  scope. Choose `native` there when investigating actual server behavior.
+- Record exact source and scope. Report skipped and untested hosts honestly.
+  The manager reviews the scoped result once per candidate and requests
+  additional checks only for uncovered behavior, conflicts or release gates.
+  Production gameplay changes still require applicable edition tests before
+  merging. A failed test stays open until it passes on repaired code.
+- Full cross-OS checks, generated-guide validation, packaging and release
+  evidence belong to the authorized `full_artifacts: true` release path.
+  Ordinary runs do not qualify a release or authorize publication.
+
 Use the tracked Python standard-library helper from the repository root:
 
 ```bash
