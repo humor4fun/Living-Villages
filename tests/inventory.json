@@ -382,5 +382,9 @@
   {
     "path": "tests/rancher-native.test.js",
     "weight": 1
+  },
+  {
+    "path": "tests/guidebook-routes.test.js",
+    "weight": 1
   }
 ]

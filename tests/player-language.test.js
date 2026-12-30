@@ -2,9 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
-import {GUIDE_TERMS,guideTerm,linkGuideTerms,interactionPages,glossaryPages} from '../guidebook/player-language.mjs';
+import {GUIDE_TERMS,guideTerm,linkGuideTerms,interactionPages,glossaryPages,escapePlayerText,guideSearchText} from '../guidebook/player-language.mjs';
 
 const U={table:(head,rows)=>JSON.stringify([head,...rows]),callout:(title,text)=>`<aside><h3>${title}</h3><p>${text}</p></aside>`};
+test('Plain text stays inert in prose and search, including literal entity examples',()=>{
+ const raw=`<worker> & "bread" 'kit' &lt;literal&gt; <img src=x onerror="alert(1)">`;
+ const encoded='&lt;worker&gt; &amp; &quot;bread&quot; &#39;kit&#39; &amp;lt;literal&amp;gt; &lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
+ assert.equal(escapePlayerText(raw),encoded);
+ const body='<p><code>'+encoded+'</code>&nbsp;A &amp; B</p>';
+ const search=guideSearchText('Roads & paths',body);
+ assert.equal(search,'roads & paths '+raw+' a & b');
+ assert.equal(escapePlayerText(search),'roads &amp; paths '+encoded+' a &amp; b');
+ assert.equal(linkGuideTerms(body),body);
+});
+
 test('Player vocabulary links prose without changing commands, existing links or attributes',()=>{
  const source='<p title="Village Builder">Visit the Village Builder at the plot. <a href="#old">Village Builder</a> <code>/livingvillages choose plot</code></p><pre>Mayor</pre>';
  const result=linkGuideTerms(source);
@@ -39,6 +50,21 @@ test('In-memory guide introduces controls before play and preserves recipes, nam
  const {html,manifest}=await import('./tools/guidebook/generate.mjs');
  const assert=(await import('node:assert/strict')).default;
  const page=id=>manifest.pages.find(p=>p.id===id);
+ // Inspect both article prose and the separately serialized search attribute.
+ assert(!/&amp;(?:lt|gt|quot|amp|#39|nbsp);|&lt;(?:code|[/]code)&gt;/.test(html),'Escaped markup leaked into the guide or search index');
+ const explore='/livingvillages explore &lt;worker&gt; &lt;objective&gt; &lt;bearing&gt; [budget]';
+ const field=html.split('id="explorers-and-crews"')[1].split('</article>')[0];
+ assert(field.replace(/<[^>]*>/g,'').includes('In Bedrock, open the Mayor'));
+ assert(field.includes('In Java, run '+explore));
+ assert(field.match(/data-search="[^"]*"/)[0].includes(explore));
+ assert(html.includes('<code>'+explore+'</code>'));
+ const instructions=html.split('id="commands-java-build"')[0].replace(/<[^>]*>/g,' ');
+ for(const command of ['tailorreturn &lt;order&gt;','storekeeperstation &lt;worker&gt;','pantryassign &lt;resident&gt;','pantrytarget &lt;pantry-id&gt; &quot;minecraft:bread&quot; 16','pantryretire &lt;pantry-id&gt;','pantryrelease &lt;pantry-id&gt;','serviceorder &lt;worker&gt; &lt;slot&gt;']){
+  assert(instructions.includes('/livingvillages '+command),command);
+ }
+ assert(html.includes('/scriptevent living_villages:register_biome_rule {&quot;id&quot;:'));
+ assert(html.includes('<code>&lt;value&gt;</code>'));
+ assert(!html.includes('<worker>'));
  assert(page('player-controls').number<page('first-village').number);
  assert(page('village-interactions').number<page('clinic-treatment').number);
  assert(page('glossary-1').appendix);

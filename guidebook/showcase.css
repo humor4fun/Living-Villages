@@ -136,3 +136,6 @@ figure[data-render-key]{position:relative}
 .structure-profile[data-building="bakery"] { grid-template-columns: 35% 1fr; }
 [id^="commands-java-public-spaces"] .two-column figure img { max-height: 510px; object-fit: contain; }
 article[id^="moats-and-gardens-"] .fortress-site-notes p { font-size: 12px; line-height: 1.4; margin: 8px 0; }
+
+.route-comparison figure{align-self:start}
+.route-comparison figcaption strong{display:block;font:700 15px FieldDisplay,sans-serif;color:var(--ink);margin-bottom:4px}

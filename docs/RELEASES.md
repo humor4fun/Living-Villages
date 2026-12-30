@@ -8,7 +8,7 @@ The workflow is `.github/workflows/release.yml`. It accepts a pushed numeric ver
 
 ## Coordinator steps
 
-1. Complete and review source PRs with full npm tests, `npm run check:source` and applicable native compile/unit/GameTests. Preserve authored guide source updates; defer rendered guide/PDF freshness and release outputs. The source-only check is supplied by #183 and does not waive code, catalog, manifest/version/UUID or save-contract checks.
+1. Review each source PR against its affected tests on one target OS. Require exact-source results appropriate to the change. Preserve authored guide source updates; defer rendered guide/PDF freshness and release outputs. The source-only check is supplied by #183 and does not waive code, catalog, manifest/version/UUID or save-contract checks.
 2. Only at an authorized artifact milestone, after the batch/cadence gate, prepare the combined source and refreshed tracked guide once. Update `package.json`, both pack manifests/modules and dependency versions together; keep UUIDs stable. Update the native Java version when needed. Commit the combined versions/generated documentation, then choose the matching numeric `vX.Y.Z` tag on that commit. Use an annotated tag and do not move a published tag. Generated `dist/` archives are not committed.
 3. Inspect the **Publish verified release** run. Publication waits for Bedrock tests/checks/package, native Java Linux **and macOS** builds/unit/server tests, and a freshly rendered and verified guide/PDF.
 4. Inspect the seven release assets, source provenance and checksums after the publication job succeeds. Link that run and release as evidence in the completed feature issue.
@@ -23,7 +23,7 @@ Replace the example with the actual committed package version. The workflow reso
 
 ## Build and artifact contract
 
-`verify.yml` has a boolean `full_artifacts` input for reusable and manual calls, **defaulting to false**. Pushes, pull requests and default manual runs execute `npm test`, `npm run check:source`, release-tool fixtures and native `gradle check` (compilation, unit tests and GameTests). They do not build the guide, restore rendered output, run add-on packaging, capture release binaries or run Gradle `build`/assemble tasks. Diagnostic test reports may still be uploaded. A deliberately skipped optional guide does not skip source validation.
+`verify.yml` defaults to a single Ubuntu development job. A pull request uses the base-to-merge diff and main uses the prior push tip. Each changed JS test runs directly. Workflow and release-tool changes run Python fixtures. Java changes run Gradle unit tests. Other source changes run `npm run check:source`. If the base is unavailable, source and Java units share the same runner. Use **Run workflow** to select one OS and optionally `java`, `native`, `source` or `workflows`. The first failed command stops the job. Full release matrices and uploads require `full_artifacts: true`.
 
 An explicit `full_artifacts: true` opt-in is reserved for a future authorized artifact batch. `release.yml` supplies this opt-in at the resolved tag commit. That mode requires the guide, full freshness checks, add-on packaging/capture and Linux/macOS Gradle builds/capture. A failed, skipped or canceled required guide cannot be treated as a successful full-artifact run; release preparation and publication still require successful complete verification. Source-only success cannot publish a release.
 
