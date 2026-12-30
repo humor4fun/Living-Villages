@@ -119,9 +119,9 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertLess(live.index('var acceptedCopy=accepted.copy()'), live.index('var ordinaryImage='))
         self.assertLess(live.index('var ordinaryImage='), live.index('var ordinarySaved=NativeStoreCustody.persist'))
         self.assertLess(live.index('var ordinarySaved=NativeStoreCustody.persist'), live.index('var fresh=new ClearingJournal'))
-        for image in ['accepted-private.nbt','ordinary-image.nbt','ordinary-forced.nbt']:
+        for image in ['authority-before-save.nbt','accepted-private.nbt','ordinary-image.nbt','ordinary-forced.nbt']:
             self.assertIn(image, live)
-        self.assertIn('ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy)', live)
+        self.assertIn('ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy)&&j.get(id).equals(authorityBefore)', live)
 
 
         for axis in ('X','Y','Z'):

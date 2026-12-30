@@ -372,7 +372,8 @@ public class ClearingSourceGameTests implements FabricGameTest {
           boolean acceptedProof=sourceFault?ClearingAfterimage.escrow(accepted).contains(id):accepted.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0");
           LivingVillages.LOGGER.info("LV_CLEARING_LIVE_BINDING sourceFault={} source={} output={} participantChunk={} foreignChunk={} acceptedProof={}",sourceFault,at,output,new ChunkPos(participant),new ChunkPos(foreign),acceptedProof);
           c.assertTrue(acceptedProof,"Injected forced native boundary already retains the exact participant receipt before ordinary save");
-          var acceptedCopy=accepted.copy();
+          var acceptedCopy=accepted.copy();var authorityBefore=j.get(id);
+          CustodyJournal.write(file.resolveSibling("authority-before-save.nbt"),authorityBefore);
           CustodyJournal.write(file.resolveSibling("accepted-private.nbt"),accepted);
           w.setBlockState(foreign,Blocks.GLASS.getDefaultState());
           // Inspect the actual ordinary serializer result BEFORE another native
@@ -384,7 +385,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
           c.assertTrue(serializedProof,"Completed ordinary serializer retains accepted private receipt before any subsequent write or producer restart");
           var ordinarySaved=NativeStoreCustody.persist(w,foreign);var cold=GraveDisk.chunk(w,new ChunkPos(foreign),false);
           CustodyJournal.write(file.resolveSibling("ordinary-forced.nbt"),cold);
-          c.assertTrue(ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy),"Ordinary saved/forced image agrees and prior native proof snapshot is not a mutable alias");
+          c.assertTrue(ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy)&&j.get(id).equals(authorityBefore),"Ordinary saved/forced image agrees, prior proof is not a mutable alias, and native journal authority did not advance");
           if(sourceFault)c.assertTrue(ClearingAfterimage.escrow(cold).contains(id),"Ordinary native save preserves accepted private source escrow");
           else c.assertTrue(cold.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0"),"Ordinary native save preserves private collector credit");
           c.assertTrue(w.getBlockState(foreign).isOf(Blocks.GLASS),"Foreign live edit remains unchanged");
