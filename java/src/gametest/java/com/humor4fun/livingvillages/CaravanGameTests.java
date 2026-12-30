@@ -1202,6 +1202,7 @@ public class CaravanGameTests implements FabricGameTest {
         town.addProperty("x", f.source.getX()); town.addProperty("y", f.source.getY()); town.addProperty("z", f.source.getZ());
         town.add("residents", new com.google.gson.JsonArray()); town.add("completed", new com.google.gson.JsonArray());
         town.add("credit", new com.google.gson.JsonObject());
+        town.add("pending", com.google.gson.JsonNull.INSTANCE);
         SettlementState.get(f.w).towns.add(town);
         var m = Caravans.manifest(f.journal); m.putString("target", town.get("id").getAsString());
         Caravans.manifest(f.journal, m);
@@ -1231,6 +1232,12 @@ public class CaravanGameTests implements FabricGameTest {
             && reopened.op("unload-0").contains("creditProof",10), "Opaque consumed payload and both native proofs outlive carrier");
         c.assertTrue(f.outputSlot().inventory().isEmpty(), "Builder credit has no public item copy");
         var saved = NbtIo.readCompressed(CaravanEconomy.stateFile(f.w), NbtSizeTracker.ofUnlimitedBytes());
+        var savedTowns = com.google.gson.JsonParser.parseString(new String(
+            saved.getCompound("data").getByteArray("townsData"), java.nio.charset.StandardCharsets.UTF_8))
+            .getAsJsonObject().getAsJsonArray("towns");
+        var savedTown = WorkerRoutes.find(savedTowns, town.get("id").getAsString());
+        c.assertTrue(savedTown.has("pending") && savedTown.get("pending").isJsonNull(),
+            "Actual detached builder credit preserves explicit pending null in the native save");
         c.assertTrue(saved.equals(CaravanEconomy.persistCredit(f.w)), "Actual native settlement readback contains receipt and credit");
         SettlementState.get(f.w).towns.remove(town); SettlementState.get(f.w).markDirty(); c.complete();
       }

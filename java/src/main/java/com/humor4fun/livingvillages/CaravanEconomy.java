@@ -132,13 +132,20 @@ final class CaravanEconomy {
       JsonObject receipts) throws IOException {
     var state = SettlementState.get(w);
     var data = state.writeNbt(new NbtCompound(), w.getRegistryManager());
+    return SettlementState.writeImageChecked(stateFile(w), creditData(data, townId, credit, receipts));
+  }
+
+  /** Preserve save-only null semantics and unrelated state in the detached credit candidate. */
+  static NbtCompound creditData(NbtCompound original, String townId, JsonObject credit,
+      JsonObject receipts) throws IOException {
+    var data = original.copy();
     var root = JsonParser.parseString(new String(data.getByteArray("townsData"),
         java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
     var town = WorkerRoutes.find(root.getAsJsonArray("towns"), townId);
     if (town == null) throw new IOException("Detached builder recipient missing");
     town.add("credit", credit.deepCopy()); town.add("caravanConsumed", receipts.deepCopy());
-    data.putByteArray("townsData", NativeCatalog.JSON.toJson(root).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-    return SettlementState.writeImageChecked(stateFile(w), data);
+    data.putByteArray("townsData", SettlementJson.encode(root));
+    return data;
   }
 
   static NbtCompound persistCredit(ServerWorld w) throws IOException {

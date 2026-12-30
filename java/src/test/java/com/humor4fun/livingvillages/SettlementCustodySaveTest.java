@@ -76,4 +76,34 @@ class SettlementCustodySaveTest {
     assertEquals(before,state.writeNbt(new NbtCompound(),lookup));
   }
 
+  @Test
+  void caravanCreditCandidateRetainsExplicitNullsAndForeignStateWithoutMutatingInput()
+      throws Exception {
+    var root = com.google.gson.JsonParser.parseString(
+        "{\"towns\":[{\"id\":\"recipient\",\"pending\":null,\"credit\":{},"
+        + "\"foreign\":{\"opaque\":null}}],\"workReports\":{\"saved\":null}}")
+        .getAsJsonObject();
+    var original = new NbtCompound();
+    original.putByteArray("townsData", SettlementJson.encode(root));
+    original.putString("foreign:native", "original opaque data");
+    var before = original.copy();
+    var credit = new com.google.gson.JsonObject(); credit.addProperty("minecraft:diamond", 3);
+    var receipts = new com.google.gson.JsonObject(); receipts.addProperty("convoy/unload/credit", "proof");
+    var candidate = CaravanEconomy.creditData(original, "recipient", credit, receipts);
+    assertEquals(before, original, "Detached credit cannot modify the original settlement image");
+    var saved = com.google.gson.JsonParser.parseString(new String(candidate.getByteArray("townsData"),
+        java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+    var recipient = saved.getAsJsonArray("towns").get(0).getAsJsonObject();
+    assertTrue(recipient.has("pending") && recipient.get("pending").isJsonNull());
+    assertEquals(root.getAsJsonArray("towns").get(0).getAsJsonObject().get("foreign"),
+        recipient.get("foreign"));
+    assertEquals(root.get("workReports"), saved.get("workReports"));
+    assertEquals("original opaque data", candidate.getString("foreign:native"));
+    assertEquals(credit, recipient.get("credit"));
+    assertEquals(receipts, recipient.get("caravanConsumed"));
+    assertThrows(java.io.IOException.class,
+        () -> CaravanEconomy.creditData(original, "missing-recipient", credit, receipts));
+    assertEquals(before, original);
+  }
+
 }
