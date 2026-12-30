@@ -388,8 +388,21 @@ public final class CustodyProtocolChecks {
         "Invalid negative public index is not a hidden slot");
   }
 
+  static void directoryBarrier(Path dir) throws IOException {
+    Path parent = Files.createDirectory(dir.resolve("保存"));
+    CustodyFile.forceDirectory(parent);
+    Files.delete(parent); // The native handle must be closed on return.
+    try {
+      CustodyFile.forceDirectory(parent);
+      throw new AssertionError("Missing directory acknowledged as durable");
+    } catch (NoSuchFileException expected) {
+      check(Files.notExists(parent), "Directory force must never create missing authority");
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     Path dir = Files.createTempDirectory("lv-custody-check-");
+    directoryBarrier(dir);
     matrix(dir, "container -> physical pack");
     matrix(dir, "physical pack -> container");
     matrix(dir, "foreman pack -> town credit");

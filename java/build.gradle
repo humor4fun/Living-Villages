@@ -118,7 +118,8 @@ tasks.named('wrapper') { distributionSha256Sum = '8d97a97984f6cbd2b85fe4c60a7434
 tasks.register('verifyQuarryReports', Exec) {
     dependsOn tasks.named('test'), tasks.named('runGameTest')
     workingDir '..'
-    commandLine 'python3', '-B', 'tools/java/verify-quarry-report.py', '--report', gameTestReport
+    def python = System.getProperty('os.name').startsWith('Windows') ? 'python' : 'python3'
+    commandLine python, '-B', 'tools/java/verify-quarry-report.py', '--report', gameTestReport
 }
 tasks.named('check') { dependsOn tasks.named('verifyQuarryReports') }
 

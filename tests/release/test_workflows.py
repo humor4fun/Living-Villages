@@ -116,6 +116,13 @@ class WorkflowGraphTests(unittest.TestCase):
             self.assertFalse(enabled(jobs[name]['if']))
             self.assertTrue(enabled(jobs[name]['if'], full=True, guide='success'))
 
+    def test_development_and_release_java_do_not_wait_for_the_guide(self):
+        jobs = workflow('verify.yml')['jobs']
+        for job, full in [('development', False), ('java', True)]:
+            self.assertNotIn('needs', jobs[job])
+            for result in ('skipped', 'success', 'failure', 'cancelled'):
+                self.assertTrue(enabled(jobs[job]['if'], full=full, guide=result))
+
     def test_optional_guide_skip_failure_and_cancellation_propagate_correctly(self):
         jobs = workflow('verify.yml')['jobs']
         self.assertEqual(jobs['bedrock']['needs'], 'guide')
