@@ -79,5 +79,23 @@ final class ClearingFixtureJobs {
     try{cleanup(w,town,workers);}catch(RuntimeException|Error cleanup){failure.addSuppressed(cleanup);}
     return new RuntimeException(failure);
   }
+  /** Test-only ticket lifetime; preserve all pre-existing native forced chunks. */
+  static final class Chunks implements AutoCloseable {
+    private final ServerWorld world;
+    private final java.util.Set<net.minecraft.util.math.ChunkPos> acquired=new java.util.LinkedHashSet<>();
+    Chunks(ServerWorld world,net.minecraft.util.math.BlockPos... participants) {
+      this.world=world;
+      try {
+        var required=new java.util.LinkedHashSet<net.minecraft.util.math.ChunkPos>();
+        for(var at:participants){var center=new net.minecraft.util.math.ChunkPos(at);for(int dx=-1;dx<=1;dx++)for(int dz=-1;dz<=1;dz++)required.add(new net.minecraft.util.math.ChunkPos(center.x+dx,center.z+dz));}
+        for(var at:required){if(!world.getForcedChunks().contains(at.toLong())){acquired.add(at);world.setChunkForced(at.x,at.z,true);}world.getChunk(at.getStartPos());}
+      }catch(RuntimeException|Error failure){try{close();}catch(RuntimeException|Error cleanup){failure.addSuppressed(cleanup);}throw failure;}
+    }
+    @Override public void close(){
+      RuntimeException failure=null;
+      for(var at:java.util.List.copyOf(acquired))try{world.setChunkForced(at.x,at.z,false);acquired.remove(at);}catch(RuntimeException ex){if(failure==null)failure=ex;else failure.addSuppressed(ex);}
+      if(failure!=null)throw failure;
+    }
+  }
   private ClearingFixtureJobs() {}
 }
