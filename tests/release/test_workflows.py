@@ -65,33 +65,30 @@ class WorkflowGraphTests(unittest.TestCase):
                     if name != 'resolve':
                         self.assertEqual(step['with']['ref'], '${{ needs.resolve.outputs.commit }}')
 
-    def test_source_defaults_run_all_checks_without_guide_or_release_artifacts(self):
-        verify = workflow('verify.yml'); jobs = verify['jobs']
+    def test_development_uses_one_targeted_runner_without_release_artifacts(self):
+        verify = workflow('verify.yml')
+        jobs = verify['jobs']
         for event in ('workflow_call', 'workflow_dispatch'):
             option = verify['on'][event]['inputs']['full_artifacts']
-            self.assertEqual(option['type'], 'boolean')
-            self.assertEqual(option['default'], 'false')
-            self.assertEqual(option['required'], 'false')
+            self.assertEqual((option['type'], option['default'], option['required']),
+                             ('boolean', 'false', 'false'))
         self.assertIn('pull_request', verify['on'])
         self.assertEqual(verify['on']['push']['branches'], ['main'])
-        self.assertFalse(enabled(jobs['guide']['if']))
-        self.assertTrue(enabled(jobs['bedrock']['if']), 'A skipped optional guide must not skip source checks')
-        bedrock = active_steps(jobs['bedrock'])
-        commands = [s['run'] for s in bedrock if 'run' in s]
-        self.assertIn('npm test', commands)
-        self.assertIn('npm run check:source', commands)
-        self.assertTrue(any('unittest discover' in run for run in commands))
-        self.assertFalse(any('guidebook' in run or 'restore-guide' in run or 'execution.py --kind' in run
-                             or run in ('npm run check', 'npm run package') for run in commands))
-        self.assertFalse(any('artifact@' in s.get('uses', '') for s in bedrock))
-        native = active_steps(jobs['java'])
-        self.assertIn('bash tools/java/gradle.sh check', [s.get('run') for s in native])
-        self.assertFalse(any('gradle.sh build' in s.get('run', '') or 'capture --kind' in s.get('run', '')
-                             for s in native))
-        uploads = [s for s in native if s.get('uses', '').startswith('actions/upload-artifact@')]
-        self.assertEqual(len(uploads), 1)
-        self.assertTrue(uploads[0]['with']['name'].startswith('java-test-reports-'))
-        self.assertNotIn('.jar', uploads[0]['with']['path'])
+        self.assertEqual(verify['concurrency']['cancel-in-progress'], 'true')
+        dev = jobs['development']
+        self.assertNotIn('strategy', dev)
+        self.assertEqual(dev['runs-on'], "${{ inputs.dev_os || 'ubuntu-latest' }}")
+        self.assertEqual(verify['on']['workflow_dispatch']['inputs']['dev_os']['options'],
+                         ['ubuntu-latest', 'macos-latest', 'windows-latest'])
+        self.assertEqual([s['run'] for s in dev['steps'] if 'run' in s and 'if' not in s],
+                         ['python tools/workflow/development.py plan',
+                          'python tools/workflow/development.py run'])
+        self.assertFalse(any('artifact@' in s.get('uses', '') for s in dev['steps']))
+        self.assertTrue(enabled(dev['if']))
+        self.assertFalse(enabled(dev['if'], full=True))
+        for name in ('bedrock', 'java', 'guide'):
+            self.assertFalse(enabled(jobs[name]['if']))
+            self.assertTrue(enabled(jobs[name]['if'], full=True, guide='success'))
 
     def test_optional_guide_skip_failure_and_cancellation_propagate_correctly(self):
         jobs = workflow('verify.yml')['jobs']
@@ -101,7 +98,7 @@ class WorkflowGraphTests(unittest.TestCase):
             for result in ('skipped', 'success', 'failure', 'cancelled'):
                 for cancelled in (False, True):
                     with self.subTest(full=full, result=result, cancelled=cancelled):
-                        expected = not cancelled and result == ('success' if full else 'skipped')
+                        expected = full and not cancelled and result == 'success'
                         self.assertEqual(enabled(jobs['bedrock']['if'], full=full, guide=result,
                                                  cancelled=cancelled), expected)
 
