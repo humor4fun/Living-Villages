@@ -50,6 +50,16 @@ def audit(sources):
             if dims is not None:
                 actual = tuple(int(re.search(r'template\.addProperty\("'+key+r'",(\d+)\)', text).group(1)) for key in ('width','height','depth')) if site[1] != 'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders' else tuple(int(re.search(r'\\"'+key+r'\\":(\d+)', text).group(1)) for key in ('width','height','depth'))
                 if actual != dims: raise AssertionError('Wrong declared dimensions ' + str(site))
+            if site[0] == 'ClearingSupportGameTests.java':
+                required = ['java.nio.file.Files.createDirectories(file.getParent())',
+                            'CustodyJournal.forceDirectory(file.getParent().getParent())',
+                            'CustodyJournal.write(file,proof)',
+                            'CustodyJournal.read(file).equals(proof)', 'c.complete()']
+                offset = -1
+                for token in required:
+                    at = text.find(token)
+                    if at <= offset: raise AssertionError('Missing or reordered durable support proof ' + token)
+                    offset = at
             found.add(site)
     if found != set(SITES): raise AssertionError('Missing owned publication sites')
     return found
@@ -80,6 +90,13 @@ class FixtureJobsTests(unittest.TestCase):
         changed = dict(self.sources)
         changed['ClearingSupportGameTests.java'] = changed['ClearingSupportGameTests.java'].replace('ClearingFixtureJobs.cleanup(w,town,worker)', 'SettlementState.get(w).towns.remove(town)', 1)
         with self.assertRaisesRegex(AssertionError, 'Unchecked live cleanup'): audit(changed)
+        for token in ['java.nio.file.Files.createDirectories(file.getParent())',
+                      'CustodyJournal.forceDirectory(file.getParent().getParent())',
+                      'CustodyJournal.write(file,proof)', 'CustodyJournal.read(file).equals(proof)']:
+            changed = dict(self.sources)
+            changed['ClearingSupportGameTests.java'] = changed['ClearingSupportGameTests.java'].replace(token, 'removedRequiredProof', 1)
+            with self.assertRaisesRegex(AssertionError, 'durable support proof'): audit(changed)
+
 
     def test_authored_extents_cover_cells_without_changing_world_harvest_positions(self):
         underground = [(x,y+1,0) for x in range(15,21) for y in range(2)]
