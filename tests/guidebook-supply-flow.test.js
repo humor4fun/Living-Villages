@@ -45,7 +45,8 @@ test('Funding recipe camera, dimensions and native hopper are serialized inputs;
   {kind:'quarry_load',position:[7.5,.25,5.5]},
   {kind:'resident',role:'quarry_operator',position:[12,1,5]}
  ]);
- const originalScenes=models.filter(m=>m.key!==source.key).map(m=>m===quarry?{...m,blocks:m.blocks.filter(b=>b[3]!=='minecraft:barrel'),entities:[m.entities.at(-1)]}:m);
+ const additions=new Set([source.key,'scene--explorer-trail','scene--builder-road']);
+ const originalScenes=models.filter(m=>!additions.has(m.key)).map(m=>m===quarry?{...m,blocks:m.blocks.filter(b=>b[3]!=='minecraft:barrel'),entities:[m.entities.at(-1)]}:m);
  assert.equal(digest(originalScenes),'4270b1753dcc5a51231eea149be46998218030f30a0164d11f88f5f17f62c14b','Every original scene recipe, including the quarry terrain, frame, stores and operator, remains byte-identical after removing the explicitly asserted issue35 additions');
  for(const path of ['tools/guidebook/supply-flow.mjs','tools/guidebook/render_scene.py'])assert(renderSourcePaths().includes(path));
  const lock=JSON.parse(fs.readFileSync('tools/guidebook/render-assets.lock.json'));

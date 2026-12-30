@@ -28,11 +28,18 @@ export const GUIDE_TERMS=[
  {id:'pipe',name:'Item Pipe',matches:['Item Pipe'],meaning:'A crafted connection used by a pump to move items toward a reachable store with room.'},
  {id:'gravestone',name:'Gravestone',matches:['Gravestone'],meaning:'The stone marking a fallen player’s belongings. Read its owner’s name, return to it and mine it to release the items.'}
 ];
-const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+export const escapePlayerText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Page bodies are already HTML. Strip real tags before decoding one layer of
+// the guide's text entities, so a literal <worker> remains searchable.
+const textEntities={'&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'",'&amp;':'&','&nbsp;':' '};
+export function guideSearchText(title,body){
+ const text=body.replace(/<[^>]+>/g,' ').replace(/&(?:lt|gt|quot|#39|amp|nbsp);/g,entity=>textEntities[entity]);
+ return (title+' '+text).replace(/\s+/g,' ').trim().toLowerCase();
+}
 const entries=GUIDE_TERMS.flatMap(t=>t.matches.map(text=>({text,id:t.id}))).sort((a,b)=>b.text.length-a.text.length);
 const pattern=new RegExp('\\b('+entries.map(e=>e.text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')\\b','gi');
 const ids=new Map(entries.map(e=>[e.text.toLowerCase(),e.id]));
-export function guideTerm(id,label){const t=GUIDE_TERMS.find(t=>t.id===id);if(!t)throw Error('Unknown guide term '+id);return `<a class="guide-term" href="#glossary-${id}">${escape(label??t.name)}</a>`;}
+export function guideTerm(id,label){const t=GUIDE_TERMS.find(t=>t.id===id);if(!t)throw Error('Unknown guide term '+id);return `<a class="guide-term" href="#glossary-${id}">${escapePlayerText(label??t.name)}</a>`;}
 // Annotate text nodes only. Keep existing links, commands, attributes and labels intact.
 export function linkGuideTerms(html){
  const skip=new Set(['a','code','pre','script','style','h1','h2','h3','h4']);const open=[];
@@ -66,6 +73,6 @@ export function interactionPages(F,U){
 }
 export function glossaryPages(F,U){
  const pages=[],terms=[...GUIDE_TERMS].sort((a,b)=>a.name.localeCompare(b.name));
- for(let start=0;start<terms.length;start+=10){const group=terms.slice(start,start+10);pages.push({id:'glossary-'+(start/10+1),topic:'index',indexKind:'glossary',className:'glossary-appendix',appendix:true,title:'Village words, explained',subtitle:'Glossary · Select a linked term anywhere in the guide to return to its meaning.',body:`<dl class="guide-glossary">${group.map(t=>`<div id="glossary-${t.id}"><dt>${escape(t.name)}</dt><dd>${escape(t.meaning)}</dd></div>`).join('')}</dl><p><a href="#player-controls">Review normal interaction and sneak-and-interact controls</a> · <a href="#contents">Back to contents</a></p>`});}
+ for(let start=0;start<terms.length;start+=10){const group=terms.slice(start,start+10);pages.push({id:'glossary-'+(start/10+1),topic:'index',indexKind:'glossary',className:'glossary-appendix',appendix:true,title:'Village words, explained',subtitle:'Glossary · Select a linked term anywhere in the guide to return to its meaning.',body:`<dl class="guide-glossary">${group.map(t=>`<div id="glossary-${t.id}"><dt>${escapePlayerText(t.name)}</dt><dd>${escapePlayerText(t.meaning)}</dd></div>`).join('')}</dl><p><a href="#player-controls">Review normal interaction and sneak-and-interact controls</a> · <a href="#contents">Back to contents</a></p>`});}
  return pages;
 }
