@@ -5,6 +5,16 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      dev_os:
+        description: 'One runner for a targeted check (ignored for releases)'
+        type: choice
+        options: [ubuntu-latest, macos-latest, windows-latest]
+        default: ubuntu-latest
+      scope:
+        description: 'Select a focused suite for the chosen commit'
+        type: choice
+        options: [auto, source, java, native, workflows]
+        default: auto
       full_artifacts:
         description: 'Build release artifacts only for a coordinator-authorized batch'
         required: false
@@ -28,6 +38,42 @@ concurrency:
   group: verify-${{ github.event_name }}-${{ inputs.ref || github.ref }}-${{ inputs.full_artifacts || false }}
   cancel-in-progress: true
 jobs:
+  development:
+    if: ${{ inputs.full_artifacts != true }}
+    runs-on: ${{ inputs.dev_os || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      SCOPE: ${{ inputs.scope || 'auto' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Select checks for the exact change
+        id: plan
+        run: python tools/workflow/development.py plan
+      - uses: actions/setup-node@v4
+        if: steps.plan.outputs.node == 'true'
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        if: steps.plan.outputs.java == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: steps.plan.outputs.java == 'true'
+      - name: Install workflow test parser
+        if: steps.plan.outputs.workflows == 'true'
+        run: python -m pip install -r tools/release/requirements-test.txt
+      - name: Run the selected checks in order
+        run: python tools/workflow/development.py run
+
   guide:
     if: ${{ inputs.full_artifacts == true }}
     uses: ./.github/workflows/guidebook.yml
@@ -35,9 +81,7 @@ jobs:
       ref: ${{ inputs.ref || github.sha }}
   bedrock:
     needs: guide
-    if: >-
-      ${{ !cancelled() && ((inputs.full_artifacts == true && needs.guide.result == 'success') ||
-      (inputs.full_artifacts != true && needs.guide.result == 'skipped')) }}
+    if: ${{ !cancelled() && inputs.full_artifacts == true && needs.guide.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -66,11 +110,6 @@ jobs:
       - name: Validate and restore generated guide files before freshness checks
         if: ${{ inputs.full_artifacts == true }}
         run: python3 tools/release/prepare.py restore-guide --artifact .build-cache/ci/guide
-      - run: npm test
-        if: ${{ inputs.full_artifacts != true }}
-      - name: Check source while rendered artifacts are deferred
-        if: ${{ inputs.full_artifacts != true }}
-        run: npm run check:source
       - name: Execute and record all Bedrock release gates
         if: ${{ inputs.full_artifacts == true }}
         run: python3 tools/release/execution.py --kind bedrock --platform ubuntu-latest --output .build-cache/ci/bedrock
@@ -81,6 +120,7 @@ jobs:
           path: .build-cache/ci/bedrock/*
           if-no-files-found: error
   java:
+    if: ${{ inputs.full_artifacts == true }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,9 +140,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile, unit test and run native GameTests without release archives
-        if: ${{ inputs.full_artifacts != true }}
-        run: bash tools/java/gradle.sh check
       - name: Execute and record native release gates on this host
         if: ${{ inputs.full_artifacts == true }}
         env:
