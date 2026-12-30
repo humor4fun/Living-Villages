@@ -91,7 +91,9 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
      // Native write may throw after the block changed. Retain native payload
      // and inspect the actual engine result; never discard a paid harvest.
      if(read(b.at)?.typeId!==b.after.type){
-      if(read(b.at)?.permutation.matches(b.before.type,b.before.states))save(e,{...r,phase:'aborting'});
+      // A partially cut crown already owns its native output. Keep its
+      // batch staged and retry the unchanged remaining faces on recovery.
+      if(r.job.role!=='lumberjack'&&read(b.at)?.permutation.matches(b.before.type,b.before.states))save(e,{...r,phase:'aborting'});
       throw error;
      }
     }
@@ -129,6 +131,7 @@ export function createFarmerCustody({world,read,entity,put,getJob,container,desc
   const pending={slots,blocks,next,nativeFarmer:{owner:e.id,sequence}};
   const sourceJob={...job,farmOwner:e.id};delete sourceJob.clerkSource;delete sourceJob.clerkOutcome;delete sourceJob.clerkCancelWork;
   const record={version:1,staff:job.id,sequence,phase:'preparing',slots,blocks,next,fallback,job:sourceJob,pending};
+  if(job.role==="lumberjack"&&JSON.stringify(record).length>30000)throw Error("Tree and native equipment exceed the saved batch budget");
   save(e,record);job=put({...job,farmOwner:e.id,pending});
   try{
    for(let n=0;n<candidates.length;n++)if(candidates[n])inv.setItem(OFFSET+n,candidates[n]);

@@ -179,6 +179,7 @@ export function createWorkforce(options){
  const pantries=createHouseholdPantries({world,ItemStack,read,entity,stores,getVillages,publicStores,config,getJob:(v,r)=>records.get(r.id),go:navigation.go,stepBudget,statuses,busy:id=>[...serviceRecords.values()].some(o=>o.staff===id&&!['completed','cancelled'].includes(o.state))});
  function getJob(v,r){let job=records.get(r.id);if(!job)job=put({version:1,id:r.id,village:v.id,role:r.role,...(v.founding&&r.role==="farmer"?{crop:"wheat"}:{}),index:v.residents.findIndex(t=>t.id===r.id),store:personalStore(v,r)??null,task:null,pending:null});
   if(job.role!==r.role&&r.role!=='rancher'&&rancher.forStaff(r.id))throw Error('Restore Rancher staff or explicitly retire/reassign its original herd before changing profession');
+  if(job.role!==r.role&&(job.renewal||job.timberDelivery))throw Error("Restore the Lumberjack until timber delivery and renewal finish");
   if(job.role!==r.role&&!job.pending&&!job.infraReceipt&&!job.birth&&!job.colony)job=put({...job,role:r.role,task:null,nav:null,roadCredit:null,upgradePlan:null});
   if(job.village!==v.id)job=put({...job,village:v.id});return job;
  }
@@ -189,7 +190,7 @@ export function createWorkforce(options){
   if(r.kind!=="custom"||role!=="citizen"&&!Object.hasOwn(JOBS,role))throw Error("Only managed custom workers can be reassigned");
   if(rancher.forStaff(r.id))throw Error("Retire the original settled Rancher herd before profession reassignment");
   if(serviceAssigned(r.id))throw Error("Cancel or finish this worker’s service order before changing jobs");
-  const old=records.get(r.id);if(old?.surveyActive)throw Error("Finish the retained Explorer expedition before changing professions");if(old?.garden)throw Error('Registered gardens retain their owner and journal; use another resident for a different profession');if(old?.pending||old?.infraReceipt||old?.birth||old?.colony)throw Error("Finish this worker’s pending operation before changing jobs");
+  const old=records.get(r.id);if(old?.timberDelivery||old?.renewal)throw Error("Finish timber delivery and Arborist replanting first");if(old?.surveyActive)throw Error("Finish the retained Explorer expedition before changing professions");if(old?.garden)throw Error('Registered gardens retain their owner and journal; use another resident for a different profession');if(old?.pending||old?.infraReceipt||old?.birth||old?.colony)throw Error("Finish this worker’s pending operation before changing jobs");
   if(role==="quarry_operator"&&!config(v).quarryLicense)throw Error("Unlock the Quarry Operator license first");
   const previous={...r};r.role=role;r.work=null;r.manualRole=true;r.name=String(r.name??"Resident").replace(/ the .+$/,"")+" the "+roleLabel(role);
   try{save();}catch(e){for(const k of Object.keys(r))if(!Object.hasOwn(previous,k))delete r[k];Object.assign(r,previous);throw e;}if(old){if(role==="citizen"){world.setDynamicProperty(JOB+r.id,undefined);records.delete(r.id);}else put({...old,role,task:null,nav:null,roadCredit:null,upgradePlan:null});}
@@ -201,13 +202,15 @@ export function createWorkforce(options){
   const roles=["explorer","road_builder","farmer","lumberjack","arborist","rancher","miner","town_guard","caravan_guard",...(hostile(v)?["raider"]:[])],role=roles.find(role=>!v.residents.some(r=>r.role===role)),citizen=v.residents.find(r=>!serviceAssigned(r.id)&&r.kind==="custom"&&r.home&&r.role==="citizen");
   if(role&&citizen){assign(v,citizen,role);configure(v,{nextAssignment:now+1200});}
  }
- function keepFor(job,v){const keep={...(WORKER_JOBS[job.role]?.keep??{})},wood=v.palette?.wood??"oak";
+ function keepFor(job,v){const order=job.role==="arborist"&&[...records.values()].find(j=>j.village===v.id&&j.role==="lumberjack"&&j.renewal);
+  const keep={...(WORKER_JOBS[job.role]?.keep??{})},wood=v.palette?.wood??"oak";
   if(job.role==="farmer"){const crop=job.task?.crop??job.crop??Object.keys(CROP)[(job.index??0)%4];Object.assign(keep,farmerReserves(job),{water_bucket:1});}
   if(job.role==="farmer"&&job.task?.irrigated)keep.water_bucket=0;
   if(['gardener','herbalist'].includes(job.role))Object.assign(keep,gardenReserves(job));
   if(job.role==="miner")keep.torch=24;
   if(["explorer","road_builder","pioneer"].includes(job.role))keep[wood+"_log"]=16;
   if(job.role==="arborist")keep[wood==="mangrove"?"mangrove_propagule":wood+"_sapling"]=24;
+  if(order)keep[order.renewal.species+"_sapling"]=1;
   if(job.role==="quarry_operator"){const cursor=job.task?.cursor??0,built=job.task?.built;keep["living_villages:quarry"]=built||cursor>0?0:1;keep["living_villages:quarry_frame"]=built?0:Math.max(0,24-Math.max(1,cursor));keep.chest=built?0:Math.max(0,2-Math.max(0,cursor-24));}
   if(job.role==='road_builder'){
    for(const [id,n] of Object.entries(job.upgradePlan?.inputs??{}))keep[id.replace('minecraft:','')]=Math.max(keep[id.replace('minecraft:','')]??0,n);
@@ -288,8 +291,9 @@ export function createWorkforce(options){
 
 
      if(['gardener','herbalist'].includes(job.role)&&job.garden)gardenStation(v,job,read);
+     if(job.role==="lumberjack"&&job.timberDelivery){production.lumber(job,v,actor,now);continue;}
      if(job.haul&&logistics(job,v,actor,now))continue;
-     if(!job.surveyActive)job=upgrades.prepare(job,v,now);
+     if(!job.task?.assigned&&!job.surveyActive)job=upgrades.prepare(job,v,now);
      if(!job.colony&&!job.surveyActive&&logistics(job,v,actor,now))continue;
      job=records.get(job.id);
      if(job.cropPlan&&job.role==="farmer"&&!r.home)throw Error("Farmer needs an assigned home");
@@ -336,7 +340,7 @@ export function createWorkforce(options){
   do{if(!Number.isSafeInteger(sequence)||sequence>=Number.MAX_SAFE_INTEGER)throw Error('Service identity counter unavailable');id='garden:'+(++sequence);}while(world.getDynamicProperty(SERVICE+id)!==undefined);
   world.setDynamicProperty(sequenceKey,sequence);services.enqueue({id,village:v.id,staff:job.id,role:job.role,service:'native_delivery',definition:1,gardenDemand:true,...move});return true;
  }
- Object.assign(api,{queueGardenDelivery,records,configure,config,exploration,navigation,upgrades});
+ Object.assign(api,{approach,queueGardenDelivery,records,configure,config,exploration,navigation,upgrades});
  services.errors=serviceErrors;
  return {tick,init,records,services,rancher,clerk,observeConstruction,observeMachine,observeCaravan,workCapture,pantries,processingReport,processingObservation,stock,stockReady,statuses,config,configure,assign,getJob,publicStores,stores,production,navigation,exploration,upgrades,api,read,surface,inventoryLocked:at=>[...records.values()].some(j=>j.pending?.slots.some(c=>!c.at.entity&&Math.abs(c.at.x-at.x)+Math.abs(c.at.y-at.y)+Math.abs(c.at.z-at.z)<=1)),protectedAt,collides:(o,p)=>[...records.values()].some(j=>j.task?.site&&protectedAt(j.task.site)&&j.task.site.x>=o.x-10&&j.task.site.x<o.x+p.width+10&&j.task.site.z>=o.z-10&&j.task.site.z<o.z+p.depth+10),crewAt,refreshBudget:()=>{reads=0;operations=0;},roadIds:()=>roads.all().filter(r=>r.crewVillage).map(r=>r.id),isDisabled:()=>disabled};
 

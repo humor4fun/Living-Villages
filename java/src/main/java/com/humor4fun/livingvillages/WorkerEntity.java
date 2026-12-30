@@ -77,6 +77,8 @@ public class WorkerEntity extends VillagerEntity {
             .noneMatch(e -> e.getAsJsonObject().get("id").getAsString().equals(role)))
       throw new IllegalArgumentException("Unknown profession");
     if (role.equals(role())) return;
+    if (work.getBoolean("timberDelivery") || work.contains("renewRoot"))
+      throw new IllegalArgumentException("Complete the timber delivery and Arborist request before changing professions");
     if(role().equals("rancher")&&getWorld() instanceof net.minecraft.server.world.ServerWorld world&&RancherService.assigned(world,this))
       throw new IllegalArgumentException("Retire or explicitly reassign this Rancher's settled native herd before changing profession; ranchstatus shows its custody UUID");
     FactionCustody.requireIdle(this);

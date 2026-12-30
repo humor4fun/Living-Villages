@@ -394,6 +394,16 @@ public final class VillageCommands {
                                                                         c, "maximum"));
                                                                 VillageWorkersUI.stock(p, t);
                                                               })))))));
+          root.then(literal("timber").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .executes(c -> run(c.getSource(),p -> {
+                var t = town(p);
+                var hit = p.raycast(6, 1, false);
+                if (!(hit instanceof net.minecraft.util.hit.BlockHitResult block)
+                    || hit.getType()!=net.minecraft.util.hit.HitResult.Type.BLOCK)
+                  throw new IllegalArgumentException("Look at the lowest natural log within six blocks");
+                WorkerForestry.assign(p.getServerWorld(), t, VillageWorkersUI.worker(p,t,number(c)), block.getBlockPos());
+                p.sendMessage(Text.literal("One isolated tree marked. Carry an axe and leave the timber store accessible."),false);
+              }))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
           root.then(literal("gardenerstation").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(),p -> VillageWorkersUI.gardenerStation(p,town(p),number(c))))));
@@ -556,6 +566,8 @@ public final class VillageCommands {
                                         if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
+                                        if(worker.work.getBoolean("timberDelivery"))
+                                          throw new IllegalArgumentException("Complete the timber delivery before clearing");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
                                         for (String key : List.of("store", "station"))
