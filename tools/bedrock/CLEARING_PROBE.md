@@ -127,7 +127,22 @@ and [ItemDurabilityComponent](https://learn.microsoft.com/en-us/minecraft/creato
 The probe manifest pins source bytes; live documentation does not pin engine behavior.
 
 
-## Detached native loot custody through ordinary restart — authored, unrun
+## Detached native loot custody through ordinary restart — Linux cases passed
+
+Root-supervised Linux BDS **1.26.71.1**, stable `@minecraft/server` **2.9.0**,
+passed smoke and both native custody cases at source
+`4dd369a8d3fba07f0aa834570e2cb1b41dc1dec9`, tree
+`1782bdb36d7375a3545f9bf656b700376bc11250`. The checked-result SHA-256 is
+`6973a4f99d16cf3b8e8075993e0b64cc7e26149eca25ab1a910e44abc9dfb317`;
+the identity-bound native engine result SHA-256 is
+`08b75e1eb5ec0081282d6a12783cbea8d972112ddd55096651634b904760b0ec`.
+
+The original real barrel retained its marked Silk Touch I diamond pickaxe with
+damage7 and one native diamond ore. All27 slots, including25 empty slots, matched
+after ordinary exit and a second server boot. Initial checkpoint observation was
+one native evaluation and one deposit; read-only resume observed zero evaluations
+and zero deposits. The source was not removed and no mining wear was applied.
+This is narrow native inventory retention evidence, not live production authority.
 
 `clearing-loot-restart.json` is one closed schema-1 restart probe, stable API2.9.0,
 using only the existing supervised two-process harness and vanilla diamond ore,
@@ -160,10 +175,10 @@ commands. The existing supervisor binds both phases to the same world and source
 no backup selection or independent old/new snapshot combination is used.
 
 Offline contracts exercise these refusals and the read-only resume path under a
-synthetic API. They are not BDS engine evidence. Even a future positive native
-run would establish only retention/conservation of these particular original
+synthetic API. They are not BDS engine evidence. The separate positive native
+result above establishes only retention/conservation of these particular original
 native stacks and the exposed authored tool fields through an ordinary save and
-restart. It would not prove arbitrary hidden item metadata, source-removal
+restart. It does not prove arbitrary hidden item metadata, source-removal
 provenance, checked cross-participant commit, process-crash durability, real tool
 wear, cancellation or a production worker. The original both-edition feature
 scope and disabled destructive production gate remain unchanged.
