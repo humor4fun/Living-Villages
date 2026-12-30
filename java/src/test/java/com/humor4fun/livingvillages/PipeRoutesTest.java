@@ -92,4 +92,37 @@ class PipeRoutesTest {
                 Direction.EAST));
     assertEquals(129, reads.size());
   }
+
+  @Test
+  void everyElbowPinsBothOrdersAndRejectsSideEntryAndCorruptHistory() {
+    for (var in : Direction.values()) for (var out : Direction.values()) {
+      if (in.getAxis() == out.getAxis()) continue;
+      var cell = new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, null, List.of(in, out));
+      var path = PipeRoutes.trace(at -> at.equals(START) ? cell : STORE, START, in.getOpposite());
+      assertEquals(List.of(START.offset(in), START, START.offset(out)), path);
+      assertEquals(path, PipeRoutes.pinned(path.getFirst(), in.getOpposite(), path.getLast(),
+          path.stream().mapToLong(BlockPos::asLong).toArray()));
+      assertThrows(IllegalStateException.class, () -> PipeRoutes.pinned(
+          path.getFirst(), in.getOpposite(), path.getLast(), null));
+      assertThrows(IllegalStateException.class, () -> cell.exit(in));
+    }
+  }
+
+  @Test
+  void consecutiveBendsCountTowardTheLimitEvenWhenTheEndpointIsClose() {
+    for (int count : new int[] {128, 129}) {
+      var cells = new HashMap<BlockPos, PipeRoutes.Cell>();
+      var at = START;
+      var travel = Direction.EAST;
+      for (int i = 0; i < count; i++) {
+        var exit = i % 2 == 0 ? Direction.UP : Direction.EAST;
+        cells.put(at, new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, null, List.of(travel.getOpposite(), exit)));
+        at = at.offset(exit);
+        travel = exit;
+      }
+      cells.put(at, STORE);
+      if (count == 128) assertEquals(at, PipeRoutes.destination(cells::get, START, Direction.EAST));
+      else assertThrows(IllegalStateException.class, () -> PipeRoutes.destination(cells::get, START, Direction.EAST));
+    }
+  }
 }

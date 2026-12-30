@@ -5,7 +5,7 @@ import path from "node:path";
 import os from "node:os";
 import crypto from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {MACHINE,DIRECTIONS,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
+import {MACHINE,DIRECTIONS,PIPE_AXES,ELBOWS,BEND} from "../packs/living_villages_bp/scripts/machinery.js";
 import {javaBlock} from '../tools/java/block-map.mjs';
 const read=p=>JSON.parse(fs.readFileSync(new URL("../packs/"+p,import.meta.url),"utf8"));
 test("Machinery assets: craftable self-dropping blocks, bounded original models and six arrow directions",()=>{
@@ -41,6 +41,20 @@ test("Straight pipe assets: all axes expose only two opposite end faces and exac
   assert.deepEqual(Object.entries(part.uv).filter(([,uv])=>uv.material_instance==='accent').map(([f])=>f).sort(),[...faces].sort());
  }
  assert.equal(block.components["minecraft:geometry"],"geometry.living_villages.item_pipe");
+});
+
+test("Elbow assets have exactly two gold faces and one shared bend number across editions",()=>{
+ const block=read("living_villages_bp/blocks/item_pipe.json")["minecraft:block"];
+ const models=read("living_villages_rp/models/blocks/machinery.geo.json")["minecraft:geometry"];
+ for(const [i,ports] of ELBOWS.entries()){
+  const c=block.permutations[3+i].components;
+  const parts=models.find(m=>m.description.identifier===c["minecraft:geometry"]).bones[0].cubes;
+  assert.equal(parts.length,3);
+  const gold=parts.flatMap(part=>Object.keys(part.uv).filter(face=>part.uv[face].material_instance==="accent"));
+  assert.deepEqual(gold,ports);
+  assert.deepEqual(c["minecraft:selection_box"],c["minecraft:collision_box"]);
+  assert(javaBlock(MACHINE.pipe,{[BEND]:i+1}).includes("bend="+(i+1)));
+ }
 });
 
 test("Straight pipe export: native Java axis follows each Bedrock end face and safe legacy defaults",()=>{
@@ -93,7 +107,7 @@ test("Native machinery exporter executes real imports and preserves pipe/paver m
   const model=json('assets/living_villages/models/block/item_pipe.json');assert.equal(model.elements.length,1);
   assert.deepEqual(model.elements[0].from,[5,0,5]);assert.deepEqual(model.elements[0].to,[11,16,11]);
   assert.equal(model.elements[0].faces.up.texture,'#port');assert.equal(model.elements[0].faces.down.texture,'#port');
-  assert.deepEqual(Object.keys(json('assets/living_villages/blockstates/item_pipe.json').variants).sort(),['axis=x','axis=y','axis=z']);
+  assert.deepEqual(Object.keys(json('assets/living_villages/blockstates/item_pipe.json').variants).sort(),['axis=x,bend=0','axis=y,bend=0','axis=z,bend=0',...Array.from({length:12},(_,i)=>'bend='+(i+1))].sort());
   assert.deepEqual(Object.keys(json('assets/living_villages/blockstates/light_paver.json').variants).sort(),['down','east','north','south','up','west'].map(f=>'facing='+f).sort());
   for(const id of ['item_pipe','quarry','quarry_frame','item_pump']){
    assert.equal(json('data/living_villages/recipe/'+id+'.json').result.id,'living_villages:'+id);

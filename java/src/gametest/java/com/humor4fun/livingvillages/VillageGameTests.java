@@ -2074,6 +2074,32 @@ public class VillageGameTests implements FabricGameTest {
           ItemStack.areEqual(item, NativeInventories.at(w, destination).getStack(0)),
           "Native metadata preserved");
     }
+    for (var face : new Direction[] {Direction.WEST, Direction.EAST}) {
+      var gap = pump.up(4);
+      for (int sign : new int[] {-1, 1}) {
+        var end = gap.add(sign, 0, 0);
+        var line = VillageBlocks.PIPE.getDefaultState().with(PipeBlock.AXIS, Direction.Axis.Z);
+        w.setBlockState(end, line);
+        w.setBlockState(end.add(0, 0, sign), line);
+      }
+      var support = gap.offset(face.getOpposite());
+      var placement = new net.minecraft.item.ItemPlacementContext(
+          player, net.minecraft.util.Hand.MAIN_HAND, new ItemStack(VillageBlocks.PIPE),
+          new net.minecraft.util.hit.BlockHitResult(Vec3d.ofCenter(support), face, support, false));
+      var pipeItem = (PipeBlock.PipeItem) VillageBlocks.PIPE.asItem();
+      context.assertTrue(pipeItem.place(placement, VillageBlocks.PIPE.getPlacementState(placement)),
+          "Place bridge from " + face);
+      context.assertTrue(w.getBlockState(gap).get(PipeBlock.BEND) == 0
+          && w.getBlockState(gap).get(PipeBlock.AXIS) == Direction.Axis.X, "Straight center");
+      context.assertTrue(PipeBlock.ports(w.getBlockState(gap.west())).containsAll(
+          java.util.List.of(Direction.NORTH, Direction.EAST)), "First tip turns");
+      context.assertTrue(PipeBlock.ports(w.getBlockState(gap.east())).containsAll(
+          java.util.List.of(Direction.SOUTH, Direction.WEST)), "Second tip turns");
+      w.setBlockState(gap, Blocks.AIR.getDefaultState());
+      for (var tip : new BlockPos[] {gap.west(), gap.east()})
+        context.assertTrue(w.getBlockState(tip).get(PipeBlock.BEND) == 0
+            && w.getBlockState(tip).get(PipeBlock.AXIS) == Direction.Axis.Z, "Remove bridge");
+    }
     context.complete();
   }
 

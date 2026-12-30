@@ -4,7 +4,7 @@ export const WORKSHOP_GROUPS=[
   ['quarry','Framed Quarry','The controller digs inside a complete frame using linked fuel and output stores.','quarry'],
   ['quarry_frame','Quarry Frame','Build the level outside boundary before starting the controller.','quarry'],
   ['item_pump','Directional Pump','Moves items from the store behind its arrow toward a destination.','fuel-and-pipes'],
-  ['item_pipe','Straight Item Pipe','Only two opposite end ports connect; align them on one axis.','straight-pipes']
+  ['item_pipe','Item Pipe','Click a free tip to turn it. Bridge offset tips with one pipe.','straight-pipes']
  ]},
  {page:'useful-objects',kind:'quality-of-life',title:'Useful village objects',subtitle:'Lighting, tree cutting, recovery and village markers.',objects:[
   ['light_paver','Village Light Paver','A full-height light block for floors, walls and ceilings.','village-lighting'],
@@ -28,6 +28,6 @@ export function workshopPages(F,U){
 }
 export function machineRecipeCards(recipes,U){
  const {h,icon,ingredient}=U;
- const labels={quarry:'Framed quarry',quarry_frame:'Quarry frame',item_pipe:'Straight item pipe',item_pump:'Directional pump',upgrade_drill_bit:'Upgrade Drill Bit'};
+ const labels={quarry:'Framed quarry',quarry_frame:'Quarry frame',item_pipe:'Item pipe',item_pump:'Directional pump',upgrade_drill_bit:'Upgrade Drill Bit'};
  return recipes.map(r=>{const id=r.result.item.replace('living_villages:',''),count=r.result.count??1;return `<section class="recipe" data-recipe="${h(r.description.identifier)}"><h3>${h(labels[id])}</h3><div class="recipe-crafting"><div class="craft-grid" role="img" aria-label="${h(labels[id])} crafting pattern">${r.pattern.join('').split('').map(t=>`<span>${t===' '?'':ingredient(r.key[t].item)}</span>`).join('')}</div><span class="recipe-arrow" aria-hidden="true">→</span><div class="recipe-output" data-result="${h(r.result.item)}" data-result-count="${count}">${icon(id,labels[id])}<p class="recipe-result">Makes ${count}</p></div></div><p class="craft-keys">${Object.entries(r.key).map(([key,v])=>`${h(key)} = ${h(U.name(v.item))}`).join(' · ')}</p></section>`;}).join('');
 }

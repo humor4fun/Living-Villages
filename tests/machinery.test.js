@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {DRILL_BIT,quarryTicks,MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES} from "../packs/living_villages_bp/scripts/machinery.js";
+import {DRILL_BIT,quarryTicks,MACHINE,DIRECTIONS,FUELS,LIMITS,add,posKey,framePositions,detectFrame,digPosition,volume,pipeRoutes,depositPlan,validateMachine,pipeAxis,PIPE_AXES,ELBOWS,BEND,pipePorts} from "../packs/living_villages_bp/scripts/machinery.js";
 import {installMachinery} from "../packs/living_villages_bp/scripts/machinery-runtime.js";
 import {runtime,resetRuntime,world,system,BlockPermutation,ItemStack,ActionFormData,permutation,stack} from "./fixtures.mjs";
 // Quarry safety cases advance one full cycle. Pump safety cases advance one
@@ -152,6 +152,106 @@ for(const face of ["east","west"])test("S bridge from "+face+" turns both tips a
   assert.equal(pipeAxis(read(at)),"x");
   assert.deepEqual(pipeRoutes(read,{...at,x:-1,z:-2},"south").pipes.map(posKey),
     [[-1,-1],[-1,0],[0,0],[1,0],[1,1]].map(([x,z])=>posKey({...at,x,z})));
+  const brokenBlockPermutation=read(at).permutation;
+  make(r,at,"minecraft:air");
+  r.treeAfter({dimension:r.dimension,block:read(at),brokenBlockPermutation,player});
+  for(const x of [-1,1])assert.deepEqual(pipePorts(read({...at,x})),PIPE_AXES.z);
+});
+
+test("Elbows: protect busy lines, honor pumps, and defer ambiguous or unloaded contacts",async()=>{
+  const {r,player}=await setup(),gap={x:20,y:70,z:20},read=p=>r.dimension.getBlock(p);
+  const put=(p,face)=>make(r,p,MACHINE.pipe,{"minecraft:block_face":face});
+  const place=face=>{put(gap,face);r.treePlace({block:read(gap),player});};
+  const left=add(gap,DIRECTIONS.west),right=add(gap,DIRECTIONS.east),north=add(left,DIRECTIONS.north);
+  put(left,"north");put(right,"north");
+  make(r,north,MACHINE.pump,{"living_villages:direction":"south"});
+  make(r,add(left,DIRECTIONS.south),"minecraft:barrel");
+  make(r,add(right,DIRECTIONS.north),"minecraft:barrel");
+  place("east");
+  assert.deepEqual(pipePorts(read(left)),PIPE_AXES.z);
+  assert.deepEqual(pipePorts(read(right)),["west","north"]);
+  make(r,add(left,DIRECTIONS.south),"minecraft:air");
+  r.unloaded=new Set([posKey(north)]);place("east");
+  assert.deepEqual(pipePorts(read(left)),PIPE_AXES.z);
+  r.unloaded.clear();place("east");
+  assert.deepEqual(pipePorts(read(left)),["east","north"]);
+  const flank=add(gap,DIRECTIONS.south);
+  put(flank,"east");put(left,"north");put(right,"north");
+  place("up"); // Click the floor in a crowded group.
+  assert.deepEqual(pipePorts(read(gap)),PIPE_AXES.y);
+  assert.deepEqual(pipePorts(read(left)),PIPE_AXES.z);
+  assert.deepEqual(pipePorts(read(flank)),PIPE_AXES.x);
+  make(r,flank,"minecraft:air");place("up");
+  assert.deepEqual(pipePorts(read(gap)),PIPE_AXES.x);
+  assert.deepEqual(pipePorts(read(left)),["east","north"]);
+  assert.deepEqual(pipePorts(read(right)),["west","north"]);
+});
+
+test("Elbows: a rising staircase counts 128 turns and rejects one extra before inventory access",()=>{
+  for(const count of [128,129]){
+    const cells=new Map();
+    let pos=add(at,DIRECTIONS.east);
+    for(let i=0;i<count;i++){
+      const pair=i%2?["down","east"]:["up","west"];
+      const bend=ELBOWS.findIndex(ports=>ports.every(d=>pair.includes(d)))+1;
+      cells.set(posKey(pos),{typeId:MACHINE.pipe,permutation:permutation(MACHINE.pipe,{[BEND]:bend})});
+      pos=add(pos,i%2?DIRECTIONS.east:DIRECTIONS.up);
+    }
+    cells.set(posKey(pos),{typeId:"minecraft:barrel"});
+    const trace=()=>pipeRoutes(p=>cells.get(posKey(p)),at,"east");
+    if(count===128)assert.deepEqual(trace().containers,[pos]);
+    else assert.throws(trace,/128/);
+  }
+});
+
+test("Elbows: every orientation accepts either entry and rejects the four sides",()=>{
+  assert.equal(new Set(ELBOWS.map(ports=>ports.join())).size,12);
+  for(const [i,ports] of ELBOWS.entries())for(const direction of Object.keys(DIRECTIONS)){
+    const first=add(at,DIRECTIONS[direction]);
+    const read=p=>posKey(p)===posKey(at)?{typeId:MACHINE.pipe,permutation:permutation(MACHINE.pipe,{[BEND]:i+1})}:{typeId:"minecraft:barrel"};
+    const entry=Object.keys(DIRECTIONS).find(d=>posKey(add(first,DIRECTIONS[d]))===posKey(at));
+    if(!ports.includes(direction))assert.throws(()=>pipeRoutes(read,first,entry),/misaligned/);
+    else {
+      const end=add(at,DIRECTIONS[ports.find(face=>face!==direction)]);
+      assert.deepEqual(pipeRoutes(read,first,entry).containers,[end]);
+    }
+  }
+});
+
+test("Elbows: a vertical offset pins both turns across blocked output, reload, repair and return",async()=>{
+  for(const returning of [false,true]){
+    const s=await pipeSetup(),source=inventory(s.r,s.source);
+    const elbow=(pos,a,b)=>make(s.r,pos,MACHINE.pipe,{[BEND]:1+ELBOWS.findIndex(ports=>ports.includes(a)&&ports.includes(b))});
+    const bridge=add(s.pipe,DIRECTIONS.up),tip=add(bridge,DIRECTIONS.up),end=add(tip,DIRECTIONS.east);
+    elbow(s.pipe,"west","up");make(s.r,bridge,MACHINE.pipe);elbow(tip,"down","east");
+    make(s.r,end,"minecraft:barrel");
+    const output=inventory(s.r,end),item=stack("minecraft:diamond_sword",1,"Offset blade");
+    item.damage=37;item.lore=["Pinned"];source.setItem(0,item);
+    for(let i=0;i<output.size;i++)output.setItem(i,new ItemStack("minecraft:dirt",64));
+    cycle(s.api);assert.equal(source.getItem(0).damage,37);
+    output.setItem(0,undefined);cycle(s.api);
+    const id=s.m.packet.carrier;
+    for(let i=0;i<26;i++)s.api.tick(true,false);
+    assert.equal(s.m.packet.units,26);
+    assert.deepEqual(world.getEntity(id).location,{x:1.5,y:64.8,z:.5});
+    s.r.handlers={};s.r.extraIntervals=[];
+    const api=installMachinery({world,system,ItemStack,BlockPermutation,ActionFormData,getVillages:()=>[]});
+    await s.r.flush();
+    const m=api.get("pump",s.p);
+    assert.equal(m.packet.carrier,id);
+    if(returning)api.packets.cancel(m);
+    // A shortcut to the same store must not replace the captured cells.
+    make(s.r,s.pipe,MACHINE.pipe,{"minecraft:block_face":"east"});
+    elbow(s.target,"west","up");make(s.r,add(s.target,DIRECTIONS.up),MACHINE.pipe);
+    cycle(api);assert.equal(m.packet.units,26);
+    elbow(s.pipe,"west","up");s.r.unloaded=new Set([posKey(bridge)]);
+    cycle(api);assert.equal(m.packet.units,26);
+    s.r.unloaded.clear();finishPacket(s,api);
+    const delivered=(returning?source:output).getItem(0);
+    assert.equal(delivered.damage,37);assert.deepEqual(delivered.lore,["Pinned"]);
+    assert.equal((returning?output:source).getItem(0),undefined);
+    assert(!world.getEntity(id));
+  }
 });
 test("Straight pipes: each axis rejects side entry and non-port inventories, retaining native items",async()=>{
   for(const direction of Object.keys(DIRECTIONS)) {

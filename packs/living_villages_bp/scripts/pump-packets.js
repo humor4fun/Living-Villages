@@ -1,9 +1,9 @@
 import {pumpSpeed} from "./pump-tiers.js";
-import {MACHINE,DIRECTIONS,add,samePos,matchesPipe} from "./machinery.js";
+import {MACHINE,add,matchesPipe} from "./machinery.js";
 export const PACKET_ENTITY="living_villages:pump_packet";
 // JSON records describe custody, never encode/rebuild an ItemStack. The native
 // carrier's two private slots are the authoritative payload through every phase.
-export function createPumpPackets({world,read,container,save,controllerReady,locked=()=>false,visual=()=>{}}){
+export function createPumpPackets({world,read,container,save,controllerReady,aliases,locked=()=>false,visual=()=>{}}){
  const show=(m,state,tier=m.packet?.tier??1)=>{try{visual(m,state,tier);}catch{/* Presentation never participates in custody. */}};
  const center=p=>({x:p.x+.5,y:p.y+.5,z:p.z+.5});
  const position=(p,units=p.units??p.index*20)=>{
@@ -14,7 +14,20 @@ export function createPumpPackets({world,read,container,save,controllerReady,loc
  const change=(m,patch)=>save(m,{packet:{...m.packet,...patch}});
  function owner(m){const p=m.packet,e=world.getEntity(p.carrier);if(!e?.isValid||e.typeId!==PACKET_ENTITY)throw Error(`Load native packet ${p.id} at ${p.path[p.index].x},${p.path[p.index].y},${p.path[p.index].z}; never replace a missing carrier`);const c=e.getComponent("minecraft:inventory")?.container;if(!c||c.size!==2)throw Error("Native packet custody inventory unavailable");return {e,c};}
  function finish(m,e,c){const returning=m.packet.returning;if(c.getItem(0)||c.getItem(1))throw Error("Packet still owns native items; repair its stores");save(m,{packet:null,clerkMachineOutcome:{state:returning?"cancelled":"committed",id:m.clerkSource?.active?.pending?.id},...(returning?{running:false}:{})});e.remove();return returning?"Native packet returned; pump paused":"Native packet delivered; custody empty";}
- function route(m){const p=m.packet;if(!controllerReady(m,p.direction))throw Error("Replace the original pump and restore its saved arrow to resume this packet");for(let i=1;i<p.path.length-1;i++){const b=read(p.path[i]);if(!b)throw Error("Packet waiting: load its entire pinned route");if(b.typeId!==MACHINE.pipe||!matchesPipe(b,p.path,i))throw Error("Packet waiting: repair the pinned pipe ports; it will not reroute");}const endpoint=p.returning?p.source:p.path.at(-1);if(locked(endpoint))throw Error("Output is recovering another operation");return container(endpoint);}
+ function route(m){
+  const p=m.packet;
+  if(!controllerReady(m,p.direction))throw Error("Replace the original pump and restore its saved arrow to resume this packet");
+  for(let i=1;i<p.path.length-1;i++){
+   const block=read(p.path[i]);
+   if(!block)throw Error("Packet waiting: load its entire pinned route");
+   if(block.typeId!==MACHINE.pipe||!matchesPipe(block,p.path,i))
+    throw Error("Packet waiting: restore the pinned pipe ports; cargo cannot switch lines");
+  }
+  const endpoint=p.returning?p.source:p.path.at(-1);
+  if(!p.returning&&aliases(endpoint,p.source))throw Error("Keep the source and output inventories separate");
+  if(locked(endpoint))throw Error("Output is recovering another operation");
+  return container(endpoint);
+ }
  function capacity(c,item){for(const empty of [false,true])for(let i=0;i<c.size;i++){const old=c.getItem(i);if(empty?!old:old&&old.isStackableWith(item)&&old.amount<old.maxAmount)return true;}return false;}
  function inject(m,routes,tier=1){
   pumpSpeed(tier);

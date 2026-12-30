@@ -15,6 +15,7 @@ public final class PumpPacketEntity extends Entity {
   ItemStack item = ItemStack.EMPTY;
   BlockPos controller = BlockPos.ORIGIN, destination = BlockPos.ORIGIN;
   Direction direction = Direction.NORTH;
+  java.util.List<BlockPos> path = java.util.List.of();
   int progress;
   int distanceUnits, tier = 1;
   int journalVersion = 1;
@@ -73,7 +74,12 @@ public final class PumpPacketEntity extends Entity {
   }
 
   Vec3d transitPosition() {
-    return Vec3d.ofCenter(controller).add(direction.getOffsetX()*distanceUnits/20.0,direction.getOffsetY()*distanceUnits/20.0,direction.getOffsetZ()*distanceUnits/20.0);
+    if (path.isEmpty()) return Vec3d.ofCenter(controller).add(
+        direction.getOffsetX()*distanceUnits/20.0, direction.getOffsetY()*distanceUnits/20.0,
+        direction.getOffsetZ()*distanceUnits/20.0);
+    var here = Vec3d.ofCenter(path.get(progress));
+    var next = Vec3d.ofCenter(path.get(Math.min(progress + 1, path.size() - 1)));
+    return here.lerp(next, (distanceUnits % 20) / 20.0);
   }
 
   @Override

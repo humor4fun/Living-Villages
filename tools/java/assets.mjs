@@ -1,3 +1,4 @@
+import {ELBOWS,DIRECTIONS} from '../../packs/living_villages_bp/scripts/machinery.js';
 import {tailorCarrierAssets} from './tailor-carrier-assets.mjs';
 import {writeGenerated,finishGenerated} from './generated-output.mjs';
 import {PUMP_IDS,PUMP_MATERIALS,PUMP_SPEEDS} from "../../packs/living_villages_bp/scripts/pump-tiers.js";
@@ -25,7 +26,26 @@ for(const [id,label] of [['quarry','Framed Quarry'],['quarry_frame','Quarry Fram
 block('quarry_frame',{textures:{metal:'minecraft:block/iron_block',particle:'minecraft:block/iron_block'},elements:[cube([0,0,0],[3,16,3],'#metal'),cube([13,0,0],[16,16,3],'#metal'),cube([0,0,13],[3,16,16],'#metal'),cube([13,0,13],[16,16,16],'#metal'),cube([0,13,0],[16,16,16],'#metal')]},{id:'living_villages:quarry_frame'});
 const pipeElement=cube([5,0,5],[11,16,11],'#metal');pipeElement.faces.up.texture='#port';pipeElement.faces.down.texture='#port';
 block('item_pipe',{textures:{metal:'minecraft:block/iron_block',port:'minecraft:block/gold_block',particle:'minecraft:block/iron_block'},elements:[pipeElement]},{id:'living_villages:item_pipe'});
-write('assets/living_villages/blockstates/item_pipe.json',{variants:{'axis=y':{model:'living_villages:block/item_pipe'},'axis=x':{model:'living_villages:block/item_pipe',x:90,y:90},'axis=z':{model:'living_villages:block/item_pipe',x:90}}});
+const straightVariants={'axis=y':{model:'living_villages:block/item_pipe'},'axis=x':{model:'living_villages:block/item_pipe',x:90,y:90},'axis=z':{model:'living_villages:block/item_pipe',x:90}};
+const pipeVariants={};
+for(const [key,variant] of Object.entries(straightVariants))pipeVariants[key+',bend=0']=variant;
+for(const [index,ports] of ELBOWS.entries()){
+  const name='item_pipe_bend_'+(index+1);
+  const elements=[cube([5,5,5],[11,11,11],'#metal')];
+  for(const face of ports){
+    const v=Object.values(DIRECTIONS[face]),axis=v.findIndex(n=>n!==0);
+    const from=[5,5,5],to=[11,11,11];
+    [from[axis],to[axis]]=v[axis]<0?[0,5]:[11,16];
+    const arm=cube(from,to,'#metal');
+    arm.faces[face].texture='#port';
+    elements.push(arm);
+  }
+  write('assets/living_villages/models/block/'+name+'.json',{textures:{
+    metal:'minecraft:block/iron_block',port:'minecraft:block/gold_block',particle:'minecraft:block/iron_block'
+  },elements});
+  pipeVariants['bend='+(index+1)]={model:'living_villages:block/'+name};
+}
+write('assets/living_villages/blockstates/item_pipe.json',{variants:pipeVariants});
 for(const [tier,id] of PUMP_IDS.map((id,i)=>[i,id.split(':')[1]])) {
 lang['block.living_villages.'+id]=`Directional Item Pump · Tier ${tier+1} · ${PUMP_SPEEDS[tier]} blocks/s`;
 const pumpTextures={metal:'minecraft:block/'+PUMP_MATERIALS[tier],arrow:'minecraft:block/gold_block',shaft:'minecraft:block/stone',particle:'minecraft:block/iron_block'};

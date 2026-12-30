@@ -64,14 +64,19 @@ function joins(block,toward) {
   return stores.has(block.typeId)||pumpTier(block.typeId)>0&&block.permutation.getAllStates()["living_villages:direction"]===toward;
 }
 // Plan before writing. A missing cell leaves the neighboring tip untouched.
-export function shapePipes(read,at,write,remove=false) {
+export function shapePipes(read,at,write,broken) {
+  const remove=broken?pipePorts({permutation:broken}):null;
   const face=remove?null:read(at).permutation.getAllStates()["minecraft:block_face"]??"down";
   const clicked=face&&read(add(at,DIRECTIONS[face],-1))?.typeId===MACHINE.pipe;
   let axis=face&&directionAxis(face);
   const plans=[];
   for(const side of clicked?PIPE_AXES[axis]:Object.keys(DIRECTIONS)){
+    if(remove&&!remove.includes(side))continue;
     const pos=add(at,DIRECTIONS[side]),block=read(pos),target=opposite(side);
-    if(!block)continue;
+    if(!block){
+      if(!clicked&&!remove)return;
+      continue;
+    }
     if(block.typeId!==MACHINE.pipe){
       if(!remove&&joins(block,target))plans.push({side});
       continue;
@@ -86,9 +91,16 @@ export function shapePipes(read,at,write,remove=false) {
       if(!neighbor)uncertain=true;
       else if(joins(neighbor,opposite(port)))connected.push(port);
     }
-    if(uncertain||connected.length===2||remove&&!block.permutation.getAllStates()[BEND])continue;
-    if(!connected.length&&block.permutation.getAllStates()[BEND]&&!ports.includes(target))continue;
-    if(remove&&!connected.length)continue;
+    if(uncertain){
+      if(!clicked&&!remove)return;
+      continue;
+    }
+    if(connected.length===2||remove&&!block.permutation.getAllStates()[BEND])continue;
+    if(!remove&&ports.includes(target)){
+      plans.push({side}); // Already aligned. Preserve both the stored face and bend.
+      continue;
+    }
+    if(!connected.length&&(remove||block.permutation.getAllStates()[BEND]))continue;
     const keep=connected[0];
     const bend=remove||!keep||directionAxis(keep)===directionAxis(target)?0:
       ELBOWS.findIndex(pair=>pair.includes(keep)&&pair.includes(target))+1;
@@ -97,7 +109,7 @@ export function shapePipes(read,at,write,remove=false) {
   if(!remove&&!clicked){
     const axes=new Set(plans.map(plan=>directionAxis(plan.side)));
     if(axes.size!==1)return;
-    axis=plans.length?directionAxis(plans[0].side):axis;
+    axis=directionAxis(plans[0].side);
     if(axis!==directionAxis(face))write(read(at),PIPE_AXES[axis][0],0);
   }
   for(const plan of plans)if(plan.block&&(remove||directionAxis(plan.side)===axis))
