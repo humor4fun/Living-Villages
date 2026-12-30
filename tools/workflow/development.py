@@ -132,7 +132,7 @@ def main():
         print("Running", repr(argv), flush=True)
         if os.name == "nt":
             if argv[:2] == GRADLE:
-                argv = ["java/gradlew.bat", "-p", "java", *argv[2:]]
+                argv = [r".\java\gradlew.bat", "-p", "java", *argv[2:]]
             elif argv[0] == "npm":
                 argv = ["npm.cmd", *argv[1:]]
         subprocess.run(argv, cwd=ROOT, check=True)

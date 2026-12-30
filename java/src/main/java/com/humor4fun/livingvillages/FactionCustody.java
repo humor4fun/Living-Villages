@@ -904,9 +904,7 @@ public final class FactionCustody {
           try (var channel = FileChannel.open(file, StandardOpenOption.WRITE)) {
             channel.force(true);
           }
-          try (var directory = FileChannel.open(file.getParent(), StandardOpenOption.READ)) {
-            directory.force(true);
-          }
+          CustodyFile.forceDirectory(file.getParent());
         } else {
           inside(
               () -> {

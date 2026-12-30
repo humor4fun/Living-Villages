@@ -265,9 +265,7 @@ public final class CustodyJournal {
   }
 
   static void forceDirectory(Path directory) throws IOException {
-    try (var ch = FileChannel.open(directory, StandardOpenOption.READ)) {
-      ch.force(true);
-    }
+    CustodyFile.forceDirectory(directory);
   }
 
   public static void write(Path file, NbtCompound root) throws IOException {

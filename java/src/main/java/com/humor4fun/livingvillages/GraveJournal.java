@@ -189,9 +189,7 @@ final class GraveJournal {
   }
 
   static void forceDirectory(Path path) throws IOException {
-    try (var channel = FileChannel.open(path, StandardOpenOption.READ)) {
-      channel.force(true);
-    }
+    CustodyFile.forceDirectory(path);
   }
 
   private static void durableDirectories(Path path) throws IOException {
