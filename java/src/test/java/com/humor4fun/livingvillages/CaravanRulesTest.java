@@ -114,4 +114,15 @@ class CaravanRulesTest {
     assertThrows(IllegalArgumentException.class, () -> CaravanRules.arrivalOffset(10));
   }
 
+  @Test void nativeTerminalPoseUsesOrdinaryWaypointToleranceAndNeverSkipsRouteProgress() {
+    assertTrue(CaravanRules.waypointReached(.85 * .85));
+    assertTrue(CaravanRules.waypointReached(.93 * .93));
+    assertTrue(CaravanRules.waypointReached(2.25));
+    assertFalse(CaravanRules.waypointReached(2.2501));
+    assertFalse(CaravanRules.waypointReached(Double.NaN));
+    assertFalse(CaravanRules.waypointReached(-1));
+    assertFalse(CaravanRules.arrivalZone(0, 25, 0), "A nearby berth cannot replace walking the route");
+    assertFalse(CaravanRules.arrivalZone(23, 25, 16.001), "Arrival area remains four blocks");
+  }
+
 }

@@ -70,6 +70,11 @@ public final class CaravanRules {
         && Double.isFinite(squaredDistance) && squaredDistance >= 0 && squaredDistance <= 16;
   }
 
+  /** Match ordinary route checkpoints rather than imposing a tighter staging-only precision. */
+  static boolean waypointReached(double squaredDistance) {
+    return Double.isFinite(squaredDistance) && squaredDistance >= 0 && squaredDistance <= 2.25;
+  }
+
   static int[] arrivalOffset(int member) {
     if (member < 0 || member >= ROSTER.size()) throw new IllegalArgumentException("Invalid convoy member");
     return new int[] {member % 5 - 2, member < 5 ? -2 : 2};

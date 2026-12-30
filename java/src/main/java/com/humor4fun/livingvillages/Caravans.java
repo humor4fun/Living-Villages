@@ -541,18 +541,24 @@ public final class Caravans {
         // Clear the shared approach: ten bodies need separate native staging positions.
         var offset = CaravanRules.arrivalOffset(berth);
         var stage = arrival.add(offset[0], 0, offset[1]);
-        if (!walkable(w, stage)) stage = arrival; // Narrow roads retain their original arrival point.
-        if (actor.squaredDistanceTo(Vec3d.ofBottomCenter(stage)) > .64) {
+        boolean stageSupported = walkable(w, stage);
+        boolean stageReached = stageSupported && CaravanRules.waypointReached(
+            actor.squaredDistanceTo(Vec3d.ofBottomCenter(stage)));
+        if (!stageReached && stageSupported
+            && actor.getNavigation().startMovingTo(stage.getX() + .5, stage.getY(), stage.getZ() + .5, .7)) {
           reached = false;
-          if (!actor.getNavigation().startMovingTo(stage.getX() + .5, stage.getY(), stage.getZ() + .5, .7))
-            throw new IOException("Clear supported convoy staging space beside the recipient approach");
-        } else {
+          continue;
+        }
+        // Native navigation can finish within its waypoint tolerance, or reject an optional berth
+        // on a one-wide road. Neither invalidates an already walked, supported terminal pose in
+        // the original arrival area. Do not throw here and stop the rest of the roster.
+        if (stageReached || walkable(w, actor.getBlockPos())) {
           member.putInt("cursor", path.points().size() - 1);
           actor.getNavigation().stop();
-        }
+        } else reached = false;
         continue;
       }
-      if (actor.squaredDistanceTo(Vec3d.ofBottomCenter(target)) <= 2.25) {
+      if (CaravanRules.waypointReached(actor.squaredDistanceTo(Vec3d.ofBottomCenter(target)))) {
         if (cursor < path.points().size() - 1 && cursor < min + 2) {
           cursor++;
           member.putInt("cursor", cursor);

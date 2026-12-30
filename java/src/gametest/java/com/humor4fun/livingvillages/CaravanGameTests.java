@@ -588,6 +588,9 @@ public class CaravanGameTests implements FabricGameTest {
                               intermediate[0],
                               "Native movement must visit intermediate positions, not only endpoint"
                                   + " fixtures");
+                          c.assertTrue(Caravans.manifest(j).getList("members", 10).getCompound(0).getInt("cursor")
+                                  == points.length - 1,
+                              "One-wide supported route acknowledges the actually walked terminal pose without requiring an off-road berth");
                           WorkerRoutes.rows(w, "roads").remove(r);
                           actor.discard();
                           c.complete();
