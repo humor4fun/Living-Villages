@@ -9,6 +9,25 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class RouteRulesTest {
+  @Test
+  void inspectionCountersAreOptionalBoundedAndCannotExtendRoadOwnership() {
+    var root = RouteRules.empty();
+    var row = new JsonObject();
+    row.addProperty("id","old-order");
+    root.getAsJsonArray("roads").add(row);
+    RouteRules.validate(root);
+    row.addProperty("traffic",255);
+    row.addProperty("damageReports",65535);
+    row.addProperty("inspections",8);
+    RouteRules.validate(JsonParser.parseString(root.toString()).getAsJsonObject());
+    row.addProperty("traffic",256);
+    assertThrows(IllegalArgumentException.class,()->RouteRules.validate(root));
+    row.addProperty("traffic",1);
+    row.add("tiles",new JsonArray());
+    row.addProperty("damageAt",42L);
+    assertThrows(IllegalArgumentException.class,()->RouteRules.validate(root));
+  }
+
   JsonObject fixture() {
     return JsonParser.parseReader(
             new InputStreamReader(

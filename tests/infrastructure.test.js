@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {workerFixture,SupplyItem,world,BlockPermutation} from './worker-fixtures.mjs';
+import {createWorkerExploration} from '../packs/living_villages_bp/scripts/worker-exploration.js';
+import {repairOrder} from '../packs/living_villages_bp/scripts/road-inspection.js';
 import {createWorkerUpgrades} from '../packs/living_villages_bp/scripts/worker-upgrades.js';
 import {UPGRADE,PAVER,postBlocks,postSupplies,infrastructureId,validatePost} from '../packs/living_villages_bp/scripts/infrastructure.js';
 import {pavingMaterials,pavingMaterial} from '../packs/living_villages_bp/scripts/road-materials.js';
@@ -121,4 +123,101 @@ test('An unloaded upgrade cell postpones work without payment or overwriting nei
 
 test('New road damage takes priority over an unpaid infrastructure improvement',()=>{
  const s=setup(),{roads}=actualRoad(s);s.give('stone_bricks',3);const p=s.upgrades.road(s.current(),s.v,s.stores.counts([s.bag]));s.plan(p);roads.invalidate(p.blocks[0].at);s.upgrades.prepare(s.current(),s.v,1000);assert.equal(s.current().upgradePlan,null);assert.equal(s.count('stone_bricks'),3);
+});
+
+function patrol(){
+ const s=setup(),built=actualRoad(s),id=built.r().id;
+ const roads=createRoads({world,BlockPermutation,reserved:()=>false,crewAt:()=>true,sourcePalette:s.api.sourcePalette});
+ roads.init();roads.assignCrew(id,s.v.id,null);s.api.roads=roads;
+ const route=()=>roads.get(id),points=[...roadPoints(route())],at={...points[2],y:points[2].y-1};
+ const crew=createWorkerExploration(s.api);
+ const work=()=>crew.roadCrew(s.current(),s.v,s.actor,12000);
+ const damage=()=>{s.read(at).setType('minecraft:air');roads.invalidate(at);finish(roads.work(11400,[id]));};
+ return {...s,roads,route,points,at,work,damage};
+}
+test('Road inspections count loaded movement, retain demand and give quiet routes a turn',()=>{
+ const s=patrol(),{roads,points,route}=s;
+ roads.observe('worker',points[0]);roads.observe('worker',points[0]);
+ assert.equal(route().traffic,undefined);
+ roads.observe('worker',points[1]);roads.observe('worker',points[2]);
+ assert.equal(route().traffic,2);
+ const reload=createRoads({world,BlockPermutation,reserved:()=>false,crewAt:()=>true,sourcePalette:s.api.sourcePalette});
+ reload.init();assert.equal(reload.get(route().id).traffic,2);
+ const quiet={...route(),id:'other',traffic:0,dirty:true},busy={...route(),dirty:true};
+ assert.equal(repairOrder([quiet,busy],0),busy);
+ assert.equal(repairOrder([quiet,busy],3),quiet);
+ assert.equal(repairOrder([quiet,busy],0,false),quiet);
+ assert.equal(repairOrder([quiet,busy],1,false),busy);
+ assert.equal(repairOrder([quiet,route()],0),quiet);
+});
+test('Staffed repair waits for a shovel and real stock, then debits once at the saved strip',()=>{
+ const s=patrol();s.damage();
+ assert.equal(s.route().audit,2);assert(s.read(s.at).isAir);
+ assert.throws(s.work,/dirt/);assert(s.read(s.at).isAir);
+ s.give('dirt',2);assert.throws(s.work,/tool/);assert.equal(s.count('dirt'),2);
+ s.give('iron_shovel');s.work();assert.equal(s.count('dirt'),1);
+ assert.equal(s.read(s.at).typeId,'minecraft:grass_path');
+ assert.equal(s.actor.inventory.getItem(1).damage,1);
+ s.work();assert.equal(s.count('dirt'),1);
+ assert.equal(s.route().repairSerial,1);
+});
+test('Blocked shoulders, natural-looking replacements and unloaded support preserve the paid strip',()=>{
+ const s=patrol();s.give('iron_shovel');s.give('dirt',3);
+ s.damage();
+ const side={...s.at,z:s.at.z+1},key=at=>[at.x,at.y,at.z].join(',');
+ const original=s.read(side).typeId;
+ for(const type of ['chest','dirt','diamond_block']){
+  s.read(side).setType('minecraft:'+type);
+  assert.throws(s.work,/preserved|restore|Inspect/);
+  assert.equal(s.read(side).typeId,'minecraft:'+type);assert(s.read(s.at).isAir);
+ }
+ s.read(side).setType(original);
+ s.r.unloaded=new Set([key({...s.at,y:s.at.y-1})]);
+ assert.throws(s.work,/support|unloaded/);assert.equal(s.count('dirt'),3);
+ s.r.unloaded.clear();s.work();assert.equal(s.count('dirt'),2);
+});
+test('A second Road Builder defers to the interrupted strip and replay completes one payment',()=>{
+ const s=patrol();s.give('iron_shovel');s.give('dirt',3);s.damage();
+ s.r.failContainerAt=s.r.containerWrites+1;
+ assert.throws(s.work,/inventory failure/);
+ const pending=JSON.parse(JSON.stringify(s.current()));assert(pending.pending);
+ validateWorker(pending);s.r.failContainerAt=-1;
+ s.read(s.at).setType('minecraft:air');
+ const other=s.put({...s.job,id:'other'});
+ const crew=createWorkerExploration(s.api);
+ assert.throws(()=>crew.roadCrew(other,s.v,s.actor,12400),/pending|inspect/i);
+ s.read(s.at).setType('minecraft:chest');assert.throws(()=>s.stores.recover(pending),/container|changed/);
+ s.read(s.at).setType('minecraft:air');
+ s.r.unloaded=new Set([key(s.at)]);
+ assert.throws(()=>s.stores.recover(pending),/unloaded/);assert.equal(s.count('dirt'),3);
+ s.r.unloaded.clear();s.stores.recover(pending);
+ assert.equal(s.count('dirt'),2);assert.equal(s.read(s.at).typeId,'minecraft:grass_path');
+ s.stores.recover(s.current());assert.equal(s.count('dirt'),2);
+});
+
+test('The scheduler sends a real crew to the busy damaged connection and rotates to the quiet order',()=>{
+ const s=patrol(),busy=s.route(),quiet=s.roads.ensure(s.v,{id:'quiet',center:{x:0,y:64,z:24}},9000);
+ s.roads.assignCrew(quiet.id,s.v.id,null);
+ for(let now=9100;now<15000&&!s.roads.get(quiet.id).ready;now+=100)finish(s.roads.work(now,[quiet.id]));
+ assert(s.roads.get(quiet.id).ready);
+ const quietPoint=[...roadPoints(s.roads.get(quiet.id))][4],hole={...quietPoint,y:quietPoint.y-1};
+ s.roads.observe('head',s.points[1]);s.roads.observe('head',s.points[2]);s.roads.observe('head',s.points[3]);
+ s.read(hole).setType('minecraft:air');s.roads.invalidate(hole);s.damage();
+ finish(s.roads.work(15300,[quiet.id,busy.id]));
+ assert(s.route().dirty&&s.roads.get(quiet.id).dirty);
+ s.give('stone_shovel');s.give('dirt',2);
+ s.work();assert(!s.read(s.at).isAir);assert(s.read(hole).isAir);
+ s.put({...s.current(),roadTurn:7});s.work();
+ assert(!s.read(hole).isAir);assert.equal(s.count('dirt'),0);
+});
+test('A saved inspection footprint cannot expand to an unrecorded shoulder on reload',()=>{
+ const s=patrol(),r=s.route(),p=s.points[1],gap={...p,y:p.y-1,z:p.z+1};
+ const raw=JSON.parse(JSON.stringify(r));raw.lanes=raw.lanes[0]+'1'+raw.lanes.slice(2);
+ validateRoad(raw);assert.throws(()=>validateRoad({...raw,lanes:raw.lanes+'7'}),/footprint/);
+ const key=world.getDynamicPropertyIds().find(k=>k.endsWith(r.id));
+ world.setDynamicProperty(key,JSON.stringify(raw));
+ const roads=createRoads({world,BlockPermutation,reserved:()=>false,sourcePalette:s.api.sourcePalette,crewAt:()=>true});
+ roads.init();s.read(gap).setType('minecraft:air');roads.invalidate(gap);
+ finish(roads.work(17600,[r.id]));assert(s.read(gap).isAir);
+ assert(roads.get(r.id).ready);
 });
