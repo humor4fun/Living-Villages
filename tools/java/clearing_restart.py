@@ -1,6 +1,10 @@
 """Actual two-JVM clearing fixture runner. Execution requires a separate manager native grant.
 
-Default --plan only prints exact argv; it never starts Java, Gradle, or a server.
+Without --execute this only prints exact argv; it never starts Java, Gradle, or a server.
+Repeat --checkpoint NAME once or twice to select exact matrix row IDs, for example
+source-source-forced-proof-before and source-source-forced-proof-after. This is
+explicit targeted coverage, not the complete six-case baseline or prefix matrix.
+Do not combine --checkpoint with --case or --all-prefixes.
 """
 from __future__ import annotations
 import argparse
@@ -36,6 +40,33 @@ def matrix(all_prefixes=False):
                 for edge in ['before', 'after']:
                     rows.append(dict(name=f'wal-{phase}-{stage}-{edge}', scenario='source-private',
                                      native_phase=phase, stage='wal-' + stage, edge=edge))
+    return rows
+
+def select_rows(cases=None, all_prefixes=False, checkpoints=None):
+    """Select existing authored rows only; exact checkpoint selection is deliberately small."""
+    if checkpoints is not None:
+        if cases is not None or all_prefixes:
+            raise ValueError('--checkpoint cannot be combined with --case or --all-prefixes')
+        if not 1 <= len(checkpoints) <= 2:
+            raise ValueError('--checkpoint requires one or two exact matrix row IDs')
+        if any(not isinstance(name, str) for name in checkpoints) or len(set(checkpoints)) != len(checkpoints):
+            raise ValueError('Duplicate or invalid --checkpoint names')
+        rows = matrix(True)
+        by_name = {row['name']: row for row in rows}
+        if len(by_name) != len(rows):
+            raise ValueError('Authored native matrix contains ambiguous row IDs')
+        for name in checkpoints:
+            if name not in by_name:
+                raise ValueError('Unknown --checkpoint exact matrix row ID: ' + name)
+        return [by_name[name] for name in checkpoints]
+    if cases is not None:
+        if not cases or any(name not in CASES for name in cases) or len(set(cases)) != len(cases):
+            raise ValueError('--case requires unique exact scenario names')
+    rows = matrix(all_prefixes)
+    if cases is not None:
+        rows = [row for row in rows if row['scenario'] in cases]
+    if not rows:
+        raise ValueError('Native fixture selection must not be empty')
     return rows
 
 def argv(run_dir, gradle_bin=None):
@@ -133,23 +164,34 @@ def read_stage_receipt(folder, evidence, stage, process, identity):
     return receipt
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(arguments=None):
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument('--state', type=Path, required=True)
     parser.add_argument('--eula-file', type=Path)
     parser.add_argument('--gradle-bin', type=Path, help='Required for execution: hash-bound preprovisioned Gradle launcher; no wrapper bootstrap')
     parser.add_argument('--case', choices=CASES, action='append')
-    parser.add_argument('--all-prefixes', action='store_true')
+    parser.add_argument('--all-prefixes', action='count', default=0)
+    parser.add_argument('--checkpoint', metavar='NAME', action='append',
+                        help='One exact matrix row ID; repeat once for a second. No scenario/prefix-mode mixing; targeted coverage only.')
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--timeout', type=int, default=300)
-    args = parser.parse_args()
-    rows = matrix(args.all_prefixes)
-    if args.case:
-        rows = [row for row in rows if row['scenario'] in args.case]
+    args = parser.parse_args(arguments)
+    if args.all_prefixes > 1:
+        parser.error('Duplicate --all-prefixes selection')
+    try:
+        rows = select_rows(args.case, bool(args.all_prefixes), args.checkpoint)
+    except ValueError as error:
+        parser.error(str(error))
+    coverage = dict(kind='targeted-exact-checkpoints', names=[row['name'] for row in rows],
+                    worlds=len(rows), jvm_starts=2*len(rows), complete_baseline=False,
+                    complete_prefix_matrix=False) if args.checkpoint is not None else None
     plan = [dict(**row, seed_argv=argv(args.state / row['name'] / 'server', args.gradle_bin),
                  resume_argv=argv(args.state / row['name'] / 'server', args.gradle_bin)) for row in rows]
     if not args.execute:
-        print(json.dumps(dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan), indent=2))
+        report = dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan)
+        if coverage is not None:
+            report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; NOT executed/granted')
+        print(json.dumps(report, indent=2))
         return
     if not args.eula_file or args.eula_file.read_text().strip() != 'eula=true':
         raise SystemExit('Provide an already accepted, hash-bound fixture EULA file; runner does not accept it for you')
@@ -193,8 +235,11 @@ def main():
         results.append(dict(case=row, head=head, tree=tree, token=token, first=first, done=done,
                             seed=seed, resume=resume, physical_proof_sha256=sha(proof)))
         (args.state/'results.json').write_text(json.dumps(results, indent=2)+'\n')
-    print(json.dumps(dict(cases=len(results), head=head, tree=tree,
-                         scope='actual native JVM/process restart only; no power-loss/device certification')))
+    report = dict(cases=len(results), head=head, tree=tree,
+                  scope='actual native JVM/process restart only; no power-loss/device certification')
+    if coverage is not None:
+        report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; native process restart only, no power-loss/device certification')
+    print(json.dumps(report))
 
 if __name__ == '__main__':
     main()

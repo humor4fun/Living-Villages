@@ -1,9 +1,12 @@
 """Offline runner fail-closed tests; none starts a native JVM or proves physical behavior."""
 import importlib.util
+from contextlib import redirect_stdout, redirect_stderr
+import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SPEC = importlib.util.spec_from_file_location('clearing_restart', Path(__file__).parents[1] / 'clearing_restart.py')
 runner = importlib.util.module_from_spec(SPEC)
@@ -102,6 +105,66 @@ class RestartPlanTests(unittest.TestCase):
             self.assertEqual({r['edge'] for r in rows if r.get('native_phase')==phase and r.get('stage')==stage},{'before','after'})
         for phase in ['issued','tool','evaluated','source','settling']:
             self.assertEqual({r['edge'] for r in rows if r.get('native_phase')==phase and r.get('stage')=='wal-rename'},{'before','after'})
+
+        before='source-source-forced-proof-before'
+        after='source-source-forced-proof-after'
+        expected={r['name']:r for r in rows}
+        self.assertEqual(runner.select_rows(checkpoints=[before]),[expected[before]])
+        self.assertEqual(runner.select_rows(checkpoints=[before,after]),[expected[before],expected[after]])
+        self.assertEqual(runner.select_rows(checkpoints=[after,before]),[expected[after],expected[before]])
+        self.assertEqual(runner.select_rows(),runner.matrix())
+        self.assertEqual(runner.select_rows(all_prefixes=True),rows)
+        self.assertEqual(runner.select_rows(cases=['source-private']),[dict(name='source-private',scenario='source-private')])
+        self.assertEqual(runner.select_rows(cases=['source-private'],all_prefixes=True),[r for r in rows if r['scenario']=='source-private'])
+        for kwargs in [dict(checkpoints=[]),dict(checkpoints=[before,before]),
+                       dict(checkpoints=[before,after,'tool-private']),dict(checkpoints=['source-forced-proof-before']),
+                       dict(checkpoints=['source-source-forced-proof-*']),dict(checkpoints=['../source-private']),
+                       dict(checkpoints=[before],cases=['source-private']),dict(checkpoints=[before],all_prefixes=True),
+                       dict(cases=[]),dict(cases=['source-private','source-private'])]:
+            with self.subTest(selection=kwargs),self.assertRaises(ValueError):runner.select_rows(**kwargs)
+        with patch.object(runner,'matrix',return_value=[expected[before],expected[before]]):
+            with self.assertRaisesRegex(ValueError,'ambiguous row IDs'):runner.select_rows(checkpoints=[before])
+
+        # Exercise the actual CLI in dry-run only; any engine callback is fatal.
+        with tempfile.TemporaryDirectory() as tmp,patch.object(runner,'run_child',side_effect=AssertionError('No native launch in selector tests')) as launch:
+            state=Path(tmp)/'absent-worlds'
+            def plan(flags):
+                output=io.StringIO()
+                with redirect_stdout(output):runner.main(['--state',str(state),*flags])
+                self.assertFalse(state.exists(),'Dry-run must not create a world/state')
+                return json.loads(output.getvalue())
+            for names in [[before],[before,after]]:
+                flags=[arg for name in names for arg in ['--checkpoint',name]]
+                result=plan(flags)
+                self.assertIn('TARGETED',result['scope']);self.assertIn('NOT complete baseline/matrix',result['scope'])
+                self.assertEqual(result['coverage'],dict(kind='targeted-exact-checkpoints',names=names,worlds=len(names),jvm_starts=2*len(names),complete_baseline=False,complete_prefix_matrix=False))
+                self.assertEqual([r['name'] for r in result['cases']],names)
+                for row in result['cases']:
+                    self.assertEqual({k:v for k,v in row.items() if k not in ('seed_argv','resume_argv')},expected[row['name']])
+                    self.assertEqual(row['seed_argv'],row['resume_argv'])
+                    self.assertIn('-PclearingRestartDir='+str((state/row['name']/'server').resolve()),row['seed_argv'])
+            self.assertEqual(len(plan([])['cases']),6)
+            self.assertEqual(len(plan(['--all-prefixes'])['cases']),len(rows))
+            legacy=plan(['--all-prefixes','--case','source-private'])
+            self.assertEqual([r['name'] for r in legacy['cases']],[r['name'] for r in rows if r['scenario']=='source-private'])
+            self.assertNotIn('coverage',legacy,'Keep existing legacy dry-run contract')
+            invalid=[['--checkpoint'],['--checkpoint='],['--checkpoint','missing'],
+                     ['--checkpoint','source-source-forced-proof-*'],['--checkpoint','source-forced-proof-before'],
+                     ['--checkpoint',before[:-1]],
+                     ['--checkpoint',before,'--checkpoint',before],
+                     ['--checkpoint',before,'--checkpoint',after,'--checkpoint','tool-private'],
+                     ['--checkpoint',before,'--case','source-private'],
+                     ['--all-prefixes','--checkpoint',before],
+                     ['--case','source-private','--case','source-private'],
+                     ['--all-prefixes','--all-prefixes'],
+                     ['--checkp',before],['--ca','source-private'],['--all-p'],['--timeo','1']]
+            for flags in invalid:
+                with self.subTest(flags=flags),redirect_stderr(io.StringIO()),self.assertRaises(SystemExit) as failure:
+                    runner.main(['--state',str(state),'--execute',*flags])
+                self.assertEqual(failure.exception.code,2,'Invalid selection must fail before EULA, world or process work')
+                self.assertFalse(state.exists())
+            launch.assert_not_called()
+
 
     def test_commands_use_same_world_directory_offline_and_never_select_backups(self):
         command=runner.argv('/tmp/clearing fixture 24/server')
