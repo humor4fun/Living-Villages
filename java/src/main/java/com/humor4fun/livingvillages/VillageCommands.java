@@ -548,6 +548,13 @@ public final class VillageCommands {
                                                 town(p),
                                                 StringArgumentType.getString(c, "order"),
                                                 action.equals("servicearchive"))))));
+          root.then(literal("excavate").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .executes(c->run(c.getSource(),p->{
+                var t=town(p);
+                if (p.getServerWorld()!=p.getServerWorld().getServer().getOverworld())throw new IllegalArgumentException("Stand at the settlement entrance in the Overworld");
+                WorkerMining.commission(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),p.getBlockPos());
+                p.sendMessage(Text.literal("Commissioned one east cell. Leave space for a torch and overhead oak brace."),false);
+              }))));
           root.then(order("pattern", Set.of("branch", "gallery", "straight")));
           root.then(
               literal("clear")
@@ -562,6 +569,7 @@ public final class VillageCommands {
                                         if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
+                                        if(worker.work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
                                         for (String key : List.of("store", "station"))

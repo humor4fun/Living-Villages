@@ -21,7 +21,8 @@ export const TOPIC_SOURCES={
  // #gardener-public-plots on the same field-and-forest reader-facing page.
  // Rancher orders and retained native carrier are described on field-and-forest; milk/breeding remain explicitly unfinished in Bedrock.
  forestry:['trees','tree-runtime','stumps','farmer-plan','farmer-custody','gardener','rancher-policy','rancher'],
- machinery:['machinery','machinery-runtime','pump-packets','pump-tiers','quarry-cargo','quarry-visuals'],
+ // Miner surveys, harvest supplies and single-cell commissions: #mining-crews.
+ machinery:['miner','machinery','machinery-runtime','pump-packets','pump-tiers','quarry-cargo','quarry-visuals'],
  roads:['road-materials','road-inspection','roads','roads-runtime','bridge-geometry','bridges-runtime','explorer-evidence','explorer-report','explorer-expedition','explorer-motion'],
  supplies:['networks','supply-plans','supply-graph','supply-status','supply-bedrock','supply-ui'],caravans:['caravans','caravans-runtime'],gravestones:['gravestones-runtime'],autonomy:['autonomy']
 };

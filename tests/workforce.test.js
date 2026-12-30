@@ -31,7 +31,176 @@ test('Stores: double chest halves refer to one inventory, including opposite ali
 test('Stores: real tools wear once and break only at the durability limit',()=>{const s=workerFixture();s.give('iron_pickaxe');const t=s.actor.inventory.getItem(0);t.damage=248;s.actor.inventory.setItem(0,t);for(let n=0;n<2;n++)s.stores.commit(s.records.get(s.job.id),{slots:s.stores.plan([s.bag],{},[],i=>i.typeId.endsWith('_pickaxe')).slots});assert.equal(s.actor.inventory.getItem(0),undefined);});
 test('Farmers: distinct crop plots spend a bucket, hoe durability and the matching real seed',()=>{const s=workerFixture();let j=s.put({...s.job,role:'farmer',task:{kind:'farm',site:{x:10,y:64,z:10},crop:'carrot',cursor:0,irrigated:false}});s.give('water_bucket');s.give('iron_hoe');s.give('carrot',3);for(let n=0;n<3;n++){s.production.farm(j,s.v,s.actor,100);j=s.records.get(j.id);}assert.equal(s.read({x:12,y:63,z:12}).typeId,'minecraft:water');assert.equal(count(s,'bucket'),1);assert.equal(count(s,'carrot'),2);assert.equal(s.read({x:10,y:64,z:10}).typeId,'minecraft:carrots');assert.equal(s.read({x:10,y:63,z:10}).typeId,'minecraft:farmland');});
 test('Farmers: native crop loot reserves replanting before storing surplus',()=>{const s=workerFixture(),at={x:10,y:64,z:10};s.read({...at,y:63}).setType('minecraft:farmland');s.read(at).setPermutation(BlockPermutation.resolve('minecraft:wheat',{growth:7}));s.r.loot=()=>[new SupplyItem('minecraft:wheat',2),new SupplyItem('minecraft:wheat_seeds',3)];s.r.dimension.getBlock=(original=>p=>{const b=original(p);Object.defineProperty(b.permutation,'getState',{value:k=>b.permutation.getAllStates()[k],configurable:true});return b;})(s.r.dimension.getBlock);const j=s.put({...s.job,role:'farmer',task:{kind:'farm',site:at,crop:'wheat',cursor:0,irrigated:true}});s.production.farm(j,s.v,s.actor,100);assert.equal(count(s,'wheat'),2);assert.equal(count(s,'wheat_seeds'),2);assert.equal(s.read(at).permutation.getAllStates().growth,0);});
-test('Miners: place a real torch before digging and stop for wrong tools without destroying ore',()=>{const s=workerFixture(),site={x:10,y:64,z:10},face={x:11,y:63,z:10};let j=s.put({...s.job,task:{kind:'mine',site,path:[[11,63,10]],cursor:0,lit:-1}});s.give('torch',2);s.production.mine(j,s.v,s.actor,100);assert.equal(s.read(site).typeId,'minecraft:torch');assert.equal(count(s,'torch'),1);j=s.records.get(j.id);s.read(face).setType('minecraft:diamond_ore');s.give('stone_pickaxe');assert.throws(()=>s.production.mine(j,s.v,s.actor,100),/right usable tool/);assert.equal(s.read(face).typeId,'minecraft:diamond_ore');s.give('iron_pickaxe');s.r.loot=()=>undefined;assert.throws(()=>s.production.mine(j,s.v,s.actor,100),/cannot harvest/);assert.equal(s.read(face).typeId,'minecraft:diamond_ore');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];s.production.mine(j,s.v,s.actor,100);assert.equal(s.read(face).typeId,'minecraft:air');assert.equal(count(s,'diamond'),1);});
+import {createWorkerStores} from '../packs/living_villages_bp/scripts/worker-stores.js';
+import {excavation,mineReport} from '../packs/living_villages_bp/scripts/miner.js';
+import {nativeInventory} from './native-inventory-fixture.mjs';
+import {housingSlots} from '../packs/living_villages_bp/scripts/housing.js';
+
+function mineFixture(){
+ const s=workerFixture(),site={x:10,y:64,z:10},face={x:11,y:63,z:10};
+ nativeInventory(s.r,s.actor.inventory,'pack');
+ const spawn=s.r.dimension.spawnEntity.bind(s.r.dimension);s.r.dimension.spawnEntity=(type,at)=>{const e=spawn(type,at);if(type==='living_villages:farmer_custody')nativeInventory(s.r,e.inventory,'custody');return e;};
+ const depot={x:8,y:64,z:10};nativeInventory(s.r,s.chest(depot),'depot');
+ s.v.completed=[{id:'house_farmhouse',variant:'low',origin:{x:0,y:63,z:0}}];
+ const home=housingSlots(s.v.completed)[0];const bed={x:Math.floor(home.location.x),y:home.location.y,z:Math.floor(home.location.z)};s.read(bed).setType('minecraft:bed');s.read({...bed,z:bed.z+1}).setType('minecraft:bed');
+ s.v.residents=[{id:s.job.id,kind:'custom',role:'miner',home:{building:home.building,bed:home.bed}}];
+ s.read({...face,y:62}).setType('minecraft:stone');
+ s.read({...site,y:63}).setType('minecraft:stone');
+ s.read({x:11,y:66,z:10}).setType('minecraft:stone');
+ s.job=s.put({...s.job,store:depot,task:{kind:'mine',site,path:[[11,63,10]],cursor:0,lit:-1}});
+ s.step=()=>s.production.mine(s.records.get(s.job.id),s.v,s.actor,100);
+ return {...s,site,face};
+}
+test('Miners: place a real torch before digging and stop for wrong tools without destroying ore',()=>{const s=mineFixture(),{site,face}=s;let j=s.job;s.give('torch',2);s.production.mine(j,s.v,s.actor,100);assert.equal(s.read(site).typeId,'minecraft:torch');assert.equal(count(s,'torch'),1);j=s.records.get(j.id);s.read(face).setType('minecraft:diamond_ore');s.give('stone_pickaxe');assert.throws(()=>s.production.mine(j,s.v,s.actor,100),/right usable tool/);assert.equal(s.read(face).typeId,'minecraft:diamond_ore');s.give('iron_pickaxe');s.r.loot=()=>undefined;assert.throws(()=>s.production.mine(j,s.v,s.actor,100),/cannot harvest/);assert.equal(s.read(face).typeId,'minecraft:diamond_ore');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];s.production.mine(j,s.v,s.actor,100);assert.equal(s.read(face).typeId,'minecraft:air');assert.equal(count(s,'diamond'),1);});
+test('Miners: commissioned native ore, torch and brace are paid once through custody',()=>{
+ const s=mineFixture(),face={...s.site,x:s.site.x+1};
+ s.read(face).setType('minecraft:diamond_ore');
+ s.put(excavation({...s.job,task:null},s.site,s.read));
+ s.give('iron_pickaxe');s.give('torch',2);s.give('oak_planks',2);
+ s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+ s.step();s.step();
+ assert.equal(s.read({...s.site,y:66}).typeId,'minecraft:oak_planks');
+ assert.equal(count(s,'oak_planks'),1);
+ assert.equal(count(s,'torch'),1);
+ assert.equal(s.read(face).typeId,'minecraft:diamond_ore');
+ s.step();
+ assert.equal(s.read(face).typeId,'minecraft:air');
+ assert.equal(count(s,'diamond'),1);
+ assert.equal(s.actor.inventory.getItem(0).damage,1);
+ assert.match(mineReport(s.records.get(s.job.id).task),/Depleted minecraft:diamond_ore/);
+ assert.throws(s.step,/complete/);
+ assert.equal(count(s,'diamond'),1);
+});
+
+test('Miners: an unsafe face, missing home, player edit or full pack leaves terrain and tools intact',()=>{
+ for(const hazard of ['water','lava','gravel','unloaded','home','placed','full','protected','floor','dead','empty']){
+  const s=mineFixture(),at={...s.face,z:11};
+  let walked=false;
+  const go=s.api.go;
+  s.api.go=(...args)=>{walked=true;return go(...args);};
+  s.read(s.face).setType('minecraft:diamond_ore');
+  s.read(s.site).setType('minecraft:torch');
+  s.give('iron_pickaxe');
+  s.r.loot=()=>hazard==='empty'?[]:[new SupplyItem('minecraft:diamond')];
+  if(hazard==='home')s.v.residents[0].home=null;
+  if(hazard==='floor')s.read({...s.face,y:62}).setType('minecraft:air');
+  if(hazard==='placed')s.api.placedAt=p=>p.x===11&&p.y===63;
+  if(hazard==='protected')s.api.protect=p=>p.x===11&&p.y===63;
+  if(hazard==='unloaded')s.r.unloaded=new Set(['11,63,11']);
+  if(hazard==='dead')s.actor.isValid=false;
+  if(hazard==='full')for(let i=1;i<16;i++)s.give('cobblestone',64,i);
+  if(['water','lava','gravel'].includes(hazard))s.read(at).setType('minecraft:'+hazard);
+  assert.throws(s.step,Error,hazard);
+  if(!['full','empty'].includes(hazard))assert.equal(walked,false,'No approach into '+hazard);
+  assert.equal(s.read(s.face).typeId,'minecraft:diamond_ore',hazard);
+  assert.equal(s.actor.inventory.getItem(0).damage,0);
+  assert.equal(count(s,'diamond'),0);
+ }
+});
+
+test('Miners: full output, a replaced survey face and a forged extension all stop before cutting',()=>{
+ const s=mineFixture(),target={...s.site,x:11};
+ s.read(target).setType('minecraft:diamond_ore');s.read(s.site).setType('minecraft:torch');
+ s.give('iron_pickaxe');s.give('oak_planks');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+ const order=excavation({...s.job,task:null},s.site,s.read);
+ const store=s.stores.container(order.store);
+ for(let i=0;i<store.size;i++)store.setItem(i,new SupplyItem('minecraft:stone',64));
+ s.put(order);
+ assert.throws(s.step,/full/);
+ assert.equal(count(s,'oak_planks'),1);
+ s.read(target).setType('minecraft:iron_ore');
+ assert.throws(s.step,/changed/);
+ const extended={...order,task:{...order.task,path:[[11,64,10],[12,64,10]]}};
+ assert.throws(()=>validateWorker(extended));
+ s.put(extended);assert.throws(s.step,/commissioned/);
+ assert.equal(s.read(target).typeId,'minecraft:iron_ore');
+ assert.equal(s.actor.inventory.getItem(0).damage,0);
+});
+
+test('Miners: a distant order or missing native supply cannot excavate or record depletion',()=>{
+ for(const supply of ['torch','oak_planks','iron_pickaxe']){
+  const s=mineFixture(),target={...s.site,x:11};
+  s.read(target).setType('minecraft:diamond_ore');
+  s.put(excavation({...s.job,task:null},s.site,s.read));
+  for(const item of ['torch','oak_planks','iron_pickaxe'])if(item!==supply)s.give(item);
+  s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+  if(supply!=='torch')s.step();
+  assert.throws(s.step,/Needs/);
+  assert.equal(s.read(target).typeId,'minecraft:diamond_ore');
+  assert.equal(count(s,'diamond'),0);
+ }
+ const s=mineFixture();
+ s.api.go=()=>true;
+ s.actor.location={x:0,y:64,z:0};
+ assert.throws(s.step,/reach/);
+ assert.equal(s.read(s.site).typeId,'minecraft:air');
+});
+
+test('Miners: interruption after native reservation pauses on death or fluid before any world change',()=>{
+ const s=mineFixture();
+ s.read(s.face).setType('minecraft:diamond_ore');s.read(s.site).setType('minecraft:torch');
+ s.give('iron_pickaxe');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+ s.r.nativeHook=e=>{if(e.label==='pack'&&e.name==='moveItem'&&e.after)s.actor.isValid=false;};
+ assert.throws(s.step,/original living Miner/);
+ const pending=s.records.get(s.job.id);
+ assert(pending.pending.nativeFarmer);
+ const api=createWorkerStores(s.api);
+ s.actor.isValid=true;
+ s.read({...s.face,z:11}).setType('minecraft:water');
+ assert.throws(()=>api.recover(pending),/dry/);
+ assert.equal(s.read(s.face).typeId,'minecraft:diamond_ore');
+ assert.equal(count(s,'diamond'),0);
+ s.read({...s.face,z:11}).setType('minecraft:air');
+ api.recover(pending);
+ assert.equal(count(s,'diamond'),1);
+});
+
+test('Miners: escrow cannot treat a replacement air block as a paid native write',()=>{
+ const s=mineFixture();
+ s.read(s.face).setType('minecraft:diamond_ore');
+ s.read(s.site).setType('minecraft:torch');
+ s.give('iron_pickaxe');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+ s.r.nativeHook=event=>{if(event.label==='pack'&&event.name==='moveItem'&&event.after)s.actor.isValid=false;};
+ assert.throws(s.step,/original living Miner/);
+ const held=s.records.get(s.job.id);
+ s.actor.isValid=true;
+ s.read(s.face).setType('minecraft:air');
+ const resumed=createWorkerStores(s.api);
+ resumed.recover(held);
+ assert.equal(count(s,'diamond'),0);
+ assert.equal(count(s,'iron_pickaxe'),1);
+ assert.equal(s.actor.inventory.getItem(0).damage,0);
+ assert.equal(s.records.get(s.job.id).pending,null);
+});
+
+test('Miners: ordinary walking transfers retain native wear and return small recovered stacks',()=>{
+ const s=mineFixture(),depot=s.job.store,inv=s.stores.container(depot);
+ const tool=new SupplyItem('minecraft:diamond_pickaxe');tool.damage=71;
+ inv.setItem(0,tool);
+ s.stores.moveSlot(s.job,depot,s.bag,0,1);
+ assert.equal(s.actor.inventory.getItem(0).damage,71);
+ assert.equal(inv.getItem(0),undefined);
+ s.give('raw_copper',3);
+ s.stores.moveSlot(s.records.get(s.job.id),s.bag,depot,1,3);
+ assert.equal(count(s,'raw_copper'),0);
+ assert.equal(s.stores.counts([depot])['minecraft:raw_copper'],3);
+});
+
+test('Miners: reload after a native ore write credits original custody exactly once',()=>{
+ const s=mineFixture();
+ s.read(s.face).setType('minecraft:diamond_ore');s.read(s.site).setType('minecraft:torch');
+ s.give('iron_pickaxe');s.r.loot=()=>[new SupplyItem('minecraft:diamond')];
+ let failed=false;
+ s.r.nativeHook=e=>{if(!failed&&e.label==='custody'&&e.name==='moveItem'&&e.after){failed=true;throw Error('Interrupted delivery');}};
+ assert.throws(s.step,/Interrupted delivery/);
+ assert.equal(s.read(s.face).typeId,'minecraft:air');
+ const pending=JSON.parse(JSON.stringify(s.records.get(s.job.id)));
+ const restored=createWorkerStores(s.api);
+ restored.recover(pending);
+ restored.recover(pending);
+ assert.equal(count(s,'diamond'),1);
+ assert.equal(s.records.get(s.job.id).task.ores,1);
+});
 test('Ranchers: legacy prototype cannot consume food or synthesize a native baby',()=>{const s=workerFixture();s.give('wheat',4);for(const x of [2,4])s.r.dimension.spawnEntity('minecraft:cow',{x,y:64,z:0});const j=s.put({...s.job,role:'rancher'}),before=JSON.stringify(j);assert.throws(()=>s.production.animals(j,s.v,s.actor,100),/Explicitly register/);assert.equal(count(s,'wheat'),4);assert.equal(JSON.stringify(s.records.get(j.id)),before);assert.equal(s.r.entities.filter(e=>e.typeId.includes('entity_born')).length,0);});
 for(const phase of ['reserved','spawning'])test('Ranchers: legacy '+phase+' receipt remains quarantined unchanged without native action proof',()=>{const s=workerFixture(),j=s.put({...s.job,birth:{kind:'cow',at:{x:1,y:64,z:1},parents:['a','b'],token:'t',phase}}),before=JSON.stringify(j),spawns=s.r.spawnCount;assert.throws(()=>s.production.birth(j,100),/quarantined unchanged/);assert.equal(s.r.spawnCount,spawns);assert.equal(JSON.stringify(s.records.get(j.id)),before);});
 test('Explorers: blaze a single-width path; never put bridges over a water gap',()=>{const s=workerFixture(),e=createWorkerExploration({...s.api,roads:{all:()=>[]}});let j=s.put({...s.job,role:'explorer'});e.trail(j,s.v,s.actor,100);j=s.records.get(j.id);e.trail(j,s.v,s.actor,100);const t=e.trailsFor(s.v.id)[0];assert.equal(t.points.length,2);const p=t.points[1];assert.equal(s.read({x:p[0],y:p[1]-1,z:p[2]}).typeId,'minecraft:grass_path');for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]])for(const y of [62,63,64,65])s.read({x:p[0]+dx,y,z:p[2]+dz}).setType('minecraft:water');assert.throws(()=>e.trail(s.records.get(j.id),s.v,s.actor,100),/never bridge/);assert.equal(e.trailsFor(s.v.id)[0].points.length,2);});

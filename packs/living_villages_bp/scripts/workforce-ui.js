@@ -1,3 +1,4 @@
+import {excavation,mineReport} from './miner.js';
 import {REPORT_PRIORITIES,reportPriorityLabel} from './clerk-reports.js';
 import {GARDEN_PLANTS} from './gardener.js';
 import {ledgerPage,ledgerRows} from './clerk-ledger.js';
@@ -95,9 +96,20 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   r=v.residents.find(current=>current.id===r.id);if(!r)return;
   const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
-  const result=await new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\n${r.role==='rancher'?workforce.rancher.status(r.id):''}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Rancher herd / native produce / custody").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").button("Explorer expedition objective / bearing").button("Read Explorer archive findings").show(player);
+  const form=new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\n${r.role==='rancher'?workforce.rancher.status(r.id):''}\n${mineReport(job?.task)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Rancher herd / native produce / custody").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").button("Explorer expedition objective / bearing").button("Read Explorer archive findings");
+  if(r.role==='miner')form.button("Miner: excavate one block east of my feet");
+  const result=await form.show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
-  if(result.selection===9){await explorerOrders(player,v,r);}
+  if(result.selection===11){
+   if(player.dimension.id!=='minecraft:overworld'||r.role!=='miner')throw Error('Choose an Overworld Miner');
+   const site={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
+   if(Math.hypot(site.x-v.center.x,site.z-v.center.z)>64)throw Error('Commission within 64 blocks of town');
+   const current=workforce.getJob(v,r);
+   if(workforce.api.protect({...site,x:site.x+1},r.id)||workforce.api.placedAt({...site,x:site.x+1}))
+    throw Error('Choose an unclaimed natural block outside player edits');
+   workforce.api.put(excavation(current,site,workforce.read));
+   say(player,'One east face commissioned. Keep the entrance clear for a torch and overhead oak brace.');
+  }else if(result.selection===9){await explorerOrders(player,v,r);}
   else if(result.selection===10){say(player,JSON.stringify(workforce.exploration.expeditions.reports(workforce.exploration.trailsFor(v.id))));}
   else if(result.selection===0){const role=await select(player,"Choose profession",mayorRoleIds(),id=>roleLabel(id)+(id==="quarry_operator"&&!workforce.config(v).quarryLicense?" (license locked)":""));if(role&&context(player,v)&&v.residents.some(current=>current.id===r.id))workforce.assign(v,r,role);}
   else if(result.selection===1){if(r.role==="citizen")throw Error("Assign a profession before linking its store");bind(player,v,r);}

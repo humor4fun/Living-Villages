@@ -34,6 +34,9 @@ export function validateWorker(r){
  const t=r.task;if(t){if(!["farm","mine","forest","tree","explore","quarry"].includes(t.kind))fail();if(["farm","mine","forest","quarry"].includes(t.kind)&&(!workerPosition(t.site)||!integer(t.cursor)))fail();
   if(t.kind==="farm"&&(t.draining!==undefined&&typeof t.draining!=="boolean"||!CROP[t.crop]||typeof t.irrigated!=="boolean"||t.cursor>23))fail();
   if(t.kind==="mine"&&(!Array.isArray(t.path)||t.path.length>128||t.path.some(p=>!coords(p))||t.cursor>t.path.length||!Number.isInteger(t.lit)||t.lit< -1||t.lit>t.path.length))fail();
+  if(t.kind==="mine"&&(t.excavation!==undefined&&(!text(t.excavation)||t.path.length!==1||t.path[0][0]!==t.site.x+1||t.path[0][1]!==t.site.y||t.path[0][2]!==t.site.z)
+   ||t.braced!==undefined&&typeof t.braced!=='boolean'||t.finding!==undefined&&!text(t.finding)
+   ||t.mined!==undefined&&!integer(t.mined,384)||t.ores!==undefined&&!integer(t.ores,t.mined??0)))fail();
   if(t.kind==="tree"&&(!workerPosition(t.root)||!workerPosition(t.stand)||!integer(t.cursor,decodeTreeJob(t.tree).length)||!text(t.species)))fail();
   if(t.kind==="explore"&&!text(t.trail))fail();
  }

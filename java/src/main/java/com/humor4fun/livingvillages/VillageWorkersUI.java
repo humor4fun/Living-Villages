@@ -41,7 +41,8 @@ public final class VillageWorkersUI {
         var w = worker(p, t, i);
         link(
             p,
-            i + ". " + w.getName().getString() + " · " + w.work.getString("status"),
+            i + ". " + w.getName().getString() + " · " + w.work.getString("status")
+                + (w.role().equals("miner") ? " · " + WorkerMining.report(w) : ""),
             SettlementControls.residentCommand(w.getUuidAsString(), "roles 1"));
       } catch (IllegalArgumentException ex) {
         p.sendMessage(Text.literal(i + ". Resident is unloaded; assignment preserved."), false);
@@ -338,6 +339,7 @@ public final class VillageWorkersUI {
   }
 
   public static void pack(ServerPlayerEntity p, WorkerEntity worker) {
+    if(MineCustody.pending(worker))throw new IllegalArgumentException("Finish retained mine custody first");
     if (!RouteNativeCustody.packAvailable(worker))
       throw new IllegalArgumentException(
           "Carried items are in checked private custody; finish recovery before opening this worker"
