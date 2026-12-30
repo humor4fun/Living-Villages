@@ -399,7 +399,7 @@ final class ClearingOrders {
       forceSettlement(w,town);if(batchCount>1)j.switchBatch(uuid,(batch+1)%batchCount);
       for(var crew:o.getAsJsonObject("crew").entrySet()){var actor=w.getEntity(UUID.fromString(crew.getValue().getAsString()));if(actor instanceof WorkerEntity worker){WORK_STORES.remove(worker);ClearingFrontier.reset(worker);}}
       o.addProperty("reason",ClearingAccess.excluded(w,uuid,j).isEmpty()?"Searching the next frozen frontier segment; expose a dry supported entrance if no segment has safe access":"Retaining commissioned supports: restore loaded safe access to remaining work, complete far-side work or cancel");
-    }else o.addProperty("reason",shortage==null?"Searching/walking the exposed frozen frontier in bounded work turns":shortage.getMessage());
+    }else o.addProperty("reason",shortage==null?"Searching supported access to remaining frozen faces; keep commissioned supports intact, restore a dry approach or cancel":shortage.getMessage());
     o.addProperty("state","working");SettlementState.get(w).checkpoint(w);return true;
   }
 
