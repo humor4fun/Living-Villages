@@ -77,17 +77,39 @@ export function createBridges({world,BlockPermutation,sourcePalette,reserved,can
   if(!b)return;statuses.set(b.id,`Building bridge: ${Math.max(0,b.built)}/${b.length} blocks`);
   if(b.built>mapped){const point=bridgePoint(b,mapped+1);return {point,code:stepCode(roadEnd(r),point),done:mapped+1===b.length};}
  }
- function* audit(r,i){let b=at(r.id,i);if(!b)return "none";const n=i-b.pathStart;
+ function* audit(r,i,staffed=false){let b=at(r.id,i);if(!b)return "none";const n=i-b.pathStart;
   if(b.pending){recover(b,r);return "repair";}
-  if(b.repair){yield* buildSection(b,r,true);return "repair";}
+  if(b.repair&&!staffed){yield* buildSection(b,r,true);return "repair";}
+  if(b.repair&&staffed&&b.repair.section!==n)return "repair";
   const space=clearance(b,n);if(space===undefined)return "missing";if(!space){put({...b,dirty:true,auditedThrough:-1});statuses.set(b.id,"Bridge walkway blocked; clear the route");return "blocked";}
   let reads=0;for(const op of bridgeSection(b,n)){const cell=read(op.at);if(!cell)return "missing";if(!same(cell,op.after)){
-    if(!allowed(b,n,op,cell,r)){put({...b,dirty:true,auditedThrough:-1});statuses.set(b.id,"Bridge repair preserves a changed block");return "blocked";}
+    if(!allowed(b,n,op,cell,r)||staffed&&!cell.isAir){put({...b,dirty:true,auditedThrough:-1});statuses.set(b.id,"Bridge repair preserves a changed block");return "blocked";}
     put({...b,dirty:true,auditedThrough:-1,repair:{section:n,offset:0}});statuses.set(b.id,"Repairing bridge deck, railings or supports");return "repair";
    }if(++reads%32===0)yield;
   }
+  if(staffed&&b.repair)b=put({...b,repair:null});
   if(b.dirty){const through=n===0 ? 0 : b.auditedThrough===n-1 ? n : -1;put({...b,auditedThrough:through,dirty:through!==b.built});}
   return "ok";
  }
- return {init,validateRoads,tryStart,advance,audit,at,dirty,complete,isDeck,protectedAt,collides,invalidate,isDisabled:()=>disabled,get:id=>records.get(id),all:()=>[...records.values()],status:id=>statuses.get(id)};
+ function estimate(b,i,fetch,blocked,edit){
+  if(b.pending)throw Error('Bridge repair waits for its original journal');
+  if(!b.repair)return {blocks:[],inputs:{}};
+  const n=b.repair.section;
+  if(i!==n+b.pathStart)throw Error('Inspect the damaged bridge section first');
+  if(!clearance(b,n))throw Error('Clear and load the bridge walkway before repairs');
+  const blocks=[],inputs={};let amount=0;
+  for(const op of bridgeSection(b,n)){
+   const cell=fetch(op.at);
+   if(!cell)throw Error('Load the entire bridge section for inspection');
+   if(same(cell,op.after))continue;
+   if(!cell.isAir||cell.isWaterlogged||cell.getComponent?.('minecraft:inventory')||reserved(op.at)||blocked(op.at))
+    throw Error('Restore the edited bridge cell first; player blocks are preserved');
+   const [material,states]=op.after;
+   inputs[material]=(inputs[material]??0)+1;
+   if(edit)blocks.push(edit(op.at,material,states));
+   if(++amount===3)break;
+  }
+  return {blocks,inputs};
+ }
+ return {estimate,init,validateRoads,tryStart,advance,audit,at,dirty,complete,isDeck,protectedAt,collides,invalidate,isDisabled:()=>disabled,get:id=>records.get(id),all:()=>[...records.values()],status:id=>statuses.get(id)};
 }

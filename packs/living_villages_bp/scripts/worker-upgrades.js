@@ -1,5 +1,5 @@
 import {UPGRADE,PAVER,infrastructureId,postBlocks,postSupplies,validatePost} from './infrastructure.js';
-import {pavingMaterials,stripPoints} from './road-materials.js';
+import {pavingMaterials,stripPoints,ownedLanes} from './road-materials.js';
 import {roadPoints} from './roads.js';
 import {streetCandidates} from './streetscape-runtime.js';
 import {streetSeed} from './streetscape.js';
@@ -29,10 +29,16 @@ export function createWorkerUpgrades(api){
    if(!r.palette||roads.surfaceLocked?.(r.id)||roads.bridges?.().some(b=>b.road===r.id&&b.length!==null&&index>=b.pathStart&&index<=b.pathStart+b.length))continue;
    if(records().some(j=>j.id!==job.id&&j.upgradePlan?.kind==='road'&&j.upgradePlan.route===r.id&&j.upgradePlan.index===index))continue;
    const materials=r.paving?.materials??pavingMaterials(r.palette),cells=[];let current=r.paving?Number(r.paving.levels[index]):materials.indexOf(r.material),valid=true;
-   for(const p of stripPoints(points,index)){
+   for(const [lane,p] of stripPoints(points,index,r).entries()){
     const at={...p,y:p.y-1},b=read(at),foot=read(p),head=read({...p,y:p.y+1});
     if(!b||!foot?.isAir||!head?.isAir||b.isWaterlogged||b.getComponent?.('minecraft:inventory')||roads.isReserved?.(p)||api.protectedAt?.(p,job.id)){valid=false;break;}
-    if(b.typeId===PAVER)continue;const level=materials.indexOf(b.typeId);if(level<0&&!isBuildableGround(b,v.groundTypes)){valid=false;break;}current=Math.max(current,Math.max(0,level));cells.push({at,type:b.typeId});
+    if(b.typeId===PAVER)continue;
+    const level=materials.indexOf(b.typeId);
+    if(!(ownedLanes(r,index)&(1<<lane))||level<0||level<Number(r.paving?.levels[index]??0)){
+     valid=false;
+     break;
+    }
+    current=Math.max(current,level);cells.push({at,type:b.typeId});
    }
    if(!valid||!cells.length)continue;
    for(let level=materials.length-1;level>=Math.max(1,current);level--){const material=materials[level],changed=cells.filter(c=>c.type!==material);if(!changed.length)continue;const inputs={[material]:changed.length};if(!affordable(inputs,counts))continue;

@@ -60,7 +60,13 @@ public final class VillageCommands {
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
               literal("routes")
-                  .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+                  .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p))))
+                  .then(argument("busyRoads", BoolArgumentType.bool()).executes(c -> run(c.getSource(), p -> {
+                    var t = town(p);
+                    t.addProperty("busyRoads", BoolArgumentType.getBool(c, "busyRoads"));
+                    WorkerRoutes.save(p.getServerWorld());
+                    WorkerRoutes.show(p, t);
+                  }))));
           var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
           expeditionBearing.executes(c->run(c.getSource(),p->{
             var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
