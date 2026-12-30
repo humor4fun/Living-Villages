@@ -102,8 +102,10 @@ final class ClearingHarvest {
   /** One bounded physical phase. Restart never blindly repeats source removal or rerolls loot. */
   void step(String id, boolean cancel, boolean restart) throws IOException {
     requireThread();
+    // An interrupted cancellation commit can outlive the caller's town/JSON save.
+    // Reopened native authority must stop new work even if that caller says false.
+    cancel=journal.requestCancellation(id,cancel);
     var r = journal.get(id);
-    if(cancel&&!r.getBoolean("cancelRequested")){r.putBoolean("cancelRequested",true);journal.put(id,r);}
     try {
       var source = BlockPos.fromLong(r.getLong("source"));
       var assigned=world.getEntity(r.getUuid("worker"));

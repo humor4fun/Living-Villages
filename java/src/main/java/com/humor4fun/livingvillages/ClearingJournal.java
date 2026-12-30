@@ -517,6 +517,17 @@ final class ClearingJournal {
   boolean healthy() { return !poisoned; }
   NbtCompound get(String id) { return root.getCompound("operations").getCompound(id).copy(); }
   Set<String> ids() { return Set.copyOf(root.getCompound("operations").getKeys()); }
+  /** Cancellation is native authority, not a reversible hint from restored settlement JSON. */
+  boolean requestCancellation(String id, boolean requested) throws IOException {
+    if(poisoned)throw new IOException("Preserve uncertain clearing cancellation; reopen checked WAL");
+    if(!root.getCompound("operations").contains(id))throw new IOException("Cancellation requires issued clearing authority");
+    var record=get(id);
+    if(record.contains("cancelRequested")&&!record.contains("cancelRequested",1))throw new IOException("Unsupported saved clearing cancellation");
+    if(requested&&!record.getBoolean("cancelRequested")) {
+      record.putBoolean("cancelRequested",true);put(id,record);
+    }
+    return record.getBoolean("cancelRequested");
+  }
   void put(String id, NbtCompound record) throws IOException {
     if (!root.getCompound("operations").contains(id)) throw new IOException("Cannot create an unissued clearing record");
     var next = root.copy(); next.getCompound("operations").put(id, record.copy()); commit(next);

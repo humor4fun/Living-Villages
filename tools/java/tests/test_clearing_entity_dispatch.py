@@ -111,6 +111,33 @@ class EntityDispatchTests(unittest.TestCase):
             self.assertIn(required, collision)
         self.assertNotIn('put("mineHold"', collision)
 
+        journal = (SOURCE.parent / 'ClearingJournal.java').read_text()
+        latch = journal.split('boolean requestCancellation(', 1)[1].split('void put(', 1)[0]
+        self.assertIn('if(poisoned)throw new IOException', latch)
+        self.assertIn('if(!root.getCompound("operations").contains(id))', latch)
+        self.assertIn('record.contains("cancelRequested")&&!record.contains("cancelRequested",1)', latch)
+        self.assertIn('if(requested&&!record.getBoolean("cancelRequested"))', latch)
+        self.assertIn('record.putBoolean("cancelRequested",true);put(id,record)', latch)
+        self.assertIn('return record.getBoolean("cancelRequested")', latch)
+        self.assertNotIn('putBoolean("cancelRequested",false)', latch)
+        step = harvest.split('void step(', 1)[1].split('private boolean available(', 1)[0]
+        self.assertLess(step.index('cancel=journal.requestCancellation(id,cancel)'), step.index('var r = journal.get(id)'))
+        self.assertLess(step.index('cancel=journal.requestCancellation(id,cancel)'), step.index('switch (r.getString("phase"))'))
+        evaluated = step.split('case "evaluated" ->', 1)[1].split('case "source" ->', 1)[0]
+        self.assertLess(evaluated.index('ClearingRecovery.recoverSource('), evaluated.index('if (cancel||'))
+        self.assertIn('r.putBoolean("harvested", false)', evaluated)
+        self.assertIn('case "tool" ->', step)
+        cancel_native = fixture.split('void committedCancelReopensWithFalseCallerAndReturnsOriginalToolWithoutHarvest(', 1)[1].split('private static void collisionRefused(', 1)[0]
+        for evidence in ['name.equals("committed-read")&&after', 'backend[0].step(id,true,false)',
+                         'new ClearingJournal(file,(name,after)->{})', 'backend[0].step(id,false,true)',
+                         'ClearingToolIssue.participant(GraveDisk.chunk(', 'id+"/return"',
+                         'ItemStack.areEqual(exact,pack.getStack(0))', '!r.getBoolean("harvested")']:
+            self.assertIn(evidence, cancel_native)
+        unit = (ROOT/'java/src/test/java/com/humor4fun/livingvillages/ClearingJournalTest.java').read_text()
+        self.assertIn('committedCancellationSurvivesReopenAndAFalseCallerWithoutAnotherWrite', unit)
+        self.assertIn('assertTrue(reopened.requestCancellation(id,false))', unit)
+
+
 
     def test_force_read_cannot_disappear_or_escape_its_parameter_scope(self):
         params, core = self.methods['writeSnapshot', 5]

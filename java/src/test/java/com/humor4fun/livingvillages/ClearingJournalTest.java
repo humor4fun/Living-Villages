@@ -20,6 +20,19 @@ class ClearingJournalTest {
     var a = new NbtCompound(); a.putLong("pos", 0); a.putInt("slot", 0); a.putUuid("store", new UUID(0, 1)); return a;
   }
 
+  @Test void committedCancellationSurvivesReopenAndAFalseCallerWithoutAnotherWrite() throws Exception {
+    var file=directory.resolve("cancel-reopen.nbt");var order=UUID.randomUUID();var worker=UUID.randomUUID();
+    var initial=new ClearingJournal(file,(name,after)->{});var tool=new NbtCompound();tool.putString("id","minecraft:diamond_pickaxe");
+    initial.authorize(order,Map.of(24L,"minecraft:stone"));var id=initial.issue(order,worker,new ClearingJournal.BlockPosData(24L,"minecraft:stone"),0,tool,address());
+    var old=Files.readAllBytes(file);assertFalse(initial.requestCancellation(id,false));assertArrayEquals(old,Files.readAllBytes(file));
+    var cut=new ClearingJournal(file,(name,after)->{if(name.equals("committed-read")&&after)throw new java.io.IOException("cancel committed before caller save");});
+    assertThrows(java.io.IOException.class,()->cut.requestCancellation(id,true));assertFalse(cut.healthy());
+    var reopened=new ClearingJournal(file,(name,after)->{});assertTrue(reopened.get(id).getBoolean("cancelRequested"));
+    var committed=Files.readAllBytes(file);assertTrue(reopened.requestCancellation(id,false));assertTrue(reopened.requestCancellation(id,true));assertArrayEquals(committed,Files.readAllBytes(file));
+    assertEquals("issued",reopened.get(id).getString("phase"));assertEquals(tool,reopened.get(id).getCompound("tool"));assertEquals(worker,reopened.get(id).getUuid("worker"));
+    assertThrows(java.io.IOException.class,()->reopened.requestCancellation("unissued",false));
+  }
+
   @Test void previsitedStoreStanceSurvivesColdRetryAndEveryPublicationBoundary() throws Exception {
     for(String stage:List.of("pending-write","pending-read","file-force","rename","directory-force","committed-read"))
       for(boolean after:List.of(false,true)) {

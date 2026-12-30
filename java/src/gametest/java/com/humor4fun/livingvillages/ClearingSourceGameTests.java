@@ -91,6 +91,51 @@ public class ClearingSourceGameTests implements FabricGameTest {
     }catch(Exception|Error failure){worker.discard();try{chunks.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}throw failure;}
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-cancel-reopen",tickLimit=500)
+  public void committedCancelReopensWithFalseCallerAndReturnsOriginalToolWithoutHarvest(TestContext c) throws Exception {
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);
+    var worker=VillageEntities.WORKER.create(w);var chunks=new ClearingFixtureJobs.Chunks(w,at,output);
+    try {
+      for(int x=-2;x<=3;x++)for(int z=-2;z<=2;z++){
+        var feet=at.add(x,0,z);w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());w.setBlockState(feet,Blocks.AIR.getDefaultState());w.setBlockState(feet.up(),Blocks.AIR.getDefaultState());
+      }
+      w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());fixtureNatural(w,at);
+      worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(true);c.assertTrue(w.spawnEntity(worker),"Actual cancellation worker registered");
+      var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(18);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Original cancelled escrow tool"));
+      var opaque=new NbtCompound();opaque.putByteArray("foreign:cancel-tool",new byte[]{-1,0,24,89});exact.set(DataComponentTypes.CUSTOM_DATA,net.minecraft.component.type.NbtComponent.of(opaque));worker.pack().setStack(0,exact.copy());
+      var file=Files.createTempDirectory("lv-cancel-reopen-").resolve("wal.nbt");boolean[] armed={false},cut={false},done={false};int[] turns={0};
+      var journal=new ClearingJournal[]{new ClearingJournal(file,(name,after)->{if(armed[0]&&name.equals("committed-read")&&after){armed[0]=false;cut[0]=true;throw new java.io.IOException("Owned durable cancellation cutpoint");}})};
+      var order=UUID.randomUUID();journal[0].authorize(order,Map.of(at.asLong(),NativeCatalog.encode(w.getBlockState(at))));
+      var backend=new ClearingHarvest[]{new ClearingHarvest(w,journal[0],(name,after)->{})};String id=backend[0].begin(order,worker,at,NativeCatalog.encode(w.getBlockState(at)),output,PickaxeItem.class);
+      c.runAtEveryTick(()->{if(done[0])return;try{
+        c.assertTrue(++turns[0]<400,"Bounded real cancellation WAL reopen fixture");
+        if(!cut[0]){
+          try{RouteEntityIO.validate(w,worker);}catch(java.io.IOException loading){return;}
+          if(!journal[0].get(id).getString("phase").equals("evaluated")){backend[0].step(id,false,false);return;}
+          c.assertTrue(worker.pack().getStack(0).isEmpty(),"Original tool really privately issued before cancellation");
+          c.assertTrue(ItemStack.fromNbt(w.getRegistryManager(),journal[0].get(id).getCompound("rewards").getCompound("toolAfter")).orElseThrow().getDamage()==19,"Native evaluation staged real mining wear, not yet a source debit or public worn tool");
+          var nativeWorker=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());
+          c.assertTrue(nativeWorker.getCompound(ClearingToolIssue.KEY).getCompound(id).equals(exact.encode(w.getRegistryManager())),"Forced native private tool receipt, not matching counts alone");
+          armed[0]=true;
+          try{backend[0].step(id,true,false);throw new AssertionError("Committed cancellation cutpoint not reached");}
+          catch(java.io.IOException fault){if(!"Owned durable cancellation cutpoint".equals(fault.getMessage()))throw fault;}
+          journal[0]=new ClearingJournal(file,(name,after)->{});backend[0]=new ClearingHarvest(w,journal[0],(name,after)->{});
+          c.assertTrue(cut[0]&&journal[0].get(id).getBoolean("cancelRequested")&&journal[0].get(id).getString("phase").equals("evaluated"),"Cancellation committed before old caller control could save");
+        }
+        backend[0].step(id,false,true); // Simulate unchanged/older town JSON saying not cancelled.
+        var r=journal[0].get(id);c.assertTrue(r.getBoolean("cancelRequested")&&!r.getBoolean("harvested")&&w.getBlockState(at).isOf(Blocks.DIAMOND_ORE),"Saved cancellation prevents any new native source debit despite false caller");
+        var store=(Inventory)w.getBlockEntity(output);for(int slot=0;slot<store.size();slot++)c.assertTrue(store.getStack(slot).isEmpty(),"Unaccepted evaluated loot is never public harvest");
+        if(!r.getString("phase").equals("done"))return;
+        c.assertTrue(ItemStack.areEqual(exact,worker.pack().getStack(0)),"Original unworn opaque tool returned once; evaluated wear discarded");
+        var saved=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());
+        c.assertTrue(saved.getCompound(ClearingToolIssue.KEY).getCompound(id+"/return").equals(exact.encode(w.getRegistryManager())),"Forced native return receipt retains original exact tool");
+        var pack=new net.minecraft.inventory.SimpleInventory(18);FactionCustody.restore(pack,saved.getCompound("living_villages:pack"),w.getRegistryManager());c.assertTrue(ItemStack.areEqual(exact,pack.getStack(0)),"Independent native returned tool remains physically present");
+        backend[0].step(id,false,true);c.assertTrue(ItemStack.areEqual(exact,worker.pack().getStack(0)),"Repeated false caller never repeats tool return");
+        backend[0].retire(id);journal[0].finishOrder(order);done[0]=true;worker.discard();chunks.close();c.complete();
+      }catch(ClearingHarvest.Wait loading){}catch(Throwable failure){done[0]=true;try{backend[0].step(id,true,true);}catch(Throwable cleanup){failure.addSuppressed(cleanup);}finally{worker.discard();chunks.close();}throw new RuntimeException(failure);}});
+    }catch(Exception|Error failure){worker.discard();try{chunks.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}throw failure;}
+  }
+
   private static void collisionRefused(Runnable action,String reason){
     try{action.run();}catch(IllegalArgumentException expected){if(expected.getMessage().toLowerCase(java.util.Locale.ROOT).contains(reason.toLowerCase(java.util.Locale.ROOT)))return;throw expected;}
     throw new AssertionError("Expected native custody refusal: "+reason);
