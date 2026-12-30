@@ -21,7 +21,7 @@ class DevelopmentChecks(unittest.TestCase):
                 patch('sys.argv', ['development.py', 'run']), \
                 patch('os.name', 'nt'), patch('subprocess.run') as run:
             dev.main()
-            run.assert_called_once_with(['java/gradlew.bat', '-p', 'java', 'check'],
+            run.assert_called_once_with([r'.\java\gradlew.bat', '-p', 'java', 'check'],
                                         cwd=dev.ROOT, check=True)
 
     def test_missing_base_is_conservative_and_renames_cover_both_sides(self):
