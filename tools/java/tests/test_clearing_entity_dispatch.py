@@ -130,6 +130,13 @@ class EntityDispatchTests(unittest.TestCase):
         self.assertIn('setAttached(RECEIPTS,root)', callback)
         self.assertNotIn('getWorldChunk', callback)
         self.assertNotIn('receipts(w,', callback)
+        serializer = (SOURCE.parent/'mixin/ClearingChunkSerializerMixin.java').read_text()
+        self.assertIn('@WrapMethod(method="serialize")', serializer)
+        self.assertIn('var current=original.call(w,chunk)', serializer)
+        self.assertLess(serializer.index('original.call(w,chunk)'), serializer.index('ClearingRecovery.project(w,live,current)'))
+        for unsafe in ['@Inject', 'CallbackInfoReturnable', 'setReturnValue', 'current.remove(']:
+            self.assertNotIn(unsafe, serializer)
+
         for file, call in [('MoatMutationMixin.java', 'MoatWorld.externalWrite'),
                            ('FactionChunkMutationMixin.java', 'NativeHostileSites.removed')]:
             mixin = (SOURCE.parent / 'mixin' / file).read_text()

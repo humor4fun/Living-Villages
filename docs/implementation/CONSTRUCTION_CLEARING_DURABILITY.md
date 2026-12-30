@@ -731,3 +731,12 @@ and can be proposed from a reachable near-side stance. Every alternative still
 passes the same return and remaining-access check before native tool debit.
 This source repair retains the existing real sole-bridge/floor/alternate-route
 assertions and needs a fresh admitted native rerun; it enables no player backend.
+
+
+The ordinary chunk serializer barrier wraps the completed native serializer
+method. It calls the original method first, allowing Fabric attachments, route
+receipts and all original callbacks to finish, then projects retained clearing
+source/collector afterimages onto that actual returned NBT. This replaces reliance
+on mutation of a RETURN callback's borrowed object and does not cancel Fabric
+serialization. Exact source and collector ordinary-save/foreign-edit native
+assertions are retained; the wrapper requires fresh SDK/native qualification.
