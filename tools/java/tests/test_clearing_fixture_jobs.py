@@ -111,6 +111,12 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertEqual([tuple(n+o for n,o in zip(at,origin)) for at in shifted], tree)
         source = body(self.sources['ClearingSourceGameTests.java'], 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
         self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
+        live = body(self.sources['ClearingSourceGameTests.java'], 'sameLiveFailure')
+        self.assertIn('var participant=sourceFault?at:output', live)
+        self.assertIn('(participant.getZ()&15)==15?participant.north():participant.south()', live)
+        self.assertIn('new ChunkPos(participant).equals(new ChunkPos(foreign))', live)
+        self.assertIn('ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign', live)
+
         for axis in ('X','Y','Z'):
             self.assertIn('at.get'+axis+'()-designOrigin.get'+axis+'()', source)
             self.assertIn('origin.addProperty("'+axis.lower()+'",designOrigin.get'+axis+'())', source)

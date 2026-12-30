@@ -353,7 +353,11 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void ordinarySaveAfterPrivateCollectorFailureRetainsExactlyOneCreditAndForeignInventory(TestContext c) throws Exception { sameLiveFailure(c,false); }
 
   private void sameLiveFailure(TestContext c,boolean sourceFault) throws Exception {
-    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);var foreign=output.south();
+    var w=c.getWorld();var at=c.getAbsolutePos(new BlockPos(3,2,3));var output=at.east(2);
+    // Exercise an unrelated newer edit in the SAME native participant image,
+    // even when the GameTest's translated source and output straddle a chunk.
+    var participant=sourceFault?at:output;var foreign=(participant.getZ()&15)==15?participant.north():participant.south();
+    c.assertTrue(new ChunkPos(participant).equals(new ChunkPos(foreign))&&!foreign.equals(at)&&!foreign.equals(output),"Foreign fixture edit shares the selected source/collector chunk but never its owned face");
     w.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(at.west().down(),Blocks.STONE.getDefaultState());w.setBlockState(at.west(),Blocks.AIR.getDefaultState());w.setBlockState(at.west().up(),Blocks.AIR.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(foreign,Blocks.DIRT.getDefaultState());
     var worker=VillageEntities.WORKER.create(w);worker.refreshPositionAndAngles(at.getX()-.5,at.getY(),at.getZ()+.5,0,0);worker.role("miner");worker.setAiDisabled(false);w.spawnEntity(worker);
     var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(17);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Same-live native tool"));worker.pack().setStack(0,exact.copy());
@@ -377,7 +381,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
       var saved=GraveDisk.chunk(w,new ChunkPos(output),false);var actual=inventory(c,output,saved);int diamonds=0;for(int slot=0;slot<actual.size();slot++)if(actual.getStack(slot).isOf(Items.DIAMOND))diamonds+=actual.getStack(slot).getCount();
       c.assertEquals(diamonds,1,"Exactly one actual forced native ore result");c.assertTrue(saved.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0"),"Retained native recipient receipt, beyond matching counts");
       var expected=exact.copy();expected.setDamage(18);c.assertTrue(ItemStack.areEqual(worker.pack().getStack(0),expected),"Exact original native tool receives one wear and returns");
-      boolean coldForeignPreserved=false;try{ClearingAfterimage.remove(saved,foreign,NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState()));}catch(java.io.IOException expectedForeign){coldForeignPreserved=true;}c.assertTrue(coldForeignPreserved,"Actual cold native image retains newer foreign glass");
+      boolean coldForeignPreserved=false;try{ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign,NbtHelper.fromBlockState(Blocks.DIRT.getDefaultState()));}catch(java.io.IOException expectedForeign){coldForeignPreserved=true;}c.assertTrue(coldForeignPreserved,"Actual cold native image retains newer foreign glass");
       backend.retire(id);fresh.finishOrder(order);done[0]=true;worker.discard();c.complete();
     }catch(ClearingHarvest.Wait loading){}catch(Exception ex){throw new RuntimeException(ex);}});
   }
