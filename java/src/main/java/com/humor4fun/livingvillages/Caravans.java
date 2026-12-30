@@ -544,18 +544,15 @@ public final class Caravans {
         boolean stageSupported = walkable(w, stage);
         boolean stageReached = stageSupported && CaravanRules.waypointReached(
             actor.squaredDistanceTo(Vec3d.ofBottomCenter(stage)));
-        if (!stageReached && stageSupported
-            && actor.getNavigation().startMovingTo(stage.getX() + .5, stage.getY(), stage.getZ() + .5, .7)) {
-          reached = false;
-          continue;
-        }
-        // Native navigation can finish within its waypoint tolerance, or reject an optional berth
-        // on a one-wide road. Neither invalidates an already walked, supported terminal pose in
-        // the original arrival area. Do not throw here and stop the rest of the roster.
-        if (stageReached || walkable(w, actor.getBlockPos())) {
+        // Staging clears the approach while trailing members still walk; it is never an extra
+        // arrival requirement. In particular, an accepted but collision-stalled berth path must
+        // not withhold acknowledgment of an already supported terminal pose.
+        if (!stageReached && stageSupported)
+          actor.getNavigation().startMovingTo(stage.getX() + .5, stage.getY(), stage.getZ() + .5, .7);
+        else actor.getNavigation().stop();
+        if (stageReached || walkable(w, actor.getBlockPos()))
           member.putInt("cursor", path.points().size() - 1);
-          actor.getNavigation().stop();
-        } else reached = false;
+        else reached = false;
         continue;
       }
       if (CaravanRules.waypointReached(actor.squaredDistanceTo(Vec3d.ofBottomCenter(target)))) {
@@ -569,7 +566,8 @@ public final class Caravans {
           || actor.squaredDistanceTo(Vec3d.ofBottomCenter(path.points().getLast())) > 16)
         reached = false;
       if (!walkable(w, target))
-        throw new IOException("Next route waypoint unloaded/obstructed; load/repair and retry");
+        throw new IOException("Next route waypoint unloaded/obstructed at " + target.toShortString()
+            + "; load/repair its clear headroom and supported footing, then retry");
       if (!actor
               .getNavigation()
               .startMovingTo(target.getX() + .5, target.getY(), target.getZ() + .5, .7)

@@ -528,7 +528,8 @@ public class CaravanGameTests implements FabricGameTest {
   }
 
   /** Separate from endpoint transfer fixtures: the native engine must actually move the crew. */
-  @GameTest(templateName = FabricGameTest.EMPTY_STRUCTURE, tickLimit = 600)
+  @GameTest(templateName = "living_villages_test:caravan_journey",
+      batchId = "caravan_lifecycle", tickLimit = 600)
   public void actualNativeNavigationVisitsIntermediateWaypointsWithoutTeleporting(TestContext c) {
     checked(
         () -> {
@@ -574,6 +575,22 @@ public class CaravanGameTests implements FabricGameTest {
               CaravanJournal.open(
                   Caravans.directory(w).resolve("fixtures").resolve(root.getUuid("id") + ".nbt"),
                   root);
+          // This thirteen-cell road is inside the reserved journey envelope, not the tiny empty
+          // fixture used by concurrent inventory tests. A genuine obstructed next cell must pause.
+          var blocked = start.east();
+          var beforeObstruction = Caravans.manifest(j).copy();
+          w.setBlockState(blocked, Blocks.STONE.getDefaultState());
+          try {
+            try {
+              Caravans.travel(w, j);
+              throw new AssertionError("Physical next-waypoint obstruction must pause native travel");
+            } catch (IOException expected) {
+              c.assertTrue(expected.getMessage().contains("waypoint unloaded/obstructed"),
+                  "Actual obstruction is reported with a repair instruction");
+            }
+            c.assertTrue(beforeObstruction.equals(Caravans.manifest(j)),
+                "Rejected physical waypoint cannot advance saved route identity or cursor");
+          } finally { w.setBlockState(blocked, Blocks.AIR.getDefaultState()); }
           boolean[] intermediate = {false};
           c.runAtEveryTick(
               () ->
