@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    71
+  ],
+  "entry": "clearing-loot-restart.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/clearing-loot-restart.js",
+      "target": "clearing-loot-restart.js",
+      "sha256": "5b56cb351eb523596895e55e901ce27fbb9d5cd984108992163097b999f27c35"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "clearing_loot_custody_checkpoint"
+  ],
+  "restart_cases": [
+    "clearing_loot_custody_reload"
+  ],
+  "max_ticks": 1200
+}

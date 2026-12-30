@@ -1,4 +1,6 @@
-# Issue 24 native capability experiment (not yet executed)
+# Issue 24 native clearing probes
+
+## Separate real-player command probe — unrun
 
 `clearing-capability-probe.js` is a development-only observer and command driver.
 Do not add it to the production pack or call it on a player world. Native/server
@@ -25,8 +27,9 @@ process-interruption checkpoints around the observed native transitions in the
 **same evolving world**. Record third-recipient custody with the original entity
 absent, without selecting arbitrary old/new backup combinations. Inspect native
 store/entity/world data independently, retain original files and compare repeated
-recovery. JSON logs and this harness do not establish durable ownership. No native
-test/server or reload/crash experiment has been run by this worker.
+recovery. JSON logs and this observer do not establish durable ownership. This separate
+real-player command experiment and interrupted production custody qualification
+remain unrun; the root-supervised headless evaluator results below have a narrower scope.
 
 Primary references inspected:
 
@@ -44,9 +47,9 @@ the original cross-edition feature acceptance remains unchanged.
 
 ## Native mover candidate for the provisioned 1.26.71.1 harness
 
-The harness is now being recovered/provisioned by worker26; this worker has not
-started that engine, copied its cache, or qualified its script module/events.
-Source-only work must not describe the engine/account as unavailable.
+The manager-provisioned Linux BDS1.26.71.1 harness has run the stable API2.9.0
+smoke and six headless loot-evaluator cases below. This native AI mover candidate
+is a separate unrun experiment; those evaluator results do not qualify it.
 
 A concrete additional experiment is the documented native
 [`minecraft:break_blocks` component](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_break_blocks?view=minecraft-bedrock-stable),
@@ -73,7 +76,17 @@ sequence remain pending. The both-edition issue remains open; neither a Java-onl
 cut nor a permanent pending lock is proposed as completion.
 
 
-## Stable native loot headless probe (authored, not executed)
+## Stable native loot headless probe — six Linux cases passed
+
+Root-supervised native Linux BDS **1.26.71.1**, stable `@minecraft/server` **2.9.0**,
+passed all six cases on source `a99e967cf63468fcfd9f27f19325a1a298f40292`,
+tree `34c74d8cc01947bbd674be79f89b1407db68f995`. The retained checked-result
+SHA-256 is `9039c3a95ebf0ca3183d35072dfc0c357ba59346242febba0712187d3873d6b6`;
+its identity-bound engine result SHA-256 is
+`484c2f7900f3069bc4b77bfc3eacff5f5337699311601b9c24020061f12991a4`.
+The separate smoke profile passed three cases. These are native evaluator/API
+results on that engine and source, not Android/Xbox/client acceptance, source
+harvest, native mining wear or an interrupted transaction proof.
 
 `clearing-loot.json` is a closed two-script feature manifest for the existing
 `runner.py` interface, stable `@minecraft/server`2.9.0 and the separately provisioned
@@ -112,3 +125,45 @@ or platform exclusion follows from these limits.
 Primary stable references: [LootTableManager](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/loottablemanager?view=minecraft-bedrock-stable)
 and [ItemDurabilityComponent](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/itemdurabilitycomponent?view=minecraft-bedrock-stable).
 The probe manifest pins source bytes; live documentation does not pin engine behavior.
+
+
+## Detached native loot custody through ordinary restart — authored, unrun
+
+`clearing-loot-restart.json` is one closed schema-1 restart probe, stable API2.9.0,
+using only the existing supervised two-process harness and vanilla diamond ore,
+barrel and diamond pickaxe. It adds no production imports, custom blocks, entities,
+commands, network mode or runner changes. A fresh private attempt, separately
+admitted initial/restart phases and the existing qualified smoke receipt are
+required; no engine execution is authorized by this document.
+
+`clearing_loot_custody_checkpoint` requires empty fixture coordinates and no prior
+checkpoint at the two finite overhead coordinates (8,300,8) and (9,300,8).
+It creates the fixture's one named/lore/property-bearing native tool
+with Silk Touch and initial damage7, stores it in private barrel slot0, evaluates
+native block loot exactly once, and deposits that returned native ItemStack in
+slot1 exactly once. It asserts unchanged source and tool, no automatic credit,
+exact exposed native metadata on the deposited stack, and no other occupied
+slots. The source remains diamond ore; no fake mining wear is applied. The JSON
+checkpoint records expectations and identity, and never substitutes for the real
+native inventory. All physical participants remain in place for evidence.
+
+After the harness's actual clean stop/zero exit/EOF/owned cleanup and second boot
+of that same world, `clearing_loot_custody_reload` only reads the original source,
+barrel, tool and loot. It requires exact checkpoint identity, participant
+coordinates, source/collector permutations, full27-slot observations, unique
+expected tool property/name/lore/enchantment and unchanged damage7, exactly one
+native ore result and no extra stacks. Missing/foreign blocks, altered amounts,
+new properties, extra loot, changed tools or checkpoint identity fail; nothing is
+regenerated, reconstructed, repaired or returned. The resume branch constructs
+no items and invokes no loot generation, block/inventory/property writes or
+commands. The existing supervisor binds both phases to the same world and source;
+no backup selection or independent old/new snapshot combination is used.
+
+Offline contracts exercise these refusals and the read-only resume path under a
+synthetic API. They are not BDS engine evidence. Even a future positive native
+run would establish only retention/conservation of these particular original
+native stacks and the exposed authored tool fields through an ordinary save and
+restart. It would not prove arbitrary hidden item metadata, source-removal
+provenance, checked cross-participant commit, process-crash durability, real tool
+wear, cancellation or a production worker. The original both-edition feature
+scope and disabled destructive production gate remain unchanged.
