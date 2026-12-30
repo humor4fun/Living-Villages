@@ -155,6 +155,14 @@ final class DurablePumpPackets {
     return r.getInt("version") == 2;
   }
 
+  private static java.util.List<BlockPos> path(NbtCompound r) {
+    if (r.contains("route") && !r.contains("route", 12) || r.getBoolean("pinned") && !r.contains("route"))
+      throw new IllegalStateException("Invalid saved route type; preserve WAL custody");
+    return PipeRoutes.pinned(BlockPos.fromLong(r.getLong("controller")),
+        Direction.byName(r.getString("direction")), BlockPos.fromLong(r.getLong("destination")),
+        r.contains("route") ? r.getLongArray("route") : null);
+  }
+
   static void require(NbtCompound r) {
     if (r.getInt("version") != 2
         || !r.containsUuid("packet")
@@ -173,27 +181,22 @@ final class DurablePumpPackets {
         || !Set.of("extract", "transit", "arrival").contains(r.getString("phase"))
         || (r.getString("phase").equals("arrival") && !r.contains("output", 4)))
       throw new IllegalStateException("Invalid native WAL record; preserve custody");
-    var controller = BlockPos.fromLong(r.getLong("controller"));
-    var destination = BlockPos.fromLong(r.getLong("destination"));
-    var direction = Direction.byName(r.getString("direction"));
-    int length = controller.getManhattanDistance(destination), progress = r.getInt("progress");
+    var cells = path(r);
+    int length = cells.size() - 1, progress = r.getInt("progress");
     if(r.contains("pumpTier")) { if(!r.contains("pumpTier",3)) throw new IllegalStateException("Invalid pump tier type"); PumpTiers.speed(r.getInt("pumpTier")); }
     if(r.contains("distanceUnits") && (!r.contains("distanceUnits",3)||r.getInt("distanceUnits")<0||r.getInt("distanceUnits")>length*20||r.getInt("distanceUnits")/20!=progress)) throw new IllegalStateException("Invalid native packet distance");
     var phase = r.getString("phase");
-    if (direction == null
-        || length < 1
-        || length > 129
-        || progress < 0
+    if (progress < 0
         || progress > length
-        || !controller.offset(direction, length).equals(destination)
-        || !controller.offset(direction, progress).equals(BlockPos.fromLong(r.getLong("location")))
+        || !cells.get(progress).equals(BlockPos.fromLong(r.getLong("location")))
         || !(phase.equals("transit") ? "" : phase).equals(r.getString("intent"))
         || (phase.equals("extract") && progress != 0))
       throw new IllegalStateException("Invalid native WAL route/intent; preserve saved record");
   }
 
   static void inject(
-      ServerWorld w, BlockPos controller, Direction direction, BlockPos destination) {
+      ServerWorld w, BlockPos controller, Direction direction, java.util.List<BlockPos> path) {
+    var destination = path.getLast();
     var state = SettlementState.get(w);
     Slot source = null;
     var sourcePos = controller.offset(direction.getOpposite());
@@ -218,6 +221,8 @@ final class DurablePumpPackets {
     r.putLong("controller", controller.asLong());
     r.putLong("source", source.pos().asLong());
     r.putLong("destination", destination.asLong());
+    r.putBoolean("pinned", true);
+    r.putLongArray("route", path.stream().mapToLong(BlockPos::asLong).toArray());
     r.putLong("location", controller.asLong());
     r.putString("direction", direction.getName());
     r.putString("phase", "extract");
@@ -264,6 +269,7 @@ final class DurablePumpPackets {
     p.controller = BlockPos.fromLong(r.getLong("controller"));
     p.destination = BlockPos.fromLong(r.getLong("destination"));
     p.direction = Direction.byName(r.getString("direction"));
+    p.path = path(r);
     p.progress = r.getInt("progress");
     p.distanceUnits = r.contains("distanceUnits",3)?r.getInt("distanceUnits"):p.progress*20;
     p.tier = r.contains("pumpTier",3)?r.getInt("pumpTier"):1;
@@ -279,10 +285,9 @@ final class DurablePumpPackets {
     if (!r.getString("phase").equals("transit")) return;
     if (!r.getString("intent").isEmpty())
       throw new IllegalStateException("Unrecognized prepared intent; preserve WAL custody");
-    int length = p.controller.getManhattanDistance(p.destination);
+    int length = p.path.size() - 1;
     if (length < 1
         || length > 129
-        || !p.controller.offset(p.direction, length).equals(p.destination)
         || p.progress < 0
         || p.progress > length) throw new IllegalStateException("Invalid pinned WAL route");
     PumpPackets.route(w, p);
@@ -292,7 +297,7 @@ final class DurablePumpPackets {
       p.setPosition(p.transitPosition());
       r.putInt("distanceUnits",p.distanceUnits);
       r.putInt("progress", p.progress);
-      r.putLong("location", p.controller.offset(p.direction,p.progress).asLong());
+      r.putLong("location", p.path.get(p.progress).asLong());
       p.status = "Native packet " + p.progress + "/" + length;
       r.putString("status", p.status);
       return;
@@ -329,7 +334,7 @@ final class DurablePumpPackets {
     r.putUuid("packet", p.getUuid());
     r.putLong("source", p.controller.offset(p.direction.getOpposite()).asLong());
     r.putLong("destination", p.destination.asLong());
-    r.putLong("location", p.controller.offset(p.direction,p.progress).asLong());
+    r.putLong("location", p.path.get(p.progress).asLong());
     r.putInt("progress", p.progress);
     r.putInt("distanceUnits",p.distanceUnits);
     r.putInt("pumpTier",p.tier);

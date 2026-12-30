@@ -146,13 +146,11 @@ public final class PumpPackets {
       ServerWorld w,
       BlockPos controller,
       Direction facing,
-      Inventory from,
-      Inventory to,
-      BlockPos destination) {
+      java.util.List<BlockPos> path) {
     if (record(w, controller) != null) return;
     if (SettlementState.get(w).pumpPackets.size() >= 64)
       throw new IllegalStateException("World packet limit reached; recover existing packets first");
-    DurablePumpPackets.inject(w, controller, facing, destination);
+    DurablePumpPackets.inject(w, controller, facing, path);
   }
 
   static Inventory route(ServerWorld w, PumpPacketEntity p) {
@@ -160,39 +158,28 @@ public final class PumpPackets {
         || !VillageBlocks.isPump(w.getBlockState(p.controller))
         || w.getBlockState(p.controller).get(MachineBlock.FACING) != p.direction)
       throw new IllegalStateException("Replace original pump and restore its arrow");
-    if (p.returning) {
-      for (int n = 1; n < p.controller.getManhattanDistance(p.destination); n++) {
-        var at = p.controller.offset(p.direction, n);
-        if (!w.isChunkLoaded(at)
-            || !w.getBlockState(at).isOf(VillageBlocks.PIPE)
-            || w.getBlockState(at).get(PipeBlock.AXIS) != p.direction.getAxis())
-          throw new IllegalStateException("Repair pinned pipe ports before returning packet");
-      }
-      var source = NativeInventories.at(w, p.controller.offset(p.direction.getOpposite()));
-      if (source == null)
-        throw new IllegalStateException(
-            "Restore original source store to receive returned custody");
-      return source;
+    var path = p.path;
+    for (int i = 1; i < path.size() - 1; i++) {
+      var at = path.get(i);
+      if (!w.isChunkLoaded(at) || !w.getBlockState(at).isOf(VillageBlocks.PIPE))
+        throw new IllegalStateException("Repair or load the pinned pipe route");
+      var ports = PipeBlock.ports(w.getBlockState(at));
+      if (!ports.stream().map(at::offset).toList().containsAll(
+              java.util.List.of(path.get(i - 1), path.get(i + 1))))
+        throw new IllegalStateException("Restore original ports; packet will not reroute");
     }
-    var end =
-        PipeRoutes.destination(
-            at -> {
-              if (!w.isChunkLoaded(at)) return null;
-              var block = w.getBlockState(at);
-              if (block.isOf(VillageBlocks.PIPE))
-                return new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, block.get(PipeBlock.AXIS));
-              return new PipeRoutes.Cell(
-                  NativeInventories.at(w, at) != null
-                      ? PipeRoutes.Kind.INVENTORY
-                      : PipeRoutes.Kind.BLOCKED,
-                  null);
-            },
-            p.controller.offset(p.direction),
-            p.direction);
-    if (!end.equals(p.destination))
-      throw new IllegalStateException(
-          "Repair pinned route to original output; packet will not reroute");
-    return NativeInventories.at(w, end);
+    var back = p.controller.offset(p.direction.getOpposite());
+    if (!p.returning && p.destination.getManhattanDistance(back) <= 1) {
+      var source = NativeInventories.at(w, back);
+      if (source == null) throw new IllegalStateException("Load source to verify separate stores");
+      if (back.equals(p.destination) || source instanceof net.minecraft.inventory.DoubleInventory pair
+          && w.getBlockEntity(p.destination) instanceof Inventory part && pair.isPart(part))
+        throw new IllegalStateException("Keep output separate from source inventory");
+    }
+    var endpoint = p.returning ? back : p.destination;
+    var store = NativeInventories.at(w, endpoint);
+    if (store == null) throw new IllegalStateException("Restore original endpoint storage");
+    return store;
   }
 
   static void step(ServerWorld w, PumpPacketEntity p) {
@@ -207,7 +194,8 @@ public final class PumpPackets {
       DurablePumpPackets.step(w, current, p);
       return;
     }
-    int length = p.controller.getManhattanDistance(p.destination);
+    p.path = PipeRoutes.pinned(p.controller, p.direction, p.destination, null);
+    int length = p.path.size() - 1;
     if (length < 1
         || length > 129
         || !p.controller.offset(p.direction, length).equals(p.destination)

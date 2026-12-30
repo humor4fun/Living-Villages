@@ -317,26 +317,15 @@ public final class MachineBlockEntity extends BlockEntity
       status = "Place source chest/barrel behind the output arrow";
       return;
     }
-    Set<BlockPos> sourceCells = new HashSet<>();
-    sourceCells.add(sourcePos);
-    var sourceState = w.getBlockState(sourcePos);
-    if (sourceState.getBlock() instanceof ChestBlock)
-      for (Direction d : Direction.Type.HORIZONTAL) {
-        var q = sourcePos.offset(d);
-        if (w.isChunkLoaded(q)
-            && w.getBlockState(q).getBlock() == sourceState.getBlock()
-            && w.getBlockState(q).get(ChestBlock.CHEST_TYPE)
-                != net.minecraft.block.enums.ChestType.SINGLE) sourceCells.add(q);
-      }
-    final BlockPos destinationPos;
+    final java.util.List<BlockPos> path;
     try {
-      destinationPos =
-          PipeRoutes.destination(
+      path =
+          PipeRoutes.trace(
               p -> {
                 if (!w.isChunkLoaded(p)) return null;
                 BlockState block = w.getBlockState(p);
                 if (block.isOf(VillageBlocks.PIPE))
-                  return new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, block.get(PipeBlock.AXIS));
+                  return new PipeRoutes.Cell(PipeRoutes.Kind.PIPE, block.get(PipeBlock.AXIS), PipeBlock.ports(block));
                 return new PipeRoutes.Cell(
                     NativeInventories.at(w, p) != null
                         ? PipeRoutes.Kind.INVENTORY
@@ -349,7 +338,9 @@ public final class MachineBlockEntity extends BlockEntity
       status = ex.getMessage();
       return;
     }
-    if (sourceCells.contains(destinationPos) || destinationPos.equals(pos)) {
+    var destinationPos = path.getLast();
+    if (source instanceof net.minecraft.inventory.DoubleInventory pair
+        && w.getBlockEntity(destinationPos) instanceof Inventory part && pair.isPart(part)) {
       status = "Source and output must be separate inventories";
       return;
     }
@@ -358,7 +349,7 @@ public final class MachineBlockEntity extends BlockEntity
       status = "Destination storage unavailable";
       return;
     }
-    PumpPackets.inject(w, pos, facing, source, destination, destinationPos);
+    PumpPackets.inject(w, pos, facing, path);
     status = PumpPackets.describe(w, pos);
   }
 

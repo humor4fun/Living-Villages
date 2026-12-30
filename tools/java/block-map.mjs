@@ -1,5 +1,5 @@
 import {pumpTier} from "../../packs/living_villages_bp/scripts/pump-tiers.js";
-import {pipeAxis} from '../../packs/living_villages_bp/scripts/machinery.js';
+import {pipeAxis,BEND,ELBOWS} from '../../packs/living_villages_bp/scripts/machinery.js';
 import {PAVER_FACE} from '../../packs/living_villages_bp/scripts/light-paver.js';
 // Explicit edition translation. Unknown states are rejected by native Java validation.
 const aliases={wooden_door:'oak_door',standing_sign:'oak_sign',wall_sign:'oak_wall_sign',fence_gate:'oak_fence_gate',fence:'oak_fence',web:'cobweb',bed:'white_bed',deadbush:'dead_bush',snow_layer:'snow',grass_path:'dirt_path',stone_stairs:'cobblestone_stairs',stonebrick:'stone_bricks',tallgrass:'short_grass',lit_pumpkin:'jack_o_lantern',noteblock:'note_block',silver_carpet:'light_gray_carpet',silver_wool:'light_gray_wool'};
@@ -11,6 +11,10 @@ export function javaBlock(type,states={}){
  if(states.pillar_axis)p.axis=states.pillar_axis;
  if(pumpTier(type))p.facing=states['living_villages:direction']??'north';
  if(type==='living_villages:item_pipe')p.axis=pipeAxis({permutation:{getAllStates:()=>states}});
+ if(type==='living_villages:item_pipe'&&states[BEND]){
+   if(!Number.isInteger(states[BEND])||!ELBOWS[states[BEND]-1])throw Error('Invalid pipe bend');
+   p.bend=states[BEND];
+ }
  if(states['minecraft:cardinal_direction'])p.facing=states['minecraft:cardinal_direction'];
  if(states.facing_direction!==undefined)p.facing=facing[states.facing_direction];
  if(states.direction!==undefined)p.facing=cardinal[states.direction];

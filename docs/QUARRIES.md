@@ -67,18 +67,22 @@ The nine supported wood species are oak, spruce, birch, jungle, acacia, dark oak
 ## Connect pipes and pumps
 
 1. Place a pump directly beside the source chest/barrel. Interact with the pump while stopped and choose its output-arrow direction: north, south, west, east, up or down.
-2. The source inventory must touch the face **opposite** the arrow. Connect aligned straight Item Pipes to the arrow face, ending at a destination chest or barrel. Each pipe exposes only its two opposite gold end ports. The clicked block face chooses its axis: east/west for X, top/bottom for Y, north/south for Z. A destination may also touch the arrow face directly.
-3. Choose **Start / retry**. The pump moves up to one native stack per visit. A partial destination stack can accept part of a source stack; the remainder stays in the source.
-4. Every pipe must use the pump arrow’s axis. Side-adjacent inventories, touching parallel lines, junctions and loops are never followed. A straight run over **128 pipe segments**, an unloaded end/segment, a mismatched pipe, a broken route or a full end store pauses transfers. Unloaded side contacts are not ports and are not scanned. Correcting the actual line permits the next attempt.
-5. To repair an existing pipe, **sneak-use it with an empty main hand**. This cycles **Y → X → Z → Y** without breaking the block or moving inventory contents. The new shape and the message identify the axis. Rebuild old branching networks as separate straight runs; use an intermediate chest/barrel and another pump to change direction.
+2. Put the source behind the arrow. Place an ordinary Item Pipe against the output face, or put the destination chest or barrel directly there. Extend a tip from any face. The new segment stays straight and a free port on the old tip turns to meet it. Only the two gold ports carry cargo.
+3. For an S-shaped offset, click either end toward the gap marked x. Both ends turn. Breaking the bridge straightens the ends along the connections that remain.
+
+   ```text
+   Before      After
+   ───         ──┐
+     x           │
+     ───         └──
+   ```
+
+4. Choose **Start / retry**. Each pump holds one native item in transit. Wait for a full output to clear. Up to **128 pipe segments** may connect the pump and the destination, including vertical turns. Loops, side entry and branches cannot deliver.
+5. Restore the original ports and loaded chunks for a stopped packet, even if a different line reaches the same chest. **Sneak-use with an empty hand** to straighten a bend or cycle the straight axes **Y → X → Z → Y**. Rebuild a turn by extending the repaired tip.
 
 An effective quarry layout is output chest → pump → pipes → storage. Draining the output chest lets a storage-full quarry resume automatically. Additional pumps can feed the fuel chest from another chest. Native transfers preserve names, lore, enchantments and other item data; items are never held in scripted pipe buffers or discarded into the world. Pumps transfer items between chests, trapped chests and barrels. Furnaces and third-party machine inventories need future slot-specific adapters. Adjacent double-chest endpoints are conservatively excluded when they could alias the source; barrels provide unambiguous endpoints.
 
-Older pipe blocks keep the same `living_villages:item_pipe` identifier and default to vertical Y when their old save has no orientation. Their recipes, drops and block IDs remain stable. Saved pump/controller records and quarry recovery journals are not rewritten. A mismatched legacy run pauses with all items still in its native inventories; pipes have no item buffer, packet queue or custody record to discard. Repairing the axis and reloading resumes the same native transfer path. Native hopper/other-mod interference remains subject to the existing native inventory limits.
-
-Both editions now use the same 128-segment straight-route bound and six-pixel-wide geometry/selection/collision. Java uses its native pillar `axis` property; Bedrock derives the axis from native placement `minecraft:block_face`. The guide and recipe item models show the actual straight pipe; regenerated guide images/PDF remain deferred under the current artifact pause.
-
-The first version transfers inventory contents through the connected network without animated item packets or a moving quarry gantry. The controller model, pump arrow, mining sound and status/progress forms provide feedback.
+Old straight pipes retain their saved orientation. Missing orientation defaults to vertical. The same Item Pipe, recipe and drops serve all twelve elbow orientations. Both editions use six-pixel-wide arms. Java follows their union for selection and collision. Bedrock uses the single box enclosing both arms.
 
 ## Pauses, protection and recovery
 

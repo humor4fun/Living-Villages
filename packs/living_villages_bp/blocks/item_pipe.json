@@ -12,6 +12,23 @@
             "minecraft:block_face"
           ]
         }
+      },
+      "states": {
+        "living_villages:bend": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
       }
     },
     "components": {
@@ -79,7 +96,7 @@
     },
     "permutations": [
       {
-        "condition": "q.block_state('minecraft:block_face') == 'down' || q.block_state('minecraft:block_face') == 'up'",
+        "condition": "q.block_state('living_villages:bend') == 0 && (q.block_state('minecraft:block_face') == 'down' || q.block_state('minecraft:block_face') == 'up')",
         "components": {
           "minecraft:geometry": "geometry.living_villages.item_pipe",
           "minecraft:collision_box": {
@@ -109,7 +126,7 @@
         }
       },
       {
-        "condition": "q.block_state('minecraft:block_face') == 'west' || q.block_state('minecraft:block_face') == 'east'",
+        "condition": "q.block_state('living_villages:bend') == 0 && (q.block_state('minecraft:block_face') == 'west' || q.block_state('minecraft:block_face') == 'east')",
         "components": {
           "minecraft:geometry": "geometry.living_villages.item_pipe_x",
           "minecraft:collision_box": {
@@ -139,7 +156,7 @@
         }
       },
       {
-        "condition": "q.block_state('minecraft:block_face') == 'north' || q.block_state('minecraft:block_face') == 'south'",
+        "condition": "q.block_state('living_villages:bend') == 0 && (q.block_state('minecraft:block_face') == 'north' || q.block_state('minecraft:block_face') == 'south')",
         "components": {
           "minecraft:geometry": "geometry.living_villages.item_pipe_z",
           "minecraft:collision_box": {
@@ -164,6 +181,366 @@
               6,
               6,
               16
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 1",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_1",
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              0,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              0,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 2",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_2",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 3",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_3",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -8
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -8
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 4",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_4",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              0,
+              -3
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 5",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_5",
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 6",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_6",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              11,
+              6
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 7",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_7",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 8",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_8",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              6,
+              11,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 9",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_9",
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -8
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -8
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 10",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_10",
+          "minecraft:collision_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -8,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 11",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_11",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -8
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          }
+        }
+      },
+      {
+        "condition": "q.block_state('living_villages:bend') == 12",
+        "components": {
+          "minecraft:geometry": "geometry.living_villages.item_pipe_bend_12",
+          "minecraft:collision_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              6,
+              11
+            ]
+          },
+          "minecraft:selection_box": {
+            "origin": [
+              -3,
+              5,
+              -3
+            ],
+            "size": [
+              11,
+              6,
+              11
             ]
           }
         }

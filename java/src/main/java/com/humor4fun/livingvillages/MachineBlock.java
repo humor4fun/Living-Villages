@@ -89,7 +89,7 @@ public final class MachineBlock extends BlockWithEntity {
         }
         player.sendMessage(
             Text.literal(
-                "Pump tier " + VillageBlocks.pumpTier(w.getBlockState(p)) + " · " + PumpTiers.speed(VillageBlocks.pumpTier(w.getBlockState(p))) + " blocks/s · output: " + w.getBlockState(p).get(FACING).getName() + "\n" + machine.status),
+                "Pump tier " + VillageBlocks.pumpTier(w.getBlockState(p)) + " · " + PumpTiers.speed(VillageBlocks.pumpTier(w.getBlockState(p))) + " blocks/s · output: " + w.getBlockState(p).get(FACING).getName() + "\nClick an open pipe tip to turn it. Bridge offset tips from either side. Limit 128 pipes including turns. Repair the original route to resume cargo.\n" + machine.status),
             false);
       } else if(player.isSneaking()) {
         machine.quarryPaused=!machine.quarryPaused;
