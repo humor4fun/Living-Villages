@@ -17,13 +17,22 @@ final class CaravanItinerary {
         && !(road.has("dirty") && road.get("dirty").getAsBoolean());
   }
 
+  /** Saved JSON lookup only: never initialize WorkerRoutes and its live block registries. */
+  static JsonObject find(JsonArray records, String id) {
+    return records.asList().stream()
+        .map(JsonElement::getAsJsonObject)
+        .filter(record -> record.get("id").getAsString().equals(id))
+        .findFirst()
+        .orElse(null);
+  }
+
   static Path connect(JsonArray roads, List<String> legs, String origin) {
     if (legs.isEmpty() || legs.size() > 24 || new HashSet<>(legs).size() != legs.size())
       throw new IllegalArgumentException("Choose 1–24 distinct connected verified roads");
     List<BlockPos> result = new ArrayList<>();
     String at = origin;
     for (String id : legs) {
-      var road = WorkerRoutes.find(roads, id);
+      var road = find(roads, id);
       if (!verified(road)) throw new IllegalArgumentException("Finish/repair road " + id);
       String from = road.get("from").getAsString(), to = road.get("to").getAsString();
       if (!at.equals(from) && !at.equals(to))

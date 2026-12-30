@@ -125,4 +125,17 @@ class CaravanRulesTest {
     assertFalse(CaravanRules.arrivalZone(23, 25, 16.001), "Arrival area remains four blocks");
   }
 
+  @Test void savedItineraryLookupAndMissingLegRefusalNeedNoWorldInitialization() {
+    var roads = new JsonArray();
+    var road = road("ab", "a", "b", 0L);
+    roads.add(road);
+    var before = roads.deepCopy();
+    assertSame(road, CaravanItinerary.find(roads, "ab"));
+    assertNull(CaravanItinerary.find(roads, "absent"));
+    var rejected = assertThrows(IllegalArgumentException.class,
+        () -> CaravanItinerary.connect(roads, List.of("absent"), "a"));
+    assertTrue(rejected.getMessage().contains("Finish/repair road absent"));
+    assertEquals(before, roads, "Pure path inspection never changes the saved route records");
+  }
+
 }

@@ -187,7 +187,7 @@ final class CaravanProduction {
       var link = sources.getCompound(at);
       if (!link.contains("next")) break;
       String next = link.getString("next");
-      var target = WorkerRoutes.find(towns, next);
+      var target = CaravanItinerary.find(towns, next);
       var r = road(roads, at, next);
       if (!active(target)
           || !NativeFactions.compatible(origin, target)
