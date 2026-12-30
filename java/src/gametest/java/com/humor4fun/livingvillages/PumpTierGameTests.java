@@ -93,6 +93,9 @@ public class PumpTierGameTests implements FabricGameTest {
         java.util.List.of(Direction.UP, Direction.WEST)) + 1);
     var upper = pipe.with(PipeBlock.BEND, PipeBlock.ELBOWS.indexOf(
         java.util.List.of(Direction.DOWN, Direction.EAST)) + 1);
+    c.assertTrue(PipeBlock.ports(lower).containsAll(java.util.List.of(Direction.WEST, Direction.UP))
+        && PipeBlock.ports(upper).containsAll(java.util.List.of(Direction.DOWN, Direction.EAST)),
+        "Offset accepts the eastbound item, lifts it, and exits east");
     w.setBlockState(pump.east(), lower);
     w.setBlockState(bridge, pipe.with(PipeBlock.AXIS, Direction.Axis.Y));
     w.setBlockState(pump.east().up(2), upper);
@@ -106,7 +109,9 @@ public class PumpTierGameTests implements FabricGameTest {
       from.clear(); output.clear(); from.setStack(0, blade.copy());
       var controller = (MachineBlockEntity) w.getBlockEntity(pump);
       for (int i = 0; i < output.size(); i++) output.setStack(i, new ItemStack(Items.DIRT, 64));
-      controller.cycle(w);
+      // Direct cycles expose the refusal that the scheduled tick reports as waiting.
+      VillageGameTests.expectEmptyOrFullInjectionRefusal(c, () -> controller.cycle(w));
+      c.assertTrue(PumpPackets.describe(w, pump) == null, "Full storage creates no custody record");
       c.assertTrue(ItemStack.areEqual(from.getStack(0), blade), "Full storage prevents debit");
       output.clear();
       controller.cycle(w);

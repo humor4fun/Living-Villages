@@ -1902,7 +1902,7 @@ public class VillageGameTests implements FabricGameTest {
     context.complete();
   }
 
-  private static void expectEmptyOrFullInjectionRefusal(TestContext context, Runnable cycle) {
+  static void expectEmptyOrFullInjectionRefusal(TestContext context, Runnable cycle) {
     try {
       cycle.run();
     } catch (IllegalStateException expected) {
