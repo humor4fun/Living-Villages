@@ -26,3 +26,15 @@ test('Native recipe vectors are derived from each actual Bedrock palette and all
   for(const s of v.slots)assert.deepEqual(s.cargo,cargoSlot({version:1,seed:v.seed,pool:v.pool},s.bag,s.slot));
  }
 });
+
+
+test('Existing cargo recipe retains first occurrence when native palette inputs collide',()=>{
+ const tail=['minecraft:coal','minecraft:wheat','minecraft:bread','minecraft:carrot',
+  'minecraft:potato','minecraft:white_wool','minecraft:iron_ingot','minecraft:leather','minecraft:paper'];
+ const palette={wood:'oak',base:'minecraft:cobblestone',local:{timber:'foreign:log'}};
+ assert.deepEqual(cargoPool(palette),['foreign:log','minecraft:cobblestone',...tail]);
+ assert.deepEqual(cargoPool({...palette,base:'foreign:stone'}),
+  ['foreign:log','foreign:stone','minecraft:cobblestone',...tail]);
+ assert.deepEqual(cargoPool({...palette,local:{timber:'minecraft:cobblestone'}}),
+  ['minecraft:cobblestone',...tail]);
+});

@@ -24,7 +24,23 @@ class CaravanEconomyTest {
     var pool = CaravanEconomy.pool(p);
     assertEquals("foreign:log", pool.get(0).getAsString());
     assertEquals("minecraft:cobblestone", pool.get(1).getAsString());
-    assertEquals(12, pool.size());
+    assertEquals(JsonParser.parseString("[\"foreign:log\",\"minecraft:cobblestone\","
+        + "\"minecraft:coal\",\"minecraft:wheat\",\"minecraft:bread\",\"minecraft:carrot\","
+        + "\"minecraft:potato\",\"minecraft:white_wool\",\"minecraft:iron_ingot\","
+        + "\"minecraft:leather\",\"minecraft:paper\"]"), pool,
+        "The base cobblestone already occupies its first slot; fixed cobblestone adds no duplicate");
+    var distinct = p.deepCopy(); distinct.addProperty("base", "foreign:stone");
+    var distinctPool = CaravanEconomy.pool(distinct);
+    assertEquals(12, distinctPool.size());
+    assertEquals("foreign:log", distinctPool.get(0).getAsString());
+    assertEquals("foreign:stone", distinctPool.get(1).getAsString());
+    assertEquals("minecraft:cobblestone", distinctPool.get(2).getAsString());
+    var collision = p.deepCopy();
+    collision.getAsJsonObject("local").addProperty("timber", "minecraft:cobblestone");
+    var collisionPool = CaravanEconomy.pool(collision);
+    var expectedCollision = pool.deepCopy(); expectedCollision.remove(0);
+    assertEquals(expectedCollision, collisionPool,
+        "Timber, base and the fixed entry collapse once at the original first position");
     for (int bag = 0; bag < 5; bag++) for (int slot = 0; slot < 27; slot++) {
       var a = CaravanEconomy.slot(4294967295L, pool, bag, slot);
       assertTrue(pool.contains(a.get("type")));
