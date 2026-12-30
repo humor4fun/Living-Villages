@@ -88,7 +88,13 @@ final class ClearingApproach {
   static boolean arrived(WorkerEntity worker,BlockPos at) {
     return worker.getBlockPos().equals(at)&&Math.abs(worker.getY()-at.getY())<.08&&worker.getPos().squaredDistanceTo(Vec3d.ofBottomCenter(at))<.04;
   }
-  static void stop(WorkerEntity worker){MOVES.remove(worker);worker.getNavigation().stop();}
+  static void stop(WorkerEntity worker){
+    MOVES.remove(worker);worker.getNavigation().stop();
+    // Stopping Path navigation alone leaves its last MoveControl target alive.
+    // A deferred/invalid edge must not continue walking off a retained support.
+    worker.getMoveControl().moveTo(worker.getX(),worker.getY(),worker.getZ(),0);
+    var velocity=worker.getVelocity();worker.setVelocity(0,velocity.y,0);
+  }
   static boolean moving(WorkerEntity worker){return MOVES.containsKey(worker);}
   static boolean walk(ServerWorld w,WorkerEntity worker,BlockPos to) {
     if(arrived(worker,to)){stop(worker);return true;}

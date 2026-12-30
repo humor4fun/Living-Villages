@@ -72,6 +72,11 @@ class ReturnAccessTests(unittest.TestCase):
             self.assertNotIn(reset, continuation)
         self.assertIn('worker.getPos().squaredDistanceTo(Vec3d.ofBottomCenter(at))<.04', approach)
         self.assertIn('w.getTime()-move.progress()>100', approach)
+        stopped = approach.split('static void stop(WorkerEntity worker)',1)[1].split('static boolean moving(',1)[0]
+        self.assertIn('worker.getNavigation().stop()', stopped)
+        self.assertIn('worker.getMoveControl().moveTo(worker.getX(),worker.getY(),worker.getZ(),0)', stopped)
+        self.assertIn('worker.setVelocity(0,velocity.y,0)', stopped)
+
 
 
         journal = (JAVA/'ClearingJournal.java').read_text()
