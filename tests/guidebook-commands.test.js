@@ -77,8 +77,13 @@ test('Integrated clearing refuses unfinished Miner, timber delivery and renewal 
  const role=source('WorkerEntity').split('public void role(String role)')[1].split('getDataTracker().set(ROLE, role)')[0];
  for(const marker of ['MineCustody.pending(this)','WorkerMining.ordered(this)','FactionCustody.requireIdle(this)','getBoolean("timberDelivery")','contains("renewRoot")'])assert(role.includes(marker),marker);
  assert(role.indexOf('if (role.equals(role())) return')<role.indexOf('WorkerMining.ordered(this)'));
- const clear=source('VillageCommands').split('root.then(literal("clear")')[1];
- assert(clear.indexOf('worker.work.contains("renewRoot")')<clear.indexOf('worker.work = new net.minecraft.nbt.NbtCompound()'));
+ const commands=source('VillageCommands');
+ const clearStarts=[...commands.matchAll(/root\.then\(\s*literal\("clear"\)/g)];
+ assert.equal(clearStarts.length,1,'One actual clear command registration');
+ const clear=commands.slice(clearStarts[0].index);
+ const renewal=clear.indexOf('worker.work.contains("renewRoot")');
+ const reset=clear.indexOf('worker.work = new net.minecraft.nbt.NbtCompound()');
+ assert(renewal>=0&&reset>=0&&renewal<reset,'Renewal refusal precedes explicit order reset');
  const recover=source('MineCustody').split('static void recover(')[1];
  assert(!recover.includes('WorkerMining.ordered('));assert(!recover.includes('ClearingToolIssue.busy('));
  const fixture=readFileSync(new URL('../java/src/gametest/java/com/humor4fun/livingvillages/ClearingSourceGameTests.java',import.meta.url),'utf8').split('void retainedNativeMineReceiptExcludesClearingAndClearingExcludesNewMineDebit(')[1].split('private static void collisionRefused(')[0];
