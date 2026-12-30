@@ -203,7 +203,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
  }
  async function menu(player,v){if(forms.has(player.id)||!context(player,v))return;forms.add(player.id);workforce.refreshBudget();
   try{
-   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").button("Household pantries / food orders").button("Town Clerk ledger and shortages").button("Rancher herds / recovery after staff loss").show(player);
+   const s=workforce.config(v),result=await new ActionFormData().title(v.name+" — Mayor").body(`Working professions: ${s.enabled?"enabled":"paused"}\nAutomatic job assignments: ${s.automatic?"on":"off"}\nInfrastructure upgrades: ${s.upgrades===false?"paused":"on"}\nQuarry Operator license: ${s.quarryLicense?"unlocked":"locked"}\n\nWorkers use real carried packs and native chest/barrel contents. Missing tools, seeds, fuel or room for output pauses work. Players may contribute or take supplies without a theft or reputation penalty. Terrain work and travel require loaded areas.`).button("Workers and professions").button("Link communal chest/barrel").button("Unlock Quarry Operators").button("Send a settlement team").button("Order an attack on an enemy settlement").button(s.automatic?"Disable automatic job assignment":"Enable automatic job assignment").button(s.enabled?"Pause working professions":"Enable working professions").button(s.upgrades===false?"Enable automatic upgrades":"Pause automatic upgrades").button("Read role catalog").button("Service orders").button("Storekeeper public stock / categories / targets").button("Household pantries / food orders").button("Town Clerk ledger and shortages").button("Rancher herds / recovery after staff loss").button("Road inspections and priority").show(player);
 
    if(result.canceled||!context(player,v))return;
    if(result.selection===0){const r=await select(player,"Settlement workers",v.residents.filter(r=>r.kind==="custom"),r=>`${r.name??r.id} — ${roleLabel(r.role)}`);if(r)await editWorker(player,v,r);}
@@ -231,6 +231,14 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
    else if(result.selection===12)await clerkMenu(player,v);
 
    else if(result.selection===13)await herdRecovery(player,v);
+   else if(result.selection===14){
+    const reports=workforce.exploration.roadsFor(v).map(r=>
+     `${r.from} → ${r.to} · ${r.dirty?'Damage reported':r.ready?'Open':'Building'} · ${r.traffic??0} recent passes · ${r.inspections??0} visits · ${r.damageReports??0} damage reports`);
+    const answer=await new ActionFormData().title("Road inspections").body(
+     "Priority: "+(s.busyRoads===false?"Rotating":"Busy roads first")+"\n"+(reports.join("\n")||"Waiting for a surveyed connection")
+    ).button(s.busyRoads===false?"Prioritize busy roads":"Rotate evenly").show(player);
+    if(!answer.canceled&&context(player,v))workforce.configure(v,{busyRoads:s.busyRoads===false});
+   }
   }catch(error){say(player,String(error.message??error));}finally{forms.delete(player.id);}
  }
  function entityInteraction(event){const villages=getVillages();if(!villages)return false;const v=villages.find(v=>v.residents.some(r=>r.id===event.target.id));if(!v)return false;const r=v.residents.find(r=>r.id===event.target.id);

@@ -157,6 +157,7 @@ export function createCaravans({world,system,ItemStack,BlockPermutation,SignSide
   if(r.chainMask!==mask){let previous=-1;for(let i=0;i<r.members.length;i++){const m=r.members[i];if(m.dead)continue;const e=part(r,m,"member"+i,m.role==="pack" ? PACK : CREW);if(!e)return;e.triggerEvent(`living_villages:follow_${r.channel}_${previous+1}`);previous=i;}r.chainMask=mask;put(r);}
   for(let i=0;i<r.bags.length;i++){const bag=r.bags[i],e=part(r,bag,"bag"+i,GRAVE_STORAGE),animal=part(r,r.members[8+i%2],"member"+(8+i%2),PACK);if(!e || !animal)return;e.teleport(animal.location,{dimension:dim()});}
   const head=actors[0];if(!head || actors.some(e=>distance(e.location,head.location)>CARAVAN.tailDistance))return;
+  roads.observe?.(head.id,head.location);
   if(distance(head.location,center(points[r.cursor]))<=1.5){const next=Math.min(points.length-1,r.cursor+CARAVAN.stepAhead);for(let i=r.cursor;i<=next;i++)if(!walkable(points[i]))return;r.cursor=next;r.at=points[next];put(r);}
   if(!walkable(points[r.cursor]))return;guide.teleport(center(points[r.cursor]),{dimension:dim()});
   if(r.cursor===points.length-1 && actors.every(e=>distance(e.location,center(points.at(-1)))<=16))deliver(r);

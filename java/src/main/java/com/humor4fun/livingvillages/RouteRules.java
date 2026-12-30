@@ -55,6 +55,27 @@ public final class RouteRules {
         if (!ids.add(r.get("id").getAsString()))
           throw new IllegalArgumentException("Duplicate route identity");
         if(r.has("survey"))ExplorerEvidence.validate(r.getAsJsonObject("survey"),r.getAsJsonArray("points").size());
+        if (limit.getKey().equals("roads")) {
+          for (var field : List.of("traffic","inspections","damageReports","probe","patrolTurn")) {
+            if (!r.has(field)) continue;
+            var value = r.get(field);
+            int max = field.equals("traffic") ? 255 : field.equals("probe") ? 262143 : 65535;
+            if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()
+                || !value.getAsString().matches("0|[1-9][0-9]{0,5}") || value.getAsInt() > max)
+              throw new IllegalArgumentException("Invalid saved road inspection counter");
+          }
+          if (r.has("patrol") != r.has("patrolUntil") || r.has("patrol")
+              && (!r.get("patrol").isJsonPrimitive() || !r.get("patrol").getAsJsonPrimitive().isString()
+                  || !r.get("patrol").getAsString().matches("[0-9a-fA-F-]{36}")
+                  || !r.get("patrolUntil").isJsonPrimitive()
+                  || !r.get("patrolUntil").getAsJsonPrimitive().isNumber()
+                  || !r.get("patrolUntil").getAsString().matches("[0-9]{1,18}")))
+            throw new IllegalArgumentException("Invalid saved road crew claim");
+          if (r.has("damageAt") && (!r.has("tiles") || !r.get("tiles").isJsonArray()
+              || r.getAsJsonArray("tiles").asList().stream()
+                  .noneMatch(tile -> tile.getAsJsonObject().get("at").equals(r.get("damageAt")))))
+            throw new IllegalArgumentException("Inspection damage outside the saved road");
+        }
         if (r.has("points")
             && (r.getAsJsonArray("points").isEmpty()
                 || r.getAsJsonArray("points").size()

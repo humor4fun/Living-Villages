@@ -2,6 +2,7 @@ import {createExplorerExpeditions} from './explorer-expedition.js';
 import {validateTrail,validateFoundingSite} from "./worker-validation.js";
 import {WORKER,workerKey,workerDistance} from "./worker-catalog.js";
 import {hash} from "./domain.js";
+import {repairOrder,repairStrip} from './road-inspection.js';
 import {roadEnd,roadPoints} from "./roads.js";
 const PREFIX="living_villages:trail_",CANDIDATE="living_villages:founding_site_";
 const cardinal=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -68,16 +69,58 @@ export function createWorkerExploration(api){
   const wood=site.palette.wood??"oak",type=wood==="oak"?"standing_sign":wood+"_standing_sign",lines=["New settlement",site.id,"Surveyed site",v.name.slice(0,24)];
   production.act(job,{[wood+"_log"]:1},[],[production.edit(at,type,{ground_sign_direction:0})],{signPending:{at,lines,kind:"site",site:site.id}});return true;
  }
- function roadsFor(v){return roads.all().filter(r=>r.crewVillage===v.id||[r.from,r.to].includes(v.id)&&r.dirty);}
+ function roadsFor(v){return roads.all().filter(r=>r.crewVillage===v.id||!r.crewVillage&&[r.from,r.to].includes(v.id)&&r.dirty);}
  function roadCrew(job,v,actor,now){
   const candidate=trailsFor(v.id).find(t=>t.complete&&t.to&&!t.road);
   if(candidate){const dest=getVillages().find(t=>t.id===candidate.to);if(dest){const r=roads.ensure(v,dest,now);if(r){roads.assignCrew(r.id,v.id,candidate.id);saveTrail({...candidate,road:r.id});}}}
   const list=roadsFor(v);if(!list.length)throw Error("Waiting for an explorer’s settlement connection or a damaged road");
-  const r=list[(job.roadTurn??0)%list.length];if(!r.crewVillage)roads.assignCrew(r.id,v.id,null);
+  const funded=list.find(r=>job.roadCredit?.route===r.id&&roads.workStamp(r)===job.roadCredit.stamp);
+  const first=funded??repairOrder(list,job.roadTurn??0,api.config?.(v)?.busyRoads!==false);
+  if(!first.crewVillage)roads.assignCrew(first.id,v.id,null);
+  const r=roads.get?.(first.id)??first;
+  if(r.crewVillage&&r.crewVillage!==v.id)return;
   const points=[...roadPoints(r)],intersection=r.ready&&!r.dirty?intersections(r).find(p=>!(job.signs??[]).includes(workerKey({...p,x:p.x+2,z:p.z+2}))&&read({...p,x:p.x+2,z:p.z+2})?.isAir):null,target=intersection??(r.dirty||r.ready?points[r.audit%Math.max(1,points.length)]:(r.started?roadEnd(r):r.start??surface(r.origin,3)));if(!target)throw Error("Road entrance unavailable");
-  if(!go(job,actor,target,now))return;
-  if(r.ready&&!r.dirty){put({...job,roadTurn:(job.roadTurn??0)+1});signpost(job,v,r,target);return;}
-  const stamp=roads.workStamp(r);if(job.roadCredit?.stamp!==stamp){const bridge=!!r.activeBridge;production.act(job,bridge?{cobblestone:8,[(v.palette?.wood??"oak")+"_log"]:2}:roads.workCost?.(r,target,read)??{cobblestone:3},[],[],{roadCredit:{route:r.id,stamp}});}
+  const advance=()=>put({...job,roadTurn:((job.roadTurn??0)+1)%2147483647});
+  try{
+   if(!go(job,actor,target,now))return;
+  }catch(error){
+   advance();
+   throw error;
+  }
+  if(r.ready&&!r.dirty){
+   const next=advance();roads.visit?.(r.id);
+   if(intersection)signpost(next,v,r,target);
+   return;
+  }
+  if(r.dirty&&!r.pending&&!r.activeBridge){
+   const next=advance();
+   roads.visit(r.id);
+   if(roads.surfaceLocked(r.id)||roads.isDisabled())throw Error('Road repair waits for surface work or recovery');
+   const span=roads.bridgeAt?.(r.id,r.audit),blocked=p=>api.protectedAt?.(p,job.id);
+   const plan=span?roads.bridgePlan(span,r.audit,read,blocked,production.edit)
+    :repairStrip(r,points,read,p=>roads.isReserved(p)||blocked(p),production.edit);
+   if(!plan.blocks.length)return;
+   if(api.config?.(v)?.enabled===false)throw Error('Settlement work is paused');
+   if(!r.dirty||roads.get(r.id).audit!==r.audit||roads.get(r.id).pending)throw Error('Road inspection changed; survey again');
+   const face=new Set(plan.blocks.map(e=>workerKey(e.at)));
+   for(const other of api.records?.values()??[]){
+    if(other.pending?.blocks.some(e=>face.has(workerKey(e.at))))
+     throw Error('Road repair waits for a pending crew payment');
+   }
+   production.act(next,plan.inputs,[],plan.blocks,{roadCredit:null},item=>item.typeId.endsWith('_shovel'));
+   roads.repaired(r.id);
+   return;
+  }
+  const stamp=roads.workStamp(r);
+  for(const other of api.records?.values()??[]){
+   if(other.id!==job.id&&(other.pending?.next?.roadCredit?.stamp===stamp||other.roadCredit?.stamp===stamp))
+    throw Error('Another supplied crew holds this road order');
+  }
+  if(job.roadCredit?.stamp!==stamp){
+   const inputs=r.activeBridge?{cobblestone:8,[(v.palette?.wood??"oak")+"_log"]:2}
+    :roads.workCost?.(r,target,read)??{cobblestone:3};
+   production.act(job,inputs,[],[],{roadCredit:{route:r.id,stamp}});
+  }
  }
  let junctionSignature="",junctions=new Map();
  function intersections(route){const ready=roads.all().filter(r=>r.ready),signature=ready.map(r=>r.id+":"+r.path.length+":"+JSON.stringify(r.start)).join("|");if(signature!==junctionSignature){const cells=new Map();junctions=new Map();for(const r of ready){const points=[...roadPoints(r)];for(let i=0;i<points.length;i++){const p=points[i],k=p.x+","+p.z,c=cells.get(k)??{p,routes:new Set(),directions:new Set()};c.routes.add(r.id);for(const next of [points[i-1],points[i+1]].filter(Boolean))c.directions.add(Math.sign(next.x-p.x)+","+Math.sign(next.z-p.z));cells.set(k,c);}}for(const c of cells.values())if(c.routes.size>1&&c.directions.size>=3)for(const id of c.routes){const list=junctions.get(id)??[];list.push(c.p);junctions.set(id,list);}junctionSignature=signature;}return junctions.get(route.id)??[];}
