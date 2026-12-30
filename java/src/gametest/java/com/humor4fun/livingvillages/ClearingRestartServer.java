@@ -31,6 +31,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
   private String id;
   private int ticks;
   private boolean ready,complete;
+  private final Set<ChunkPos> fixtureTickets=new LinkedHashSet<>();
 
   @Override public void onInitializeServer() {
     if(phase==null)return;
@@ -41,7 +42,7 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     if(++ticks>1200)throw new IOException("Native restart fixture timed out without terminal physical proof");
     var w=server.getOverworld();folder=Path.of(System.getenv("LV_CLEARING_RESTART_EVIDENCE"));
     Files.createDirectories(folder);wal=server.getSavePath(WorldSavePath.ROOT).resolve("living_villages/restart-fixture/clearing.nbt");
-    for(var at:List.of(source,output,collectorAt)){var chunk=new ChunkPos(at);w.setChunkForced(chunk.x,chunk.z,true);w.getChunk(at);}
+    holdNativeInputs(w);
     if(!ready) {
       if(phase.equals("seed"))seed(w);else load(w);
       ready=true;return;
@@ -84,6 +85,29 @@ public final class ClearingRestartServer implements DedicatedServerModInitialize
     CustodyFile.write(folder.resolve("completed.json"),NativeCatalog.JSON.toJson(done).getBytes(java.nio.charset.StandardCharsets.UTF_8),CustodyFile.NONE);
     complete=true;server.stop(false);
   }
+  /** Own only the disposable fixture participants and their actual native ownership dependencies.
+   * A structure reference is not a whole-chunk veto, nor permission to ignore its start bounds.
+   * This runs on the server tick, never from a chunk-load callback or inside its publication.
+   */
+  private void holdNativeInputs(ServerWorld w) throws IOException {
+    var participants=List.of(source,output,collectorAt);
+    for(var at:participants)holdFixtureChunk(w,new ChunkPos(at));
+    var starts=new LinkedHashSet<ChunkPos>();
+    // Snapshot direct references before loading any start: no recursive generation walk.
+    // A referenced start is inspected by production only for these participant chunks.
+    for(var at:participants)for(var references:w.getWorldChunk(at).getStructureReferences().values())
+      for(long packed:references)starts.add(new ChunkPos(packed));
+    for(var start:starts)holdFixtureChunk(w,start);
+    for(var start:starts)if(!w.isChunkLoaded(new BlockPos(start.getStartX(),source.getY(),start.getStartZ())))
+      throw new IOException("Disposable restart fixture could not retain referenced structure start "+start.x+", "+start.z);
+  }
+  private void holdFixtureChunk(ServerWorld w,ChunkPos chunk) {
+    // The fresh world belongs exclusively to this seed/resume pair. Tickets stay
+    // with that world until each process stops; no shared live world is touched.
+    if(fixtureTickets.add(chunk))w.setChunkForced(chunk.x,chunk.z,true);
+    w.getChunk(chunk.getStartPos());
+  }
+
   private void seed(ServerWorld w) throws Exception {
     if(Files.exists(folder.resolve("control.nbt"))||Files.exists(wal))throw new IOException("Seed requires a fresh disposable native world; no restart backups are selected");
     for(var at:List.of(source,output,collectorAt))w.getChunk(at);

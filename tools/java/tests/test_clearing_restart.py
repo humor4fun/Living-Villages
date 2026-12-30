@@ -67,6 +67,30 @@ class RestartPlanTests(unittest.TestCase):
         self.assertEqual(len(rows),6)
         self.assertEqual([r['scenario'] for r in rows],runner.CASES)
         self.assertTrue(all('stage' not in r for r in rows))
+        # The seed's real source-private failure referenced start chunk33,4 outside
+        # the three participant chunks. Audit the actual Java fixture's loading
+        # contract without generating a world or relaxing production ownership.
+        java=Path(__file__).parents[3]/'java/src'
+        fixture=(java/'gametest/java/com/humor4fun/livingvillages/ClearingRestartServer.java').read_text()
+        tick=fixture.split('private void tick(',1)[1].split('private void holdNativeInputs(',1)[0]
+        self.assertLess(tick.index('holdNativeInputs(w)'),tick.index('if(!ready)'))
+        self.assertLess(tick.index('holdNativeInputs(w)'),tick.index('seed(w);else load(w)'))
+        inputs=fixture.split('private void holdNativeInputs(',1)[1].split('private void seed(',1)[0]
+        self.assertIn('List.of(source,output,collectorAt)',inputs)
+        self.assertLess(inputs.index('for(var at:participants)holdFixtureChunk'),inputs.index('getStructureReferences().values()'))
+        self.assertLess(inputs.index('starts.add(new ChunkPos(packed))'),inputs.index('for(var start:starts)holdFixtureChunk(w,start)'))
+        self.assertIn('if(fixtureTickets.add(chunk))w.setChunkForced(chunk.x,chunk.z,true)',inputs)
+        self.assertIn('w.getChunk(chunk.getStartPos())',inputs)
+        self.assertIn('if(!w.isChunkLoaded(',inputs)
+        self.assertNotIn('setStructureReferences',inputs)
+        self.assertNotIn('setStructureStarts',inputs)
+        self.assertNotIn('fixtureNatural',inputs)
+        protection=(java/'main/java/com/humor4fun/livingvillages/ClearingProtection.java').read_text()
+        ownership=protection.split('static String structureReason(',1)[1].split('static NbtCompound remember(',1)[0]
+        self.assertIn('if(!w.isChunkLoaded(probe))return "Load referenced native structure-start chunk ',ownership)
+        self.assertIn('if(start==null||!start.hasChildren())return "Referenced native structure bounds unavailable',ownership)
+        self.assertIn('if(start.getBoundingBox().contains(at))return "Preserve the native generated structure',ownership)
+
         # Actual execution uses a fresh run directory per row and two native processes;
         # this offline plan check does not execute any Minecraft prefix.
 
