@@ -132,7 +132,9 @@ class FixtureJobsTests(unittest.TestCase):
             text=body(self.sources[file],method)
             if method in ['nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore','frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign']:
                 self.assertIn('catch(Exception|Error ex)', text)
-                self.assertIn('done[0]=true;throw ClearingFixtureJobs.failed(', text)
+                if method == 'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore':
+                    self.assertIn('done[0]=true;try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{tickets.close();}', text)
+                else:self.assertIn('done[0]=true;throw ClearingFixtureJobs.failed(', text)
             elif method == 'run':
                 self.assertIn('done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);',text)
                 self.assertIn('done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker);',text)
