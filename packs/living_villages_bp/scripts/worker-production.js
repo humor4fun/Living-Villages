@@ -1,14 +1,15 @@
+import {mineStep} from './miner.js';
 import {createGardener} from './gardener.js';
 import {holdLegacyRancher} from './rancher.js';
 import {createFarmerOrders} from './farmer-plan.js';
-import {CROP,WORKER,miningTool,suitableTool,mineRoute,workerDistance,workerKey} from "./worker-catalog.js";
+import {CROP,workerKey} from "./worker-catalog.js";
 import {createTimber} from "./lumberjack.js";
 import {SOIL} from "./trees.js";
-const id=t=>t.includes(":")?t:"minecraft:"+t,plain=p=>[p.x,p.y,p.z],point=a=>({x:a[0],y:a[1],z:a[2]});
+const id=t=>t.includes(":")?t:"minecraft:"+t;
 const snapshot=b=>({type:b.typeId,states:b.permutation.getAllStates()});
 const plants=new Set(["minecraft:air","minecraft:short_grass","minecraft:tall_grass","minecraft:fern","minecraft:dandelion","minecraft:poppy","minecraft:snow_layer"]);
 export function createWorkerProduction(api){
- const {world,ItemStack,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,timber=createTimber(api),farmer=createFarmerOrders(api),gardener=createGardener(api);
+ const {world,read,put,stores,protect,go,surface,supplyAddresses,stepBudget}=api,timber=createTimber(api),farmer=createFarmerOrders(api),gardener=createGardener(api);
  const edit=(at,type,states={})=>{const b=read(at);if(!b)throw Error("Work site unloaded");if(b.getComponent?.("minecraft:inventory"))throw Error("A container protects this location");return {at:{...at},before:snapshot(b),after:{type:id(type),states}};};
  function act(job,inputs,outputs,blocks,next={},tool){stepBudget();const plan=Object.keys(inputs).length||outputs.length||tool?stores.plan(supplyAddresses(job),inputs,outputs,tool):{slots:[]};return stores.commit(job,{slots:plan.slots,blocks,next});}
  function findSite(v,job,width,depth,{radius=32}={}){
@@ -39,27 +40,7 @@ export function createWorkerProduction(api){
   }else put({...job,task:{...t,cursor:(t.cursor+1)%cells.length}});
  }
  function mine(job,v,actor,now){
-  if(!job.task){const site=findSite(v,job,3,3,{radius:40});put({...job,task:{kind:"mine",site,path:mineRoute(site,job.pattern??"branch",64).map(plain),cursor:0,lit:-1}});return;}
-  const t=job.task;if(t.cursor>=t.path.length)throw Error("This mine pattern is complete; assign another digging site");
-  const target=point(t.path[t.cursor]),standing=t.cursor?point(t.path[t.cursor-1]):t.site;
-  if(!go(job,actor,standing,now))return;
-  if(workerDistance(actor.location,target)>WORKER.toolReach+1)throw Error("Mine target is beyond safe tool reach");
-  if(t.cursor%4===0&&t.lit!==t.cursor){
-   const at={...standing},below=read({...at,y:at.y-1});
-   if(read(at)?.typeId==="minecraft:torch"){put({...job,task:{...t,lit:t.cursor}});return;}
-   if(!read(at)?.isAir||!below?.isSolid||protect(at,job.id))throw Error("Needs a clear supported torch position beside the tunnel");
-   act(job,{torch:1},[],[edit(at,"torch",{torch_facing_direction:"top"})],{task:{...t,lit:t.cursor}});return;
-  }
-  for(const dy of [2,1,0]){
-   const at={...target,y:target.y+dy},b=read(at);if(!b)throw Error("Mine face unloaded");if(b.isAir||b.typeId==="minecraft:torch")continue;
-   if(protect(at,job.id)||!miningTool(b.typeId))throw Error("Protected, constructed or unsupported block blocks this mine");
-   for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,-1,0],[0,1,0],[0,0,1],[0,0,-1]]){const near=read({x:at.x+dx,y:at.y+dy,z:at.z+dz});if(!near||near.isWaterlogged||/water|lava|gravel|sand$/.test(near.typeId))throw Error("Mine paused beside fluid, falling material or unloaded terrain");}
-   const addresses=supplyAddresses(job),tool=stores.plan(addresses,{},[],item=>suitableTool(b.typeId,item)).equipment;
-   const drops=world.getLootTableManager().generateLootFromBlock(b,tool);if(drops===undefined)throw Error("Available tool cannot harvest this block; nothing was broken");
-   act(job,{},drops,[edit(at,"air")],{},item=>suitableTool(b.typeId,item));return;
-  }
-  const floor=read({...target,y:target.y-1});if(!floor?.isSolid||floor.isWaterlogged)throw Error("Mine needs safe solid footing");
-  put({...job,task:{...t,cursor:t.cursor+1}});
+  return mineStep(api,job,v,actor,now,{findSite,edit});
  }
  function forest(job,v,actor,now){
   if(timber.renew(job,v,actor,now))return;

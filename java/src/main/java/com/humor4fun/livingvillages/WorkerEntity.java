@@ -83,6 +83,7 @@ public class WorkerEntity extends VillagerEntity {
       throw new IllegalArgumentException("Retire or explicitly reassign this Rancher's settled native herd before changing profession; ranchstatus shows its custody UUID");
     FactionCustody.requireIdle(this);
     if(getWorld() instanceof net.minecraft.server.world.ServerWorld world && HouseholdPantries.assigned(world,this))throw new IllegalArgumentException("Finish retained pantry food custody before changing profession");
+    if (work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
     if (work.getBoolean("handoffUncertain")
         || work.getBoolean("roadUncertain")
         || work.getBoolean("fundingUncertain")

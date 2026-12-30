@@ -60,7 +60,13 @@ public final class VillageCommands {
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
               literal("routes")
-                  .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p)))));
+                  .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p))))
+                  .then(argument("busyRoads", BoolArgumentType.bool()).executes(c -> run(c.getSource(), p -> {
+                    var t = town(p);
+                    t.addProperty("busyRoads", BoolArgumentType.getBool(c, "busyRoads"));
+                    WorkerRoutes.save(p.getServerWorld());
+                    WorkerRoutes.show(p, t);
+                  }))));
           var expeditionBearing=argument("bearing",IntegerArgumentType.integer(0,3));
           expeditionBearing.executes(c->run(c.getSource(),p->{
             var t=town(p);ExplorerExpeditions.configure(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),StringArgumentType.getString(c,"objective"),IntegerArgumentType.getInteger(c,"bearing"));
@@ -552,6 +558,13 @@ public final class VillageCommands {
                                                 town(p),
                                                 StringArgumentType.getString(c, "order"),
                                                 action.equals("servicearchive"))))));
+          root.then(literal("excavate").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .executes(c->run(c.getSource(),p->{
+                var t=town(p);
+                if (p.getServerWorld()!=p.getServerWorld().getServer().getOverworld())throw new IllegalArgumentException("Stand at the settlement entrance in the Overworld");
+                WorkerMining.commission(p.getServerWorld(),t,VillageWorkersUI.worker(p,t,number(c)),p.getBlockPos());
+                p.sendMessage(Text.literal("Commissioned one east cell. Leave space for a torch and overhead oak brace."),false);
+              }))));
           root.then(order("pattern", Set.of("branch", "gallery", "straight")));
           root.then(
               literal("clear")
@@ -568,6 +581,7 @@ public final class VillageCommands {
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
                                         if(worker.work.getBoolean("timberDelivery"))
                                           throw new IllegalArgumentException("Complete the timber delivery before clearing");
+                                        if(worker.work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();
                                         for (String key : List.of("store", "station"))

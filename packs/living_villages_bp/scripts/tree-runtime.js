@@ -1,3 +1,4 @@
+import {miningTool} from "./worker-catalog.js";
 import {TREE_LOGS,ROOTS,inspectTree,chopAttempt,key,encodeTreeJob,decodeTreeJob} from "./trees.js";
 import {designMetadata} from "./design-metadata.js";
 import {stumpParts,validateStumps,createStumpStore,stumpBlock} from "./stumps.js";
@@ -257,7 +258,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
     sessions.delete(event.player.id);
   });
   world.afterEvents.playerPlaceBlock.subscribe(event=>{
-    if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId) || event.block.typeId.endsWith("_sapling") || event.block.typeId==="minecraft:mangrove_propagule")) {
+    if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId) || miningTool(event.block.typeId) || event.block.typeId.endsWith("_sapling") || event.block.typeId==="minecraft:mangrove_propagule")) {
       try {stumps.set(event.block.location,null);markPlaced(event.block.location,true);} catch(error) {halted=true;console.error(`[Living Villages] Tree felling paused: ${error}`);}
     }
   });

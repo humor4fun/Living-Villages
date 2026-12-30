@@ -66,7 +66,7 @@ public final class WorkerEngine {
             return ActionResult.SUCCESS;
           }
           if (player.isSneaking()) {
-            if (!RouteNativeCustody.packAvailable(worker)) {
+            if (MineCustody.pending(worker) || !RouteNativeCustody.packAvailable(worker)) {
               player.sendMessage(
                   Text.literal(
                       "This carried pack is in checked private custody; recovery is preserving its"
@@ -145,6 +145,10 @@ public final class WorkerEngine {
           continue;
         }
         if (pauseForFactionCustody(worker)) continue;
+        if (MineCustody.pending(worker)) {
+          MineCustody.recover(w,worker);
+          continue;
+        }
         if(PantryCustody.busy(w,worker)){status(worker,"Native pantry custody pending; original food retained");continue;}
         if(worker.role().equals("storekeeper")&&HouseholdPantries.assigned(w,worker)){HouseholdPantries.step(w,t,worker);continue;}
         WorkerRoutes.reconcileMembership(w, t, worker);
@@ -278,6 +282,11 @@ public final class WorkerEngine {
             && worker != except
             && worker.work.contains("site")) {
           BlockPos p = BlockPos.fromLong(worker.work.getLong("site"));
+          if (worker.role().equals("miner") && worker.work.contains("mineClaim")) {
+            var face = BlockPos.fromLong(worker.work.getLong("mineClaim"));
+            if (at.getX()==face.getX() && at.getZ()==face.getZ()
+                && at.getY()>=face.getY()-1 && at.getY()<=face.getY()+3) return true;
+          }
           if (Math.abs(at.getX() - p.getX()) <= 3
               && Math.abs(at.getZ() - p.getZ()) <= 3
               && at.getY() >= p.getY() - 12
@@ -392,7 +401,11 @@ public final class WorkerEngine {
     }
     if (role.equals("pioneer"))
       RouteRules.KIT.forEach((id, n) -> out.put(WorkerRoutes.item(id), n));
-    if (role.equals("miner")) out.put(Items.TORCH, 24);
+    if (role.equals("miner")) {
+      out.put(Items.TORCH, 24);
+      if (worker.work.contains("excavate") && !worker.work.getBoolean("braced"))
+        out.put(Items.OAK_PLANKS, 1);
+    }
     if (role.equals("rancher")) {
       out.put(Items.WHEAT, 24);
       out.put(Items.CARROT, 24);
@@ -458,6 +471,7 @@ public final class WorkerEngine {
           boolean have = false;
           for (int i = 0; i < worker.pack().size(); i++)
             if (worker.pack().getStack(i).getItem().getClass() == item.getItem().getClass()
+                && (!worker.role().equals("miner") || WorkerMining.equipped(worker.pack().getStack(i),item))
                 && NativeInventories.ordinary(worker.pack().getStack(i))) have = true;
           if (!have) needed = 1;
         }
