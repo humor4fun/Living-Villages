@@ -65,6 +65,14 @@ class ReturnAccessTests(unittest.TestCase):
         frontier = (JAVA/'ClearingFrontier.java').read_text()
         self.assertIn('s.excluded.contains(new ClearingAccess.Face(at.asLong(),s.node.asLong()))', frontier)
         self.assertNotIn('excluded.contains(at.asLong())', frontier)
+        approach = (JAVA/'ClearingApproach.java').read_text()
+        continuation = approach.split('if(previous!=null&&previous.to().equals(to))',1)[1].split('var from=worker.getBlockPos()',1)[0]
+        self.assertIn('worker.getMoveControl().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,.65)', continuation)
+        for reset in ['MOVES.put(', 'startMovingAlong(', 'new Move(']:
+            self.assertNotIn(reset, continuation)
+        self.assertIn('worker.getPos().squaredDistanceTo(Vec3d.ofBottomCenter(at))<.04', approach)
+        self.assertIn('w.getTime()-move.progress()>100', approach)
+
 
         journal = (JAVA/'ClearingJournal.java').read_text()
         self.assertIn('Retained store approach differs', journal)

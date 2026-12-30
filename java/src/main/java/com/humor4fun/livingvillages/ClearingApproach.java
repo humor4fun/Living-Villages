@@ -92,7 +92,15 @@ final class ClearingApproach {
   static boolean moving(WorkerEntity worker){return MOVES.containsKey(worker);}
   static boolean walk(ServerWorld w,WorkerEntity worker,BlockPos to) {
     if(arrived(worker,to)){stop(worker);return true;}
-    var previous=MOVES.get(worker);if(previous!=null&&previous.to().equals(to)&&!worker.getNavigation().isIdle())return false;
+    var previous=MOVES.get(worker);
+    if(previous!=null&&previous.to().equals(to)) {
+      // Native navigation finishes at coarse tolerance. Do not reinstall that
+      // already-finished path on every poll: it replaces precise centering and
+      // resets the no-progress clock forever. START_WORLD_TICK keeps validating
+      // the original supported edge and owns actual-motion progress updates.
+      if(worker.getNavigation().isIdle())worker.getMoveControl().moveTo(to.getX()+.5,to.getY(),to.getZ()+.5,.65);
+      return false;
+    }
     var from=worker.getBlockPos();
     if(from.equals(to)) { // Center within an already checked safe cell.
       if(!stand(w,to))return false;
