@@ -22,6 +22,25 @@ def body(source, name):
     raise AssertionError('Unclosed authored method')
 
 
+def require_order_failure_cleanup(source):
+    """Check the actual async catch, allowing diagnostics between stop and cleanup."""
+    code, _ = v.java_views(source)
+    matches=list(re.finditer(r'catch\s*\(\s*Exception\s*\|\s*Error\s+ex\s*\)\s*\{',code))
+    if len(matches)!=1:raise AssertionError('Ambiguous order async failure handler')
+    match=matches[0];depth=1
+    for end in range(match.end(),len(code)):
+        depth+=(code[end]=='{')-(code[end]=='}')
+        if depth==0:break
+    else:raise AssertionError('Unclosed order async failure handler')
+    failure=source[match.end():end]
+    failure_code=code[match.end():end]
+    if not re.match(r'\s*done\[0\]\s*=\s*true\s*;',failure_code):
+        raise AssertionError('Order async failure must stop callback before cleanup')
+    if 'try{throw ClearingFixtureJobs.failed(w,town,ex,miner,logger);}finally{chunks.close();}' not in failure_code:
+        raise AssertionError('Order failure must retain exact own-worker/foreign-town cleanup and ticket release')
+    return failure
+
+
 # Every site that publishes an active job into a real shared ServerWorld town
 # registry. Detached JUnit NBT migration models never publish to such a world.
 SITES = {
@@ -90,6 +109,15 @@ class FixtureJobsTests(unittest.TestCase):
         changed = dict(self.sources)
         changed['ClearingSupportGameTests.java'] = changed['ClearingSupportGameTests.java'].replace('ClearingFixtureJobs.cleanup(w,town,worker)', 'SettlementState.get(w).towns.remove(town)', 1)
         with self.assertRaisesRegex(AssertionError, 'Unchecked live cleanup'): audit(changed)
+        order=body(self.sources['ClearingSourceGameTests.java'],'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
+        original=require_order_failure_cleanup(order)
+        self.assertIn('LV_CLEARING_ORDER_FAILURE',original)
+        for damaged in [original.replace('done[0]=true;','',1),
+                        original.replace('ClearingFixtureJobs.failed(w,town,ex,miner,logger)','new RuntimeException(ex)',1),
+                        original.replace('chunks.close();','',1)]:
+            with self.subTest(damaged=damaged),self.assertRaises(AssertionError):
+                require_order_failure_cleanup(order.replace(original,damaged,1))
+
         for token in ['java.nio.file.Files.createDirectories(file.getParent())',
                       'CustodyJournal.forceDirectory(file.getParent().getParent())',
                       'CustodyJournal.write(file,proof)', 'CustodyJournal.read(file).equals(proof)']:
@@ -154,7 +182,7 @@ class FixtureJobsTests(unittest.TestCase):
                 self.assertIn('catch(Exception|Error ex)', text)
                 if method == 'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore':
                     self.assertIn('done[0]=true;try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{tickets.close();}', text)
-                else:self.assertIn('done[0]=true;throw ClearingFixtureJobs.failed(', text)
+                else:require_order_failure_cleanup(text)
             elif method == 'run':
                 self.assertIn('done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);',text)
                 self.assertIn('done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker);',text)
