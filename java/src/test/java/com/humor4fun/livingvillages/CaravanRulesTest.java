@@ -92,4 +92,16 @@ class CaravanRulesTest {
     assertThrows(
         IllegalArgumentException.class, () -> CaravanItinerary.connect(roads, List.of("gap"), "a"));
   }
+  @Test
+  void arrivalAreaRequiresFinalApproachAndActualPhysicalProximity() {
+    assertTrue(CaravanRules.arrivalZone(23, 25, 16));
+    assertTrue(CaravanRules.arrivalZone(24, 25, 0));
+    assertFalse(CaravanRules.arrivalZone(22, 25, 0), "Endpoint proximity cannot bypass earlier waypoints");
+    assertFalse(CaravanRules.arrivalZone(0, 25, 0), "Fresh dispatch cannot teleport to arrival");
+    assertFalse(CaravanRules.arrivalZone(23, 25, 16.01));
+    assertFalse(CaravanRules.arrivalZone(24, 25, Double.NaN));
+    assertFalse(CaravanRules.arrivalZone(25, 25, 0));
+    assertFalse(CaravanRules.arrivalZone(0, 0, 0));
+  }
+
 }

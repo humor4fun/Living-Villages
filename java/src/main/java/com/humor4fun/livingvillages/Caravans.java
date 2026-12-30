@@ -531,6 +531,17 @@ public final class Caravans {
       var target = path.points().get(cursor);
       if (!walkable(w, target))
         throw new IOException("Load/repair clear supported road at " + target.toShortString());
+      var arrival = path.points().getLast();
+      if (CaravanRules.arrivalZone(cursor, path.points().size(),
+          actor.squaredDistanceTo(Vec3d.ofBottomCenter(arrival)))) {
+        if (!walkable(w, arrival))
+          throw new IOException("Load/repair clear supported recipient arrival area");
+        // Ten native bodies cannot occupy one center. Stop finished members in the original
+        // four-block arrival area rather than having them obstruct the last animal's approach.
+        member.putInt("cursor", path.points().size() - 1);
+        actor.getNavigation().stop();
+        continue;
+      }
       if (actor.squaredDistanceTo(Vec3d.ofBottomCenter(target)) <= 2.25) {
         if (cursor < path.points().size() - 1 && cursor < min + 2) {
           cursor++;

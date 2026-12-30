@@ -64,5 +64,11 @@ public final class CaravanRules {
     return wanted;
   }
 
+  /** Final approach uses the existing physical arrival radius, never an early route cursor. */
+  static boolean arrivalZone(int cursor, int waypoints, double squaredDistance) {
+    return waypoints > 0 && cursor >= Math.max(0, waypoints - 2) && cursor < waypoints
+        && Double.isFinite(squaredDistance) && squaredDistance >= 0 && squaredDistance <= 16;
+  }
+
   private CaravanRules() {}
 }

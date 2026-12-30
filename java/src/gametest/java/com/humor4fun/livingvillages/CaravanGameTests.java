@@ -1052,7 +1052,18 @@ public class CaravanGameTests implements FabricGameTest {
 
   static void cleanupJourneyAtDeadline(TestContext c, Journey[] holder, int ticks) {
     c.waitAndRun(ticks - 1, () -> checked(() -> {
-      if (holder[0] != null) holder[0].cleanup();
+      if (holder[0] != null) {
+        var f = holder[0];
+        if (f.id != null && !Caravans.manifest(f.journal).getBoolean("cleaned")) {
+          LivingVillages.LOGGER.error("Journey deadline state: {}", Caravans.describe(f.w, f.id));
+          for (var uuid : f.roster) {
+            var actor = f.w.getEntity(uuid);
+            LivingVillages.LOGGER.error("Journey member {} at {}", uuid,
+                actor == null ? "missing/unloaded" : actor.getPos());
+          }
+        }
+        f.cleanup();
+      }
     }));
   }
 
@@ -1094,7 +1105,11 @@ public class CaravanGameTests implements FabricGameTest {
                       }
                       c.assertTrue(before.equals(Caravans.manifest(f.journal)),
                           "Rejected route cannot advance cursors or change original cargo ownership");
-                      f.retainPhysicalAndPrivateOriginals(false);
+                      var originalCargo = new ArrayList<NbtCompound>();
+                      for (int i = 8; i < 10; i++)
+                        originalCargo.addAll(f.nativePack((CaravanPackEntity) f.w.getEntity(f.roster.get(i))));
+                      f.same(originalCargo, f.originalStacks,
+                          "Rejected route retains every opaque original in actual native animal cargo");
                     } finally { road.addProperty("to", originalTarget); }
                     f.routeRevisionChecked = true;
                   }
