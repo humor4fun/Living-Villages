@@ -24,7 +24,9 @@ public class CaravanGameTests implements FabricGameTest {
   static void checked(Checked task) {
     try {
       task.run();
-    } catch (Exception ex) {
+    } catch (Exception | AssertionError ex) {
+      // GameTestState catches runtime failures; an uncaught assertion Error crashes the server.
+      // Preserve the original failure as the cause so a missing native prefix still fails its case.
       throw new RuntimeException(ex);
     }
   }
@@ -1265,11 +1267,23 @@ public class CaravanGameTests implements FabricGameTest {
       try (var f = new Fixture(c, true)) {
         f.custody.issue("load-0", 0, CaravanCustody.packAddress(f.pack, 0));
         var payload = f.custody.op("load-0").getCompound("payload").copy();
+        boolean[] nativePrefix = {false};
         var injected = new CaravanCustody(f.w, f.journal, (name, after) -> {
-          if (name.equals("read") && after) throw new IOException("issuance native-readback prefix");
+          if (name.equals("entity-read") && after) {
+            nativePrefix[0] = true;
+            throw new IOException("issuance native-readback prefix");
+          }
         });
         try { injected.recover("load-0"); throw new AssertionError("Native prefix must execute"); }
-        catch (IOException expected) { }
+        catch (IOException expected) {
+          c.assertTrue(nativePrefix[0] && expected.getMessage().equals("issuance native-readback prefix"),
+              "Failure must originate after actual native entity readback, not an unrelated IO error");
+        }
+        var interrupted = CaravanJournal.open(f.file, null).read().getCompound("operations").getCompound("load-0");
+        c.assertTrue(interrupted.getString("phase").equals("admit")
+            && interrupted.getCompound("payload").equals(payload)
+            && interrupted.contains("sourceProof", 10) && !interrupted.contains("creditProof"),
+            "Actual failed native prefix retains its original private payload, declaration and admission intent");
         c.assertTrue(f.pack.cargo.isEmpty(), "No unproved initial production becomes public");
         var reopened = new CaravanCustody(f.w, CaravanJournal.open(f.file, null));
         finish(reopened, "load-0");
