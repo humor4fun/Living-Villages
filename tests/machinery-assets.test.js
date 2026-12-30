@@ -32,7 +32,7 @@ test("Machinery assets: craftable self-dropping blocks, bounded original models 
 
 test("Straight pipe assets: all axes expose only two opposite end faces and exact matching collision/selection bounds",()=>{
  const block=read("living_villages_bp/blocks/item_pipe.json")["minecraft:block"],models=read("living_villages_rp/models/blocks/machinery.geo.json")["minecraft:geometry"];
- assert.deepEqual(block.description.traits["minecraft:placement_position"].enabled_states,["minecraft:block_face"]);assert.equal(block.permutations.length,3);
+ assert.deepEqual(block.description.traits["minecraft:placement_position"].enabled_states,["minecraft:block_face"]);assert.equal(block.permutations.length,15);
  for(const [axis,faces] of Object.entries(PIPE_AXES)) {
   const variant=block.permutations.find(p=>faces.every(f=>p.condition.includes("'"+f+"'"))),components=variant.components,model=models.find(m=>m.description.identifier===components["minecraft:geometry"]);
   assert.equal(model.bones[0].cubes.length,1);const part=model.bones[0].cubes[0],box={origin:part.origin,size:part.size};

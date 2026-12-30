@@ -140,6 +140,19 @@ test("Straight pipes: side contacts and old loops never bypass a full end store;
   assert.throws(()=>pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east"),/128/);
   make(s.r,{x:129,y:64,z:0},"minecraft:barrel");assert.equal(pipeRoutes(p=>s.r.dimension.getBlock(p),s.p,"east").pipes.length,128);
 });
+for(const face of ["east","west"])test("S bridge from "+face+" turns both tips and keeps the bridge straight",async()=>{
+  const {r,player}=await setup();
+  const read=p=>r.dimension.getBlock(p);
+  for(const x of [-1,1]){
+    make(r,{...at,x},MACHINE.pipe,{"minecraft:block_face":"north"});
+    make(r,{...at,x,z:x},MACHINE.pipe,{"minecraft:block_face":"north"});
+  }
+  make(r,at,MACHINE.pipe,{"minecraft:block_face":face});
+  r.treePlace({block:read(at),player});
+  assert.equal(pipeAxis(read(at)),"x");
+  assert.deepEqual(pipeRoutes(read,{...at,x:-1,z:-2},"south").pipes.map(posKey),
+    [[-1,-1],[-1,0],[0,0],[1,0],[1,1]].map(([x,z])=>posKey({...at,x,z})));
+});
 test("Straight pipes: each axis rejects side entry and non-port inventories, retaining native items",async()=>{
   for(const direction of Object.keys(DIRECTIONS)) {
     const s=await pipeSetup(direction),item=stack("minecraft:diamond_sword",1,"Do not reroute");item.lore=["Custody remains native"];item.enchantments=["mending"];

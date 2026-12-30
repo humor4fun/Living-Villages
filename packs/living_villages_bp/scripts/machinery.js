@@ -1,4 +1,4 @@
-import {pumpSpeed} from "./pump-tiers.js";
+import {pumpSpeed,pumpTier} from "./pump-tiers.js";
 // Engine-independent limits, frame geometry, routing and storage plans.
 export const MACHINE={quarry:"living_villages:quarry",frame:"living_villages:quarry_frame",pipe:"living_villages:item_pipe",pump:"living_villages:item_pump"};
 export const DIRECTIONS={north:{x:0,y:0,z:-1},south:{x:0,y:0,z:1},west:{x:-1,y:0,z:0},east:{x:1,y:0,z:0},up:{x:0,y:1,z:0},down:{x:0,y:-1,z:0}};
@@ -48,17 +48,80 @@ export function pipeAxis(block) {
   if(!axis)throw Error("Invalid pipe orientation; replace or rotate this pipe");
   return axis;
 }
-// Only the forward end port can be traversed. Side contacts are never read, so
-// unrelated unloaded branches cannot stall a valid line or leak native items.
+export const BEND="living_villages:bend";
+export const ELBOWS=Object.values(PIPE_AXES).flatMap((faces,i)=>
+  faces.flatMap(face=>Object.values(PIPE_AXES).slice(i+1).flat().map(other=>[face,other])));
+const opposite=d=>PIPE_AXES[directionAxis(d)].find(face=>face!==d);
+export function pipePorts(block) {
+  const bend=block.permutation?.getAllStates()[BEND]??0;
+  if(!bend)return PIPE_AXES[pipeAxis(block)];
+  if(!ELBOWS[bend-1])throw Error("Unknown elbow orientation");
+  return ELBOWS[bend-1];
+}
+const stores=new Set(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"]);
+function joins(block,toward) {
+  if(block.typeId===MACHINE.pipe)return pipePorts(block).includes(toward);
+  return stores.has(block.typeId)||pumpTier(block.typeId)>0&&block.permutation.getAllStates()["living_villages:direction"]===toward;
+}
+// Plan before writing. A missing cell leaves the neighboring tip untouched.
+export function shapePipes(read,at,write,remove=false) {
+  const face=remove?null:read(at).permutation.getAllStates()["minecraft:block_face"]??"down";
+  const clicked=face&&read(add(at,DIRECTIONS[face],-1))?.typeId===MACHINE.pipe;
+  let axis=face&&directionAxis(face);
+  const plans=[];
+  for(const side of clicked?PIPE_AXES[axis]:Object.keys(DIRECTIONS)){
+    const pos=add(at,DIRECTIONS[side]),block=read(pos),target=opposite(side);
+    if(!block)continue;
+    if(block.typeId!==MACHINE.pipe){
+      if(!remove&&joins(block,target))plans.push({side});
+      continue;
+    }
+    const ports=pipePorts(block);
+    if(remove&&!ports.includes(target))continue;
+    const connected=[];
+    let uncertain=false;
+    for(const port of ports){
+      if(port===target)continue;
+      const neighbor=read(add(pos,DIRECTIONS[port]));
+      if(!neighbor)uncertain=true;
+      else if(joins(neighbor,opposite(port)))connected.push(port);
+    }
+    if(uncertain||connected.length===2||remove&&!block.permutation.getAllStates()[BEND])continue;
+    if(!connected.length&&block.permutation.getAllStates()[BEND]&&!ports.includes(target))continue;
+    if(remove&&!connected.length)continue;
+    const keep=connected[0];
+    const bend=remove||!keep||directionAxis(keep)===directionAxis(target)?0:
+      ELBOWS.findIndex(pair=>pair.includes(keep)&&pair.includes(target))+1;
+    plans.push({side,block,bend,face:keep??target});
+  }
+  if(!remove&&!clicked){
+    const axes=new Set(plans.map(plan=>directionAxis(plan.side)));
+    if(axes.size!==1)return;
+    axis=plans.length?directionAxis(plans[0].side):axis;
+    if(axis!==directionAxis(face))write(read(at),PIPE_AXES[axis][0],0);
+  }
+  for(const plan of plans)if(plan.block&&(remove||directionAxis(plan.side)===axis))
+    write(plan.block,plan.face,plan.bend);
+}
+export const stepFace=(from,to)=>Object.keys(DIRECTIONS).find(d=>samePos(add(from,DIRECTIONS[d]),to));
+export function matchesPipe(block,path,i){
+  const ports=pipePorts(block);
+  return ports.includes(stepFace(path[i],path[i-1]))&&ports.includes(stepFace(path[i],path[i+1]));
+}
 export function pipeRoutes(read,pump,direction) {
-  const vector=DIRECTIONS[direction],axis=directionAxis(direction);if(!vector)throw new Error("Choose a pump direction");
-  const source=add(pump,vector,-1),pipes=[];
-  for(let p=add(pump,vector);;p=add(p,vector)) {
+  const vector=DIRECTIONS[direction];if(!vector)throw new Error("Choose a pump direction");
+  const source=add(pump,vector,-1),pipes=[],seen=new Set([posKey(pump),posKey(source)]);
+  let forward=direction;
+  for(let p=add(pump,vector);;p=add(p,DIRECTIONS[forward])) {
+    if(seen.has(posKey(p)))throw Error("Pipe loop or source return");
+    seen.add(posKey(p));
     const b=read(p);if(!b)throw new Error("Pipe route unloaded; items remain in the source");
     if(b.typeId===MACHINE.pipe) {
-      if(pipeAxis(b)!==axis)throw Error("Pipe ports misaligned; sneak-use an empty hand to rotate old pipes into a straight line");
-      pipes.push(p);if(pipes.length>LIMITS.pipes)throw new Error("Straight pipe route exceeds 128 segments");
-    } else if(["minecraft:chest","minecraft:trapped_chest","minecraft:barrel"].includes(b.typeId))return {source,pipes,containers:[p]};
+      const ports=pipePorts(b),entry=opposite(forward);
+      if(!ports.includes(entry))throw Error("Pipe ports misaligned; sneak-use an empty hand to rotate");
+      forward=ports.find(d=>d!==entry);
+      pipes.push(p);if(pipes.length>LIMITS.pipes)throw new Error("Pipe route exceeds 128 segments");
+    } else if(stores.has(b.typeId))return {source,pipes,containers:[p]};
     else return {source,pipes,containers:[]};
   }
 }
@@ -94,7 +157,7 @@ export function validatePacket(p,controller){
  if(p==null)return;
  if(p.returning!==undefined&&typeof p.returning!=="boolean")throw Error("Invalid packet return state");
  if(p.version!==1||typeof p.id!=="string"||!p.id||typeof p.carrier!=="string"||!p.carrier||!PACKET_PHASES.has(p.phase)||!Object.hasOwn(DIRECTIONS,p.direction)||!validPos(p.source)||!Array.isArray(p.path)||p.path.length<2||p.path.length>130||!samePos(p.path[0],controller)||!samePos(p.source,add(controller,DIRECTIONS[p.direction],-1))||!Number.isInteger(p.index)||p.index<0||p.index>=p.path.length||!Number.isInteger(p.count)||p.count<1||p.count>255)throw Error("Invalid native packet journal; preserve its carrier");
- for(let i=0;i<p.path.length;i++)if(!validPos(p.path[i])||i&&!samePos(p.path[i],add(p.path[i-1],DIRECTIONS[p.direction])))throw Error("Invalid pinned packet path");
+ if(p.path.some((cell,i)=>!validPos(cell)||i&&!stepFace(p.path[i-1],cell))||stepFace(controller,p.path[1])!==p.direction||new Set([p.source,...p.path].map(posKey)).size!==p.path.length+1)throw Error("Invalid pinned packet path");
  if(p.tier!==undefined)pumpSpeed(p.tier);
  if(p.units!==undefined&&(!Number.isInteger(p.units)||p.units<0||p.units>(p.path.length-1)*20||Math.floor(p.units/20)!==p.index))throw Error("Invalid native packet distance");
  if(p.nextUnits!==undefined&&(!Number.isInteger(p.nextUnits)||p.nextUnits<0||p.nextUnits>(p.path.length-1)*20||p.nextUnits!==Math.max(0,Math.min((p.path.length-1)*20,(p.units??p.index*20)+(p.returning?-1:1)*pumpSpeed(p.tier??1)))))throw Error("Invalid fractional movement intent");
