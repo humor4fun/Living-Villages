@@ -27,10 +27,23 @@ export function validateWorker(r){
  for(const k of ["expeditions","search","nextBreed","roadTurn","attackCursor"])if(r[k]!==undefined&&!integer(r[k]))fail();
  if(r.crop!==undefined&&!CROP[r.crop]||r.animal!==undefined&&!LIVESTOCK[r.animal]||r.pattern!==undefined&&!["branch","gallery","straight"].includes(r.pattern))fail();
  if(r.nav&&(!r.nav.at||![r.nav.at.x,r.nav.at.y,r.nav.at.z].every(Number.isFinite)||!text(r.nav.target)||!integer(r.nav.since)))fail();
- if(r.pending){const p=r.pending;if(p.nativeFarmer&&(!text(p.nativeFarmer.owner)||!integer(p.nativeFarmer.sequence)||p.nativeFarmer.sequence<1))fail();if(p.conservative!==undefined&&(p.conservative!==true||p.applying!==true))fail();if(!Array.isArray(p.slots)||p.slots.length>128||!Array.isArray(p.blocks)||p.blocks.length>16||!p.next||typeof p.next!=="object"||["id","role","village","version","pending"].some(k=>Object.hasOwn(p.next,k)))fail();
+ if(r.pending){const p=r.pending;if(p.nativeFarmer&&(!text(p.nativeFarmer.owner)||!integer(p.nativeFarmer.sequence)||p.nativeFarmer.sequence<1))fail();if(p.conservative!==undefined&&(p.conservative!==true||p.applying!==true))fail();if(!Array.isArray(p.slots)||p.slots.length>128||!Array.isArray(p.blocks)||p.blocks.length>(p.nativeFarmer&&r.role==="lumberjack"&&r.task?.kind==="tree"&&r.task.assigned===true?80:16)||!p.next||typeof p.next!=="object"||["id","role","village","version","pending"].some(k=>Object.hasOwn(p.next,k)))fail();
+  if(p.blocks.length>16){
+   const entries=decodeTreeJob(r.task.tree);
+   if(entries.length!==p.blocks.length||p.next.task!==null||!p.next.timberDelivery||!p.next.renewal)fail();
+   for(let n=0;n<entries.length;n++){
+    const expected=entries[n],actual=p.blocks[n];
+    if(!actual?.at||actual.before?.type!==expected.typeId||
+       JSON.stringify(actual.before.states)!==JSON.stringify(expected.states)||
+       ["x","y","z"].some(axis=>actual.at[axis]!==expected.location[axis]))fail();
+   }
+  }
   const seen=new Set();for(const c of p.slots){if(!address(c.at)||!integer(c.slot,255)||!item(c.before)||!item(c.after))fail();const key=JSON.stringify(c.at)+":"+c.slot;if(seen.has(key))fail();seen.add(key);}
   for(const e of p.blocks)if(!workerPosition(e.at)||!block(e.before)||!block(e.after))fail();validateWorker({...r,...p.next,pending:null});
  }
+ if(r.task?.kind==="tree"&&r.task.assigned!==undefined&&(r.role!=="lumberjack"||r.task.assigned!==true||r.task.cursor!==0||decodeTreeJob(r.task.tree).length>80))fail();
+ if(r.timberDelivery!=null&&(!Array.isArray(r.timberDelivery)||r.timberDelivery.length>27||!r.timberDelivery.every(text)))fail();
+ if(r.renewal!=null&&(!workerPosition(r.renewal.root)||!["oak","birch","spruce","jungle","acacia","cherry"].includes(r.renewal.species)))fail();
  const t=r.task;if(t){if(!["farm","mine","forest","tree","explore","quarry"].includes(t.kind))fail();if(["farm","mine","forest","quarry"].includes(t.kind)&&(!workerPosition(t.site)||!integer(t.cursor)))fail();
   if(t.kind==="farm"&&(t.draining!==undefined&&typeof t.draining!=="boolean"||!CROP[t.crop]||typeof t.irrigated!=="boolean"||t.cursor>23))fail();
   if(t.kind==="mine"&&(!Array.isArray(t.path)||t.path.length>128||t.path.some(p=>!coords(p))||t.cursor>t.path.length||!Number.isInteger(t.lit)||t.lit< -1||t.lit>t.path.length))fail();

@@ -17,7 +17,7 @@ public final class TreeFelling {
   private static final ThreadLocal<Boolean> FELLING = ThreadLocal.withInitial(() -> false);
 
   public static void placed(World w, BlockPos pos, PlayerEntity player, BlockState state) {
-    if (state.isIn(BlockTags.LOGS) || WorkerMining.natural(state)) {
+    if (state.isIn(BlockTags.LOGS) || state.getBlock() instanceof SaplingBlock || WorkerMining.natural(state)) {
       placedSet(w).add(pos.asLong());
       if (w instanceof ServerWorld sw) {
         SettlementState stateSave = SettlementState.get(sw);

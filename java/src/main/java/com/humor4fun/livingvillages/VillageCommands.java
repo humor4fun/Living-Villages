@@ -59,6 +59,98 @@ public final class VillageCommands {
           root.then(literal("claimvictory").then(argument("settlement", StringArgumentType.word())
               .executes(c -> run(c.getSource(), p -> NativeHostileSites.claim(p, StringArgumentType.getString(c, "settlement"))))));
           root.then(
+              literal("caravans")
+                  .executes(
+                      c ->
+                          run(
+                              c.getSource(),
+                              p ->
+                                  Caravans.descriptions(p.getServerWorld())
+                                      .forEach(line -> p.sendMessage(Text.literal(line), false)))));
+          root.then(
+              literal("charter")
+                  .then(
+                      argument("roads", StringArgumentType.greedyString())
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        try {
+                                          String id =
+                                              Caravans.dispatch(
+                                                  p.getServerWorld(),
+                                                  town(p).get("id").getAsString(),
+                                                  Arrays.asList(
+                                                      StringArgumentType.getString(c, "roads")
+                                                          .trim()
+                                                          .split(" +")));
+                                          p.sendMessage(
+                                              Text.literal(
+                                                  Caravans.describe(p.getServerWorld(), id)),
+                                              false);
+                                        } catch (java.io.IOException ex) {
+                                          throw new IllegalArgumentException(ex.getMessage(), ex);
+                                        }
+                                      }))));
+          root.then(
+              literal("caravancollector")
+                  .then(
+                      argument("convoy", StringArgumentType.word())
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        var hit = p.raycast(6, 0, false);
+                                        if (!(hit
+                                            instanceof net.minecraft.util.hit.BlockHitResult block))
+                                          throw new IllegalArgumentException(
+                                              "Look at a roadside chest/barrel within six blocks");
+                                        try {
+                                          Caravans.collector(
+                                              p.getServerWorld(),
+                                              StringArgumentType.getString(c, "convoy"),
+                                              block.getBlockPos());
+                                        } catch (java.io.IOException ex) {
+                                          throw new IllegalArgumentException(ex.getMessage(), ex);
+                                        }
+                                      }))));
+          root.then(
+              literal("caravanarchive")
+                  .then(
+                      argument("convoy", StringArgumentType.word())
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        try {
+                                          Caravans.archive(
+                                              p.getServerWorld(),
+                                              StringArgumentType.getString(c, "convoy"));
+                                        } catch (java.io.IOException ex) {
+                                          throw new IllegalArgumentException(ex.getMessage(), ex);
+                                        }
+                                      }))));
+          root.then(
+              literal("caravancancel")
+                  .then(
+                      argument("convoy", StringArgumentType.word())
+                          .executes(
+                              c ->
+                                  run(
+                                      c.getSource(),
+                                      p -> {
+                                        try {
+                                          Caravans.cancel(
+                                              p.getServerWorld(),
+                                              StringArgumentType.getString(c, "convoy"));
+                                        } catch (java.io.IOException ex) {
+                                          throw new IllegalArgumentException(ex.getMessage(), ex);
+                                        }
+                                      }))));
+          root.then(
               literal("routes")
                   .executes(c -> run(c.getSource(), p -> WorkerRoutes.show(p, town(p))))
                   .then(argument("busyRoads", BoolArgumentType.bool()).executes(c -> run(c.getSource(), p -> {
@@ -405,6 +497,16 @@ public final class VillageCommands {
                                                                         c, "maximum"));
                                                                 VillageWorkersUI.stock(p, t);
                                                               })))))));
+          root.then(literal("timber").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
+              .executes(c -> run(c.getSource(),p -> {
+                var t = town(p);
+                var hit = p.raycast(6, 1, false);
+                if (!(hit instanceof net.minecraft.util.hit.BlockHitResult block)
+                    || hit.getType()!=net.minecraft.util.hit.HitResult.Type.BLOCK)
+                  throw new IllegalArgumentException("Look at the lowest natural log within six blocks");
+                WorkerForestry.assign(p.getServerWorld(), t, VillageWorkersUI.worker(p,t,number(c)), block.getBlockPos());
+                p.sendMessage(Text.literal("One isolated tree marked. Carry an axe and leave the timber store accessible."),false);
+              }))));
           root.then(order("crop", Set.of("wheat", "carrot", "potato", "beetroot")));
           root.then(literal("gardenerstation").then(argument("worker",IntegerArgumentType.integer(1,SettlementPopulation.MAX))
               .executes(c -> run(c.getSource(),p -> VillageWorkersUI.gardenerStation(p,town(p),number(c))))));
@@ -574,6 +676,8 @@ public final class VillageCommands {
                                         if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
+                                        if(worker.work.getBoolean("timberDelivery")||worker.work.contains("renewRoot"))
+                                          throw new IllegalArgumentException("Complete the timber delivery and Arborist request before clearing");
                                         if(worker.work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();

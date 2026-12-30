@@ -465,6 +465,8 @@ final class ClearingOrders {
 
   static void requireCrewAvailable(WorkerEntity worker) {
     if(MineCustody.pending(worker))throw new IllegalArgumentException("Finish the retained Miner order in its original mine before assigning plot clearing");
+    if(WorkerMining.ordered(worker))throw new IllegalArgumentException("Finish or explicitly clear the old Miner order before assigning plot clearing");
+    if(worker.work.getBoolean("timberDelivery")||worker.work.contains("renewRoot"))throw new IllegalArgumentException("Complete the timber delivery and Arborist request before assigning plot clearing");
   }
 
   static void approve(ServerPlayerEntity player, JsonObject town, UUID uuid) {

@@ -97,10 +97,17 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   const job=workforce.records.get(r.id),actor=world.getEntity(r.id),counts=actor?.isValid?workforce.stores.counts([{entity:r.id}]):{},summary=Object.entries(counts).map(([id,n])=>`${n} ${id.replace("minecraft:","")}`).join(", ");
   const upgrade=job?.upgradePlan,upgradeSummary=upgrade?`\nUpgrade: ${upgrade.kind.replaceAll("_"," ")}\nSupplies: ${Object.entries(upgrade.inputs).map(([id,n])=>`${n} ${id.replace("minecraft:","").replaceAll("_"," ")}`).join(", ")}`:"";
   const form=new ActionFormData().title(r.name??roleLabel(r.role)).body(`${roleLabel(r.role)}\n${workforce.statuses.get(r.id)??"Waiting for a loaded work area"}\nCarried pack: ${summary||"empty / unloaded"}${upgradeSummary}\n${cropSummary(job?.cropPlan)}\n${r.role==='rancher'?workforce.rancher.status(r.id):''}\n${mineReport(job?.task)}\nPersonal store: ${job?.store?workerKey(job.store):"automatic / communal"}\n\nOriginal vanilla villagers keep their native profession and trades. Managed custom residents can change roles without replacing their entity.`).button("Change profession").button("Link personal chest/barrel").button("Choose crop").button("Choose mine pattern").button("Rancher herd / native produce / custody").button("Clear current work order").button("Cancel settlement expedition").button("Farmer crop orders / rotation / seed reserve").button("Register public garden at my feet").button("Explorer expedition objective / bearing").button("Read Explorer archive findings");
-  if(r.role==='miner')form.button("Miner: excavate one block east of my feet");
+  const shownRole=r.role;
+  if(shownRole==='lumberjack')form.button("Assign forest tree • Lumberjack");
+  if(shownRole==='miner')form.button("Miner: excavate one block east of my feet");
   const result=await form.show(player);
   if(result.canceled||!context(player,v))return;r=v.residents.find(current=>current.id===r.id);if(!r)return;
-  if(result.selection===11){
+  if(result.selection===11&&r.role!==shownRole)throw Error('Worker profession changed; reopen the work order');
+  if(result.selection===11&&shownRole==='lumberjack'){
+   bindings.set(player.id,{village:v.id,timber:r.id,expires:world.getAbsoluteTime()+2400});
+   say(player,"Sneak and interact with the lowest log of one isolated tree. Give the worker an axe, bed and timber store.");
+  }
+  else if(result.selection===11){
    if(player.dimension.id!=='minecraft:overworld'||r.role!=='miner')throw Error('Choose an Overworld Miner');
    const site={x:Math.floor(player.location.x),y:Math.floor(player.location.y),z:Math.floor(player.location.z)};
    if(Math.hypot(site.x-v.center.x,site.z-v.center.z)>64)throw Error('Commission within 64 blocks of town');
@@ -119,7 +126,7 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   else if([2,3,4].includes(result.selection)){
    const field=result.selection===2?"crop":result.selection===3?"pattern":"animal",values=field==="crop"?Object.keys(CROP):field==="pattern"?["branch","gallery","straight"]:Object.keys(LIVESTOCK),choice=await select(player,"Choose "+field,values,id=>id);
    if(choice){r=v.residents.find(current=>current.id===r.id);if(!r)return;if(r.role==="citizen")throw Error("Assign a profession before setting a work order");if(!context(player,v)||!v.residents.some(current=>current.id===r.id))return;const current=workforce.getJob(v,r);if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before changing its assignment");if(current.task)throw Error("Clear this work order first; its old plot or tunnels stay in the world");workforce.api.put({...current,[field]:choice});}
-  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.surveyActive){const trail=workforce.exploration.getTrail(current.task?.trail);if(trail?.survey?.stage!=="delivered")throw Error("Return and deliver retained findings before clearing the expedition");workforce.api.put({...current,task:null,surveyActive:false,clerkCancelWork:"task"});return;}if(workforce.rancher.forStaff(r.id))throw Error('Registered Rancher custody persists; use Rancher cancel or retire controls');if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null,clerkCancelWork:"task"});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
+  }else if(result.selection===5){if(r.role==="citizen")throw Error("This citizen has no work order");const current=workforce.getJob(v,r);if(current.timberDelivery||current.pending)throw Error("Finish native work and cargo delivery before clearing");if(current.surveyActive){const trail=workforce.exploration.getTrail(current.task?.trail);if(trail?.survey?.stage!=="delivered")throw Error("Return and deliver retained findings before clearing the expedition");workforce.api.put({...current,task:null,surveyActive:false,clerkCancelWork:"task"});return;}if(workforce.rancher.forStaff(r.id))throw Error('Registered Rancher custody persists; use Rancher cancel or retire controls');if(current.garden)throw Error("Registered gardens keep their plot and native journal");if(current.cropPlan)throw Error("Configured farmer fields retain their journal and plot; change Crop orders instead");if(current.pending||current.infraReceipt||current.birth||current.colony)throw Error("Finish pending work before clearing the order");workforce.api.put({...current,task:null,nav:null,upgradePlan:null,...(current.role==="lumberjack"?{renewal:null}:{}),clerkCancelWork:"task"});say(player,"Work order cleared. Existing fields, tunnels, machines and stored items stay in the world.");}
 
   else if(result.selection===6)workforce.api.colonies.cancel(workforce.getJob(v,r),v);
  }
@@ -260,9 +267,19 @@ export function createWorkforceUI({world,system,ActionFormData,ModalFormData,wor
   return false;
  }
  function blockInteraction(event){const binding=bindings.get(event.player.id);if(!binding||!event.player.isSneaking)return false;event.cancel=true;
-  const at={...event.block.location},player=event.player;system.run(()=>{try{
+  const at={...event.block.location},player=event.player,dimension=event.block.dimension.id;system.run(()=>{try{
    bindings.delete(player.id);if(world.getAbsoluteTime()>binding.expires)throw Error("Supply link expired; speak to the Mayor again");const v=getVillages().find(v=>v.id===binding.village);if(!context(player,v)||!v||Math.hypot(at.x-v.center.x,at.z-v.center.z)>192)throw Error("Choose a store near this settlement");
-   workforce.refreshBudget();workforce.stores.container(at);if(!binding.pantry&&!binding.pantryConfirm&&workforce.pantries.isPantry(at))throw Error("Assigned pantry: choose a separate supply store");
+   workforce.refreshBudget();
+   if(binding.timber){
+    if(player.dimension.id!=="minecraft:overworld"||player.dimension.id!==dimension)
+     throw Error("Mark a tree in the Overworld");
+    const r=v.residents.find(r=>r.id===binding.timber&&r.role==="lumberjack");
+    if(!r)throw Error("Lumberjack assignment changed");
+    workforce.production.assignTree(workforce.getJob(v,r),v,at);
+    say(player,"One renewable tree marked. Leave the area loaded. An Arborist can replant once you remove the stump.");
+    return;
+   }
+   workforce.stores.container(at);if(!binding.pantry&&!binding.pantryConfirm&&workforce.pantries.isPantry(at))throw Error("Assigned pantry: choose a separate supply store");
    if(binding.pantryConfirm){workforce.pantries.confirm(binding.pantryConfirm,at,player.id);}
    else if(binding.pantry){const r=v.residents.find(r=>r.id===binding.pantry);if(!r)throw Error('Household resident moved');workforce.pantries.assign(v,r,at,player.id);}
    else if(binding.worker){const r=v.residents.find(r=>r.id===binding.worker);if(!r)throw Error("Worker no longer belongs to this settlement");const job=workforce.getJob(v,r);if(job.pending||job.garden)throw Error("Registered gardens retain the original recovery store; finish pending custody first");workforce.api.put({...job,store:at});}

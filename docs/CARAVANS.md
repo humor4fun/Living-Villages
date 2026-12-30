@@ -35,3 +35,8 @@ Production reservations precede cargo creation. Per-caravan and route properties
 The fleet has four live channels, at most 64 retained records, 1–5 chests per convoy and a 4096-block-read maintenance budget. Road/bridge geometry versions, pack UUIDs, old building layouts, inventories, gravestones and existing save schemas remain intact. Missing/unloaded actors are waited for; corrupt records pause the feature without discarding their inventories. Direct commands that delete entities/storage, other addons editing private cargo, and native world-save corruption require separate recovery/compatibility investigation.
 
 Automated tests simulate walking and inject native/storage/save failures. They do **not** establish retail follow-goal behavior, graphics, combat, fluid/bridge collisions, native world-save atomicity or performance. Minecraft, Android and Xbox split-screen acceptance remain **pending**; see [the device checklist](TESTING.md).
+
+
+## Native Java worker draft (issue 8)
+
+The Java branch now contains a separate native company lifecycle. See [Java controls and explicit differences](JAVA_EDITION.md#issue-8-worker-draft-company-caravans) and [the unverified native adapter contract](implementation/NATIVE_CARAVANS.md). Its source loads real linked-store stacks rather than creating this chapter’s procedural production recipe, and credits actual recipient storage rather than granting a second abstract resource balance. The manager’s native/combined gates remain pending; the Bedrock mock tests do not certify the new Java adapter. New profession/building economic services remain outside this convoy port.

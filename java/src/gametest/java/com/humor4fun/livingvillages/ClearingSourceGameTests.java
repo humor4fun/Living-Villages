@@ -59,6 +59,21 @@ public class ClearingSourceGameTests implements FabricGameTest {
         c.assertTrue(worker.work.equals(held)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(pack)&&MineCustody.ledger(w,mine).equals(receipts)&&w.getBlockState(face).isOf(Blocks.DIAMOND_ORE),"Refused assignment, role and harvest preserve exact held pack, source receipt and foreign face");
         var expected=held.getCompound("mineHold").getCompound("after").copy();MineCustody.recover(w,worker);
         c.assertTrue(!MineCustody.pending(worker)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(expected)&&MineCustody.ledger(w,mine).isEmpty(),"Original mine recovery remains reachable and returns exact native loot/wear once");
+        // Saved producer assignments also survive without a currently in-flight debit.
+        var settledWork=worker.work.copy();
+        worker.work.putLong("site",feet.asLong());worker.work.putString("excavate","minecraft:iron_ore");worker.work.putInt("cursor",0);
+        collisionRefused(()->ClearingOrders.requireCrewAvailable(worker),"old Miner order");collisionRefused(()->worker.role("citizen"),"old Miner order");
+        boolean ordered=false;try{backend.begin(order,worker,face,NativeCatalog.encode(w.getBlockState(face)),output,PickaxeItem.class);}catch(ClearingHarvest.Wait heldOrder){ordered=heldOrder.getMessage().contains("old Miner order");}
+        c.assertTrue(ordered&&journal.ids().isEmpty(),"Unfinished Miner order cannot be silently reassigned into construction");
+        worker.work.putInt("cursor",1);ClearingOrders.requireCrewAvailable(worker);worker.work=settledWork.copy();
+        for(String key:List.of("timberDelivery","renewRoot")){
+          if(key.equals("timberDelivery"))worker.work.putBoolean(key,true);else worker.work.putLong(key,face.asLong());
+          var forestry=worker.work.copy();var originalPack=FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager());
+          collisionRefused(()->ClearingOrders.requireCrewAvailable(worker),"timber delivery");collisionRefused(()->worker.role("citizen"),"timber delivery");
+          boolean retained=false;try{backend.begin(order,worker,face,NativeCatalog.encode(w.getBlockState(face)),output,PickaxeItem.class);}catch(ClearingHarvest.Wait assigned){retained=assigned.getMessage().contains("timber delivery");}
+          c.assertTrue(retained&&journal.ids().isEmpty()&&worker.work.equals(forestry)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(originalPack)&&w.getBlockState(face).isOf(Blocks.DIAMOND_ORE),"Saved delivery or renewal assignment survives refusal without a new harvest or debit");
+          worker.work=settledWork.copy();
+        }
         ClearingOrders.requireCrewAvailable(worker);
         clearing[0]=backend.begin(order,worker,face,NativeCatalog.encode(w.getBlockState(face)),output,PickaxeItem.class);
         var before=FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager());

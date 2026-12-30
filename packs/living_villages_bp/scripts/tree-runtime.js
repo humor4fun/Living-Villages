@@ -258,7 +258,7 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
     sessions.delete(event.player.id);
   });
   world.afterEvents.playerPlaceBlock.subscribe(event=>{
-    if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId) || miningTool(event.block.typeId))) {
+    if(event.dimension.id==="minecraft:overworld" && (TREE_LOGS.has(event.block.typeId) || ROOTS.has(event.block.typeId) || miningTool(event.block.typeId) || event.block.typeId.endsWith("_sapling") || event.block.typeId==="minecraft:mangrove_propagule")) {
       try {stumps.set(event.block.location,null);markPlaced(event.block.location,true);} catch(error) {halted=true;console.error(`[Living Villages] Tree felling paused: ${error}`);}
     }
   });
@@ -283,5 +283,5 @@ export function installTreeFelling({world,system,ItemStack,BlockPermutation,getV
   }
   system.run(()=>{resume();migrateLegacy();});
   system.runInterval(()=>{resume();migrateLegacy();},100);
-  return {placedAt};
+  return {placedAt:p=>halted||locks.has(lockKey(p))||placedAt(p)};
 }

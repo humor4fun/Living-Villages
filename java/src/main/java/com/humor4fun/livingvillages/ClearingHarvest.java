@@ -60,6 +60,8 @@ final class ClearingHarvest {
 
   private static void requireMineIdle(WorkerEntity worker)throws Wait {
     if(MineCustody.pending(worker))throw new Wait("Finish the retained Miner order before a new clearing tool or source debit; original journals are preserved");
+    if(WorkerMining.ordered(worker))throw new Wait("Finish or explicitly clear the old Miner order before plot clearing");
+    if(worker.work.getBoolean("timberDelivery")||worker.work.contains("renewRoot"))throw new Wait("Complete the timber delivery and Arborist request before plot clearing");
   }
 
   static void safeFace(ServerWorld w, WorkerEntity worker, BlockPos at) throws IOException {

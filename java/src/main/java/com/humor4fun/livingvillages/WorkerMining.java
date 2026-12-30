@@ -71,6 +71,12 @@ public final class WorkerMining {
     return true;
   }
 
+  /** An unfinished commissioned route can be explicitly cleared, never silently reassigned. */
+  static boolean ordered(WorkerEntity worker) {
+    return worker.role().equals("miner") && worker.work.contains("site")
+        && worker.work.getInt("cursor") < (worker.work.contains("excavate") ? 1 : 128);
+  }
+
   static String report(WorkerEntity worker) {
     var data = worker.work;
     if (!data.contains("site")) return "Awaiting entrance survey";
