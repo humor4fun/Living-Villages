@@ -82,6 +82,7 @@ public final class WorkerMining {
 
   static void commission(ServerWorld world, JsonObject town, WorkerEntity worker, BlockPos site) {
     require(worker.role().equals("miner") && worker.isAlive(), "Choose a living Miner");
+    require(!ClearingToolIssue.busy(worker),"Cancel plot clearing and settle its retained native custody before commissioning a mine");
     require((!worker.work.contains("site") || !worker.work.contains("excavate")
         && worker.work.getInt("cursor")==0 && worker.work.getInt("mined")==0 && worker.work.getInt("lit")==0)
         && !MineCustody.pending(worker),

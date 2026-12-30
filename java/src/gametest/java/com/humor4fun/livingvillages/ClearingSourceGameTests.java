@@ -26,6 +26,61 @@ public class ClearingSourceGameTests implements FabricGameTest {
     var sections=origin.getCompound("sections").copy();String section=Integer.toString(at.getY()>>4);var bits=sections.contains(section)?sections.getLongArray(section):new long[64];int index=((at.getY()&15)<<8)|((at.getZ()&15)<<4)|(at.getX()&15);bits[index>>>6]&=~(1L<<(index&63));sections.putLongArray(section,bits);origin.put("sections",sections);target.setAttached(ClearingProtection.ORIGIN,origin);return at;
   }
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-miner-custody",tickLimit=400)
+  public void retainedNativeMineReceiptExcludesClearingAndClearingExcludesNewMineDebit(TestContext c) throws Exception {
+    var w=c.getWorld();var feet=c.getAbsolutePos(new BlockPos(3,2,3));var mine=feet.east();var face=feet.north();var output=feet.south(2);
+    var worker=VillageEntities.WORKER.create(w);var chunks=new ClearingFixtureJobs.Chunks(w,feet,mine,face,output);
+    try {
+    w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());w.setBlockState(feet,Blocks.AIR.getDefaultState());w.setBlockState(feet.up(),Blocks.AIR.getDefaultState());
+    w.setBlockState(mine,Blocks.IRON_ORE.getDefaultState());w.setBlockState(face,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());fixtureNatural(w,face);
+    worker.role("miner");worker.setAiDisabled(true);worker.refreshPositionAndAngles(feet.getX()+.5,feet.getY(),feet.getZ()+.5,0,0);
+    var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(17);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Retained mine original"));worker.pack().setStack(0,exact.copy());
+    // A second legitimate tool must not let a different producer bypass the held first one.
+    worker.pack().setStack(1,new ItemStack(Items.DIAMOND_PICKAXE));c.assertTrue(w.spawnEntity(worker),"Actual native collision worker registered");
+    var journal=new ClearingJournal(Files.createTempDirectory("lv-mine-clearing-collision-").resolve("wal.nbt"),(name,after)->{});
+    var order=UUID.randomUUID();journal.authorize(order,Map.of(face.asLong(),NativeCatalog.encode(w.getBlockState(face))));var backend=new ClearingHarvest(w,journal,(name,after)->{});
+    boolean[] done={false};int[] ticks={0};String[] clearing={null};
+    c.runAtEveryTick(()->{if(done[0])return;try{
+      c.assertTrue(++ticks[0]<300,"Bounded real Miner/clearing collision settlement");
+      if(clearing[0]==null){
+        try{RouteEntityIO.validate(w,worker);}catch(java.io.IOException loading){return;}
+        var state=w.getBlockState(mine);var drops=Block.getDroppedStacks(state,w,mine,null,worker,worker.pack().getStack(0));
+        try{MineCustody.edit(w,worker,mine,state,Blocks.AIR.getDefaultState(),worker.pack().getStack(0),drops,true,()->{throw new IllegalArgumentException("Owned receipt interruption");});throw new AssertionError("Native mine cutpoint did not execute");}
+        catch(IllegalArgumentException cut){if(!"Owned receipt interruption".equals(cut.getMessage()))throw cut;}
+        c.assertTrue(MineCustody.pending(worker)&&w.getBlockState(mine).isAir(),"Real checked mine debit and retained native carrier receipt exist");
+        var held=worker.work.copy();var pack=FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager());var receipts=MineCustody.ledger(w,mine);
+        c.assertTrue(receipts.containsUuid(worker.getUuidAsString())&&receipts.getUuid(worker.getUuidAsString()).equals(held.getCompound("mineHold").getUuid("operation")),"Actual source receipt binds original worker and operation");
+        c.assertTrue(GraveDisk.chunk(w,new ChunkPos(mine),false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:mine_edits").equals(receipts),"Independent native source file retains the exact mine operation receipt");
+        c.assertTrue(ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid()).getCompound("living_villages:work").equals(held),"Independent native entity region retains the original pending carrier journal");
+        collisionRefused(()->ClearingOrders.requireCrewAvailable(worker),"retained Miner");
+        boolean refused=false;try{backend.begin(order,worker,face,NativeCatalog.encode(w.getBlockState(face)),output,PickaxeItem.class);}catch(ClearingHarvest.Wait busy){refused=busy.getMessage().contains("retained Miner");}
+        c.assertTrue(refused&&journal.ids().isEmpty(),"Pending native mine refuses clearing before any operation/tool issuance");
+        collisionRefused(()->worker.role("citizen"),"mine");worker.role("miner");
+        c.assertTrue(worker.work.equals(held)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(pack)&&MineCustody.ledger(w,mine).equals(receipts)&&w.getBlockState(face).isOf(Blocks.DIAMOND_ORE),"Refused assignment, role and harvest preserve exact held pack, source receipt and foreign face");
+        var expected=held.getCompound("mineHold").getCompound("after").copy();MineCustody.recover(w,worker);
+        c.assertTrue(!MineCustody.pending(worker)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(expected)&&MineCustody.ledger(w,mine).isEmpty(),"Original mine recovery remains reachable and returns exact native loot/wear once");
+        ClearingOrders.requireCrewAvailable(worker);
+        clearing[0]=backend.begin(order,worker,face,NativeCatalog.encode(w.getBlockState(face)),output,PickaxeItem.class);
+        var before=FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager());
+        collisionRefused(()->WorkerMining.commission(w,new com.google.gson.JsonObject(),worker,feet),"plot clearing");
+        collisionRefused(()->MineCustody.edit(w,worker,mine,Blocks.AIR.getDefaultState(),Blocks.AIR.getDefaultState(),worker.pack().getStack(0),List.of(),true),"plot clearing");
+        c.assertTrue(!MineCustody.pending(worker)&&FactionCustody.inventoryNbt(worker.pack(),w.getRegistryManager()).equals(before)&&w.getBlockState(face).isOf(Blocks.DIAMOND_ORE),"Accepted clearing authority refuses both new mine entrypoints without debit");
+        boolean roleRefused=false;try{worker.role("citizen");}catch(IllegalArgumentException busy){roleRefused=true;}c.assertTrue(roleRefused,"Native clearing authority also protects role reassignment");
+      }
+      try{backend.step(clearing[0],true,false);}catch(ClearingHarvest.Wait loading){return;}
+      if(!journal.get(clearing[0]).getString("phase").equals("aborted"))return;
+      backend.retire(clearing[0]);journal.finishOrder(order);worker.role("citizen");
+      c.assertTrue(!ClearingToolIssue.busy(worker)&&w.getBlockState(face).isOf(Blocks.DIAMOND_ORE)&&worker.pack().getStack(0).getDamage()==18,"Cancellation releases only clearing authority without extra tool wear or terrain debit");
+      done[0]=true;worker.discard();chunks.close();c.complete();
+    }catch(Throwable failure){done[0]=true;try{if(MineCustody.pending(worker))MineCustody.recover(w,worker);if(clearing[0]!=null)backend.step(clearing[0],true,false);}catch(Throwable cleanup){failure.addSuppressed(cleanup);}finally{worker.discard();chunks.close();}throw new RuntimeException(failure);}});
+    }catch(Exception|Error failure){worker.discard();try{chunks.close();}catch(Throwable cleanup){failure.addSuppressed(cleanup);}throw failure;}
+  }
+
+  private static void collisionRefused(Runnable action,String reason){
+    try{action.run();}catch(IllegalArgumentException expected){if(expected.getMessage().toLowerCase(java.util.Locale.ROOT).contains(reason.toLowerCase(java.util.Locale.ROOT)))return;throw expected;}
+    throw new AssertionError("Expected native custody refusal: "+reason);
+  }
+
   private static NbtCompound read(net.minecraft.server.world.ServerWorld w, BlockPos at) {
     return ((StorageIoWorker) w.getChunkManager().getChunkIoWorker()).readChunkData(new ChunkPos(at)).join().orElseThrow();
   }

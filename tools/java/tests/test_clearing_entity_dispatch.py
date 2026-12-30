@@ -77,6 +77,41 @@ class EntityDispatchTests(unittest.TestCase):
         worker = self.methods['persist', 5][1]
         self.assertLess(worker.index('validate(world, worker)'), worker.index('persistEntity'))
 
+        # Cross-producer refusal must precede new mutation, while the original
+        # Mine settle/recovery path remains callable. These are source contracts,
+        # not claims that the authored native collision fixture has executed.
+        orders = (SOURCE.parent / 'ClearingOrders.java').read_text()
+        approve = orders.split('static void approve(', 1)[1]
+        self.assertLess(approve.index('requireCrewAvailable(worker)'), approve.index('o.getAsJsonObject("crew").addProperty'))
+        self.assertIn('if(MineCustody.pending(worker))', orders.split('static void requireCrewAvailable(', 1)[1].split('static void approve(', 1)[0])
+        harvest = (SOURCE.parent / 'ClearingHarvest.java').read_text()
+        begin = harvest.split('String begin(', 1)[1].split('static void safeFace(', 1)[0]
+        self.assertLess(begin.index('requireMineIdle(worker)'), begin.index('NativeStoreCustody.persist'))
+        self.assertLess(begin.index('requireMineIdle(worker)'), begin.index('journal.issue'))
+        issued = harvest.split('case "issued" ->', 1)[1].split('case "tool" ->', 1)[0]
+        self.assertLess(issued.index('if (cancel'), issued.index('requireMineIdle(worker)'))
+        self.assertIn('hook.boundary(name,after);\n            requireMineIdle(worker);', issued)
+        evaluated = harvest.split('case "evaluated" ->', 1)[1].split('case "source" ->', 1)[0]
+        self.assertIn('requireMineIdle(worker)', evaluated)
+        self.assertIn('hook.boundary(name,after);\n            requireMineIdle(worker);', evaluated)
+        mine = (SOURCE.parent / 'MineCustody.java').read_text()
+        edit = mine.split('boolean wear,Runnable afterReceipt)', 1)[1].split('static void recover(', 1)[0]
+        self.assertLess(edit.index('!ClearingToolIssue.busy(worker)'), edit.index('verify(w,worker)'))
+        self.assertLess(edit.index('!ClearingToolIssue.busy(worker)'), edit.index('worker.work.put(KEY,hold)'))
+        self.assertNotIn('ClearingToolIssue.busy', mine.split('static void recover(', 1)[1])
+        self.assertNotIn('ClearingToolIssue.busy', mine.split('static void verify(', 1)[1].split('static void seal(', 1)[0])
+        mining = (SOURCE.parent / 'WorkerMining.java').read_text().split('static void commission(', 1)[1].split('static BlockState safe(', 1)[0]
+        self.assertLess(mining.index('!ClearingToolIssue.busy(worker)'), mining.index('worker.work.remove'))
+        role = (SOURCE.parent / 'WorkerEntity.java').read_text().split('public void role(String role)', 1)[1].split('work =', 1)[0]
+        self.assertLess(role.index('if (role.equals(role())) return'), role.index('FactionCustody.requireIdle(this)'))
+        self.assertIn('MineCustody.pending(this)', role)
+        fixture = (ROOT / 'java/src/gametest/java/com/humor4fun/livingvillages/ClearingSourceGameTests.java').read_text()
+        collision = fixture.split('void retainedNativeMineReceiptExcludesClearingAndClearingExcludesNewMineDebit(', 1)[1].split('private static void collisionRefused(', 1)[0]
+        for required in ['MineCustody.edit(', 'MineCustody.ledger(', 'RouteEntityIO.validate(', 'MineCustody.recover(', 'ClearingOrders.requireCrewAvailable(', 'backend.begin(', 'WorkerMining.commission(', 'backend.step(', 'backend.retire(', 'chunks.close()', 'worker.role("citizen")']:
+            self.assertIn(required, collision)
+        self.assertNotIn('put("mineHold"', collision)
+
+
     def test_force_read_cannot_disappear_or_escape_its_parameter_scope(self):
         params, core = self.methods['writeSnapshot', 5]
         self.assertRegex(params[-1], r'\bboolean\s+physical\b')

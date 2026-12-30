@@ -463,6 +463,10 @@ final class ClearingOrders {
     forceSettlement(w,town);journal(w).finishOrder(uuid,"clear");ClearingAccess.retire(w,uuid);ClearingScan.close(w,uuid);BINDINGS.remove(job);return true;
   }
 
+  static void requireCrewAvailable(WorkerEntity worker) {
+    if(MineCustody.pending(worker))throw new IllegalArgumentException("Finish the retained Miner order in its original mine before assigning plot clearing");
+  }
+
   static void approve(ServerPlayerEntity player, JsonObject town, UUID uuid) {
     var o = require(town.getAsJsonObject("clearing"));
     if (!o.get("reviewComplete").getAsBoolean() || !Set.of("review", "pending", "approved").contains(o.get("state").getAsString()) || !o.get("operation").isJsonNull())
@@ -471,6 +475,7 @@ final class ClearingOrders {
     var actor = player.getServerWorld().getEntity(uuid);
     if (!(actor instanceof WorkerEntity worker) || !worker.isAlive() || !worker.settlement().equals(town.get("id").getAsString())
         || !Set.of("miner", "lumberjack").contains(worker.role())) throw new IllegalArgumentException("Choose a living loaded Miner or Lumberjack belonging to this town");
+    requireCrewAvailable(worker);
     o.getAsJsonObject("crew").addProperty(worker.role(), uuid.toString()); o.addProperty("staff", uuid.toString()); o.addProperty("role", worker.role());
     o.addProperty("state", "pending"); o.addProperty("reason", ClearingHarvest.PENDING);
     SettlementState.get(player.getServerWorld()).checkpoint(player.getServerWorld()); show(player, town);

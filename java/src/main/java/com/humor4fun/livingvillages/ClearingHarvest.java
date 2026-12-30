@@ -27,6 +27,7 @@ final class ClearingHarvest {
   String begin(UUID order, WorkerEntity worker, BlockPos source, String expected,
       BlockPos output, Class<? extends Item> toolType) throws IOException {
     requireThread();
+    requireMineIdle(worker);
     if(ClearingRecovery.pending(world))throw new Wait("Reconcile retained private native afterimages before another harvest");
     if (!RouteNativeCustody.packAvailable(worker)) throw new Wait("Native route custody holds this worker pack");
     if (worker.getWorld() != world || !worker.isAlive() || worker.isRemoved() || !Set.of("miner", "lumberjack").contains(worker.role()))
@@ -55,6 +56,10 @@ final class ClearingHarvest {
         (NbtCompound) worker.pack().getStack(slot).encode(world.getRegistryManager()), destination);
     ClearingToolIssue.reservations(world, journal);
     return id;
+  }
+
+  private static void requireMineIdle(WorkerEntity worker)throws Wait {
+    if(MineCustody.pending(worker))throw new Wait("Finish the retained Miner order before a new clearing tool or source debit; original journals are preserved");
   }
 
   static void safeFace(ServerWorld w, WorkerEntity worker, BlockPos at) throws IOException {
@@ -114,9 +119,11 @@ final class ClearingHarvest {
           if (!(actor instanceof WorkerEntity worker)) throw new Wait("Load original equipped worker");
           safeFace(world,worker,source);qualifyAccess(id,worker,source); // No native tool debit from an unsafe/occluded stand.
           if(!NativeCatalog.encode(world.getBlockState(source)).equals(r.getString("before"))||ClearingProtection.placedAt(world,source))throw new Wait("Frozen face changed before tool issuance; cancel safely");
+          requireMineIdle(worker);
           String issuedRole=worker.role();
           ClearingToolIssue.issue(world, worker, id, journal, (name,after)->{
             hook.boundary(name,after);
+            requireMineIdle(worker);
             if(!worker.role().equals(issuedRole))throw new Wait("Assigned clearing role changed during native tool proof");
             safeFace(world,worker,source);requireAccess(id,worker,source);if(!NativeCatalog.encode(world.getBlockState(source)).equals(journal.get(id).getString("before")))throw new Wait("Frozen target changed at private tool proof boundary");
           });
@@ -127,6 +134,7 @@ final class ClearingHarvest {
             r.putBoolean("harvested", false); r.putString("phase", "settling"); journal.put(id, r); return;
           }
           if (!(actor instanceof WorkerEntity)) throw new Wait("Assigned worker unloaded; load it or cancel to settle the private tool");
+          requireMineIdle((WorkerEntity)actor);
           safeFace(world, (WorkerEntity) actor, source);qualifyAccess(id,(WorkerEntity)actor,source);
           var before = NativeCatalog.state(r.getString("before"));
           if (!world.getBlockState(source).equals(before) || ClearingProtection.placedAt(world, source))
@@ -149,6 +157,7 @@ final class ClearingHarvest {
           if(r.getBoolean("attempted")&&!ClearingRecovery.originalSource(world,source,NativeCatalog.state(r.getString("before"))))throw new Wait("Native source preimage changed; cancel without overwriting foreign edits");
           var actor = world.getEntity(r.getUuid("worker"));
           if (!(actor instanceof WorkerEntity worker) || !worker.isAlive()) throw new Wait("Assigned worker dead/unloaded; cancel to settle the issued tool");
+          requireMineIdle(worker);
           safeFace(world, worker, source);qualifyAccess(id,worker,source);
           if (ClearingProtection.placedAt(world, source)) throw new Wait("Player replaced the work face; cancel without overwriting it");
           // Capacity is real and checked BEFORE accepting the terrain debit, even though
@@ -169,6 +178,7 @@ final class ClearingHarvest {
           String harvestRole=worker.role();
           CustodyJournal.IOHook checked=(name,after)->{
             hook.boundary(name,after);
+            requireMineIdle(worker);
             if(!worker.role().equals(harvestRole)||!worker.isAlive()||worker.isRemoved()||worker.getWorld()!=world||!world.isChunkLoaded(worker.getBlockPos()))throw new Wait("Assigned worker changed during native source proof");
             ClearingRecovery.owned(id,()->{safeFace(world,worker,source);return null;});requireAccess(id,worker,source);
             if(name.equals("write")&&!after) {

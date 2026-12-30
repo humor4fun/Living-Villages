@@ -68,6 +68,7 @@ final class MineCustody {
   // The native regression cuts this exact path between the two checked saves.
   static void edit(ServerWorld w,WorkerEntity worker,BlockPos at,BlockState before,
                    BlockState after,ItemStack input,List<ItemStack> drops,boolean wear,Runnable afterReceipt) {
+    WorkerMining.require(!ClearingToolIssue.busy(worker),"Cancel plot clearing and settle its retained native custody before starting another mine edit");
     verify(w,worker);
     WorkerMining.require(!TreeFelling.owned(w,at)&&WorkerMining.safe(w,worker,at).equals(before)
         &&worker.squaredDistanceTo(Vec3d.ofCenter(at))<=10.24,"Restore the original face within reach");
