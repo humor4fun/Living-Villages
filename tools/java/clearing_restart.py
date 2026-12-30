@@ -112,6 +112,27 @@ def run_child(command, env, log, timeout):
     return dict(argv=command, exit=code, seconds=time.monotonic()-start,
                 log=str(log), sha256=sha(log))
 
+def read_stage_receipt(folder, evidence, stage, process, identity):
+    """Retain the completed process result before looking for its native proof."""
+    expected = evidence / ('stopped.json' if stage == 'seed' else 'completed.json')
+    result = dict(stage=stage, identity=identity, process=process,
+                  expected_receipt=str(expected), native_receipt_validated=False)
+    try:
+        receipt = json.loads(expected.read_text())
+        if not isinstance(receipt, dict):
+            raise ValueError('Native receipt must be a JSON object')
+        result['status'] = 'receipt-read-awaiting-native-validation'
+    except (OSError, ValueError) as error:
+        result.update(status='failed-before-native-receipt', error=str(error))
+        with (folder / (stage + '-process-result.json')).open('x') as output:
+            json.dump(result, output, indent=2); output.write('\n')
+        raise RuntimeError(f'Native {stage} exited {process["exit"]} without a readable '
+                           f'{expected.name}; no native prefix proof. Inspect {process["log"]}') from error
+    with (folder / (stage + '-process-result.json')).open('x') as output:
+        json.dump(result, output, indent=2); output.write('\n')
+    return receipt
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--state', type=Path, required=True)
@@ -157,12 +178,13 @@ def main():
                 env['LV_CLEARING_RESTART_' + suffix] = row[key]
         env['LV_CLEARING_RESTART_PHASE'] = 'seed'
         seed = run_child(argv(run_dir,args.gradle_bin), env, folder/'seed.log', args.timeout)
-        first = json.loads((evidence/'stopped.json').read_text())
+        identity = dict(case=row, token=token, head=head, tree=tree, run_dir=str(run_dir.resolve()))
+        first = read_stage_receipt(folder, evidence, 'seed', seed, identity)
         check_halt(row, token, head, seed['exit'], (folder/'seed.log').read_text(), first)
         seed['native_snapshot'] = snapshot(run_dir)
         env['LV_CLEARING_RESTART_PHASE'] = 'resume'
         resume = run_child(argv(run_dir,args.gradle_bin), env, folder/'resume.log', args.timeout)
-        done = json.loads((evidence/'completed.json').read_text())
+        done = read_stage_receipt(folder, evidence, 'resume', resume, identity)
         proof = evidence/'physical-proof.nbt'
         check_resume(row, token, head, resume['exit'], first, done, proof)
         resume['native_snapshot'] = snapshot(run_dir)

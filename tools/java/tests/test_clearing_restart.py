@@ -23,6 +23,22 @@ class RestartPlanTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 runner.check_halt(self.row,self.token,self.head,1,log,self.first)
 
+        with tempfile.TemporaryDirectory() as tmp:
+            folder=Path(tmp); evidence=folder/'evidence';evidence.mkdir()
+            process=dict(argv=['bound-gradle'],exit=1,log=str(folder/'seed.log'),sha256='a'*64)
+            identity=dict(head=self.head,token=self.token,run_dir=str(folder/'server'))
+            with self.assertRaisesRegex(RuntimeError, 'without a readable stopped.json'):
+                runner.read_stage_receipt(folder,evidence,'seed',process,identity)
+            saved=json.loads((folder/'seed-process-result.json').read_text())
+            self.assertEqual(saved['process'],process)
+            self.assertEqual(saved['identity'],identity)
+            self.assertEqual(saved['status'],'failed-before-native-receipt')
+            self.assertFalse(saved['native_receipt_validated'])
+            for raw in ['broken JSON','[]']:
+                case=folder/str(len(raw));case.mkdir();ev=case/'evidence';ev.mkdir();(ev/'completed.json').write_text(raw)
+                with self.assertRaises(RuntimeError):runner.read_stage_receipt(case,ev,'resume',process,identity)
+                self.assertEqual(json.loads((case/'resume-process-result.json').read_text())['status'],'failed-before-native-receipt')
+
     def test_real_halt_requires_exact_hook_edge_token_and_source(self):
         runner.check_halt(self.row,self.token,self.head,1,self.log,self.first)
         for key,value in [('token','foreign'),('head','2'*40),('boundary','sync'),('after',True),('pid',None)]:
@@ -68,6 +84,18 @@ class RestartPlanTests(unittest.TestCase):
         self.assertIn('--offline',command)
         self.assertEqual(command.count('runClearingRestart'),1)
         self.assertIn('-PclearingRestartDir=/tmp/clearing fixture 24/server',command)
+        gradle=(Path(__file__).parents[3]/'java/build.gradle').read_text()
+        run=gradle.split('clearingRestart {',1)[1].split('gameTest {',1)[0]
+        self.assertIn("runDir providers.gradleProperty('clearingRestartDir')",run)
+        self.assertIn('.map { project.relativePath(file(it)) }',run)
+        self.assertNotIn("runDir project.findProperty('clearingRestartDir')",run)
+        # Static Loom path model, not actual Gradle or server execution.
+        import os
+        java=(Path(__file__).parents[3]/'java').resolve()
+        world=Path('/tmp/clearing fixture 24/server')
+        relative=os.path.relpath(world,java)
+        self.assertEqual((java/relative).resolve(),world)
+
         self.assertFalse(any('copy' in arg or 'download' in arg or 'assemble' in arg for arg in command))
 
     def test_execution_launcher_can_be_bound_without_implicit_wrapper_bootstrap(self):

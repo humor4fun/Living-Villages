@@ -109,7 +109,11 @@ loom {
             server()
             name 'Living Villages actual clearing restart fixture'
             vmArg '-Xmx512m'
-            runDir project.findProperty('clearingRestartDir') ?: 'build/clearing-restart'
+            // Loom joins runDir to this Java project even for absolute strings.
+            // Use the same project-relative binding as the admitted GameTest run.
+            runDir providers.gradleProperty('clearingRestartDir')
+                    .map { project.relativePath(file(it)) }
+                    .getOrElse('build/clearing-restart')
             source sourceSets.gametest
         }
         gameTest {

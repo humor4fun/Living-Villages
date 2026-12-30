@@ -76,3 +76,13 @@ fixture in this continuation has run yet.
 `tools/java/tests/test_clearing_restart.py` and its canonical npm wrapper verify
 runner rejection/plan rules offline. They do not start Minecraft and are never
 reported as a native positive provenance test.
+
+
+The restart Loom run uses project.relativePath(file(clearingRestartDir)), matching
+the existing GameTest binding. Passing an absolute string directly as Loom runDir
+can incorrectly prefix the Java project and start another world without the
+admitted EULA. The controller records each returned seed/resume process argv,
+exit, log/hash and expected native receipt before reading that receipt. Missing
+or malformed receipts remain explicit setup/process failures, never halt proof.
+The EULA input and designated world locations are not changed by this repair;
+actual path/startup behavior still requires separately admitted native validation.
