@@ -71,9 +71,7 @@ final class PacketJournal {
     }
     // No non-atomic fallback: retain the previous WAL if the filesystem cannot commit safely.
     Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-    try (var directory = FileChannel.open(file.getParent(), StandardOpenOption.READ)) {
-      directory.force(true);
-    }
+    CustodyFile.forceDirectory(file.getParent());
   }
 
   private static void validate(ServerWorld w) {

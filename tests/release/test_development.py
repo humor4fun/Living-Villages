@@ -19,6 +19,14 @@ class DevelopmentChecks(unittest.TestCase):
         self.assertEqual(dev.select(['tools/java/gradle.sh']), [dev.GRADLE + ['test']])
         self.assertEqual(dev.select([], 'native'), [dev.GRADLE + ['check']])
 
+    def test_windows_native_check_uses_the_java_project_from_the_repo_root(self):
+        with patch.dict(os.environ, {'SCOPE': 'native'}), \
+                patch('sys.argv', ['development.py', 'run']), \
+                patch('os.name', 'nt'), patch('subprocess.run') as run:
+            dev.main()
+            run.assert_called_once_with([r'.\java\gradlew.bat', '-p', 'java', 'check'],
+                                        cwd=dev.ROOT, check=True)
+
     def test_missing_base_is_conservative_and_renames_cover_both_sides(self):
         for base in ['', '0' * 40, '--output=oops']:
             self.assertEqual(dev.changed_files(base), [])
