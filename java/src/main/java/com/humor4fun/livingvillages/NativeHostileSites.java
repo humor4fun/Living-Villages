@@ -138,14 +138,18 @@ public final class NativeHostileSites {
     root.put(key,r);((AttachmentTarget)chunk).setAttached(RECEIPTS,root);chunk.setNeedsSaving(true);
   }
   /** Called after actual native replacement; historical identity never gets pruned. */
-  public static void removed(net.minecraft.world.World world, BlockPos at) {
-    if (!(world instanceof ServerWorld w) || internal.get()) return;
-    var root=receipts(w,at);boolean changed=false;
+  public static void removed(net.minecraft.world.chunk.WorldChunk chunk, BlockPos at) {
+    if (!(chunk.getWorld() instanceof ServerWorld w) || internal.get()) return;
+    // Mutation callbacks may run inside CHUNK_LOAD before publication resolves.
+    var attached=((AttachmentTarget)chunk).getAttached(RECEIPTS);
+    if(attached==null)return;
+    var root=attached.copy();boolean changed=false;
     for(var key:root.getKeys())if(root.contains(key,10)){
       var r=root.getCompound(key);
-      if(r.getLong("pos")==at.asLong()&&r.getString("phase").equals("issued")&&!owns(w,at,key)){r.putString("phase","retired");changed=true;}
+      if(r.getLong("pos")==at.asLong()&&r.getString("phase").equals("issued")&&!(chunk.getBlockEntity(at) instanceof HostileMarkerBlockEntity be && be.key.equals(key)
+          && be.generation.equals(key) && be.dimension.equals(w.getRegistryKey().getValue().toString()))){r.putString("phase","retired");changed=true;}
     }
-    if(changed){((AttachmentTarget)w.getWorldChunk(at)).setAttached(RECEIPTS,root);w.getWorldChunk(at).setNeedsSaving(true);}
+    if(changed){((AttachmentTarget)chunk).setAttached(RECEIPTS,root);chunk.setNeedsSaving(true);}
   }
   static String savedBlock(NbtCompound chunk, BlockPos at) {
     for(var e:chunk.getList("sections",10)){

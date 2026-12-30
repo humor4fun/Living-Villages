@@ -19,7 +19,7 @@ public abstract class FactionChunkMutationMixin {
   }
   @Inject(method = "setBlockState", at = @At("RETURN"))
   private void hostile$retire(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir) {
-    if(cir.getReturnValue()!=null)NativeHostileSites.removed(((WorldChunk)(Object)this).getWorld(),pos);
+    if(cir.getReturnValue()!=null)NativeHostileSites.removed((WorldChunk)(Object)this,pos);
   }
 
 }

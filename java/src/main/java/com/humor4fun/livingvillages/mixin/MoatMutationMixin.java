@@ -12,6 +12,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MoatMutationMixin {
   @Inject(method="setBlockState",at=@At("HEAD"))
   private void moat$edit(BlockPos pos,BlockState state,boolean moved,CallbackInfoReturnable<BlockState> cir){
-    MoatWorld.externalWrite(((WorldChunk)(Object)this).getWorld(),pos);
+    MoatWorld.externalWrite((WorldChunk)(Object)this,pos);
   }
 }

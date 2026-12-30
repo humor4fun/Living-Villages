@@ -25,7 +25,10 @@ public final class MoatWorld {
   private static String key(BlockPos p) { return Long.toString(p.asLong()); }
   private static NbtCompound ledger(ServerWorld w, BlockPos p) {
     if (!w.isChunkLoaded(p)) throw new IllegalArgumentException("Load moat chunk at " + p.toShortString());
-    var n = ((AttachmentTarget)w.getWorldChunk(p)).getAttached(LEDGER);
+    return ledger(w.getWorldChunk(p));
+  }
+  private static NbtCompound ledger(WorldChunk chunk) {
+    var n = ((AttachmentTarget)chunk).getAttached(LEDGER);
     if (n != null && (!n.contains("version",3) || n.getInt("version") != 1))
       throw new IllegalStateException("Unsupported moat chunk ownership; preserve save");
     if (n != null) return n.copy();
@@ -36,13 +39,15 @@ public final class MoatWorld {
 
   // HEAD sees even no-op writes. Equality alone cannot see player/script ABA.
   // We revoke on every external write attempt, and never prevent player edits.
-  public static void externalWrite(World world, BlockPos at) {
-    if (INTERNAL.get() != 0 || !(world instanceof ServerWorld w)) return;
-    var old = cell(w, at);if (!active(old)) return;
-    var all = ledger(w,at);var cells = all.getCompound("cells").copy();
+  public static void externalWrite(WorldChunk chunk, BlockPos at) {
+    // CHUNK_LOAD listeners can edit before the chunk publication future resolves.
+    // Reacquiring it through ServerWorld here waits on this very callback.
+    if (INTERNAL.get() != 0 || !(chunk.getWorld() instanceof ServerWorld)) return;
+    var all = ledger(chunk);var cells = all.getCompound("cells").copy();
+    var old = cells.getCompound(key(at));if (!active(old)) return;
     old.putBoolean("active",false);old.putLong("revision",Math.addExact(old.getLong("revision"),1));
     cells.put(key(at),old);all.put("cells",cells);
-    ((AttachmentTarget)w.getWorldChunk(at)).setAttached(LEDGER,all);
+    ((AttachmentTarget)chunk).setAttached(LEDGER,all);
   }
 
   public static boolean rejectFlow(WorldAccess access, BlockPos target, Direction direction) {

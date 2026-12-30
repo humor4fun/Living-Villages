@@ -116,6 +116,25 @@ class EntityDispatchTests(unittest.TestCase):
         body = custody[custody.index('public static boolean reserved(Inventory'):]
         self.assertLess(body.index('RancherService.locked(cart)'), body.index('ClearingRecovery.reserved'))
         self.assertLess(body.index('ClearingRecovery.reserved'), body.index('if(internal.get())return false'))
+        moat = (SOURCE.parent / 'MoatWorld.java').read_text()
+        edit = moat[moat.index('public static void externalWrite('):moat.index('public static boolean rejectFlow(')]
+        self.assertIn('externalWrite(WorldChunk chunk, BlockPos at)', edit)
+        self.assertIn('ledger(chunk)', edit)
+        self.assertIn('setAttached(LEDGER,all)', edit)
+        self.assertIn('Math.addExact(old.getLong("revision"),1)', edit)
+        self.assertNotIn('getWorldChunk', edit)
+        self.assertNotIn('cell(w,', edit)
+        hostile = (SOURCE.parent / 'NativeHostileSites.java').read_text()
+        callback = hostile[hostile.index('public static void removed('):hostile.index('static String savedBlock(')]
+        self.assertIn('chunk.getBlockEntity(at)', callback)
+        self.assertIn('setAttached(RECEIPTS,root)', callback)
+        self.assertNotIn('getWorldChunk', callback)
+        self.assertNotIn('receipts(w,', callback)
+        for file, call in [('MoatMutationMixin.java', 'MoatWorld.externalWrite'),
+                           ('FactionChunkMutationMixin.java', 'NativeHostileSites.removed')]:
+            mixin = (SOURCE.parent / 'mixin' / file).read_text()
+            self.assertIn(call+'((WorldChunk)(Object)this,pos)', mixin)
+
 
 
 if __name__ == '__main__':

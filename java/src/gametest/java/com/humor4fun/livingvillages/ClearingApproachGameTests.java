@@ -58,12 +58,21 @@ public class ClearingApproachGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-native-generation",tickLimit=500)
   public void actualNewChunkGenerationRetainsEarlierLoadListenerMutationInsteadOfCertifyingIt(TestContext c)throws Exception {
     var w=c.getWorld();var requested=c.getAbsolutePos(new BlockPos(131072,40,131072));var at=new BlockPos((requested.getX()>>4)*16+8,requested.getY(),(requested.getZ()>>4)*16+8);var chunkAt=new ChunkPos(at);boolean[] active={true},loaded={false};
-    ServerChunkEvents.CHUNK_LOAD.register((world,chunk)->{if(active[0]&&world==w&&chunk.getPos().equals(chunkAt)){loaded[0]=true;chunk.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState(),false);}});
+    ServerChunkEvents.CHUNK_LOAD.register((world,chunk)->{if(active[0]&&world==w&&chunk.getPos().equals(chunkAt)){loaded[0]=true;
+      var ledger=new NbtCompound();ledger.putInt("version",1);var cells=new NbtCompound();var owned=new NbtCompound();owned.putString("owner","generation-fixture");owned.putBoolean("active",true);owned.putLong("revision",4);cells.put(Long.toString(at.asLong()),owned);ledger.put("cells",cells);((AttachmentTarget)chunk).setAttached(MoatWorld.LEDGER,ledger);
+      chunk.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState(),false);
+      var revoked=((AttachmentTarget)chunk).getAttached(MoatWorld.LEDGER).getCompound("cells").getCompound(Long.toString(at.asLong()));
+      c.assertTrue(!revoked.getBoolean("active")&&revoked.getLong("revision")==5&&revoked.getString("owner").equals("generation-fixture"),"Foreign load-listener write revokes native moat ownership on the supplied publishing chunk without reacquisition");
+      var again=((AttachmentTarget)chunk).getAttached(MoatWorld.LEDGER).copy();again.getCompound("cells").getCompound(Long.toString(at.asLong())).putBoolean("active",true);((AttachmentTarget)chunk).setAttached(MoatWorld.LEDGER,again);
+      chunk.setBlockState(at,Blocks.DIAMOND_ORE.getDefaultState(),false);
+      var aba=((AttachmentTarget)chunk).getAttached(MoatWorld.LEDGER).getCompound("cells").getCompound(Long.toString(at.asLong()));c.assertTrue(!aba.getBoolean("active")&&aba.getLong("revision")==6,"Even same-state foreign write revokes moat authority exactly once");}});
     var chunk=w.getWorldChunk(at);active[0]=false;var proof=((AttachmentTarget)chunk).getAttached(ClearingProtection.ORIGIN);
     c.assertTrue(loaded[0]&&proof!=null&&proof.getBoolean("generated"),"Actual native full-chunk generation/load callbacks executed");
     c.assertFalse(ClearingProtection.natural(w,at),"CHUNK_LOAD occurs first: its foreign edit must remain touched after CHUNK_GENERATE");
     c.assertTrue(ClearingProtection.natural(w,at.east()),"Untouched coordinate carries real new-chunk provenance independently of material/count");
-    NativeStoreCustody.persist(w,at);var cold=GraveDisk.chunk(w,chunkAt,false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated");c.assertTrue(cold.getBoolean("generated")&&ClearingProtection.protectedIn(cold,at),"Actual native forced bytes retain generation and exact touched-cell exclusion");c.complete();
+    NativeStoreCustody.persist(w,at);var cold=GraveDisk.chunk(w,chunkAt,false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound("living_villages:clearing_generated");c.assertTrue(cold.getBoolean("generated")&&ClearingProtection.protectedIn(cold,at),"Actual native forced bytes retain generation and exact touched-cell exclusion");
+    var moatDisk=GraveDisk.chunk(w,chunkAt,false).getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(MoatWorld.LEDGER_ID).getCompound("cells").getCompound(Long.toString(at.asLong()));
+    c.assertTrue(!moatDisk.getBoolean("active")&&moatDisk.getLong("revision")==6&&moatDisk.getString("owner").equals("generation-fixture"),"Actual forced chunk retains both foreign-edit moat revocations alongside clearing provenance");c.complete();
   }
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-legacy-unknown",tickLimit=400)
   public void explicitLegacyMissingHistoryModelNeverTreatsMatchingNativeStoneAsNaturalProof(TestContext c)throws Exception {
