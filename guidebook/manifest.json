@@ -1301,6 +1301,44 @@
       "kind": "furnishing"
     },
     {
+      "key": "scene--explorer-trail",
+      "theme": "plains",
+      "biome": "minecraft:plains",
+      "kind": "scene",
+      "camera": [
+        0.55,
+        1.3,
+        -1.8
+      ],
+      "render": {
+        "size": [
+          1400,
+          1000
+        ],
+        "padding": 0.05,
+        "crop": false
+      }
+    },
+    {
+      "key": "scene--builder-road",
+      "theme": "plains",
+      "biome": "minecraft:plains",
+      "kind": "scene",
+      "camera": [
+        0.55,
+        1.3,
+        -1.8
+      ],
+      "render": {
+        "size": [
+          1400,
+          1000
+        ],
+        "padding": 0.05,
+        "crop": false
+      }
+    },
+    {
       "key": "streetscape--pillager",
       "theme": "dark_forest",
       "biome": "minecraft:roofed_forest",
@@ -2453,7 +2491,7 @@
   "format": "field-guide-profiles",
   "artStyle": "textured-3d",
   "version": "0.30.0",
-  "sourceDigest": "67843497eb8b2fbc7ff9ccd13907accd67f56cf4487cacef611cc97dc3d5d4dd",
+  "sourceDigest": "b89d37854eb75fcdeeb4be45ad83324c2bb92987af41a7296298de85f41eee6d",
   "pageCount": 246,
   "buildings": [
     {
@@ -7483,11 +7521,11 @@
     },
     {
       "path": "guidebook/content.mjs",
-      "hash": "9c898badedb430da2c80cad9e54920a48fb5d9d68619563f93f0b2829b5faf93"
+      "hash": "131a46d3bf771e658c5adbafdee064b013c64f81902faab486a61c6f62f0f405"
     },
     {
       "path": "guidebook/java.mjs",
-      "hash": "b94b07351e645eb31f584c9130ec503e4cfdcbb1bd8086e09fb4b2c7ea35ee0b"
+      "hash": "7a8eaeff42f006b5005012c7e11e12ace4ea9510bef5e3951d9706bd702b7ccf"
     },
     {
       "path": "docs/JAVA_EDITION.md",
@@ -8343,7 +8381,7 @@
     },
     {
       "path": "tools/java/release-inputs.gradle",
-      "hash": "4fa87a7706769fb0b69df4636a0b5ba350751145d4cd65e5795812bfe0a3739a"
+      "hash": "b70c8b22a6e29c18dd30c44dcab166168f46c22a11760c8bc3543f708afb4bde"
     },
     {
       "path": "tools/java/route-parity.mjs",
@@ -8451,7 +8489,7 @@
     },
     {
       "path": "guidebook/reference.mjs",
-      "hash": "86657c33dd224b92e22b447e6330ecaf78b6436306023ffea44c725e52a1e431"
+      "hash": "d195cbdc5594a2e5dfb1f5e4d13fc9c3fe9eb6b462087f28d1540a5137b143af"
     },
     {
       "path": "guidebook/coverage.mjs",
@@ -8463,7 +8501,7 @@
     },
     {
       "path": "guidebook/showcase.css",
-      "hash": "8e4b6a688f2d4ca3d67f89411967f1ec6bb45f532efd9efc983dc7c6b2f8e795"
+      "hash": "521af93d962df19ecfe87721ec0585a15f65539902e2128714f049375d27481f"
     },
     {
       "path": "guidebook/guide.js",
@@ -8475,7 +8513,7 @@
     },
     {
       "path": "tools/guidebook/generate.mjs",
-      "hash": "1b007b0c789f50eee688ddcb49a7e0bc979ff09bf65a60af03a195ca02b9cfe0"
+      "hash": "c4f2334bcc8b31cd6b37c60c4ff74536f79fca936971147f36ecedd8a9178611"
     },
     {
       "path": "tools/guidebook/illustrate.py",
@@ -9243,11 +9281,11 @@
     },
     {
       "path": "tools/guidebook/render-catalog.mjs",
-      "hash": "00a6ddc4b846d33a789ea85b582f731abffae73ccdbdd08dea795bf2fca2bda4"
+      "hash": "ec5e3b15f671090b516180315356a28579add77404037f1d8fafdd9b3c1864dd"
     },
     {
       "path": "tools/guidebook/render-scenes.mjs",
-      "hash": "48962f29527d0d846b845f0f015b4a068937efe7f9db7147153cba9a6e313876"
+      "hash": "64dd988cfe2ec0e69718504126e39f2f94534fc1e0223e4a10731ae96b81a732"
     },
     {
       "path": "tools/guidebook/render-themes.mjs",
@@ -9299,7 +9337,7 @@
     },
     {
       "path": "guidebook/player-language.mjs",
-      "hash": "88bc96afea6fa47e6945712b7d98fa995eda8183b648510d661224fe30fb07f4"
+      "hash": "f8bbeb158f9cf1f6bf2413fb7c62812a1541e2f3abd162c36dd41e2cea3f909d"
     },
     {
       "path": "guidebook/player-language.css",
@@ -11217,11 +11255,11 @@
     },
     {
       "path": "assets/render-index.json",
-      "hash": "98419f73ded47694ea9c9b5086f63835776599e068c106fca1bcdbbf42094b4e"
+      "hash": "bc672fd0e18b784378dd86e856908d94ed33f771b3cef50bf6994ba9c3ff271c"
     },
     {
       "path": "assets/render-provenance.json",
-      "hash": "83a21366340eb036baf90f2ff3db5223147e2c148af1c3b2027a4ac4e7b04265"
+      "hash": "e2977fd293475a1fc49b07243ce62bdeeda1131bceea4a492aa7f21e0a277910"
     },
     {
       "path": "assets/repair--courtyard_shop.png",
@@ -11532,8 +11570,16 @@
       "hash": "407df1b11b4ceefd8f6012b4a277339cf2c0f2d3abf254dd3f1bdd63d1e25aa1"
     },
     {
+      "path": "assets/scene--builder-road.png",
+      "hash": "fb3102af881c273ab4bf0c8c1a8a12e032e421c02f43a2b9fa89bf0697bd1ea1"
+    },
+    {
       "path": "assets/scene--caravan.png",
       "hash": "abab86e0ec7017072dad8545fea95234b67ee751eadce5b8bb05510b5034c0dd"
+    },
+    {
+      "path": "assets/scene--explorer-trail.png",
+      "hash": "2bcc503c68452ba4ef57421d89c1de8cd4313760eb4fec4e6c48166e2b8b429a"
     },
     {
       "path": "assets/scene--infrastructure.png",
