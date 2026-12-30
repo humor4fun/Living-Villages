@@ -71,3 +71,44 @@ does not prove every Bedrock implementation impossible.
 Whole-world restart/module-event qualification and a supported complete producer
 sequence remain pending. The both-edition issue remains open; neither a Java-only
 cut nor a permanent pending lock is proposed as completion.
+
+
+## Stable native loot headless probe (authored, not executed)
+
+`clearing-loot.json` is a closed two-script feature manifest for the existing
+`runner.py` interface, stable `@minecraft/server`2.9.0 and the separately provisioned
+1.26.71.1 engine. It needs no player, GameTest module, npm packages or downloads.
+After smoke qualification and separate manager preparation/execution admissions,
+use the README prepare/execute commands with `--probe tools/bedrock/clearing-loot.json`,
+a fresh attempt, exact committed head/tree, approved engine/archive/inventory and
+separately approved plan hash. No engine path or grant is invented here.
+
+The six exact cases cross block/permutation APIs with stone, Silk Touch diamond
+ore and insufficient wooden-tool diamond ore. Native tools carry name/lore and
+an opaque property in a real barrel; the fixture sets initial wear7 only. Each
+case passes only if native evaluation accepts a sufficient tool or returns
+undefined for the insufficient tool, preserves source permutation and both
+original/stored tool observations, and leaves collector slots empty. Silk Touch
+must return native ore. Missing APIs, unexpected mutation, wrong Silk Touch or
+insufficient-tool behavior fail the case; any exception is fatal, not a skip.
+Capture the runner's identity-bound CASE/END/FATAL signals and raw stream hashes.
+Returned stacks are inspected while live but never published, regenerated or
+converted from this partial JSON observation into custody.
+
+The stable API documentation describes both functions as loot evaluation with an
+optional native ItemStack. It supplies no source-removal, postMine/tool-use,
+recipient-transfer or disk-commit contract. The positive native probe therefore
+qualifies neither harvesting nor automatic durability. A production candidate
+must additionally reserve capacity, durably issue the exact tool, retain the
+once-evaluated opaque outputs and wear decision, protect/revalidate source,
+settle cancellation/death and prove actual world/tool/third-recipient restart
+prefixes before cursor advance. Do not manually change damage here to fake native
+wear. ItemDurabilityComponent.getDamageChance(Unbreaking) offers a documented
+probability query, not a native break or persistent once-only draw/ownership proof.
+Full output and cancellation must stop before evaluation in a later production
+adapter; this evaluator fixture is not that adapter. No universal impossibility
+or platform exclusion follows from these limits.
+
+Primary stable references: [LootTableManager](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/loottablemanager?view=minecraft-bedrock-stable)
+and [ItemDurabilityComponent](https://learn.microsoft.com/en-us/minecraft/creator/scriptapi/minecraft/server/itemdurabilitycomponent?view=minecraft-bedrock-stable).
+The probe manifest pins source bytes; live documentation does not pin engine behavior.
