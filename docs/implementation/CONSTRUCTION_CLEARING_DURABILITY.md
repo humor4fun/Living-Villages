@@ -723,3 +723,11 @@ yield. Before publishing the review it rechecks the live binding, pending
 construction and clearing-order identity; a concurrent design edit or approval
 requires another review and does not replace that order. This protects planning
 identity only. Native destructive producer/restart qualification remains pending.
+
+
+Deferred access is keyed by native source and standing cell, not by source
+alone. A bridge rejected from its far side remains a frozen commissioned cell
+and can be proposed from a reachable near-side stance. Every alternative still
+passes the same return and remaining-access check before native tool debit.
+This source repair retains the existing real sole-bridge/floor/alternate-route
+assertions and needs a fresh admitted native rerun; it enables no player backend.

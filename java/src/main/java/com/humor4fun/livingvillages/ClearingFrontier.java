@@ -13,10 +13,10 @@ final class ClearingFrontier {
   private static final List<BlockPos> REACH=new ArrayList<>();
   static {for(int x=-3;x<=3;x++)for(int y=-3;y<=3;y++)for(int z=-3;z<=3;z++)if(x*x+y*y+z*z<=16)REACH.add(new BlockPos(x,y,z));}
   private static final class Search {
-    final String token;final BlockPos start;final Set<Long> excluded;final Map<Long,JsonObject> cells=new HashMap<>();
+    final String token;final BlockPos start;final Set<ClearingAccess.Face> excluded;final Map<Long,JsonObject> cells=new HashMap<>();
     final Map<Long,Long> parents=new HashMap<>();final ArrayDeque<BlockPos> queue=new ArrayDeque<>(),route=new ArrayDeque<>();
     int indexed,offset;BlockPos node,trace;Choice choice;boolean invalid,exhausted;
-    Search(String token,BlockPos start,Set<Long> excluded){this.excluded=Set.copyOf(excluded);this.token=token;this.start=start.toImmutable();queue.add(this.start);parents.put(start.asLong(),start.asLong());}
+    Search(String token,BlockPos start,Set<ClearingAccess.Face> excluded){this.excluded=Set.copyOf(excluded);this.token=token;this.start=start.toImmutable();queue.add(this.start);parents.put(start.asLong(),start.asLong());}
   }
   static void reset(WorkerEntity worker){SEARCHES.remove(worker);ClearingApproach.stop(worker);}
   static void blocked(WorkerEntity worker){var s=SEARCHES.get(worker);if(s!=null)s.invalid=true;}
@@ -28,13 +28,13 @@ final class ClearingFrontier {
   static Choice step(ServerWorld w,WorkerEntity worker,String token,JsonArray cells,net.minecraft.nbt.NbtCompound plan) {
     return step(w,worker,token,cells,plan,Set.of());
   }
-  static Choice step(ServerWorld w,WorkerEntity worker,String token,JsonArray cells,net.minecraft.nbt.NbtCompound plan,Set<Long> excluded) {
+  static Choice step(ServerWorld w,WorkerEntity worker,String token,JsonArray cells,net.minecraft.nbt.NbtCompound plan,Set<ClearingAccess.Face> excluded) {
     token=token+":"+worker.role();var s=SEARCHES.get(worker);
     if(s==null||!s.token.equals(token)||!s.excluded.equals(excluded)||s.invalid){reset(worker);s=new Search(token,worker.getBlockPos(),excluded);SEARCHES.put(worker,s);}
     int budget=BUDGET;
     while(s.indexed<cells.size()&&budget-->0) {
       int index=s.indexed++;var c=cells.get(index).getAsJsonObject();var at=ClearingOrders.pos(c.getAsJsonObject("at"));String kind=c.get("kind").getAsString();
-      if(!excluded.contains(at.asLong())&&index>=plan.getInt("progress")&&!plan.getCompound("completed").getBoolean(Long.toString(at.asLong()))
+      if(index>=plan.getInt("progress")&&!plan.getCompound("completed").getBoolean(Long.toString(at.asLong()))
           &&(kind.equals("delivery")||worker.role().equals(kind.equals("tree")?"lumberjack":"miner")))s.cells.put(at.asLong(),c);
     }
     if(s.indexed<cells.size())return null;
@@ -55,7 +55,7 @@ final class ClearingFrontier {
       if(s.node==null){s.node=s.queue.poll();s.offset=0;if(s.node==null){s.exhausted=true;return null;}}
       if(!ClearingApproach.stand(w,s.node)){s.node=null;continue;}
       for(;s.offset<REACH.size();s.offset++) {
-        var at=s.node.add(REACH.get(s.offset));var c=s.cells.get(at.asLong());if(c==null)continue;
+        var at=s.node.add(REACH.get(s.offset));var c=s.cells.get(at.asLong());if(c==null||s.excluded.contains(new ClearingAccess.Face(at.asLong(),s.node.asLong())))continue;
         if(--budget<0)return null;
         // Tree supports retain the frozen attachment/canopy-first sequence.
         if(c.get("kind").getAsString().equals("tree")&&(!ClearingJournal.treeReady(plan,at.asLong())||!c.has("tree")&&!at.equals(BlockPos.fromLong(plan.getLongArray("sequence")[plan.getInt("progress")]))))continue;

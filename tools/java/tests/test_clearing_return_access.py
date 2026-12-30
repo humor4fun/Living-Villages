@@ -44,6 +44,15 @@ class ReturnAccessTests(unittest.TestCase):
             cell, stand = choices[0]; supports.remove(cell); pending.remove(cell)
             self.assertIn(0, component(supports, stand))
         self.assertTrue(set(range(1, 8)).isdisjoint(supports))
+        # Rejecting a far-side approach must not erase the commissioned source.
+        # The same bridge is safely removable from the retained dock's component.
+        supports = set(range(5)); rejected = {(2, 3)}
+        self.assertFalse(ready(supports, 2, 3, {2}, 0))
+        self.assertTrue(ready(supports, 2, 1, {2}, 0))
+        candidates = [(2, stand) for stand in [3, 1]
+                      if (2, stand) not in rejected and ready(supports, 2, stand, {2}, 0)]
+        self.assertEqual(candidates, [(2, 1)])
+
 
     def test_production_binds_before_dispatch_and_checks_exact_retained_stance(self):
         orders = (JAVA/'ClearingOrders.java').read_text()
@@ -51,6 +60,12 @@ class ReturnAccessTests(unittest.TestCase):
         access = (JAVA/'ClearingAccess.java').read_text()
         self.assertIn('if(p.equals(dock)&&actual.visible(worker,p,output))', access)
         self.assertIn('Previsit the real output store', access)
+        self.assertIn('record Face(long source,long stand)', access)
+        self.assertIn('d.positions.add(new Face(source.asLong(),worker.getBlockPos().asLong()))', access)
+        frontier = (JAVA/'ClearingFrontier.java').read_text()
+        self.assertIn('s.excluded.contains(new ClearingAccess.Face(at.asLong(),s.node.asLong()))', frontier)
+        self.assertNotIn('excluded.contains(at.asLong())', frontier)
+
         journal = (JAVA/'ClearingJournal.java').read_text()
         self.assertIn('Retained store approach differs', journal)
         self.assertIn('"treeProgress","returnStands"', journal)

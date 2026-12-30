@@ -15,6 +15,7 @@ import net.minecraft.world.BlockView;
 final class ClearingAccess {
   enum Status { CHECKING, READY, DEFERRED }
   record Proposal(BlockPos source,Status status,String reason) {}
+  record Face(long source,long stand) {}
   private static final int BUDGET=32;
   private static final Map<ServerWorld,Map<UUID,Task>> TASKS=new WeakHashMap<>();
   private static final Map<ServerWorld,Map<UUID,Deferred>> DEFERRED=new WeakHashMap<>();
@@ -22,12 +23,12 @@ final class ClearingAccess {
   private static final List<BlockPos> REACH=new ArrayList<>();
   static {for(int x=-3;x<=3;x++)for(int y=-3;y<=3;y++)for(int z=-3;z<=3;z++)if(x*x+y*y+z*z<=16)REACH.add(new BlockPos(x,y,z));}
   private static final class Deferred {
-    String stamp="";final Set<Long> positions=new HashSet<>(),reads=new HashSet<>(),chunks=new HashSet<>();
+    String stamp="";final Set<Face> positions=new HashSet<>();final Set<Long> reads=new HashSet<>(),chunks=new HashSet<>();
   }
   private static String stamp(ClearingJournal j,UUID order) {
     var p=j.plan(order);return p.getInt("batch")+":"+p.getInt("progress")+":"+p.getCompound("completed").getSize()+":"+p.getString("workRoot")+":"+p.getInt("surveyFrozen");
   }
-  static Set<Long> excluded(ServerWorld w,UUID order,ClearingJournal j) {
+  static Set<Face> excluded(ServerWorld w,UUID order,ClearingJournal j) {
     var d=DEFERRED.computeIfAbsent(w,key->new HashMap<>()).computeIfAbsent(order,key->new Deferred());String now=stamp(j,order);
     if(!now.equals(d.stamp)){d.stamp=now;d.positions.clear();d.reads.clear();d.chunks.clear();}return Set.copyOf(d.positions);
   }
@@ -43,7 +44,7 @@ final class ClearingAccess {
     if(task==null||task.invalid||!task.matches(order,version,source,output,worker.getBlockPos())){task=new Task(w,order,version,source,output,worker.getBlockPos(),dock);tasks.put(worker.getUuid(),task);}
     task.step(worker,j);
     PROPOSALS.computeIfAbsent(w,key->new HashMap<>()).put(worker.getUuid(),new Proposal(source.toImmutable(),task.status,task.reason));
-    if(task.status==Status.DEFERRED){excluded(w,order,j);var d=DEFERRED.get(w).get(order);d.positions.add(source.asLong());d.reads.addAll(task.reads);d.chunks.addAll(task.chunks);}
+    if(task.status==Status.DEFERRED){excluded(w,order,j);var d=DEFERRED.get(w).get(order);d.positions.add(new Face(source.asLong(),worker.getBlockPos().asLong()));d.reads.addAll(task.reads);d.chunks.addAll(task.chunks);}
     return task.status;
   }
   static void requireReady(ServerWorld w,WorkerEntity worker,UUID order,ClearingJournal j,BlockPos source,BlockPos output)throws ClearingHarvest.Wait {
