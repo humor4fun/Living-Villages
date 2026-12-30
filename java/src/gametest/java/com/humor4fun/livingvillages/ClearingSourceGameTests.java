@@ -372,7 +372,19 @@ public class ClearingSourceGameTests implements FabricGameTest {
           boolean acceptedProof=sourceFault?ClearingAfterimage.escrow(accepted).contains(id):accepted.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0");
           LivingVillages.LOGGER.info("LV_CLEARING_LIVE_BINDING sourceFault={} source={} output={} participantChunk={} foreignChunk={} acceptedProof={}",sourceFault,at,output,new ChunkPos(participant),new ChunkPos(foreign),acceptedProof);
           c.assertTrue(acceptedProof,"Injected forced native boundary already retains the exact participant receipt before ordinary save");
-          w.setBlockState(foreign,Blocks.GLASS.getDefaultState());NativeStoreCustody.persist(w,foreign);var cold=GraveDisk.chunk(w,new ChunkPos(foreign),false);
+          var acceptedCopy=accepted.copy();
+          CustodyJournal.write(file.resolveSibling("accepted-private.nbt"),accepted);
+          w.setBlockState(foreign,Blocks.GLASS.getDefaultState());
+          // Inspect the actual ordinary serializer result BEFORE another native
+          // writer or fresh production/WAL object can replace its receipt.
+          var ordinaryImage=net.minecraft.world.ChunkSerializer.serialize(w,w.getWorldChunk(participant));
+          CustodyJournal.write(file.resolveSibling("ordinary-image.nbt"),ordinaryImage);
+          boolean serializedProof=sourceFault?ClearingAfterimage.escrow(ordinaryImage).contains(id):ordinaryImage.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0");
+          LivingVillages.LOGGER.info("LV_CLEARING_ORDINARY_IMAGE sourceFault={} serializedProof={} retainedImages={}",sourceFault,serializedProof,file.getParent());
+          c.assertTrue(serializedProof,"Completed ordinary serializer retains accepted private receipt before any subsequent write or producer restart");
+          var ordinarySaved=NativeStoreCustody.persist(w,foreign);var cold=GraveDisk.chunk(w,new ChunkPos(foreign),false);
+          CustodyJournal.write(file.resolveSibling("ordinary-forced.nbt"),cold);
+          c.assertTrue(ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy),"Ordinary saved/forced image agrees and prior native proof snapshot is not a mutable alias");
           if(sourceFault)c.assertTrue(ClearingAfterimage.escrow(cold).contains(id),"Ordinary native save preserves accepted private source escrow");
           else c.assertTrue(cold.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0"),"Ordinary native save preserves private collector credit");
           c.assertTrue(w.getBlockState(foreign).isOf(Blocks.GLASS),"Foreign live edit remains unchanged");

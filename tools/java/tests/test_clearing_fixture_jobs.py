@@ -116,6 +116,13 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertIn('(participant.getZ()&15)==15?participant.north():participant.south()', live)
         self.assertIn('new ChunkPos(participant).equals(new ChunkPos(foreign))', live)
         self.assertIn('ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign', live)
+        self.assertLess(live.index('var acceptedCopy=accepted.copy()'), live.index('var ordinaryImage='))
+        self.assertLess(live.index('var ordinaryImage='), live.index('var ordinarySaved=NativeStoreCustody.persist'))
+        self.assertLess(live.index('var ordinarySaved=NativeStoreCustody.persist'), live.index('var fresh=new ClearingJournal'))
+        for image in ['accepted-private.nbt','ordinary-image.nbt','ordinary-forced.nbt']:
+            self.assertIn(image, live)
+        self.assertIn('ordinarySaved.equals(cold)&&accepted.equals(acceptedCopy)', live)
+
 
         for axis in ('X','Y','Z'):
             self.assertIn('at.get'+axis+'()-designOrigin.get'+axis+'()', source)
