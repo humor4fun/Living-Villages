@@ -111,6 +111,19 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertEqual([tuple(n+o for n,o in zip(at,origin)) for at in shifted], tree)
         source = body(self.sources['ClearingSourceGameTests.java'], 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
         self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
+        self.assertIn('new ClearingFixtureJobs.Chunks(w,source,trunk,output)', source)
+        self.assertNotIn('w.getChunk(trunk.add(x,0,z))', source)
+        self.assertIn('w.getForcedChunks().contains(new ChunkPos(participant).toLong())', source)
+        self.assertGreaterEqual(source.count('finally{chunks.close();}'),3)
+        self.assertIn('LV_CLEARING_ORDER_FAILURE', source)
+        self.assertIn('w.shouldTickEntity(logger.getBlockPos())', source)
+        self.assertIn('++turns[0]<1800', source)
+        # Actual failed geometry: GameTest base z is a chunk boundary; the tree
+        # at source.north(4) crosses it. Loading that chunk once is not a ticket.
+        base_z=-6676384
+        self.assertEqual((base_z+3)>>4,base_z>>4)
+        self.assertNotEqual((base_z+3-4)>>4,base_z>>4)
+
         live = body(self.sources['ClearingSourceGameTests.java'], 'sameLiveFailure')
         self.assertIn('var participant=sourceFault?at:output', live)
         self.assertIn('(participant.getZ()&15)==15?participant.north():participant.south()', live)

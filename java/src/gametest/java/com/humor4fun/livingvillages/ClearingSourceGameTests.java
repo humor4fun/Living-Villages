@@ -417,17 +417,20 @@ public class ClearingSourceGameTests implements FabricGameTest {
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-worker-orders",tickLimit=2000)
   public void frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign(TestContext c) throws Exception {
     var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var trunk=source.north(4);var output=source.east(2);
-    for(int x=-16;x<=16;x+=16)for(int z=-16;z<=16;z+=16)w.getChunk(trunk.add(x,0,z));
+    var town=new com.google.gson.JsonObject();var miner=VillageEntities.WORKER.create(w);var logger=VillageEntities.WORKER.create(w);
+    // The actual translated tree can lie north of the GameTest's ticketed chunk.
+    // A one-time getChunk does not retain entity ticking for either walking crew.
+    var chunks=new ClearingFixtureJobs.Chunks(w,source,trunk,output);
+    try {
     w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());w.setBlockState(output,Blocks.BARREL.getDefaultState());((Inventory)w.getBlockEntity(output)).clear();
     w.setBlockState(trunk.down(),Blocks.DIRT.getDefaultState());for(int y=0;y<3;y++)w.setBlockState(trunk.up(y),Blocks.JUNGLE_LOG.getDefaultState());
     for(var d:List.of(Direction.NORTH,Direction.SOUTH,Direction.EAST,Direction.WEST))w.setBlockState(trunk.up(2).offset(d),Blocks.JUNGLE_LEAVES.getDefaultState().with(LeavesBlock.DISTANCE,1).with(LeavesBlock.PERSISTENT,false));
     var cocoa=trunk.east();w.setBlockState(cocoa,Blocks.COCOA.getDefaultState().with(CocoaBlock.AGE,2).with(CocoaBlock.FACING,Direction.WEST));
     var tree=TreeFelling.survey(w,trunk,p->false);c.assertTrue(tree!=null&&tree.attachments().contains(cocoa),"Actual recognized native tree includes valuable mature cocoa");
-    var town=new com.google.gson.JsonObject();town.addProperty("id",UUID.randomUUID().toString());
+    town.addProperty("id",UUID.randomUUID().toString());
     town.addProperty("x",source.getX());town.addProperty("y",source.getY());town.addProperty("z",source.getZ());town.addProperty("name","Native clearing fixture");town.addProperty("builder","");town.addProperty("paused",true);
     town.addProperty("project",NativeCatalog.find("cottage","parlor").get("file").getAsString());town.add("completed",new com.google.gson.JsonArray());town.add("residents",new com.google.gson.JsonArray());town.add("credit",new com.google.gson.JsonObject());
     town.add("stores",new com.google.gson.JsonArray());town.getAsJsonArray("stores").add(output.asLong());
-    var miner=VillageEntities.WORKER.create(w);var logger=VillageEntities.WORKER.create(w);
     for(var pair:List.of(new Object[]{miner,source.west(),"miner"},new Object[]{logger,trunk.west(),"lumberjack"})){
       var worker=(WorkerEntity)pair[0];var at=(BlockPos)pair[1];w.setBlockState(at.down(),Blocks.STONE.getDefaultState());w.setBlockState(at,Blocks.AIR.getDefaultState());w.setBlockState(at.up(),Blocks.AIR.getDefaultState());worker.refreshPositionAndAngles(at.getX()+.5,at.getY(),at.getZ()+.5,0,0);worker.role((String)pair[2]);worker.membership(town);worker.setAiDisabled(false);w.spawnEntity(worker);
     }
@@ -446,7 +449,10 @@ public class ClearingSourceGameTests implements FabricGameTest {
     var origin=new com.google.gson.JsonObject();origin.addProperty("x",designOrigin.getX());origin.addProperty("y",designOrigin.getY());origin.addProperty("z",designOrigin.getZ());o.add("origin",origin);var crew=new com.google.gson.JsonObject();crew.addProperty("miner",miner.getUuidAsString());crew.addProperty("lumberjack",logger.getUuidAsString());o.add("crew",crew);town.add("clearing",o);ClearingFixtureJobs.publish(c,town,miner,logger);
     boolean[] done={false};int[] turns={0};var seen=new HashSet<UUID>();
     c.runAtEveryTick(()->{if(done[0])return;try{
-      c.assertTrue(++turns[0]<1800,"Bounded native high-level order fixture");ClearingOrders.stepNative(w,town,o,true);
+      c.assertTrue(++turns[0]<1800,"Bounded native high-level order fixture");
+      for(var participant:List.of(source,trunk,output))c.assertTrue(w.isChunkLoaded(participant)&&w.getForcedChunks().contains(new ChunkPos(participant).toLong()),"Owned ore/tree/store chunks remain loaded and ticketed throughout real crew walking");
+      ClearingOrders.stepNative(w,town,o,true);
+      if(turns[0]%100==0)LivingVillages.LOGGER.info("LV_CLEARING_ORDER_PROGRESS turn={} state={} reason={} op={} miner={} logger={} loggerTicking={}",turns[0],o.get("state"),o.get("reason"),o.get("operation"),miner.getPos(),logger.getPos(),w.shouldTickEntity(logger.getBlockPos()));
       if(!o.get("operation").isJsonNull()){var r=ClearingOrders.journal(w).get(o.get("operation").getAsString());seen.add(r.getUuid("worker"));}
       c.assertTrue(template.equals(design)&&job.get("layoutSeed").getAsInt()==971,"Original commissioned design and seed unchanged throughout clearing");
       if(!o.get("state").getAsString().equals("clear"))return;
@@ -456,8 +462,11 @@ public class ClearingSourceGameTests implements FabricGameTest {
       var cold=net.minecraft.nbt.NbtIo.readCompressed(GraveDisk.dimension(w).resolve("data/living_villages.dat"),NbtSizeTracker.ofUnlimitedBytes()).getCompound("data");
       var restored=SettlementState.read(cold,w.getRegistryManager());boolean found=false;for(var value:restored.towns){var t=value.getAsJsonObject();if(t.get("id").equals(town.get("id"))){found=true;c.assertEquals(t.getAsJsonObject("job").get("template"),design,"Actual forced native town retains original commissioned template");}}
       c.assertTrue(found,"Actual native settlement file contains the registered commissioned town");
-      done[0]=true;ClearingFixtureJobs.cleanup(w,town,miner,logger);c.complete();
-    }catch(ClearingHarvest.Wait loading){}catch(Exception|Error ex){done[0]=true;throw ClearingFixtureJobs.failed(w,town,ex,miner,logger);}});
+      done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,miner,logger);}finally{chunks.close();}c.complete();
+    }catch(ClearingHarvest.Wait loading){}catch(Exception|Error ex){done[0]=true;
+      LivingVillages.LOGGER.error("LV_CLEARING_ORDER_FAILURE clearing={} miner={} logger={} treeLoaded={} treeTicketed={} loggerTicking={}",o,miner.getPos(),logger.getPos(),w.isChunkLoaded(trunk),w.getForcedChunks().contains(new ChunkPos(trunk).toLong()),w.shouldTickEntity(logger.getBlockPos()));
+      try{throw ClearingFixtureJobs.failed(w,town,ex,miner,logger);}finally{chunks.close();}}});
+    }catch(Exception|Error failure){try{throw ClearingFixtureJobs.failed(w,town,failure,miner,logger);}finally{chunks.close();}}
   }
 
 
