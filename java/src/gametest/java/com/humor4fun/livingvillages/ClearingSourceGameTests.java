@@ -368,6 +368,10 @@ public class ClearingSourceGameTests implements FabricGameTest {
       c.assertTrue(++turns[0]<400,"Bounded same-live reconciliation fixture");
       if(!injected[0]) {
         try{fault.step(id,false,false);}catch(ClearingHarvest.Wait loading){return;}catch(java.io.IOException ex){c.assertTrue(injected[0],"Actual private native boundary failed");
+          var accepted=GraveDisk.chunk(w,new ChunkPos(participant),false);
+          boolean acceptedProof=sourceFault?ClearingAfterimage.escrow(accepted).contains(id):accepted.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0");
+          LivingVillages.LOGGER.info("LV_CLEARING_LIVE_BINDING sourceFault={} source={} output={} participantChunk={} foreignChunk={} acceptedProof={}",sourceFault,at,output,new ChunkPos(participant),new ChunkPos(foreign),acceptedProof);
+          c.assertTrue(acceptedProof,"Injected forced native boundary already retains the exact participant receipt before ordinary save");
           w.setBlockState(foreign,Blocks.GLASS.getDefaultState());NativeStoreCustody.persist(w,foreign);var cold=GraveDisk.chunk(w,new ChunkPos(foreign),false);
           if(sourceFault)c.assertTrue(ClearingAfterimage.escrow(cold).contains(id),"Ordinary native save preserves accepted private source escrow");
           else c.assertTrue(cold.getCompound(AttachmentTarget.NBT_ATTACHMENT_KEY).getCompound(ClearingStoreAdmission.ID).contains(id+":0"),"Ordinary native save preserves private collector credit");
