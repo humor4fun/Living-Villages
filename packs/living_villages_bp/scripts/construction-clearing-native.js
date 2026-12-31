@@ -1,6 +1,17 @@
 // Native first-path producer. Production stays closed; uncertain recovery never replays.
 import {canonical} from './construction-clearing.js';
 export const BEDROCK_CLEARING_VERIFIED=false;
+// Stable 2.9 does not expose Block.isSolid. Admit only inspected full cubes;
+// unknown, partial, falling, wet and inventory-bearing supports wait safely.
+const standingFloors=new Set(['stone','granite','diorite','andesite','deepslate','tuff','calcite','dirt','coarse_dirt','rooted_dirt','grass_block','podzol','mycelium','oak_log'].map(s=>'minecraft:'+s));
+export function clearingStanding(actor,read,target){
+ const p=actor.location;if(!p||![p.x,p.y,p.z].every(Number.isFinite))return false;
+ const feet={x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)},floor={...feet,y:feet.y-1};
+ const below=read(floor),body=read(feet),head=read({...feet,y:feet.y+1});
+ const states=below?.states??below?.permutation?.getAllStates()??{};
+ return !!(below&&standingFloors.has(below.typeId)&&!below.hasInventory&&!below.getComponent?.('minecraft:inventory')&&!below.waterlogged&&!below.isWaterlogged&&!below.liquid&&!below.isLiquid&&!states.waterlogged&&body?.typeId==='minecraft:air'&&head?.typeId==='minecraft:air'&&(!target||target.x!==floor.x||target.y!==floor.y||target.z!==floor.z));
+}
+
 export const clearingItem=item=>item?canonical({type:item.typeId,amount:item.amount,name:item.nameTag??null,lore:item.getLore(),damage:item.getComponent('minecraft:durability')?.damage??null,properties:item.maxAmount===1?item.getDynamicPropertyIds().sort().map(k=>[k,item.getDynamicProperty(k)]):null,enchantments:(item.getComponent('minecraft:enchantable')?.getEnchantments()??[]).map(e=>[e.type.id,e.level]).sort()}):null;
 const demand=(ok,why)=>{if(!ok)throw Error(why);};
 const image=b=>canonical({typeId:b.typeId,states:b.permutation.getAllStates()});

@@ -1,6 +1,6 @@
 // Synthetic contracts only. Native source/tool/collector qualification is separate.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createBedrockClearingBackend} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
 import {canonical} from '../packs/living_villages_bp/scripts/construction-clearing.js';
 function fixture(permit=true){
  const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
@@ -17,3 +17,16 @@ test('Default gate remains closed before any native mutation',()=>{const f=fixtu
 test('Real API-shaped path stages once, removes once, wears original slot and moves actual stack',()=>{const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;assert.equal(f.source.typeId,'minecraft:diamond_ore');assert.equal(f.pack.getItem(0).damage,7);assert.equal(b.step(id).settled,true);assert.equal(f.source.typeId,'minecraft:air');assert.equal(f.pack.getItem(0).damage,8);assert.equal(f.store.getItem(0).typeId,'minecraft:diamond');assert.equal(f.state.calls,1);assert.equal(b.step(id).settled,true);assert.equal(f.state.calls,1);assert.equal(f.create().step(id).settled,false);});
 test('Foreign source, absent worker and missing staged loot quarantine without overwrite or replay',()=>{for(const change of [f=>f.source.typeId='minecraft:glass',f=>f.actor.isValid=false,f=>f.pack.setItem(1,undefined)]){const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;change(f);assert.equal(b.step(id).settled,false);assert.equal(f.state.calls,1);assert.equal(f.pack.getItem(0).damage,7);}});
 test('Full output after staging waits before removal and resumes without reroll',()=>{const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;for(let i=0;i<3;i++)f.store.setItem(i,{typeId:'foreign'});assert.equal(b.step(id).settled,false);assert.equal(f.source.typeId,'minecraft:diamond_ore');f.store.setItem(2,undefined);assert.equal(b.step(id).settled,true);assert.equal(f.state.calls,1);});
+
+test('Stable native support uses actual feet and explicit full cubes without isSolid',()=>{
+ const actor={location:{x:9.5,y:300,z:9.5}},target={x:8,y:300,z:8};
+ let floor={typeId:'minecraft:stone',permutation:{getAllStates:()=>({})}},head={typeId:'minecraft:air'};
+ const read=p=>p.x!==9||p.z!==9?undefined:p.y===299?floor:p.y===300?{typeId:'minecraft:air'}:p.y===301?head:undefined;
+ assert.equal(clearingStanding(actor,read,target),true);
+ assert.equal(clearingStanding(actor,read,{x:9,y:299,z:9}),false);
+ for(const bad of [{typeId:'minecraft:stone_slab'},{typeId:'minecraft:sand'},{typeId:'minecraft:stone',isWaterlogged:true},{typeId:'minecraft:stone',hasInventory:true}]){
+  floor=bad;assert.equal(clearingStanding(actor,read,target),false);
+ }
+ floor={typeId:'minecraft:dirt',states:{}};head=undefined;assert.equal(clearingStanding(actor,read,target),false);
+ head={typeId:'minecraft:air'};actor.location={x:10.5,y:300,z:9.5};assert.equal(clearingStanding(actor,read,target),false);
+});

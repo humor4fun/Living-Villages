@@ -1,6 +1,6 @@
 // Native module first-path qualification only; never activates production controls.
 import {world,system,ItemStack} from '@minecraft/server';
-import {createBedrockClearingBackend,clearingItem} from './construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingItem,clearingStanding} from './construction-clearing-native.js';
 import {canonical} from './construction-clearing.js';
 import {inspectTree} from './trees.js';
 import {waitForBlocks} from './fixture-blocks.js';
@@ -10,7 +10,7 @@ const observe=c=>Array.from({length:c.size},(_,n)=>clearingItem(c.getItem(n)));
 export async function run(probe){
  const d=world.getDimension('overworld'),block=p=>d.getBlock(p);
  const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),permit:()=>true,
-  authorize(o,c,a){need(a.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Wrong real worker');need([ORE,ROOT].some(p=>canonical(p)===canonical(c.at)),'Unapproved face');need(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)<3.2,'Worker moved out of real reach');need(block({x:9,y:299,z:9}).isSolid,'Worker support lost');}});
+  authorize(o,c,a){need(a.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Wrong real worker');need([ORE,ROOT].some(p=>canonical(p)===canonical(c.at)),'Unapproved face');need(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)<3.2,'Worker moved out of real reach');need(clearingStanding(a,block,c.at),'Worker support lost: '+JSON.stringify({worker:a.location,target:c.at,floor:block({x:Math.floor(a.location.x),y:Math.floor(a.location.y)-1,z:Math.floor(a.location.z)})?.typeId}));}});
  if(probe.phase==='initial')await probe.case('clearing_live_two_faces',async()=>{
   need(world.getDynamicProperty(KEY)===undefined,'Foreign checkpoint');d.runCommand('tickingarea add circle 8 300 8 2 lv_clear_live true');
   const places=[];for(let x=7;x<=12;x++)for(let z=7;z<=12;z++)places.push({x,y:300,z});await waitForBlocks(d,places,pause);
@@ -23,6 +23,7 @@ export async function run(probe){
   for(const [slot,type]of [[0,'diamond_pickaxe'],[1,'diamond_axe']]){const tool=new ItemStack('minecraft:'+type);tool.nameTag='Original native '+type;tool.setLore([probe.identity.probe_uuid]);tool.setDynamicProperty('lv_probe:tool',probe.identity.probe_uuid+':'+slot);tool.getComponent('minecraft:durability').damage=7;pack.setItem(slot,tool);}
   const service=backend(),ids=[];
   for(const [n,at,tool,kind]of [[0,ORE,'pickaxe','terrain'],[1,ROOT,'axe','tree']]){
+   a.teleport(a.location,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});
    const o={id:probe.identity.probe_uuid,batch:0,cursor:n,staff:a.id},cell={at,before:canonical({typeId:block(at).typeId,states:block(at).permutation.getAllStates()}),tool,kind};const op=service.begin(o,cell);ids.push(op.id);const result=service.step(op.id);need(result.settled,'Real harvest did not settle: '+result.reason);need(block(at).isAir,'Approved real source retained');
   }
   need(pack.getItem(0).getComponent('minecraft:durability').damage===8&&pack.getItem(1).getComponent('minecraft:durability').damage===8,'One actual slot use per native tool');

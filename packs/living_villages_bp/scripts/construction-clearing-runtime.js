@@ -1,4 +1,4 @@
-import {createBedrockClearingBackend} from './construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding} from './construction-clearing-native.js';
 import {inspectTree,TREE_LOGS} from './trees.js';
 import {canonical,clearingBinding,newClearing,approveClearing,cancelClearing,clearingStep,validateClearing,CLEARING_LIMIT} from './construction-clearing.js';
 
@@ -49,7 +49,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
  const villages=new Map();
  const native=createBedrockClearingBackend({world,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
   output(o,a){for(const at of getStores(villages.get(o.village))){if(Math.hypot(a.location.x-at.x,a.location.y-at.y,a.location.z-at.z)>8)continue;const container=world.getDimension('overworld').getBlock(at)?.getComponent('minecraft:inventory')?.container;if(container)return {container,at};}throw Error('Load the original registered reachable native output');},
-  authorize(o,c,a){const v=villages.get(o.village),role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role)||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!read({...feet,y:feet.y-1})?.isSolid||!read(feet)?.isAir||!read({...feet,y:feet.y+1})?.isAir||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
+  authorize(o,c,a){const v=villages.get(o.village),role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role)||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
  const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
  function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
  function check(v,o,plan,site){
@@ -90,7 +90,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
      if(!r||r.role!==role||!actor?.isValid)throw Error(`Assign a living loaded ${role}; current staff is absent or reassigned`);
      if(actor.dimension?.id!=='minecraft:overworld'||Math.hypot(actor.location.x-cell.at.x,actor.location.y-cell.at.y,actor.location.z-cell.at.z)>3.2)throw Error('Worker must reach the loaded clearing face by a safe walking route');
      const feet={x:Math.floor(actor.location.x),y:Math.floor(actor.location.y),z:Math.floor(actor.location.z)};
-     if(!read({...feet,y:feet.y-1})?.isSolid||!read(feet)?.isAir||!read({...feet,y:feet.y+1})?.isAir)throw Error('Provide a supported standing space and two blocks of headroom');
+     if(!clearingStanding(actor,read,cell.at))throw Error('Provide a supported standing space and two blocks of headroom');
      const current=read(cell.at);
      if(!current||canonical({typeId:current.typeId,states:current.states??{}})!==cell.before||protectedAt(cell.at,v)||placedAt(cell.at))throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits');
      const pack=actor.getComponent('minecraft:inventory')?.container;
