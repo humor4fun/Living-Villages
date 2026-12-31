@@ -20,11 +20,12 @@ queues applicable code reviews. Avoid duplicating the same gate on every host.
 - Run a changed Node test with `node --test tests/example.test.js` using its
   repository path. Use the affected Java unit task for Java code, and a matching
   native fixture for server behavior. Use release-tool fixtures for CI changes.
-- On PRs and pushes to main, `verify.yml` runs one Ubuntu job. Changed test
-  files run directly. Source changes select the applicable source, fixture and
-  Java unit checks. A mixed diff runs its selected checks serially, stopping
-  on the first error. Optional inputs on **Run workflow** select one OS and
-  scope. Choose `native` there when investigating actual server behavior.
+- On PRs and pushes to main, `verify.yml` runs a single suite on one Ubuntu
+  runner. When both Bedrock (Node/source) and Java (Gradle) are selected,
+  separate Ubuntu runners test the same checkout in parallel. A failed job
+  cancels its peer. Only a complete pass can narrow the next PR edit.
+  Workflow fixtures run once alongside source checks when split. **Run workflow**
+  lets you target one OS and scope. Choose `native` for server behavior.
 - Record exact source and scope. Report skipped and untested hosts honestly.
   The manager reviews the scoped result once per candidate and requests
   additional checks only for uncovered behavior, conflicts or release gates.
