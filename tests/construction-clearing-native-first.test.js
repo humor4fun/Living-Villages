@@ -1,0 +1,19 @@
+// Synthetic contracts only. Native source/tool/collector qualification is separate.
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createBedrockClearingBackend} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
+import {canonical} from '../packs/living_villages_bp/scripts/construction-clearing.js';
+function fixture(permit=true){
+ const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
+ const item=(type,damage=0)=>({typeId:type,amount:1,nameTag:type,getLore:()=>[],clone(){return item(type,this.damage);},damage,getComponent(k){if(k==='minecraft:durability'){const i=this;return {get damage(){return i.damage;},set damage(n){i.damage=n;},maxDurability:10,getDamageChance:()=>100};}}});
+ const inv=()=>({isValid:true,size:3,slots:[],getItem(n){return this.slots[n];},setItem(n,i){this.slots[n]=i;},moveItem(n,k,to){to.slots[k]=this.slots[n];this.slots[n]=undefined;}});
+ const pack=inv(),store=inv();pack.setItem(0,item('minecraft:diamond_pickaxe',7));
+ const source={location:at,typeId:'minecraft:diamond_ore',permutation:{getAllStates:()=>({})},getComponent:()=>undefined,setType(t){this.typeId=t;}};
+ const actor={id:'native-worker',isValid:true,dimension:{id:'minecraft:overworld',getBlockFromRay:()=>({block:source})},getHeadLocation:()=>({x:1,y:2,z:0}),getComponent:k=>k==='minecraft:health'?{currentValue:20}:{container:pack}};
+ const world={getDynamicProperty:k=>state.dp.get(k),setDynamicProperty:(k,v)=>state.dp.set(k,v),getLootTableManager:()=>({generateLootFromBlock(){state.calls++;return [item('minecraft:diamond')];}})};
+ const create=()=>createBedrockClearingBackend({world,entity:()=>actor,block:()=>source,output:()=>({container:store,at}),authorize:()=>{},permit:()=>permit,random:()=>0});
+ const order={id:'00000000-0000-4000-8000-000000000024',cursor:0,staff:actor.id},cell={at,kind:'terrain',tool:'pickaxe',before:canonical({typeId:source.typeId,states:{}})};return {state,pack,store,source,actor,create,order,cell};
+}
+test('Default gate remains closed before any native mutation',()=>{const f=fixture(false);assert.throws(()=>f.create().begin(f.order,f.cell));assert.equal(f.state.calls,0);assert.equal(f.state.dp.size,0);});
+test('Real API-shaped path stages once, removes once, wears original slot and moves actual stack',()=>{const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;assert.equal(f.source.typeId,'minecraft:diamond_ore');assert.equal(f.pack.getItem(0).damage,7);assert.equal(b.step(id).settled,true);assert.equal(f.source.typeId,'minecraft:air');assert.equal(f.pack.getItem(0).damage,8);assert.equal(f.store.getItem(0).typeId,'minecraft:diamond');assert.equal(f.state.calls,1);assert.equal(b.step(id).settled,true);assert.equal(f.state.calls,1);assert.equal(f.create().step(id).settled,false);});
+test('Foreign source, absent worker and missing staged loot quarantine without overwrite or replay',()=>{for(const change of [f=>f.source.typeId='minecraft:glass',f=>f.actor.isValid=false,f=>f.pack.setItem(1,undefined)]){const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;change(f);assert.equal(b.step(id).settled,false);assert.equal(f.state.calls,1);assert.equal(f.pack.getItem(0).damage,7);}});
+test('Full output after staging waits before removal and resumes without reroll',()=>{const f=fixture(),b=f.create(),id=b.begin(f.order,f.cell).id;for(let i=0;i<3;i++)f.store.setItem(i,{typeId:'foreign'});assert.equal(b.step(id).settled,false);assert.equal(f.source.typeId,'minecraft:diamond_ore');f.store.setItem(2,undefined);assert.equal(b.step(id).settled,true);assert.equal(f.state.calls,1);});
