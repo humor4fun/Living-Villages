@@ -1,4 +1,4 @@
-"""Pick one fail-fast development run. Release qualification stays in verify.yml."""
+"""Select focused development checks by edition. Release qualification stays in verify.yml."""
 from __future__ import annotations
 
 import argparse
@@ -108,9 +108,21 @@ def select(paths, scope="auto"):
     return checks
 
 
+def edition_commands(commands, edition):
+    """Keep fixture checks with source checks, and preserve the exact Gradle filters."""
+    if edition == "java":
+        selected = [cmd for cmd in commands if cmd[:2] == GRADLE]
+    else:
+        selected = [cmd for cmd in commands if cmd[:2] != GRADLE]
+    if not selected:
+        raise ValueError(f"No checks selected for {edition}")
+    return selected
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("phase", choices=["plan", "run"])
+    parser.add_argument("--edition", choices=["bedrock", "java"])
     args = parser.parse_args()
     scope = os.environ.get("SCOPE", "auto")
     files = []
@@ -119,15 +131,22 @@ def main():
                            os.getenv("PR_BEFORE", ""), os.getenv("PR_VERIFIED", ""))
     commands = select(files, scope)
     if args.phase == "plan":
+        java = any(job[:2] == GRADLE for job in commands)
+        node = any(job[0] in {"node", "npm"} for job in commands)
+        # An explicitly selected Windows or macOS runner keeps the entire plan.
+        split = java and node and os.getenv("RUNNER_OS") == "Linux"
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
             for flag, enabled in [
-                ("java", any(job[:2] == GRADLE for job in commands)),
-                ("node", any(job[0] in {"node", "npm"} for job in commands)),
+                ("java", java),
+                ("node", node),
                 ("workflows", WORKFLOW_TESTS in commands),
+                ("split", split),
             ]:
                 print(f"{flag}={str(enabled).lower()}", file=outputs)
         print(f"Selected {len(commands)} check(s) for {len(files)} changed paths ({scope}).")
         return
+    if args.edition:
+        commands = edition_commands(commands, args.edition)
     for argv in commands:
         print("Running", repr(argv), flush=True)
         if os.name == "nt":

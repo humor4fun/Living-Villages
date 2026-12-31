@@ -66,7 +66,8 @@ class WorkflowGraphTests(unittest.TestCase):
                         self.assertEqual(step['with']['ref'], '${{ needs.resolve.outputs.commit }}')
 
     def test_pr_receipt_is_lookup_only_and_bound_to_the_same_pr_and_base(self):
-        dev = workflow('verify.yml')['jobs']['development']
+        jobs = workflow('verify.yml')['jobs']
+        dev = jobs['development']
         steps = dev['steps']
         lookup = next(s for s in steps if s.get('id') == 'previous')
         publish = next(s for s in steps if s.get('uses') == 'actions/cache/save@v4')
@@ -79,6 +80,7 @@ class WorkflowGraphTests(unittest.TestCase):
             self.assertIn("env.SCOPE == 'auto'", step['if'])
             self.assertIn('!inputs.ref', step['if'])
         self.assertIn('success()', publish['if'])
+        self.assertIn("steps.plan.outputs.split != 'true'", publish['if'])
         self.assertIn('pull_request', publish['if'])
         self.assertEqual(steps[-1], publish)
         self.assertEqual(lookup['with']['path'], publish['with']['path'])
@@ -91,7 +93,17 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertEqual([step['env']['PR_VERIFIED'] for step in steps if 'tools/workflow/development.py' in step.get('run', '')],
                          ['${{ steps.previous.outputs.cache-hit }}'] * 2)
 
-    def test_development_uses_one_targeted_runner_without_release_artifacts(self):
+        # A matrix child must never grant credit for its sibling's work.
+        self.assertFalse(any(s.get('uses') == 'actions/cache/save@v4' for s in jobs['editions']['steps']))
+        receipt = jobs['receipt']
+        self.assertEqual(set(receipt['needs']), {'development', 'editions'})
+        for gate in ('success()', "needs.editions.result == 'success'",
+                     "github.event_name == 'pull_request'", '!inputs.ref'):
+            self.assertIn(gate, receipt['if'])
+        save = next(s for s in receipt['steps'] if s.get('uses') == 'actions/cache/save@v4')
+        self.assertEqual(save['with'], publish['with'])
+
+    def test_single_edition_runs_inline_without_release_artifacts(self):
         verify = workflow('verify.yml')
         jobs = verify['jobs']
         for event in ('workflow_call', 'workflow_dispatch'):
@@ -106,15 +118,35 @@ class WorkflowGraphTests(unittest.TestCase):
         self.assertEqual(dev['runs-on'], "${{ inputs.dev_os || 'ubuntu-latest' }}")
         self.assertEqual(verify['on']['workflow_dispatch']['inputs']['dev_os']['options'],
                          ['ubuntu-latest', 'macos-latest', 'windows-latest'])
-        self.assertEqual([s['run'] for s in dev['steps'] if 'run' in s and 'if' not in s],
-                         ['python tools/workflow/development.py plan',
-                          'python tools/workflow/development.py run'])
+        self.assertEqual(dev['outputs']['split'], '${{ steps.plan.outputs.split }}')
+        plan = next(s for s in dev['steps'] if s.get('id') == 'plan')
+        self.assertEqual(plan['run'], 'python tools/workflow/development.py plan')
+        inline = next(s for s in dev['steps'] if s.get('run') == 'python tools/workflow/development.py run')
+        self.assertEqual(inline['if'], "steps.plan.outputs.split != 'true'")
         self.assertFalse(any('artifact@' in s.get('uses', '') for s in dev['steps']))
         self.assertTrue(enabled(dev['if']))
         self.assertFalse(enabled(dev['if'], full=True))
         for name in ('bedrock', 'java', 'guide'):
             self.assertFalse(enabled(jobs[name]['if']))
             self.assertTrue(enabled(jobs[name]['if'], full=True, guide='success'))
+
+    def test_mixed_editions_run_concurrently_and_cancel_the_peer_on_failure(self):
+        jobs = workflow('verify.yml')['jobs']
+        mixed = jobs['editions']
+        self.assertEqual(mixed['needs'], 'development')
+        self.assertIn("needs.development.outputs.split == 'true'", mixed['if'])
+        self.assertEqual(mixed['runs-on'], 'ubuntu-latest')
+        self.assertEqual(mixed['strategy']['matrix'], {'edition': ['bedrock', 'java']})
+        self.assertEqual(mixed['strategy']['fail-fast'], 'true')
+        self.assertNotIn('continue-on-error', mixed)
+        self.assertNotIn('max-parallel', mixed['strategy'])
+        self.assertEqual(jobs['development']['outputs']['verified'], '${{ steps.previous.outputs.cache-hit }}')
+        self.assertEqual(mixed['env']['PR_VERIFIED'], '${{ needs.development.outputs.verified }}')
+        checkout = next(s for s in mixed['steps'] if s.get('uses', '').startswith('actions/checkout@'))
+        self.assertEqual(checkout['with'], jobs['development']['steps'][0]['with'])
+        run = next(s for s in mixed['steps'] if '--edition' in s.get('run', ''))
+        self.assertEqual(run['run'], 'python tools/workflow/development.py run --edition ${{ matrix.edition }}')
+        self.assertNotIn('continue-on-error', run)
 
     def test_development_and_release_java_do_not_wait_for_the_guide(self):
         jobs = workflow('verify.yml')['jobs']

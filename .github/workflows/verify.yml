@@ -42,6 +42,10 @@ jobs:
     if: ${{ inputs.full_artifacts != true }}
     runs-on: ${{ inputs.dev_os || 'ubuntu-latest' }}
     timeout-minutes: 20
+    outputs:
+      split: ${{ steps.plan.outputs.split }}
+      verified: ${{ steps.previous.outputs.cache-hit }}
+      workflows: ${{ steps.plan.outputs.workflows }}
     env:
       BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
       SCOPE: ${{ inputs.scope || 'auto' }}
@@ -71,25 +75,86 @@ jobs:
           PR_VERIFIED: ${{ steps.previous.outputs.cache-hit }}
         run: python tools/workflow/development.py plan
       - uses: actions/setup-node@v4
-        if: steps.plan.outputs.node == 'true'
+        if: steps.plan.outputs.split != 'true' && steps.plan.outputs.node == 'true'
         with:
           node-version: '22'
       - uses: actions/setup-java@v4
-        if: steps.plan.outputs.java == 'true'
+        if: steps.plan.outputs.split != 'true' && steps.plan.outputs.java == 'true'
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        if: steps.plan.outputs.java == 'true'
+        if: steps.plan.outputs.split != 'true' && steps.plan.outputs.java == 'true'
       - name: Install workflow test parser
-        if: steps.plan.outputs.workflows == 'true'
+        if: steps.plan.outputs.split != 'true' && steps.plan.outputs.workflows == 'true'
         run: python -m pip install -r tools/release/requirements-test.txt
-      - name: Run the selected checks in order
+      - name: Run checks on this runner
+        if: steps.plan.outputs.split != 'true'
         env:
           PR_VERIFIED: ${{ steps.previous.outputs.cache-hit }}
         run: python tools/workflow/development.py run
       - name: Record passing development checks for the next edit
-        if: success() && github.event_name == 'pull_request' && env.SCOPE == 'auto' && !inputs.ref
+        if: success() && steps.plan.outputs.split != 'true' && github.event_name == 'pull_request' && env.SCOPE == 'auto' && !inputs.ref
+        uses: actions/cache/save@v4
+        with:
+          path: .github/workflows/verify.yml
+          key: dev-pass-v1-${{ runner.os }}-${{ github.event.number }}-${{ env.BASE }}-${{ github.event.pull_request.head.sha }}-${{ hashFiles('.github/workflows/verify.yml', 'tools/workflow/development.py') }}
+
+  editions:
+    needs: development
+    if: needs.development.outputs.split == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: true
+      matrix:
+        edition: [bedrock, java]
+    env:
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+      SCOPE: ${{ inputs.scope || 'auto' }}
+      PR_HEAD: ${{ github.event.pull_request.head.sha }}
+      PR_BEFORE: ${{ github.event.before }}
+      PR_VERIFIED: ${{ needs.development.outputs.verified }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 5
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        if: matrix.edition == 'bedrock'
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        if: matrix.edition == 'java'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        if: matrix.edition == 'java'
+      - name: Install workflow test parser
+        if: matrix.edition == 'bedrock' && needs.development.outputs.workflows == 'true'
+        run: python -m pip install -r tools/release/requirements-test.txt
+      - name: Run selected ${{ matrix.edition }} checks
+        run: python tools/workflow/development.py run --edition ${{ matrix.edition }}
+
+  # A single surviving matrix leg must never certify a partial run.
+  receipt:
+    needs: [development, editions]
+    if: success() && needs.editions.result == 'success' && github.event_name == 'pull_request' && !inputs.ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Record both passing editions for the next edit
         uses: actions/cache/save@v4
         with:
           path: .github/workflows/verify.yml
