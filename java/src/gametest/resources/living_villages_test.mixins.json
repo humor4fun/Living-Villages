@@ -2,6 +2,12 @@
   "required": true,
   "package": "com.humor4fun.livingvillages.testmixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["BaselineTestServerMixin", "NativeTestFailureMixin"],
-  "injectors": {"defaultRequire": 1}
+  "mixins": [
+    "BaselineTestServerMixin",
+    "NativeTestFailureMixin",
+    "ClearingLiveGateMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

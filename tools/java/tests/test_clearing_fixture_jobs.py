@@ -47,6 +47,7 @@ SITES = {
     ('ClearingApproachGameTests.java', 'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore'): (21, 3, 1),
     ('ClearingApproachGameTests.java', 'explicitManualUnpaidResurveyClearsStaleGateKeepsSeedSuppliesAndRefusesPaidOrActiveOrders'): (1, 2, 1),
     ('ClearingSourceGameTests.java', 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign'): (3, 4, 6),
+    ('ClearingSourceGameTests.java', 'normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre'): (3, 2, 2),
     ('ClearingSourceGameTests.java', 'largeFinalPlotScanRestartsAfterAnAlreadyInspectedNativeCellChanges'): (130, 2, 1),
     ('ClearingSupportGameTests.java', 'run'): None,  # Declared real cottage-parlor bounds, independently checked by its layout guard.
 }
@@ -139,6 +140,24 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertEqual([tuple(n+o for n,o in zip(at,origin)) for at in shifted], tree)
         source = body(self.sources['ClearingSourceGameTests.java'], 'frozenOrderUsesBothCrewsRetainsTreeAttachmentsAndResumesOnlyOriginalDesign')
         self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
+        live_order=body(self.sources['ClearingSourceGameTests.java'],'normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre')
+        for token in ['ClearingOrders.review(player,town)','ClearingOrders.approve(player,town,worker.getUuid())','ClearingOrders.cancel(player,town)',
+                      'permit[0].close()','store.setStack(25,ItemStack.EMPTY)','GraveDisk.chunk(w,worker.getChunkPos(),true)','worn.setDamage(13)']:
+            self.assertIn(token,live_order)
+        self.assertNotIn('stepNative(',live_order)
+        self.assertNotIn('new ClearingHarvest(',live_order)
+        self.assertNotIn('ClearingStoreAdmission.admit(',live_order)
+        orders=(ROOT/'java/src/main/java/com/humor4fun/livingvillages/ClearingOrders.java').read_text()
+        self.assertIn('return ClearingHarvest.VERIFIED;',orders)
+        self.assertIn('boolean allowBegin=enabled(w,town)',orders)
+        permit=(FIXTURES/'ClearingLivePermit.java').read_text()
+        self.assertIn('new IdentityHashMap<>()',permit)
+        self.assertIn('set.remove(town)',permit)
+        mixin=(FIXTURES/'testmixin/ClearingLiveGateMixin.java').read_text()
+        self.assertIn('ClearingLivePermit.matches(world,town)',mixin)
+        self.assertNotIn('ClearingLiveGateMixin',(ROOT/'java/src/main/resources/living_villages.mixins.json').read_text())
+        self.assertIn('ClearingLiveGateMixin',(ROOT/'java/src/gametest/resources/living_villages_test.mixins.json').read_text())
+
         for method in ['privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
                        'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage']:
             witness=body(self.sources['ClearingSourceGameTests.java'],method)
@@ -202,6 +221,10 @@ class FixtureJobsTests(unittest.TestCase):
                 if method == 'nativeUndergroundFrontierWalksPastBuriedCursorAndReturnsHarvestToDistantStore':
                     self.assertIn('done[0]=true;try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{tickets.close();}', text)
                 else:require_order_failure_cleanup(text)
+            elif method == 'normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre':
+                self.assertIn('done[0]=true;if(permit[0]!=null)permit[0].close()',text)
+                self.assertIn('ClearingFixtureJobs.failed(w,town,ex,worker)',text)
+                self.assertIn('finally{chunks.close();}',text)
             elif method == 'run':
                 self.assertIn('done[0]=true;ClearingFixtureJobs.cleanup(w,town,worker);',text)
                 self.assertIn('done[0]=true;var failure=ClearingFixtureJobs.failed(w,town,ex,worker);',text)

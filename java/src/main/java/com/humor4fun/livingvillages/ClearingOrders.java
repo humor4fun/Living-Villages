@@ -222,6 +222,10 @@ final class ClearingOrders {
 
   static BlockPos pos(JsonObject p) { return new BlockPos(p.get("x").getAsInt(), p.get("y").getAsInt(), p.get("z").getAsInt()); }
 
+  // The shipped gate has no setter, environment switch or saved activation state.
+  // Native tests intercept this method only in the separate GameTest source set.
+  static boolean enabled(ServerWorld w,JsonObject town){return ClearingHarvest.VERIFIED;}
+
   static void step(ServerWorld w, JsonObject town) {
     var o = require(town.getAsJsonObject("clearing"));
     if (Set.of("cancelled", "clear").contains(o.get("state").getAsString())) {
@@ -231,8 +235,9 @@ final class ClearingOrders {
       if(!active)return; // A stale terminal JSON projection cannot strand an accepted native op.
     }
     // Existing native authority reconciles even when design, staff or JSON changed.
-    if (!o.get("operation").isJsonNull() || JOURNALS.containsKey(w) || ClearingHarvest.VERIFIED) {
-      try { if (stepNative(w, town, o, ClearingHarvest.VERIFIED)) return; }
+    boolean allowBegin=enabled(w,town);
+    if (!o.get("operation").isJsonNull() || JOURNALS.containsKey(w) || allowBegin) {
+      try { if (stepNative(w, town, o, allowBegin)) return; }
       catch (IOException ex) { o.addProperty("state", "pending"); o.addProperty("reason", ex.getMessage()); SettlementState.get(w).checkpoint(w); return; }
     }
     if (!binding(town).equals(o.get("binding").getAsString())) { o.addProperty("state", "pending"); o.addProperty("reason", "Commissioned design/survey changed; cancel this order before reviewing the current plot"); SettlementState.get(w).checkpoint(w); return; }

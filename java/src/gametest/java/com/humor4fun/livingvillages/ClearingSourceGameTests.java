@@ -485,6 +485,51 @@ public class ClearingSourceGameTests implements FabricGameTest {
   }
 
 
+  @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-live-approved",tickLimit=4000)
+  public void normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre(TestContext c)throws Exception {
+    var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var output=source.east(2);var foreign=source.south(2);
+    var town=new com.google.gson.JsonObject();var worker=VillageEntities.WORKER.create(w);var chunks=new ClearingFixtureJobs.Chunks(w,source,output,foreign);
+    ClearingLivePermit[] permit={null};var player=c.createMockPlayer(GameMode.SURVIVAL);
+    try{
+      for(int x=-1;x<=3;x++)for(int z=-1;z<=2;z++){var feet=source.add(x,0,z);w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());for(int y=0;y<=2;y++)w.setBlockState(feet.up(y),Blocks.AIR.getDefaultState());}
+      w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());fixtureNatural(w,source);w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(foreign,Blocks.GLASS.getDefaultState());
+      var store=(Inventory)w.getBlockEntity(output);for(int n=0;n<store.size();n++)store.setStack(n,new ItemStack(Items.COBBLESTONE,64));
+      town.addProperty("id",UUID.randomUUID().toString());town.addProperty("x",source.getX());town.addProperty("y",source.getY());town.addProperty("z",source.getZ());town.addProperty("name","Private approved clearing");
+      town.add("stores",new com.google.gson.JsonArray());town.getAsJsonArray("stores").add(output.asLong());
+      var job=new com.google.gson.JsonObject();job.addProperty("phase","funding");job.addProperty("layoutSeed",971);job.addProperty("clearingRequired",true);job.addProperty("x",source.getX()-1);job.addProperty("y",source.getY()-1);job.addProperty("z",source.getZ()-1);job.add("palette",new com.google.gson.JsonObject());
+      var template=new com.google.gson.JsonObject();template.addProperty("width",3);template.addProperty("height",2);template.addProperty("depth",2);
+      template.add("blocks",com.google.gson.JsonParser.parseString("[[1,1,1,0]]"));job.add("template",template);job.add("before",com.google.gson.JsonParser.parseString("[0]"));job.add("beforePalette",com.google.gson.JsonParser.parseString("[\"minecraft:diamond_ore\"]"));town.add("job",job);
+      var design=template.deepCopy();worker.role("miner");worker.membership(town);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.setAiDisabled(false);w.spawnEntity(worker);
+      var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(12);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Live approved original"));worker.pack().setStack(0,exact.copy());
+      ClearingFixtureJobs.publish(c,town,worker);town.addProperty("paused",false);
+      c.assertFalse(ClearingOrders.enabled(w,town),"Production closed before private permit");permit[0]=ClearingLivePermit.open(w,town);
+      c.assertTrue(ClearingOrders.enabled(w,town),"Only this exact fixture town enabled");c.assertFalse(ClearingOrders.enabled(w,town.deepCopy()),"Copied/foreign registration cannot borrow activation");
+      ClearingOrders.review(player,town);boolean[] done={false},approved={false},cancelled={false},released={false};int[] turns={0},packedTicks={0};
+      c.runAtEveryTick(()->{if(done[0])return;try{
+        c.assertTrue(++turns[0]<3800,"Bounded normal-tick approved clearing");var o=town.getAsJsonObject("clearing");
+        c.assertTrue(template.equals(design)&&job.get("layoutSeed").getAsInt()==971,"Original commissioned design unchanged");
+        if(!o.get("reviewComplete").getAsBoolean())return;
+        if(!approved[0]){ClearingOrders.approve(player,town,worker.getUuid());approved[0]=true;return;}
+        if(!released[0]){
+          c.assertTrue(w.getBlockState(source).isOf(Blocks.DIAMOND_ORE)&&ItemStack.areEqual(exact,worker.pack().getStack(0)),"Packed storage never spends native tool or terrain");
+          for(int n=0;n<store.size();n++)c.assertTrue(store.getStack(n).isOf(Items.COBBLESTONE)&&store.getStack(n).getCount()==64,"Real packed inventory preserved");
+          if(!cancelled[0]){if(++packedTicks[0]<100)return;ClearingOrders.cancel(player,town);cancelled[0]=true;return;}
+          if(ClearingOrders.hasNativeObligations(w,town))return;
+          store.setStack(25,ItemStack.EMPTY);store.setStack(26,ItemStack.EMPTY);released[0]=true;approved[0]=false;ClearingOrders.review(player,town);return;
+        }
+        if(!o.get("state").getAsString().equals("clear"))return;
+        town.addProperty("paused",true);
+        c.assertTrue(w.getBlockState(source).isAir()&&!job.has("clearingRequired"),"Normal world scheduler releases construction only after physical clearing");
+        var physical=GraveDisk.chunk(w,new ChunkPos(output),false);var saved=inventory(c,output,physical);int diamonds=0;for(int n=0;n<saved.size();n++)if(saved.getStack(n).isOf(Items.DIAMOND))diamonds+=saved.getStack(n).getCount();c.assertEquals(diamonds,1,"One actual native diamond in forced storage");
+        for(int n=0;n<25;n++)c.assertTrue(saved.getStack(n).isOf(Items.COBBLESTONE)&&saved.getStack(n).getCount()==64,"Foreign packed slots unchanged");
+        var worn=exact.copy();worn.setDamage(13);c.assertTrue(ItemStack.areEqual(worn,worker.pack().getStack(0)),"Exact real tool returned with one native use");
+        var entity=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());var pack=new net.minecraft.inventory.SimpleInventory(18);FactionCustody.restore(pack,entity.getCompound("living_villages:pack"),w.getRegistryManager());c.assertTrue(ItemStack.areEqual(worn,pack.getStack(0)),"Forced native carrier physically retains worn tool");
+        ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign,NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState()));
+        permit[0].close();c.assertFalse(ClearingOrders.enabled(w,town),"Temporary activation retired");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
+      }catch(Exception|Error ex){done[0]=true;if(permit[0]!=null)permit[0].close();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
+    }catch(Exception|Error ex){if(permit[0]!=null)permit[0].close();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
+  }
+
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-live-source",tickLimit=500)
   public void ordinarySaveAfterPrivateSourceFailureRetainsEscrowAndNewerForeignEditUntilSafeRetry(TestContext c) throws Exception { sameLiveFailure(c,true); }
 
