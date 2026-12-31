@@ -23,7 +23,9 @@ Replace the example with the actual committed package version. The workflow reso
 
 ## Build and artifact contract
 
-`verify.yml` defaults to a single Ubuntu development job. A pull request uses the base-to-merge diff and main uses the prior push tip. Each changed JS test runs directly. Workflow and release-tool changes run Python fixtures. Java changes run Gradle unit tests. Other source changes run `npm run check:source`. If the base is unavailable, source and Java units share the same runner. Use **Run workflow** to select one OS and optionally `java`, `native`, `source` or `workflows`. The first failed command stops the job. Full release matrices and uploads require `full_artifacts: true`.
+`verify.yml` compares a PR's merge commit with its base and a main push with its previous tip. Changed JS tests run directly, other source changes run `npm run check:source`, and Java changes select the affected Gradle tasks. Workflow and release-tool changes run Python fixtures.
+
+Single-edition changes use one Ubuntu runner. When both Node and Gradle checks are selected, including the fallback for a missing base, the planning job hands off to parallel Bedrock and Java jobs on separate Ubuntu runners. Workflow fixtures run once with Bedrock. A failure cancels the peer. A short follow-up job records a mixed PR pass only after both succeed. **Run workflow** supports `java`, `native`, `source` and `workflows` scopes. Explicit macOS and Windows selections run on one host. Release matrices and uploads require `full_artifacts: true`.
 
 An explicit `full_artifacts: true` opt-in is reserved for a future authorized artifact batch. `release.yml` supplies this opt-in at the resolved tag commit. That mode requires the guide, full freshness checks, add-on packaging/capture and Linux/macOS Gradle builds/capture. A failed, skipped or canceled required guide cannot be treated as a successful full-artifact run; release preparation and publication still require successful complete verification. Source-only success cannot publish a release.
 
