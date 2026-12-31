@@ -18,12 +18,23 @@ export async function run(probe){
   block(ORE).setType('minecraft:diamond_ore');block({...ROOT,y:299}).setType('minecraft:dirt');for(let n=0;n<3;n++)block({...ROOT,y:300+n}).setType('minecraft:oak_log');
   for(const [dx,dz]of [[1,0],[-1,0],[0,1],[0,-1]])block({x:ROOT.x+dx,y:302,z:ROOT.z+dz}).setType('minecraft:oak_leaves');
   const scan=inspectTree(p=>{const b=block(p);return b&&{typeId:b.typeId,isAir:b.isAir,states:b.permutation.getAllStates()};},ROOT);let tree;for(;;){const v=scan.next();if(v.done){tree=v.value;break;}await pause();}need(tree,'Native constructed tree must pass real recognition');
-  block(STORE).setType('minecraft:barrel');const store=block(STORE).getComponent('minecraft:inventory').container;need(observe(store).every(x=>x===null),'Occupied store');
+  block(STORE).setType('minecraft:barrel');
+  // Publish the placed collision shapes before the native actor/ray procedure.
+  await pause();await pause();
+  const store=block(STORE).getComponent('minecraft:inventory').container;need(observe(store).every(x=>x===null),'Occupied store');
   const a=d.spawnEntity('minecraft:villager_v2',{x:9.5,y:300,z:9.5});a.setDynamicProperty('lv_probe:worker',probe.identity.probe_uuid);const pack=a.getComponent('minecraft:inventory')?.container;need(pack&&pack.size>=4,'Real living worker native inventory unavailable');
   for(const [slot,type]of [[0,'diamond_pickaxe'],[1,'diamond_axe']]){const tool=new ItemStack('minecraft:'+type);tool.nameTag='Original native '+type;tool.setLore([probe.identity.probe_uuid]);tool.setDynamicProperty('lv_probe:tool',probe.identity.probe_uuid+':'+slot);tool.getComponent('minecraft:durability').damage=7;pack.setItem(slot,tool);}
   const service=backend(),ids=[];
   for(const [n,at,tool,kind]of [[0,ORE,'pickaxe','terrain'],[1,ROOT,'axe','tree']]){
-   a.teleport(a.location,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});
+   // Each face has its own adjacent stone-supported, two-air-block standing cell.
+   // No diagonal cast past the other fixture source, canopy or collector.
+   const pose={x:at.x+1.5,y:at.y,z:at.z+0.5},target={x:at.x+0.5,y:at.y+0.5,z:at.z+0.5};
+   a.teleport(pose,{facingLocation:target});await pause();await pause();
+   need(clearingStanding(a,block,at),'Face-adjacent worker support changed: '+JSON.stringify(a.location));
+   const eye=a.getHeadLocation(),distance=Math.hypot(target.x-eye.x,target.y-eye.y,target.z-eye.z);
+   const direction={x:(target.x-eye.x)/distance,y:(target.y-eye.y)/distance,z:(target.z-eye.z)/distance};
+   const hit=d.getBlockFromRay(eye,direction,{maxDistance:3.5,includeLiquidBlocks:true});
+   need(hit&&canonical(hit.block.location)===canonical(at),'Published private face obstructed: '+JSON.stringify({pose:a.location,eye,target,direction,hit:hit?.block?.location,type:hit?.block?.typeId}));
    const o={id:probe.identity.probe_uuid,batch:0,cursor:n,staff:a.id},cell={at,before:canonical({typeId:block(at).typeId,states:block(at).permutation.getAllStates()}),tool,kind};const op=service.begin(o,cell);ids.push(op.id);const result=service.step(op.id);need(result.settled,'Real harvest did not settle: '+result.reason);need(block(at).isAir,'Approved real source retained');
   }
   need(pack.getItem(0).getComponent('minecraft:durability').damage===8&&pack.getItem(1).getComponent('minecraft:durability').damage===8,'One actual slot use per native tool');
