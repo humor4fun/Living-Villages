@@ -489,7 +489,8 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre(TestContext c)throws Exception {
     var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var output=source.east(2);var foreign=source.south(2);
     var town=new com.google.gson.JsonObject();var worker=VillageEntities.WORKER.create(w);var chunks=new ClearingFixtureJobs.Chunks(w,source,output,foreign);
-    ClearingLivePermit[] permit={null};var player=c.createMockPlayer(GameMode.SURVIVAL);
+    ClearingLivePermit[] permit={null};var player=c.createMockCreativeServerPlayerInWorld();
+    player.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+2.5,0,0);
     try{
       for(int x=-1;x<=3;x++)for(int z=-1;z<=2;z++){var feet=source.add(x,0,z);w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());for(int y=0;y<=2;y++)w.setBlockState(feet.up(y),Blocks.AIR.getDefaultState());}
       w.setBlockState(source,Blocks.DIAMOND_ORE.getDefaultState());fixtureNatural(w,source);w.setBlockState(output,Blocks.BARREL.getDefaultState());w.setBlockState(foreign,Blocks.GLASS.getDefaultState());
@@ -525,9 +526,9 @@ public class ClearingSourceGameTests implements FabricGameTest {
         var worn=exact.copy();worn.setDamage(13);c.assertTrue(ItemStack.areEqual(worn,worker.pack().getStack(0)),"Exact real tool returned with one native use");
         var entity=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());var pack=new net.minecraft.inventory.SimpleInventory(18);FactionCustody.restore(pack,entity.getCompound("living_villages:pack"),w.getRegistryManager());c.assertTrue(ItemStack.areEqual(worn,pack.getStack(0)),"Forced native carrier physically retains worn tool");
         ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign,NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState()));
-        permit[0].close();c.assertFalse(ClearingOrders.enabled(w,town),"Temporary activation retired");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
-      }catch(Exception|Error ex){done[0]=true;if(permit[0]!=null)permit[0].close();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
-    }catch(Exception|Error ex){if(permit[0]!=null)permit[0].close();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
+        permit[0].close();player.discard();c.assertFalse(ClearingOrders.enabled(w,town),"Temporary activation retired");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
+      }catch(Exception|Error ex){done[0]=true;if(permit[0]!=null)permit[0].close();player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
+    }catch(Exception|Error ex){if(permit[0]!=null)permit[0].close();player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-live-source",tickLimit=500)
