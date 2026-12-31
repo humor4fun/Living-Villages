@@ -52,6 +52,48 @@ class DevelopmentChecks(unittest.TestCase):
         self.assertEqual(dev.select(['tests/release/test_workflows.py', 'java/build.gradle']),
                          [dev.WORKFLOW_TESTS, dev.GRADLE + ['test']])
 
+    def test_only_mixed_ubuntu_checks_split(self):
+        java = 'java/src/main/java/Service.java'
+        source = 'packs/behavior/scripts/job.js'
+        for paths, runner, expected in [
+            ([java], 'Linux', 'false'),
+            ([source], 'Linux', 'false'),
+            (['tests/release/test_workflows.py', java], 'Linux', 'false'),
+            (['tests/guidebook-ci.test.js', java], 'Linux', 'true'),
+            ([source, java], 'Linux', 'true'),
+            ([], 'Linux', 'true'),  # Missing base requires both suites.
+            ([source, java], 'Windows', 'false'),
+            ([source, java], 'macOS', 'false'),
+        ]:
+            with self.subTest(paths=paths, runner=runner), tempfile.TemporaryDirectory() as tmp:
+                flags = Path(tmp) / 'flags'
+                with patch.dict(os.environ, SCOPE='auto', RUNNER_OS=runner, GITHUB_OUTPUT=str(flags)), \
+                        patch.object(dev, 'edit_paths', return_value=paths), \
+                        patch('sys.argv', ['development.py', 'plan']):
+                    dev.main()
+                self.assertIn('split=' + expected, flags.read_text().splitlines())
+
+    def test_split_runners_preserve_the_targeted_checks_without_duplication(self):
+        unit = next((dev.ROOT / 'java/src/test/java').rglob('*Test.java'))
+        paths = [unit.relative_to(dev.ROOT).as_posix(), 'tests/guidebook-ci.test.js',
+                 'tests/release/test_workflows.py', 'packs/behavior/scripts/job.js']
+        checks = dev.select(paths)
+        self.assertIn('--tests', checks[-1])
+        for edition, expected in [('bedrock', checks[:-1]), ('java', checks[-1:])]:
+            with self.subTest(edition=edition), patch.dict(os.environ, SCOPE='auto', RUNNER_OS='Linux'), \
+                    patch.object(dev, 'edit_paths', return_value=paths), \
+                    patch('sys.argv', ['development.py', 'run', '--edition', edition]), \
+                    patch('subprocess.run') as run:
+                dev.main()
+                self.assertEqual([call.args[0] for call in run.call_args_list], expected)
+                self.assertTrue(all(call.kwargs['check'] for call in run.call_args_list))
+
+    def test_wrong_edition_cannot_silently_pass_an_empty_selection(self):
+        with self.assertRaises(ValueError):
+            dev.edition_commands([dev.SOURCE], 'java')
+        with self.assertRaises(ValueError):
+            dev.edition_commands([dev.GRADLE + ['test']], 'bedrock')
+
     def test_failure_short_circuits_remaining_commands(self):
         with patch.dict(os.environ, {'SCOPE': 'auto', 'BASE': ''}), \
                 patch('sys.argv', ['development.py', 'run']), \
