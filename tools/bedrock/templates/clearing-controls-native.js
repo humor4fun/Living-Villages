@@ -42,9 +42,13 @@ export async function run(probe){
   need(stable===10,'Native initial foliage did not stabilize before frozen review');
   const review=controls.review(v,project,plan);for(;;){const result=review.next();if(result.done)break;await pause();}
   need(v.clearing.state==='review'&&v.clearing.cells.length===8,'Full frozen ore/tree review missing');
+  const firstFace=v.clearing.cells[0],firstPose=DEPARTURES.find(r=>canonical(r.at)===canonical(firstFace.at))?.pose;
+  need(firstPose&&canonical(firstFace.at)===canonical(ORE),'First unconfirmed face must be the prevalidated ore');
+  a.teleport(firstPose,{facingLocation:{x:ORE.x+.5,y:ORE.y+.5,z:ORE.z+.5}});await pause();
+  need(clearingStanding(a,block,firstFace.at)&&Math.hypot(a.location.x-ORE.x,a.location.y-ORE.y,a.location.z-ORE.z)<=3.2,'Unconfirmed check needs safe eligible worker pose: '+JSON.stringify({tick:system.currentTick,pose:a.location,face:firstFace.at}));
   const frozen=canonical(v.clearing.cells),unconfirmedPack=observe(pack),unconfirmedStore=observe(store);
   controls.approve(v,a.id,'miner');controls.step(v,project,plan);
-  need(v.clearing.state==='pending'&&v.clearing.cursor===0&&!v.clearing.operation&&v.clearing.reason.includes('separately confirm'),'Unconfirmed natural source must refuse before native evaluation');
+  need(v.clearing.state==='pending'&&v.clearing.cursor===0&&!v.clearing.operation&&v.clearing.reason.includes('separately confirm'),'Unconfirmed natural source must refuse before native evaluation: '+JSON.stringify({tick:system.currentTick,state:v.clearing.state,cursor:v.clearing.cursor,operation:v.clearing.operation,reason:v.clearing.reason,pose:a.location,face:firstFace.at,placed:controls.placed(firstFace.at),confirmations:v.clearing.naturalConfirmations??null}));
   need(canonical(observe(pack))===canonical(unconfirmedPack)&&canonical(observe(store))===canonical(unconfirmedStore)&&block(ORE).typeId==='minecraft:diamond_ore','Unconfirmed order changed physical custody');
   need(world.getDynamicProperty('living_villages:clearing_native_'+v.clearing.id+'_0_0')===undefined,'Unconfirmed order issued native custody');
   // PRIVATE SAVE INPUT ONLY: model a previously authenticated frozen review.

@@ -107,3 +107,10 @@ test('Headless controls fixture seeds only private saved review after proving un
  assert.doesNotMatch(production,/preauthorized-fixture-review|nativeFactory|permit:/);
  assert.match(production,/world.getAllPlayers\(\)/);assert.match(production,/p.typeId==='minecraft:player'/);
 });
+
+test('Unconfirmed controls probe poses original worker before taking no-mutation snapshots',()=>{
+ const source=readFileSync('tools/bedrock/templates/clearing-controls-native.js','utf8');
+ const pose=source.indexOf('a.teleport(firstPose'),snapshot=source.indexOf('unconfirmedPack=observe(pack)'),step=source.indexOf("controls.approve(v,a.id,'miner');controls.step(v,project,plan)");
+ assert(pose>=0&&pose<snapshot&&snapshot<step);assert.match(source,/clearingStanding\(a,block,firstFace.at\)/);
+ assert.match(source,/reason:v.clearing.reason,pose:a.location,face:firstFace.at/);assert.match(source,/Unconfirmed order changed physical custody/);assert.match(source,/Unconfirmed order issued native custody/);
+});
