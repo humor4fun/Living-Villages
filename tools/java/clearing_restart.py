@@ -18,12 +18,14 @@ import subprocess
 import time
 import uuid
 
-# Signed WorldGenSettings.seed from the accepted tool-private fixture. Each row
-# still generates its own normal world; structures and production guards stay on.
-FIXTURE_LEVEL_SEED = -5249644411973873868
+# Signed WorldGenSettings.seed values from each accepted archived scenario.
+# Prefix rows inherit ONLY their scenario seed; each row generates its own normal
+# world. No structure disabling, reroll, world reuse or snapshot-guard relaxation.
+SCENARIO_SEEDS = {'tool-private': -5081771149109570332, 'source-private': 1721208427983043955, 'collector-private': -4582344665809490180, 'return-private': -4596589739054734594, 'collected-before-cursor': 4815745409622494339, 'worker-death': -1858232474113395421}
 
-def fixture_server_properties():
-    return (f'level-name=world\nlevel-seed={FIXTURE_LEVEL_SEED}\ngenerate-structures=true\n'
+def fixture_server_properties(scenario):
+    seed = SCENARIO_SEEDS[scenario]  # Unknown scenarios must never fall back.
+    return (f'level-name=world\nlevel-seed={seed}\ngenerate-structures=true\n'
             'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\n'
             'simulation-distance=2\nspawn-protection=0\n')
 
@@ -195,9 +197,11 @@ def main(arguments=None):
                     worlds=len(rows), jvm_starts=2*len(rows), complete_baseline=False,
                     complete_prefix_matrix=False) if args.checkpoint is not None else None
     plan = [dict(**row, seed_argv=argv(args.state / row['name'] / 'server', args.gradle_bin),
-                 resume_argv=argv(args.state / row['name'] / 'server', args.gradle_bin)) for row in rows]
+                 resume_argv=argv(args.state / row['name'] / 'server', args.gradle_bin),
+                 fixture_level_seed=SCENARIO_SEEDS[row['scenario']],
+                 server_properties_sha256=hashlib.sha256(fixture_server_properties(row['scenario']).encode()).hexdigest()) for row in rows]
     if not args.execute:
-        report = dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan, fixture_level_seed=FIXTURE_LEVEL_SEED, server_properties_sha256=hashlib.sha256(fixture_server_properties().encode()).hexdigest())
+        report = dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan, fixture_level_seeds=SCENARIO_SEEDS)
         if coverage is not None:
             report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; NOT executed/granted')
         print(json.dumps(report, indent=2))
@@ -218,7 +222,7 @@ def main(arguments=None):
         folder = args.state / row['name']; run_dir = folder / 'server'; evidence = folder / 'evidence'
         run_dir.mkdir(parents=True); evidence.mkdir()
         (run_dir / 'eula.txt').write_text('eula=true\n')
-        (run_dir / 'server.properties').write_text(fixture_server_properties())
+        (run_dir / 'server.properties').write_text(fixture_server_properties(row['scenario']))
         token = str(uuid.uuid4()); env = dict(os.environ)
         env.update(LV_CLEARING_RESTART_TOKEN=token, LV_CLEARING_RESTART_HEAD=head,
                    LV_CLEARING_RESTART_CASE=row['scenario'],
@@ -244,7 +248,7 @@ def main(arguments=None):
         results.append(dict(case=row, head=head, tree=tree, token=token, first=first, done=done,
                             seed=seed, resume=resume, physical_proof_sha256=sha(proof)))
         (args.state/'results.json').write_text(json.dumps(results, indent=2)+'\n')
-    report = dict(cases=len(results), head=head, tree=tree, fixture_level_seed=FIXTURE_LEVEL_SEED,
+    report = dict(cases=len(results), head=head, tree=tree, fixture_level_seeds=SCENARIO_SEEDS,
                   scope='actual native JVM/process restart only; no power-loss/device certification')
     if coverage is not None:
         report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; native process restart only, no power-loss/device certification')
