@@ -26,9 +26,10 @@ export async function run(probe){
   for(const [slot,type]of [[0,'diamond_pickaxe'],[1,'diamond_axe']]){const tool=new ItemStack('minecraft:'+type);tool.nameTag='Original native '+type;tool.setLore([probe.identity.probe_uuid]);tool.setDynamicProperty('lv_probe:tool',probe.identity.probe_uuid+':'+slot);tool.getComponent('minecraft:durability').damage=7;pack.setItem(slot,tool);}
   const service=backend(),ids=[];
   for(const [n,at,tool,kind]of [[0,ORE,'pickaxe','terrain'],[1,ROOT,'axe','tree']]){
-   // Each face has its own adjacent stone-supported, two-air-block standing cell.
+   // Keep the ore adjacent; stand two cells east of the trunk so the eye ray
+   // enters the approved bottom log below its top, rather than the log above.
    // No diagonal cast past the other fixture source, canopy or collector.
-   const pose={x:at.x+1.5,y:at.y,z:at.z+0.5},target={x:at.x+0.5,y:at.y+0.5,z:at.z+0.5};
+   const pose={x:at.x+(kind==='tree'?2.5:1.5),y:at.y,z:at.z+0.5},target={x:at.x+0.5,y:at.y+0.5,z:at.z+0.5};
    a.teleport(pose,{facingLocation:target});await pause();await pause();
    need(clearingStanding(a,block,at),'Face-adjacent worker support changed: '+JSON.stringify(a.location));
    const eye=a.getHeadLocation(),distance=Math.hypot(target.x-eye.x,target.y-eye.y,target.z-eye.z);
