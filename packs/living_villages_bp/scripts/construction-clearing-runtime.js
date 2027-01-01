@@ -92,7 +92,8 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
      const feet={x:Math.floor(actor.location.x),y:Math.floor(actor.location.y),z:Math.floor(actor.location.z)};
      if(!clearingStanding(actor,read,cell.at))throw Error('Provide a supported standing space and two blocks of headroom');
      const current=read(cell.at);
-     if(!current||canonical({typeId:current.typeId,states:current.states??{}})!==cell.before||protectedAt(cell.at,v)||placedAt(cell.at))throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits');
+     const observed=current?canonical({typeId:current.typeId,states:current.states??{}}):null,protectedFace=protectedAt(cell.at,v),placedFace=placedAt(cell.at);
+     if(!current||observed!==cell.before||protectedFace||placedFace)throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits: '+JSON.stringify({cursor:o.cursor,at:cell.at,expected:cell.before,observed,protected:!!protectedFace,placed:!!placedFace}));
      const pack=actor.getComponent('minecraft:inventory')?.container;
      let tool=false;for(let slot=0;slot<(pack?.size??0);slot++){
       const item=pack.getItem(slot),wear=item?.getComponent('minecraft:durability');

@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/clearing-controls-native.js",
       "target": "clearing-controls-native.js",
-      "sha256": "3da81362aec4a653aa92fb1d41490cbbb59cad5e75ef45173c4c9fa135529cf7"
+      "sha256": "b55e76639bbb0580aa698bc9cb4a4c67e39d6f9ce2c49445364ba6dc3668ae68"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",
@@ -37,7 +37,7 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-runtime.js",
       "target": "construction-clearing-runtime.js",
-      "sha256": "31891b04bbdf6b13bb29103373b238d4efe1029b6fedb9b3faf6195536c1dc55"
+      "sha256": "6b0f268ccea8a3cf24795211a868d8bcc041fd043ef313a09aacee1759f8d722"
     }
   ],
   "cases": [

@@ -29,6 +29,15 @@ export async function run(probe){
   const plan={width:1,height:4,depth:4,blocks:[{x:0,y:1,z:0},{x:0,y:1,z:3}]};
   const stateKey=KEY+':village',read=p=>{const b=block(p),container=b?.getComponent('minecraft:inventory')?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),isAir:b.isAir,waterlogged:b.isWaterlogged,liquid:b.isLiquid,hasInventory:!!container,container}:undefined;};
   const controls=createClearingControls({world,save:()=>world.setDynamicProperty(stateKey,JSON.stringify(v)),read,protectedAt:()=>false,placedAt:p=>controls.placed(p),entity:id=>world.getEntity(id),getStores:()=>[STORE],isClear:()=>v.clearing.cells.every(c=>block(c.at).isAir),nativeFactory:options=>createBedrockClearingBackend({...options,permit:()=>true})});
+  // Newly placed native foliage may process update bits before review. Observe
+  // a stable initial image; never rewrite states or relax a frozen preimage.
+  const initialFaces=[ORE,...tree.logs.map(b=>b.location),...tree.leaves.map(b=>b.location)];
+  let last=null,stable=0;
+  for(let tick=0;tick<80&&stable<10;tick++){
+   await pause();const image=canonical(initialFaces.map(p=>({at:p,typeId:block(p).typeId,states:block(p).permutation.getAllStates()})));
+   stable=image===last?stable+1:0;last=image;
+  }
+  need(stable===10,'Native initial foliage did not stabilize before frozen review');
   const review=controls.review(v,project,plan);for(;;){const result=review.next();if(result.done)break;await pause();}
   need(v.clearing.state==='review'&&v.clearing.cells.length===8,'Full frozen ore/tree review missing');
   const frozen=canonical(v.clearing.cells);controls.approve(v,a.id,'miner');let lumber=false;

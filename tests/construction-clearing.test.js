@@ -180,3 +180,14 @@ test('Unchanged multi-turn review publishes the exact original frozen binding on
  assert(turns>2);assert.equal(saves,1);assert.equal(r.value,v.clearing);assert.equal(v.clearing.binding,binding);
  assert.equal(v.clearing.cells.length,70);assert.deepEqual(v.clearing.cells[69].at,{x:49,y:65,z:3});
 });
+
+test('Control mismatch diagnostics retain exact reviewed states and refuse native work',()=>{
+ const project={id:'fixture',site:{x:0,y:9,z:0}},plan={blocks:[{x:2,y:1,z:3}]};
+ const before=canonical({typeId:'minecraft:stone',states:{update_bit:false}});
+ const actor={id:'miner',isValid:true,dimension:{id:'minecraft:overworld'},location:{x:1.5,y:10,z:3.5}};
+ const v={id:'town',residents:[{id:'miner',role:'miner'}],clearing:approveClearing(newClearing({id,village:'town',binding:clearingBinding(project,plan,project.site),origin:project.site,cells:[{...cell,before}]}),'miner','miner')};
+ const world=nativeMockWorld(),controls=createClearingControls({world,save(){},entity:()=>actor,read:p=>p.x===2&&p.y===10?{typeId:'minecraft:stone',states:{update_bit:true}}:{typeId:p.y===9?'minecraft:stone':'minecraft:air'},protectedAt:()=>false,placedAt:()=>false});
+ controls.step(v,project,plan);assert.equal(v.clearing.state,'pending');assert.equal(v.clearing.cursor,0);assert.equal(v.clearing.cells[0].before,before);
+ const diagnostic=JSON.parse(v.clearing.reason.slice(v.clearing.reason.indexOf('{')));
+ assert.equal(diagnostic.cursor,0);assert.deepEqual(diagnostic.at,at);assert.equal(diagnostic.expected,before);assert.equal(JSON.parse(diagnostic.observed).states.update_bit,true);assert.equal(world.properties.size,0);
+});
