@@ -18,6 +18,15 @@ import subprocess
 import time
 import uuid
 
+# Signed WorldGenSettings.seed from the accepted tool-private fixture. Each row
+# still generates its own normal world; structures and production guards stay on.
+FIXTURE_LEVEL_SEED = -5249644411973873868
+
+def fixture_server_properties():
+    return (f'level-name=world\nlevel-seed={FIXTURE_LEVEL_SEED}\ngenerate-structures=true\n'
+            'server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\n'
+            'simulation-distance=2\nspawn-protection=0\n')
+
 CASES = ['tool-private', 'source-private', 'collector-private', 'return-private',
          'collected-before-cursor', 'worker-death']
 
@@ -188,7 +197,7 @@ def main(arguments=None):
     plan = [dict(**row, seed_argv=argv(args.state / row['name'] / 'server', args.gradle_bin),
                  resume_argv=argv(args.state / row['name'] / 'server', args.gradle_bin)) for row in rows]
     if not args.execute:
-        report = dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan)
+        report = dict(scope='planned real two-JVM native fixtures; NOT executed/granted', cases=plan, fixture_level_seed=FIXTURE_LEVEL_SEED, server_properties_sha256=hashlib.sha256(fixture_server_properties().encode()).hexdigest())
         if coverage is not None:
             report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; NOT executed/granted')
         print(json.dumps(report, indent=2))
@@ -209,7 +218,7 @@ def main(arguments=None):
         folder = args.state / row['name']; run_dir = folder / 'server'; evidence = folder / 'evidence'
         run_dir.mkdir(parents=True); evidence.mkdir()
         (run_dir / 'eula.txt').write_text('eula=true\n')
-        (run_dir / 'server.properties').write_text('level-name=world\nserver-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\nsimulation-distance=2\nspawn-protection=0\n')
+        (run_dir / 'server.properties').write_text(fixture_server_properties())
         token = str(uuid.uuid4()); env = dict(os.environ)
         env.update(LV_CLEARING_RESTART_TOKEN=token, LV_CLEARING_RESTART_HEAD=head,
                    LV_CLEARING_RESTART_CASE=row['scenario'],
@@ -235,7 +244,7 @@ def main(arguments=None):
         results.append(dict(case=row, head=head, tree=tree, token=token, first=first, done=done,
                             seed=seed, resume=resume, physical_proof_sha256=sha(proof)))
         (args.state/'results.json').write_text(json.dumps(results, indent=2)+'\n')
-    report = dict(cases=len(results), head=head, tree=tree,
+    report = dict(cases=len(results), head=head, tree=tree, fixture_level_seed=FIXTURE_LEVEL_SEED,
                   scope='actual native JVM/process restart only; no power-loss/device certification')
     if coverage is not None:
         report.update(coverage=coverage, scope='TARGETED checkpoint rows only; NOT complete baseline/matrix; native process restart only, no power-loss/device certification')

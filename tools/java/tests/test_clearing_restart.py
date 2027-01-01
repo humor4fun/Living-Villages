@@ -194,6 +194,22 @@ class RestartPlanTests(unittest.TestCase):
 
 
     def test_commands_use_same_world_directory_offline_and_never_select_backups(self):
+        properties=runner.fixture_server_properties()
+        lines=dict(line.split('=',1) for line in properties.splitlines())
+        self.assertEqual(lines['level-seed'],'-5249644411973873868')
+        self.assertEqual(int(lines['level-seed']),runner.FIXTURE_LEVEL_SEED)
+        self.assertTrue(-(1<<63)<=runner.FIXTURE_LEVEL_SEED<(1<<63))
+        self.assertEqual(lines['generate-structures'],'true')
+        self.assertEqual(lines['level-name'],'world')
+        self.assertEqual(lines['server-ip'],'127.0.0.1')
+        self.assertEqual(lines['server-port'],'0')
+        self.assertEqual(lines['view-distance'],'2')
+        self.assertEqual(lines['simulation-distance'],'2')
+        self.assertNotIn('level-type',lines)
+        self.assertNotIn('generator-settings',lines)
+        self.assertEqual(len(properties.splitlines()),len(lines),'No duplicate config keys')
+        source=Path(runner.__file__).read_text()
+        self.assertIn("(run_dir / 'server.properties').write_text(fixture_server_properties())",source)
         command=runner.argv('/tmp/clearing fixture 24/server')
         self.assertIn('--offline',command)
         self.assertEqual(command.count('runClearingRestart'),1)
