@@ -4,6 +4,13 @@ export const BEDROCK_CLEARING_VERIFIED=false;
 // Stable 2.9 does not expose Block.isSolid. Admit only inspected full cubes;
 // unknown, partial, falling, wet and inventory-bearing supports wait safely.
 const standingFloors=new Set(['stone','granite','diorite','andesite','deepslate','tuff','calcite','dirt','coarse_dirt','rooted_dirt','grass_block','podzol','mycelium','oak_log'].map(s=>'minecraft:'+s));
+export function clearingOccupiedSupport(dimension,at){
+ demand(typeof dimension?.getEntities==='function','Load living occupants before clearing support');
+ return dimension.getEntities({location:{x:at.x+.5,y:at.y+1,z:at.z+.5},maxDistance:3}).some(entity=>{
+  if(!entity.isValid||!(entity.getComponent('minecraft:health')?.currentValue>0))return false;
+  const p=entity.location;return Math.floor(p.x)===at.x&&Math.floor(p.z)===at.z&&Math.floor(p.y)===at.y+1;
+ });
+}
 export function clearingStanding(actor,read,target){
  const p=actor.location;if(!p||![p.x,p.y,p.z].every(Number.isFinite))return false;
  const feet={x:Math.floor(p.x),y:Math.floor(p.y),z:Math.floor(p.z)},floor={...feet,y:feet.y-1};

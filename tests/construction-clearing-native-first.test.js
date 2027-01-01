@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 // Synthetic contracts only. Native source/tool/collector qualification is separate.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createBedrockClearingBackend,clearingStanding,clearingToolDamage,clearingToolAllowed} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding,clearingToolDamage,clearingToolAllowed,clearingOccupiedSupport} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
 import {canonical,clearingFaceImage} from '../packs/living_villages_bp/scripts/construction-clearing.js';
 function fixture(permit=true){
  const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
@@ -89,4 +89,11 @@ test('Every private controls departure is unique, supported by its platform and 
  for(const {at,pose}of rows){assert(Math.hypot(pose.x-at.x,pose.y-at.y,pose.z-at.z)<=3.2,canonical({at,pose}));assert.equal(pose.y,300);assert(pose.x>=6&&pose.x<14&&pose.z>=7&&pose.z<15);}
  assert.deepEqual(rows.find(r=>r.at.z===12).pose,{x:8.5,y:300,z:13.5});
  assert.match(source,/DEPARTURES.every/);
+});
+
+test('Production support check protects other living occupants and fails closed without an entity query',()=>{
+ const at={x:1,y:10,z:2},person={isValid:true,location:{x:1.5,y:11,z:2.5},getComponent:()=>({currentValue:20})};
+ assert.equal(clearingOccupiedSupport({getEntities:()=>[person]},at),true);
+ person.location.x=2.5;assert.equal(clearingOccupiedSupport({getEntities:()=>[person]},at),false);
+ assert.throws(()=>clearingOccupiedSupport({},at),/Load living occupants/);
 });

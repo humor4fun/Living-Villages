@@ -22,7 +22,7 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-native.js",
       "target": "construction-clearing-native.js",
-      "sha256": "a1655afa03fe915f63cf7dd5a718d13b8702279d4fcc167953b378514a5b906a"
+      "sha256": "cf6efd215882b8a8af833098fc0f62e4c91c54c1028e70b73eca6ec50749cc11"
     },
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing.js",
@@ -37,7 +37,7 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-runtime.js",
       "target": "construction-clearing-runtime.js",
-      "sha256": "51bf0a2071c7b8e66120922a81d5e4176624a9053e0afa41245c57838e2c4e31"
+      "sha256": "c161d743e915905f4c3a5befde69e3d258bdaf43fbd4bf71e03270684a65681c"
     }
   ],
   "cases": [
