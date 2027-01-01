@@ -7,6 +7,22 @@ export function terrainTool(type){
  if(!terrain.has(type)&&!/^minecraft:(?:deepslate_)?(?:coal|iron|copper|gold|redstone|emerald|lapis|diamond)_ore$/.test(type))return null;
  return /(?:dirt|grass_block|podzol|mycelium|mud|sand|gravel|moss_block)$/.test(type)?'shovel':'pickaxe';
 }
+export const clearingWorkerIdle=job=>!!job&&!['pending','timberDelivery','renewRoot','renewal','birth','haul','surveyActive','surveyDelivery','surveyUpdate','infraReceipt','upgradePlan'].some(k=>job[k])&&!job.task?.assigned&&!job.task?.excavation;
+// Finite local frontier search; no terrain changes, teleports or guessed paths.
+export function clearingApproach(actor,cell,read,protectedAt){
+ const eyeOffset=actor.getHeadLocation().y-actor.location.y,candidates=[];
+ for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++)for(let dy=-2;dy<=1;dy++){
+  const at={x:cell.at.x+dx,y:cell.at.y+dy,z:cell.at.z+dz},pose={x:at.x+.5,y:at.y,z:at.z+.5};
+  if(protectedAt(at)||!clearingStanding({location:pose},read,cell.at)||Math.hypot(pose.x-cell.at.x,pose.y-cell.at.y,pose.z-cell.at.z)>3.2)continue;
+  const eye={...pose,y:pose.y+eyeOffset},target={x:cell.at.x+.5,y:cell.at.y+.5,z:cell.at.z+.5},distance=Math.hypot(target.x-eye.x,target.y-eye.y,target.z-eye.z);
+  if(!distance||distance>3.5)continue;
+  const hit=actor.dimension.getBlockFromRay(eye,{x:(target.x-eye.x)/distance,y:(target.y-eye.y)/distance,z:(target.z-eye.z)/distance},{maxDistance:3.5,includeLiquidBlocks:true});
+  if(!hit||canonical(hit.block.location)!==canonical(cell.at))continue;
+  candidates.push(at);
+ }
+ candidates.sort((a,b)=>Math.hypot(a.x+.5-actor.location.x,a.y-actor.location.y,a.z+.5-actor.location.z)-Math.hypot(b.x+.5-actor.location.x,b.y-actor.location.y,b.z+.5-actor.location.z));
+ return candidates[0]??null;
+}
 export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
  const cells=new Map(),deferred=[];
  const add=(at,b,kind,tool)=>{
@@ -45,11 +61,11 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
 
 // This UUID binds a scheduling order, never issuance or item ownership authority.
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
-export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear,nativeFactory=createBedrockClearingBackend}){
+export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear,staffAvailable=()=>true,nativeFactory=createBedrockClearingBackend}){
  const villages=new Map();
  const native=nativeFactory({world,commitImmediately:true,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
   output(o,a){for(const at of getStores(villages.get(o.village)?.v)){if(Math.hypot(a.location.x-at.x,a.location.y-at.y,a.location.z-at.z)>8)continue;const container=world.getDimension('overworld').getBlock(at)?.getComponent('minecraft:inventory')?.container;if(container)return {container,at};}throw Error('Load the original registered reachable native output');},
-  authorize(o,c,a){const context=villages.get(o.village),v=context?.v;if(!v||v.pending||clearingBinding(context.project,context.plan,context.project.site)!==o.binding||v.clearing?.id!==o.id||v.clearing.cursor!==o.cursor||canonical(v.clearing.cells[o.cursor])!==canonical(c))throw Error('Frozen order authority changed');const role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role)||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
+  authorize(o,c,a){const context=villages.get(o.village),v=context?.v;if(!v||v.pending||clearingBinding(context.project,context.plan,context.project.site)!==o.binding||v.clearing?.id!==o.id||v.clearing.cursor!==o.cursor||canonical(v.clearing.cells[o.cursor])!==canonical(c))throw Error('Frozen order authority changed');const role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role&&staffAvailable(v,r.id))||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
  const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
  function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
  function check(v,o,plan,site){
@@ -65,6 +81,14 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
  }
  return {
   invalidate,
+  walk(v,r,actor,job,now,navigation){
+   const o=v.clearing;if(!native.verified||!o||['review','clear','cancelled'].includes(o.state)||o.crew?.[r.role]!==r.id)return false;
+   if(!clearingWorkerIdle(job)){navigation.release(r.id);return true;}
+   const cell=o.cells[o.cursor];if(!cell||o.operation||cell.kind!==(r.role==='lumberjack'?'tree':'terrain')){navigation.release(r.id);return true;}
+   const target=clearingApproach(actor,cell,read,p=>protectedAt(p,v)||placedAt(p));
+   if(!target){navigation.release(r.id);return true;}
+   navigation.go(job,actor,target,now);return true;
+  },
   review:function*(v,project,plan){
    if(v.pending||!project?.site)throw Error('Finish a frozen plot survey before reviewing clearing');
    if(v.clearing&&!['cancelled','clear'].includes(validateClearing(v.clearing).state))return v.clearing;
@@ -87,8 +111,8 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
     clear:o=>check(v,o,plan,project.site),put:o=>put(v,o),ready(o,cell){
      const role=cell.kind==='tree'?'lumberjack':'miner',staff=o.crew?.[role]??(o.role===role?o.staff:null);
      const r=v.residents.find(r=>r.id===staff),actor=entity(staff);
-     if(!r||r.role!==role||!actor?.isValid)throw Error(`Assign a living loaded ${role}; current staff is absent or reassigned`);
-     if(actor.dimension?.id!=='minecraft:overworld'||Math.hypot(actor.location.x-cell.at.x,actor.location.y-cell.at.y,actor.location.z-cell.at.z)>3.2)throw Error('Worker must reach the loaded clearing face by a safe walking route');
+     if(!r||r.role!==role||!actor?.isValid||!staffAvailable(v,staff))throw Error(`Assign a living loaded ${role}; current staff is absent or reassigned`);
+     if(actor.dimension?.id!=='minecraft:overworld'||Math.hypot(actor.location.x-cell.at.x,actor.location.y-cell.at.y,actor.location.z-cell.at.z)>3.2)throw Error('Worker must reach the loaded clearing face by a safe walking route: '+JSON.stringify({cursor:o.cursor,pose:actor.location,face:cell.at}));
      const feet={x:Math.floor(actor.location.x),y:Math.floor(actor.location.y),z:Math.floor(actor.location.z)};
      if(!clearingStanding(actor,read,cell.at))throw Error('Provide a supported standing space and two blocks of headroom');
      const current=read(cell.at);

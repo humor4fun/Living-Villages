@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {newClearing,approveClearing,cancelClearing,clearingStep,clearingBlocksConstruction,canonical,sha256,clearingBinding,validateClearing} from '../packs/living_villages_bp/scripts/construction-clearing.js';
-import {surveyClearing,terrainTool,createClearingControls} from '../packs/living_villages_bp/scripts/construction-clearing-runtime.js';
+import {surveyClearing,terrainTool,createClearingControls,clearingApproach,clearingWorkerIdle} from '../packs/living_villages_bp/scripts/construction-clearing-runtime.js';
 
 const id='00000000-0000-4000-8000-000000000024',at={x:2,y:10,z:3};
 const cell={at,before:'native:stone',kind:'terrain',tool:'pickaxe'};
@@ -190,4 +190,13 @@ test('Control mismatch diagnostics retain exact reviewed states and refuse nativ
  controls.step(v,project,plan);assert.equal(v.clearing.state,'pending');assert.equal(v.clearing.cursor,0);assert.equal(v.clearing.cells[0].before,before);
  const diagnostic=JSON.parse(v.clearing.reason.slice(v.clearing.reason.indexOf('{')));
  assert.equal(diagnostic.cursor,0);assert.deepEqual(diagnostic.at,at);assert.equal(diagnostic.expected,before);assert.equal(JSON.parse(diagnostic.observed).states.update_bit,true);assert.equal(world.properties.size,0);
+});
+
+test('Bounded clearing approach selects supported visible faces without teleport or unsafe support',()=>{
+ const face={x:0,y:12,z:0},actor={location:{x:5.5,y:10,z:.5},getHeadLocation:()=>({x:5.5,y:11.6,z:.5}),dimension:{getBlockFromRay:()=>({block:{location:face}})}};
+ let reads=0;const read=p=>{reads++;return {typeId:p.y===9?'minecraft:stone':'minecraft:air'};};
+ const result=clearingApproach(actor,{at:face},read,()=>false);assert(result);assert.equal(result.y,10);assert(Math.hypot(result.x+.5-face.x,result.y-face.y,result.z+.5-face.z)<=3.2);assert(reads<=300);
+ assert.equal(clearingApproach(actor,{at:face},read,()=>true),null);
+ actor.dimension.getBlockFromRay=()=>undefined;assert.equal(clearingApproach(actor,{at:face},read,()=>false),null);
+ assert.equal(clearingWorkerIdle({}),true);for(const job of [{pending:{}},{task:{excavation:{}}},{timberDelivery:{}},{renewRoot:{}},{task:{assigned:true}}])assert.equal(clearingWorkerIdle(job),false);
 });

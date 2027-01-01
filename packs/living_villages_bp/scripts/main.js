@@ -5,7 +5,7 @@ import {buildingMoatClaim,showMoatControls} from "./moat-controls.js";
 import {installExplorerReportReader} from './explorer-report.js';
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
-import {createClearingControls} from './construction-clearing-runtime.js';
+import {createClearingControls,clearingWorkerIdle} from './construction-clearing-runtime.js';
 import {clearingBlocksConstruction} from './construction-clearing.js';
 import {createClinic} from './clinic.js';
 import {createBathhouse} from './bathhouse.js';
@@ -856,7 +856,7 @@ system.runInterval(()=>previews.step(),20);
 caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
 const clearingSets=new WeakMap();
-const clearingControls=createClearingControls({world,save,
+const clearingControls=createClearingControls({world,save,staffAvailable:(v,id)=>clearingWorkerIdle(workforce?.records.get(id)),
  isClear:(v,plan,origin,checked)=>inspectSite(p=>{checked(p);return blockAt(p);},origin,plan,v.groundTypes),
  read:p=>{const b=blockAt(p);const container=b?.getComponent("minecraft:inventory")?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),waterlogged:b.isWaterlogged,liquid:b.isLiquid,isAir:b.isAir,isSolid:b.isSolid,hasInventory:!!container,container}:undefined;},
  protectedAt:(p,own)=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)||state.villages.some(v=>{
@@ -920,7 +920,7 @@ function foundSettlement(source,site,members,token){
   for(const [i,e] of members.entries()){e.removeTag(`lv_home:${source.id}`);e.setDynamicProperty("living_villages:home","null");e.setDynamicProperty("living_villages:work","null");e.addTag(`lv_home:${camp.id}`);e.triggerEvent("living_villages:job_"+roles[i]);e.setDynamicProperty("living_villages:role",roles[i]);}
   return camp;
 }
-workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled?undefined:state?.villages,save,roads,machinery:workerMachines,paused:()=>disabled||constructing,
+workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled?undefined:state?.villages,save,roads,machinery:workerMachines,paused:()=>disabled||constructing,clearingWork:(v,r,actor,job,now,navigation)=>clearingControls.walk(v,r,actor,job,now,navigation),
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),placedAt:p=>workerTrees?.placedAt(p)??false,discover:workerDiscovery,foundSettlement,
  protectedAt:p=>roads.protectedAt(p)||caravans.protectedAt(p)||settlementReserved(p),trailBlocked:p=>caravans.protectedAt(p)||settlementReserved(p)});
 workforce.api.colonies=createWorkerColonies(workforce.api);

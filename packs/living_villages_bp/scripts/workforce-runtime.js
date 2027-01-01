@@ -305,6 +305,8 @@ export function createWorkforce(options){
      job=getJob(v,r);holdLegacyRancher(job);try{for(const e of workerSources(job,job).events)workCapture(v.id,e);}catch{}if(job.pending){stepBudget();stores.recover(job);continue;}
      if([...serviceRecords.values()].some(o=>o.staff===r.id&&!((job.role==="farmer"&&job.cropPlan||["gardener","herbalist"].includes(job.role)&&job.garden)?["completed","cancelled"]:["completed","cancelled","paused"]).includes(o.state))){statuses.set(r.id,"Assigned to a service order; see Service orders");continue;}
 
+     // Clearing owns only explicitly approved crew after native custody is idle.
+     if(options.clearingWork?.(v,r,actor,job,now,navigation)){statuses.set(r.id,'Approved clearing crew; awaiting safe face/tool/storage');continue;}
      if(job.role==="miner"&&(!job.store||!farmerHoused(v,r.id,read)))throw Error("Miner needs a personal chest and a loaded assigned bed");
      if(job.role==="farmer"&&job.cropPlan&&!farmerHoused(v,r.id,read))throw Error("Farmer needs an assigned home");
      if(job.infraReceipt){stepBudget();upgrades.finish(job);continue;}

@@ -45,7 +45,7 @@ export async function run(probe){
    const order=v.clearing,cell=order.cells[order.cursor];
    if(cell&&!order.operation){
     if(cell.kind==='tree'&&!lumber){resident.role='lumberjack';controls.approve(v,a.id,'lumberjack');lumber=true;}
-    const at=cell.at;let pose={x:at.x+2.5,y:300,z:at.z+0.5};
+    const at=cell.at;let pose={x:at.x+(at.y>300?1.5:2.5),y:300,z:at.z+0.5};
     if(block(at).typeId.endsWith('_leaves')){
      if(at.x<ROOT.x)pose={x:at.x-0.5,y:300,z:at.z+0.5};
      else if(at.x>ROOT.x)pose={x:at.x+1.5,y:300,z:at.z+0.5};
@@ -54,7 +54,7 @@ export async function run(probe){
     a.teleport(pose,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});await pause();
    }
    controls.step(v,project,plan);need(canonical(v.clearing.cells)===frozen,'Frozen review mutated');
-   need(!['pending','cancelled'].includes(v.clearing.state),'Ordinary clearing waits: '+v.clearing.reason);await pause();
+   need(!['pending','cancelled'].includes(v.clearing.state),'Ordinary clearing waits: '+JSON.stringify({tick:system.currentTick,cursor:v.clearing.cursor,pose:a.location,face:cell?.at,reason:v.clearing.reason}));await pause();
   }
   need(v.clearing.state==='clear'&&v.clearing.cursor===8&&!v.clearing.operation,'Ordinary controls did not complete exactly once');
   const ids=v.clearing.cells.map((_,n)=>v.clearing.id+'_0_'+n);
