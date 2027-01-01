@@ -489,7 +489,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
   public void normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre(TestContext c)throws Exception {
     var w=c.getWorld();var source=c.getAbsolutePos(new BlockPos(3,2,3));var output=source.east(2);var foreign=source.south(2);
     var town=new com.google.gson.JsonObject();var worker=VillageEntities.WORKER.create(w);var chunks=new ClearingFixtureJobs.Chunks(w,source,output,foreign);
-    ClearingLivePermit[] permit={null};var player=c.createMockCreativeServerPlayerInWorld();
+    var player=c.createMockCreativeServerPlayerInWorld();
     player.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+2.5,0,0);
     try{
       for(int x=-1;x<=3;x++)for(int z=-1;z<=2;z++){var feet=source.add(x,0,z);w.setBlockState(feet.down(),Blocks.STONE.getDefaultState());for(int y=0;y<=2;y++)w.setBlockState(feet.up(y),Blocks.AIR.getDefaultState());}
@@ -503,7 +503,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
       var design=template.deepCopy();worker.role("miner");worker.membership(town);worker.refreshPositionAndAngles(source.getX()-.5,source.getY(),source.getZ()+.5,0,0);worker.setAiDisabled(false);w.spawnEntity(worker);
       var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(12);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Live approved original"));worker.pack().setStack(0,exact.copy());
       ClearingFixtureJobs.publish(c,town,worker);town.addProperty("paused",false);
-      c.assertFalse(ClearingOrders.enabled(w,town),"Production closed before private permit");permit[0]=ClearingLivePermit.open(w,town);
+      c.assertTrue(ClearingOrders.enabled(w,town),"Production approved clearing enabled without fixture authority");
       c.assertTrue(ClearingOrders.enabled(w,town),"Only this exact fixture town enabled");c.assertFalse(ClearingOrders.enabled(w,town.deepCopy()),"Copied/foreign registration cannot borrow activation");
       ClearingOrders.review(player,town);boolean[] done={false},approved={false},cancelled={false},released={false};int[] turns={0},packedTicks={0};
       c.runAtEveryTick(()->{if(done[0])return;try{
@@ -526,9 +526,9 @@ public class ClearingSourceGameTests implements FabricGameTest {
         var worn=exact.copy();worn.setDamage(13);c.assertTrue(ItemStack.areEqual(worn,worker.pack().getStack(0)),"Exact real tool returned with one native use");
         var entity=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());var pack=new net.minecraft.inventory.SimpleInventory(18);FactionCustody.restore(pack,entity.getCompound("living_villages:pack"),w.getRegistryManager());c.assertTrue(ItemStack.areEqual(worn,pack.getStack(0)),"Forced native carrier physically retains worn tool");
         ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign,NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState()));
-        permit[0].close();player.discard();c.assertFalse(ClearingOrders.enabled(w,town),"Temporary activation retired");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
-      }catch(Exception|Error ex){done[0]=true;if(permit[0]!=null)permit[0].close();player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
-    }catch(Exception|Error ex){if(permit[0]!=null)permit[0].close();player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
+        player.discard();c.assertTrue(ClearingOrders.enabled(w,town),"Production gate remains enabled after fixture cleanup");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
+      }catch(Exception|Error ex){done[0]=true;player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
+    }catch(Exception|Error ex){player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
   }
 
   @GameTest(templateName=FabricGameTest.EMPTY_STRUCTURE,batchId="clearing-live-source",tickLimit=500)

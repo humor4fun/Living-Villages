@@ -299,7 +299,7 @@ final class ClearingOrders {
     o.addProperty("deferredCursor",window.end());return window.done();
   }
 
-  /** Native authority is the cursor owner. allowBegin is false in production until verified. */
+  /** Native authority is the cursor owner. allowBegin requires the production approved-order gate. */
   static boolean stepNative(ServerWorld w, JsonObject town, JsonObject o, boolean allowBegin) throws IOException {
     var j = journal(w); ClearingToolIssue.reservations(w,j); var producer = PRODUCERS.get(w); var uuid = UUID.fromString(o.get("id").getAsString());
     var p = j.plan(uuid);var terminal=j.terminal(uuid);

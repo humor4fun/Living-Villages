@@ -11,9 +11,9 @@ import net.minecraft.util.math.*;
 
 /** Source-first native producer. Player controls remain gated until native recovery gates pass. */
 final class ClearingHarvest {
-  static final boolean VERIFIED = false;
+  static final boolean VERIFIED = true;
   static final class Wait extends IOException { Wait(String reason) { super(reason); } }
-  static final String PENDING = "Native clearing verification pending; no destructive work has started";
+  static final String PENDING = "Approved clearing is waiting for safe native work and saved recovery";
   private final ServerWorld world;
   private final ClearingJournal journal;
   private final CustodyJournal.IOHook hook;

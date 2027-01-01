@@ -48,6 +48,7 @@ export function validateClearing(o){
   !Number.isSafeInteger(o.cursor)||o.cursor<0||o.cursor>o.cells.length||
   typeof o.cancel!=='boolean'||typeof o.reason!=='string'||
   ![null,'miner','lumberjack'].includes(o.role)||!(o.staff===null||typeof o.staff==='string'))throw Error('Unsupported clearing order; preserve record');
+ if(o.naturalConfirmations!==undefined&&(!o.naturalConfirmations||typeof o.naturalConfirmations!=='object'||Array.isArray(o.naturalConfirmations)||Object.entries(o.naturalConfirmations).some(([k,a])=>!a||a.order!==o.id||a.binding!==o.binding||a.batch!==(o.batch??0)||typeof a.player!=='string'||!a.player||!o.cells.some(c=>key(c.at)===k&&c.before===a.before))))throw Error('Invalid exact-source natural confirmation; preserve order');
  const seen=new Set();
  if(o.crew!==undefined&&(!o.crew||typeof o.crew!=='object'||Array.isArray(o.crew)||Object.entries(o.crew).some(([k,v])=>!['miner','lumberjack'].includes(k)||!(v===null||typeof v==='string'))))throw Error('Invalid clearing crew');
  if(o.batches!==undefined&&(!Array.isArray(o.batches)||o.batches.some(b=>!Array.isArray(b)||!b.length||b.length>CLEARING_LIMIT)))throw Error('Invalid bounded clearing batches');
@@ -88,7 +89,7 @@ export function clearingStep(order,{binding,backend,ready,clear,put}){
    const next=backend?.nextBatch?.(order,order.batches[0]);
    if(!next?.settled)return write({state:'settling',reason:next?.reason??'Native batch checkpoint pending; original design retained'});
    if(next.batch!==(order.batch??0)+1||next.binding!==order.binding)throw Error('Native batch does not match frozen continuation');
-   return write({cells:order.batches[0],batches:order.batches.slice(1),batch:next.batch,cursor:0,state:'approved',reason:'Checked batch complete; continuing the same frozen survey'});
+   return write({naturalConfirmations:{},cells:order.batches[0],batches:order.batches.slice(1),batch:next.batch,cursor:0,state:'approved',reason:'Checked batch complete; continuing the same frozen survey'});
   }
   const inspected=clear(order);
   if(inspected===undefined)return write({state:'settling',reason:'Checking the full frozen plot in bounded work turns; construction remains paused'});

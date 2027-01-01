@@ -61,11 +61,19 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
 
 // This UUID binds a scheduling order, never issuance or item ownership authority.
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
-export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear,staffAvailable=()=>true,nativeFactory=createBedrockClearingBackend}){
+export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear,staffAvailable=()=>true,canAttest=()=>true}){
  const villages=new Map();
- const native=nativeFactory({world,commitImmediately:true,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
+ const native=createBedrockClearingBackend({world,commitImmediately:true,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
   output(o,a){for(const at of getStores(villages.get(o.village)?.v)){if(Math.hypot(a.location.x-at.x,a.location.y-at.y,a.location.z-at.z)>8)continue;const container=world.getDimension('overworld').getBlock(at)?.getComponent('minecraft:inventory')?.container;if(container)return {container,at};}throw Error('Load the original registered reachable native output');},
-  authorize(o,c,a){const context=villages.get(o.village),v=context?.v;if(!v||v.pending||clearingBinding(context.project,context.plan,context.project.site)!==o.binding||v.clearing?.id!==o.id||v.clearing.cursor!==o.cursor||canonical(v.clearing.cells[o.cursor])!==canonical(c))throw Error('Frozen order authority changed');if(clearingOccupiedSupport(a.dimension,c.at))throw Error('Move living occupants off the approved support');const role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role&&staffAvailable(v,r.id))||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
+  authorize(o,c,a){const context=villages.get(o.village),v=context?.v;if(!v||v.pending||clearingBinding(context.project,context.plan,context.project.site)!==o.binding||v.clearing?.id!==o.id||v.clearing.cursor!==o.cursor||canonical(v.clearing.cells[o.cursor])!==canonical(c))throw Error('Frozen order authority changed');if(clearingOccupiedSupport(a.dimension,c.at))throw Error('Move living occupants off the approved support');safeNeighbors(v,c.at);if(!confirmed(o,c))throw Error('Confirm this exact natural source before harvest');const role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role&&staffAvailable(v,r.id))||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
+ function safeNeighbors(v,at){
+  for(const [x,y,z]of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+   const p={x:at.x+x,y:at.y+y,z:at.z+z},b=read(p);
+   if(!b||b.liquid||b.waterlogged||/^minecraft:(?:flowing_)?(?:water|lava)$/.test(b.typeId))throw Error('Load dry safe neighbors before clearing this source');
+   if(y===1&&(placedAt(p)||protectedAt(p,v)||/_(?:concrete_powder|anvil)$/.test(b.typeId)||['minecraft:sand','minecraft:red_sand','minecraft:gravel','minecraft:anvil'].includes(b.typeId)))throw Error('Preserve the protected or falling block above this source');
+  }
+ }
+ function confirmed(o,c){const a=o.naturalConfirmations?.[key(c.at)];return !!a&&a.order===o.id&&a.binding===o.binding&&a.batch===(o.batch??0)&&a.before===c.before&&typeof a.player==='string';}
  const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
  function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
  function check(v,o,plan,site){
@@ -81,6 +89,14 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
  }
  return {
   invalidate,
+  attest(v,project,plan,player,expected){
+   const o=validateClearing(v.clearing),c=o.cells[o.cursor];
+   if(!c||o.operation||o.cancel||!['review','approved','pending'].includes(o.state)||v.pending||!project?.site||clearingBinding(project,plan,project.site)!==o.binding||canonical(expected)!==canonical(c))throw Error('Review the unchanged exact source before confirmation');
+   const authenticated=world.getAllPlayers().find(p=>p.id===player?.id&&p.isValid&&p.typeId==='minecraft:player');
+   if(!authenticated||!canAttest(v,authenticated)||authenticated.dimension.id!=='minecraft:overworld'||Math.hypot(authenticated.location.x-c.at.x,authenticated.location.y-c.at.y,authenticated.location.z-c.at.z)>16)throw Error('The confirming player must inspect this source in person');
+   safeNeighbors(v,c.at);const b=read(c.at);if(!b||clearingFaceImage(b,c.kind)!==c.before||protectedAt(c.at,v)||placedAt(c.at)||b.hasInventory||b.liquid||b.waterlogged||clearingOccupiedSupport(authenticated.dimension,c.at))throw Error('Changed, placed, occupied or protected source cannot be confirmed');
+   return put(v,{...o,naturalConfirmations:{...o.naturalConfirmations,[key(c.at)]:{order:o.id,binding:o.binding,batch:o.batch??0,before:c.before,player:authenticated.id}},reason:'Exact natural source confirmed; assign equipped crew and keep its approach and storage loaded'});
+  },
   walk(v,r,actor,job,now,navigation){
    const o=v.clearing;if(!native.verified||!o||['review','clear','cancelled'].includes(o.state)||o.crew?.[r.role]!==r.id)return false;
    if(!clearingWorkerIdle(job)){navigation.release(r.id);return true;}
@@ -118,6 +134,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
      const current=read(cell.at);
      const observed=current?clearingFaceImage(current,cell.kind):null,protectedFace=protectedAt(cell.at,v),placedFace=placedAt(cell.at);
      if(!current||observed!==cell.before||protectedFace||placedFace)throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits: '+JSON.stringify({cursor:o.cursor,at:cell.at,expected:cell.before,observed,protected:!!protectedFace,placed:!!placedFace}));
+     safeNeighbors(v,cell.at);if(!confirmed(o,cell))throw Error('Inspect and separately confirm this exact natural terrain/tree source; unknown history is not automatically trusted');
      const pack=actor.getComponent('minecraft:inventory')?.container;
      let tool=false;for(let slot=0;slot<(pack?.size??0);slot++){
       const item=pack.getItem(slot),wear=item?.getComponent('minecraft:durability');

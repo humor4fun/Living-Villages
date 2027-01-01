@@ -142,7 +142,7 @@ class FixtureJobsTests(unittest.TestCase):
         self.assertIn('var designOrigin=source.add(-1,-1,-5)', source)
         live_order=body(self.sources['ClearingSourceGameTests.java'],'normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre')
         for token in ['ClearingOrders.review(player,town)','ClearingOrders.approve(player,town,worker.getUuid())','ClearingOrders.cancel(player,town)',
-                      'permit[0].close()','store.setStack(25,ItemStack.EMPTY)','GraveDisk.chunk(w,worker.getChunkPos(),true)','worn.setDamage(13)']:
+                      'Production approved clearing enabled without fixture authority','store.setStack(25,ItemStack.EMPTY)','GraveDisk.chunk(w,worker.getChunkPos(),true)','worn.setDamage(13)']:
             self.assertIn(token,live_order)
         self.assertNotIn('stepNative(',live_order)
         self.assertNotIn('new ClearingHarvest(',live_order)
@@ -150,13 +150,11 @@ class FixtureJobsTests(unittest.TestCase):
         orders=(ROOT/'java/src/main/java/com/humor4fun/livingvillages/ClearingOrders.java').read_text()
         self.assertIn('return ClearingHarvest.VERIFIED;',orders)
         self.assertIn('boolean allowBegin=enabled(w,town)',orders)
-        permit=(FIXTURES/'ClearingLivePermit.java').read_text()
-        self.assertIn('new IdentityHashMap<>()',permit)
-        self.assertIn('set.remove(town)',permit)
-        mixin=(FIXTURES/'testmixin/ClearingLiveGateMixin.java').read_text()
-        self.assertIn('ClearingLivePermit.matches(world,town)',mixin)
-        self.assertNotIn('ClearingLiveGateMixin',(ROOT/'java/src/main/resources/living_villages.mixins.json').read_text())
-        self.assertIn('ClearingLiveGateMixin',(ROOT/'java/src/gametest/resources/living_villages_test.mixins.json').read_text())
+        self.assertIn('static final boolean VERIFIED = true',(ROOT/'java/src/main/java/com/humor4fun/livingvillages/ClearingHarvest.java').read_text())
+        self.assertFalse((FIXTURES/'ClearingLivePermit.java').exists())
+        self.assertFalse((FIXTURES/'testmixin/ClearingLiveGateMixin.java').exists())
+        self.assertNotIn('ClearingLiveGateMixin',(ROOT/'java/src/gametest/resources/living_villages_test.mixins.json').read_text())
+
 
         for method in ['privateSourceAfterimageContainsExactSilkLootAndWearWhileForeignInventorySurvives',
                        'durableForeignEditBeforeSourceWriteIsNeverReplacedByStaleWholeChunkAfterimage']:

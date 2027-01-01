@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/clearing-live-native.js",
       "target": "clearing-live-native.js",
-      "sha256": "be2abbc63afa1cb3071a7524e04ee52529ebe99d91cd9741c437e8cb5cea13b5"
+      "sha256": "0fe12ffe7c9bc6946d026d7dd476cd14bde43b1b9b5cffc0d72a7f6905aa4fef"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",
@@ -22,12 +22,12 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-native.js",
       "target": "construction-clearing-native.js",
-      "sha256": "cf6efd215882b8a8af833098fc0f62e4c91c54c1028e70b73eca6ec50749cc11"
+      "sha256": "6a14ea10e4a47931d0ddaeec6da7c4184821a3268c51a52b5d1edec888d36e4a"
     },
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing.js",
       "target": "construction-clearing.js",
-      "sha256": "2f603912ae731175aff61b88f8356c9884d5fe15db15fb46c807af5ce2679b0e"
+      "sha256": "a58c1d37974c54908f41533f980545da5658baeeb29f7d148b03455d4a72d030"
     },
     {
       "path": "packs/living_villages_bp/scripts/trees.js",

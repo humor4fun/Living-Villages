@@ -9,7 +9,7 @@ const ORE={x:8,y:300,z:8},ROOT={x:8,y:300,z:11},STORE={x:12,y:300,z:8};
 const observe=c=>Array.from({length:c.size},(_,n)=>clearingItem(c.getItem(n)));
 export async function run(probe){
  const d=world.getDimension('overworld'),block=p=>d.getBlock(p);
- const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),permit:()=>true,
+ const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),
   authorize(o,c,a){need(a.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Wrong real worker');need([ORE,ROOT].some(p=>canonical(p)===canonical(c.at)),'Unapproved face');need(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)<3.2,'Worker moved out of real reach');need(clearingStanding(a,block,c.at),'Worker support lost: '+JSON.stringify({worker:a.location,target:c.at,floor:block({x:Math.floor(a.location.x),y:Math.floor(a.location.y)-1,z:Math.floor(a.location.z)})?.typeId}));}});
  if(probe.phase==='initial')await probe.case('clearing_live_two_faces',async()=>{
   need(world.getDynamicProperty(KEY)===undefined,'Foreign checkpoint');d.runCommand('tickingarea add circle 8 300 8 2 lv_clear_live true');

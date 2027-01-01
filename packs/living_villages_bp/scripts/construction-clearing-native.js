@@ -1,6 +1,6 @@
 // Native first-path producer. Production stays closed; uncertain recovery never replays.
 import {canonical,clearingFaceImage} from './construction-clearing.js';
-export const BEDROCK_CLEARING_VERIFIED=false;
+export const BEDROCK_CLEARING_VERIFIED=true;
 // Stable 2.9 does not expose Block.isSolid. Admit only inspected full cubes;
 // unknown, partial, falling, wet and inventory-bearing supports wait safely.
 const standingFloors=new Set(['stone','granite','diorite','andesite','deepslate','tuff','calcite','dirt','coarse_dirt','rooted_dirt','grass_block','podzol','mycelium','oak_log'].map(s=>'minecraft:'+s));
@@ -44,15 +44,15 @@ export function clearingToolAllowed(item,cell){
  const minimum=/(?:diamond|emerald|redstone|gold)_ore$/.test(type)?2:/(?:iron|copper|lapis)_ore$/.test(type)?1:0;
  return tier!==undefined&&tier>=minimum;
 }
-export function createBedrockClearingBackend({world,entity,block,output,authorize,permit=()=>false,random=Math.random,commitImmediately=false}){
+export function createBedrockClearingBackend({world,entity,block,output,authorize,random=Math.random,commitImmediately=false}){
  const live=new Map(),key=id=>'living_villages:clearing_native_'+id;
  function write(p,phase){p.record.phase=phase;const raw=JSON.stringify(p.record);demand(raw.length<30000,'Clearing receipt too large');world.setDynamicProperty(key(p.id),raw);demand(world.getDynamicProperty(key(p.id))===raw,'Clearing journal readback differs');}
  function quarantine(p,why){if(p)write(p,'quarantined');return {settled:false,reason:'Quarantined native clearing: '+why+'; preserve original worker, slots, source and storage; no replacement or replay'};}
  function actor(p){const a=entity(p.record.worker);demand(a?.isValid&&a.getComponent('minecraft:health')?.currentValue>0,'Original living worker unavailable');demand(a.dimension.id===p.record.dimension,'Worker dimension changed');const inv=a.getComponent('minecraft:inventory')?.container;demand(inv&&p.pack.isValid!==false&&inv.size===p.pack.size,'Original live pack handle unavailable');return a;}
  function intact(p){actor(p);demand(clearingItem(p.pack.getItem(p.record.toolSlot))===p.record.tool,'Original real tool changed');for(let n=0;n<p.slots.length;n++)demand(clearingItem(p.pack.getItem(p.slots[n]))===p.loot[n],'Retained native loot changed or collected');}
  return {
-  get verified(){return BEDROCK_CLEARING_VERIFIED||permit()===true;},
-  reason:'Native clearing source/tool/reload verification pending; production remains closed',
+  get verified(){return BEDROCK_CLEARING_VERIFIED;},
+  reason:'Approved native clearing waits for safe source, crew, tools and storage',
   find(o){const id=o.id+'_'+(o.batch??0)+'_'+o.cursor;return world.getDynamicProperty(key(id))===undefined?null:{id};},
   settle(o){const result=this.step(o.operation.id,{cancel:o.cancel});return result.settled?{...result,id:o.operation.id,cursor:o.cursor,sourceReceipt:true,toolReceipt:true,outputReceipt:true}:result;},
   begin(o,cell){

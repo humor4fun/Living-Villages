@@ -856,7 +856,7 @@ system.runInterval(()=>previews.step(),20);
 caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
 const clearingSets=new WeakMap();
-const clearingControls=createClearingControls({world,save,staffAvailable:(v,id)=>clearingWorkerIdle(workforce?.records.get(id)),
+const clearingControls=createClearingControls({world,save,canAttest:(v,p)=>!hostile(v)&&closestVillage(state.villages,p.location,128)===v,staffAvailable:(v,id)=>clearingWorkerIdle(workforce?.records.get(id)),
  isClear:(v,plan,origin,checked)=>inspectSite(p=>{checked(p);return blockAt(p);},origin,plan,v.groundTypes),
  read:p=>{const b=blockAt(p);const container=b?.getComponent("minecraft:inventory")?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),waterlogged:b.isWaterlogged,liquid:b.isLiquid,isAir:b.isAir,isSolid:b.isSolid,hasInventory:!!container,container}:undefined;},
  protectedAt:(p,own)=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)||state.villages.some(v=>{
@@ -886,15 +886,20 @@ async function clearingMenu(player,v){
  if(order.state!=='review')clearingControls.step(v,project,plan);
  const current=v.clearing;
  const form=new ActionFormData().title(v.name+' — clearing review').body(
-  `${current.id}\n${current.cells.length} frozen cells (including complete recognized tree attachments).\nProgress ${current.cursor}/${current.cells.length} · ${current.state}\n${current.reason}\n\nApproval does not enable an unverified destructive backend. The commissioned design and supplies stay in place.`);
+  `${current.id}\n${current.cells.length} frozen cells (including complete recognized tree attachments).\nProgress ${current.cursor}/${current.cells.length} · ${current.state}\n${current.reason}\n\nUnknown history is not automatically trusted. Inspect the next named source and separately confirm it is natural unbuilt terrain/tree before equipped crew can harvest it. Known placements remain protected. The commissioned design stays unchanged.`);
  const candidates=v.residents.filter(r=>['miner','lumberjack'].includes(r.role)).slice(0,32);
  const assignable=['review','pending','approved'].includes(current.state)&&!current.operation;
  if(assignable)for(const r of candidates)form.button(`Approve: ${r.name??r.role} (${r.role})`);
+ const face=current.cells[current.cursor],confirmable=!!face&&!current.operation&&!current.cancel;
+ if(confirmable)form.button('Inspect and confirm next natural source');
  form.button('Cancel clearing order').button('Close');
  const result=await form.show(player);if(result.canceled||!player.isValid||v.clearing!==current)return;
  const approvals=assignable?candidates.length:0;
  if(result.selection<approvals){const r=candidates[result.selection];clearingControls.approve(v,r.id,r.role);clearingControls.step(v,project,plan);say(player,v.clearing.reason);}
- else if(result.selection===approvals){clearingControls.cancel(v);say(player,v.clearing.reason);}
+ else if(confirmable&&result.selection===approvals){
+  const confirmation=await new ActionFormData().title('Confirm only this natural source').body(`${JSON.stringify(face.at)}\n${face.before}\n\nInspect this exact block. Confirm only natural, unbuilt terrain or a recognized natural tree. Never confirm player work. This is separate from assigning crew; changed plans, known placements and protected blocks remain blocked.`).button('I inspected this exact natural source').button('Keep it protected').show(player);
+  if(!confirmation.canceled&&confirmation.selection===0&&player.isValid&&v.clearing===current){try{clearingControls.attest(v,project,plan,player,face);say(player,v.clearing.reason);}catch(error){say(player,error.message);}}
+ }else if(result.selection===approvals+(confirmable?1:0)){clearingControls.cancel(v);say(player,v.clearing.reason);}
 }
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});

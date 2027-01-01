@@ -12,7 +12,7 @@ const observe=c=>Array.from({length:c.size},(_,n)=>clearingItem(c.getItem(n)));
 export async function run(probe){
  const d=world.getDimension('overworld'),block=p=>d.getBlock(p);
  need(DEPARTURES.length===8&&new Set(DEPARTURES.map(r=>canonical(r.at))).size===8&&DEPARTURES.every(({at,pose})=>Math.hypot(pose.x-at.x,pose.y-at.y,pose.z-at.z)<=3.2),'Private departure table exceeds native reach before fixture work');
- const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),permit:()=>true,
+ const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),
   authorize(o,c,a){need(a.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Wrong real worker');need([ORE,ROOT].some(p=>canonical(p)===canonical(c.at)),'Unapproved face');need(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)<3.2,'Worker moved out of real reach');need(clearingStanding(a,block,c.at),'Worker support lost: '+JSON.stringify({worker:a.location,target:c.at,floor:block({x:Math.floor(a.location.x),y:Math.floor(a.location.y)-1,z:Math.floor(a.location.z)})?.typeId}));}});
  if(probe.phase==='initial')await probe.case('clearing_controls_approved_native',async()=>{
   need(world.getDynamicProperty(KEY)===undefined,'Foreign checkpoint');d.runCommand('tickingarea add circle 8 300 8 2 lv_clear_live true');
@@ -30,7 +30,7 @@ export async function run(probe){
   const resident={id:a.id,role:'miner'},v={id:probe.identity.probe_uuid,residents:[resident]},project={id:'private',site:{x:8,y:299,z:8}};
   const plan={width:1,height:4,depth:4,blocks:[{x:0,y:1,z:0},{x:0,y:1,z:3}]};
   const stateKey=KEY+':village',read=p=>{const b=block(p),container=b?.getComponent('minecraft:inventory')?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),isAir:b.isAir,waterlogged:b.isWaterlogged,liquid:b.isLiquid,hasInventory:!!container,container}:undefined;};
-  const controls=createClearingControls({world,save:()=>world.setDynamicProperty(stateKey,JSON.stringify(v)),read,protectedAt:()=>false,placedAt:p=>controls.placed(p),entity:id=>world.getEntity(id),getStores:()=>[STORE],isClear:()=>v.clearing.cells.every(c=>block(c.at).isAir),nativeFactory:options=>createBedrockClearingBackend({...options,permit:()=>true})});
+  const controls=createClearingControls({world,save:()=>world.setDynamicProperty(stateKey,JSON.stringify(v)),read,protectedAt:()=>false,placedAt:p=>controls.placed(p),entity:id=>world.getEntity(id),getStores:()=>[STORE],isClear:()=>v.clearing.cells.every(c=>block(c.at).isAir)});
   // Newly placed native foliage may process update bits before review. Observe
   // a stable initial image; never rewrite states or relax a frozen preimage.
   const initialFaces=[ORE,...tree.logs.map(b=>b.location),...tree.leaves.map(b=>b.location)];
@@ -46,6 +46,15 @@ export async function run(probe){
   for(let turn=0;turn<100&&v.clearing.state!=='clear';turn++){
    const order=v.clearing,cell=order.cells[order.cursor];
    if(cell&&!order.operation){
+    if(!order.naturalConfirmations?.[`${cell.at.x},${cell.at.y},${cell.at.z}`]){
+     let confirmed=false,error;
+     const request=`${order.id}:${order.cursor}`;
+     const listener=e=>{if(e.id!=='living_villages:clearing_attest'||e.message!==request)return;try{controls.attest(v,project,plan,e.sourceEntity,cell);confirmed=true;}catch(ex){error=ex.message;}};
+     system.afterEvents.scriptEventReceive.subscribe(listener);
+     console.warn('[LV24_ATTEST] '+JSON.stringify({request,at:cell.at,before:cell.before,instruction:'A real nearby player must inspect the natural source then send /scriptevent living_villages:clearing_attest '+request}));
+     try{for(let t=0;t<180&&!confirmed&&!error;t++)await pause();}finally{system.afterEvents.scriptEventReceive.unsubscribe(listener);}
+     need(confirmed,'Real player exact-source attestation required: '+(error??request));
+    }
     if(cell.kind==='tree'&&!lumber){resident.role='lumberjack';controls.approve(v,a.id,'lumberjack');lumber=true;}
     const at=cell.at,pose=DEPARTURES.find(r=>canonical(r.at)===canonical(at))?.pose;need(pose,'No prevalidated departure for '+canonical(at));
     a.teleport(pose,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});await pause();
