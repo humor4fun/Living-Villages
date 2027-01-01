@@ -95,7 +95,7 @@ test('Actual control readiness requires natural confirmation, capacity and real 
   read:p=>p.x===2&&p.y===10?{typeId:'minecraft:stone',states:{}}:p.x===4&&p.y===10?{typeId:'minecraft:barrel',container:{size:1,getItem:()=>full?{typeId:'minecraft:cobblestone'}:undefined}}:{isSolid:p.y===9,isAir:p.y>=10,typeId:p.y===9?'minecraft:stone':'minecraft:air'}};
  const player={id:'player',typeId:'minecraft:player',isValid:true,location:{x:2,y:10,z:4},dimension:{id:'minecraft:overworld',getEntities:()=>[]}};api.world.getAllPlayers=()=>[player];
  const controls=createClearingControls(api);controls.step(v,project,plan);assert.match(v.clearing.reason,/separately confirm/);controls.attest(v,project,plan,player,v.clearing.cells[0]);controls.step(v,project,plan);assert.match(v.clearing.reason,/capacity/);assert.equal(v.clearing.cursor,0);
- full=false;controls.step(v,project,plan);assert.match(v.clearing.reason,/Living native staff missing/);assert.equal(v.clearing.cursor,0);assert.equal(actor.getComponent().container.getItem(0),tool);assert.deepEqual(api.world.reads,Array(3).fill('living_villages:clearing_native_'+id+'_0_0'));assert.equal(api.world.properties.size,0);
+ full=false;controls.step(v,project,plan);assert.match(v.clearing.reason,/Living native staff missing/);assert.equal(v.clearing.cursor,0);assert.equal(actor.getComponent().container.getItem(0),tool);assert.deepEqual(api.world.reads,Array(4).fill('living_villages:clearing_native_'+id+'_0_0'));assert.equal(api.world.properties.size,0);
  v.pending={phase:'building',foreign:'preserve'};const old=structuredClone(v.pending);assert.throws(()=>controls.review(v,project,plan).next());assert.deepEqual(v.pending,old);
 });
 

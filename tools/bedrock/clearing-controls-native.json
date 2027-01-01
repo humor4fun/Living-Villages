@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/clearing-controls-native.js",
       "target": "clearing-controls-native.js",
-      "sha256": "9cbd72358d5876b10cb601a84f6cb7242a5aac4a7b35a75b4418de81d8e9da97"
+      "sha256": "a47c1eff35765363fb4767f3e6611e98f46da7dbb8be6ec79a7eb0e40e8d2dbe"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",
@@ -46,5 +46,5 @@
   "restart_cases": [
     "clearing_controls_reload_no_replay"
   ],
-  "max_ticks": 2400
+  "max_ticks": 1200
 }

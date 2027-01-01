@@ -97,3 +97,13 @@ test('Production support check protects other living occupants and fails closed 
  person.location.x=2.5;assert.equal(clearingOccupiedSupport({getEntities:()=>[person]},at),false);
  assert.throws(()=>clearingOccupiedSupport({},at),/Load living occupants/);
 });
+
+test('Headless controls fixture seeds only private saved review after proving unconfirmed refusal',()=>{
+ const source=readFileSync('tools/bedrock/templates/clearing-controls-native.js','utf8');
+ assert(source.indexOf('Unconfirmed natural source must refuse')<source.indexOf('PRIVATE SAVE INPUT ONLY'));
+ assert.match(source,/preauthorized-fixture-review:/);assert.match(source,/getDynamicProperty\(stateKey\)/);
+ assert.doesNotMatch(source,/nativeFactory|permit:|scriptEventReceive/);
+ const production=readFileSync('packs/living_villages_bp/scripts/construction-clearing-runtime.js','utf8');
+ assert.doesNotMatch(production,/preauthorized-fixture-review|nativeFactory|permit:/);
+ assert.match(production,/world.getAllPlayers\(\)/);assert.match(production,/p.typeId==='minecraft:player'/);
+});

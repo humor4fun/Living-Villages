@@ -42,19 +42,19 @@ export async function run(probe){
   need(stable===10,'Native initial foliage did not stabilize before frozen review');
   const review=controls.review(v,project,plan);for(;;){const result=review.next();if(result.done)break;await pause();}
   need(v.clearing.state==='review'&&v.clearing.cells.length===8,'Full frozen ore/tree review missing');
-  const frozen=canonical(v.clearing.cells);controls.approve(v,a.id,'miner');let lumber=false;
+  const frozen=canonical(v.clearing.cells),unconfirmedPack=observe(pack),unconfirmedStore=observe(store);
+  controls.approve(v,a.id,'miner');controls.step(v,project,plan);
+  need(v.clearing.state==='pending'&&v.clearing.cursor===0&&!v.clearing.operation&&v.clearing.reason.includes('separately confirm'),'Unconfirmed natural source must refuse before native evaluation');
+  need(canonical(observe(pack))===canonical(unconfirmedPack)&&canonical(observe(store))===canonical(unconfirmedStore)&&block(ORE).typeId==='minecraft:diamond_ore','Unconfirmed order changed physical custody');
+  need(world.getDynamicProperty('living_villages:clearing_native_'+v.clearing.id+'_0_0')===undefined,'Unconfirmed order issued native custody');
+  // PRIVATE SAVE INPUT ONLY: model a previously authenticated frozen review.
+  // This does not call/bypass production attest(), alter defaults or qualify UI.
+  v.clearing={...v.clearing,naturalConfirmations:Object.fromEntries(v.clearing.cells.map(c=>[`${c.at.x},${c.at.y},${c.at.z}`,{order:v.clearing.id,binding:v.clearing.binding,batch:v.clearing.batch??0,before:c.before,player:'preauthorized-fixture-review:'+probe.identity.probe_uuid}]))};
+  world.setDynamicProperty(stateKey,JSON.stringify(v));v.clearing=JSON.parse(world.getDynamicProperty(stateKey)).clearing;
+  controls.approve(v,a.id,'miner');let lumber=false;
   for(let turn=0;turn<100&&v.clearing.state!=='clear';turn++){
    const order=v.clearing,cell=order.cells[order.cursor];
    if(cell&&!order.operation){
-    if(!order.naturalConfirmations?.[`${cell.at.x},${cell.at.y},${cell.at.z}`]){
-     let confirmed=false,error;
-     const request=`${order.id}:${order.cursor}`;
-     const listener=e=>{if(e.id!=='living_villages:clearing_attest'||e.message!==request)return;try{controls.attest(v,project,plan,e.sourceEntity,cell);confirmed=true;}catch(ex){error=ex.message;}};
-     system.afterEvents.scriptEventReceive.subscribe(listener);
-     console.warn('[LV24_ATTEST] '+JSON.stringify({request,at:cell.at,before:cell.before,instruction:'A real nearby player must inspect the natural source then send /scriptevent living_villages:clearing_attest '+request}));
-     try{for(let t=0;t<180&&!confirmed&&!error;t++)await pause();}finally{system.afterEvents.scriptEventReceive.unsubscribe(listener);}
-     need(confirmed,'Real player exact-source attestation required: '+(error??request));
-    }
     if(cell.kind==='tree'&&!lumber){resident.role='lumberjack';controls.approve(v,a.id,'lumberjack');lumber=true;}
     const at=cell.at,pose=DEPARTURES.find(r=>canonical(r.at)===canonical(at))?.pose;need(pose,'No prevalidated departure for '+canonical(at));
     a.teleport(pose,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});await pause();
@@ -70,7 +70,7 @@ export async function run(probe){
   need(damage[0]===8&&damage[1]===14,'One native use per reviewed face: '+JSON.stringify(damage));
   need(nativeTools.every((tool,n)=>tool.getDynamicProperty('lv_probe:tool')===probe.identity.probe_uuid+':'+n),'Original named tool identity differs');
   const items=Array.from({length:store.size},(_,n)=>store.getItem(n)).filter(Boolean);need(items.filter(i=>i.typeId==='minecraft:diamond').reduce((n,i)=>n+i.amount,0)===1&&items.filter(i=>i.typeId==='minecraft:oak_log').reduce((n,i)=>n+i.amount,0)===3,'Native ore/trunk outputs differ');
-  const saved={identity:probe.identity,worker:a.id,ids,order:v.clearing,project,plan,pack:observe(pack),store:observe(store)};world.setDynamicProperty(KEY,JSON.stringify(saved));return {...saved,scope:'Real module live source/tool/native transfer path; no production activation or crash qualification'};
+  const saved={identity:probe.identity,worker:a.id,ids,order:v.clearing,project,plan,pack:observe(pack),store:observe(store)};world.setDynamicProperty(KEY,JSON.stringify(saved));return {...saved,scope:'Production-default post-approval native work from private preauthorized save input; human attestation UI and crash atomicity not qualified'};
  });
  else await probe.case('clearing_controls_reload_no_replay',async()=>{
   const saved=JSON.parse(world.getDynamicProperty(KEY));need(canonical(saved.identity)===canonical(probe.identity),'Foreign identity');

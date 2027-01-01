@@ -220,7 +220,9 @@ class FixtureJobsTests(unittest.TestCase):
                     self.assertIn('done[0]=true;try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{tickets.close();}', text)
                 else:require_order_failure_cleanup(text)
             elif method == 'normalWorldTicksReviewApproveCancelPackedOutputThenHarvestNativeOre':
-                self.assertIn('done[0]=true;if(permit[0]!=null)permit[0].close()',text)
+                self.assertIn('done[0]=true;player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}',text)
+                self.assertIn('Production approved clearing enabled without fixture authority',text)
+                self.assertNotIn('permit',text)
                 self.assertIn('ClearingFixtureJobs.failed(w,town,ex,worker)',text)
                 self.assertIn('finally{chunks.close();}',text)
             elif method == 'run':
