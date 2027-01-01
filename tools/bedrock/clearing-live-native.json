@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/clearing-live-native.js",
       "target": "clearing-live-native.js",
-      "sha256": "95f4aeb00201c45a8644baa5dc228b87debb2db0806d2f1af13b5f308e3fcfe7"
+      "sha256": "be2abbc63afa1cb3071a7524e04ee52529ebe99d91cd9741c437e8cb5cea13b5"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",

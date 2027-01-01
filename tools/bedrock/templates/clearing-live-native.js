@@ -46,8 +46,25 @@ export async function run(probe){
   const items=Array.from({length:store.size},(_,n)=>store.getItem(n)).filter(Boolean);need(items.length===2&&items.some(i=>i.typeId==='minecraft:diamond'&&i.amount===1)&&items.some(i=>i.typeId==='minecraft:oak_log'&&i.amount===1),'Native ore/trunk outputs differ');
   const saved={identity:probe.identity,worker:a.id,ids,pack:observe(pack),store:observe(store)};world.setDynamicProperty(KEY,JSON.stringify(saved));return {...saved,scope:'Real module live source/tool/native transfer path; no production activation or crash qualification'};
  });
- else await probe.case('clearing_live_reload_quarantines_no_replay',()=>{
-  const saved=JSON.parse(world.getDynamicProperty(KEY));need(canonical(saved.identity)===canonical(probe.identity),'Foreign identity');const a=world.getEntity(saved.worker);need(a?.isValid,'Original worker absent; preserve world');
+ else await probe.case('clearing_live_reload_quarantines_no_replay',async()=>{
+  const saved=JSON.parse(world.getDynamicProperty(KEY));need(canonical(saved.identity)===canonical(probe.identity),'Foreign identity');
+  // The driver may enter at tick zero, before the original chunk entities load.
+  // Infrastructure only: never spawn a substitute or touch physical custody.
+  d.runCommand('tickingarea add circle 8 300 8 2 lv_clear_reload true');
+  let a,lastRead='not yet loaded';
+  for(let tick=0;tick<180;tick++){
+   await pause();
+   let candidate,ready=false;
+   try{
+    ready=!!(block(ORE)&&block(ROOT)&&block(STORE)?.getComponent('minecraft:inventory')?.container);
+    if(ready)candidate=world.getEntity(saved.worker);
+   }catch(error){lastRead=error.message;}
+   if(candidate?.isValid){
+    need(candidate.id===saved.worker&&candidate.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Original worker identity changed; preserve world');
+    a=candidate;break;
+   }
+  }
+  need(a?.isValid,'Original worker absent after 180 readiness ticks; preserve world: '+lastRead);
   need(block(ORE).isAir&&block(ROOT).isAir,'Physical source differs');need(canonical(observe(a.getComponent('minecraft:inventory').container))===canonical(saved.pack),'Original tool/pack differs');need(canonical(observe(block(STORE).getComponent('minecraft:inventory').container))===canonical(saved.store),'Original collector differs');
   const service=backend();for(const id of saved.ids)need(service.step(id).settled===false,'Restart must not invent physical receipts or replay');return {worker:a.id,pack:saved.pack,store:saved.store,recovery:'quarantined, no replay',scope:'Clean same-world retention; uncertain source intervals remain quarantined, not production-ready'};
  });
