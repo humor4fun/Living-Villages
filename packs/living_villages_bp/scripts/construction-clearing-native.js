@@ -12,6 +12,20 @@ export function clearingStanding(actor,read,target){
  return !!(below&&standingFloors.has(below.typeId)&&!below.hasInventory&&!below.getComponent?.('minecraft:inventory')&&!below.waterlogged&&!below.isWaterlogged&&!below.liquid&&!below.isLiquid&&!states.waterlogged&&body?.typeId==='minecraft:air'&&head?.typeId==='minecraft:air'&&(!target||target.x!==floor.x||target.y!==floor.y||target.z!==floor.z));
 }
 
+// Keep the owning stack alive through component access: native component wrappers
+// do not own an ItemStack returned as a temporary by Container.getItem().
+export function clearingToolDamage(item,stage='native tool readback'){
+ try{
+  demand(item,'Missing original native tool');
+  const durability=item.getComponent('minecraft:durability');
+  demand(durability,'Original tool durability component missing');
+  const damage=durability.damage;
+  demand(Number.isFinite(damage),'Invalid original tool damage');
+  // This native access after the component read retains its owner until readback.
+  demand(typeof item.typeId==='string','Original native tool owner unavailable');
+  return damage;
+ }catch(error){throw Error(stage+': '+error.message);}
+}
 export const clearingItem=item=>item?canonical({type:item.typeId,amount:item.amount,name:item.nameTag??null,lore:item.getLore(),damage:item.getComponent('minecraft:durability')?.damage??null,properties:item.maxAmount===1?item.getDynamicPropertyIds().sort().map(k=>[k,item.getDynamicProperty(k)]):null,enchantments:(item.getComponent('minecraft:enchantable')?.getEnchantments()??[]).map(e=>[e.type.id,e.level]).sort()}):null;
 const demand=(ok,why)=>{if(!ok)throw Error(why);};
 const image=b=>canonical({typeId:b.typeId,states:b.permutation.getAllStates()});

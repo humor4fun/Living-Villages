@@ -1,6 +1,6 @@
 // Synthetic contracts only. Native source/tool/collector qualification is separate.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createBedrockClearingBackend,clearingStanding} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding,clearingToolDamage} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
 import {canonical} from '../packs/living_villages_bp/scripts/construction-clearing.js';
 function fixture(permit=true){
  const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
@@ -29,4 +29,12 @@ test('Stable native support uses actual feet and explicit full cubes without isS
  }
  floor={typeId:'minecraft:dirt',states:{}};head=undefined;assert.equal(clearingStanding(actor,read,target),false);
  head={typeId:'minecraft:air'};actor.location={x:10.5,y:300,z:9.5};assert.equal(clearingStanding(actor,read,target),false);
+});
+
+test('Native tool readback retains the stack owner and reports custody-stage failures',()=>{
+ const owner={typeId:'minecraft:diamond_pickaxe',getComponent:()=>({damage:8})};
+ assert.equal(clearingToolDamage(owner,'Face ore settled slot 0'),8);
+ assert.throws(()=>clearingToolDamage(undefined,'Face tree settled slot 1'),/Face tree settled slot 1: Missing original native tool/);
+ assert.throws(()=>clearingToolDamage({getComponent:()=>({get damage(){throw Error('Failed to get property damage');}})},'Face ore custody'),/Face ore custody: Failed to get property damage/);
+ assert.throws(()=>clearingToolDamage({typeId:'minecraft:diamond_axe',getComponent:()=>undefined},'Tool slot 1'),/Tool slot 1: Original tool durability component missing/);
 });

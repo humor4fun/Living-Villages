@@ -1,6 +1,6 @@
 // Native module first-path qualification only; never activates production controls.
 import {world,system,ItemStack} from '@minecraft/server';
-import {createBedrockClearingBackend,clearingItem,clearingStanding} from './construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingItem,clearingStanding,clearingToolDamage} from './construction-clearing-native.js';
 import {canonical} from './construction-clearing.js';
 import {inspectTree} from './trees.js';
 import {waitForBlocks} from './fixture-blocks.js';
@@ -23,7 +23,7 @@ export async function run(probe){
   await pause();await pause();
   const store=block(STORE).getComponent('minecraft:inventory').container;need(observe(store).every(x=>x===null),'Occupied store');
   const a=d.spawnEntity('minecraft:villager_v2',{x:9.5,y:300,z:9.5});a.setDynamicProperty('lv_probe:worker',probe.identity.probe_uuid);const pack=a.getComponent('minecraft:inventory')?.container;need(pack&&pack.size>=4,'Real living worker native inventory unavailable');
-  for(const [slot,type]of [[0,'diamond_pickaxe'],[1,'diamond_axe']]){const tool=new ItemStack('minecraft:'+type);tool.nameTag='Original native '+type;tool.setLore([probe.identity.probe_uuid]);tool.setDynamicProperty('lv_probe:tool',probe.identity.probe_uuid+':'+slot);tool.getComponent('minecraft:durability').damage=7;pack.setItem(slot,tool);}
+  for(const [slot,type]of [[0,'diamond_pickaxe'],[1,'diamond_axe']]){const tool=new ItemStack('minecraft:'+type);tool.nameTag='Original native '+type;tool.setLore([probe.identity.probe_uuid]);tool.setDynamicProperty('lv_probe:tool',probe.identity.probe_uuid+':'+slot);const durability=tool.getComponent('minecraft:durability');need(durability,'Fixture tool lacks durability: '+type);durability.damage=7;need(clearingToolDamage(tool,'Fixture equipment '+type)===7,'Initial tool damage differs');pack.setItem(slot,tool);}
   const service=backend(),ids=[];
   for(const [n,at,tool,kind]of [[0,ORE,'pickaxe','terrain'],[1,ROOT,'axe','tree']]){
    // Keep the ore adjacent; stand two cells east of the trunk so the eye ray
@@ -38,7 +38,11 @@ export async function run(probe){
    need(hit&&canonical(hit.block.location)===canonical(at),'Published private face obstructed: '+JSON.stringify({pose:a.location,eye,target,direction,hit:hit?.block?.location,type:hit?.block?.typeId}));
    const o={id:probe.identity.probe_uuid,batch:0,cursor:n,staff:a.id},cell={at,before:canonical({typeId:block(at).typeId,states:block(at).permutation.getAllStates()}),tool,kind};const op=service.begin(o,cell);ids.push(op.id);const result=service.step(op.id);need(result.settled,'Real harvest did not settle: '+result.reason);need(block(at).isAir,'Approved real source retained');
   }
-  need(pack.getItem(0).getComponent('minecraft:durability').damage===8&&pack.getItem(1).getComponent('minecraft:durability').damage===8,'One actual slot use per native tool');
+  // Retain both original native stack owners across every component read.
+  const nativeTools=[pack.getItem(0),pack.getItem(1)];
+  const damage=nativeTools.map((tool,n)=>clearingToolDamage(tool,'Post-harvest native custody slot '+n));
+  need(damage[0]===8&&damage[1]===8,'One actual slot use per native tool: '+JSON.stringify(damage));
+  need(nativeTools.every((tool,n)=>tool.getDynamicProperty('lv_probe:tool')===probe.identity.probe_uuid+':'+n),'Original named tool identity differs');
   const items=Array.from({length:store.size},(_,n)=>store.getItem(n)).filter(Boolean);need(items.length===2&&items.some(i=>i.typeId==='minecraft:diamond'&&i.amount===1)&&items.some(i=>i.typeId==='minecraft:oak_log'&&i.amount===1),'Native ore/trunk outputs differ');
   const saved={identity:probe.identity,worker:a.id,ids,pack:observe(pack),store:observe(store)};world.setDynamicProperty(KEY,JSON.stringify(saved));return {...saved,scope:'Real module live source/tool/native transfer path; no production activation or crash qualification'};
  });
