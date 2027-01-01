@@ -222,9 +222,13 @@ final class ClearingOrders {
 
   static BlockPos pos(JsonObject p) { return new BlockPos(p.get("x").getAsInt(), p.get("y").getAsInt(), p.get("z").getAsInt()); }
 
-  // The shipped gate has no setter, environment switch or saved activation state.
-  // Native tests intercept this method only in the separate GameTest source set.
-  static boolean enabled(ServerWorld w,JsonObject town){return ClearingHarvest.VERIFIED;}
+  // Resolve the world's current authoritative registration on every call. JSON
+  // equality, copied ids and stale pre-reload objects confer no native authority.
+  static boolean enabled(ServerWorld w,JsonObject town){
+    if(!ClearingHarvest.VERIFIED||w==null||town==null||!w.getServer().isOnThread())return false;
+    for(var registered:SettlementState.get(w).towns)if(registered==town)return true;
+    return false;
+  }
 
   static void step(ServerWorld w, JsonObject town) {
     var o = require(town.getAsJsonObject("clearing"));

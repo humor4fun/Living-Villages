@@ -504,7 +504,13 @@ public class ClearingSourceGameTests implements FabricGameTest {
       var exact=new ItemStack(Items.DIAMOND_PICKAXE);exact.setDamage(12);exact.set(DataComponentTypes.CUSTOM_NAME,Text.literal("Live approved original"));worker.pack().setStack(0,exact.copy());
       ClearingFixtureJobs.publish(c,town,worker);town.addProperty("paused",false);
       c.assertTrue(ClearingOrders.enabled(w,town),"Production approved clearing enabled without fixture authority");
-      c.assertTrue(ClearingOrders.enabled(w,town),"Only this exact fixture town enabled");c.assertFalse(ClearingOrders.enabled(w,town.deepCopy()),"Copied/foreign registration cannot borrow activation");
+      c.assertTrue(ClearingOrders.enabled(w,town),"Authoritative registered town enabled");c.assertFalse(ClearingOrders.enabled(w,town.deepCopy()),"Copied/foreign registration cannot borrow activation");
+      var registrations=SettlementState.get(w).towns;int registration=-1;for(int n=0;n<registrations.size();n++)if(registrations.get(n)==town){registration=n;break;}
+      c.assertTrue(registration>=0,"Published fixture uses actual world registration");
+      // Model replacement by a deserialized registration without a process cache.
+      var restored=com.google.gson.JsonParser.parseString(town.toString()).getAsJsonObject();
+      try{registrations.set(registration,restored);c.assertFalse(ClearingOrders.enabled(w,town),"Stale registration cannot borrow replacement authority");c.assertTrue(ClearingOrders.enabled(w,restored),"Fresh deserialized authoritative registration enabled");}
+      finally{registrations.set(registration,town);}
       ClearingOrders.review(player,town);boolean[] done={false},approved={false},cancelled={false},released={false};int[] turns={0},packedTicks={0};
       c.runAtEveryTick(()->{if(done[0])return;try{
         c.assertTrue(++turns[0]<3800,"Bounded normal-tick approved clearing");var o=town.getAsJsonObject("clearing");
@@ -526,7 +532,7 @@ public class ClearingSourceGameTests implements FabricGameTest {
         var worn=exact.copy();worn.setDamage(13);c.assertTrue(ItemStack.areEqual(worn,worker.pack().getStack(0)),"Exact real tool returned with one native use");
         var entity=ClearingToolIssue.participant(GraveDisk.chunk(w,worker.getChunkPos(),true),worker.getUuid());var pack=new net.minecraft.inventory.SimpleInventory(18);FactionCustody.restore(pack,entity.getCompound("living_villages:pack"),w.getRegistryManager());c.assertTrue(ItemStack.areEqual(worn,pack.getStack(0)),"Forced native carrier physically retains worn tool");
         ClearingAfterimage.remove(GraveDisk.chunk(w,new ChunkPos(foreign),false),foreign,NbtHelper.fromBlockState(Blocks.GLASS.getDefaultState()));
-        player.discard();c.assertTrue(ClearingOrders.enabled(w,town),"Production gate remains enabled after fixture cleanup");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);}finally{chunks.close();}c.complete();
+        player.discard();c.assertTrue(ClearingOrders.enabled(w,town),"Production gate remains enabled after fixture cleanup");done[0]=true;try{ClearingFixtureJobs.cleanup(w,town,worker);c.assertFalse(ClearingOrders.enabled(w,town),"Removed registration loses native authority");}finally{chunks.close();}c.complete();
       }catch(Exception|Error ex){done[0]=true;player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}});
     }catch(Exception|Error ex){player.discard();try{throw ClearingFixtureJobs.failed(w,town,ex,worker);}finally{chunks.close();}}
   }
