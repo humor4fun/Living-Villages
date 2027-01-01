@@ -81,3 +81,12 @@ test('Recognized natural leaf transient updates settle but persistent/player or 
  assert.notEqual(clearingFaceImage(natural,'terrain'),clearingFaceImage({...natural,states:{...natural.states,update_bit:true}},'terrain'));
  assert.notEqual(clearingFaceImage({...natural,states:{persistent_bit:true,update_bit:false}},'tree'),clearingFaceImage({...natural,states:{persistent_bit:true,update_bit:true}},'tree'));
 });
+
+test('Every private controls departure is unique, supported by its platform and within native reach',()=>{
+ const source=readFileSync('tools/bedrock/templates/clearing-controls-native.js','utf8');
+ const rows=JSON.parse(source.match(/const DEPARTURES=(\[[^;]+\]);/)[1]);
+ assert.equal(rows.length,8);assert.equal(new Set(rows.map(r=>canonical(r.at))).size,8);
+ for(const {at,pose}of rows){assert(Math.hypot(pose.x-at.x,pose.y-at.y,pose.z-at.z)<=3.2,canonical({at,pose}));assert.equal(pose.y,300);assert(pose.x>=6&&pose.x<14&&pose.z>=7&&pose.z<15);}
+ assert.deepEqual(rows.find(r=>r.at.z===12).pose,{x:8.5,y:300,z:13.5});
+ assert.match(source,/DEPARTURES.every/);
+});

@@ -12,7 +12,7 @@
     {
       "path": "tools/bedrock/templates/clearing-controls-native.js",
       "target": "clearing-controls-native.js",
-      "sha256": "49945b3d8934622e5f00d283a8234913a596f0ab9a7bab31c3c1265b7e802782"
+      "sha256": "1d3bc8ca674f09d6999913616718d10602c0a855dc7e8079290f801024a74005"
     },
     {
       "path": "tools/bedrock/templates/fixture-blocks.js",

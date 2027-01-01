@@ -7,9 +7,11 @@ import {inspectTree} from './trees.js';
 import {waitForBlocks} from './fixture-blocks.js';
 const KEY='lv_probe:controls_clearing',pause=()=>new Promise(r=>system.runTimeout(r,1)),need=(ok,s)=>{if(!ok)throw Error(s);};
 const ORE={x:8,y:300,z:8},ROOT={x:8,y:300,z:11},STORE={x:12,y:300,z:8};
+const DEPARTURES=[{"at":{"x":8,"y":300,"z":8},"pose":{"x":10.5,"y":300,"z":8.5}},{"at":{"x":7,"y":302,"z":11},"pose":{"x":6.5,"y":300,"z":11.5}},{"at":{"x":8,"y":302,"z":10},"pose":{"x":8.5,"y":300,"z":9.5}},{"at":{"x":8,"y":302,"z":12},"pose":{"x":8.5,"y":300,"z":13.5}},{"at":{"x":9,"y":302,"z":11},"pose":{"x":9.5,"y":300,"z":11.5}},{"at":{"x":8,"y":302,"z":11},"pose":{"x":9.5,"y":300,"z":11.5}},{"at":{"x":8,"y":301,"z":11},"pose":{"x":9.5,"y":300,"z":11.5}},{"at":{"x":8,"y":300,"z":11},"pose":{"x":10.5,"y":300,"z":11.5}}];
 const observe=c=>Array.from({length:c.size},(_,n)=>clearingItem(c.getItem(n)));
 export async function run(probe){
  const d=world.getDimension('overworld'),block=p=>d.getBlock(p);
+ need(DEPARTURES.length===8&&new Set(DEPARTURES.map(r=>canonical(r.at))).size===8&&DEPARTURES.every(({at,pose})=>Math.hypot(pose.x-at.x,pose.y-at.y,pose.z-at.z)<=3.2),'Private departure table exceeds native reach before fixture work');
  const backend=()=>createBedrockClearingBackend({world,entity:id=>world.getEntity(id),block,output:()=>({container:block(STORE).getComponent('minecraft:inventory').container,at:STORE}),permit:()=>true,
   authorize(o,c,a){need(a.getDynamicProperty('lv_probe:worker')===probe.identity.probe_uuid,'Wrong real worker');need([ORE,ROOT].some(p=>canonical(p)===canonical(c.at)),'Unapproved face');need(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)<3.2,'Worker moved out of real reach');need(clearingStanding(a,block,c.at),'Worker support lost: '+JSON.stringify({worker:a.location,target:c.at,floor:block({x:Math.floor(a.location.x),y:Math.floor(a.location.y)-1,z:Math.floor(a.location.z)})?.typeId}));}});
  if(probe.phase==='initial')await probe.case('clearing_controls_approved_native',async()=>{
@@ -45,12 +47,7 @@ export async function run(probe){
    const order=v.clearing,cell=order.cells[order.cursor];
    if(cell&&!order.operation){
     if(cell.kind==='tree'&&!lumber){resident.role='lumberjack';controls.approve(v,a.id,'lumberjack');lumber=true;}
-    const at=cell.at;let pose={x:at.x+(at.y>300?1.5:2.5),y:300,z:at.z+0.5};
-    if(block(at).typeId.endsWith('_leaves')){
-     if(at.x<ROOT.x)pose={x:at.x-0.5,y:300,z:at.z+0.5};
-     else if(at.x>ROOT.x)pose={x:at.x+1.5,y:300,z:at.z+0.5};
-     else pose={x:at.x+0.5,y:300,z:at.z+(at.z<ROOT.z?-1.5:2.5)};
-    }
+    const at=cell.at,pose=DEPARTURES.find(r=>canonical(r.at)===canonical(at))?.pose;need(pose,'No prevalidated departure for '+canonical(at));
     a.teleport(pose,{facingLocation:{x:at.x+0.5,y:at.y+0.5,z:at.z+0.5}});await pause();
    }
    controls.step(v,project,plan);need(canonical(v.clearing.cells)===frozen,'Frozen review mutated');
