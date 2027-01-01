@@ -6,6 +6,10 @@ import {surveyClearing,terrainTool,createClearingControls} from '../packs/living
 
 const id='00000000-0000-4000-8000-000000000024',at={x:2,y:10,z:3};
 const cell={at,before:'native:stone',kind:'terrain',tool:'pickaxe'};
+function nativeMockWorld(){
+ const properties=new Map(),reads=[];
+ return {properties,reads,getDynamicProperty(key){reads.push(key);return properties.get(key);},setDynamicProperty(key,value){if(value===undefined)properties.delete(key);else properties.set(key,value);}};
+}
 const order=()=>newClearing({id,village:'town',binding:'frozen',origin:{x:0,y:9,z:0},cells:[cell]});
 test('Portable frozen-survey SHA-256 matches standard vectors, padding boundaries and Unicode',()=>{
  for(const text of ['', 'abc','Ω 🪓','\ud800','a\udfff', ...[55,56,63,64,65,1000].map(n=>'x'.repeat(n))])assert.equal(sha256(text),createHash('sha256').update(text).digest('hex'));
@@ -87,10 +91,10 @@ test('Actual control readiness reports full real storage then the gated backend,
  const source={x:2,y:10,z:3},project={id:'fixture',site:{x:0,y:9,z:0}},plan={width:3,height:2,depth:4,blocks:[{x:2,y:1,z:3,type:'minecraft:air'}]};
  let o=newClearing({id,village:'town',binding:clearingBinding(project,plan,project.site),origin:project.site,cells:[{...cell,at:source,before:canonical({typeId:'minecraft:stone',states:{}})}]});
  const v={id:'town',residents:[{id:'miner',role:'miner'}],pending:null,clearing:approveClearing(o,'miner','miner')};
- const api={world:{},save(){},entity:()=>actor,getStores:()=>[{x:4,y:10,z:3}],isClear:()=>false,protectedAt:()=>false,placedAt:()=>false,
+ const api={world:nativeMockWorld(),save(){},entity:()=>actor,getStores:()=>[{x:4,y:10,z:3}],isClear:()=>false,protectedAt:()=>false,placedAt:()=>false,
   read:p=>p.x===2&&p.y===10?{typeId:'minecraft:stone',states:{}}:p.x===4&&p.y===10?{typeId:'minecraft:barrel',container:{size:1,getItem:()=>full?{typeId:'minecraft:cobblestone'}:undefined}}:{isSolid:p.y===9,isAir:p.y>=10,typeId:p.y===9?'minecraft:stone':'minecraft:air'}};
  const controls=createClearingControls(api);controls.step(v,project,plan);assert.match(v.clearing.reason,/capacity/);assert.equal(v.clearing.cursor,0);
- full=false;controls.step(v,project,plan);assert.match(v.clearing.reason,/verification pending/);assert.equal(v.clearing.cursor,0);assert.equal(actor.getComponent().container.getItem(0),tool);
+ full=false;controls.step(v,project,plan);assert.match(v.clearing.reason,/verification pending/);assert.equal(v.clearing.cursor,0);assert.equal(actor.getComponent().container.getItem(0),tool);assert.deepEqual(api.world.reads,Array(2).fill('living_villages:clearing_native_'+id+'_0_0'));assert.equal(api.world.properties.size,0);
  v.pending={phase:'building',foreign:'preserve'};const old=structuredClone(v.pending);assert.throws(()=>controls.review(v,project,plan).next());assert.deepEqual(v.pending,old);
 });
 
@@ -138,7 +142,7 @@ test('Clearing survey yields through empty and supporting cells across the entir
 test('Shared final inspection resumes bounded work and invalidates already checked foreign edits',()=>{
  const project={id:'fixture',site:{x:0,y:9,z:0}},plan={blocks:[],width:96,height:2,depth:1};
  let reads=0,foreign=false;
- const api={world:{},save(){},read(){},protectedAt:()=>false,placedAt:()=>false,entity(){},
+ const api={world:nativeMockWorld(),save(){},read(){},protectedAt:()=>false,placedAt:()=>false,entity(){},
   isClear:function*(v,plan,site,checked){for(let x=0;x<96;x++){checked({x,y:10,z:0});reads++;if(x===0&&foreign)return false;if((x+1)%32===0)yield;}return true;}};
  const controls=createClearingControls(api),v={id:'town',residents:[],pending:null};
  v.clearing=approveClearing(newClearing({id,village:'town',binding:clearingBinding(project,plan,project.site),origin:project.site,cells:[]}),'miner','miner');
@@ -146,7 +150,7 @@ test('Shared final inspection resumes bounded work and invalidates already check
  foreign=true;controls.invalidate({x:0,y:10,z:0});controls.step(v,project,plan);assert.equal(v.clearing.state,'pending');assert.equal(v.clearing.cursor,0);
  foreign=false;controls.invalidate({x:0,y:10,z:0});let count=0;
  while(v.clearing.state!=='clear'){const before=reads;controls.step(v,project,plan);assert(reads-before<=32);assert(++count<6);}
- assert.equal(v.clearing.binding,clearingBinding(project,plan,project.site));assert.equal(v.pending,null);
+ assert.equal(v.clearing.binding,clearingBinding(project,plan,project.site));assert.equal(v.pending,null);assert(api.world.reads.length>=4);assert(api.world.reads.every(k=>k==='living_villages:clearing_native_'+id+'_0_0'));assert.equal(api.world.properties.size,0);
 });
 
 
