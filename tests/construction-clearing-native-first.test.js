@@ -1,6 +1,7 @@
+import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 // Synthetic contracts only. Native source/tool/collector qualification is separate.
 import test from 'node:test';import assert from 'node:assert/strict';
-import {createBedrockClearingBackend,clearingStanding,clearingToolDamage} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding,clearingToolDamage,clearingToolAllowed} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
 import {canonical} from '../packs/living_villages_bp/scripts/construction-clearing.js';
 function fixture(permit=true){
  const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
@@ -10,7 +11,7 @@ function fixture(permit=true){
  const source={location:at,typeId:'minecraft:diamond_ore',permutation:{getAllStates:()=>({})},getComponent:()=>undefined,setType(t){this.typeId=t;}};
  const actor={id:'native-worker',isValid:true,dimension:{id:'minecraft:overworld',getBlockFromRay:()=>({block:source})},getHeadLocation:()=>({x:1,y:2,z:0}),getComponent:k=>k==='minecraft:health'?{currentValue:20}:{container:pack}};
  const world={getDynamicProperty:k=>state.dp.get(k),setDynamicProperty:(k,v)=>state.dp.set(k,v),getLootTableManager:()=>({generateLootFromBlock(){state.calls++;return [item('minecraft:diamond')];}})};
- const create=()=>createBedrockClearingBackend({world,entity:()=>actor,block:()=>source,output:()=>({container:store,at}),authorize:()=>{},permit:()=>permit,random:()=>0});
+ const create=(options={})=>createBedrockClearingBackend({world,entity:()=>actor,block:()=>source,output:()=>({container:store,at}),authorize:()=>{},permit:()=>permit,random:()=>0,...options});
  const order={id:'00000000-0000-4000-8000-000000000024',cursor:0,staff:actor.id},cell={at,kind:'terrain',tool:'pickaxe',before:canonical({typeId:source.typeId,states:{}})};return {state,pack,store,source,actor,create,order,cell};
 }
 test('Default gate remains closed before any native mutation',()=>{const f=fixture(false);assert.throws(()=>f.create().begin(f.order,f.cell));assert.equal(f.state.calls,0);assert.equal(f.state.dp.size,0);});
@@ -37,4 +38,30 @@ test('Native tool readback retains the stack owner and reports custody-stage fai
  assert.throws(()=>clearingToolDamage(undefined,'Face tree settled slot 1'),/Face tree settled slot 1: Missing original native tool/);
  assert.throws(()=>clearingToolDamage({getComponent:()=>({get damage(){throw Error('Failed to get property damage');}})},'Face ore custody'),/Face ore custody: Failed to get property damage/);
  assert.throws(()=>clearingToolDamage({typeId:'minecraft:diamond_axe',getComponent:()=>undefined},'Tool slot 1'),/Tool slot 1: Original tool durability component missing/);
+});
+
+test('Ordinary synchronous path completes before returning to an unlocked tick',()=>{
+ const f=fixture(),b=f.create({commitImmediately:true}),id=b.begin(f.order,f.cell).id;
+ assert.equal(f.source.typeId,'minecraft:air');assert.equal(f.pack.getItem(0).damage,8);
+ assert.equal(f.store.getItem(0).typeId,'minecraft:diamond');assert.equal(b.step(id).settled,true);assert.equal(f.state.calls,1);
+});
+test('Synchronous face authorization failure quarantines without later source retry',()=>{
+ const f=fixture();let calls=0;
+ const b=f.create({commitImmediately:true,authorize:()=>{if(++calls>=3)throw Error('Role/order changed');}}),id=b.begin(f.order,f.cell).id;
+ assert.equal(f.source.typeId,'minecraft:diamond_ore');assert.equal(f.pack.getItem(0).damage,7);
+ assert.equal(b.step(id).settled,false);assert.equal(f.state.calls,1);
+});
+test('Native ore minimum tier is required before loot evaluation',()=>{
+ const f=fixture();f.pack.getItem(0).typeId='minecraft:wooden_pickaxe';
+ assert.equal(clearingToolAllowed(f.pack.getItem(0),f.cell),false);assert.throws(()=>f.create().begin(f.order,f.cell),/Supply intact real tool/);assert.equal(f.state.calls,0);assert.equal(f.state.dp.size,0);
+ for(const type of ['stone','golden'])assert.equal(clearingToolAllowed({typeId:'minecraft:'+type+'_pickaxe'},f.cell),false);
+ assert.equal(clearingToolAllowed({typeId:'minecraft:iron_pickaxe'},f.cell),true);
+});
+
+test('Controls native manifest pins its real controls/runtime closure separately from two-face probe',()=>{
+ const manifest=JSON.parse(readFileSync('tools/bedrock/clearing-controls-native.json','utf8'));
+ assert.equal(manifest.entry,'clearing-controls-native.js');assert.equal(manifest.stage,'restart');
+ assert.deepEqual(manifest.cases,['clearing_controls_approved_native']);assert.deepEqual(manifest.restart_cases,['clearing_controls_reload_no_replay']);
+ assert.ok(manifest.files.some(f=>f.path.endsWith('/construction-clearing-runtime.js')));
+ for(const file of manifest.files)assert.equal(createHash('sha256').update(readFileSync(file.path)).digest('hex'),file.sha256,file.path);
 });

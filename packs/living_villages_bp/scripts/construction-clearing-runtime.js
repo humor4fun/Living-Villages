@@ -1,4 +1,4 @@
-import {createBedrockClearingBackend,clearingStanding} from './construction-clearing-native.js';
+import {createBedrockClearingBackend,clearingStanding,clearingToolAllowed} from './construction-clearing-native.js';
 import {inspectTree,TREE_LOGS} from './trees.js';
 import {canonical,clearingBinding,newClearing,approveClearing,cancelClearing,clearingStep,validateClearing,CLEARING_LIMIT} from './construction-clearing.js';
 
@@ -45,11 +45,11 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
 
 // This UUID binds a scheduling order, never issuance or item ownership authority.
 const uuid=()=> 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const n=Math.floor(Math.random()*16);return(c==='x'?n:(n&3)|8).toString(16);});
-export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear}){
+export function createClearingControls({world,save,read,protectedAt,placedAt,entity,getStores=()=>[],isClear,nativeFactory=createBedrockClearingBackend}){
  const villages=new Map();
- const native=createBedrockClearingBackend({world,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
-  output(o,a){for(const at of getStores(villages.get(o.village))){if(Math.hypot(a.location.x-at.x,a.location.y-at.y,a.location.z-at.z)>8)continue;const container=world.getDimension('overworld').getBlock(at)?.getComponent('minecraft:inventory')?.container;if(container)return {container,at};}throw Error('Load the original registered reachable native output');},
-  authorize(o,c,a){const v=villages.get(o.village),role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role)||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
+ const native=nativeFactory({world,commitImmediately:true,entity:id=>world.getEntity?.(id)??entity(id),block:at=>world.getDimension('overworld').getBlock(at),
+  output(o,a){for(const at of getStores(villages.get(o.village)?.v)){if(Math.hypot(a.location.x-at.x,a.location.y-at.y,a.location.z-at.z)>8)continue;const container=world.getDimension('overworld').getBlock(at)?.getComponent('minecraft:inventory')?.container;if(container)return {container,at};}throw Error('Load the original registered reachable native output');},
+  authorize(o,c,a){const context=villages.get(o.village),v=context?.v;if(!v||v.pending||clearingBinding(context.project,context.plan,context.project.site)!==o.binding||v.clearing?.id!==o.id||v.clearing.cursor!==o.cursor||canonical(v.clearing.cells[o.cursor])!==canonical(c))throw Error('Frozen order authority changed');const role=c.kind==='tree'?'lumberjack':'miner';if(!v?.residents.some(r=>entity(r.id)?.id===a.id&&r.role===role)||protectedAt(c.at,v)||placedAt(c.at))throw Error('Worker/protected face authority changed');if(Math.hypot(a.location.x-c.at.x,a.location.y-c.at.y,a.location.z-c.at.z)>3.2)throw Error('Reach the exact approved face');const feet={x:Math.floor(a.location.x),y:Math.floor(a.location.y),z:Math.floor(a.location.z)};if(!clearingStanding(a,read,c.at)||c.at.y<=-64)throw Error('Restore dry supported approach');if(c.at.x===feet.x&&c.at.z===feet.z&&c.at.y<=feet.y)throw Error('Preserve occupied support');if(read(c.at)?.hasInventory||read(c.at)?.liquid||read(c.at)?.waterlogged)throw Error('Preserve inventories/liquids');}});
  const finalChecks=new Map(),key=p=>`${p.x},${p.y},${p.z}`;
  function invalidate(at){for(const task of finalChecks.values())if(task.checked.has(key(at)))task.invalid=true;}
  function check(v,o,plan,site){
@@ -81,7 +81,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
   approve(v,staff,role){return put(v,approveClearing(v.clearing,staff,role));},
   cancel(v){return put(v,cancelClearing(v.clearing));},
   step(v,project,plan){
-   if(!v.clearing)return;villages.set(v.id,v);
+   if(!v.clearing)return;villages.set(v.id,{v,project,plan});
    return clearingStep(v.clearing,{binding:project?.site?clearingBinding(project,plan,project.site):'',
     backend:native,
     clear:o=>check(v,o,plan,project.site),put:o=>put(v,o),ready(o,cell){
@@ -96,7 +96,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
      const pack=actor.getComponent('minecraft:inventory')?.container;
      let tool=false;for(let slot=0;slot<(pack?.size??0);slot++){
       const item=pack.getItem(slot),wear=item?.getComponent('minecraft:durability');
-      if(item?.typeId.endsWith('_'+cell.tool)&&(!wear||wear.damage<wear.maxDurability))tool=true;
+      if(clearingToolAllowed(item,cell)&&(!wear||wear.damage<wear.maxDurability))tool=true;
      }
      if(!tool)throw Error(`Supply a real intact ${cell.tool} in the assigned worker pack`);
      let capacity=false;

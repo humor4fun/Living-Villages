@@ -863,6 +863,16 @@ const clearingControls=createClearingControls({world,save,
   if(v===own||!v.clearing||['clear','cancelled'].includes(v.clearing.state))return false;
   let cells=clearingSets.get(v.clearing);if(!cells){cells=new Set(v.clearing.cells.map(c=>`${c.at.x},${c.at.y},${c.at.z}`));clearingSets.set(v.clearing,cells);}return cells.has(`${p.x},${p.y},${p.z}`);
  }),placedAt:p=>workerTrees.placedAt(p)||clearingControls.placed(p),entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},getStores:v=>workforce?.publicStores(v)??[]});
+// Bound normal clearing work to one order turn per village per second.
+system.runInterval(()=>{
+ if(!state||disabled)return;
+ for(const v of state.villages){
+  if(!v.clearing||['review','clear','cancelled'].includes(v.clearing.state))continue;
+  const project=nextProject(v);if(!project?.site)continue;
+  const plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+  try{clearingControls.step(v,project,plan);}catch(error){console.warn('[Living Villages] Clearing waits: '+error);}
+ }
+},20);
 world.afterEvents.playerPlaceBlock.subscribe(e=>{if(e.block.dimension.id!=="minecraft:overworld")return;try{clearingControls.recordPlacement(e.block.location);}catch(error){console.warn('[Living Villages] Clearing placement provenance unavailable: '+error);}});
 world.afterEvents.playerBreakBlock?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
 world.afterEvents.blockExplode?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});

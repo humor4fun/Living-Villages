@@ -29,7 +29,15 @@ export function clearingToolDamage(item,stage='native tool readback'){
 export const clearingItem=item=>item?canonical({type:item.typeId,amount:item.amount,name:item.nameTag??null,lore:item.getLore(),damage:item.getComponent('minecraft:durability')?.damage??null,properties:item.maxAmount===1?item.getDynamicPropertyIds().sort().map(k=>[k,item.getDynamicProperty(k)]):null,enchantments:(item.getComponent('minecraft:enchantable')?.getEnchantments()??[]).map(e=>[e.type.id,e.level]).sort()}):null;
 const demand=(ok,why)=>{if(!ok)throw Error(why);};
 const image=b=>canonical({typeId:b.typeId,states:b.permutation.getAllStates()});
-export function createBedrockClearingBackend({world,entity,block,output,authorize,permit=()=>false,random=Math.random}){
+export function clearingToolAllowed(item,cell){
+ if(!item?.typeId.endsWith('_'+cell.tool))return false;
+ if(cell.tool!=='pickaxe')return true;
+ const tier={wooden:0,golden:0,stone:1,iron:2,diamond:3,netherite:4}[item.typeId.replace('minecraft:','').replace('_pickaxe','')];
+ const type=JSON.parse(cell.before).typeId;
+ const minimum=/(?:diamond|emerald|redstone|gold)_ore$/.test(type)?2:/(?:iron|copper|lapis)_ore$/.test(type)?1:0;
+ return tier!==undefined&&tier>=minimum;
+}
+export function createBedrockClearingBackend({world,entity,block,output,authorize,permit=()=>false,random=Math.random,commitImmediately=false}){
  const live=new Map(),key=id=>'living_villages:clearing_native_'+id;
  function write(p,phase){p.record.phase=phase;const raw=JSON.stringify(p.record);demand(raw.length<30000,'Clearing receipt too large');world.setDynamicProperty(key(p.id),raw);demand(world.getDynamicProperty(key(p.id))===raw,'Clearing journal readback differs');}
  function quarantine(p,why){if(p)write(p,'quarantined');return {settled:false,reason:'Quarantined native clearing: '+why+'; preserve original worker, slots, source and storage; no replacement or replay'};}
@@ -46,7 +54,7 @@ export function createBedrockClearingBackend({world,entity,block,output,authoriz
    const a=entity(o.crew?.[cell.kind==='tree'?'lumberjack':'miner']??o.staff);demand(a?.isValid&&a.getComponent('minecraft:health')?.currentValue>0,'Living native staff missing');authorize(o,cell,a);
    const source=block(cell.at);demand(source&&image(source)===cell.before&&!source.getComponent('minecraft:inventory'),'Original eligible face changed');
    const pack=a.getComponent('minecraft:inventory')?.container,endpoint=output(o,a),store=endpoint?.container;demand(pack&&store?.isValid!==false&&typeof pack.moveItem==='function','Native pack/store transfer unavailable');
-   let slot=-1;for(let n=0;n<pack.size;n++){const item=pack.getItem(n),d=item?.getComponent('minecraft:durability');if(item?.typeId.endsWith('_'+cell.tool)&&(!d||d.damage<d.maxDurability)){slot=n;break;}}
+   let slot=-1;for(let n=0;n<pack.size;n++){const item=pack.getItem(n),d=item?.getComponent('minecraft:durability');if(clearingToolAllowed(item,cell)&&(!d||d.damage<d.maxDurability)){slot=n;break;}}
    demand(slot>=0,'Supply intact real tool');const original=pack.getItem(slot),empty=[];for(let n=0;n<pack.size;n++)if(n!==slot&&clearingItem(pack.getItem(n))===clearingItem(original))throw Error('Duplicate real tool identity; preserve both');for(let n=0;n<pack.size;n++)if(!pack.getItem(n))empty.push(n);
    let capacity=0;for(let n=0;n<store.size;n++)if(!store.getItem(n))capacity++;
    demand(empty.length>0&&capacity>=empty.length,'Free real reserved output and pack slots before native evaluation');
@@ -58,7 +66,7 @@ export function createBedrockClearingBackend({world,entity,block,output,authoriz
     if(durability&&!durability.unbreakable&&random()*100<durability.getDamageChance(Math.min(3,level))){const damage=durability.damage+1;if(damage>=durability.maxDurability)p.worn=undefined;else durability.damage=damage;}
     authorize(o,cell,a);demand(image(source)===cell.before&&clearingItem(pack.getItem(slot))===p.record.tool,'Face/tool changed during native evaluation');
     for(let n=0;n<drops.length;n++){demand(!pack.getItem(empty[n]),'Escrow slot interference');pack.setItem(empty[n],drops[n]);p.slots.push(empty[n]);p.loot.push(clearingItem(drops[n]));demand(clearingItem(pack.getItem(empty[n]))===p.loot[n],'Native escrow readback differs');}
-    p.record.escrowSlots=p.slots;p.record.loot=p.loot;p.record.worn=clearingItem(p.worn);write(p,'staged');return {id};
+    p.record.escrowSlots=p.slots;p.record.loot=p.loot;p.record.worn=clearingItem(p.worn);write(p,'staged');if(commitImmediately){const result=this.step(id);if(!result.settled)quarantine(p,'Synchronous face did not settle: '+result.reason);}return {id};
    }catch(error){quarantine(p,error.message);throw error;}
   },
   step(id,{cancel=false}={}){
