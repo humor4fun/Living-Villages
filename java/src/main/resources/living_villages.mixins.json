@@ -44,7 +44,10 @@
     "RancherVehicleDamageMixin",
     "RancherExperienceMixin",
     "RancherChickenStateAccessor",
-    "RancherSheepMixin"
+    "RancherSheepMixin",
+    "ClearingEntityRemovalMixin",
+    "ClearingChunkMutationMixin",
+    "ClearingChunkSerializerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

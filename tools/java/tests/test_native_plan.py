@@ -31,7 +31,7 @@ class NativePlanTests(unittest.TestCase):
             path.write_text('# synthetic tracked helper')
         sources = {
             'java/src/gametest/resources/fabric.mod.json': '{"entrypoints":{"fabric-gametest":["demo.Server"]}}',
-            'java/src/gametest/java/demo/Server.java': 'package demo; class Server implements FabricGameTest { @GameTest void server() {} }',
+            'java/src/gametest/java/demo/Server.java': 'package demo; class Server implements FabricGameTest { @GameTest(templateName="fabric-gametest-api-v1:empty") void server() {} }',
             'java/src/test/java/demo/Unit.java': 'package demo; class Unit { @Test void unit() {} }',
             '.gitignore': 'java/build/\n.build-cache/\n'}
         for rel, text in sources.items():

@@ -22,5 +22,7 @@ public abstract class PlacedLogMixin {
       ItemStack stack,
       CallbackInfo ci) {
     if (placer instanceof PlayerEntity player) TreeFelling.placed(world, pos, player, state);
+    if (placer instanceof PlayerEntity && world instanceof net.minecraft.server.world.ServerWorld server)
+      com.humor4fun.livingvillages.ClearingProtection.placed(server, pos);
   }
 }

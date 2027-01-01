@@ -36,6 +36,7 @@ public class WorkerEntity extends VillagerEntity {
   }
 
   public NbtCompound custodyReceipts = new NbtCompound();
+  NbtCompound clearingTools = new NbtCompound();
   NbtCompound legacyFactionReceipts = new NbtCompound();
   private net.minecraft.nbt.NbtElement legacyFactionReceiptData;
   private final SimpleInventory workPack = new FactionPackInventory(this);
@@ -83,7 +84,8 @@ public class WorkerEntity extends VillagerEntity {
       throw new IllegalArgumentException("Retire or explicitly reassign this Rancher's settled native herd before changing profession; ranchstatus shows its custody UUID");
     FactionCustody.requireIdle(this);
     if(getWorld() instanceof net.minecraft.server.world.ServerWorld world && HouseholdPantries.assigned(world,this))throw new IllegalArgumentException("Finish retained pantry food custody before changing profession");
-    if (work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
+    if (MineCustody.pending(this))throw new IllegalArgumentException("Preserve the interrupted mine journal");
+    if (WorkerMining.ordered(this))throw new IllegalArgumentException("Finish or explicitly clear the old Miner order before changing professions");
     if (work.getBoolean("handoffUncertain")
         || work.getBoolean("roadUncertain")
         || work.getBoolean("fundingUncertain")
@@ -164,6 +166,9 @@ public class WorkerEntity extends VillagerEntity {
     if (getWorld() instanceof net.minecraft.server.world.ServerWorld serverWorld)
       custodyReceipts = FactionCustody.prune(serverWorld, custodyReceipts);
     nbt.put("living_villages:faction_custody", custodyReceipts.copy());
+    if (getWorld() instanceof net.minecraft.server.world.ServerWorld clearingWorld)
+      clearingTools = ClearingToolIssue.prune(clearingWorld, clearingTools);
+    nbt.put(ClearingToolIssue.KEY, clearingTools.copy());
     if (legacyFactionReceiptData != null)
       nbt.put("living_villages:custody", legacyFactionReceiptData.copy());
     nbt.putString("living_villages:role", role());
@@ -181,6 +186,7 @@ public class WorkerEntity extends VillagerEntity {
     NbtCompound bag = new NbtCompound();
     Inventories.writeNbt(bag, items, getRegistryManager());
     nbt.put("living_villages:pack", bag);
+    ClearingToolIssue.protectSave(this, nbt);
   }
 
   @Override
@@ -190,6 +196,9 @@ public class WorkerEntity extends VillagerEntity {
         && !nbt.contains("living_villages:faction_custody", 10))
       throw new IllegalStateException("Unsupported native custody receipt; preserve entity NBT");
     custodyReceipts = nbt.getCompound("living_villages:faction_custody").copy();
+    if (nbt.contains(ClearingToolIssue.KEY) && !nbt.contains(ClearingToolIssue.KEY, 10))
+      throw new IllegalStateException("Unsupported clearing escrow; preserve native worker");
+    clearingTools = nbt.getCompound(ClearingToolIssue.KEY).copy();
     legacyFactionReceiptData =
         nbt.contains("living_villages:custody") ? nbt.get("living_villages:custody").copy() : null;
     legacyFactionReceipts =
@@ -239,6 +248,10 @@ public class WorkerEntity extends VillagerEntity {
 
   @Override
   protected void mobTick() {
+    if(ClearingToolIssue.busy(this)) {
+      if(!ClearingApproach.moving(this))getNavigation().stop();
+      return; // Navigation ticks in MobEntity; vanilla brain must not replace its checked path.
+    }
     if (FactionCustody.busy(this)) {
       ExplorerMovement.stop(this);
       getNavigation().stop();
@@ -248,8 +261,13 @@ public class WorkerEntity extends VillagerEntity {
     if (!hostile() && !WorkerEngine.FIELD.contains(role())) super.mobTick();
   }
 
+  public void prepareClearingRemoval(net.minecraft.entity.Entity.RemovalReason reason) {
+    ClearingToolIssue.departing(this, reason.shouldDestroy());
+  }
+
   @Override
   protected void dropInventory() {
+    ClearingToolIssue.departing(this, true);
     super.dropInventory();
     if (!getWorld().isClient) {
       // Reserved native slots remain represented by the durable faction WAL. Never drop a

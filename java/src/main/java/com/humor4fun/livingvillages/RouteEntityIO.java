@@ -80,8 +80,18 @@ final class RouteEntityIO {
       CustodyJournal.IOHook hook,
       java.util.function.Consumer<NbtCompound> detached)
       throws IOException {
+    return persist(world, worker, hook, detached, false);
+  }
+
+  static NbtCompound persistPhysical(ServerWorld world, WorkerEntity worker,
+      CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached) throws IOException {
+    return persist(world, worker, hook, detached, true);
+  }
+
+  private static NbtCompound persist(ServerWorld world, Entity worker,
+      CustodyJournal.IOHook hook, java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     validate(world, worker);
-    return persistEntity(world,worker,hook,detached);
+    return persistEntity(world,worker,hook,detached,physical);
   }
 
   /** Same checked fully loaded entity-region path, for a typed private native item candidate. */
@@ -91,14 +101,15 @@ final class RouteEntityIO {
         ||!world.getServer().isOnThread()||!after.getString("id").equals("minecraft:item")
         ||!after.containsUuid("UUID")||!after.getUuid("UUID").equals(item.getUuid()))
       throw new IOException("Unsupported native item candidate identity");
+    // Publication checks its typed forced-disk receipt after this ordinary checked write.
     return persistEntity(world,item,hook,nbt->{
       for(var key:new java.util.ArrayList<>(nbt.getKeys()))nbt.remove(key);
       nbt.copyFrom(after);
-    });
+    }, false);
   }
 
   private static NbtCompound persistEntity(ServerWorld world,Entity worker,CustodyJournal.IOHook hook,
-      java.util.function.Consumer<NbtCompound> detached) throws IOException {
+      java.util.function.Consumer<NbtCompound> detached, boolean physical) throws IOException {
     var manager = ((RouteWorldEntityAccessor) world).livingVillages$routeEntityManager();
     var pos = new ChunkPos(worker.getBlockPos());
     if (!manager.isLoaded(pos.toLong())
@@ -135,7 +146,7 @@ final class RouteEntityIO {
     var snapshot = NbtHelper.putDataVersion(new NbtCompound());
     snapshot.put("Entities", entities);
     snapshot.putIntArray("Position", new int[] {pos.x, pos.z});
-    var saved=writeSnapshot(world,pos,snapshot,hook);
+    var saved=writeSnapshot(world,pos,snapshot,hook,physical);
     return saved.getList("Entities",10).stream().map(e->(NbtCompound)e)
         .filter(e->e.containsUuid("UUID")&&e.getUuid("UUID").equals(worker.getUuid()))
         .findFirst().orElseThrow(()->new IOException("Saved worker receipt entity missing"));
@@ -168,6 +179,11 @@ final class RouteEntityIO {
 
   private static NbtCompound writeSnapshot(ServerWorld world, ChunkPos pos,
       NbtCompound snapshot, CustodyJournal.IOHook hook) throws IOException {
+    return writeSnapshot(world, pos, snapshot, hook, false);
+  }
+
+  private static NbtCompound writeSnapshot(ServerWorld world, ChunkPos pos,
+      NbtCompound snapshot, CustodyJournal.IOHook hook, boolean physical) throws IOException {
     var manager=((RouteWorldEntityAccessor)world).livingVillages$routeEntityManager();
     var access=((RouteEntityManagerAccessor)manager).livingVillages$routeDataAccess();
     if(!(access instanceof EntityChunkDataAccess))throw new IOException("Unsupported native entity storage");
@@ -207,6 +223,12 @@ final class RouteEntityIO {
       if (!saved.equals(snapshot))
         throw new IOException(
             "Complete native entity-region readback differs from detached snapshot");
+      if (physical) {
+        hook.boundary("entity-region-force-read", false);
+        if (!GraveDisk.chunk(world, pos, true).equals(snapshot))
+          throw new IOException("Complete forced native entity-region bytes differ from detached snapshot");
+        hook.boundary("entity-region-force-read", true);
+      }
       return saved;
     } catch (java.util.concurrent.CompletionException ex) {
       throw new IOException("Checked entity write/sync/read failed", ex);

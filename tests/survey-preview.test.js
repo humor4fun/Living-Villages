@@ -5,6 +5,18 @@ import {blueprint} from '../packs/living_villages_bp/scripts/blueprints.js';
 import {surveyFrame,createSurveyPreviews} from '../packs/living_villages_bp/scripts/survey-preview.js';
 import {createVillage,SCHEMA,parseState,PROJECTS,MAX_BUILDINGS} from '../packs/living_villages_bp/scripts/domain.js';
 import {resetRuntime} from './fixtures.mjs';
+import {createClearingControls} from '../packs/living_villages_bp/scripts/construction-clearing-runtime.js';
+
+test('Clearing controls preserve an old pending construction journal and never adopt it automatically',()=>{
+ const v=createVillage({x:0,y:64,z:0});v.project={id:'cottage',variant:'legacy',layoutSeed:917,decorVersion:0};
+ const plan=blueprint('cottage','legacy',null,917,0);
+ v.pending={id:'cottage',variant:'legacy',layoutSeed:917,decorVersion:0,origin:{x:24,y:63,z:24},phase:'initial',terrain:{palette:[['minecraft:air',{}]],runs:[[0,plan.blocks.length]]},foreignJournalField:{retained:'exact'}};
+ const old=structuredClone(v.pending),state=parseState(JSON.stringify({schema:SCHEMA,villages:[v]}));
+ const fresh=state.villages[0];assert.deepEqual(fresh.pending,old);assert.equal(fresh.clearing,undefined);
+ const controls=createClearingControls({world:{},save(){throw Error('Must not write');},read(){throw Error('Must not scan');}});
+ assert.throws(()=>controls.review(fresh,{...fresh.project,site:fresh.pending.origin},plan).next(),/Existing|frozen plot|survey/);
+ assert.deepEqual(fresh.pending,old);assert.equal(fresh.clearing,undefined);
+});
 
 for(const [id,variant] of [['cottage','parlor'],['castle','citadel'],['house_hillside','cellar'],['bunker','deep_command_bunker'],['moated_fortress','twin_bridge_refuge']])test(`Survey geometry consumes actual frozen ${id} plan, including exits and every placed cell`,()=>{
  const plan=blueprint(id,variant,null,917,3),o={x:-42,y:18,z:71},frame=surveyFrame(plan,o);
@@ -54,7 +66,8 @@ for(const hasProject of [true,false])test(`Bedrock real Builder menu routes Supp
  const before=r.saved,edits=r.edits,writes=r.containerWrites,spawned=r.spawnCount;
  await choose(hasProject?10:8);
  let menu=r.forms.at(-1);assert.equal(menu.buttons[hasProject?9:7],'Supply graph (read only)');assert.equal(menu.buttons[hasProject?10:8],'Close');
- assert.equal(menu.buttons.length,hasProject?12:9);assert.equal(menu.buttons.some(b=>b.includes('Survey')),hasProject);
+ assert.equal(menu.buttons.length,hasProject?13:9);assert.equal(menu.buttons.some(b=>b.includes('Survey')),hasProject);
+ if(hasProject)assert.equal(menu.buttons[12],'Clearing order / status');
  assert.equal(r.saved,before,'Close must not prepare or change a plot');assert.equal(r.forms.length,1,'Close must not open another form');
  for(const fn of r.extraIntervals)fn();assert.equal((r.particles??[]).length,0,'Close must not launch Survey');
  await choose(hasProject?9:7,{canceled:true});assert.equal(r.forms.at(-1).title,'Settlement supply graph');assert.equal(r.saved,before,'Supply graph must remain read only');
@@ -63,6 +76,11 @@ for(const hasProject of [true,false])test(`Bedrock real Builder menu routes Supp
   for(const fn of r.extraIntervals)fn();assert(r.particles.length>0,'Survey must launch the frame');
   const surveyed=r.saved;await choose(10);assert.equal(r.forms.at(-1).buttons[11],'Hide survey frame');assert.equal(r.saved,surveyed);
   const count=r.particles.length;for(const fn of r.extraIntervals)fn();assert(r.particles.length>count,'Close must leave the active frame alone');
+  const original=parseState(r.saved).villages[0].project;
+  await choose(12,{canceled:true});
+  let review=parseState(r.saved).villages[0];assert.equal(review.clearing.state,'review');assert.equal(review.clearing.cursor,0);assert.deepEqual(review.project,original);assert.equal(review.pending,null);
+  await choose(12,{selection:0,canceled:false});
+  review=parseState(r.saved).villages[0];assert.equal(review.clearing.state,'cancelled');assert.deepEqual(review.project,original);assert.equal(review.pending,null);
  }
  assert.equal(r.edits,edits);assert.equal(r.containerWrites,writes);assert.equal(r.spawnCount,spawned);assert.equal(player.inventory.getItem(0).amount,3);
 });

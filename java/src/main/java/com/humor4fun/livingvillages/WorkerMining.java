@@ -71,6 +71,12 @@ public final class WorkerMining {
     return true;
   }
 
+  /** An unfinished commissioned route can be explicitly cleared, never silently reassigned. */
+  static boolean ordered(WorkerEntity worker) {
+    return worker.role().equals("miner") && worker.work.contains("site")
+        && worker.work.getInt("cursor") < (worker.work.contains("excavate") ? 1 : 128);
+  }
+
   static String report(WorkerEntity worker) {
     var data = worker.work;
     if (!data.contains("site")) return "Awaiting entrance survey";
@@ -82,6 +88,7 @@ public final class WorkerMining {
 
   static void commission(ServerWorld world, JsonObject town, WorkerEntity worker, BlockPos site) {
     require(worker.role().equals("miner") && worker.isAlive(), "Choose a living Miner");
+    require(!ClearingToolIssue.busy(worker),"Cancel plot clearing and settle its retained native custody before commissioning a mine");
     require((!worker.work.contains("site") || !worker.work.contains("excavate")
         && worker.work.getInt("cursor")==0 && worker.work.getInt("mined")==0 && worker.work.getInt("lit")==0)
         && !MineCustody.pending(worker),

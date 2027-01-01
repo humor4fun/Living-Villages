@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "stage": "feature",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    71
+  ],
+  "entry": "clearing-loot.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/clearing-loot.js",
+      "target": "clearing-loot.js",
+      "sha256": "40d680e32b09727ea88dce239499b2eb43f46b3daff5baa43c1f94284a907386"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    }
+  ],
+  "cases": [
+    "clearing_loot_block_stone",
+    "clearing_loot_block_silk",
+    "clearing_loot_block_insufficient",
+    "clearing_loot_permutation_stone",
+    "clearing_loot_permutation_silk",
+    "clearing_loot_permutation_insufficient"
+  ],
+  "restart_cases": [],
+  "max_ticks": 1200
+}

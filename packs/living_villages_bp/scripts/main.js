@@ -5,6 +5,8 @@ import {buildingMoatClaim,showMoatControls} from "./moat-controls.js";
 import {installExplorerReportReader} from './explorer-report.js';
 import {createHostileSites} from './hostile-sites.js';
 import {createSurveyPreviews,surveyText,SURVEY_HELP} from './survey-preview.js';
+import {createClearingControls,clearingWorkerIdle} from './construction-clearing-runtime.js';
+import {clearingBlocksConstruction} from './construction-clearing.js';
 import {createClinic} from './clinic.js';
 import {createBathhouse} from './bathhouse.js';
 import {installLightPaver} from './light-paver.js';
@@ -437,6 +439,7 @@ async function recoverConstruction(v) {
 
 async function build(v, player, initial=false, catchUp=false) {
   if(disabled || constructing || v.pending) {say(player,"Another building is being prepared. Try again shortly."); return;}
+  if(clearingBlocksConstruction(v.clearing)){say(player,"The approved clearing order is pending. Read Clearing order status, or cancel before resuming the commissioned design.");return;}
   if(catchUp && !autonomy.catchUpDue(v))return;
   prepareStyle(v);
   let project=nextProject(v);
@@ -657,12 +660,13 @@ async function menu(player,v) {
     const form=new ActionFormData().title(v.name).body(body);
     if(project) form.button("Deliver materials to builder").button(ready(v) ? "Retry with builder" : "Materials still needed");
     form.button("Village center").button("Choose building / variant").button("Homes and workplaces").button("Reinforce existing building").button("Population and jobs").button(v.autonomy?.enabled===false ? "Autonomous growth: paused" : "Autonomous growth: on").button("Roads and supplies").button("Supply graph (read only)").button("Close");
-    if(project)form.button(previews.has(v.id)?"Hide survey frame":"Survey plot / dimensions");
+    if(project)form.button(previews.has(v.id)?"Hide survey frame":"Survey plot / dimensions").button("Clearing order / status");
     const result=await form.show(player);
     if(result.canceled || !player.isValid) return;
     if(player.dimension.id!=="minecraft:overworld" || distance2(player.location,v.center)>96**2) {say(player,"Return to the village to help."); return;}
     if((nextProject(v) ? buildingKey(nextProject(v)) : "")!==expected || v.pending) {say(player,"The project changed or the builder is busy. Open the menu again."); return;}
-    if(project && result.selection===11)await previewPlot(player,v);
+    if(project && result.selection===12)await clearingMenu(player,v);
+    else if(project && result.selection===11)await previewPlot(player,v);
     else if(project && result.selection===0) contribute(player,v);
     else if(project && result.selection===1) {
       if(ready(v)) {v.blocked=false; void build(v,player);}
@@ -851,6 +855,52 @@ system.runInterval(scan,100);
 system.runInterval(()=>previews.step(),20);
 caravans.start();
 const workerTrees=installTreeFelling({world,system,ItemStack,BlockPermutation,getVillages:()=>state?.villages,isRoadProtected:p=>roads.protectedAt(p) || caravans.protectedAt(p) || !!workforce?.protectedAt(p)});
+const clearingSets=new WeakMap();
+const clearingControls=createClearingControls({world,save,canAttest:(v,p)=>!hostile(v)&&closestVillage(state.villages,p.location,128)===v,staffAvailable:(v,id)=>clearingWorkerIdle(workforce?.records.get(id)),
+ isClear:(v,plan,origin,checked)=>inspectSite(p=>{checked(p);return blockAt(p);},origin,plan,v.groundTypes),
+ read:p=>{const b=blockAt(p);const container=b?.getComponent("minecraft:inventory")?.container;return b?{typeId:b.typeId,states:b.permutation.getAllStates(),waterlogged:b.isWaterlogged,liquid:b.isLiquid,isAir:b.isAir,isSolid:b.isSolid,hasInventory:!!container,container}:undefined;},
+ protectedAt:(p,own)=>settlementReserved(p)||roads.protectedAt(p)||caravans.protectedAt(p)||!!workforce?.protectedAt(p)||state.villages.some(v=>{
+  if(v===own||!v.clearing||['clear','cancelled'].includes(v.clearing.state))return false;
+  let cells=clearingSets.get(v.clearing);if(!cells){cells=new Set(v.clearing.cells.map(c=>`${c.at.x},${c.at.y},${c.at.z}`));clearingSets.set(v.clearing,cells);}return cells.has(`${p.x},${p.y},${p.z}`);
+ }),placedAt:p=>workerTrees.placedAt(p)||clearingControls.placed(p),entity:id=>{try{return world.getEntity(id);}catch{return undefined;}},getStores:v=>workforce?.publicStores(v)??[]});
+// Bound normal clearing work to one order turn per village per second.
+system.runInterval(()=>{
+ if(!state||disabled)return;
+ for(const v of state.villages){
+  if(!v.clearing||['review','clear','cancelled'].includes(v.clearing.state))continue;
+  const project=nextProject(v);if(!project?.site)continue;
+  const plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+  try{clearingControls.step(v,project,plan);}catch(error){console.warn('[Living Villages] Clearing waits: '+error);}
+ }
+},20);
+world.afterEvents.playerPlaceBlock.subscribe(e=>{if(e.block.dimension.id!=="minecraft:overworld")return;try{clearingControls.recordPlacement(e.block.location);}catch(error){console.warn('[Living Villages] Clearing placement provenance unavailable: '+error);}});
+world.afterEvents.playerBreakBlock?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
+world.afterEvents.blockExplode?.subscribe?.(e=>{if(e.block.dimension.id==='minecraft:overworld')clearingControls.invalidate(e.block.location);});
+
+async function clearingMenu(player,v){
+ const project=nextProject(v);
+ if(!project?.site||v.pending){say(player,'Use Survey plot first. Existing pending construction keeps its original recovery journal.');return;}
+ const plan=blueprint(project.id,project.variant,project.palette,project.layoutSeed??0,project.decorVersion??0);
+ const order=await work(clearingControls.review(v,project,plan));
+ if(v.clearing!==order||!player.isValid)return;
+ if(order.state!=='review')clearingControls.step(v,project,plan);
+ const current=v.clearing;
+ const form=new ActionFormData().title(v.name+' — clearing review').body(
+  `${current.id}\n${current.cells.length} frozen cells (including complete recognized tree attachments).\nProgress ${current.cursor}/${current.cells.length} · ${current.state}\n${current.reason}\n\nUnknown history is not automatically trusted. Inspect the next named source and separately confirm it is natural unbuilt terrain/tree before equipped crew can harvest it. Known placements remain protected. The commissioned design stays unchanged.`);
+ const candidates=v.residents.filter(r=>['miner','lumberjack'].includes(r.role)).slice(0,32);
+ const assignable=['review','pending','approved'].includes(current.state)&&!current.operation;
+ if(assignable)for(const r of candidates)form.button(`Approve: ${r.name??r.role} (${r.role})`);
+ const face=current.cells[current.cursor],confirmable=!!face&&!current.operation&&!current.cancel;
+ if(confirmable)form.button('Inspect and confirm next natural source');
+ form.button('Cancel clearing order').button('Close');
+ const result=await form.show(player);if(result.canceled||!player.isValid||v.clearing!==current)return;
+ const approvals=assignable?candidates.length:0;
+ if(result.selection<approvals){const r=candidates[result.selection];clearingControls.approve(v,r.id,r.role);clearingControls.step(v,project,plan);say(player,v.clearing.reason);}
+ else if(confirmable&&result.selection===approvals){
+  const confirmation=await new ActionFormData().title('Confirm only this natural source').body(`${JSON.stringify(face.at)}\n${face.before}\n\nInspect this exact block. Confirm only natural, unbuilt terrain or a recognized natural tree. Never confirm player work. This is separate from assigning crew; changed plans, known placements and protected blocks remain blocked.`).button('I inspected this exact natural source').button('Keep it protected').show(player);
+  if(!confirmation.canceled&&confirmation.selection===0&&player.isValid&&v.clearing===current){try{clearingControls.attest(v,project,plan,player,face);say(player,v.clearing.reason);}catch(error){say(player,error.message);}}
+ }else if(result.selection===approvals+(confirmable?1:0)){clearingControls.cancel(v);say(player,v.clearing.reason);}
+}
 
 installReinforcement({world,system,getVillages:()=>disabled ? undefined : state?.villages,save,onChange:refreshPlaques});
 
@@ -875,7 +925,7 @@ function foundSettlement(source,site,members,token){
   for(const [i,e] of members.entries()){e.removeTag(`lv_home:${source.id}`);e.setDynamicProperty("living_villages:home","null");e.setDynamicProperty("living_villages:work","null");e.addTag(`lv_home:${camp.id}`);e.triggerEvent("living_villages:job_"+roles[i]);e.setDynamicProperty("living_villages:role",roles[i]);}
   return camp;
 }
-workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled?undefined:state?.villages,save,roads,machinery:workerMachines,paused:()=>disabled||constructing,
+workforce=createWorkforce({world,system,ItemStack,BlockPermutation,SignSide,getVillages:()=>disabled?undefined:state?.villages,save,roads,machinery:workerMachines,paused:()=>disabled||constructing,clearingWork:(v,r,actor,job,now,navigation)=>clearingControls.walk(v,r,actor,job,now,navigation),
  sourcePalette:p=>styles.samplePlot(dim(),{...p,y:p.y-1},{width:1,depth:1,height:3,entry:{y:1}}),placedAt:p=>workerTrees?.placedAt(p)??false,discover:workerDiscovery,foundSettlement,
  protectedAt:p=>roads.protectedAt(p)||caravans.protectedAt(p)||settlementReserved(p),trailBlocked:p=>caravans.protectedAt(p)||settlementReserved(p)});
 workforce.api.colonies=createWorkerColonies(workforce.api);

@@ -209,6 +209,7 @@ public final class FactionCustody {
 
   /** Pure boundary query: native reads must never throw or hide their real ItemStacks. */
   public static boolean busy(WorkerEntity worker) {
+    if (ClearingToolIssue.busy(worker)) return true;
     if (!(worker.getWorld() instanceof ServerWorld w)) return false;
     var root = roots.get(w);
     if (root == null) return failed.contains(w);
@@ -251,7 +252,7 @@ public final class FactionCustody {
   public static boolean reserved(Inventory inventory, int slot) {
     if (inventory instanceof net.minecraft.entity.vehicle.ChestMinecartEntity cart
         && !RancherService.privateAccess() && RancherService.locked(cart)) return true;
-    if (internal.get() || slot < 0 || slot >= inventory.size()) return false;
+    if (slot < 0 || slot >= inventory.size()) return false;
     if (inventory instanceof DoubleInventory) {
       var pair = (CustodyDoubleInventoryAccess) inventory;
       var first = pair.livingVillages$custodyFirst();
@@ -259,7 +260,10 @@ public final class FactionCustody {
           ? reserved(first, slot)
           : reserved(pair.livingVillages$custodySecond(), slot - first.size());
     }
+    if(ClearingRecovery.reserved(inventory,slot))return true;
+    if(internal.get())return false;
     WorkerEntity worker = inventory instanceof FactionPackInventory pack ? pack.owner() : null;
+    if (worker != null && ClearingToolIssue.reserved(worker, slot)) return true;
     ServerWorld world =
         worker != null && worker.getWorld() instanceof ServerWorld workerWorld
             ? workerWorld
@@ -283,6 +287,13 @@ public final class FactionCustody {
   }
 
   public static boolean removalPending(net.minecraft.world.World world, BlockPos at) {
+    if(world instanceof ServerWorld clearingWorld&&!ClearingRecovery.mayChange(clearingWorld,at))return true;
+    return factionRemovalPending(world,at);
+  }
+  public static boolean removalPending(net.minecraft.world.chunk.WorldChunk chunk,BlockPos at) {
+    return !ClearingRecovery.mayChange(chunk,at)||factionRemovalPending(chunk.getWorld(),at);
+  }
+  private static boolean factionRemovalPending(net.minecraft.world.World world,BlockPos at) {
     if (internal.get() || !(world instanceof ServerWorld w) || !roots.containsKey(w)) return false;
     for (var e : roots.get(w).getList("operations", 10))
       for (var entry : ((NbtCompound) e).getList("actions", 10)) {

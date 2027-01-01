@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "stage": "restart",
+  "api": "2.9.0",
+  "min_engine": [
+    1,
+    26,
+    71
+  ],
+  "entry": "clearing-live-native.js",
+  "files": [
+    {
+      "path": "tools/bedrock/templates/clearing-live-native.js",
+      "target": "clearing-live-native.js",
+      "sha256": "0fe12ffe7c9bc6946d026d7dd476cd14bde43b1b9b5cffc0d72a7f6905aa4fef"
+    },
+    {
+      "path": "tools/bedrock/templates/fixture-blocks.js",
+      "target": "fixture-blocks.js",
+      "sha256": "26058167016b15e9a0331f37fa800112d85fe6e00c71b84ae7fe67bf419ff994"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/construction-clearing-native.js",
+      "target": "construction-clearing-native.js",
+      "sha256": "6a14ea10e4a47931d0ddaeec6da7c4184821a3268c51a52b5d1edec888d36e4a"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/construction-clearing.js",
+      "target": "construction-clearing.js",
+      "sha256": "a58c1d37974c54908f41533f980545da5658baeeb29f7d148b03455d4a72d030"
+    },
+    {
+      "path": "packs/living_villages_bp/scripts/trees.js",
+      "target": "trees.js",
+      "sha256": "3b14105fc15b499f5a434f6003a981caefb89718489d1de3140d40daf2ebd674"
+    }
+  ],
+  "cases": [
+    "clearing_live_two_faces"
+  ],
+  "restart_cases": [
+    "clearing_live_reload_quarantines_no_replay"
+  ],
+  "max_ticks": 1200
+}

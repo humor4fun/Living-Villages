@@ -237,6 +237,11 @@ public final class VillageCommands {
           root.then(
               literal("survey")
                   .executes(c -> run(c.getSource(), p -> SurveyPreview.toggle(p, town(p)))));
+          root.then(literal("clearing").executes(c -> run(c.getSource(), p -> ClearingOrders.show(p, town(p)))));
+          root.then(literal("clearingreview").executes(c -> run(c.getSource(), p -> ClearingOrders.review(p, town(p)))));
+          root.then(literal("clearingcancel").executes(c -> run(c.getSource(), p -> ClearingOrders.cancel(p, town(p)))));
+          root.then(literal("clearingapprove").then(argument("worker", StringArgumentType.word())
+              .executes(c -> run(c.getSource(), p -> ClearingOrders.approve(p, town(p), UUID.fromString(StringArgumentType.getString(c, "worker")))))));
           root.then(
               literal("discover")
                   .executes(
@@ -671,8 +676,8 @@ public final class VillageCommands {
                                         if(Set.of("gardener","herbalist").contains(worker.role())&&GardenerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered gardens retain their native journal");
                                         if(worker.role().equals("rancher")&&RancherService.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Registered herds retain their native journal; use ranchorder or ranchcancel");
                                         if(worker.role().equals("farmer")&&FarmerOrders.assigned(p.getServerWorld(),worker))throw new IllegalArgumentException("Configured fields retain their journal; change farmorder instead");
-                                        if(worker.work.getBoolean("timberDelivery"))
-                                          throw new IllegalArgumentException("Complete the timber delivery before clearing");
+                                        if(worker.work.getBoolean("timberDelivery")||worker.work.contains("renewRoot"))
+                                          throw new IllegalArgumentException("Complete the timber delivery and Arborist request before clearing");
                                         if(worker.work.contains("mineHold"))throw new IllegalArgumentException("Preserve the interrupted mine journal");
                                         var previous = worker.work;
                                         worker.work = new net.minecraft.nbt.NbtCompound();

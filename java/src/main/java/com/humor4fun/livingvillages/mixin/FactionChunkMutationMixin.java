@@ -14,12 +14,12 @@ public abstract class FactionChunkMutationMixin {
   @Inject(method = "setBlockState", at = @At("HEAD"), cancellable = true)
   private void faction$replace(
       BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir) {
-    if (FactionCustody.removalPending(((WorldChunk) (Object) this).getWorld(), pos) || NativeHostileSites.removalPending(((WorldChunk) (Object) this).getWorld(), pos))
+    if (FactionCustody.removalPending((WorldChunk)(Object)this,pos) || NativeHostileSites.removalPending(((WorldChunk) (Object) this).getWorld(), pos))
       cir.setReturnValue(null);
   }
   @Inject(method = "setBlockState", at = @At("RETURN"))
   private void hostile$retire(BlockPos pos, BlockState state, boolean moved, CallbackInfoReturnable<BlockState> cir) {
-    if(cir.getReturnValue()!=null)NativeHostileSites.removed(((WorldChunk)(Object)this).getWorld(),pos);
+    if(cir.getReturnValue()!=null)NativeHostileSites.removed((WorldChunk)(Object)this,pos);
   }
 
 }
