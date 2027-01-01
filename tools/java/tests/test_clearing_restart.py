@@ -2,6 +2,7 @@
 import importlib.util
 from contextlib import redirect_stdout, redirect_stderr
 import io
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -160,21 +161,35 @@ class RestartPlanTests(unittest.TestCase):
                 with redirect_stdout(output):runner.main(['--state',str(state),*flags])
                 self.assertFalse(state.exists(),'Dry-run must not create a world/state')
                 return json.loads(output.getvalue())
-            for names in [[before],[before,after]]:
+            def check_metadata(result):
+                self.assertEqual(result['fixture_level_seeds'],runner.SCENARIO_SEEDS)
+                for row in result['cases']:
+                    selected=expected[row['name']]
+                    metadata={'seed_argv','resume_argv','fixture_level_seed','server_properties_sha256'}
+                    self.assertEqual(set(row),set(selected)|metadata)
+                    self.assertEqual(row['fixture_level_seed'],runner.SCENARIO_SEEDS[selected['scenario']])
+                    config=runner.fixture_server_properties(selected['scenario']).encode()
+                    self.assertEqual(row['server_properties_sha256'],hashlib.sha256(config).hexdigest())
+                    self.assertEqual({k:v for k,v in row.items() if k not in metadata},selected)
+                    self.assertEqual(row['seed_argv'],row['resume_argv'])
+                    self.assertIn('-PclearingRestartDir='+str((state/row['name']/'server').resolve()),row['seed_argv'])
+            cross_scenarios=[next(r['name'] for r in rows if r['scenario']==case) for case in ['tool-private','collector-private']]
+            for names in [[before],[before,after],cross_scenarios]:
                 flags=[arg for name in names for arg in ['--checkpoint',name]]
                 result=plan(flags)
                 self.assertIn('TARGETED',result['scope']);self.assertIn('NOT complete baseline/matrix',result['scope'])
                 self.assertEqual(result['coverage'],dict(kind='targeted-exact-checkpoints',names=names,worlds=len(names),jvm_starts=2*len(names),complete_baseline=False,complete_prefix_matrix=False))
                 self.assertEqual([r['name'] for r in result['cases']],names)
-                for row in result['cases']:
-                    self.assertEqual({k:v for k,v in row.items() if k not in ('seed_argv','resume_argv')},expected[row['name']])
-                    self.assertEqual(row['seed_argv'],row['resume_argv'])
-                    self.assertIn('-PclearingRestartDir='+str((state/row['name']/'server').resolve()),row['seed_argv'])
-            self.assertEqual(len(plan([])['cases']),6)
-            self.assertEqual(len(plan(['--all-prefixes'])['cases']),len(rows))
+                check_metadata(result)
+            baseline=plan([]);self.assertEqual(len(baseline['cases']),6);check_metadata(baseline)
+            complete=plan(['--all-prefixes']);self.assertEqual(len(complete['cases']),len(rows));check_metadata(complete)
+            for field,value in [('fixture_level_seed',0),('server_properties_sha256','0'*64)]:
+                bad=plan(['--checkpoint',before]);bad['cases'][0][field]=value
+                with self.subTest(field=field),self.assertRaises(AssertionError):check_metadata(bad)
             legacy=plan(['--all-prefixes','--case','source-private'])
             self.assertEqual([r['name'] for r in legacy['cases']],[r['name'] for r in rows if r['scenario']=='source-private'])
             self.assertNotIn('coverage',legacy,'Keep existing legacy dry-run contract')
+            check_metadata(legacy)
             invalid=[['--checkpoint'],['--checkpoint='],['--checkpoint','missing'],
                      ['--checkpoint','source-source-forced-proof-*'],['--checkpoint','source-forced-proof-before'],
                      ['--checkpoint',before[:-1]],
