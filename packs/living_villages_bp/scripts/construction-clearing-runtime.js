@@ -1,6 +1,6 @@
 import {createBedrockClearingBackend,clearingStanding,clearingToolAllowed} from './construction-clearing-native.js';
 import {inspectTree,TREE_LOGS} from './trees.js';
-import {canonical,clearingBinding,newClearing,approveClearing,cancelClearing,clearingStep,validateClearing,CLEARING_LIMIT} from './construction-clearing.js';
+import {canonical,clearingFaceImage,clearingBinding,newClearing,approveClearing,cancelClearing,clearingStep,validateClearing,CLEARING_LIMIT} from './construction-clearing.js';
 
 const terrain=new Set(['stone','granite','diorite','andesite','deepslate','tuff','calcite','dirt','coarse_dirt','rooted_dirt','grass_block','podzol','mycelium','mud','sand','red_sand','gravel','sandstone','red_sandstone','terracotta','moss_block'].map(s=>'minecraft:'+s));
 export function terrainTool(type){
@@ -13,7 +13,7 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
   const key=`${at.x},${at.y},${at.z}`;
   if(cells.has(key))return;
   if(protectedAt(at)||placedAt(at)||b.hasInventory||b.waterlogged||b.liquid||at.y<=-64)throw Error(`Protected, wet or unsafe work face at ${key}`);
-  cells.set(key,{at:{...at},before:canonical({typeId:b.typeId,states:b.states??{}}),kind,tool});
+  cells.set(key,{at:{...at},before:clearingFaceImage(b,kind),kind,tool});
  };
  let count=0;
  for(const cell of plan.blocks){
@@ -39,7 +39,7 @@ export function* surveyClearing({plan,origin,read,protectedAt,placedAt}){
    }else add(at,b,'terrain',tool);
   }
  }
- for(const {at,b} of deferred){if(++count%32===0)yield;const c=cells.get(`${at.x},${at.y},${at.z}`);if(!c||c.before!==canonical({typeId:b.typeId,states:b.states??{}}))throw Error('Unrecognized or changed tree canopy/attachment; preserve it and review the full tree');}
+ for(const {at,b} of deferred){if(++count%32===0)yield;const c=cells.get(`${at.x},${at.y},${at.z}`);if(!c||c.before!==clearingFaceImage(b,'tree'))throw Error('Unrecognized or changed tree canopy/attachment; preserve it and review the full tree');}
  return [...cells.values()];
 }
 
@@ -92,7 +92,7 @@ export function createClearingControls({world,save,read,protectedAt,placedAt,ent
      const feet={x:Math.floor(actor.location.x),y:Math.floor(actor.location.y),z:Math.floor(actor.location.z)};
      if(!clearingStanding(actor,read,cell.at))throw Error('Provide a supported standing space and two blocks of headroom');
      const current=read(cell.at);
-     const observed=current?canonical({typeId:current.typeId,states:current.states??{}}):null,protectedFace=protectedAt(cell.at,v),placedFace=placedAt(cell.at);
+     const observed=current?clearingFaceImage(current,cell.kind):null,protectedFace=protectedAt(cell.at,v),placedFace=placedAt(cell.at);
      if(!current||observed!==cell.before||protectedFace||placedFace)throw Error('Frozen face is unloaded, protected or changed; cancel and review without overwriting edits: '+JSON.stringify({cursor:o.cursor,at:cell.at,expected:cell.before,observed,protected:!!protectedFace,placed:!!placedFace}));
      const pack=actor.getComponent('minecraft:inventory')?.container;
      let tool=false;for(let slot=0;slot<(pack?.size??0);slot++){

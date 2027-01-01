@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';
 // Synthetic contracts only. Native source/tool/collector qualification is separate.
 import test from 'node:test';import assert from 'node:assert/strict';
 import {createBedrockClearingBackend,clearingStanding,clearingToolDamage,clearingToolAllowed} from '../packs/living_villages_bp/scripts/construction-clearing-native.js';
-import {canonical} from '../packs/living_villages_bp/scripts/construction-clearing.js';
+import {canonical,clearingFaceImage} from '../packs/living_villages_bp/scripts/construction-clearing.js';
 function fixture(permit=true){
  const state={calls:0,dp:new Map()},at={x:1,y:1,z:1};
  const item=(type,damage=0)=>({typeId:type,amount:1,nameTag:type,getLore:()=>[],clone(){return item(type,this.damage);},damage,getComponent(k){if(k==='minecraft:durability'){const i=this;return {get damage(){return i.damage;},set damage(n){i.damage=n;},maxDurability:10,getDamageChance:()=>100};}}});
@@ -64,4 +64,20 @@ test('Controls native manifest pins its real controls/runtime closure separately
  assert.deepEqual(manifest.cases,['clearing_controls_approved_native']);assert.deepEqual(manifest.restart_cases,['clearing_controls_reload_no_replay']);
  assert.ok(manifest.files.some(f=>f.path.endsWith('/construction-clearing-runtime.js')));
  for(const file of manifest.files)assert.equal(createHash('sha256').update(readFileSync(file.path)).digest('hex'),file.sha256,file.path);
+});
+
+test('Recognized natural leaf transient updates settle but persistent/player or species edits refuse',()=>{
+ for(const edit of ['transient','persistent','species','protected']){
+  const f=fixture();let states={old_leaf_type:'oak',persistent_bit:false,update_bit:false};
+  f.source.typeId='minecraft:oak_leaves';f.source.permutation.getAllStates=()=>states;
+  f.pack.getItem(0).typeId='minecraft:diamond_axe';f.cell.kind='tree';f.cell.tool='axe';f.cell.before=clearingFaceImage(f.source,'tree');
+  const b=f.create({authorize:()=>{if(edit==='protected'&&states.update_bit)throw Error('Player placement protected');}}),id=b.begin(f.order,f.cell).id;
+  states={...states,update_bit:true};if(edit==='persistent')states.persistent_bit=true;if(edit==='species')states.old_leaf_type='birch';
+  assert.equal(b.step(id).settled,edit==='transient');
+  if(edit!=='transient'){assert.equal(f.source.typeId,'minecraft:oak_leaves');assert.equal(f.pack.getItem(0).damage,7);}
+ }
+ const natural={typeId:'minecraft:oak_leaves',states:{persistent_bit:false,update_bit:false,old_leaf_type:'oak'}};
+ assert.equal(clearingFaceImage(natural,'tree'),clearingFaceImage({...natural,states:{...natural.states,update_bit:true}},'tree'));
+ assert.notEqual(clearingFaceImage(natural,'terrain'),clearingFaceImage({...natural,states:{...natural.states,update_bit:true}},'terrain'));
+ assert.notEqual(clearingFaceImage({...natural,states:{persistent_bit:true,update_bit:false}},'tree'),clearingFaceImage({...natural,states:{persistent_bit:true,update_bit:true}},'tree'));
 });

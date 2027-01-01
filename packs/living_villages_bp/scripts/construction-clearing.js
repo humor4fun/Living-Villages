@@ -10,6 +10,13 @@ export function canonical(value){
  if(Array.isArray(value))return '['+value.map(v=>canonical(v)??'null').join(',')+']';
  return '{'+Object.keys(value).filter(k=>value[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';
 }
+// Recognized natural-tree leaves alone have an engine neighbor-update flag.
+// Persistent/player leaves, type identity and all other states remain exact.
+export function clearingFaceImage(block,kind){
+ const states={...(block.states??block.permutation?.getAllStates()??{})};
+ if(kind==='tree'&&/^minecraft:(?:(?:oak|birch|spruce|jungle|acacia|dark_oak|mangrove|cherry|pale_oak|azalea)_leaves|azalea_leaves_flowered)$/.test(block.typeId)&&states.persistent_bit===false&&typeof states.update_bit==='boolean')delete states.update_bit;
+ return canonical({typeId:block.typeId,states});
+}
 // Portable SHA-256: the Bedrock runtime has no Node crypto/TextEncoder dependency.
 // Hashes bind plans; native issuance and physical receipts still establish custody.
 export function sha256(value){

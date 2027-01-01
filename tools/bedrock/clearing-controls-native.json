@@ -22,12 +22,12 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-native.js",
       "target": "construction-clearing-native.js",
-      "sha256": "2e005dca2b629e0912682970fe033f631d4d4ac660e8e62c5afa685871a1114d"
+      "sha256": "a1655afa03fe915f63cf7dd5a718d13b8702279d4fcc167953b378514a5b906a"
     },
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing.js",
       "target": "construction-clearing.js",
-      "sha256": "97454981f77174d4e37c265b29729665e91840d5f44d2da1f382bd596c6475db"
+      "sha256": "2f603912ae731175aff61b88f8356c9884d5fe15db15fb46c807af5ce2679b0e"
     },
     {
       "path": "packs/living_villages_bp/scripts/trees.js",
@@ -37,7 +37,7 @@
     {
       "path": "packs/living_villages_bp/scripts/construction-clearing-runtime.js",
       "target": "construction-clearing-runtime.js",
-      "sha256": "6b0f268ccea8a3cf24795211a868d8bcc041fd043ef313a09aacee1759f8d722"
+      "sha256": "5afaf70f504ea1624ea25edeb6e00c388b0bc84cf5d4974bcd6e86b357a85b96"
     }
   ],
   "cases": [
